@@ -10,9 +10,10 @@ import type { InJeep, JeepEvent, JeepNight, JeepWant, RoadLevel } from '../../co
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, Tick } from '../../contract/ids.ts'
 import type { MadeSound } from '../../contract/prowl.ts'
-import { JEEP as J, ROAD_LIES } from '../data/journey.ts'
+import { JEEP as J, JEEP_GIFTS, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
+import { createRng } from '../rng.ts'
 import { fillsWith, gunRounds } from '../breach/ownHands.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
 import { topAt } from '../ground/world.ts'
@@ -24,7 +25,14 @@ import { asideRoom } from './jeepRoom.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
 
-export const startJeeps = (road: Pick<RoadLevel, 'jeeps'>): readonly JeepNight[] => road.jeeps.map((j) => ({ at: j.at, yaw: j.yaw, runs: false, turned: 0, struck: 0 }))
+/** What lies on the seats of a road's jeeps as he comes upon them (JEEP_GIFTS): by the night's own seed, so that a later road's is not known beforehand. */
+function giftOn({ late, seed }: RoadLevel['spec']): { readonly roll: boolean; readonly shells: boolean } {
+  if (late <= 0) return JEEP_GIFTS.first
+  const deck = [...JEEP_GIFTS.later], rng = createRng(Math.floor(seed / 16)).fork('gifts')
+  for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(i + 1); [deck[i], deck[j]] = [deck[j]!, deck[i]!] }
+  return deck[(late - 1) % deck.length]!
+}
+export const startJeeps = (road: Pick<RoadLevel, 'jeeps' | 'spec'>): readonly JeepNight[] => { const gift = giftOn(road.spec); return road.jeeps.map((j) => ({ at: j.at, yaw: j.yaw, runs: false, turned: 0, struck: 0, ...(gift.roll ? {} : { took: true as const }), ...(gift.shells ? {} : { shells: true as const }) })) }
 
 const ahead = (yaw: number): Vec2 => ({ x: -exact.sin(yaw), z: -exact.cos(yaw) })
 const right = (d: Vec2): Vec2 => ({ x: -d.z, z: d.x })

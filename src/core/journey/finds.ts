@@ -85,8 +85,9 @@ export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readon
 }
 
 /** The area with them set in it, what stands of them with its body. */
-export function withFinds(level: BreachLevel, kinds: readonly FindKind[]): BreachLevel {
-  const finds = layFinds(level, kinds)
+export const withFinds = (level: BreachLevel, kinds: readonly FindKind[]): BreachLevel => setDown(level, layFinds(level, kinds))
+/** Those finds on it, each with its body. */
+export function setDown(level: BreachLevel, finds: readonly Find[]): BreachLevel {
   if (finds.length === 0) return level
   const bodies = finds.flatMap((f, i) => FIND_BODIES[f.kind].map((b, k): Collider => {
     const [c, s] = [exact.cos(f.facing), exact.sin(f.facing)], [x, z] = b.at, center = { x: f.at.x + x * c + z * s, z: f.at.z - x * s + z * c }, y = groundAt(level, center)

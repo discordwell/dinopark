@@ -1,29 +1,39 @@
 /**
- * Where a place on one of the night's roads lies on the island's printed sheet (152: "it said I was at the side road when I was 150 m west of it"). A road out there is a
- * fifth of what it is on the sheet and its arms part once, where the printed ones part each at a corner of its own; so the ground up to its fork goes on what the printed
- * ways have in common, and each arm on the rest of its own. A place off the road lies off the printed one, on the same hand; between two arms it lies between them. It never
- * jumps: near places on the ground lie near each other on the sheet. Pure; metres of the island in and out.
+ * Where a place on one of the night's roads lies on the island's printed sheet (152: "it said I was at the side road when I was 150 m west of it"; R386, far-7: "the ring sits still at the
+ * hatchery gate while I walk 100 m and more ... So the paper LIES when I am lost, and I had trusted it"). A road out there is a third of what it is on the sheet, and its arms part once, where the
+ * printed ones part each at a corner of its own; so the ground up to its fork goes on what the printed ways have in common, and each arm on the rest of its own. Off the road the print goes
+ * on as it does along it: the whole of the ground is laid on the sheet at one scale and one turn, as near as that can be, and drawn from there so that every arm lies on its printed way
+ * (`Warp`). So the ring goes off the road as fast as along it, who crosses from one arm to the next crosses on the paper too, and it never jumps. Which way he looks is read off the same map:
+ * the way the ring would go. Pure; metres of the island in and out.
  */
 import * as exact from '../geom/exactMath.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 
 export interface OnIsle {
   readonly at: Vec2
-  /** How much further round the sheet's road runs there than the ground's, radians, the way angles grow from east to south. */
-  readonly turn: number
   /** Sheet metres for one of the ground's, over the whole of the way he is on. */
   readonly scale: number
-  /** How far apart on the sheet the arms are that he stands between, metres: nothing on a road or before its fork. */
-  readonly between: number
+  /** How far off the nearest road he stands, metres of the ground. */
+  readonly off: number
 }
 
-/** A place every few metres of an arm: on the ground, on the sheet, and by how much the one's heading is off the other's (cosine and sine). */
-interface Step { readonly on: Vec2; readonly at: Vec2; readonly c: number; readonly s: number }
-interface Arm { readonly steps: readonly Step[]; readonly scale: number }
+/** The ground laid on the sheet: turned and drawn out by `turn` (as a complex number, x + iz), set at `from`, and pulled at each of `on` by its `pull`, the less the farther off. */
+interface Warp { readonly turn: Vec2; readonly from: Vec2; readonly on: readonly Vec2[]; readonly pull: readonly Vec2[] }
+interface Arm { readonly line: readonly Vec2[]; readonly scale: number; readonly warp: Warp }
 
-/** One reads a road's direction over some way before and behind, not off the metre under one's feet. */
-const LOOKS = 14
+const PRINT = {
+  /** A pull every so many metres of a road, and how far one is felt. */
+  every: 14,
+  reach: 80,
+  /** How far a pull gives, so that the land beside a bend is not folded over: next to nothing at the gates and at the fork. */
+  gives: 0.06,
+  holds: 0.002,
+  /** The printed ways turn at square corners: rounded over so many metres of the sheet to either side. */
+  rounds: 60,
+  /** One reads which way he looks over so much ground before and behind. */
+  looks: 12,
+} as const
 
 /** How far the ways run together from their first point, metres. */
 export function together(ways: readonly (readonly Vec2[])[]): number {
@@ -33,36 +43,72 @@ export function together(ways: readonly (readonly Vec2[])[]): number {
   return metresOf(first.slice(0, i))
 }
 
+const times = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x * b.x - a.z * b.z, z: a.x * b.z + a.z * b.x })
+const felt = (a: Vec2, b: Vec2): number => 1 / Math.sqrt(1 + (exact.square(a.x - b.x) + exact.square(a.z - b.z)) / exact.square(PRINT.reach))
+
+interface Pin { readonly on: Vec2; readonly to: Vec2; readonly holds: boolean }
+
+/** The map that takes each pin's place on the ground to its place on the sheet. */
+function warpOf(pins: readonly Pin[]): Warp {
+  const n = pins.length, mean = (of: (p: Pin) => Vec2): Vec2 => scale(pins.reduce((s, p) => add(s, of(p)), { x: 0, z: 0 }), 1 / n), m = mean((p) => p.on), q = mean((p) => p.to)
+  let [re, im, all] = [0, 0, 0]
+  for (const p of pins) { const [a, b] = [sub(p.on, m), sub(p.to, q)]; re += a.x * b.x + a.z * b.z; im += a.x * b.z - a.z * b.x; all += a.x * a.x + a.z * a.z }
+  const turn = { x: re / Math.max(1e-9, all), z: im / Math.max(1e-9, all) }, from = sub(q, times(turn, m))
+  // What is left to pull at each pin, so that all of them together take every one where it belongs: a row a pin, solved.
+  const rows = pins.map((p, i) => { const left = sub(p.to, add(times(turn, p.on), from)); return [...pins.map((o, j) => felt(p.on, o.on) + (i !== j ? 0 : p.holds ? PRINT.holds : PRINT.gives)), left.x, left.z] })
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const at = rows[i]!, row = rows[j]!, k = row[i]! / at[i]!
+    for (let c = i; c < n + 2; c++) row[c] = row[c]! - k * at[c]!
+  }
+  const pull: Vec2[] = Array.from({ length: n }, () => ({ x: 0, z: 0 }))
+  for (let i = n - 1; i >= 0; i--) {
+    const row = rows[i]!
+    let [x, z] = [row[n]!, row[n + 1]!]
+    for (let j = i + 1; j < n; j++) { x -= row[j]! * pull[j]!.x; z -= row[j]! * pull[j]!.z }
+    pull[i] = { x: x / row[i]!, z: z / row[i]! }
+  }
+  return { turn, from, on: pins.map((p) => p.on), pull }
+}
+
+function warped(w: Warp, p: Vec2): Vec2 {
+  let { x, z } = add(times(w.turn, p), w.from)
+  w.on.forEach((o, i) => { const f = felt(o, p); x += f * w.pull[i]!.x; z += f * w.pull[i]!.z })
+  return { x, z }
+}
+
+/** The place `m` metres along a printed way, its corners rounded. */
+function onWay(way: readonly Vec2[], long: number, m: number): Vec2 {
+  const by = Math.min(PRINT.rounds, m, long - m), n = 6
+  return scale(Array.from({ length: 2 * n + 1 }, (_, k) => pointAlong(way, m + (by * (k - n)) / n).at).reduce(add), 1 / (2 * n + 1))
+}
+
+/** Whether the paper can follow him over the open land from one arm to the other: not where it prints the two as one road past the fork (landEnds.ts shuts that land). */
+export const crosses = (ways: readonly (readonly Vec2[])[], i: number, j: number): boolean => i === j || together([ways[i]!, ways[j]!]) < together(ways) + 1
+
 /** The arms of a road (`lines`, each from the gate he comes out of; `fork`, where they part) laid on the sheet's own `ways` between the same gates. */
 export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[]): readonly Arm[] {
   const shared = fork === null ? 0 : together(ways)
-  return lines.map((line, i) => {
-    const way = ways[i]!, long = metresOf(line), far = metresOf(way), parts = fork === null ? 0 : offLine(line, fork).along
+  const arms = lines.map((line, i) => {
+    const way = ways[i]!, long = metresOf(line), far = metresOf(way), parts = fork === null ? 0 : offLine(line, fork).along, n = Math.max(2, Math.round(long / PRINT.every))
     const onSheet = (m: number): number => (m < parts ? (m / parts) * shared : shared + ((m - parts) / Math.max(1, long - parts)) * (far - shared))
-    const heading = (l: readonly Vec2[], a: number, b: number): number => { const [p, q] = [pointAlong(l, a).at, pointAlong(l, b).at]; return exact.atan2(q.z - p.z, q.x - p.x) }
-    const n = Math.max(1, Math.round(long / 4))
-    const steps = Array.from({ length: n + 1 }, (_, k): Step => {
-      const m = (long * k) / n, [a, b] = [Math.max(0, m - LOOKS), Math.min(long, m + LOOKS)], turn = heading(way, onSheet(a), onSheet(b)) - heading(line, a, b)
-      return { on: pointAlong(line, m).at, at: pointAlong(way, onSheet(m)).at, c: exact.cos(turn), s: exact.sin(turn) }
+    const pins = Array.from({ length: n + 1 }, (_, k): Pin & { readonly past: boolean } => {
+      const m = (long * k) / n
+      return { on: pointAlong(line, m).at, to: onWay(way, far, onSheet(m)), holds: k === 0 || k === n || Math.abs(m - parts) <= PRINT.every / 2, past: m > parts + PRINT.every / 2 }
     })
-    return { steps, scale: far / Math.max(1, long) }
+    return { line, scale: far / Math.max(1, long), pins }
   })
+  return arms.map(({ line, scale: by, pins }, i) => ({ line, scale: by, warp: warpOf([...pins, ...arms.flatMap((a, j) => (j !== i && crosses(ways, i, j) ? a.pins.filter((p) => p.past) : []))]) }))
 }
 
-const weight = (d: number): number => 1 / exact.square(d * d + 1)
-
-/** Where `p` lies on the sheet, by every step of the arms, the near ones by far the most. */
+/** Where `p` lies on the sheet: where the arm he is nearest to has it, and between two of them between what each says. */
 export function placeOnIsle(arms: readonly Arm[], p: Vec2): OnIsle {
-  const each = arms.map(({ steps, scale }) => {
-    let w = 0, x = 0, z = 0, c = 0, s = 0, near = Infinity
-    for (const t of steps) {
-      const dx = p.x - t.on.x, dz = p.z - t.on.z, d = exact.hypot2(dx, dz), v = weight(d)
-      near = Math.min(near, d); w += v; c += v * t.c; s += v * t.s
-      x += v * (t.at.x + dx * t.c - dz * t.s); z += v * (t.at.z + dx * t.s + dz * t.c)
-    }
-    return { x: x / w, z: z / w, c: c / w, s: s / w, scale, v: weight(near) }
-  })
-  const all = each.reduce((n, a) => n + a.v, 0), mean = (of: (a: (typeof each)[number]) => number): number => each.reduce((n, a) => n + of(a) * a.v, 0) / all
-  const at = { x: mean((a) => a.x), z: mean((a) => a.z) }
-  return { at, turn: exact.atan2(mean((a) => a.s), mean((a) => a.c)), scale: mean((a) => a.scale), between: Math.sqrt(mean((a) => exact.square(a.x - at.x) + exact.square(a.z - at.z))) }
+  const each = arms.map((a) => { const { d } = offLine(a.line, p); return { d, scale: a.scale, at: warped(a.warp, p), v: 1 / exact.powInt(d + 1, 6) } })
+  const all = each.reduce((n, e) => n + e.v, 0), mean = (of: (e: (typeof each)[number]) => number): number => each.reduce((n, e) => n + of(e) * e.v, 0) / all
+  return { at: { x: mean((e) => e.at.x), z: mean((e) => e.at.z) }, scale: mean((e) => e.scale), off: Math.min(...each.map((e) => e.d)) }
+}
+
+/** The way one who stands at `p` and looks along `look` (a unit step) looks on the sheet, radians from east to south: the way the ring would go. */
+export function looksOnIsle(arms: readonly Arm[], p: Vec2, look: Vec2): number {
+  const [a, b] = [-PRINT.looks, PRINT.looks].map((m) => placeOnIsle(arms, add(p, scale(look, m))).at) as [Vec2, Vec2]
+  return exact.atan2(b.z - a.z, b.x - a.x)
 }

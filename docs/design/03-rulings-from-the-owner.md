@@ -824,6 +824,15 @@ took it for done and stood a quarter of an hour later at a gate that stayed shut
 (`springs`). Let go of once it has been heard, he tells himself to wind on until it holds (`clearLetGo`, not oftener than `bidEvery`). At the way out of an area that is still shut he says again what holds it (`gateStill`,
 `MAP_LIE.gateStillSeconds`). No word on the screen, no new line: both were recorded. Undo: `strains` 1 and `springs` 0; `bidEvery` and `gateStillSeconds` Infinity.
 
+**R386. Nobody is lost in the dark for nothing.** The coordinating session's (2026-12-26, `home/wild`), reversible; a playtester (far-7) of the open land beside the island's roads: "90 s of black empty mud without
+one thing on it, no rock, no tree, no road ... Not dread: boredom, then annoyance", and of the map: "the paper LIES when I am lost, and I had trusted it"; another (day-4) on foot by the road: "no light I walk to has
+anything in it". So: that land ends some forty to seventy metres off the road, by rock, by the reserve's wire or by deep water, seen before one is at it, and between two roads the printed map runs together a wall of
+rock stands. In it, within a run of wherever he is, lies something to hide by: places he can tell apart, some made and left by people, some the land's own, with old ditches from one to the next. On the paper his ring goes off
+the road as fast as along it, its arrow is the way he looks, and where the print has no word for the land he is on his pen writes "somewhere here". Where a road parts each way's name stands lit at its own mouth, read
+from the jeep before he has to choose. A light has something at it, or it is dark: what somebody left a minute ago and is still going, and stops as he comes; a round; small ones asleep. In a keepers' lane what stands,
+stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
+that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
+
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
 tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in
