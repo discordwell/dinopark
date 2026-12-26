@@ -19,7 +19,7 @@ import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
-import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
+import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
@@ -68,6 +68,9 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { wheelThrough } from '../builder/wheelThrough.ts'
 import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
+import { createNo, unpaid } from '../builder/no.ts'
+import { MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
+import { isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
@@ -227,6 +230,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
   const sound = (name: SoundCue['sound'], volume = 1): void => void cues.push({ sound: name, at: null, volume })
+  const no = createNo({ overlay, purse: () => islePurse(r.isle), sound: () => sound('ui.refuse') })
 
   let active: HeartId = 'landing'
   /** An area for sale the view has gone down to: drawn whole and alive, as one of ours is. */
@@ -561,16 +565,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
 
   // ---------------------------------------------------------------- acts
-  const doAct = (a: AreaAct, at?: number): boolean => {
+  /** `why`: what is said of a refusal, where the page knows more of it than the rules. */
+  const doAct = (a: AreaAct, at?: number, why: (r: AreaRefusal) => string = (q) => isleNo(r.isle, a, q)): boolean => {
     const yard = (): string[] => r.isle.areas.flatMap((x) => (x.brood?.young ?? []).map((y) => y.name)), had = yard()
     const out = tryAct(r.isle, a)
-    if (!out.ok) {
-      const t = REFUSED(out.refusal, 'area' in a ? areaOf(r.isle, a.area as HeartId) : undefined)
-      if (at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), t, false)
-      else say(null, `${t}.`, 3)
-      sound('ui.refuse')
-      return false
-    }
+    if (!out.ok) { no.say(why(out.refusal)); return false }
     const stood = 'area' in a ? areaOf(r.isle, a.area as HeartId)?.site : undefined
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
     const boxed = stood && 'area' in a && !(a.do === 'site' && a.action.type === 'decor' && a.action.crate !== 'dear') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
@@ -591,13 +590,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const soldM = (): number => { if (!soldIn || !soldNow()) return 0; const out = tryAct({ ...r.isle, cashM: LENT_M }, { do: 'site', area: soldIn, action: { type: 'unsell' } }); return out.ok ? out.priceM : soldNow()!.priceM }
   function unsell(): void {
     const s = soldNow()
-    if (!s || !soldIn) return
+    if (!s || !soldIn) return no.say(NOTHING_BACK)
     const name = soldName(s) || SOLD.house, area = soldIn, m = soldM()
-    if (doAct({ do: 'site', area, action: { type: 'unsell' } })) {
+    if (doAct({ do: 'site', area, action: { type: 'unsell' } }, undefined, (q) => (q.code === 'cash' ? SOLD.cash(name, money(m)) : SOLD.taken(name)))) {
       sound('ui.place')
       say(null, SOLD.again(name), 4)
       if (s.pen) find(area, s.pen.id)
-    } else say(null, r.isle.cashM < m ? SOLD.cash(name, money(m)) : SOLD.taken(name), 5)
+    }
   }
   /** Which of the clicks since the clock last moved is spoken of: the one that set down what is looked at, or the last that set anything down here. */
   const setNow = (): number => {
@@ -623,7 +622,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const i = setNow() < 0 ? -1 : id === undefined ? setNow() : clickOf(done!.clicks, active, id)
     if (i < 0) return false
     const { clicks, tick } = done!, out = how === 'turn' ? turnedRound(clicks, i) : takenBack(clicks, i)
-    if (!out) { sound('ui.refuse'); return true }
+    if (!out) { no.say(MOST.turn); return true }
     const { isle } = out, m = isle.cashM - r.isle.cashM, s = setBy(clicks[i]!)!, at = areaOf(r.isle, s.area)!.site.owner.indexOf(s.id)
     restood(r, isle)
     done = { tick, clicks: out.done, isle }
@@ -886,7 +885,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), covered: covers })
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
-    isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => doAct({ do: 'site', area, action }),
+    isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => doAct({ do: 'site', area, action }), no: (why) => no.say(why),
     play(id, name, volume = 1, more) { const s = areaSpec(id); cues.push({ sound: name, at: more?.at ? { x: s.x + more.at.x, y: 4, z: s.z + more.at.z } : null, volume, ...(more?.count === undefined ? {} : { count: more.count }) }) },
     screenOf: (x, z, y) => toPage(x, z, y), point: () => pointOf(pointer), pointer: () => ({ x: pointer?.x ?? 0, y: pointer?.y ?? 0, plan: pointer !== null && !looking && view.half <= WHOLE_FROM }),
     look(x, z) { const s = areaSpec(active); glideTo({ x: s.x + x, z: s.z + z, half: view.half }, 0.7) },
@@ -902,7 +901,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
     const s = garden.shelf(), row = garden.row()
-    return row ? { ...s, under: `<button class="tile" data-a="layRow" ${row.priceM > r.isle.cashM ? 'disabled' : ''}><span>${SAY.layRow}</span><span class="pr n">${money(row.priceM)}</span></button>${s.under ?? ''}` } : s
+    return row ? { ...s, under: `<button class="tile" data-a="layRow" ${row.priceM > r.isle.cashM ? unpaid(row.priceM) : ''}><span>${SAY.layRow}</span><span class="pr n">${money(row.priceM)}</span></button>${s.under ?? ''}` } : s
   }
   /** The rides' tab, with what came over from the zoo for the first of them. */
   const ridesShelf = (): Shelf => {
@@ -1856,6 +1855,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // And the marks and bars of a ride's line.
     else if (bar) { const b = bar.getBoundingClientRect(); over_.tip(bar.getAttribute('data-says'), b.left + b.width / 2, b.bottom - 14) }
     else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
+    no.frame(seconds)
+    const grey = no.pointed()
+    if (grey) over_.tip(grey, no.at().x, no.at().y)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
     over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks, rope?.works)
@@ -1981,6 +1983,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const [k, f] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointerleave', onLeave], ['wheel', onWheel], ['contextmenu', onContext]] as const) canvas.removeEventListener(k, f as EventListener)
       window.removeEventListener('keydown', onKey)
       stopDulling()
+      no.dispose()
 
       window.removeEventListener('keyup', onKeyUp)
       hand?.three?.dispose()

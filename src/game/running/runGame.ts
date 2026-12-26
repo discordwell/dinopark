@@ -7,7 +7,7 @@ import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
-import { act, withLanesToCome, type Action } from '../../core/frontback/actions.ts'
+import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
@@ -33,6 +33,7 @@ import { COUNCIL_SAYS, LETTER_WAITS, closingSays } from '../../core/view/council
 import { councilOf } from '../../core/running/council.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
+import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
@@ -63,6 +64,7 @@ import { calledDay } from '../../core/running/clock.ts'
 import { SIDES_SEEN, createLife, type Place } from './life.ts'
 import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
+import { createNo } from '../builder/no.ts'
 import { createThreatCard } from './threatCard.ts'
 import { createSoldCard } from './soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
@@ -245,10 +247,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     keep()
     return true
   }
-  const doAct = (action: Action): boolean => {
+  /** Why the rules do not take it now, whatever the page's own hand has asked before. */
+  const refused = (action: Action): Refusal => { const out = act({ ...run.park, cashM: cashOf(run) }, action); return out.ok ? { code: 'out' } : out.refusal }
+  /** `why`: what is said of a refusal, where the page knows more of it than the rules; 'inHand': the click of what is held over the ground, beside which its words stand already (runView.ts handSays). */
+  const doAct = (action: Action, why: 'inHand' | ((r: Refusal) => string) = (r) => noSays(run.park, action, r, purseOf(run))): boolean => {
     const before = run.park
     if (!take({ tick: run.tick, kind: 'act', action })) {
-      sound?.play('ui.refuse')
+      if (why === 'inHand') sound?.play('ui.refuse')
+      else no.say(why(refused(action)))
       return false
     }
     acted = true
@@ -284,13 +290,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let saleLast = false
   const unsell = (): void => {
     const s = lastSold(run.park)
-    if (!s) return
+    if (!s) return no.say(NOTHING_BACK)
     const name = soldName(s) || SOLD.house
-    if (doAct({ type: 'unsell' })) {
+    if (doAct({ type: 'unsell' }, (r) => (r.code === 'cash' ? SOLD.cash(name, `$${s.priceM.toFixed(1)}M`) : SOLD.taken(name)))) {
       sound?.play('ui.place')
       voice.say(SOLD.again(name), FB_VIEW.reactSeconds)
       if (s.pen) { rides.close(); inspecting = s.pen.id } else if (s.line || s.coaster) { tab = 'rides'; rides.open((s.line ?? s.coaster)!.id) }
-    } else voice.say(cashOf(run) < s.priceM ? SOLD.cash(name, `$${s.priceM.toFixed(1)}M`) : SOLD.taken(name), FB_VIEW.reactSeconds)
+    }
   }
   const undo = (): void => { if (saleLast && lastSold(run.park)) unsell(); else if (!garden.undo()) unsell() }
   /** Anything lifted is the core's pickUp (04 8.4), sent only where it does something. */
@@ -339,6 +345,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const sound = createRunSound(options.headless ?? false)
+  const no = createNo({ overlay, purse: () => purseOf(run), sound: () => sound?.play('ui.refuse') })
   /** `plan`: the pointer is over the plan itself, not over a panel. */
   const pointer: { x: number; y: number; plan: boolean; on: Element | null } = { x: 0, y: 0, plan: false, on: null }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.plan = e.target === stage.renderer.domElement; pointer.on = e.target instanceof Element ? e.target : null }
@@ -409,7 +416,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         look(through)
         return
       }
-      if (!doAct(action)) return
+      if (!doAct(action, 'inHand')) return
       // Everything leaves the hand once it stands: with the clock running, a second yard nobody meant is $6M gone
       // (whole-3: "yard tool stays in the hand after placing, pens do not").
       held = null
@@ -584,6 +591,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     coasters: () => run.coaster !== undefined,
     riders: (ride, car) => run.parties.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0),
     flash: (x, z) => flashes.push({ x, z, in: 0 }),
+    no: (why) => no.say(why),
     carried(line) {
       const to = [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
       return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
@@ -624,7 +632,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       return
     }
     if (run.sealed) {
-      if (!take({ tick: run.tick, kind: 'open' })) sound?.play('ui.refuse')
+      if (!take({ tick: run.tick, kind: 'open' })) no.say(NO_NOW)
       return
     }
     if (!hud.empty() || run.stage !== 'rounds' || run.letterAt !== null || run.park.over) return
@@ -716,7 +724,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     letter: letterAgain,
     lobby() {
       if (take({ tick: run.tick, kind: 'lobby' })) { sound?.play('move.lobby'); chat.unshift({ text: LOBBY_SAYS.paid, holds: () => true }) }
-      else sound?.play('ui.refuse')
+      else no.say(NO_NOW)
     },
     pass() {
       if (!mayRun()) return
@@ -745,7 +753,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (!o) return
 
       if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes ? 'ui.cash' : 'ui.click')
-      else sound?.play('ui.refuse')
+      else no.say(NO_NOW)
     },
     goodbye() {
       if (take({ tick: run.tick, kind: 'goodbye' })) sound?.play('move.lease')
@@ -1222,7 +1230,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const answer = saidNow(), said = answer ?? crewSays(run, life) ?? aloud(run.park, people.at(), life)
     if (!answer) asked = null
     over_.say(said?.says ?? null)
-    over_.tip(answer ? null : pointedAt(), pointer.x, pointer.y)
+    no.frame(seconds)
+    over_.tip(no.pointed() ?? (answer ? null : pointedAt()), pointer.x, pointer.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }), screen.signs(), paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
@@ -1443,6 +1452,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       pack.dispose()
       threatens.dispose()
       sold.dispose()
+      no.dispose()
       evening.dispose()
       screen.dispose()
       overlay.remove()

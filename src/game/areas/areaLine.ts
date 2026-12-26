@@ -28,6 +28,7 @@ export interface AreaLineHost {
   active(): HeartId
   /** An act on this area's site. */
   act(area: HeartId, action: Action): boolean
+  no(why: string): void
   run(area: HeartId): Run | undefined
   /** `at`: in the area's own metres. */
   play(area: HeartId, sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
@@ -65,7 +66,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     }
     const here = (): boolean => host.active() === id
     return createRideHand({
-      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
+      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       rode: (ride) => { const run = host.run(id); return run ? rodeIn(run, ride) : null },
       coasters: () => true, look: host.look,

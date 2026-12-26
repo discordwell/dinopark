@@ -25,6 +25,8 @@ export interface RideHost {
   park(): FbPark
   cashM(): number
   act(action: Action): boolean
+  /** Says why nothing came of what was pressed, beside it, with the sound of a no (builder/no.ts). */
+  no(why: string): void
   play(sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
   /** The ground under the pointer, metres; null off the site. */

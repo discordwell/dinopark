@@ -9,6 +9,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import { px } from '../front/words.ts'
+import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { isArmed } from './animalCard.ts'
 
@@ -86,7 +87,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
       for (const key of v.next) if (!named.includes(key)) { named.push(key); from = { ...pointer } }
       const rows = named.flatMap((key) => v.of(key) ?? [])
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>` +
-        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
+        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
         (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(CARD_WORDS.fenceKeeps)}</small>` : ''))
       panel.el.style.right = px(right)
       panel.el.style.left = 'auto'

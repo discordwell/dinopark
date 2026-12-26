@@ -11,6 +11,8 @@ import type { RideReading } from '../../core/frontback/rideSight.ts'
 import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
+import { cannot } from '../builder/no.ts'
+import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
@@ -112,7 +114,7 @@ export const tuneRow = (tune: LineTune): string => setRow(LINE_CARD.tune, `<sele
 export function fareRow(r: RideReading, per: number): string {
   const f = r.worthM > 0 ? r.fareM / r.worthM : 0
   const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
-  return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
+  return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? cannot(MOST.free) : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
 }
 /** Of a ride with glass (R351): how those behind it bear it, its blinds, and whether it holds, once asked. */
 export const glassRow = (g: GlassCard | null): string => (g

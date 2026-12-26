@@ -15,6 +15,7 @@ import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 
@@ -394,7 +395,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
-      const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
+      const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : unpaid(c.lobby.priceM)}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(c.early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
@@ -407,7 +408,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds

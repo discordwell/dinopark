@@ -41,6 +41,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { wheelThrough } from './wheelThrough.ts'
+import { cannot, unpaid } from './no.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
@@ -709,7 +710,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
-    const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : 'disabled'} title="${esc(st.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
+    const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
     pal.set(`${row}<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
 

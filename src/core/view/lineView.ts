@@ -9,7 +9,7 @@ import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
+import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
@@ -404,3 +404,13 @@ export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; rea
 }
 export { cableSquares, postAt }
 export const REACH = LINE.reach
+
+/** What the buttons for a tower of a standing line send: it set low or high; and the posts without it, or without both mouths of its glass: towers come where the cable would else be too long. */
+export const towerTurned = (line: FbLine, i: number, high: boolean): Extract<LineAction, { do: 'lay' }> =>
+  ({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.map((p, k) => (k === i && p.what === 'mast' ? { ...p, high } : p)) })
+export function withoutPost(park: FbPark, line: FbLine, i: number): readonly LinePost[] {
+  const a = mouthsIn(line.posts).find((k) => i === k || i === k + 1)
+  if (a === undefined) return line.posts.filter((_, k) => k !== i)
+  const before = line.posts.slice(0, a), after = line.posts.slice(a + 2), from = before.at(-1), to = after[0] ?? (line.ring ? line.posts[0] : undefined)
+  return [...before, ...((from && to && towersToward(park, from, to, false, line.id, [...before, ...after])) || []), ...after]
+}

@@ -425,8 +425,6 @@ export interface OfferView {
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
-  /** The cash is there for it. */
-  readonly affordable: boolean
 }
 /** This month's offer as its card says it. */
 export function offerView(run: Run): OfferView | null {
@@ -434,7 +432,7 @@ export function offerView(run: Run): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
-  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }), affordable: true }
+  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
 
 export interface ClosingView {

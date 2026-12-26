@@ -14,6 +14,8 @@ import type { LineDoes } from '../../core/view/lineView.ts'
 import { coasterUpkeepM } from '../../core/frontback/rides.ts'
 import { LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
+import { cannot, unpaid } from '../builder/no.ts'
+import { MOST } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
 import { CROSSED, EYE, PAW, createRideCard, endRow, fareRow, glassRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
@@ -39,7 +41,7 @@ export interface CoasterCardView extends RideCardBase {
   readonly cashM: number
   readonly pickedPiece: number | null
   /** The piece last picked: how high its end is, and what a step up and down costs; null where it cannot. */
-  readonly piece: { readonly m: number; readonly upM: number | null; readonly downM: number | null; readonly rough: boolean } | null
+  readonly piece: { readonly m: number; /** What a step costs, or why it cannot be. */ readonly up: number | string; readonly down: number | string; readonly rough: boolean } | null
   readonly hint: boolean
   /** How it looks is laid open. */
   readonly dressing: boolean
@@ -94,12 +96,12 @@ function write(v: CoasterCardView, sure: boolean): string {
   const { coaster: c, reading: r, riding } = v, was = v.told ? v.before : null
   const sum = (thrill: boolean): number => v.notes.reduce((n, m) => n + (m.thrill === thrill && m.at <= v.at! ? m.worth : 0), 0), show = (n: number): number => Math.max(0, Math.min(10, n))
   const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
-  const p = v.piece, step = (by: number, m: number | null, name: string): string => `<button data-action="lift" data-by="${by}" ${m === null || m > v.cashM ? 'disabled' : ''}>${esc(name)}${m === null || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
-  const piece = p ? `<div class="do">${step(-1, p.downM, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.upM, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
+  const p = v.piece, step = (by: number, m: number | string, name: string): string => `<button data-action="lift" data-by="${by}" ${typeof m === 'string' ? cannot(m) : m > v.cashM ? unpaid(m) : ''}>${esc(name)}${typeof m === 'string' || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
+  const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${v.build && !v.build.stuck ? `${esc(LINE_CARD.would(v.build.does.guests))}. ${(v.build.does.says ?? []).map((s) => `${esc(s.text)} `).join('')}` : ''}${c?.open !== undefined ? esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))) + '.' : ''}${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
-    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}<div class="do"><button data-action="build" class="open" ${v.build.paid && !v.build.stuck ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
+    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${c && c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : ''}</div>`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''
@@ -107,7 +109,7 @@ function write(v: CoasterCardView, sure: boolean): string {
     const looks = `<div class="inks">${COASTER_LOOKS.map((k) => `<button class="${c.look === k ? 'on' : ''}" data-action="set" data-set="look" data-value="${k}">${esc(COASTER_CARD[k])}</button>`).join('')}</div>`
     const heads = `<select data-set="head"><option value="-1" ${c.head ? '' : 'selected'}>${esc(COASTER_CARD.nobody)}</option>${v.heads.map((h) => `<option value="${h.pen}" ${c.head?.pen === h.pen ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select>`
     settings = `<div class="set">${fareRow(r, v.per)}` +
-      setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? 'disabled' : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost || v.trainM > v.cashM ? 'disabled' : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)}, ${COASTER_RUN.people} seats` : ''}</em>`) +
+      setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? cannot(MOST.oneTrain) : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost ? cannot(MOST.trains(v.trainsMost)) : v.trainM > v.cashM ? unpaid(v.trainM) : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)}, ${COASTER_RUN.people} seats` : ''}</em>`) +
       `<span>${esc(COASTER_CARD.head)}</span>${heads}</div>` +
       (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') + glassRow(v.glass) +
       `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure) +

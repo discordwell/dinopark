@@ -12,7 +12,9 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, thrillMade, towerTurned, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
+import { noSays } from '../../core/view/noWords.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
@@ -21,8 +23,7 @@ import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
-import { inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
-import { towersToward } from '../../core/frontback/lineWay.ts'
+import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -271,13 +272,6 @@ export function createLineHand(host: OneRideHost): LineHand {
     host.play('ui.pick')
   }
   const NEXT = ['low', 'high', 'station', 'glass'] as const
-  /** The posts of a standing line without one of them, or without both mouths of its glass: towers come where the cable would else be too long. */
-  const without = (line: FbLine, i: number): readonly LinePost[] => {
-    const a = mouthsIn(line.posts).find((k) => i === k || i === k + 1)
-    if (a === undefined) return line.posts.filter((_, k) => k !== i)
-    const before = line.posts.slice(0, a), after = line.posts.slice(a + 2), from = before.at(-1), to = after[0] ?? (line.ring ? line.posts[0] : undefined)
-    return [...before, ...((from && to && towersToward(host.park(), from, to, false, line.id, [...before, ...after])) || []), ...after]
-  }
   /** Through whoever lives where he points, in glass (R351); pressed again, a tower as before. */
   const glazes = (): void => {
     if (!inHand || !draft.posts.length) return
@@ -328,12 +322,13 @@ export function createLineHand(host: OneRideHost): LineHand {
         case 'back': if (host.act({ type: 'line', do: 'back' })) { if (!openLine()) card = null; test = null; picked = null } break
         case 'sell': if (line && host.act({ type: 'sell', id: line.id, back: true })) { card = null; test = null; host.play('ui.cash') } break
         case 'height': {
-          const post = line && picked !== null ? line.posts[picked] : undefined
-          if (line && post?.what === 'mast') host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.map((p, i) => (i === picked ? { ...post, high: data.high === '1' } : p)) })
+          const post = line && picked !== null ? line.posts[picked] : undefined, high = data.high === '1'
+          // The height it has already is no no.
+          if (line && post?.what === 'mast' && post.high !== high) host.act(towerTurned(line, picked!, high))
           break
         }
         case 'onward': if (line && picked !== null) goOn(line, picked); break
-        case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: without(line, picked) })) picked = null; break
+        case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: withoutPost(host.park(), line, picked) })) picked = null; break
         case 'blinds': if (setLine({ blinds: data.down === '1' })) host.play('ui.click', 0.7); break
         case 'holds': asked = !asked; break
       }
@@ -354,6 +349,15 @@ export function createLineHand(host: OneRideHost): LineHand {
     if (judged?.park !== park || judged.posts !== posts) judged = { park, posts, is: stuckAt(park, { posts, ring: draft.closed === 'ring' }) }
     return judged.is
   }
+  /** Why the tower that is picked cannot be low, or high, or gone; null for each that can. Asked anew when the zoo or the pick has changed. */
+  let towerKept: { readonly park: FbPark; readonly line: FbLine; readonly i: number; readonly no: NonNullable<LineCardView['tower']>['no'] } | null = null
+  const towerNo = (park: FbPark, line: FbLine, i: number): NonNullable<LineCardView['tower']>['no'] => {
+    if (towerKept?.park === park && towerKept.line === line && towerKept.i === i) return towerKept.no
+    // For want of money the button says so by its price.
+    const rich = { ...park, cashM: 1e6 }, why = (a: Action): string | null => { const out = act(rich, a); return out.ok || out.refusal.code === 'same' ? null : noSays(park, a, out.refusal, { cashM: host.cashM(), dayM: null, per: 'day' }) }
+    towerKept = { park, line, i, no: { low: why(towerTurned(line, i, false)), high: why(towerTurned(line, i, true)), out: why({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: withoutPost(park, line, i) }) } }
+    return towerKept.no
+  }
   const cardView = (): LineCardView | null => {
     const s = shape()
     // While it is drawn the card shows what it is worth so far; whole or standing, everything.
@@ -371,7 +375,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
-      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, glass: line ? glassCard(park, line, r, false, asked) : null,
+      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low, no: towerNo(park, line!, picked!) } : null, glass: line ? glassCard(park, line, r, false, asked) : null,
       carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
     }
   }

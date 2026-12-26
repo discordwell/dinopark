@@ -28,7 +28,7 @@ export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
   if (!p || p.kind === 'sees' || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
-  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_SAYS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p), affordable: true }
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_SAYS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p) }
 }
 
 /** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */

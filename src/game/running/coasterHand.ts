@@ -15,7 +15,8 @@ import { coasterById, readCoasters, stirs, type CoasterReading } from '../../cor
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { MOST, noSays } from '../../core/view/noWords.ts'
 import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
@@ -239,7 +240,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   /** The last piece is in. What changes a standing one is done; a new one lies whole in chalk, until a button with its price on it is pressed (`yes`, or on its card): choosing it in the list to look at it had bought it for $43M (day-2, 2026-12-24). */
   const finish = (all: readonly TrackNode[], yes = false): void => {
     const on = groundOf(host.park(), hold), paid = on !== null && laidPriceM(host.park(), hold, on, all) <= host.cashM() + 1e-9
-    if (hold.of) { if (!paid || !build(all)) host.play('ui.refuse'); return }
+    if (hold.of) { if (!paid) host.play('ui.refuse'); else build(all); return }
     if (yes && paid && build(all)) return
     whole = all
     asLaid = null
@@ -282,10 +283,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return best
   }
   const lift = (by: number): void => {
-    const c = openOne(), to = c && picked !== null ? lifted(host.park(), c, picked, by) : null
-    if (!c || !to || !host.act({ type: 'coaster', do: 'lay', id: c.id, station: c.station, track: to.track })) return host.play('ui.refuse')
+    const c = openOne(), lay = c && picked !== null ? liftedTo(c, picked, by) : null
+    if (!lay) return host.no(MOST.end)
+    if (!host.act(lay)) return
     knows = true
-    host.play('coaster.piece', 0.8, { count: to.track[picked!]!.up })
+    host.play('coaster.piece', 0.8, { count: lay.track[picked!]!.up })
   }
   /** A piece out of a standing one: the hand has both ends, and what lies between them to lay. */
   const takeOut = (i: number): void => {
@@ -347,7 +349,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'ride': return ride()
         case 'skip': test = null; return
         case 'dressing': dressing = !dressing; return
-        case 'build': if (whole && !build(whole)) host.play('ui.refuse'); return
+        case 'build': if (whole) build(whole); return
         case 'mark': { const n = s && notesOf(s.on.park, s.reading)[Number(data.i)], p = n && placeOf(s!, n); if (n?.piece !== undefined) picked = n.piece; if (p) host.look(p.x, p.z); return }
         case 'lift': return lift(Number(data.by))
         case 'out': if (picked !== null) takeOut(picked); return
@@ -392,6 +394,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (wouldKept?.park !== park || wouldKept.track !== track) { const lay = { type: 'coaster', do: 'lay', id: null, station, track, set: { open: true }, ...(paper ? { paper: paper.id } : {}) } as const; wouldKept = { park, track, does: host.does?.(lay) ?? coasterDoes(park, lay) } }
     return wouldKept.does
   }
+  /** What a piece of it costs a step higher or lower, $M; or why it cannot be. */
+  const liftsTo = (c: FbCoaster, i: number, by: number): number | string => {
+    const to = lifted(host.park(), c, i, by)
+    return to.track ? to.priceM : to.fault ? noSays(host.park(), liftedTo(c, i, by), to.fault, { cashM: host.cashM(), dayM: null, per: 'day' }) : MOST.end
+  }
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
     if (!s) return null
@@ -404,7 +411,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
-      piece: c && q ? { m: run.points[q.b]!.h, upM: lifted(park, c, picked!, 1)?.priceM ?? null, downM: lifted(park, c, picked!, -1)?.priceM ?? null, rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked) } : null,
+      piece: c && q ? { m: run.points[q.b]!.h, up: liftsTo(c, picked!, 1), down: liftsTo(c, picked!, -1), rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked) } : null,
       glass: c ? glassCard(park, c, r, true, asked) : null, hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
       drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: ((p) => (c && p ? { url: p.url, says: COASTER_CARD.photo(c.name, p.beside) } : null))(c && !q ? photos.get(c.id) : undefined),
     }

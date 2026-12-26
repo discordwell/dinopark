@@ -8,7 +8,7 @@ import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
@@ -382,12 +382,15 @@ export function cameraAt(r: CoasterReading, set?: number): number {
   return a ? (a.from + a.to) / 2 : r.top?.at ?? 0
 }
 
-/** Whether a node of a standing track can stand `by` steps higher, and what that costs; null where it cannot. */
-export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { readonly track: readonly TrackNode[]; readonly priceM: number } | null {
-  const was = c.track[i]
-  if (!was || i === c.track.length - 1) return null
-  const track = c.track.map((n, k) => (k === i ? { ...n, up: n.up + by } : n)), { fault, run } = trackFault(park, c.station, track, c.id)
-  return fault || !run ? null : { track, priceM: coasterPrice(park, c.station, track, run, c).priceM }
+/** What the buttons for a piece of a standing track send: its node `by` steps higher; null for the last, which is the station's own. */
+export const liftedTo = (c: FbCoaster, i: number, by: number): Extract<CoasterAction, { do: 'lay' }> | null =>
+  (c.track[i] && i < c.track.length - 1 ? { type: 'coaster', do: 'lay', id: c.id, station: c.station, track: c.track.map((n, k) => (k === i ? { ...n, up: n.up + by } : n)) } : null)
+/** Whether it can stand there, and what that costs; or why not (null: it is the last). */
+export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { readonly track: readonly TrackNode[]; readonly priceM: number } | { readonly track: null; readonly fault: Refusal | null } {
+  const lay = liftedTo(c, i, by)
+  if (!lay) return { track: null, fault: null }
+  const { track } = lay, { fault, run } = trackFault(park, c.station, track, c.id)
+  return fault || !run ? { track: null, fault: fault ?? { code: 'half-track' } } : { track, priceM: coasterPrice(park, c.station, track, run, c).priceM }
 }
 export { endsOfStation }
 
