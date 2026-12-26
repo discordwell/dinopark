@@ -191,17 +191,18 @@ function portal(m: Cut, broken: boolean, door?: 'closed' | 'open' | 'rear') {
   )
   // 2026-12-26: what bars it, seen from as far as its light is (playtest far-7, 1219 to 1230: "I pushed at gaps between the desk and a pillar for 4 s and could not get in": waist-high, lit from within and open
   // to the eye, and nobody gets in). The steel that was in the wall, bared and bent and closer together than a man is wide, with lumps of the wall on it; the light and the rain come through.
+  // By night only: by day nobody stands before it.
   const rust = '#8f4d33', bend = (i: number): number => 0.16 * Math.sin(i * 2.4) + 0.05 * Math.sin(i * 5.1)
-  for (let i = 0; i < 13; i++) {
+  if (m.night) for (let i = 0; i < 13; i++) {
     const x = -2.04 + i * 0.34, z = 7.62 + bend(i + 3) * 0.7
     m.beam(rust, [x, 0, 7.6], [x + bend(i) * 0.6, 1.2, z], 0.055)
     m.beam(rust, [x + bend(i) * 0.6, 1.2, z], [x + bend(i + 7) * 0.4, 2.56, 7.6], 0.055)
   }
-  for (const [y, k] of [[0.5, 1], [1.12, 4], [1.76, 8]] as const) {
+  if (m.night) for (const [y, k] of [[0.5, 1], [1.12, 4], [1.76, 8]] as const) {
     m.beam(rust, [-2.12, y, 7.66], [bend(k) * 2, y + bend(k + 2), 7.66 + bend(k) * 0.6], 0.05)
     m.beam(rust, [bend(k) * 2, y + bend(k + 2), 7.66 + bend(k) * 0.6], [2.12, y - bend(k), 7.66], 0.05)
   }
-  for (const [x, y, w, t] of [[-1.36, 0.52, 0.46, 0.3], [0.35, 1.1, 0.34, 1.1], [1.38, 0.5, 0.52, -0.4], [1.02, 1.8, 0.3, 0.7], [-0.7, 1.74, 0.36, 2]] as const) m.at([x, y, 7.66], t, () => m.box(paper, 0, 0, 0, w, w * 0.7, 0.3), 1, t * 0.4)
+  if (m.night) for (const [x, y, w, t] of [[-1.36, 0.52, 0.46, 0.3], [0.35, 1.1, 0.34, 1.1], [1.38, 0.5, 0.52, -0.4], [1.02, 1.8, 0.3, 0.7], [-0.7, 1.74, 0.36, 2]] as const) m.at([x, y, 7.66], t, () => m.box(paper, 0, 0, 0, w, w * 0.7, 0.3), 1, t * 0.4)
   m.beam(ink, [0.9, 3.2, 6.68], [0.78, 2.1, 6.92], 0.052)
   m.beam(paper, [0.78, 2.1, 6.92], [1.13, 1.04, 7.27], 0.048)
   m.at([0.1, 2.27, 7.23], 0, () => light(m, [0, 0, 0], 1.34, 0.097), 1, -0.49)
