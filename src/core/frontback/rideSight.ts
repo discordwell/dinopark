@@ -128,6 +128,37 @@ const gapTo = (p: At, [x0, y0, x1, y1]: Box): number => {
   return Math.sqrt(dx * dx + dy * dy)
 }
 
+const grids = new WeakMap<readonly Box[], Int16Array | null>()
+/** Which of many boxes lies on each square of the site, -1 for none, where each of them is one square, as land and ranges are; null for any other. */
+function gridOf(boxes: readonly Box[]): Int16Array | null {
+  let out = grids.get(boxes)
+  if (out !== undefined) return out
+  out = boxes.length > 4 ? new Int16Array(W * H).fill(-1) : null
+  for (let i = 0; out && i < boxes.length; i++) {
+    const [x0, y0, x1, y1] = boxes[i]!, c = Number.isInteger(x0) && Number.isInteger(y0) && x1 === x0 + 1 && y1 === y0 + 1 ? cellOf(x0, y0) : -1
+    if (c < 0) out = null
+    else if (out[c]! < 0) out[c] = i
+  }
+  grids.set(boxes, out)
+  return out
+}
+/** The first and the last square of a row, or of a column, that a point has within reach. */
+const lowest = (at: number, reach: number): number => Math.max(0, Math.ceil(at - reach - 1))
+const highest = (at: number, reach: number, end: number): number => Math.min(end - 1, Math.floor(at + reach))
+/** How far the nearest of a thing's boxes is, and which it is, the first of those as near; Infinity where none is within `reach`. A ride asks this at every quarter of a square, and a wood is hundreds of boxes (D217). */
+function nearest(p: At, boxes: readonly Box[], reach: number): { readonly gap: number; readonly box: Box } {
+  const grid = gridOf(boxes)
+  let gap = Infinity, at = 0
+  if (!grid) boxes.forEach((b, i) => { const g = gapTo(p, b); if (g < gap) { gap = g; at = i } })
+  else for (let y = lowest(p.y, reach), y1 = highest(p.y, reach, H), x0 = lowest(p.x, reach), x1 = highest(p.x, reach, W); y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = grid[y * W + x]!
+    if (i < 0) continue
+    const g = gapTo(p, boxes[i]!)
+    if (g < gap || (g === gap && i < at)) { gap = g; at = i }
+  }
+  return { gap, box: boxes[at]! }
+}
+
 // ------------------------------------------------------------------ the marks
 
 /** One thing a ride shows, where it shows it best. */
@@ -217,8 +248,7 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
       const up = upOf(sample.h)
       const { near, far } = still(thing.kind) ? RIDE_SEES.still : RIDE_SEES.live
       const reach = near + (far - near) * up
-      let gap = Infinity, box = thing.boxes[0]!
-      for (const b of thing.boxes) { const g = gapTo(sample, b); if (g < gap) { gap = g; box = b } }
+      const { gap, box } = nearest(sample, thing.boxes, reach)
       if (gap > reach) continue
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
@@ -258,20 +288,13 @@ function spread(seen: Omit<SightMark, 'nth' | 'sold'>[]): void {
   })
 }
 
-const works = new WeakMap<FbPark, readonly { readonly cell: number; readonly what: BuildingKind | 'lane'; readonly id: number }[]>()
-function worksOf(park: FbPark): readonly { readonly cell: number; readonly what: BuildingKind | 'lane'; readonly id: number }[] {
-  let out = works.get(park)
-  if (!out) {
-    const list: { cell: number; what: BuildingKind | 'lane'; id: number }[] = []
-    for (let c = 0; c < W * H; c++) {
-      const k = park.kind[c]!
-      // A lane that dives under a path does not show.
-      if (isLane(k) && k !== KIND.under) list.push({ cell: c, what: 'lane', id: -1 })
-      else if (k === KIND.building) { const b = buildingById(park, park.owner[c]!); if (b && FB_BUILDING[b.kind].works) list.push({ cell: c, what: b.kind, id: b.id }) }
-    }
-    works.set(park, (out = list))
-  }
-  return out
+/** What of the keepers' works stands on a square and shows, or null. */
+function worksOn(park: FbPark, c: number): { readonly cell: number; readonly what: BuildingKind | 'lane'; readonly id: number } | null {
+  const k = park.kind[c]!
+  // A lane that dives under a path does not show.
+  if (isLane(k)) return k === KIND.under ? null : { cell: c, what: 'lane', id: -1 }
+  const b = k === KIND.building ? buildingById(park, park.owner[c]!) : undefined
+  return b && FB_BUILDING[b.kind].works ? { cell: c, what: b.kind, id: b.id } : null
 }
 
 /** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
@@ -285,7 +308,9 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
   for (const p of samples) {
     const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
     const lane: number[] = []
-    for (const w of worksOf(park)) {
+    for (let y = lowest(p.y, reach), y1 = highest(p.y, reach, H), x0 = lowest(p.x, reach), x1 = highest(p.x, reach, W); y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const w = worksOn(park, y * W + x)
+      if (!w) continue
       const box = [xOf(w.cell), yOf(w.cell), xOf(w.cell) + 1, yOf(w.cell) + 1] as const
       const gap = gapTo(p, box)
       if (gap > reach || roofed.has(cornerSpot(w.cell))) continue
