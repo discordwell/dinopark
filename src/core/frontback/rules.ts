@@ -223,10 +223,23 @@ interface PensRead {
   readonly base: readonly (Pick<PenReading, 'pen' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
   readonly plain: readonly { readonly nth: number; readonly g: number }[]
 }
-function readPens(park: FbPark): PensRead {
-  const steps = park.round >= STAR_ROUND.kept ? keeperSteps(park) : null
-  const seenSet = seenCells(park)
-  const works = park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
+const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet' | 'works'> & { readonly round: number; readonly buildings: readonly FbBuilding[] }>()
+/** Where the keepers and the guests come to, and what is works: the same for whatever lives in a pen of one size in one place. `kept`: for a ground that nothing is laid on any more. */
+function waysOver(park: FbPark, kept: boolean): Pick<PensRead, 'steps' | 'seenSet' | 'works'> {
+  const { round, buildings } = park, had = kept ? walkedOver(park) : undefined
+  if (had) return had
+  const now = { round, buildings, steps: round >= STAR_ROUND.kept ? keeperSteps(park) : null, seenSet: seenCells(park), works: round >= STAR_ROUND.unspoilt ? worksMask(park) : null }
+  if (kept) walked.set(park.kind, now)
+  return now
+}
+function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' | 'seenSet' | 'works'> | undefined {
+  const had = walked.get(kind)
+  return had && had.round === round && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
+}
+/** Lane steps from the yards once lanes exist, or null: as the pens were read by, where they were. */
+export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
+function readPens(park: FbPark, kept = false): PensRead {
+  const { steps, seenSet, works } = waysOver(park, kept)
   const base = park.pens.map((pen) => {
     const { front, back } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
@@ -250,7 +263,7 @@ const pensRead = new WeakMap<FbPark, PensRead>()
 /** The same, remembered: for a park that is done, not a draft of one. */
 export function pensOf(park: FbPark): PensRead {
   let out = pensRead.get(park)
-  if (!out) pensRead.set(park, (out = readPens(park)))
+  if (!out) pensRead.set(park, (out = readPens(park, true)))
   return out
 }
 /** The towers of a park were `pens` its pens: the same in the same places, but for their towers. What each draws by itself no tower changes, so one look at the park answers for every platform of it. */

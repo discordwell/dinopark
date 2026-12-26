@@ -14,7 +14,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
 import { H, KIND, W, buildingById, cellOf, isLane, sideOf, xOf, yOf, type FbPark, type FbPiece, type RangeLife } from './park.ts'
-import { cornerSpot, laidOn, middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
+import { cornerSpot, middleOf, pieceAt, spanOf as groundOf, sxOf, syOf, trimmedFrom } from './pieces.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, type Bearing } from './tunnel.ts'
 
@@ -112,23 +112,29 @@ function roamingIn({ about }: FbPark): Thing[] {
 
 /** What the player set out for show: each fountain, arch, topiary and statue, and the beds that lie together as gardens. */
 const shown = new WeakMap<readonly FbPiece[], readonly Thing[]>()
-function shownBy({ decor }: FbPark): readonly Thing[] {
+function shownBy({ decor }: Pick<FbPark, 'decor'>): readonly Thing[] {
   if (!decor?.length) return []
   const was = shown.get(decor)
   if (was) return was
-  const list: Thing[] = [], beds: Box[] = []
-  const S = SPOT.metres / CELL_WORLD_METRES
-  for (const p of decor) {
-    if (p.kind === 'flowers') { beds.push([sxOf(p.spot) * S, syOf(p.spot) * S, (sxOf(p.spot) + 1) * S, (syOf(p.spot) + 1) * S]); continue }
-    if (p.kind !== 'fountain' && p.kind !== 'arch' && p.kind !== 'topiary' && p.kind !== 'statue') continue
-    const at = middleOf(p), [w, d] = groundOf(p.kind, p.turn), x = at.x / CELL_WORLD_METRES, y = at.z / CELL_WORLD_METRES
-    list.push({ key: `piece:${p.id}`, kind: p.kind, sort: p.kind, pen: null, species: null, piece: p.id, boxes: [[x - (w * S) / 2, y - (d * S) / 2, x + (w * S) / 2, y + (d * S) / 2]], topM: SCENERY[p.kind].body?.to ?? 6 })
-  }
-  // So many beds lying together are a garden: those with that many no further off than a bed between.
-  const together = beds.filter((a) => beds.filter((b) => Math.abs(a[0] - b[0]) < 2.5 * S && Math.abs(a[1] - b[1]) < 2.5 * S).length >= SCENERY_DOES.gardenBeds)
-  if (together.length) list.push({ key: 'garden', kind: 'garden', sort: 'garden', pen: null, species: null, boxes: together, topM: 0.5 })
+  // Where some of it went, the same things where they stood but for that: what a ride passes is kept by the thing.
+  const { of, gone } = trimmedFrom(decor), whole = gone.size ? shownBy({ decor: of }) : null, went = new Set([...gone].map((p) => p.id))
+  const list = whole ? whole.filter((t) => t.piece !== undefined && !went.has(t.piece)) : decor.flatMap((p) => showpiece(p) ?? [])
+  const garden = whole && ![...gone].some((p) => p.kind === 'flowers') ? whole.find((t) => t.kind === 'garden') : gardenIn(decor)
+  if (garden) list.push(garden)
   shown.set(decor, list)
   return list
+}
+const S = SPOT.metres / CELL_WORLD_METRES
+function showpiece(p: FbPiece): Thing | null {
+  if (p.kind !== 'fountain' && p.kind !== 'arch' && p.kind !== 'topiary' && p.kind !== 'statue') return null
+  const at = middleOf(p), [w, d] = groundOf(p.kind, p.turn), x = at.x / CELL_WORLD_METRES, y = at.z / CELL_WORLD_METRES
+  return { key: `piece:${p.id}`, kind: p.kind, sort: p.kind, pen: null, species: null, piece: p.id, boxes: [[x - (w * S) / 2, y - (d * S) / 2, x + (w * S) / 2, y + (d * S) / 2]], topM: SCENERY[p.kind].body?.to ?? 6 }
+}
+/** So many beds lying together are a garden: those with that many no further off than a bed between. */
+function gardenIn(decor: readonly FbPiece[]): Thing | undefined {
+  const beds = decor.flatMap((p): Box[] => (p.kind === 'flowers' ? [[sxOf(p.spot) * S, syOf(p.spot) * S, (sxOf(p.spot) + 1) * S, (syOf(p.spot) + 1) * S]] : []))
+  const together = beds.filter((a) => beds.filter((b) => Math.abs(a[0] - b[0]) < 2.5 * S && Math.abs(a[1] - b[1]) < 2.5 * S).length >= SCENERY_DOES.gardenBeds)
+  return together.length ? { key: 'garden', kind: 'garden', sort: 'garden', pen: null, species: null, boxes: together, topM: 0.5 } : undefined
 }
 /** Whether something stands between a rider and a thing on its own ground; what is part of the thing, or stands in the pen with it, does not count. */
 function hidden(park: FbPark, eye: Point3, thing: Thing, box: Box): boolean {
@@ -337,7 +343,7 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
   let open: (typeof lanes)[number] | null = null
   // Whoever hangs over a planted roof sees the roof. By lines of sight alone a cabin where the cable sags looked in under its
   // edge, or from inside it, and a roof over the very squares that were seen gave nothing (played by hand, 2026-12-23).
-  const roofed = laidOn(park.decor, true)
+  const roofOver = pieceAt(park.decor, true)
   for (const p of samples) {
     const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
     const lane: number[] = []
@@ -346,7 +352,7 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
       if (!w) continue
       const box = [xOf(w.cell), yOf(w.cell), xOf(w.cell) + 1, yOf(w.cell) + 1] as const
       const gap = gapTo(p, box)
-      if (gap > reach || roofed.has(cornerSpot(w.cell))) continue
+      if (gap > reach || roofOver(cornerSpot(w.cell))) continue
       if (worksSeen(park, [eyeAt(p)], w.cell) <= LOOKS.glimpse) continue
       if (w.what === 'lane') { lane.push(w.cell); continue }
       const h = houses.get(w.id)

@@ -7,7 +7,7 @@
  * made them for herself, "third time that the good place lies on my garden" (day-5, 2026-12-26).
  */
 import { FB_SPECIES, STARS } from '../data/frontBack.ts'
-import { KIND, N, cheb, isLane, isPath, penEnds, type Draft, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { KIND, N, TURNS, cheb, isLane, isPath, penEnds, type Draft, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { spoilersOf, worksInView } from './inView.ts'
 import { keeperSteps, worksMask } from './rules.ts'
 import { plantedOn } from './pieces.ts'
@@ -71,14 +71,23 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   }
   const plain = round()
   if (!by(plain.cells, STARS.unspoiltCells)) return plain
-  const works = worksMask(park), clear = fronts.filter((f) => !worksInView(park, works, f.front, f.turn).length)
+  const works = worksMask(park), sees = new Map<number, boolean>()
+  /** Whether no works are seen from a front as it is. */
+  const clear = ({ front, turn }: (typeof fronts)[number]): boolean => {
+    const key = front * TURNS.length + TURNS.indexOf(turn)
+    let out = sees.get(key)
+    if (out === undefined) sees.set(key, (out = worksInView(park, works, front, turn).length > 0))
+    return !out
+  }
+  /** How many of those see some once a lane lies on these squares. Further off than a square past what is looked at from a front it changes nothing there. */
   const lost = (cells: readonly number[]): number => {
-    const now = { ...park, kind: withLane(park.kind, cells) }, mask = worksMask(now)
-    return clear.filter((f) => worksInView(now, mask, f.front, f.turn).length).length
+    const now = { ...park, kind: withLane(park.kind, cells) }, mask = works.slice()
+    for (const c of cells) if (isLane(now.kind[c]!)) mask[c] = 1
+    return fronts.filter((f) => cells.some((c) => cheb(c, f.front) <= STARS.unspoiltCells + 1) && clear(f) && worksInView(now, mask, f.front, f.turn).length).length
   }
   const plainLost = lost(plain.cells)
   if (!plainLost) return plain
-  const near = clear.map((f) => ({ ...f, cells: spoilersOf(ALL, f.front).filter((c) => !isLane(park.kind[c]!) && (park.kind[c] === KIND.free || isPath(park.kind[c]!))) }))
+  const near = fronts.filter(clear).map((f) => ({ ...f, cells: spoilersOf(ALL, f.front).filter((c) => !isLane(park.kind[c]!) && (park.kind[c] === KIND.free || isPath(park.kind[c]!))) }))
   const all = { ...park, kind: withLane(park.kind, near.flatMap((f) => f.cells)) }, shy = new Uint8Array(N)
   for (const f of near) { const mask = new Uint8Array(N); for (const c of f.cells) mask[c] = 1; for (const c of worksInView(all, mask, f.front, f.turn)) shy[c] = 1 }
   const plainFed = fed(plain.cells), most = Math.max(plain.priceM * DEARER.share, plain.priceM + DEARER.m)

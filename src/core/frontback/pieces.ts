@@ -256,6 +256,37 @@ export function settledSince(park: Settling, was: Ground & Pick<FbPark, 'decor'>
   const rides = !!park.lines?.length || !!park.coasters?.length
   return settledBy(park, (p) => (!(there && !there.has(p)) && !(rides && SCENERY[p.kind].place === 'pen') && !cellsUnder(p).some((c) => near[c])) || unfit(park, p) === null)
 }
+// ---------------------------------------------------------------- scenery with some of it gone
+
+/**
+ * The scenery that another was before something was built over some of it, and what went. Each place a pen is tried in a garden leaves another garden, and what was
+ * worked out of the whole one holds for all of it but where something went (D217): hides.ts and scenery.ts look there first.
+ */
+export interface Trimmed { readonly of: readonly FbPiece[]; readonly gone: ReadonlySet<FbPiece> }
+const trims = new WeakMap<readonly FbPiece[], Trimmed>()
+const NONE_GONE: ReadonlySet<FbPiece> = new Set()
+export const trimmedFrom = (decor: readonly FbPiece[]): Trimmed => trims.get(decor) ?? { of: decor, gone: NONE_GONE }
+function trim(stay: readonly FbPiece[], decor: readonly FbPiece[], gone: readonly FbPiece[]): void {
+  const was = trimmedFrom(decor)
+  // Two on one spot, as no act lays them: what is under the one that goes is not known here.
+  if (laidOn(was.of).size + laidOn(was.of, true).size === was.of.reduce((n, p) => n + (spotsOf(p)?.length ?? 0), 0)) trims.set(stay, { of: was.of, gone: new Set([...was.gone, ...gone]) })
+}
+/** The piece on a spot, or none; the roofs over the works apart. */
+export function pieceAt(decor: readonly FbPiece[] | undefined, over = false): (spot: number) => FbPiece | undefined {
+  if (!decor?.length) return () => undefined
+  const { of, gone } = trimmedFrom(decor), laid = laidOn(of, over)
+  return (spot) => { const p = laid.get(spot); return p && !gone.has(p) ? p : undefined }
+}
+const furnishings = new WeakMap<readonly FbPiece[], readonly FbPiece[]>()
+/** What of the scenery stands in pens, in the order it was laid. */
+export function furnitureIn(decor: readonly FbPiece[] | undefined): readonly FbPiece[] {
+  if (!decor?.length) return []
+  const { of, gone } = trimmedFrom(decor)
+  let out = furnishings.get(of)
+  if (!out) furnishings.set(of, (out = of.filter((p) => SCENERY[p.kind].place === 'pen')))
+  return gone.size ? out.filter((p) => !gone.has(p)) : out
+}
+
 const under = new WeakMap<FbPiece, readonly number[]>()
 /** The squares a piece stands on. */
 function cellsUnder(p: FbPiece): readonly number[] {
@@ -268,7 +299,8 @@ function settledBy(park: Settling, stands: (p: FbPiece) => boolean): Settled {
   if (!park.decor?.length) return { decor: park.decor, crated, backM: 0 }
   const stay = park.decor.filter(stands)
   if (stay.length === park.decor.length) return { decor: park.decor, crated, backM: 0 }
-  const gone = park.decor.filter((p) => !stay.includes(p)), kept = gone.filter(isKept)
+  const staying = new Set(stay), gone = park.decor.filter((p) => !staying.has(p)), kept = gone.filter(isKept)
+  trim(stay, park.decor, gone)
   return { decor: stay, crated: kept.length ? [...(crated ?? []), ...kept] : crated, backM: gone.reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0) }
 }
 
@@ -343,8 +375,8 @@ export function boxesOf(p: Placed, joins: number): PieceBox[] {
 
 /** The kind of piece on each spot of a layer, for the joins. */
 export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((spot: number) => SceneryKind | undefined) => {
-  const laid = laidOn(decor, over)
-  return (spot) => laid.get(spot)?.kind
+  const at = pieceAt(decor, over)
+  return (spot) => at(spot)?.kind
 }
 
 /** A statue on its way in a crate, as one number: its look, and over that which of what its animal has had it shows, counted from 1 (`FbPen.had`). */

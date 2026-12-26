@@ -5,7 +5,7 @@
  */
 import { STARS, type BuildingKind } from '../data/frontBack.ts'
 import { LOOKS, STANDS_M } from '../data/scenery.ts'
-import { eyesAt, worksSeen, type Seen } from './hides.ts'
+import { eyesAt, gardenOf, worksSeen, type Seen } from './hides.ts'
 import { H, KIND, TURNS, W, cellOf, isLane, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
 
 const R = STARS.unspoiltCells, SIDE = 2 * R + 1
@@ -27,8 +27,9 @@ const bare: Memory = new Map()
 /** Ways the ground between two squares is remembered, and squares whose ground is, where nothing is laid out. */
 const WAYS = 24, MOST = 20_000
 
-/** What stands on a square, as a number: everything that `hides` and `lookedAt` read of it. */
-function standsOn(park: Seen, cell: number): number {
+/** What stands on a square, as a number: everything that `hides` and `lookedAt` read of it. `gone`: where his garden is not as it was laid. */
+const standsOn = (park: Seen, cell: number, gone: Garden['trimmed']): number => landOn(park, cell) + 2 ** 20 * (gone.get(cell)?.mark ?? 0)
+function landOn(park: Seen, cell: number): number {
   const k = park.kind[cell]!
   if (k === KIND.building) return k + 8 * houseOn(park, park.owner[cell]!)
   // A lane under a walk is looked at where it comes out, on the sides on which a lane goes on.
@@ -44,10 +45,11 @@ function houseOn(park: Seen, id: number): number {
   return b ? 3 + b.corner * HOUSES.length + HOUSES.indexOf(b.kind) : 2
 }
 
-function memoryOf({ decor }: Seen): Memory {
-  if (!decor?.length) { if (bare.size > MOST) bare.clear(); return bare }
-  let of = byDecor.get(decor)
-  if (!of) byDecor.set(decor, (of = new Map()))
+type Garden = ReturnType<typeof gardenOf>
+function memoryOf({ whole }: Garden): Memory {
+  if (!whole) { if (bare.size > MOST) bare.clear(); return bare }
+  let of = byDecor.get(whole)
+  if (!of) byDecor.set(whole, (of = new Map()))
   return of
 }
 
@@ -60,7 +62,7 @@ export function spoilersOf(works: Uint8Array, spot: number): number[] {
   return out
 }
 
-const stands = new Int32Array(SIDE * SIDE)
+const stands = new Float64Array(SIDE * SIDE)
 /**
  * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
  * house or a wood that stands between hides them (hides.ts). In a park without `sightlines` all of them count, as they always did.
@@ -70,12 +72,12 @@ export function worksInView(park: Seen & Pick<FbPark, 'sightlines'>, works: Uint
   const out: number[] = []
   if (spot < 0) return out
   const x0 = xOf(spot), y0 = yOf(spot)
-  let memory: Memory | null = null
+  let memory: Memory | null = null, garden: Garden | null = null
   for (const { x, y, at, between } of ROUND) {
     const c = cellOf(x0 + x, y0 + y)
     if (c < 0 || !works[c]) continue
-    if (!memory) { memory = memoryOf(park); stands.fill(-1) }
-    for (const i of between) if (stands[i] === -1) stands[i] = standsOn(park, cellOf(x0 + (i % SIDE) - R, y0 + Math.floor(i / SIDE) - R))
+    if (!memory || !garden) { garden = gardenOf(park); memory = memoryOf(garden); stands.fill(-1) }
+    for (const i of between) if (stands[i] === -1) stands[i] = standsOn(park, cellOf(x0 + (i % SIDE) - R, y0 + Math.floor(i / SIDE) - R), garden.trimmed)
     const key = ((spot * SIDE * SIDE + at) * (TURNS.length + 1)) + (turn ? TURNS.indexOf(turn) + 1 : 0)
     let ways = memory.get(key)
     if (!ways) memory.set(key, (ways = []))

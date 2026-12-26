@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { TrackPoint } from './coaster.ts'
 import { cellOf, herdName, penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
 import { middleOf } from './pieces.ts'
-import { STAR_ROUND, keeperSteps } from './rules.ts'
+import { stepsFed } from './rules.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, specOf, turnsBack, type Bearing, type Place } from './tunnel.ts'
 
@@ -49,7 +49,7 @@ const hungry = new WeakMap<FbPark, ReadonlySet<number>>()
 function hungryIn(park: FbPark): ReadonlySet<number> {
   let out = hungry.get(park)
   if (!out) {
-    const steps = park.round >= STAR_ROUND.kept ? keeperSteps(park) : null
+    const steps = stepsFed(park)
     hungry.set(park, (out = new Set(steps ? park.pens.filter((p) => { const { back } = penEnds(p), s = back >= 0 ? steps[back]! : -1; return s < 0 || s > FB_SPECIES[p.species].reach }).map((p) => p.id) : [])))
   }
   return out
