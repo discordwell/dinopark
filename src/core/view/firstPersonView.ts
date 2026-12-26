@@ -824,7 +824,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
   return a.mode === 'stalk' && distance(a.at, shadowSpot(level, a, attention, player)) <= WARY.stoppedMetres
 }
 
-function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, mind?: PairMind): EntityView {
+function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, on: boolean, mind?: PairMind): EntityView {
   const asset = actorAsset(a)
   let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
@@ -874,7 +874,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
-  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, getsOn(b, a))
+  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, on)
   // R351: at the glass of his tunnel, or in at a gap of it.
   const pane = panePose(level, asset, a, seconds, clipOf)
   const drawn = pane !== null ? { facing: facingOfYaw(a.facing), ...pane } : prowling ?? { facing, clip, clipTime }
@@ -1894,7 +1894,7 @@ function landing(b: BreachState): number {
 
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
 const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
-  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
   return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
 }
 
