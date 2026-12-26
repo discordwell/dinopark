@@ -309,4 +309,6 @@ export const TEMPERS = {
   circle: { metres: 14, step: 1.15, legs: 5, knowsMetres: 34 },
   waits: { seconds: 27 },
   stays: { offMetres: 16, listensSeconds: 4, bySeconds: 16, besideMetres: 1.5 },
+  /** What runs for good runs so far, and calls once from there. */
+  runs: { metres: [46, 34, 24] },
 } as const

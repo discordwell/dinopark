@@ -158,6 +158,16 @@ export function goesBackTo(level: BreachLevel, m: PairMind, now: EndNow, dead: V
   return off_ === null || by === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'mourns', gun, lead, 0, now.tick, { to: [off_, null], does: ['listens', 'listens'], quick: true, along: [by] })
 }
 
+/** R386: one alone that has had enough: off as far as there is a way out of that gun's. It walked home at its ease, eight metres from him for twenty seconds (2026-12-26). Null: there is no way off. */
+export function fleesFrom(level: BreachLevel, m: PairMind, now: EndNow, gun: Spot): PairMind | null {
+  const lead = now.pair[0]!, away = yawOf(gun, lead.at)
+  for (const metres of TEMPERS.runs.metres) {
+    const to = placeOff(level, lead, spotOf(level, lead), metres, [0, 0.6, -0.6, 1.2, -1.2].map((a) => away + a))
+    if (to !== null) return begun({ ...m, knows: 'ending', since: now.tick }, 'flees', gun, lead, 0, now.tick, { to: [to, null], does: ['listens', 'listens'], quick: true })
+  }
+  return null
+}
+
 /** The next leg of an end; null: it is done, and they go home. */
 function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
   const e = m.ends!, { tick, pair } = now, lead = pair[0]!, mate = pair[1], next = e.leg + 1
@@ -186,6 +196,10 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
       if (next === 3) { now.say(lead, 'givesUp'); return { ...stand(['calls', 'looks'], tick, PROWLERS.givesUp.callSeconds), along: by } }
       return next === 4 ? { ...stand(['sniffs', 'looks'], tick, S.bySeconds), along: by } : null
     }
+    case 'flees':
+      if (next > 1) return null
+      now.say(lead, 'givesUp')
+      return stand(['calls', 'listens'], tick, PROWLERS.givesUp.callSeconds)
     case 'calls': {
       if (mate === undefined || next > 3) return null
       if (next === 1) { now.say(mate, 'contact'); return { to: [null, beside(level, mate, spotOf(level, lead), e.from)], does: ['listens', 'looks'], quick: true } }

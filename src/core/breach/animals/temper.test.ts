@@ -17,6 +17,7 @@ import { advanceBreach } from '../../acts/breach.ts'
 import { roadNight } from '../../journey/road.ts'
 import { pointAlong } from '../../journey/roadLine.ts'
 import { oneNight } from '../../testing/oneNight.ts'
+import { fleesFrom } from './ends.ts'
 import { temperOf, type AfterBite } from './temper.ts'
 
 const from = oneNight('compact')
@@ -71,6 +72,25 @@ describe('what a pair does once it has bitten', () => {
     for (const s of all) { expect(s.bites).toBe(0); expect(s.called).toBeLessThan(3) }
   }, 120_000)
 })
+
+it('one whose other has fallen, of the kind that runs, is far off in seconds and does not stroll home past him', () => {
+  const all = roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p).fall === 'runs').map((pack) => ({ act, pack }))).slice(0, 3)
+  expect(all.length).toBeGreaterThan(0)
+  for (const { act, pack } of all) {
+    const at = bitten(act, pack), b = at.breach, two = b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')
+    const out = advanceBreach({ ...at, breach: { ...b, actors: b.actors.map((a) => { const { standoff: _s, ...rest } = a; return a.id === two[0]!.id ? { ...rest, mode: 'dead' as const } : rest }) } }, { ...IDLE_INPUT, crouch: true })
+    if (!out.ok || out.state.act !== 'breach') throw new Error('the night went on without a tick')
+    // The core's own step tells of a fall and a shot in one tick: here both are told to it straight.
+    const { breach: n } = out.state, gun = { x: n.player.at.x, z: n.player.at.z, y: groundAt(act.level, n.player.at) }, left = n.actors.filter((a) => a.pack === pack && a.mode !== 'dead')
+    const mind = fleesFrom(act.level, n.prowl!.find((m) => m.pack === pack)!, { tick: n.tick, pair: left, pen: null, trail: [], say: () => {}, other: false }, gun)
+    expect(mind).not.toBeNull()
+    let now: BreachAct = { ...out.state, breach: { ...n, prowl: n.prowl!.map((m) => (m.pack === pack ? mind! : m)) } }
+    const off: number[] = []
+    for (let k = 0; k < 20 * TICK_HZ; k++) { const r = advanceBreach(now, { ...IDLE_INPUT, crouch: true }); if (!r.ok || r.state.act !== 'breach') break; now = r.state; off.push(distance(now.breach.actors.find((a) => a.id === left[0]!.id)!.at, now.breach.player.at)) }
+    expect(Math.max(...off)).toBeGreaterThan(24)
+    expect(Math.min(...off.slice(8 * TICK_HZ))).toBeGreaterThan(14)
+  }
+}, 120_000)
 
 it('a pair keeps its way for as long as it lives, they are not all of one, and in a zoo’s own night all are as they ever were', () => {
   const ways = roads.flatMap(({ level, breach }) => breach.actors.flatMap((a) => (a.pack === null ? [] : [temperOf(level, a.pack)])))

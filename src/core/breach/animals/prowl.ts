@@ -34,7 +34,7 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { endOn, goesBackTo, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
+import { endOn, fleesFrom, goesBackTo, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
@@ -366,6 +366,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       // R386: what is left of a pair has a way of its own too: back to the one that lies there, or off for good.
       const own = now.felled.pack === m.pack && pair.length === 1 && pen === null ? temperOf(level, m.pack).fall : 'shy', gun = spot(now.loud.at)
       if (own === 'stays') { const back = goesBackTo(level, calmed(m), endNow(pair[0]!.id), now.felled.at, gun); if (back !== null) return back }
+      if (own === 'runs') { const off = fleesFrom(level, calmed(m), endNow(pair[0]!.id), gun); if (off !== null) return off }
       if (own === 'runs') { const { until: _u, ...off } = goesShy(tick, m, gun); return { ...off, knows: 'givingUp', sure: 0 } }
     }
     if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) { const shy = goesShy(tick, m, spot(now.loud.at)); return input.wary === true ? { ...shy, gun: { ...shy.gun!, quick: true } } : shy }
