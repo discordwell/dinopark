@@ -17,6 +17,7 @@ import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type Tra
 import { lineClock } from '../../core/running/clock.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
+import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
@@ -515,6 +516,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   }
   const HEARD: Readonly<Partial<Record<RideNote['kind'], string>>> = { answer: PAW, sight: EYE, works: CROSSED }
 
+  /** As the gondola's (D112): no station of it finds room. */
+  const rooms = createRoomWatch(), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
   const tool: CoasterHand = {
     els: [cardEl.el],
     has: (id) => coasterById(host.park(), id) !== undefined,
@@ -540,7 +543,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const park = host.park(), on = groundOf(park, hold), tiles: ShelfTile[] = [], begun = hold.station !== null && !hold.of
       const costs = begun && on ? laidPriceM(park, hold, on, whole ?? hold.before) : 0
       if (whole && begun) tiles.push({ id: 'coaster:drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() })
-      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : coasters().length ? COASTER_TILES.more : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : 'about $40M', on: inHand && !hold.paper && !hold.of,
+      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : coasters().length ? COASTER_TILES.more : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : noStation(park) ?? 'about $40M', on: inHand && !hold.paper && !hold.of,
         // Until he has had it in hand: whoever looks under Rides for the gondola sees that something else came (co-new-2).
         ...(!tried && !begun && !park.chalk && !coasters().length && !park.drawings?.length ? { fresh: NEW } : {}) })
       for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? COASTER_TILES.thrill(readOf(c)?.thrill ?? 0) : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id) })

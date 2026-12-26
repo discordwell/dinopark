@@ -15,7 +15,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { coatInk, handPreview, viewCrosses, type Coat, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { salePieces } from '../../assets/looks/brochure/parcels.ts'
-import { iceAge } from '../../core/frontback/view.ts'
+import { iceAge, type Part } from '../../core/frontback/view.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { LETTER_CSS } from './letterCss.ts'
@@ -42,6 +42,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
+import { NO_ROOM_FOR, createRoomWatch, type NoRoom } from '../../core/view/roomFor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
@@ -196,6 +197,8 @@ const CSS = `
 /* A name is never cut: a long one takes a second line. */
 .fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
+.fb-pal .dp-tile .no-room{font:600 12px/1.15 system-ui,sans-serif;color:#b3261e}
+.fb-pal.many .dp-tile .nm{flex-wrap:wrap}.fb-pal.many .dp-tile .no-room{flex-basis:100%}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.saving{background:linear-gradient(90deg,#ffd98a var(--has),#fffaea var(--has))}
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
@@ -681,6 +684,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // ---------------------------------------------------------------- drawing
 
+  /** What has no ground on our land, said on its row (D112). A row grows by a line for it, so while the pointer is on the list it stays as it was (R380). */
+  const rooms = createRoomWatch(), noRoom = new Map<string, NoRoom | null>()
+  const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   const drawPalette = (m: FbModel) => {
     const f = m.frame
     shownTiles = f.palette
@@ -698,10 +704,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     // A part the purse does not reach yet fills as the money comes in: something to watch while saving
     // (39 s at the fastest speed with every button grey, play-run-2). It is taken in hand all the same: what it would bring is seen before it is paid for (day-3).
+    if (!pal.el.matches(':hover')) for (const t of f.palette) noRoom.set(t.id, roomOf(m.park, t.part))
+    rooms.step()
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span></span></button>`).join('')
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span>${((no) => (no ? `<i class="no-room">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
@@ -958,6 +966,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const kept = fitsKept()
   const fitsTurned = (m: FbModel): boolean => m.phase.kind === 'build' && m.held !== null && kept.turned(m.park, m.held, m.turn)
   const litNow = (m: FbModel): Lit | null => (m.phase.kind !== 'build' || m.held === null || m.held.kind === 'stake' ? null : litFor(m.park, m.held, m.running.anyWay ? TURNS : [m.turn]))
+  const nowhereAt = (m: FbModel): NoRoom | null => (m.held?.kind === 'part' ? roomOf(m.park, m.held.part) : null)
   const fitsNow = (m: FbModel): readonly number[] => { const lit = litNow(m); return lit && m.held && heldPaid(m.park, m.held) ? [...lit.near, ...lit.far] : m.phase.kind !== 'build' || m.held === null ? [] : kept.fits(m.park, m.held, m.turn) }
   /** The ways round the held thing can come to stand under the pointer. */
   const ways = (m: FbModel): readonly Turn[] => (m.running.anyWay ? TURNS : [m.turn])
@@ -1151,8 +1160,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
-        // Stranger Y (042): a part the cash does not pay for is said as money, not as land.
-        ? (!heldPaid(m.park, m.held) ? FITS_CASH(heldName(m.park, m.held), heldPriceM(m.park, m.held), m.park.cashM)
+        // Stranger Y (042): a part the cash does not pay for is said as money, not as land; but one that has no ground anywhere is not saved for in vain (D112).
+        ? (nowhereAt(m) ? NO_ROOM_FOR.says(heldName(m.park, m.held).toLowerCase(), nowhereAt(m)!)
+          : !heldPaid(m.park, m.held) ? FITS_CASH(heldName(m.park, m.held), heldPriceM(m.park, m.held), m.park.cashM)
           : fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held))
           : shortOfCash(m.park, m.held) ? FITS_WAY_CASH(heldName(m.park, m.held), m.park.cashM) : FITS_NOWHERE(heldName(m.park, m.held)))
         // R146 (2): a station in hand that fits, but nowhere it would reach the red path.

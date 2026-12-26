@@ -1,62 +1,135 @@
 /**
- * What the page itself says to every press (refused.ts asks the rules; this presses the buttons): a hand that knows nothing presses what can be
- * pressed on every card, list and letter by day, and each button that is grey or that was refused is written down with what stood beside it.
+ * What the page itself says at every button that can do nothing (refused.ts asks the rules; this opens the cards and presses): with the purse empty and
+ * the clock stopped it opens each animal's card, each ride's with each of its towers or pieces, every tab, and what the closing year has, or on the
+ * island each area's tabs, animals and its own cards. Every grey button is written down with its reason, and pressed once.
  *
- *   node tools/play/presses.ts OUT [presses=400] 'QUERY' ['QUERY' ...]      on a machine with a build
+ *   node tools/play/presses.ts OUT 'QUERY' ['QUERY' ...]      on a machine with a build (it makes one unless DRIVE_NO_BUILD=1)
  *
- * Zoo: 'day=run&played=optimiser&days=6&lines=good&coasters=good&cash=2'; island: 'areas=1&days=9&cash=5'. A line a button: how often it was met,
- * how often it was grey, and the words; "NOTHING" where a grey button has none. The last table is what was said after a press that no grey had told.
+ * Zoo: 'day=run&played=optimiser&days=6&lines=good&coasters=good&cash=1'; island: 'areas=1&days=9&cash=1'.
+ * It runs on a build from before R380 too: there a grey button is `disabled`, and says NOTHING.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Page } from 'playwright'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
-import { createRng } from '../../src/core/rng.ts'
+import { postAt } from '../../src/core/frontback/line.ts'
+import type { FbLine } from '../../src/core/frontback/park.ts'
 import { driveBuild } from '../drive.ts'
 declare global { interface Window { __run?: RunHooks; __areas?: AreasHooks } }
 
-interface Met { n: number; grey: number; readonly why: Set<string> }
-interface Seen { readonly x: number; readonly y: number; readonly says: string; readonly grey: boolean; readonly why: string | null; readonly done: boolean }
+interface Grey { readonly x: number; readonly y: number; readonly says: string; readonly why: string | null }
+interface Row { n: number; pressed: number; readonly why: Set<string>; readonly said: Set<string> }
 
-const [, , out = 'shots', presses = '400', ...queries] = process.argv
+const [, , out = 'shots', ...queries] = process.argv
 mkdirSync(out, { recursive: true })
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  for (const [q, query] of queries.entries()) {
-    const met = new Map<string, Met>(), said = new Map<string, Set<string>>(), rng = createRng(q * 31 + 7)
-    await page.goto(url(`index.html?${query}&headless=1`))
-    await page.waitForFunction(() => window.__run !== undefined || window.__areas !== undefined, undefined, { timeout: 180_000 })
-    const step = (s: number): Promise<void> => page.evaluate((n) => { const g = window.__run ?? window.__areas!; for (let t = 0; t < n; t += 0.1) g.step(0.1) }, s)
-    await step(0.5)
-    let shots = 0
-    for (let k = 0; k < Number(presses); k++) {
-      const all = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.overlay button, .overlay [data-a], .overlay [data-tool]')].flatMap((el): Seen[] => {
-        const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, top = b.width > 4 && x > 0 && y > 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null
-        if (!top || !(el === top || el.contains(top) || top.contains(el))) return []
-        const off = el instanceof HTMLButtonElement && el.disabled, no = el.dataset.no ?? (el.dataset.needs === undefined ? null : `(short of $${el.dataset.needs}M)`)
-        const says = `${el.closest('.dp-panel,.p,.breed,.chip,.area')?.className.split(' ').slice(0, 2).join('.') ?? ''} | ${(el.innerText || el.getAttribute('aria-label') || el.title || el.className).trim().replace(/\s+/g, ' ').replace(/[$+−-]?\$?\d[\d.,]*[MK]?/g, '#').slice(0, 46)}`
-        // One already chosen or bought is no refusal.
-        return [{ x, y, says, grey: off || no !== null, why: no, done: off && (/✓|high$/.test(el.innerText) || el.classList.contains('on') || el.classList.contains('kin') || el.classList.contains('look')) }]
-      }))
-      for (const s of all) { const m = met.get(s.says) ?? { n: 0, grey: 0, why: new Set<string>() }; m.n++; if (s.grey && !s.done) { m.grey++; m.why.add(s.why ?? 'NOTHING') } met.set(s.says, m) }
-      const names = [...new Set(all.map((a) => a.says))], roll = rng.next()
-      if (roll < 0.8 && names.length) {
-        const name = names[rng.int(names.length)]!, those = all.filter((a) => a.says === name), at = those[rng.int(those.length)]!
-        await page.mouse.move(at.x, at.y)
-        await step(0.1)
-        await page.mouse.click(at.x, at.y)
-        await step(0.2)
-        const words = await page.evaluate(() => { const e = document.querySelector<HTMLElement>('.dp-no'); return e && !e.hidden ? e.innerText : null })
-        if (words !== null) {
-          const key = `${name}${at.grey ? '  (grey)' : ''}`
-          if (!said.has(key) && shots < 12) { shots++; await page.screenshot({ path: join(out, `${q}-${String(k).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 80 }) }
-          said.set(key, (said.get(key) ?? new Set()).add(words))
-        } else if (at.grey && !at.done) said.set(`${name}  (grey)`, (said.get(`${name}  (grey)`) ?? new Set()).add('NOTHING'))
-      } else if (roll < 0.95) { await page.mouse.click(280 + rng.int(760), 170 + rng.int(500)); await step(0.3) } else { await page.keyboard.press(['Escape', 'KeyZ', 'KeyR'][rng.int(3)]!); await step(0.2) }
-    }
-    console.log(`\n== ${query}: ${met.size} buttons met, ${[...met.values()].filter((m) => m.grey).length} grey at some time, ${[...met.values()].filter((m) => m.why.has('NOTHING')).length} of those without a word`)
-    for (const [says, m] of [...met].filter(([, m]) => m.grey).sort()) console.log(`${says.padEnd(72)} ${String(m.grey).padStart(5)} of ${String(m.n).padEnd(5)} ${[...m.why].slice(0, 3).join(' / ')}`)
-    console.log('-- said after a press')
-    for (const [says, words] of [...said].sort()) console.log(`${says.padEnd(72)} ${[...words].slice(0, 3).join(' / ')}`)
-  }
+  for (const [q, query] of queries.entries()) await one(page, url(`index.html?${query}&headless=1`), query, q)
 })
+
+async function one(page: Page, address: string, query: string, q: number): Promise<void> {
+  const rows = new Map<string, Row>()
+  let shots = 0, cards = 0
+  await page.goto(address)
+  await page.waitForFunction(() => window.__run !== undefined || window.__areas !== undefined, undefined, { timeout: 180_000 })
+  const isle = await page.evaluate(() => window.__areas !== undefined)
+  const step = (s: number): Promise<void> => page.evaluate((n) => { const g = window.__run ?? window.__areas!; for (let t = 0; t < n; t += 0.1) g.step(0.1) }, s)
+  const click = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 9, y); await page.mouse.move(x, y); await step(0.1); await page.mouse.click(x, y); await step(0.2) }
+  const at = (selector: string, i = 0): Promise<{ x: number; y: number } | null> => page.evaluate(([s, k]) => {
+    const e = [...document.querySelectorAll<HTMLElement>(s as string)].filter((b) => b.getBoundingClientRect().width > 4)[k as number]
+    if (!e) return null
+    e.scrollIntoView({ block: 'nearest' })
+    const b = e.getBoundingClientRect()
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }, [selector, i])
+  const open = async (selector: string, i = 0): Promise<boolean> => { const p = await at(selector, i); if (p) await click(p.x, p.y); return p !== null }
+  const many = (selector: string): Promise<number> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((b) => b.getBoundingClientRect().width > 4).length, selector)
+
+  /** Every grey button there is now, written down, and each kind pressed once. */
+  const look = async (where: string): Promise<void> => {
+    cards++
+    const greys = await page.evaluate((on) => [...document.querySelectorAll<HTMLElement>('.overlay button, .overlay option')].flatMap((el): Grey[] => {
+      const off = (el instanceof HTMLButtonElement || el instanceof HTMLOptionElement) && el.disabled, own = el.dataset.no ?? (el.dataset.needs === undefined ? null : `short of $${el.dataset.needs}M`)
+      if (!off && own === null) return []
+      // What is worn, chosen or bought already is no refusal, nor is a figure in a button's clothes.
+      if (off && (/✓/.test(el.innerText) || /high$/.test(el.innerText.trim()) || el.matches('.on, .kin, .look, .ink'))) return []
+      el.scrollIntoView({ block: 'nearest' })
+      const b = el.getBoundingClientRect(), text = (el.textContent || el.getAttribute('aria-label') || el.className).trim().replace(/\s+/g, ' ')
+      if (el instanceof HTMLOptionElement) return el.closest('select')?.getBoundingClientRect().width ? [{ x: -1, y: -1, says: `${on}: in the list, a kind of cabin`, why: /short/.test(text) ? text : null }] : []
+      return b.width > 4 ? [{ x: b.x + b.width / 2, y: b.y + b.height / 2, says: `${on}: ${text.replace(/[+−-]?\$?\d[\d.,]*[MK]?/g, '#').slice(0, 44)}`, why: own }] : []
+    }), where)
+    for (const g of greys) {
+      const row = rows.get(g.says) ?? { n: 0, pressed: 0, why: new Set<string>(), said: new Set<string>() }
+      rows.set(g.says, row)
+      row.n++
+      row.why.add(g.why ?? 'NOTHING')
+      if (row.pressed || g.x < 0 || g.x > 1280 || g.y < 0 || g.y > 800) continue
+      row.pressed++
+      await page.mouse.move(g.x, g.y)
+      await step(0.1)
+      await page.mouse.click(g.x, g.y)
+      await step(0.1)
+      row.said.add(await page.evaluate(() => { const e = document.querySelector<HTMLElement>('.dp-no'); return e && !e.hidden ? e.innerText : 'NOTHING' }))
+      if (shots < 9) await page.screenshot({ path: join(out, `${q}-${String(++shots).padStart(2, '0')}-${g.says.replace(/[^A-Za-z]+/g, '_').slice(0, 30)}.jpg`), type: 'jpeg', quality: 80 })
+    }
+  }
+
+  await step(0.6)
+  await page.keyboard.press('Space')
+  await step(0.3)
+  if (isle) {
+    const areas = await page.evaluate(() => window.__areas!.isle().areas.map((a) => a.id))
+    await look('the clock')
+    for (const id of areas) {
+      await page.evaluate((a) => window.__areas!.enter(a), id)
+      await step(1.2)
+      for (let t = 0, n = await many('.ar .tools [data-a="tab"]'); t < n; t++) {
+        await open('.ar .tools [data-a="tab"]', t)
+        await look(`${id}, a list`)
+      }
+      // Every animal of ours here, by its board.
+      for (const pen of await page.evaluate((a) => window.__areas!.isle().areas.find((x) => x.id === a)!.site.pens.slice(0, 6).map((p) => ({ corner: p.corner, id: p.id })), id)) {
+        await page.evaluate(([a, c]) => { const s = document.createElement('i'); s.dataset.a = 'find'; s.dataset.area = String(a); s.dataset.id = String(c); document.querySelector('.ar')!.append(s); s.click(); s.remove() }, [id, pen.id] as const)
+        await step(1.3)
+        await look('an animal')
+        await page.keyboard.press('Escape')
+        await step(0.2)
+      }
+      for (let i = 0, n = await many('.ar .tools [data-a="inspect"]'); i < Math.min(n, 5); i++) { await open('.ar .tools [data-a="inspect"]', i); await look(`${id}, a card`); await page.keyboard.press('Escape'); await step(0.2) }
+    }
+    await open('[data-a="whole"]')
+    await step(1.2)
+    await look('the island')
+  } else {
+    for (let i = 0, n = await many('.fb-name'); i < n; i++) {
+      await open('.fb-name', i)
+      await page.keyboard.press('Tab')
+      await look('an animal')
+      if (await open('.run-animal [data-action="leaf"][data-of="pen"]')) await look('its pen')
+      await page.keyboard.press('Escape')
+      await step(0.2)
+    }
+    if (await open('.run-money .threat')) { await look('THREAT'); await page.keyboard.press('Escape'); await step(0.2) }
+    if (await open('.fb-pal [data-tab="rides"]')) {
+      await look('the rides')
+      for (let i = 0, n = await many('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]'); i < n; i++) {
+        await open('.fb-pal [data-tab="rides"]')
+        await open('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]', i)
+        await look('a ride')
+        // Each tower of a gondola, by a click on its foot.
+        const cells = (await page.evaluate(() => { const name = document.querySelector<HTMLInputElement>('.run-ride input')?.value; return window.__run!.run().park.lines?.find((l) => l.name.toUpperCase() === name?.toUpperCase()) ?? null }) as FbLine | null)?.posts.flatMap((p) => { if (p.what === 'station') return []; const m = postAt(p); return [Math.floor(m.y) * 30 + Math.floor(m.x)] }) ?? []
+        for (const c of cells) { const p = await page.evaluate((x) => window.__run!.screenAt(x), c); if (p) { await click(p.x, p.y); await look('a tower') } }
+        // Pieces of a track, where the pointer finds one.
+        if (!cells.length) for (const c of await page.evaluate(() => window.__run!.run().park.coasters?.[0]?.track.slice(0, 12).map((t) => t.cell) ?? [])) { const p = await page.evaluate((x) => window.__run!.screenAt(x), c); if (p) { await click(p.x, p.y - 14); await look('a piece of track') } }
+        await page.keyboard.press('Escape')
+        await step(0.2)
+      }
+    }
+    if (await open('.fb-pal [data-tab="garden"]')) await look('the garden')
+    for (const b of ['[data-do="letter"]', '.run-strip', '[data-do="evening"]', '[data-do="move"]']) if (await open(b)) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
+  }
+  const all = [...rows].sort(([a], [b]) => a.localeCompare(b)), silent = all.filter(([, r]) => r.why.has('NOTHING'))
+  console.log(`\n== ${query}: ${cards} cards and lists looked at, ${all.length} grey buttons, ${silent.length} without a word`)
+  for (const [says, r] of all) console.log(`${says.padEnd(66)} ${String(r.n).padStart(4)}   ${[...r.why].slice(0, 2).join(' / ')}${r.pressed ? `   PRESSED: ${[...r.said].join(' / ')}` : ''}`)
+}
