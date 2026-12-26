@@ -6,7 +6,9 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { PLAYER } from '../data/breach.ts'
 import { TROLLEY as T } from '../data/trolley.ts'
+import { TROLLEY_BODY } from '../data/trolleyBody.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { penId, tickOf } from '../ids.ts'
 import { layTrolley, railAt, railEnds, rideInput, ridden, roundTrolley, stepTrolleys, trolleyAt, trolleyOf, trolleyStep } from './trolley.ts'
@@ -181,6 +183,24 @@ describe('R384: never the same twice in a night', () => {
   })
 })
 
+// Found by a scripted night (2026-12-26, seed 2, 1,037 s): the hatchery's door is in the side of the tunnel's end, the trolley he had left stood across the way in, and he pressed against it for a minute.
+describe('R384: a door in the side of the tunnel', () => {
+  const ASIDE = hatch(5, { x: 0, z: 1.5 }, { x: -172, z: 0 }, { x: 0, z: 0 })
+  it('has the rails begin past its corner, with room to walk in and out', () => {
+    const [door] = railEnds(ASIDE)
+    // The tunnel is 2.9 wide: the trolley's near end stands clear of the door's own width, and a person goes by.
+    expect(-railAt(ASIDE, door).at.x - TROLLEY_BODY.long / 2).toBeGreaterThan(1.45 + 2 * PLAYER.radius)
+  })
+  it('is reached by one who comes along the trolley and turns to it too soon', () => {
+    for (const along of [0.2, 0.5, 0.8]) for (const s of [-1, 1]) {
+      const n = night(LONG, 60), { at } = railAt(LONG, 70), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...LAID, metres: 70 }] } }
+      let player = { ...b.player, at: { x: at.x + s * 0.75, z: at.z + along } }
+      for (let i = 0; i < secs(3); i++) player = roundTrolley(level, b, player.at, { ...player, at: { x: player.at.x - s * 3 * TICK_SECONDS, z: player.at.z } })
+      // 0.8 m from its middle is at its end: round that. At its middle it is as good as a wall.
+      if (along > 0.4) expect(Math.sign(player.at.x - at.x), `${along} ${s}`).toBe(-s)
+    }
+  })
+})
 it('R384: on foot he goes round it, by its open side', () => {
   const n = night(LONG, 60), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...LAID, metres: 70 }] } }
   let player = { ...b.player, at: alongTunnel(LONG, 66).at }

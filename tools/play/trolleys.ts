@@ -21,6 +21,9 @@ if (args[0] === '--sum') {
     const all = rows.filter((r) => r.how === how), long = all.filter((r) => r.rails), up = long.filter((r) => r.out), nights = new Set(all.map((r) => r.seed)).size
     console.log(`${how}: ${nights} nights, ${all.length} tunnels gone through, ${long.length} with rails (${(long.length / Math.max(1, nights)).toFixed(1)} a night)`)
     console.log(`  those with rails: ${mean(long.map((r) => r.long))} m, ${mean(long.map((r) => r.seconds))} s each (longest ${Math.max(0, ...long.map((r) => r.seconds))}); all tunnels of a night ${mean([...new Set(all.map((r) => r.seed))].map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.seconds, 0)))} s; over 60 s: ${long.filter((r) => r.seconds > 60).length}`)
+    // Where he had left it at the other end he walks.
+    const on = long.filter((r) => r.rode > 0), over = on.filter((r) => r.out)
+    if (how === 'ride') console.log(`  of those ridden ${on.length}: ${mean(on.map((r) => r.long))} m, ${mean(on.map((r) => r.seconds))} s each (longest ${Math.max(0, ...on.map((r) => r.seconds))}); up by its hatch: somebody within 16 m ${share(over.map((r) => r.met > 0))}, waiting at it ${share(over.map((r) => r.waits))}, bitten within 25 s ${share(over.map((r) => r.bitten))}`)
     console.log(`  up by its hatch: somebody within 16 m of it ${share(up.map((r) => r.met > 0))}, waiting at it ${share(up.map((r) => r.waits))}, bitten within 25 s ${share(up.map((r) => r.bitten))}`)
     if (how === 'ride') console.log(`  happened: ${[...new Set(long.map((r) => String(r.happens)))].map((w) => `${w} ${long.filter((r) => String(r.happens) === w).length}`).join(', ')}; run against the stop ${long.filter((r) => r.bangs > 0).length}`)
   }

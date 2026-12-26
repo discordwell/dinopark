@@ -27,13 +27,27 @@ const ago = (b: Pick<BreachState, 'tick'>, t: Tick): number => (b.tick - t) / TI
 
 /** Whether a tunnel is one of those it has rails in: on the island's night alone. */
 export const railed = (room: Pick<ZoneRoom, 'hall'>, h: ZoneHatch): boolean => room.hall !== undefined && tunnelMetres(h) >= T.least
-/** How far the trolley's middle can go along a tunnel, from its door's end to its ladder's. */
-export const railEnds = (h: ZoneHatch): readonly [door: number, ladder: number] => [T.ends.door + BODY.long / 2, tunnelMetres(h) - T.ends.ladder - BODY.long / 2]
+/**
+ * From where to where along a tunnel its rails lie. Not round a corner a few steps from the door or from the ladder: a door in the side of the tunnel's end has its corner straight before it,
+ * and what stood on rails there stood in the way in.
+ */
+export function railSpan(h: ZoneHatch): readonly [door: number, ladder: number] {
+  const [first, second] = tunnelLegs(h).map(([a, b]) => distance(a, b)), long = tunnelMetres(h), { door, ladder, short } = T.ends
+  return [second !== undefined && first! < short ? first! + door : door, second !== undefined && second < short ? first! - door : long - ladder]
+}
+/** How far the trolley's middle can go along them. */
+export const railEnds = (h: ZoneHatch): readonly [door: number, ladder: number] => { const [from, to] = railSpan(h); return [from + BODY.long / 2, to - BODY.long / 2] }
 
 /** The side of the tunnel the rails lie to, square to the way `dir` toward the ladder. */
 const side = (dir: Vec2): Vec2 => ({ x: dir.z, z: -dir.x })
+interface Corner { readonly metres: number; readonly at: Vec2; readonly into: Vec2; readonly out: Vec2; readonly radius: number }
+/** The corner its rails go round, if they do. */
+export function cornerOf(h: ZoneHatch): Corner | null {
+  const c = bendOf(h), [from, to] = railSpan(h)
+  return c !== null && c.metres > from && c.metres < to ? c : null
+}
 /** The corner of a tunnel that has one: how far along it, its two ways, and the radius of the tunnel's own middle round it, that the rails' be T.radius. */
-export function cornerOf(h: ZoneHatch): { readonly metres: number; readonly at: Vec2; readonly into: Vec2; readonly out: Vec2; readonly radius: number } | null {
+function bendOf(h: ZoneHatch): Corner | null {
   const legs = tunnelLegs(h)
   if (legs.length < 2) return null
   const way = ([a, b]: readonly [Vec2, Vec2]): Vec2 => scale(sub(b, a), 1 / Math.max(EPS, distance(a, b))), into = way(legs[0]!), out = way(legs[1]!)
@@ -43,7 +57,7 @@ export function cornerOf(h: ZoneHatch): { readonly metres: number; readonly at: 
 
 /** The middle of the rails `metres` along a tunnel from its door, and the way toward its ladder there: round the corner in a curve. */
 export function railAt(h: ZoneHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } {
-  const c = cornerOf(h), off = (p: Vec2, dir: Vec2): { at: Vec2; dir: Vec2 } => ({ at: add(p, scale(side(dir), T.off)), dir })
+  const c = bendOf(h), off = (p: Vec2, dir: Vec2): { at: Vec2; dir: Vec2 } => ({ at: add(p, scale(side(dir), T.off)), dir })
   if (c === null) { const [a, b] = tunnelLegs(h)[0]!, dir = scale(sub(b, a), 1 / Math.max(EPS, distance(a, b))); return off(add(a, scale(dir, metres)), dir) }
   const R = c.radius
   if (metres <= c.metres - R) return off(add(c.at, scale(c.into, metres - c.metres)), c.into)
@@ -245,7 +259,10 @@ export function roundTrolley(level: BreachLevel, b: Pick<BreachState, 'rooms'>, 
   const off = (p: Vec2): readonly [number, number] => { const d = sub(p, at); return [Math.abs(d.x * dir.x + d.z * dir.z), d.x * out.x + d.z * out.z] }
   const into = (p: Vec2): boolean => { const [a, s] = off(p); return a < BODY.long / 2 + r && Math.abs(s) < BODY.wide / 2 + r - 0.05 }
   if (!into(player.at) || into(was)) return player
-  // To the open side first, as far as he would have gone, and then by it.
-  const step = distance(was, player.at), aside = add(was, scale(out, -step))
+  // Against its end, to the open side, as far as he would have gone, and then by it; against its side, on along it, and near its end round that.
+  const step = distance(was, player.at), d = sub(was, at), along = d.x * dir.x + d.z * dir.z, goes = (player.at.x - was.x) * dir.x + (player.at.z - was.z) * dir.z
+  const bySide = Math.abs(d.x * out.x + d.z * out.z) >= BODY.wide / 2 + r - 0.05 - 1e-6
+  const way = Math.abs(goes) > step * 0.3 ? goes : BODY.long / 2 - Math.abs(along) < 0.6 ? Math.sign(along) * step : 0
+  const aside = bySide ? add(was, scale(dir, way)) : add(was, scale(out, -step))
   return { ...player, at: into(aside) ? was : aside }
 }

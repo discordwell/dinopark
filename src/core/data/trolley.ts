@@ -26,8 +26,8 @@ export const TROLLEY = {
   least: 130,
   /** The rails' middle off the tunnel's, to the side away from the barrow's (tunnelHappens.ts cartAt). */
   off: 0.3,
-  /** Where the rails end: so far from the door's sill, and from the ladder. */
-  ends: { door: 2.4, ladder: 3.4 },
+  /** Where the rails end: so far from the door's sill, and from the ladder; and a part of the tunnel before or after its corner that is shorter than `short` has none. */
+  ends: { door: 2.4, ladder: 3.4, short: 8 },
   /** The radius of the rails' own turn at a corner (TROLLEY_BODY's art has it so). */
   radius: 1.25,
   pace: {

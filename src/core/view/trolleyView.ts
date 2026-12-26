@@ -3,9 +3,9 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, FirstPersonView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
-import { cornerOf, railAt, railed, ridden, trolleyOf } from '../breach/trolley.ts'
+import { cornerOf, railAt, railed, railSpan, ridden, trolleyOf } from '../breach/trolley.ts'
 import { depthUnder, hatchOfPen, zoneBelow } from '../breach/roomPlace.ts'
-import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
+import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TROLLEY as T, TROLLEY_BODY as BODY } from '../data/trolley.ts'
@@ -25,7 +25,7 @@ const ago = (b: Pick<BreachState, 'tick'>, t: number): number => (b.tick - t) / 
 /** The rails of a tunnel, whole, laid as its bays are. */
 export function railPieces(room: ZoneRoom, h: ZoneHatch, key: string): EntityView[] {
   if (!railed(room, h)) return []
-  const out: EntityView[] = [], c = cornerOf(h), ends = [T.ends.door, tunnelMetres(h) - T.ends.ladder] as const
+  const out: EntityView[] = [], c = cornerOf(h), ends = railSpan(h)
   const lay = (name: string, p: Vec2, dir: Vec2, variant: number, length: number | null = null): void => void out.push(entity(`${key}:rails:${name}`, 'keeper.rails', v3(p.x, FLOOR_Y, p.z), { facing: spanAlong(dir), variant, ...(length === null ? {} : { length }) }))
   const runs: readonly (readonly [number, number])[] = c === null ? [ends] : [[ends[0], c.metres - c.radius], [c.metres + c.radius, ends[1]]]
   runs.forEach(([from, to], k) => {
