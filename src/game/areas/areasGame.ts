@@ -39,6 +39,8 @@ import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { clickOf, setBy, takenBack, turnedRound, type Done } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
+import { seenSo } from '../../core/areas/parties.ts'
+import { spotsFor, type Spot } from '../../core/areas/partyAsks.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
 import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Given, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
 import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
@@ -103,7 +105,7 @@ import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
-import { PARTY_ENDS, PARTY_FROM, PARTY_THANKS } from '../../core/view/partyWords.ts'
+import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_THANKS } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
@@ -665,7 +667,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     watch = null
     // What is said of the gold and the red is said of the ground in view.
     if (lesson) { hush(lesson); lesson = null }
-    if (tool && areaOf(r.isle, id)) nestsLesson(tool)
+    if (tool && areaOf(r.isle, id)) { nestsLesson(tool); violetLesson() }
     // The cliffs open on their net until somebody can see it.
     const cliffs = areaOf(r.isle, id)?.sky
     if (cliffs && !cliffs.lookouts.length) tab = 'net'
@@ -694,6 +696,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** The first time the ground is washed gold or red, the nurse says which is whose; it is not said on once the hand is empty. */
   let lesson: string | null = null
+  /** What the violet ground is, once for each who writes, while what is in the hand has some. */
+  const violetLesson = (): void => {
+    const p = r.isle.party
+    if (p && seenPlaces().length) once(`violet:${p.on}`, null, while_(PARTY_GROUND(PARTY_FROM(p)), () => r.isle.party?.on === p.on && seenPlaces().length > 0), 9)
+  }
   const nestsLesson = (t: Tool): void => {
     const p = partOf(t), a = readIsle(r.isle).areas.find((q) => q.area.id === active)
     if (!p || !a?.brood) return
@@ -717,6 +724,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (t.kind === 'loop') { const g = rideGates(active); if (!g || line[0] !== g.out) line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       nestsLesson(t)
+      violetLesson()
       if (t.kind === 'crate' && r.isle.crates.every((c) => !c.raised)) once('crates', null, while_(SAY.crates, () => tool?.kind === 'crate'), 9)
     }
     sound('ui.pick', 0.7)
@@ -843,6 +851,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     inspect = null
     staying = null
     sound('ui.pick')
+    violetLesson()
   }
   const warnRange = (id: number): void => {
     const g = readIsle(r.isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
@@ -1106,6 +1115,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   interface HandNow { readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell and how many squares it is across. */ readonly ground: readonly [number, number] | null }
   let hand: HandNow | null = null
   let fits: { key: string; at: ReadonlyMap<Turn, readonly number[]>; corners: readonly number[]; lit: Lit } | null = null
+  /** Where what is in the hand would let whoever has written see what he wants (partyAsks.ts), in the area in view: worked out once for a thing in hand, not for a place of it. */
+  let seenKept: { readonly tool: Tool; readonly areas: Isle['areas']; readonly at: HeartId; readonly spots: readonly Spot[] } | null = null
+  const seenPlaces = (): readonly Spot[] => {
+    const p = r.isle.party, into = areaOf(r.isle, active)
+    if (p?.kind !== 'sees' || !tool || !into) return []
+    if (seenKept?.tool === tool && seenKept.areas === r.isle.areas && seenKept.at === active) return seenKept.spots
+    const held = tool, who = held.kind === 'move' ? areaOf(r.isle, held.from)?.site.pens.find((x) => x.id === held.id)?.who : undefined
+    const hand = who !== undefined ? { who } : held.kind === 'resort' ? { resort: held.moving } : null
+    seenKept = { tool, areas: r.isle.areas, at: active, spots: hand && !seenSo(r.isle, p) ? spotsFor(r.isle, p, hand, into) : [] }
+    return seenKept.spots
+  }
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
   const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
@@ -1164,7 +1184,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const washes: Wash[] = []
     const loud = loudCells(area)
     const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ed4034', opacity: 0.16, size: 1 }) }
-    const done = (h: Partial<HandNow>): void => { hand = { ...NONE, washes, ground: hover === null ? null : [hover, 1], ...h, key } }
+    const done = (h: Partial<HandNow>): void => {
+      // Where the click would let somebody see what he has written for, the hand says so: played by hand, it was a guess (R378).
+      const p = r.isle.party, does = p?.kind === 'sees' && h.tried?.ok && !seenSo(r.isle, p) && seenSo(h.tried.isle, p)
+      hand = { ...NONE, washes, ground: hover === null ? null : [hover, 1], ...h, ...(does ? { lines: [...(h.lines ?? []).slice(0, 1), `<span class="good">${esc(PARTY_FROM(p))} would have it: ${moneyDelta(p.paysM)}</span>`, ...(h.lines ?? []).slice(1)] } : {}), key }
+    }
 
     if (tool.kind === 'range') {
       const toolId = tool.id
@@ -1242,6 +1266,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const now = makes.what === 'yard' ? [] : [...area.site.owner].flatMap((o, c) => (o === makes.id ? [c] : []))
       washes.push({ cells: now, colour: '#1fb6e0', opacity: 0.4, size: 1 }, ...(makes.to ? [{ cells: squareCells(makes.to.corner, makes.to.side) ?? [], colour: '#1fb6e0', opacity: 0.85 }] : []), { cells: squareCells(makes.then.corner, side) ?? [], colour: '#ffb928', opacity: 0.85 })
     }
+    const seenAt = seenPlaces()
+    if (seenAt.length) washes.push({ cells: [...new Set(seenAt.map((s) => s.corner + ((side - 1) >> 1) * (W + 1)))], colour: '#a24fd0', opacity: 0.7 })
     if (hover === null && nests) washes.push(...nestWashes(nests, null, heldPen(null, [])))
     if (hover === null) return done(pointer && !press?.moved && scene.groundAt(pointer.x, pointer.y) ? { lines: [`<span class="bad">${SAY.offGround(areaSpec(active).name)}</span>`], bad: true } : {})
     // On the marked ground it stands as it was marked.
@@ -1250,7 +1276,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const ownId = p.ignore >= 0 ? p.ignore : area.site.nextId, held_ = tool
     const waysOf = (turns: readonly Turn[]): IsleWay[] => waysAt(r.isle, active, ownId, (t) => actOf(held_, corner, t)!, turns)
     if (turnsItself && onGold) turn = onGold.turn
-    else if (turnsItself) turn = bestWay(waysOf(turns.filter((t) => fits!.at.get(t)!.includes(corner))), turn)?.turn ?? turn
+    else if (turnsItself) {
+      // On the violet ground it turns the way in which whoever has written would have it.
+      const asked = seenAt.filter((s) => s.corner === corner).map((s) => s.turn)
+      turn = bestWay(waysOf(turns.filter((t) => (asked.length ? asked.includes(t) : fits!.at.get(t)!.includes(corner)))), turn)?.turn ?? turn
+    }
     const act = actOf(tool, corner)!
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
