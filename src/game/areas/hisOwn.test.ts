@@ -8,6 +8,9 @@ import type { Genes } from '../../core/data/genes.ts'
 import { DAY, clutches, done, landing, pairOn, settled, stepped, until } from '../../core/testing/nursery.ts'
 import { createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { createLastSet } from './lastSet.ts'
+import { readIsle } from '../../core/areas/reading.ts'
+import { youngCard } from './broodUi.ts'
+import { givesAway, isMuchGiven } from './gives.ts'
 
 const SPOTTED: Genes = { size: ['small', 'small'], marking: ['spots', 'spots'] }
 const want: Want = { species: 'triceratops', name: 'KEVZILLA', genes: SPOTTED }
@@ -57,6 +60,24 @@ describe('the animal he drew', () => {
     const m = hisOwnIn({ kind: 'grown', area: 'landing', key: y.key, name: y.name, species: y.species }, grown)!
     expect(stillThere(m, grown)).toBe(true)
     expect(stillThere(m, done(grown, { do: 'young', area: 'landing', key: y.key, to: 'crate' }))).toBe(false)
+  })
+})
+
+describe('the card of a young one', () => {
+  const card = (isle: Isle, his: boolean): string => { const y = landing(isle).brood!.young[0]!; return youngCard(readIsle(isle).areas.find((a) => a.area.id === 'landing')!, y.key, '', null, '', '', his) }
+  // day-5, D231: "And beneath the baby: 'Sell +$5.0M': WINCE, the worst place for that button."
+  it('has no price under one that is small, and under a grown one that he drew it stands last, by itself', () => {
+    const born = until(settled(pairOn('triceratops', {}, {})), (i) => landing(i).brood!.young.length > 0)
+    for (let days = 0; days < 3 * DAY - 1; days++) expect(card(stepped(born, days), false)).not.toMatch(/Sell|\$/)
+    const grown = until(born, (i) => landing(i).brood!.young[0]!.days >= 3)
+    expect(card(grown, false)).toMatch(/In a new pen.*Sell \+\$/)
+    expect(card(grown, true)).toMatch(/In a new pen<\/button><\/div><div[^>]*><button data-a="sellYoung"/)
+  })
+  it('and the one he drew is never sold at one press, whatever is in the purse', () => {
+    const grown = until(done(settled(pairOn('triceratops', SPOTTED, SPOTTED)), { do: 'want', want }), (i) => (landing(i).brood!.young[0]?.days ?? 0) >= 3)
+    const sell = { do: 'young', area: 'landing', key: landing(grown).brood!.young[0]!.key, to: 'sell' } as const, asks = (isle: Isle): boolean => isMuchGiven(givesAway(isle, sell), 1e5)
+    expect(asks(grown)).toBe(true)
+    expect(asks({ ...grown, bred: { ...grown.bred, got: [] } })).toBe(false)
   })
 })
 
