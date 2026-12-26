@@ -104,6 +104,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     ...(signposts === undefined ? {} : { signposts }),
     ...(level.road !== undefined || level.paper === undefined ? {} : { penSigns: penSignsOf(level, flat.entities) }),
     ...(level.road === undefined ? {} : { smoke: smokeOver(level.road), gateNames: [...namesOver(level.road, (p) => surfaceAt(g, p.x, p.z)), ...namesOverShut(level.road, (p) => surfaceAt(g, p.x, p.z)), ...numbersOver(level, level.road, (p) => surfaceAt(g, p.x, p.z))] }),
+    ...(level.skyline === undefined ? {} : { skyline: level.skyline }),
     ...(level.road?.town === undefined ? {} : { town: townScene(level)! }),
     // And over an area's own gate, for whoever looks for the way out of it (far-1 sought it for a minute with the paper saying he stood at it).
     ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z))] }),

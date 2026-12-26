@@ -5,6 +5,7 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
+import { shoneOn } from './beam.ts'
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
@@ -1563,7 +1564,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
  */
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
-  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
+  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t) || shoneOn(t.input.beam, t.player.at, h.at))
   const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneSetsOut(h, t.input.tick as number)) return h
@@ -1609,7 +1610,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   if (p.inside !== null) return lostYou(t, h, 'station')
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
-  const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
+  const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || shoneOn(t.input.beam, p.at, h.at) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
   const seen = !far && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)

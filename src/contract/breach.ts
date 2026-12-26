@@ -1154,6 +1154,8 @@ export interface AnimalTickInput {
   readonly trains?: readonly Rumble[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
+  /** R381: his hand lamp burns, and this is the way he points it (as PlayerState.yaw): to whom it shines on he stands in light. Absent: none burns. */
+  readonly beam?: number
   /**
    * 05 rule 3: a man's scene is playing (SAVE.sceneSeconds from his hit): nothing lands on you (a leap is spent
    * beside you, the headline does not strike). Absent: false.

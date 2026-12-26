@@ -21,7 +21,7 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
-import { eyeHeightOf, lineReach } from '../ground/sight.ts'
+import { eyeHeightOf, lineReach, yourEye } from '../ground/sight.ts'
 import { feetOf, isEdge, groundAt } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
@@ -54,6 +54,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
@@ -2273,6 +2274,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(...jeepEntities(level, b))
     lamps.push(...jeepLamps(level, b))
   }
+  if (level.skyline !== undefined) lamps.push(...skylineLamps(level, yourEye(level, b.player)))
   // R381: and whoever of his comes to a shut gate of his.
   if (level.road?.shut !== undefined) entities.push(...dearEntities(level, b))
   if (level.finds !== undefined && b.player.underground === null) {

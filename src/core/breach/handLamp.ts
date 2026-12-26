@@ -2,7 +2,7 @@
  * R381: a hand lamp of the keepers', and what it gives and costs (playtest day-3, 2026-12-26: he turned the big lamp in the cliffs' hall, took it for one he carried from then on, was gladder of it than of
  * anything he had found, and then: "the ground right before me is a little lighter, no more"). One stands unlit on the floor of an area's own hall, behind the thing there that is done by hand and off
  * every way: nothing points to it. Whoever has none yet finds one in the next area's hall as well. It throws a beam some fifteen metres (LAMP), in which what the night takes away is seen: a painted coat,
- * a name on a board, the way in a black tunnel. While it burns he stands in light to whatever is awake (acts/breach.ts `inLight`), and one key puts it out.
+ * a name on a board, the way in a black tunnel. While it burns he stands in light to whatever is awake and stands where he points it (animals/beam.ts), and one key puts it out.
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'

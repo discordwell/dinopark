@@ -21,7 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, PassingLevel, TideLevel, RoadLevel } from './journey.ts'
+import type { Find, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -339,6 +339,8 @@ export interface BreachLevel {
   readonly loose?: readonly LooseRounds[]
   /** R340 (src/contract/journey.ts): this level is a road between two of the night's areas, with no pen, hall or job on it. Absent: an area, or any park. */
   readonly road?: RoadLevel
+  /** R381: what he built, as it is seen against the sky from this road (core/journey/skyline.ts). Absent: a night from before, and no road. */
+  readonly skyline?: Skyline
   /** R339 (src/core/journey/byRoad.ts): an area he comes to by road: no control room, guard post or airfield is on it. Absent: they are. */
   readonly byRoad?: true
   /** R339: its gate leads to a road and not to the town, so what R335 says of the last walk does not happen here. */

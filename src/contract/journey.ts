@@ -161,6 +161,17 @@ export interface RoadSpec {
 export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
 export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
 
+/**
+ * R381: what he built, as it stands from a road (core/journey/skyline.ts): bars (a coaster's rails and posts, towers, masts and the ropes between them, metres from end to end), blocks (his houses, a rock) and
+ * the lights that burn there. For the eye alone.
+ */
+export interface Skyline {
+  readonly bars: readonly { readonly a: readonly [x: number, y: number, z: number]; readonly b: readonly [x: number, y: number, z: number]; readonly thick: number }[]
+  /** Half its sides, `turn` as an entity's facing, how high its walls are, and what is over them. */
+  readonly blocks: readonly { readonly at: Vec2; readonly half: readonly [x: number, z: number]; readonly turn: number; readonly high: number; readonly top: 'flat' | 'roof' | 'rock' }[]
+  readonly lights: readonly { readonly at: readonly [x: number, y: number, z: number]; readonly window: boolean }[]
+}
+
 /** The entrance of one, as it stands by a road: the gate's middle, the way its face looks (to the road), on which arm and how far along it, how far off its middle. */
 export interface ShutGate extends ShutArea {
   readonly at: Vec2

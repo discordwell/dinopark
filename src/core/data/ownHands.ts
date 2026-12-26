@@ -177,7 +177,7 @@ export const tookFor = (what: string): number => (what === 'roll' || what === 'l
  * lights or dies at the press. `beam`: over the light every eye carries (src/game/horror/storm.ts), its strength in the middle, how quickly that falls off to the side, and where it begins to fail
  * and is gone, metres.
  */
-export const LAMP = { asks: { after: 1.9, seconds: 12 }, handSeconds: 0.7, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
+export const LAMP = { asks: { after: 1.9, seconds: 12 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
 
 /**
  * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let

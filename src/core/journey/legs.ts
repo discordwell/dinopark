@@ -30,6 +30,7 @@ import { gone, roadFrom, startJourney } from './areas.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
+import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
 
@@ -75,7 +76,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   // The men and the books are the night's: those of its first area's cut.
   const first = cutArea(isle, j.areas[0]!)
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
-  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: withPassing(road.level, passingOf(isle, j)), journey: j } }
+  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how = layingOf(isle, j)
   if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)

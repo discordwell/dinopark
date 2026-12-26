@@ -26,6 +26,7 @@ import type { DayReport } from './operations.ts'
 import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 import type { LampedMark } from '../core/data/journey.ts'
+import type { Skyline } from './journey.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -825,6 +826,8 @@ export interface SceneryView {
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
+/** R381: his own skyline, on a road (game/horror/skyline.ts). Absent: anywhere else. */
+  readonly skyline?: Skyline
   readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene

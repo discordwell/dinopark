@@ -86,19 +86,19 @@ describe('the hand lamp', () => {
     expect(events.filter((e) => e.kind === 'lamp')).toEqual([])
   })
 
-  it('burning, he is seen from farther by what is awake, and put out he is not', () => {
+  it('burning, he is seen from farther by whom he shines on, and by nobody behind him', () => {
     const { level, breach: b } = laid.get('stables')!, base = laid.get('stables')!
-    /** How sure of him a pair is within a second and a half, he low and still, eight metres from one of them that way. */
-    const sure = (pack: number, on: boolean, way: number): number => {
+    /** How sure of him a pair is within a second and a half, he low and still, eight metres from one of them that way, looking at it or away from it. */
+    const sure = (pack: number, on: boolean, way: number, away: boolean): number => {
       const a = b.actors.find((x) => x.pack === pack)!, at = { x: a.at.x + Math.sin(way) * 8, z: a.at.z + Math.cos(way) * 8 }
-      let act: BreachAct = { ...base, breach: { ...b, opening: null, armed: true, doorSince: null, player: { ...b.player, at, stance: 'crouch', inside: null, underground: null, feet: groundAt(level, at) }, hands: { ...b.hands!, lamp: { on, at: b.tick, told: true } } } }
+      let act: BreachAct = { ...base, breach: { ...b, opening: null, armed: true, doorSince: null, player: { ...b.player, at, yaw: way + (away ? Math.PI : 0), stance: 'crouch', inside: null, underground: null, feet: groundAt(level, at) }, hands: { ...b.hands!, lamp: { on, at: b.tick, told: true } } } }
       let most = 0
       for (let i = 0; i < 1.5 * TICK_HZ; i++) { act = step(act, { crouch: true }).act; const m = act.breach.prowl!.find((x) => x.pack === pack)!; most = Math.max(most, m.knows === 'coming' ? 1 : m.sure) }
       return most
     }
-    const packs = b.prowl!.map((m) => m.pack as number), both = packs.flatMap((p) => [0, 1, 2, 3].map((k) => [sure(p, false, (k * Math.PI) / 2), sure(p, true, (k * Math.PI) / 2)] as const))
-    for (const [dark, lit] of both) expect(lit).toBeGreaterThanOrEqual(dark - 1e-9)
-    expect(both.filter(([dark, lit]) => lit > dark + 0.05).length).toBeGreaterThan(0)
+    const all = b.prowl!.flatMap((m) => [0, 1, 2, 3].map((k) => [false, true].map((away) => [false, true].map((on) => sure(m.pack, on, (k * Math.PI) / 2, away)))))
+    expect(all.filter(([[dark, lit]]) => lit! > dark! + 0.05).length).toBeGreaterThan(0)
+    for (const [[dark, lit], [darkAway, litAway]] of all as unknown as readonly (readonly [readonly [number, number], readonly [number, number]])[]) { expect(lit).toBeGreaterThanOrEqual(dark - 1e-9); expect(litAway).toBeCloseTo(darkAway, 6) }
   })
 })
 
