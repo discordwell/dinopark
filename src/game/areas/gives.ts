@@ -14,7 +14,7 @@ import { isMuch } from '../running/twice.ts'
 import { money } from '../builder/panels.ts'
 
 /** `animals` that go for good, what all of it is worth as it is bought, $M, and what is said of it. */
-export interface Gives { readonly animals: number; readonly worthM: number; readonly what: string }
+export interface Gives { readonly animals: number; readonly worthM: number; readonly what: string; /** He drew it himself: it is asked about whatever it is worth. */ readonly his?: true }
 const eggM = (kind: PreyKind | HunterKind): number => (isHunterKind(kind) ? HUNTER[kind] : PREY[kind]).eggM
 const plural = (kind: string): string => ANIMAL_PLURAL[kind] ?? kind
 const herds = (all: readonly ({ readonly kind: PreyKind | HunterKind; readonly n: number } | null | undefined)[]): Gives | null => {
@@ -24,17 +24,17 @@ const herds = (all: readonly ({ readonly kind: PreyKind | HunterKind; readonly n
 
 /** What an act gives away for good; null for one that gives nothing. */
 export function givesAway(isle: Isle, a: AreaAct): Gives | null {
-  const area = 'area' in a ? areaOf(isle, a.area as never) : undefined
+  const area = 'area' in a ? areaOf(isle, a.area as never) : undefined, his = (who: number | undefined): { readonly his?: true } => (isle.bred.got.some((g) => g.who === who) ? { his: true } : {})
   switch (a.do) {
     case 'site': {
       if (a.action.type !== 'sell' || !area) return null
       const { id } = a.action, { site } = area, p = site.pens.find((x) => x.id === id), b = site.buildings.find((x) => x.id === id), ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === id)
-      return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the guard station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
+      return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name, ...his(p.who) } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the guard station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
     }
     case 'clear': { const g = area?.ranges.find((x) => x.id === a.range)?.[a.what]; return herds([g && { kind: g.kind, n: Math.min(g.n, a.n ?? g.n) }]) }
     case 'openUp': { const g = area?.ranges.find((x) => x.id === a.range); return herds([g?.prey, g?.pack]) }
-    case 'sellCrate': { const c = isle.crates.find((x) => x.key === a.crate); return c ? { animals: 1, worthM: animalPriceM(isle, c.species), what: c.name } : null }
-    case 'young': { const y = a.to === 'sell' ? area?.brood?.young.find((x) => x.key === a.key) : undefined; return y ? { animals: 1, worthM: animalPriceM(isle, y.species), what: y.name } : null }
+    case 'sellCrate': { const c = isle.crates.find((x) => x.key === a.crate); return c ? { animals: 1, worthM: animalPriceM(isle, c.species), what: c.name, ...his(c.who) } : null }
+    case 'young': { const y = a.to === 'sell' ? area?.brood?.young.find((x) => x.key === a.key) : undefined; return y ? { animals: 1, worthM: animalPriceM(isle, y.species), what: y.name, ...his(y.who) } : null }
     case 'sellFlyer': { const f = area?.sky?.flyers.find((x) => x.id === a.flyer); return f ? { animals: 1, worthM: NET.flyerM, what: f.name } : null }
     case 'send': { const f = a.from, name = 'area' in f ? areaOf(isle, f.area)?.site.pens.find((p) => 'pen' in f && p.id === f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
     case 'pullDown': {
@@ -47,7 +47,7 @@ export function givesAway(isle: Isle, a: AreaAct): Gives | null {
   }
 }
 /** Whether that is much: it is asked about before it goes. */
-export const isMuchGiven = (g: Gives | null, cashM: number): g is Gives => g !== null && (g.animals > 1 || isMuch(g.worthM, cashM))
+export const isMuchGiven = (g: Gives | null, cashM: number): g is Gives => g !== null && (g.animals > 1 || g.his === true || isMuch(g.worthM, cashM))
 /** What the box beside the button asks. */
 export function givesAsks(isle: Isle, a: AreaAct, g: Gives): string {
   const out = tryAct({ ...isle, cashM: LENT_M }, a), back = out.ok ? -out.priceM : 0

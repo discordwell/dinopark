@@ -76,7 +76,7 @@ function groundOf(a: AreaReading): Ground | null {
 export const yardMid = (area: AreaReading): { x: number; z: number } | null => groundOf(area)
 
 /** `open`: by day. At dusk the young go into their hut, and the keeper home. */
-export interface Yard { draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean; dispose(): void }
+export interface Yard { draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean; /** Where a young one is now, by its key, in the site's metres. */ at(key: number): { readonly x: number; readonly z: number } | null; dispose(): void }
 
 export function createYard(parent: Object3D): Yard {
   const root = new Group()
@@ -186,6 +186,7 @@ export function createYard(parent: Object3D): Yard {
       batch?.update()
       return changed
     },
+    at(key) { const y = young.find((q) => q.key === String(key)); return y ? { x: y.x, z: y.z } : null },
     dispose() { clear(); root.removeFromParent() },
   }
 }

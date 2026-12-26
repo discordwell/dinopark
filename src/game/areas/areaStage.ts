@@ -76,6 +76,8 @@ export interface AreaStage {
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** Where a young one in the yard is now, by its key, in the site's metres. */
+  youngAt(key: number): { readonly x: number; readonly z: number } | null
   /** It carries somebody round the riding loop now. */
   rides(pen: number): boolean
   /** All who are, by their pens, and where each is, in the site's metres. */
@@ -292,6 +294,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     riding: () => herds.riding(),
     chasing: () => herds.chasing(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,
     flyers: () => cliffs?.all() ?? [],
