@@ -6,7 +6,10 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AreaAct } from '../../src/core/areas/acts.ts'
+import { areaAct, type AreaAct } from '../../src/core/areas/acts.ts'
+import { besideIt, spotsFor } from '../../src/core/areas/partyAsks.ts'
+import { seenSo } from '../../src/core/areas/parties.ts'
+import { placeFor } from '../../src/core/areas/places.ts'
 import { viewCells } from '../../src/core/areas/reading.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import { nextOut } from '../../src/core/areas/escapes.ts'
@@ -91,6 +94,28 @@ await driveBuild(3000, async (page, url) => {
     await open('areas=1&days=5&seed=3')
     await page.keyboard.press('Space')
     await with_('return { ...isle, cashM: arg, loanM: 0 }', 90)
+    // Of the pairs there are, one whose place is there, and one for whom a click makes it.
+    const whole_ = await wholeNow(), all = whole_.areas[0]!.site.pens.filter((p) => p.who !== undefined), kinds = new Map<string, readonly [(typeof all)[number], (typeof all)[number]]>()
+    for (const a of all) for (const b of all) {
+      const p = { who: [a.who!, b.who!], how: 'rail' as const }, out_ = a === b || seenSo(whole_, p) || kinds.size > 2 ? null : areaAct({ ...whole_, cashM: 900 }, { do: 'crate', area: 'landing', pen: a.id })
+      if (!out_?.ok) continue
+      const crate = out_.isle.crates.find((x) => x.who === a.who)!
+      const found = placeFor(out_.isle, 'landing', { part: { pen: crate.species, genes: crate.genes }, ignore: -1, act: (area, corner, turn) => ({ do: 'uncrate', area, crate: crate.key, corner, turn }), asks: (i, into) => spotsFor(i, p, { who: a.who!, crate }, into), both: (after, into) => besideIt(after, p, a.who!, into) })
+      const kind = found.best && found.best.way.fed > 0 ? 'here' : found.makes ? 'makes' : found.both ? 'both' : 'none'
+      if (!kinds.has(kind)) kinds.set(kind, [a, b])
+    }
+    for (const [kind, [a, b]] of kinds) {
+      if (kind === 'none') continue
+      await with_('return { ...arg.isle, crates: arg.isle.crates, cashM: 90, areas: isle.areas, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg.who, friend: { kind: "film", nth: 0 } } }', { who: [a.who, b.who], isle: JSON.parse(JSON.stringify({ ...whole_, areas: [] })) })
+      await act({ do: 'crate', area: 'landing', pen: a.id })
+      await look('landing', 15, 10, 230)
+      await press('.ar .tools [data-a="tab"][data-v="animals"]'); await press('.ar .tools .crates .tile', a.name)
+      for (let i = 0; i < 40; i++) await step(0.1)
+      console.log('room', kind, a.name, 'by', b.name, await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot(`room-${kind}`)
+      await page.keyboard.press('Escape'); await step(0.3)
+      await act({ do: 'uncrate', area: 'landing', crate: (await isleNow()).crates.find((x) => x.who === a.who)!.key, corner: a.corner, turn: a.turn })
+    }
+    if (process.env.PAIR !== '1') return
     const on = await isleNow(), pens = on.areas[0]!.site.pens.filter((p) => p.who !== undefined)
     await with_('return { ...isle, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg, friend: { kind: "film", nth: 0 } } }', [pens[0]!.who, pens.at(-1)!.who])
     await act({ do: 'crate', area: 'landing', pen: pens[0]!.id })
@@ -178,6 +203,17 @@ await driveBuild(3000, async (page, url) => {
     console.log('the room was', there, 'pictures', n)
   }
 
+  if (things.includes('fence')) {
+    await open('areas=1&days=1&seed=1&cash=600')
+    await page.keyboard.press('Space')
+    await act({ do: 'buy', area: 'safari' })
+    await act({ do: 'range', area: 'safari', range: null, from: cellOf(4, 6), to: cellOf(14, 12) })
+    await look('safari', 16, 11, 190); await step(0.5)
+    await press('.ar .tools [data-a="tab"][data-v="range"]'); await press('.ar .tools .tile', 'Fence new range')
+    const from = await at('safari', 17.5, 9.5), to = await at('safari', 24.5, 15.5)
+    await page.mouse.move(from.x, from.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2); await step(0.2); await page.mouse.move(to.x, to.y); await step(0.4)
+    console.log('second range', await words('.ar .tip')); await shot('fence'); await page.mouse.up(); await step(0.3)
+  }
   if (things.includes('range')) {
     await open('areas=1&days=1&seed=1&cash=600')
     await page.keyboard.press('Space')
@@ -209,6 +245,9 @@ await driveBuild(3000, async (page, url) => {
     await step(1)
     console.log('card', await words('.run-ride'))
     await shot('range-card')
+    const bar = await page.evaluate(() => { const b = document.querySelector('.run-ride .strip')?.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null })
+    if (bar) { await page.mouse.move(bar.x, bar.y); await step(0.3); console.log('tip', await words('.run-tip')); await shot('range-tip') }
+    if (things.includes('tip')) return
     // Built, and the chase from above.
     const posts = (await areaNow('safari')).site.lines?.at(-1)
     console.log('stands', JSON.stringify(posts?.posts))
