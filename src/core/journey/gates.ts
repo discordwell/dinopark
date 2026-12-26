@@ -68,7 +68,7 @@ const gateTo = (level: BreachLevel, to: Goal | 'road'): Pick<WayLevel, 'town'> =
 const turned = ({ town }: Pick<WayLevel, 'town'>): Pick<WayLevel, 'town'> => ({ town: { ...town, gate: { ...town.gate, yaw: town.gate.yaw + Math.PI } } })
 
 /** The area as he leaves it, for the morning after. */
-export function leftAs({ level, park, breach }: BreachAct, area: LeftArea['area']): LeftArea {
+export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftArea['area']): LeftArea {
   const moat = new Set(park.pens.filter((p) => p.tier === 3).map((p) => p.id as number))
   const pens = level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number)
   const grounds = (park.grounds ?? []).filter((g) => g.out && g.head > 0).map((g) => g.id)
@@ -79,12 +79,13 @@ export function leftAs({ level, park, breach }: BreachAct, area: LeftArea['area'
   }
   // Only who fell here: a hit of an earlier leg lies before this one's first tick.
   const fallen = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0).map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: h.fell?.at ?? null }))
-  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen }
+  const seen = (journey?.stood ?? []).filter((id) => !dead.has(id))
+  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}) }
 }
 
 /** He is through: the journey with what he leaves behind written down. */
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
-  const j = act.journey!
+  const { stood: _, ...j } = act.journey!
   const { leg } = j
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })

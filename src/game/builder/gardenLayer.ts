@@ -16,7 +16,7 @@ export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.'
  * What stands alone in a garden grows as the view goes out, as the animals and the guests beside it do: at life size a
  * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
  */
-const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post'])
+const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post'])
 export function fromAfar(e: EntityView, half: number): EntityView {
   const by = ALONE.has(e.asset) ? Math.min(1.75, Math.max(1, 1 + (half - 60) / 150)) : 1
   return by === 1 ? e : { ...e, scale: e.scale * by, key: `${e.key}:${by.toFixed(2)}` }

@@ -86,8 +86,8 @@ export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' 
  */
 export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 
-/** R386 (animals/temper.ts), a pair's own way after its bite, or after one of it has fallen: it stands where he has to come out; it goes round and round him; it comes back to the one that fell and stays by it. */
-export type OwnEnd = 'waits' | 'circles' | 'mourns'
+/** R386 (animals/temper.ts), a pair's own way after its bite, or after one of it has fallen: it stands where he has to come out; it goes round and round him; it comes back to the one that fell and stays by it; it runs, and is not near him again. */
+export type OwnEnd = 'waits' | 'circles' | 'mourns' | 'flees'
   /** 266 (animals/knowsHim.ts): it has gone by him before and nobody shot: it walks up to him, looks at him, has its nose at him, and goes. */
   | 'greets'
 
