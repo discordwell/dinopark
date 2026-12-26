@@ -746,6 +746,11 @@ export interface BreachState extends BreachSnapshot {
   readonly homes?: readonly HomeNight[]
   /** R389: how far he is with what nobody asks of him here (`BreachLevel.unasked`). Absent: not touched. */
   readonly unasked?: UnaskedNight
+  /**
+   * 361, 387: since when none of his men has been heard of, since when it is quiet about him, and who of them has been, by roster place (breach/menHeard.ts). It is the night's and no area's: a road has no `rooms`, and
+   * each leg goes on from the one before (journey/legs.ts `stepInto`). Absent: not asked yet.
+   */
+  readonly men?: { readonly since: Tick; readonly calm: Tick; readonly heard: readonly number[] }
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */

@@ -181,7 +181,9 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
-  const row = (ended_: string | null) => ({ by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  /** The minute of the night, and the leg, in which one of his men was heard of (menHeard.ts). */
+  const men: string[] = []
+  const row = (ended_: string | null) => ({ menHeard: men, by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     const before = has(act.breach), input = plays(act, ticks - stood.since), t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
@@ -202,6 +204,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
         if (keep !== undefined) { mkdirSync(keep, { recursive: true }); [...past, act].forEach((a, k) => writeFileSync(`${keep}/ways-${way}-${seed}-dies${n.again}-${String((past.length - k) * 2).padStart(2, '0')}.json`, JSON.stringify(a))) }
       }
       if (e.kind === 'mended') n.dressed++
+      if (e.kind === 'manHeard') men.push(`${(ticks / TICK_HZ / 60).toFixed(1)} ${name(act)}`)
       if (e.kind === 'leap') n.comes++
       if (e.kind === 'reloaded') { n.again++; leg.again++; again = true; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s begins again, was at ${where(act)}`) }
     }

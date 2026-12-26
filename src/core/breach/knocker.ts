@@ -14,6 +14,7 @@ import type { Vec3 } from '../../contract/view.ts'
 import { KNOCKER as K } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { hasSpoken } from './menHeard.ts'
 import { hatchOfPen } from './roomPlace.ts'
 import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 
@@ -45,6 +46,7 @@ export function knocks(b: BreachState, near: MemberId | undefined, events: GameE
 /** One tick: the man in it says that he is there, once the knocks have come back. */
 export function stepKnocker(b: BreachState, events: GameEvent[]): BreachState {
   const k = b.rooms?.knocked
-  if (k !== undefined && k.by !== null && b.tick - k.at === Math.round(K.says * TICK_HZ) && b.withYou.some((m) => (m as number) === k.by)) events.push({ kind: 'manHeard', by: k.by })
-  return b
+  if (k === undefined || k.by === null || b.tick - k.at !== Math.round(K.says * TICK_HZ) || !b.withYou.some((m) => (m as number) === k.by)) return b
+  events.push({ kind: 'manHeard', by: k.by })
+  return hasSpoken(b, k.by)
 }
