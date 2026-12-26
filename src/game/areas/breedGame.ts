@@ -46,6 +46,8 @@ export interface BreedHost {
   readonly say: (who: HeartId | null, line: string | (() => string | null), seconds?: number) => void
   /** Says it unless it has been said; true when it was now. */
   readonly once: (key: string, who: HeartId | null, line: string | (() => string | null), seconds?: number) => boolean
+  /** A click on this line does that. */
+  readonly leads: (text: string, go: () => void) => void
   /** Takes back a line that is up, or waits. */
   readonly hush: (text: string) => void
   /** He has been to look at something new (core/areas/pace.ts). */
@@ -405,6 +407,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
           else if (h.met && c) {
             const { met: t } = h, copy = c.eggs.flatMap((e) => shown(e.genes, t))[0]?.copy
             if (copy) on.say(NURSE, t === 'marking' ? SAY_BREED.rule : SAY_BREED.met(h.species, t, copy), 11)
+            // The page with the four squares, shown once, as the rule it draws is told (day-3, D206: found after three weeks, "clearer than all the words of the nurse").
+            const pair = areaOf(i, h.area)?.site.pens.filter((p) => c.of.includes(p.who ?? -1)) ?? []
+            if (t === 'marking' && pair.length === 2) on.leads(SAY_BREED.rule, () => { on.find({ kind: 'pen', area: h.area, pen: pair[0]!.id }); open({ kind: 'match', area: h.area, a: pair[0]!.id, b: pair[1]!.id }) })
           }
           return true
         }

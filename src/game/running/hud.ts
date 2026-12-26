@@ -320,7 +320,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   strip.addEventListener('click', () => on.letter())
   why.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
-    if (b?.dataset.pen) on.why(Number(b.dataset.pen))
+    if (b?.dataset.pen !== undefined) on.why(Number(b.dataset.pen))
   })
   cash.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null

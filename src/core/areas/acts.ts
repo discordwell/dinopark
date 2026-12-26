@@ -370,7 +370,9 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       // The fence stays with the pen; whoever comes with a better one brings it.
       const now = housed(was!, y, isle.day), { [was!.id]: _care, ...attention } = area.site.attention, mine = 'care' in y ? y.care : undefined
       const next = gone(withArea(isle, { ...area, site: { ...area.site, attention: mine ? { ...attention, [was!.id]: mine } : attention, pens: area.site.pens.map((p) => (p === was ? now.pen : p)) } }))
-      const { fence: _fence, ...animal } = animalIn(area, was!), crate: Crate = { key: isle.nextCrate, ...animal, ...(area.id === 'landing' ? {} : { at: area.id }) }
+      const { fence: _fence, ...animal } = animalIn(area, was!)
+      // It leaves without it, and is offered the like where it is set down (day-4, D224: MOSS stood behind bare wire again).
+      const crate: Crate = { key: isle.nextCrate, ...animal, ...(was!.fence === 'electric' && now.pen.fence === 'electric' ? { strong: true as const } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...next, crates: [...next.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM - now.backM)
     }
     case 'refill': {

@@ -18,7 +18,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
-import { loudCells, viewCells } from './reading.ts'
+import { loudCells, readIsle, viewCells } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
 import { areaOf, areaPriceM, withArea, type Area, type Isle } from './state.ts'
@@ -46,6 +46,8 @@ export interface Makes {
   readonly to: { readonly corner: number; readonly side: number } | null
   readonly priceM: number
   readonly then: Place
+  /** Guests a day the two clicks bring together: an advised move had lost as many as it won (day-3, D205). */
+  readonly brings: number
 }
 export interface Found {
   readonly best: Place | null
@@ -174,7 +176,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     if (isPen && !all[0]?.near) return
     let then: Place | null = null
     for (const s of spread(all, LOOKS.then)) { const p = wayAt(out.isle, id, hand, s); yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
-    if (then && (!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then }
+    if (then && (!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
   }
   // The one that leaves is the one fewest come for, and nobody he has made something of.
   if (leaves) {
