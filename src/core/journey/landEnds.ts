@@ -1,0 +1,143 @@
+/**
+ * R386: where the land beside a road of the night ends (playtest far-7, 2447 to 2492: "90 s of black empty mud without one thing on it, no rock, no tree, no road"). Till 2026-12-26 it went on to the edges of the
+ * ground, up to two hundred metres off every road, and past ninety of them nothing stood on it. Now it ends some fifty to seventy metres off, where one sees it end: at rock over anybody's head,
+ * at the reserve's own wire, at water that is over his head three steps out; by whose country it is. Between two arms that the printed map runs together as one road (paper/onIsle.ts `crosses`)
+ * a wall of rock stands, so that nobody crosses where his paper cannot follow. From the road's lie alone. Pure.
+ */
+import type { LandCharacter, LandRun, LandWay } from '../../contract/land.ts'
+import type { RoadSpec } from '../../contract/journey.ts'
+import { LAND } from '../data/land.ts'
+import { LAND_ENDS as E } from '../data/wild.ts'
+import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
+import { noise } from '../land/ground.ts'
+import { crosses } from '../paper/onIsle.ts'
+import type { Kept } from './roadLand.ts'
+import { ROAD_GROUND, type Lies } from './roadLies.ts'
+import { metresOf, offLine, pointAlong } from './roadLine.ts'
+import { wayBetween } from './shutGates.ts'
+
+export type EndKind = 'crag' | 'wire' | 'deep'
+export interface LandEnds {
+  /** How far inside the land's end a place lies, metres, about; less than nothing past it. */
+  inside(p: Vec2): number
+  readonly runs: readonly LandRun[]
+  /** The water the land ends at. */
+  readonly lakes: readonly LandWay[]
+}
+
+const { min, max } = ROAD_GROUND, G = E.grid
+const COLS = Math.round((max.x - min.x) / G) + 1, ROWS = Math.round((max.z - min.z) / G) + 1
+
+/** How far off each arm every corner of a grid over the ground is, `FAR` where farther than anything asks. */
+const FAR = 120
+function offArms(lines: readonly (readonly Vec2[])[]): readonly Float64Array[] {
+  return lines.map((line) => {
+    const off = new Float64Array(COLS * ROWS).fill(FAR * FAR)
+    for (let s = 0; s + 1 < line.length; s++) {
+      const [a, b] = [line[s]!, line[s + 1]!], ab = sub(b, a), l2 = Math.max(1e-9, ab.x * ab.x + ab.z * ab.z), by = E.off + E.more + 24
+      const [i0, i1] = [Math.max(0, Math.floor((Math.min(a.x, b.x) - by - min.x) / G)), Math.min(COLS - 1, Math.ceil((Math.max(a.x, b.x) + by - min.x) / G))]
+      const [j0, j1] = [Math.max(0, Math.floor((Math.min(a.z, b.z) - by - min.z) / G)), Math.min(ROWS - 1, Math.ceil((Math.max(a.z, b.z) + by - min.z) / G))]
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const px = min.x + i * G - a.x, pz = min.z + j * G - a.z, t = Math.max(0, Math.min(1, (px * ab.x + pz * ab.z) / l2)), d = exact.square(px - ab.x * t) + exact.square(pz - ab.z * t), k = j * COLS + i
+        if (d < off[k]!) off[k] = d
+      }
+    }
+    return off.map((d) => Math.sqrt(d))
+  })
+}
+
+/** How far inside the land's end each corner of the grid is. */
+function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array {
+  const off = offArms(lies.lines), ways = spec.to.map((to) => wayBetween(spec.from, to)), out = new Float64Array(COLS * ROWS), arms = lies.lines.length
+  const shut = lies.lines.flatMap((_, i) => lies.lines.flatMap((_, k) => (k > i && !crosses(ways, i, k) ? [[i, k] as const] : [])))
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const k = j * COLS + i, p = { x: min.x + i * G, z: min.z + j * G }
+    let d = -FAR
+    // Farther here and nearer there, so that no end of it runs along beside the road like a ditch.
+    const reach = E.off + E.more * (2 * noise(p.x / E.every, p.z / E.every) - 1)
+    for (let a = 0; a < arms; a++) d = Math.max(d, reach - off[a]![k]!)
+    for (const q of keeps) d = Math.max(d, q.radius + E.round - distance(q.at, p))
+    for (const [a, b] of shut) { const near = Math.min(off[a]![k]!, off[b]![k]!); if (near > E.wall.from && off.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(off[a]![k]! - off[b]![k]!) / 2 - E.wall.half, E.wall.from - near)) }
+    // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
+    d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
+    for (const e of lies.ends) {
+      const f = forward(e.yaw), r = right(e.yaw), q = sub(p, e.at), into = q.x * f.x + q.z * f.z, aside = Math.abs(q.x * r.x + q.z * r.z)
+      if (aside > E.off + E.more || into > 40) continue
+      d = into < 12 && aside < E.gate + 2 ? Math.max(Math.min(d, into), E.gate - aside) : Math.min(d, into)
+    }
+    out[k] = d
+  }
+  return out
+}
+
+/** The lines on which a field is nothing, each closed or from one edge of the grid to another, the land on the right of whoever goes along it. */
+function outlines(f: Float64Array): Vec2[][] {
+  const at = (i: number, j: number): number => f[j * COLS + i]!, next = new Map<string, string>(), place = new Map<string, Vec2>()
+  const key = (i: number, j: number, down: boolean): string => `${i},${j},${down ? 1 : 0}`
+  /** Where it crosses the grid's line from a corner to the one right of it, or under it. */
+  const cross = (i: number, j: number, down: boolean): Vec2 => { const [a, b] = [at(i, j), down ? at(i, j + 1) : at(i + 1, j)], t = a / (a - b); return { x: min.x + (i + (down ? 0 : t)) * G, z: min.z + (j + (down ? t : 0)) * G } }
+  for (let j = 0; j + 1 < ROWS; j++) for (let i = 0; i + 1 < COLS; i++) {
+    const [a, b, c, d] = [at(i, j) > 0, at(i + 1, j) > 0, at(i + 1, j + 1) > 0, at(i, j + 1) > 0], sides = [[i, j, false], [i + 1, j, true], [i, j + 1, false], [i, j, true]] as const
+    const put = (from: number, to: number): void => { const [s, t] = [from, to].map((n) => { const [x, y, down] = sides[n]!, k = key(x, y, down); place.set(k, cross(x, y, down)); return k }) as [string, string]; next.set(s, t) }
+    // By turns round the square: from where the land is left to where it is come into again.
+    const crossed = [a !== b, b !== c, c !== d, d !== a], leaves = [a && !b, b && !c, c && !d, d && !a], n = crossed.filter(Boolean).length
+    if (n === 0) continue
+    for (let s = 0; s < 4; s++) if (leaves[s]!) for (let t = 1; t < 4; t++) { const e = (s + t) % 4; if (crossed[e]! && !leaves[e]!) { put(s, e); break } }
+  }
+  const out: Vec2[][] = [], into = new Set(next.values())
+  const follow = (from: string): Vec2[] => { const line = [place.get(from)!]; for (let k = next.get(from), was = from; k !== undefined; was = k, k = next.get(k)) { next.delete(was); line.push(place.get(k)!) } return line }
+  for (const k of [...next.keys()]) if (next.has(k) && !into.has(k)) out.push(follow(k))
+  for (const k of [...next.keys()]) if (next.has(k)) out.push(follow(k))
+  return out
+}
+
+/** A line with its corners off, in even steps. */
+function eased(line: readonly Vec2[], every: number): Vec2[] {
+  const closed = distance(line[0]!, line[line.length - 1]!) < 1e-6, n = line.length - 1
+  const soft = line.map((p, i) => { if (!closed && (i === 0 || i === n)) return p; const [a, b] = [line[i === 0 ? n - 1 : i - 1]!, line[i === n ? 1 : i + 1]!]; return { x: p.x / 2 + (a.x + b.x) / 4, z: p.z / 2 + (a.z + b.z) / 4 } })
+  const long = metresOf(soft), k = Math.max(1, Math.round(long / every))
+  return Array.from({ length: k + 1 }, (_, i) => pointAlong(soft, (long * i) / k).at)
+}
+
+export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], characterAt: (p: Vec2) => LandCharacter): LandEnds {
+  const f = field(spec, lies, keeps)
+  // A hole in it too small to be a place of its own is none.
+  const inside = (p: Vec2): number => {
+    const u = Math.max(0, Math.min(COLS - 1.001, (p.x - min.x) / G)), v = Math.max(0, Math.min(ROWS - 1.001, (p.z - min.z) / G)), i = Math.floor(u), j = Math.floor(v), [s, t] = [u - i, v - j], k = j * COLS + i
+    return (f[k]! * (1 - s) + f[k + 1]! * s) * (1 - t) + (f[k + COLS]! * (1 - s) + f[k + COLS + 1]! * s) * t
+  }
+  const runs: LandRun[] = [], lakes: LandWay[] = []
+  outlines(f).forEach((raw, loop) => {
+    if (raw.length < 4) return
+    const line = eased(raw, E.every_), n = line.length - 1, closed = distance(line[0]!, line[n]!) < 1e-6
+    const kindAt = (p: Vec2, i: number): EndKind => {
+      if (lies.ends.some((e) => distance(e.at, p) < E.byGate)) return 'wire'
+      if (offLine(lies.river, p).d < E.byRiver) return 'deep'
+      const deck = E.of[characterAt(p)], pick = noise(i / 9 + loop * 17.3, spec.seed % 97) * 0.999
+      let left = pick
+      for (const [kind, share] of deck) { left -= share; if (left <= 0) return kind }
+      return deck[0]![0]
+    }
+    const kinds = line.slice(0, n).map((p, i) => kindAt(p, i))
+    // No length of one kind is so short that it is only a patch in another's.
+    for (let i = 0; i < n;) { let j = i; while (j < n && kinds[j] === kinds[i]) j++; if ((j - i) * E.every_ < E.least && i > 0) kinds.fill(kinds[i - 1]!, i, j); i = j }
+    for (let i = 0; i < n;) {
+      let j = i
+      while (j < n && kinds[j] === kinds[i]) j++
+      const kind = kinds[i]!, part = line.slice(i, j + 1), id = `end:${loop}:${i}`
+      if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push(E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7))))
+      else {
+        // Out from the land's end to where the water is deep, and along it there; a spur of rock closes each end of it.
+        const outward = (k: number, by: number): Vec2 => { const [a, b] = [part[Math.max(0, k - 2)]!, part[Math.min(part.length - 1, k + 2)]!], l = Math.max(1e-6, distance(a, b)); return add(part[k]!, scale({ x: (b.z - a.z) / l, z: -(b.x - a.x) / l }, by)) }
+        const deep = part.map((_, k) => outward(k, E.lake.deep))
+        deep.slice(1).forEach((b, k) => runs.push(E.stand('deep', `${id}:${k}`, deep[k]!, b, 0)))
+        for (const [k, of] of [[0, 'a'], [part.length - 1, 'b']] as const) if (!(closed && j - i === n)) for (let m = 0, all = Math.max(1, Math.round(E.lake.deep / 4)); m < all; m++) runs.push(E.stand('crag', `${id}:${of}${m}`, outward(k, (E.lake.deep * m) / all), outward(k, (E.lake.deep * (m + 1)) / all), noise(k + m, i)))
+        const bed = part.map((_, k) => outward(k, E.lake.out)).filter((_, k) => k % 2 === 0 || k === part.length - 1)
+        lakes.push({ id: `stream:shore:${loop}:${i}`, kind: 'stream', half: E.lake.half, at: bed.map((p) => [p.x, p.z, LAND.streamBed] as const) })
+      }
+      i = j
+    }
+  })
+  return { inside, runs, lakes }
+}

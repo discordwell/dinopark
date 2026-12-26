@@ -41,7 +41,7 @@ import { withAid } from '../breach/aid.ts'
 import { NOWHERE } from './byRoad.ts'
 import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
-import { countryOf, roadLand, type Kept } from './roadLand.ts'
+import { countryOf, endsOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
@@ -90,7 +90,7 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
 }
 
 /** The pairs that are out on it: so many for its length and for how late it is, spread along its arms, none by the gate he comes out of nor where a jeep has to stop. */
-function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: readonly Vec2[], shut: readonly ShutGate[]): LevelPack[] {
+function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: readonly Vec2[], shut: readonly ShutGate[], within: (p: Vec2) => boolean): LevelPack[] {
   const L = ROAD_LIFE.pairs
   const rng = createRng(spec.seed).fork('pairs')
   const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
@@ -100,7 +100,7 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
   // Places down the arms by turns, as far apart as there is room for.
   const places: Vec2[] = lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 12) }, (_, i) => pointAlong(l, 6 + 12 * i)))
     .map((p) => add(p.at, scale({ x: -p.along.z, z: p.along.x }, (rng.next() < 0.5 ? -1 : 1) * (8 + 16 * rng.next()))))
-    .filter((p) => p.x > ROAD_GROUND.min.x + 12 && p.x < ROAD_GROUND.max.x - 12 && p.z > ROAD_GROUND.min.z + 12 && p.z < ROAD_GROUND.max.z - 12)
+    .filter(within)
     .filter((p) => shut.every((g) => !behindGate(g, p, 6)))
     .filter((p) => distance(p, lies.ends[0]!.at) > ROAD_LIFE.clearOfStart && offLine(lies.river, p).d > 9 && huts.every((h) => distance(cellCentreWorld(h, M), p) > 26) && blocks.every((b) => distance(b, p) > ROAD_LIFE.clearOfBlock))
   const taken: Vec2[] = []
@@ -169,8 +169,10 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   posts.push(...named)
   kept.push(...keptByGates(shut), ...named.map((p) => ({ at: p.at, radius: 2.4 })))
   const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])
+  // R386: the land ends before the ground does.
+  const ends = endsOf(spec, lies, [...kept, ...jeeps.kept])
   const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
-  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], past, shut)
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
   const land = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
@@ -190,8 +192,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     named: [...huts.map((c) => ({ kind: 'station' as const, at: cellCentreWorld(c, M) })), ...(town === undefined ? [] : [{ kind: 'town' as const, at: town.at }])],
     ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
   }
-  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut)
-  const large = wildOne(spec, lies, (c) => inside(c) && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
+  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6)
+  const large = wildOne(spec, lies, (c) => inside(c) && ends.inside(cellCentreWorld(c, M)) > 8 && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
   const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }

@@ -26,6 +26,7 @@ import type { DayReport } from './operations.ts'
 import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 import type { LampedMark } from '../core/data/journey.ts'
+import type { WildLamp } from '../core/data/wild.ts'
 import type { Skyline } from './journey.ts'
 
 export interface Vec3 {
@@ -89,7 +90,7 @@ export interface LampView {
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
    * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark}` }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark | WildLamp}` }
   /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
   readonly far?: true
 }

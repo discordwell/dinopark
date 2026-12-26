@@ -17,6 +17,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import { SHUT_KIOSK, WORN, isWorn, lampTint } from '../data/corners.ts'
 import { ROAD_LAMPS } from '../data/journey.ts'
+import { WILD_PLACES } from '../data/wild.ts'
 import { WALK_LAMP } from '../data/look.ts'
 import { lampedAs } from '../journey/roadside.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
@@ -299,6 +300,11 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !(gutters(b, i) || lampPassed(level, b, i)) && !lampGives(b, l.at), lead: i, ...tinted(l, worn, level.own) })),
     ...land.stands.flatMap((s): LampView[] => {
+      const lit = s.kind === 'place' ? WILD_PLACES[s.place!].lamp : undefined
+      if (lit !== undefined) {
+        const [c, d] = [exact.cos(s.yaw), exact.sin(s.yaw)], [x, y, z] = lit.at, at = v3(s.at.x + x * c + z * d, here(s.at) + y, s.at.z - x * d + z * c)
+        return [{ key: `lamp:wild:${s.id}`, at, lightY: at.y, colour: lit.colour, on: true, light: { power: lit.power, pool: 'sodium', mark: `by.${lit.known}` } }]
+      }
       const name = s.lamp === true ? lampedAs(s) : null
       if (name === null) return []
       const [x, y, z] = ROAD_LAMPS[name], [c, d] = [exact.cos(s.yaw), exact.sin(s.yaw)], at = v3(s.at.x + x * c + z * d, here(s.at) + y, s.at.z - x * d + z * c)
