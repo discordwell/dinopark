@@ -13,9 +13,11 @@ export async function plan(h: See): Promise<void> {
     await h.page.keyboard.up('ArrowLeft')
     h.log(what, 'tap', was, '->', tapped, 'held back ->', await view())
   }
+  await h.step(1)
+  await h.js((run) => run.enter('landing'))
   await h.step(3)
   await h.page.keyboard.press('Space')
-  await h.step(3)
+  await h.step(1)
   await press('paused, nothing')
   await h.click('.ar .tools button:has-text("Rides")')
   await h.step(0.5)
