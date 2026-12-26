@@ -78,6 +78,8 @@ export function standOf(m: Moment, species: SpeciesId): Stand {
     case 'beside': return { hold: DOES[m.does ?? 'looks'], beside: m.does && GLASS.has(m.does) ? glassed : rails }
     case 'out': return { hold: HUNTS.has(species) ? ['run', 0.05] : ['walk', 0.3], beside: broken }
     case 'hatched': return { hold: ['idle', 0.3], long: 5, tall: 3.4, up: TOP + 0.55, beside: shell }
+    // It only stands there and looks at whoever comes by.
+    case 'night': return { hold: ['idle', 0.9] }
     case 'posters': return { hold: ['roar', 0.9], long: 9.6, tall: 6.2, beside: poster }
   }
 }

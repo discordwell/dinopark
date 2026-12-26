@@ -221,6 +221,7 @@ export const PANEL_CSS = `
 .dp-pen .mt .me b{background:var(--alert)}
 .dp-beat .dp-panel{opacity:.2}
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
+.dp-unmarked{-webkit-user-select:none;user-select:none}.dp-unmarked input{-webkit-user-select:text;user-select:text}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
 .dp-full{position:fixed;z-index:9;background:#123849;color:#fff5d5;border-radius:7px;padding:4px 9px;font:600 12.5px/1.3 system-ui,sans-serif;pointer-events:none}.dp-full[hidden]{display:none}
 .dp-turn{display:none}
@@ -343,10 +344,13 @@ export function mountOverlay(overlay: HTMLElement) {
   overlay.append(turn)
   const before = overlay.style.pointerEvents
   overlay.style.pointerEvents = 'none'
+  // A pull of the map that began on somebody's words marked every word on the page blue (day-5, 2026-12-26).
+  overlay.classList.add('dp-unmarked')
   return () => {
     quiet()
     style.remove()
     turn.remove()
     overlay.style.pointerEvents = before
+    overlay.classList.remove('dp-unmarked')
   }
 }

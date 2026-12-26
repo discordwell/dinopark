@@ -227,6 +227,15 @@ function soonerAboard(u: Unit, to: Spot, reach: number): boolean {
 /** Seconds sooner that make them turn back for it. */
 const SOONER = 2
 
+/**
+ * One that is out for the leaves and has no dart in it, with nothing that hunts out beside it: the keepers' feed brings it home by itself, as long as no truck frightens it.
+ * They say so before the first shot: two people were hurt while a truck chased one that then walked home behind the keepers (day-5, 2026-12-26, D197).
+ * Of 70 such escapes in young zoos the keepers alone ended all with no dart: 59 s and 1.8 hurt each, against 118 s and 2.8 with the men alone; of 12 in late ones 0.7 against 2.6.
+ */
+export function wouldFollow(e: Escape): Beast | null {
+  const out = e.beasts.filter(loose)
+  return out.every((b) => b.wild.nature === 'grazer') ? out.find((b) => b.darts === 0 && b.rounds === 0) ?? null : null
+}
 /** The keepers' own work, whatever they were told: what sleeps is fetched, what will follow is led home. */
 function keep(e: Escape, u: Unit): void {
   if (u.mode === 'lead') return lead(e, u)

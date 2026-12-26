@@ -21,7 +21,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { laneOff, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
-import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
+import { GIVEN, PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
@@ -507,14 +507,14 @@ function rule(park: FbPark, action: Action): Outcome {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
         // Nor is one that came over and is no animal's here sold: it waits to be stood somewhere else.
-        if (isKept(p) && (action.crate === true || (action.crate === 'dear' && isDear(p)) || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
+        if (isKept(p) && (action.crate === true || GIVEN.has(p.kind) || (action.crate === 'dear' && isDear(p)) || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
         priceM -= worthM(park, p)
         if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
         const spec = SCENERY[put.kind]
-        if (!hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
+        if (put.crate === undefined && !hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         // One out of its crate stands as it did, for nothing.

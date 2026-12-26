@@ -12,7 +12,7 @@ import { penById } from '../frontback/park.ts'
 import { DAY_TICKS } from './clock.ts'
 import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
-import { offerOf, saleOf } from './offers.ts'
+import { giftGoes, offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
 import { packSays } from '../view/runView.ts'
 import { PACK_SAYS } from '../view/runWords.ts'
@@ -136,11 +136,33 @@ describe('the closing year', () => {
     made(run)
     for (const kind of ['sign', 'museum'] as const) {
       const o = standing(run, kind), before = cashOf(run), was = packingOf(run.park).animals.find((a) => a.pen === o.pen)!
+      // day-5, 2026-12-26 (D199): one press, and it can be taken back until they come for it.
       expect(yes(run)).toBe(true)
+      expect(run.offer?.taken).toBeDefined()
+      expect(enter(run, { tick: run.tick, kind: 'offer', take: false })).toBe(true)
+      expect(run.offer).toEqual(o)
+      expect(yes(run)).toBe(true)
+      expect(cashOf(run)).toBeCloseTo(before, 6)
+      expect(packingOf(run.park).animals.find((a) => a.pen === o.pen)).toEqual(was)
+      giftGoes(run)
+      expect(run.offer).toBeNull()
+      expect(run.offered.at(-1)).toMatchObject({ kind, taken: penById(run.park, o.pen)!.name })
       expect(cashOf(run) - before).toBeCloseTo(o.m, 6)
       const now = packingOf(run.park).animals.find((a) => a.pen === o.pen)!
       if (kind === 'sign') expect(now.look).toEqual({ ...was.look, sign: 0 })
       else expect(now.casts).toHaveLength(was.casts.length - 1)
+    }
+  })
+
+  it('gives what was promised as the month goes out, and as he leaves', () => {
+    for (const how of ['month', 'move'] as const) {
+      const run = closing(6)
+      made(run)
+      const o = standing(run, 'sign')
+      expect(yes(run)).toBe(true)
+      if (how === 'move') expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)
+      else for (const { month } = run.move!; run.move!.month === month && runs(run);) tickRun(run)
+      expect(penById(run.park, o.pen)!.look!.sign).toBe(0)
     }
   })
 

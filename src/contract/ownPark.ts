@@ -30,6 +30,8 @@ export interface OwnPiece {
   readonly ink: number
   /** A statue's animal. */
   readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; /** R349: what of its life it is held in, and the lines under it. */ readonly moment?: Moment }
+  /** R390: the names cut in the stone. */
+  readonly names?: readonly string[]
   /** The pen it stands in. */
   readonly pen?: PenId
 }

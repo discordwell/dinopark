@@ -40,6 +40,7 @@ export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>,
   arch: [{ at: [-5.2, 0], half: [0.75, 0.85], from: 0, to: 4 }, { at: [5.2, 0], half: [0.75, 0.85], from: 0, to: 4 }],
   topiary: [{ at: [0, 0], half: [2.6, 2.6], from: 0, to: 0.76 }, { at: [0, 0], half: [0.95, 2.6], from: 0.76, to: 5 }],
   statue: [{ at: [0, 0], half: [3.4, 3.4], from: 0, to: 0.95 }, { at: [0, 0], half: [3.1, 3.1], from: 0.95, to: 3.2 }],
+  stone: [{ at: [0, -0.15], half: [2.4, 1.05], from: 0, to: 2.4 }],
   roof: [[-10.8, -10.8], [10.8, -10.8], [-10.8, 10.8], [10.8, 10.8]].map(([x, z]) => ({ at: [x!, z!] as const, radius: 0.45, from: 0, to: 5.7, open: true as const })),
   rack: [{ at: [0, 0], half: [2.7, 1], from: 0, to: 1.1 }, { at: [0, 0], half: [2.5, 0.8], from: 1.1, to: 3.3, open: true }],
   // The boulders round its water.
