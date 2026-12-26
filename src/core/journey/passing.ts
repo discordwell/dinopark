@@ -7,7 +7,11 @@ import { nothingAfterHim } from '../breach/mapNight.ts'
 import { nothingAtAll } from '../breach/sirens.ts'
 import { PASSING, PASSING_KINDS, type PassingKind } from '../data/passing.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { PLAYER } from '../data/breach.ts'
+import { LAND } from '../data/land.ts'
 import * as exact from '../geom/exactMath.ts'
+import { clear } from '../ground/sight.ts'
+import { groundAt } from '../ground/world.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
@@ -38,8 +42,9 @@ export function withPassing(level: BreachLevel, kinds: readonly PassingKind[]): 
   at.sort((a, b) => b.worth - a.worth)
   const passing: Passing[] = [], rng = createRng(level.seed).fork('passing')
   for (const what of kinds) {
-    const q = at.find((x) => passing.every((o) => distance(o.at, x.p) >= P.apart))
-    if (q !== undefined) passing.push({ what, at: q.p, on: q.on, hand: rng.next() < 0.5 ? 1 : -1 })
+    const hand = rng.next() < 0.5 ? 1 : -1, put = (q: (typeof at)[number]): Passing => ({ what, at: q.p, on: q.on, hand })
+    const q = at.find((x) => passing.every((o) => distance(o.at, x.p) >= P.apart) && (what !== 'lamp' || lampBefore(level, put(x), false) >= 0 || lampBefore(level, put(x), true) >= 0))
+    if (q !== undefined) passing.push(put(q))
   }
   return passing.length === 0 ? level : { ...level, passing }
 }
@@ -49,8 +54,9 @@ export function stepPassing(level: BreachLevel, b: BreachState): BreachState {
   const { passing } = level, { player } = b, P = PASSING
   if (passing === undefined || (b.tick as number) % 5 !== 0 || player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.opening !== null) return b
   const i = passing.findIndex((x, k) => (b.passed?.[k] ?? null) === null && distance(x.at, player.at) <= P.near)
-  if (i < 0 || !nothingAfterHim(b) || nothingAtAll(level, b) || b.tide !== undefined || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b
-  return { ...b, passed: passing.map((_, k) => (k === i ? { since: b.tick, from: player.walkedMetres, back: (player.at.x - passing[k]!.at.x) * passing[k]!.on.x + (player.at.z - passing[k]!.at.z) * passing[k]!.on.z > 0 } : (b.passed?.[k] ?? null))) }
+  const it = passing[i], back = it !== undefined && (player.at.x - it.at.x) * it.on.x + (player.at.z - it.at.z) * it.on.z > 0
+  if (it === undefined || (it.what === 'lamp' && lampBefore(level, it, back) < 0) || !nothingAfterHim(b) || nothingAtAll(level, b) || b.tide !== undefined || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b
+  return { ...b, passed: passing.map((_, k) => (k === i ? { since: b.tick, from: player.walkedMetres, back } : (b.passed?.[k] ?? null))) }
 }
 
 /** The one that goes on now: which, and the seconds since he came to it. */
@@ -59,12 +65,28 @@ export function passingNow(level: Pick<BreachLevel, 'passing'>, b: Pick<BreachSt
   return i < 0 ? null : { i, it: level.passing![i]!, seconds: (b.tick - b.passed![i]!.since) / TICK_HZ, back: b.passed![i]!.back, from: b.passed![i]!.from }
 }
 
-/** Which of the land's lamps is out for `lamp`: the nearest that burns before him; -1: none. */
-export function lampPassed(level: Pick<BreachLevel, 'passing' | 'land'>, b: Pick<BreachState, 'passed' | 'tick'>, i: number): boolean {
+/** The nearest of the land's lamps that burns before him as he comes to `it`, in sight; -1: none. */
+const before = new WeakMap<Passing, readonly [number, number]>()
+function lampBefore(level: BreachLevel, it: Passing, back: boolean): number {
+  let both = before.get(it)
+  if (both === undefined) {
+    const L = PASSING.lamp, eye = { ...it.at, y: groundAt(level, it.at) + PLAYER.eyeHeight }
+    const one = (way: number): number => {
+      let best = -1, near: number = L.to
+      ;(level.land?.lamps ?? []).forEach((l, k) => {
+        const dx = l.at.x - it.at.x, dz = l.at.z - it.at.z, d = exact.hypot2(dx, dz)
+        if (l.on && d >= L.from && d < near && ((dx * it.on.x + dz * it.on.z) * way) / d > 1 - L.within && clear(level, eye, { ...l.at, y: groundAt(level, l.at) + LAND.lamp.head })) [best, near] = [k, d]
+      })
+      return best
+    }
+    before.set(it, (both = [one(1), one(-1)]))
+  }
+  return both[back ? 1 : 0]
+}
+
+/** Whether the land's lamp `i` is out for `lamp` now. */
+export function lampPassed(level: BreachLevel, b: Pick<BreachState, 'passed' | 'tick'>, i: number): boolean {
   const now = passingNow(level, b), L = PASSING.lamp
   if (now === null || now.it.what !== 'lamp' || now.seconds > L.seconds || L.stutters.some(([from, to]) => now.seconds >= from && now.seconds < to)) return false
-  const { at, on } = now.it, way = now.back ? -1 : 1
-  let best = -1, near = Infinity
-  level.land!.lamps.forEach((l, k) => { const dx = l.at.x - at.x, dz = l.at.z - at.z, d = exact.hypot2(dx, dz); if (l.on && d >= L.from && d <= L.to && d < near && ((dx * on.x + dz * on.z) * way) / d > 1 - L.within) [best, near] = [k, d] })
-  return best === i
+  return lampBefore(level, now.it, now.back) === i
 }
