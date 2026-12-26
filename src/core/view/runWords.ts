@@ -6,6 +6,7 @@ import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import type { Need } from '../frontback/players.ts'
+import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
@@ -169,6 +170,8 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   shows: 'Looking at the people',
   paces: 'Pacing the back fence, hungry',
   tramps: 'Up and down its fence, head low',
+  gazes: 'Looking out over its fence',
+  hails: 'Calling to another of its kind',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
   beside: 'Off after the train!',
@@ -183,6 +186,7 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   rests: 'Off to the shade',
   scratches: 'Off for a scratch',
   shows: 'Coming over to look',
+  gazes: 'Off to its fence',
   sleeps: 'Off to bed',
 }
 
@@ -197,12 +201,27 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
+  hails: [() => 'Listen! There is an answer.', (p) => `Who is ${p} talking to?`, () => 'They know each other.'],
+  gazes: [() => 'What is it looking at?', (p) => `${p}! We are over here!`, () => 'There is nothing over there.'],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
   tries: [() => 'Is it meant to do that?', (p) => `${p}, no!`],
   stung: [(p) => `Did you hear ${p}?`, () => 'So that is what the sign is for.'],
   beside: [(p) => `Go on, ${p}! Get them!`, () => 'It wants to win.', () => 'Did you see that?'],
 }
+
+/** Two of a kind, a pen each, in sight of one another (R387; day-5 had bought a second for company: "small disappointment: they live alone, each of them"). */
+export const KIN = {
+  /** In the hand, where one that stands would see it, and where none would. */
+  near: (names: string): string => `${names} would see it from here, and they would call to each other.`,
+  far: (name: string): string => `${name} would not see it from here.`,
+  /** On its card: what it is about, and that they do. */
+  calls: (name: string): string => `Calling to ${name}`,
+  goes: (name: string): string => `Off to its fence, for ${name}`,
+  sees: (names: string): string => `It sees ${names} from here, and they call to each other.`,
+  /** Aloud, once, as the first two do it where he can see them. */
+  first: (a: string, b: string): string => `${a} has seen ${b}. Now they call to each other over the rail.`,
+} as const
 
 /** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */
 export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: ★. Fed, and with a clear view, it will have three.`
@@ -242,10 +261,10 @@ export const CARD_WORDS = {
  */
 export const HAND_SAYS = {
   costs: (m: number): string => `$${m.toFixed(1)}M in all`,
-  // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2).
-  brings: (m: number): string => `${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day`,
+  // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).
+  brings: (m: number): string => (m < 0 ? `and we take ${sum(-m)} a day less` : `and it brings ${sum(m)} a day`),
   /** The same while the purse is short of it. */
-  would: (m: number): string => `It would bring ${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day here.`,
+  would: (m: number): string => (m < 0 ? `We would take ${sum(-m)} a day less with it here.` : `It would bring ${sum(m)} a day here.`),
   fed: 'Keepers can feed it here.',
   /** What is wrong and what mends it: the light ground is what the keepers reach. */
   hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
@@ -328,6 +347,8 @@ export const TOWER_WORDS = {
   note: (take: string, tag: Tag): string => `New: viewing towers, where people see three ${SCENE_NAME[tag]} at once. ${take.charAt(0).toUpperCase()}${take.slice(1)} on ground lit ${TOWER_GROUND[tag]} does it: +${Math.round(SCENE_BONUS * 100)}% guests.`,
   /** Only one he has named, painted or dressed could stand where it makes one: that is his to think of (day-4, D118). */
   noteBare: `New: viewing towers, where people see three of a kind at once: +${Math.round(SCENE_BONUS * 100)}% guests.`,
+  /** Its round sign, pointed at (day-5, D183: a green leaf over Rook, "clicked three ways, nothing happens, not understood"). */
+  sign: (pen: string, tag: Tag): string => `${pen}’s viewing tower: from up there people see three ${SCENE_NAME[tag]} at once.`,
   noteUp: (pen: string): string => `New: viewing towers, where people see three of a kind at once: +${Math.round(SCENE_BONUS * 100)}% guests. At ${pen}’s rail they do. Click it.`,
   need: (animal: string, platform: string | null, tag: Tag): string => `With a ${animal} on the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'at its rail' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower could go up there.`,
   moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} people see at once from ${platform === null ? 'its own' : `${platform}’s`} rail: a viewing tower could go up there. Click ${name} to move it.`,
@@ -372,7 +393,7 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null): string => {
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
   const home = of(['home', 'carried']), shot = of(['shot'])
@@ -384,8 +405,13 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
+    ...(out ? [SENT_OUT(out, r.hurt)] : []),
   ].join(' ')
 }
+/** After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"). */
+const SENT_OUT = ({ billM, spared }: Evacuated, hurt: number): string =>
+  (spared > 0 ? `Sending everybody out was right: it kept ${count(spared, 'guest')} from being hurt.`
+    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. This time ${hurt ? 'it changed nothing' : 'nobody needed it'}.`)
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
@@ -409,6 +435,14 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
   /** Two that go for two reasons. */
   both: (p) => `Next to try the fence: ${both(p)}.`,
   none: () => 'Nothing to get out yet.',
+}
+/** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
+export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
+/** 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of one that goes for its fence where nothing is wrong with it, and no more than that. */
+export const WELL = {
+  wants: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They want' : 'is well. It wants'} to see the other side.”`,
+  /** Once it has tried. */
+  wanted: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They' : 'is well. It'} only wanted to see the other side.”`,
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
@@ -585,6 +619,8 @@ export const RUN_FIRST = {
   heart: 'A heart over a guest: they liked what they saw.',
   night: 'Closing time. The gate opens again at dawn.',
   click: 'Click a guest, a pen or a path to hear what they think.',
+  /** R387: once, where he first needs it (src/game/builder/slides.ts). */
+  slide: 'The arrow keys slide the map. So does pulling the ground with the mouse, with nothing in hand.',
 } as const
 
 /** The first screen's Continue card for a run saved on this clock. */

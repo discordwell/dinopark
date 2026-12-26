@@ -92,7 +92,8 @@ export function bigComes(r: IsleRun): boolean {
  */
 export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = []): boolean {
   if (!r.cut) return false
-  const chair = chairIn(r.isle), leader = ((site) => site.pens.find((p) => p.id === report.broken[0]) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
+  // They talk of the one the siren named, not of the first pen that broke (day-3, D166: "Juniper and the hurt", when it was Basil who got out).
+  const chair = chairIn(r.isle), out = (r.escape?.case ?? bigCase(r.isle))?.pens[0], leader = ((site) => [out, report.broken[0]].map((id) => site.pens.find((p) => p.id === id)).find((p) => p) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
   let isle = r.isle
   // R339: every area the night went through has a morning of its own.
   for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report))

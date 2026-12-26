@@ -2,16 +2,22 @@
  * A lane that lays itself keeps off the fronts of the pens: it goes round the squares where guests at a platform would see it, as far
  * as that costs little more and leaves nobody hungry who would have been fed. A stranger found three of his views spoiled by lanes that
  * others had laid, under the advice to keep lanes off a pen's front: "felt unfair" (day-2, 2026-12-24).
+ *
+ * And round what the player has planted, where there is a way round: every place in which a new animal would be fed lay on the fields of one who had
+ * made them for herself, "third time that the good place lies on my garden" (day-5, 2026-12-26).
  */
 import { FB_SPECIES, STARS } from '../data/frontBack.ts'
 import { KIND, N, cheb, isLane, isPath, penEnds, type Draft, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { keeperSteps, spoilersOf, worksInView, worksMask } from './rules.ts'
+import { plantedOn } from './pieces.ts'
 import { fieldOf, routeTo, type Field } from './ways.ts'
 
 /** How dear a lane may be to keep out of a view: half as much again, or a few squares more where it is short, $M. */
 const DEARER = { share: 1.5, m: 0.5 } as const
 /** What a square in sight counts for beside its price, $M: far round it, and where that is too far, a little. */
 const SHY_M = [2, 0.4] as const
+/** What a square of his planting counts for beside its price, and how much dearer the way round it may be, $M: as far round as there is a way that still feeds everybody. */
+const HIS = { shyM: 4, dearerM: 4 } as const
 
 export interface Route { readonly field: Field; readonly cells: number[]; readonly priceM: number }
 /** What stands once the click is done: what is in hand among it. */
@@ -37,20 +43,26 @@ export function worksBy(park: FbPark): ReadonlyMap<number, readonly number[]> {
 export const viewsLost = (was: FbPark, now: FbPark): number[] =>
   now.pens.filter((p) => { const q = was.pens.find((x) => x.id === p.id); return q?.corner === p.corner && q.turn === p.turn && worksBy(now).get(p.id)!.length > 0 && !worksBy(was).get(p.id)!.length }).map((p) => p.id)
 
-/** The way a lane goes to `target` in place of the plain one: that one where it is in nobody's view, or nothing better is to be had. */
-export function laneOff(draft: Draft, standing: Standing, target: number, plain: Route): Route {
-  if (!draft.sightlines || !plain.cells.length) return plain
+/** The way a lane goes to `target` in place of the straight one: that one where it takes up nothing of his and is in nobody's view, or nothing better is to be had. */
+export function laneOff(draft: Draft, standing: Standing, target: number, straight: Route): Route {
+  if (!draft.sightlines || !straight.cells.length) return straight
   const park: FbPark = { ...draft, pens: [...standing.pens], buildings: [...standing.buildings] }
-  const works = worksMask(park), fronts = park.pens.map((p) => ({ front: penEnds(p).front, turn: p.turn })).filter((f) => f.front >= 0)
+  const fed = (cells: readonly number[]): number => {
+    const steps = keeperSteps({ ...park, kind: withLane(park.kind, cells) })
+    return park.pens.filter((p) => { const { back } = penEnds(p), n = back >= 0 ? steps[back]! : -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).length
+  }
+  const his = plantedOn(draft), cuts = (cells: readonly number[]): number => cells.filter((c) => his.has(c) && draft.kind[c] === KIND.free).length
+  const round = (): Route => {
+    if (!cuts(straight.cells)) return straight
+    const field = fieldOf(draft, 'lane', { cells: Uint8Array.from({ length: N }, (_, c) => (his.has(c) ? 1 : 0)), m: HIS.shyM }), route = routeTo(draft, 'lane', field, target)
+    return route && cuts(route.cells) < cuts(straight.cells) && route.priceM <= straight.priceM + HIS.dearerM && fed(route.cells) >= fed(straight.cells) ? { field, ...route } : straight
+  }
+  const plain = round(), works = worksMask(park), fronts = park.pens.map((p) => ({ front: penEnds(p).front, turn: p.turn })).filter((f) => f.front >= 0)
   if (!fronts.some((f) => plain.cells.some((c) => cheb(c, f.front) <= STARS.unspoiltCells))) return plain
   const clear = fronts.filter((f) => !worksInView(park, works, f.front, f.turn).length)
   const lost = (cells: readonly number[]): number => {
     const now = { ...park, kind: withLane(park.kind, cells) }, mask = worksMask(now)
     return clear.filter((f) => worksInView(now, mask, f.front, f.turn).length).length
-  }
-  const fed = (cells: readonly number[]): number => {
-    const steps = keeperSteps({ ...park, kind: withLane(park.kind, cells) })
-    return park.pens.filter((p) => { const { back } = penEnds(p), n = back >= 0 ? steps[back]! : -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).length
   }
   const plainLost = lost(plain.cells)
   if (!plainLost) return plain
@@ -63,7 +75,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, plain:
     const field = fieldOf(draft, 'lane', { cells: shy, m }), route = routeTo(draft, 'lane', field, target)
     if (!route || route.priceM > most + 1e-9) continue
     const n = lost(route.cells)
-    if (n < least && fed(route.cells) >= plainFed) { best = { field, ...route }; least = n }
+    if (n < least && cuts(route.cells) <= cuts(plain.cells) && fed(route.cells) >= plainFed) { best = { field, ...route }; least = n }
   }
   return best
 }

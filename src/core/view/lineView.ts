@@ -14,7 +14,7 @@ import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, herdName, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
-import { middleOf, statueOf } from '../frontback/pieces.ts'
+import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, HUNT_SAYS, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, TOO_FAR, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
@@ -56,6 +56,8 @@ export interface Aim {
 
 /** Squares off the pointer a tower may stand and still be the one pointed at. */
 const SNAP = 3.2
+/** And beside what he planted himself, where the square pointed at would take that up. */
+const BESIDE = 2.4
 const litKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** The squares the next tower can stand on, for the plan to light; none before the first station. */
 export function litFor(park: FbPark, hold: Hold): readonly number[] {
@@ -123,12 +125,14 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
   const high = next === 'high'
   const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
   let cell = under
-  const fault = postFault(park, stands(under), own, posts)
-  if (fault) {
-    // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not.
-    const lit = nearest(litFor(park, hold), at), free = lit && lit.d <= SNAP ? lit : nearest(freeSquares(park, posts, own), at)
-    if (!free || free.d > SNAP) return { add: [stands(under)], closes: null, fault, station: false }
-    cell = free.cell
+  const fault = postFault(park, stands(under), own, posts), his = plantedOn(park)
+  if (fault || his.has(under)) {
+    // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not. On his own trees and beds, one beside them where there is one (day-5, D182).
+    const within = (cells: readonly number[], most: number): number | null => { const n = nearest(cells, at); return n && n.d <= most ? n.cell : null }
+    const by = (cells: readonly number[]): number | null => within(cells.filter((c) => !his.has(c)), BESIDE) ?? (fault ? within(cells, SNAP) : cells.includes(under) ? under : null)
+    const free = by(litFor(park, hold)) ?? by(freeSquares(park, posts, own))
+    if (free === null) return { add: [stands(under)], closes: null, fault, station: false }
+    cell = free
   }
   const post = stands(cell)
   if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post), station: false }

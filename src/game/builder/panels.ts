@@ -5,6 +5,7 @@
  */
 import { px } from '../front/words.ts'
 import { isPressed, whenFree } from './press.ts'
+import { takesNames } from './typedNames.ts'
 import type { StaffView } from '../../contract/view.ts'
 import { detail, stationFrame } from '../../assets/looks/brochure/ui/detail.ts'
 
@@ -294,26 +295,39 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
 /** Whether what is typed would run past the end of a name box. */
 export const isFull = (box: { readonly value: string; readonly maxLength: number; readonly selectionStart: number | null; readonly selectionEnd: number | null }, typed: string): boolean =>
   box.maxLength > 0 && box.value.length - ((box.selectionEnd ?? 0) - (box.selectionStart ?? 0)) + typed.length > box.maxLength
+/** What a box of so many letters says with `left` of them to come: a long one from the last ten on (day-5, D185: a plate "cuts without a word"); a short one nothing. */
+export const boxSays = (most: number, left: number): string | null => (most < 20 || left > 10 ? null : left > 0 ? `${left} ${left === 1 ? 'letter' : 'letters'} left` : `That is all: it takes ${most} letters.`)
 /** Under a name box that takes no more letters, why: SUPERGRAPE came out as SUPERGRA without a word (breeds-2, and the zoo's gondola board). */
 function tellsFull(overlay: HTMLElement): () => void {
   const note = Object.assign(document.createElement('div'), { className: 'dp-full', hidden: true })
   overlay.append(note)
   let gone = 0
   const hide = (): void => { note.hidden = true }
-  const onInput = (e: InputEvent): void => {
-    const box = e.target
-    if (!(box instanceof HTMLInputElement) || !e.data || !isFull(box, e.data)) return
+  const say = (box: HTMLInputElement, text: string): void => {
     const at = box.getBoundingClientRect()
-    note.textContent = `The board takes ${box.maxLength} letters.`
+    note.textContent = text
     note.style.left = px(at.left)
     note.style.top = px(at.bottom + 4)
     note.hidden = false
     clearTimeout(gone)
+  }
+  const onInput = (e: InputEvent): void => {
+    const box = e.target
+    if (!(box instanceof HTMLInputElement) || !e.data || !isFull(box, e.data)) return
+    say(box, boxSays(box.maxLength, 0) ?? `The board takes ${box.maxLength} letters.`)
     gone = window.setTimeout(hide, 3500)
   }
+  const onTyped = (e: Event): void => {
+    const box = e.target
+    if (!(box instanceof HTMLInputElement) || box.maxLength <= 0) return
+    const text = boxSays(box.maxLength, box.maxLength - box.value.length)
+    if (text) say(box, text)
+    else if (box.maxLength >= 20) hide()
+  }
   overlay.addEventListener('beforeinput', onInput)
+  overlay.addEventListener('input', onTyped)
   overlay.addEventListener('focusout', hide)
-  return () => { clearTimeout(gone); overlay.removeEventListener('beforeinput', onInput); overlay.removeEventListener('focusout', hide); note.remove() }
+  return () => { clearTimeout(gone); overlay.removeEventListener('beforeinput', onInput); overlay.removeEventListener('input', onTyped); overlay.removeEventListener('focusout', hide); note.remove() }
 }
 
 /** Takes the overlay's pointer events off the canvas while a screen is up; panels take them back. */
@@ -321,7 +335,7 @@ export function mountOverlay(overlay: HTMLElement) {
   const style = document.createElement('style')
   style.textContent = PANEL_CSS
   overlay.append(style)
-  const quiet = tellsFull(overlay)
+  const full = tellsFull(overlay), names = takesNames(overlay), quiet = (): void => { full(); names() }
   // A phone held upright is too narrow for the park: it asks to be turned (the screen works sideways).
   const turn = document.createElement('div')
   turn.className = 'dp-turn'
