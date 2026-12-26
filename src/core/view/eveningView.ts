@@ -1,5 +1,6 @@
 /** The night by lamplight as its card reads it (running/evening.ts), pure: who could be on the posters, which rides run late, which nights there are and how many more would come; and what is said of one that is planned, tonight's, or over. */
 import type { SpeciesId } from '../../contract/park.ts'
+import { bornCoat, type Genes } from '../data/genes.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_EVENING } from '../data/running.ts'
 import { attentionOrder } from '../frontback/attention.ts'
@@ -10,7 +11,7 @@ import { cashOf, type Evening, type Run } from '../running/state.ts'
 
 export interface EveningView {
   /** Those who could be on the posters, the one he cares for most first. */
-  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string }[]
+  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes }[]
   readonly rides: readonly { readonly id: number; readonly name: string }[]
   /** What is picked now: as he picked it, or where that is gone what comes nearest. */
   readonly asked: EveningAsked
@@ -24,7 +25,7 @@ export interface EveningView {
 /** Null while none can be put on: not in the closing year, or one is planned already. */
 export function eveningView(run: Run, picked: Partial<EveningAsked>): EveningView | null {
   if (run.stage !== 'closing' || !run.move || eveningAhead(run)) return null
-  const who = attentionOrder(run.park).flatMap(({ pen }) => { const p = penById(run.park, pen); return p ? [{ pen: p.id, name: p.name, species: p.species, ...(p.coat ? { coat: p.coat } : {}) }] : [] })
+  const who = attentionOrder(run.park).flatMap(({ pen }) => { const p = penById(run.park, pen), coat = p && (p.coat ?? bornCoat(p.genes)); return p ? [{ pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }] : [] })
   const rides = ridesOpen(run.park), past = eveningsPast(run)
   if (!who.length) return null
   // Whoever has not had a night yet, and a ride if there is one.
