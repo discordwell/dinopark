@@ -58,7 +58,7 @@ export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
  * People who stand at a rail that is theirs today, and those who have come for an animal he gave them once, on the day they are here (day-4, D143). As many as their
  * letter says, to either side of the platform, whose roof would hide them, along the whole fence: `from` metres from its middle, so far apart, in rows so deep.
  */
-const STAND = { from: 12, apart: 2.7, off: 2.3, row: 2.9, rows: 4, child: 0.68 } as const
+const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
 export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
   for (const g of isle.given ?? []) {

@@ -496,9 +496,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const rank = (x: { readonly t: Trait; readonly copy: Copy }): number => (want?.species === species && copiesOf(want.genes, x.t).includes(x.copy) ? 0 : x.t === 'crown' ? 1 : x.t === 'marking' ? 2 : 3), top = all.sort((p, q) => rank(p) - rank(q))[0]
       if (!top) return ''
       const nights = staysFor(isle(), species), till = cap(SALE_SAYS.till(nights))
-      if (nights === null) return `<div class="room">${esc(till)}.</div>`
-      if (asked?.species === species && asked.what[1] === top.copy) return `<div class="room">${esc(till)}. ${esc(SALE_SAYS.finds)}</div>`
-      return `<div class="room">${esc(till)}. ${esc(SALE_SAYS.again)}<button data-b="ask" data-s="${species}" data-t="${top.t}" data-v="${top.copy}" ${isle().cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(SALE_SAYS.find(species, top.copy, money(MARKET.askM)))}</button></div>`
+      if (nights === null) return `<div class="room good">${esc(till)}.</div>`
+      if (asked?.species === species && asked.what[1] === top.copy) return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.finds)}</div>`
+      return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.again)}<button data-b="ask" data-s="${species}" data-t="${top.t}" data-v="${top.copy}" ${isle().cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(SALE_SAYS.find(species, top.copy, money(MARKET.askM)))}</button></div>`
     },
     sign: (ours) => wishSignHtml(bred().want, ours, picture),
     hint() {

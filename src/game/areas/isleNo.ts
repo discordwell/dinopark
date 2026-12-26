@@ -55,6 +55,11 @@ export function handNo(isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = fal
 export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = islePurse(isle)): string {
   const area = 'area' in a ? areaOf(isle, a.area as HeartId) : undefined
   if (r.code in OWN) return (OWN[r.code as Own] as By<Own>)(r as Extract<AreaRefusal, { readonly code: Own }>, { isle, a, area })
+  // It is the net that comes down over the ride, not a train that comes through the mast.
+  if (a.do === 'mast' && (r.code === 'under-track' || r.code === 'under-line')) {
+    const rides = (r.code === 'under-track' ? area?.site.coasters : area?.site.lines) ?? []
+    return `The net would hang into ${rides.length === 1 ? rides[0]!.name : 'one of the rides'}. The ride would have to go round it first.`
+  }
   // What is in the way is called by the island's own names for it.
   if (area && (r.code === 'occupied' || r.code === 'touches-pen')) return `${REFUSED(r, area)}.`
   return noSays(area ? lent(area, isle.day) : lent(isle.areas[0]!, isle.day), a.do === 'site' ? a.action : null, r as Refusal, purse)
