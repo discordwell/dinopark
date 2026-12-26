@@ -7,6 +7,7 @@ import { alongTunnel, cartAt, goesOver, inTunnel, thingsIn } from '../breach/tun
 import { planOf } from '../breach/roomPlace.ts'
 import type { HallOver } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -33,7 +34,7 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
     }
     if (t.what !== 'steam' && t.what !== 'speaker' && t.what !== 'phone') return []
     const { at, dir } = alongTunnel(h, t.metres), done = t.over !== undefined || (t.for !== null && t.for > HAPPENS.over[t.what])
-    return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor, at.z), { facing: spanAlong(dir) + (t.out ? 0 : Math.PI), variant: PIECE[t.what], ...(t.for === null || (done && t.what !== 'steam') ? { clip: 'idle' as const, clipTime: 0 } : { clip: 'on' as const, clipTime: t.for }) })]
+    return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor, at.z), { facing: spanAlong(dir) + (t.out ? 0 : Math.PI), variant: PIECE[t.what], ...(t.for === null || (done && t.what !== 'steam') ? { clip: 'idle' as const, clipTime: t.over !== undefined && (b.tick - t.over) / TICK_HZ < HAPPENS.glows ? 1 : 0 } : { clip: 'on' as const, clipTime: t.for }) })]
   })
 }
 

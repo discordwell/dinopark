@@ -24,6 +24,7 @@ import { doorRelaysOf } from './power.ts'
 import { isStair, onStair } from '../land/stair.ts'
 import { withKiosks } from './kiosks.ts'
 import { lampsNow } from './handLamp.ts'
+import { chestOf, inChests } from './keeperChest.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
 function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
@@ -104,6 +105,8 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
 function withRollBelow(level: BreachLevel, out: readonly LooseRounds[]): readonly LooseRounds[] {
   const z = level.rooms?.findIndex((r) => r.hall !== undefined) ?? -1
   if (z < 0 || out.some((r) => r.what === 'roll')) return out
+  // The hall's cupboard has one in its tin (keeperChest.ts).
+  if (chestOf(level.rooms![z]!) !== undefined) return out
   const room = level.rooms![z]!, by = furnitureOf(room), piece = by.find((f) => f.kind === 'stores') ?? by.find((f) => f.kind === 'board')
   if (piece === undefined) return out
   const deep = piece.box === null ? 0 : Math.abs((piece.box.max.x - piece.box.min.x) * piece.front.x + (piece.box.max.z - piece.box.min.z) * piece.front.z), side = { x: -piece.front.z, z: piece.front.x }
@@ -129,9 +132,9 @@ const LOWEST_FLOOR = 1.3
 const LEFT_BY = 900
 
 /** What lies loose now: the night's own, and beside each man who has fallen for you here what was in his hand. */
-export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'> & Partial<Pick<BreachState, 'hands'>>): readonly LooseRounds[] {
+export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'> & Partial<Pick<BreachState, 'hands' | 'rooms'>>): readonly LooseRounds[] {
   if (level.loose === undefined) return []
-  const lamps = lampsNow(level, b), laid = lamps.length === 0 ? level.loose : [...level.loose, ...lamps]
+  const more = [...lampsNow(level, b), ...inChests(level, b)], laid = more.length === 0 ? level.loose : [...level.loose, ...more]
   const left = b.hits.flatMap((h): LooseRounds[] => {
     if (h.takenBy === 'player' || !h.died || h.fell === undefined || (h.tick as number) < 0 || (h.downAt ?? h.tick) > b.tick) return []
     const { at, yaw } = h.fell

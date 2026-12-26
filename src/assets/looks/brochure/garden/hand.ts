@@ -57,8 +57,9 @@ export const garden: GardenHand = {
         const p = (u: number, v: number, out: number): V => (alongX ? [at + u, y + v, s * (1.2 + out)] : [s * (1.2 + out), y + v, at + u])
         const c = roll() < 0.5 ? LEAF[2] : roll() < 0.5 ? LEAF[0] : LEAF[3]
         m.surface = leaves
-        if ((s > 0) === alongX) m.tri(c, p(-d, -d * 0.6, 0.02), p(d, -d * 0.6, 0.02), p(0, d, 0.12))
-        else m.tri(c, p(d, -d * 0.6, 0.02), p(-d, -d * 0.6, 0.02), p(0, d, 0.12))
+        // Not by night: its leaves are printed on it then, and these stood out of it before his face (far-7, 499 to 594: "a pale leaf-less triangle sticking out"; the land's own had them off for the same).
+        if (!m.night && (s > 0) === alongX) m.tri(c, p(-d, -d * 0.6, 0.02), p(d, -d * 0.6, 0.02), p(0, d, 0.12))
+        else if (!m.night) m.tri(c, p(d, -d * 0.6, 0.02), p(-d, -d * 0.6, 0.02), p(0, d, 0.12))
         const tx = from + 0.3 + roll() * (to - from - 0.6), tz = (roll() - 0.5) * 1.3
         const [x, z] = alongX ? [tx, tz] : [tz, tx]
         if (k % 3 !== 0) m.surface = tile.enamel
@@ -66,7 +67,7 @@ export const garden: GardenHand = {
         else if (!plain || k % 3 === 1) flower(m, x, 2.88, z, plain ? 0.26 : 0.33, plain ? '#fff5d5' : col)
         m.surface = leaves
         // On its faces too, where it wears a colour.
-        if (!plain && k % 2) { const f = p(0, 0.35, 0.16), g = 0.3; if ((s > 0) === alongX) m.tri(col, [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]); else m.tri(col, [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]) }
+        if (!plain && !m.night && k % 2) { const f = p(0, 0.35, 0.16), g = 0.3; if ((s > 0) === alongX) m.tri(col, [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]); else m.tri(col, [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]) }
       }
     }
     m.surface = tile.enamel

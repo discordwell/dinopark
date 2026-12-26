@@ -14,7 +14,8 @@ import { feetOf, groundAt } from '../ground/world.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { armsByHand, jeepUses, onJeep, wantOf } from '../journey/jeep.ts'
+import { armsByHand, jeepUses, onJeep, signals, wantOf } from '../journey/jeep.ts'
+import { forkOf } from '../journey/jeepDrive.ts'
 import { JEEP } from '../data/journey.ts'
 import { onward, openAhead } from './feet.ts'
 import { armFor } from './mapReader.ts'
@@ -98,11 +99,12 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
     if (n.dead !== undefined) return { input: { ...IDLE_INPUT, use: tick % 2 === 0 }, mind }
     // Hurt, he winds on what lay on the seat first; then lets go of the key that did it, and turns the jeep's.
     if (!n.runs) return { input: { ...IDLE_INPUT, use: n.wound !== true || b.hurt !== undefined }, mind }
-    const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), side = hands.length === 1 ? 0 : k === 0 ? -1.2 : k === hands.length - 1 ? 1.2 : 0
-    const off = n.road?.off ?? 0
+    // As the arrow blinks he presses to the hand of the arm he wants, till it shows that one (R396).
+    const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), last = hands.length - 1, r = n.road, asked = r !== undefined && r.along < forkOf(road) && signals(road, n) !== null
+    const shows = r?.to === undefined ? -1 : hands.indexOf(r.to.arm), press = !asked || shows === k || tick % 6 > 2 ? 0 : shows >= 0 ? Math.sign(k - shows) : k === 0 ? -1 : k === last ? 1 : 0
     // One has barked at his window: two times in three he has the wheel over in time, into it.
     if (n.sill !== undefined && (n.sill.since as number) % 3 !== 0 && tick - (n.sill.since as number) > DRIVER.startles * TICK_HZ) return { input: { ...IDLE_INPUT, moveZ: 1, moveX: n.sill.hand }, mind }
-    return { input: { ...IDLE_INPUT, moveZ: 1, moveX: Math.abs(side - off) < 0.15 ? 0 : side > off ? 1 : -1 }, mind }
+    return { input: { ...IDLE_INPUT, moveZ: 1, moveX: press }, mind }
   }
   if (n.dead !== undefined) {
     // Driven to the very gate, he goes in at it.

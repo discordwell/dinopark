@@ -13,6 +13,7 @@ import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { standClear } from '../breach/animals/standClear.ts'
+import { goesAbout } from '../breach/animals/knowsHim.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -26,6 +27,7 @@ import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rack
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { usableOf } from '../breach/usable.ts'
+import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
@@ -53,7 +55,7 @@ import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/t
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
-import { stepThrough, through, wentThrough } from '../journey/gates.ts'
+import { stepsInto, stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
@@ -165,7 +167,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells = 0
   }
   // R233: crouched, your feet are heard too, by you alone (soundsOf).
-  if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
+  if (((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) || stepsInto(act, b.tick, before, player)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
   // R371: his foot has found an edge: he checks.
@@ -334,6 +336,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
+    ...(b.hands !== undefined && b.hands.shotAt === undefined && b.armed ? { quiet: true as const } : {}),
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
@@ -353,7 +356,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
-  const cleared = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  const cleared = { ...stepped, actors: standClear(level, b, player, goesAbout(b.prowl, player, b.actors, stepped.actors, b.tick)) }
   // R371: a large one that walks on shoulders him aside.
   const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
   if (put.player !== player) b = { ...b, player: (player = put.player) }
@@ -398,7 +401,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
   b = crossing(level, b)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
-  const driven = his !== undefined && ((his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
+  const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
@@ -559,6 +562,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   if (took !== null) return took.hands!.took!.what === 'lamp' ? { ...took, useDone: true } : took
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
+  const u = usableOf(level, b)
+  if (u?.kind === 'chest') return { ...opensChest(level, b, u.use, events), useDone: true }
   const tried = tryLocked(level, b, events)
   if (tried !== null) return tried
   if (relayInReach(level, b) !== null) return b

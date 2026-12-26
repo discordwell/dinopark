@@ -79,10 +79,11 @@ export default define('keeper.happens', (press, variant) => {
     // Two rings and a rest, as it is heard.
     const k = t % 2.7, rings = clip === 'on' && (k < 0.75 || (k > 0.95 && k < 1.7)), shake: V = [0.012 * Math.sin(t * 131), 0.01 * Math.sin(t * 97), 0]
     b.position.set(...(rings ? shake : [0, 0, 0] as V)); p.position.set(0, rings ? 0.012 * Math.abs(Math.sin(t * 131)) : 0, 0)
-    l.visible = clip === 'on' && (rings || k < 0.1)
+    l.visible = clip === 'on' ? rings || k < 0.1 : t > 0.5
   })
 }, (clip, t, variant): Light[] => {
   if (variant === 3) return [[1.02, 0.75, 0, 2, undefined, 'ember']]
+  if (variant === 2 && clip === 'idle') return t > 0.5 ? [[0.19, 1.8, wall + 0.6, 1.2, undefined, 'ember']] : []
   if (clip !== 'on') return []
   if (variant === 0 && t < 6) return [[0, 1.8, wall + 1.1, 1.8, undefined, 'tube']]
   if (variant === 1 && t < 6.3) return [[0, 1.9, wall + 0.6, 1.6, undefined, 'ember']]

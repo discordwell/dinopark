@@ -56,6 +56,15 @@ export function setBy({ act, before }: Done): Set | null {
 /** Which of these clicks set a thing down where it stands now, the last that did; -1 with none. */
 export const clickOf = (done: readonly Done[], area: HeartId, id: number): number => done.findLastIndex((d) => { const s = setBy(d); return s?.area === area && s.id === id })
 
+const clickNos = new WeakMap<AreaAct, number>()
+let numbers = 0
+/** The number of a click for as long as it stands: what is clicked after it, a look at another animal among it, makes no other of it. */
+export function numberOf({ act }: Pick<Done, 'act'>): number {
+  const has = clickNos.get(act)
+  if (has === undefined) clickNos.set(act, ++numbers)
+  return has ?? numbers
+}
+
 const turnedTo = (act: AreaAct, turn: Turn): AreaAct => (act.do === 'site' ? { ...act, action: { ...act.action, turn } as typeof act.action } : ({ ...act, turn } as AreaAct))
 /** A click that does something to that very thing: looked at, painted, named. It goes with it. */
 const isAbout = (act: AreaAct, s: Set): boolean => act.do === 'site' && act.area === s.area && 'id' in act.action && act.action.id === s.id

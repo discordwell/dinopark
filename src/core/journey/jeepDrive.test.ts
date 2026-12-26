@@ -1,0 +1,131 @@
+/**
+ * R396: a jeep goes where he steers. Playtests far-8 (1588 to 1652: "I overshot the turning ... went back and forth twice like a driving test", and its first death by it), day-4 (4086 to 4107) and day-3: three of
+ * three who drove went by a turning they saw, and no key brought them to it. By the keys alone, as a hand presses them.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { RoadSpec } from '../../contract/journey.ts'
+import type { Tick } from '../../contract/ids.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { wrapAngle } from '../breach/player.ts'
+import { JEEP, ROAD_LIES } from '../data/journey.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { oneNight } from '../testing/oneNight.ts'
+import { onJeep, signals } from './jeep.ts'
+import { roadNight } from './road.ts'
+import { offLine, pointAlong, yawAlong } from './roadLine.ts'
+
+const from = oneNight('compact')
+const roads = [2, 34, 50].map((seed) => roadNight({ seed, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, from))
+const forkOf = (act: BreachAct): number => offLine(act.level.road!.lines[0]!, act.level.road!.fork!).along
+
+/** He at the wheel, nobody about, so far along an arm at that pace. */
+function driving(act: BreachAct, arm: number, along: number, pace: number) {
+  const { level, breach: b } = act, q = pointAlong(level.road!.lines[arm]!, along), n = { ...b.jeeps![0]!, at: q.at, yaw: yawAlong(q.along), runs: true, took: true as const, shells: true as const, turned: 9, road: { arm, along, off: 0, pace } }, seat = onJeep(n, JEEP.seat)
+  let now: BreachAct = { ...act, breach: { ...b, tick: 6000 as Tick, opening: null, armed: true, phase: 'crossing', jeeps: [n], actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), player: { ...b.player, at: seat, feet: groundAt(level, seat), yaw: n.yaw, underground: null, inside: null, jeep: { id: 0, since: 5000 as Tick, door: seat } } } }
+  const jeep = () => now.breach.jeeps![0]!
+  const keys = (input: Partial<FirstPersonInput>, seconds: number, each?: () => boolean | void): void => {
+    for (let i = 0; i < seconds * TICK_HZ; i++) {
+      const was = jeep(), r = advanceBreach(now, { ...IDLE_INPUT, ...input })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
+      now = r.state
+      // It rolls: never a jump to another place, and never round at a stroke.
+      expect(distance(jeep().at, was.at), 'metres in a tick').toBeLessThan(0.55)
+      expect(Math.abs(wrapAngle(jeep().yaw - was.yaw)), 'radians in a tick').toBeLessThan(0.12)
+      if (each?.() === true) return
+    }
+  }
+  const off = (): number => Math.min(...level.road!.lines.map((l) => offLine(l, jeep().at).d))
+  const heads = (k: number, back = false): number => { const o = offLine(level.road!.lines[k]!, jeep().at); return Math.abs(wrapAngle(jeep().yaw - yawAlong(pointAlong(level.road!.lines[k]!, o.along).along) - (back ? Math.PI : 0))) }
+  return { jeep, keys, off, heads, road: level.road!, fork: forkOf(act) }
+}
+type Drive = ReturnType<typeof driving>
+const on = ({ road, jeep, heads }: Drive, arm: number): boolean => { const o = offLine(road.lines[arm]!, jeep().at); return o.d < 2.2 && heads(arm) < 0.5 && o.along > forkOf({ level: { road } } as BreachAct) + 8 }
+
+describe('the jeep goes where he steers', () => {
+  it.each([-1, 1] as const)('from standing, the wheel held over (%i), it comes round within the road and its banks in one go, and goes back the way it came', (hand) => {
+    for (const act of roads) {
+      const d = driving(act, 0, forkOf(act) + 60, 0)
+      let widest = 0, seconds = 0
+      d.keys({ moveZ: 1, moveX: hand }, 8, () => { widest = Math.max(widest, d.off()); seconds += 1 / TICK_HZ; return d.heads(0, true) < 0.4 })
+      expect(d.heads(0, true)).toBeLessThan(0.4)
+      expect(seconds).toBeLessThan(5)
+      expect(widest, 'metres its middle came off the middle of the road').toBeLessThan(ROAD_LIES.half + 0.5)
+      const was = d.jeep().road!.along
+      d.keys({ moveZ: 1 }, 3)
+      expect(d.jeep().road!.along).toBeLessThan(was - 8)
+      // Held on and on it does not go round and round.
+      const held = driving(act, 0, forkOf(act) + 60, 0)
+      held.keys({ moveZ: 1, moveX: hand }, 9)
+      expect(held.heads(0, true)).toBeLessThan(0.6)
+    }
+  }, 60_000)
+
+  it('a turning gone by is still taken: at once over the open ground, and from farther down the wrong arm by coming round', () => {
+    for (const act of roads) for (const arm of [0, 1]) for (const late of [3, 25]) {
+      const fork = forkOf(act), wrong = 1 - arm, d = driving(act, wrong, fork + late, 4)
+      // The hand to the arm he wants; let go once it lies before him.
+      const hand = wrapAngle(yawAlong({ x: pointAlong(d.road.lines[arm]!, fork + 12).at.x - d.jeep().at.x, z: pointAlong(d.road.lines[arm]!, fork + 12).at.z - d.jeep().at.z }) - d.jeep().yaw) > 0 ? -1 : 1
+      if (late < 10) d.keys({ moveZ: 1, moveX: hand }, 2.2, () => on(d, arm))
+      else {
+        d.keys({ moveZ: 1, moveX: hand }, 7, () => d.heads(wrong, true) < 0.4)
+        d.keys({ moveZ: 1 }, 12, () => d.jeep().road!.along < fork + 14)
+        // Back at the fork the same turning lies on the other hand or straight on: the key says which, and the arrow shows it.
+        const ways = -hand
+        d.keys({ moveZ: 1, moveX: ways }, 1)
+      }
+      let took = 0
+      d.keys({ moveZ: 1 }, 8, () => { took += 1 / TICK_HZ; return on(d, arm) })
+      if (late < 10) expect(on(d, arm), `arm ${arm}, ${late} m late`).toBe(true)
+      else expect(d.jeep().road!.arm === wrong && d.jeep().road!.back !== true, 'it is not on the wrong arm still').toBe(false)
+    }
+  }, 60_000)
+
+  it('backing, the wheel over to the right brings its nose to the left, as with any car; and ahead with the wheel the other way goes on round', () => {
+    for (const act of roads) {
+      const d = driving(act, 0, forkOf(act) + 60, 0), was = d.jeep().yaw
+      d.keys({ moveZ: -1, moveX: 1 }, 1.6)
+      // A yaw grows to the left.
+      expect(wrapAngle(d.jeep().yaw - was)).toBeGreaterThan(0.5)
+      d.keys({ moveZ: 1, moveX: -1 }, 4, () => d.heads(0, true) < 0.4)
+      expect(d.heads(0, true)).toBeLessThan(0.4)
+    }
+  }, 60_000)
+
+  it('a key pressed as the arrow blinks says which arm, early or late in that time, held or not; and without one it keeps to the road', () => {
+    for (const act of roads) for (const hand of [-1, 1] as const) for (const before of [45, 28, 14]) for (const held of [0.2, 2.5]) {
+      const d = driving(act, 0, forkOf(act) - before - 4, 9)
+      d.keys({ moveZ: 1 }, 4, () => d.fork - d.jeep().road!.along <= before)
+      expect(signals(d.road, d.jeep()), `the arrow, ${before} m before the fork`).not.toBeNull()
+      d.keys({ moveZ: 1, moveX: hand }, held)
+      expect(signals(d.road, d.jeep())).toBe(hand)
+      d.keys({ moveZ: 1 }, 14, () => d.jeep().road!.along > d.fork + 12)
+      expect(d.jeep().road!.arm).toBe(hand < 0 ? 0 : 1)
+      expect(d.off()).toBeLessThan(2.2)
+    }
+  }, 60_000)
+
+  it('from standing with Shift it is at a pace nothing keeps up with at the door before that has barked and bitten', () => {
+    const d = driving(roads[0]!, 0, 40, 0)
+    let seconds = 0
+    d.keys({ moveZ: 1, sprint: true }, 4, () => { seconds += 1 / TICK_HZ; return d.jeep().road!.pace >= JEEP.sill.fair })
+    expect(seconds).toBeLessThan(JEEP.sill.warns * 0.6)
+    // And from backing no less than half a second later.
+    const b = driving(roads[0]!, 0, 40, -JEEP.pace.back)
+    seconds = 0
+    b.keys({ moveZ: 1, sprint: true }, 4, () => { seconds += 1 / TICK_HZ; return b.jeep().road!.pace >= JEEP.sill.fair })
+    expect(seconds).toBeLessThan(JEEP.sill.warns)
+  })
+
+  it('at speed it is a heavy car: a push of the wheel shifts it on its road and no more', () => {
+    const d = driving(roads[1]!, 0, 40, JEEP.pace.drives), was = d.jeep().road!.off
+    d.keys({ moveZ: 1, moveX: 1 }, 0.35)
+    d.keys({ moveZ: 1 }, 1)
+    expect(d.jeep().road!.off - was).toBeGreaterThan(0.4)
+    expect(d.jeep().road!.back).toBeUndefined()
+    expect(d.jeep().road!.pace).toBeGreaterThan(JEEP.pace.drives - 1)
+  })
+})

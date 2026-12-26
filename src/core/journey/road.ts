@@ -21,7 +21,7 @@ import { IGNORING } from '../breach/animals/step.ts'
 import { startMapNight } from '../breach/mapNight.ts'
 import { startBreach } from '../breach/start.ts'
 import { onThing, wayColliders } from '../breach/wayBodies.ts'
-import { ROAD_LIFE, ROAD_LIES } from '../data/journey.ts'
+import { JEEP, ROAD_LIES, ROAD_LIFE } from '../data/journey.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { RULES_VERSION } from '../data/rules.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
@@ -164,7 +164,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const start = lies.ends[0]!
   const kept: Kept[] = [
     ...lies.ends.flatMap((e) => [{ at: e.at, radius: 9 }, { at: add(e.at, scale(forward(e.yaw), 11)), radius: 5 }]),
-    ...(lies.fork === null ? [] : [{ at: lies.fork, radius: 8 }]),
+    // R396: the ground where the road parts is open, for a jeep that goes over it to an arm it all but went by.
+    ...(lies.fork === null ? [] : [{ at: lies.fork, radius: JEEP.turns.late }]),
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
   ]
