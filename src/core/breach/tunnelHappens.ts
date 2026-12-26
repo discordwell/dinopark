@@ -13,6 +13,7 @@ import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappen
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
+import { fromDoor } from './roomDoors.ts'
 import { hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
 export const tunnelMetres = (h: ZoneHatch): number => tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)
@@ -60,8 +61,9 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   const room = z === undefined ? undefined : level.rooms![z]!
   if (rooms === undefined || room === undefined || room.hall === undefined) return b
   const here = inTunnel(room, b.player.at), was: NonNullable<RoomsNight['below']> = rooms.below ?? { met: [], stood: [], things: [] }
-  // Its door opens before he is in it: from then on he sees down it.
-  const opening = here !== null ? -1 : (rooms.doors ?? []).findIndex((up) => up > 0)
+  // Its door opens before he is in it: from then on he sees down it. It stays up as he goes on through the hall (roomDoors.ts doorsLeft), and so what stands in there stands till he is at another.
+  const gaps = here !== null ? [] : room.hatches.map((h, k) => ((rooms.doors?.[k] ?? 0) > 0 ? fromDoor(h, b.player.at) : Infinity)), least = Math.min(...gaps)
+  const opening = least < ROOM_ART.door.shuts ? gaps.indexOf(least) : rooms.below?.looks === true && (gaps[rooms.below.at ?? -1] ?? Infinity) < Infinity ? rooms.below.at! : -1
   const hatch = here?.hatch ?? (opening < 0 ? null : opening)
   if (hatch === null && was.at === undefined) return b
   const { at: _at, looks: _looks, ...rest } = was, kept = { ...(was.rode === undefined ? {} : { rode: was.rode }), ...(was.pushes === undefined ? {} : { pushes: was.pushes }) }

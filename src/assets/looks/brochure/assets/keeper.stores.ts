@@ -1,4 +1,4 @@
-import { Cut, PI, define, instance } from '../kit.ts'
+import { Cut, define, instance } from '../kit.ts'
 import { K, stencil } from '../keeper.ts'
 
 // What came down the week before, by the variant (roomDress.ts): cartons of dressings with their red cross, jerrycans, two gas bottles chained to the
@@ -14,9 +14,10 @@ export default define('keeper.stores', (press, variant) => {
     m.panel('#c8372a', x, y + h * 0.48, z + d / 2 + 0.009, 0.22, 0.07)
     m.panel('#c8372a', x, y + h * 0.48, z + d / 2 + 0.01, 0.07, 0.22)
     if (!open) return
-    // Its flaps up on rolls of bandage.
+    // Its flaps up on what it was packed in: whoever was here before took what it held.
     for (const s of [-1, 1]) m.at([x + (s * w) / 2, y + h, z], 0, () => m.box('#bfae86', s * 0.1, 0.09, 0, 0.03, 0.26, d), 1, -s * 0.6)
-    for (const a of [-0.24, 0, 0.24]) for (const b of [-0.14, 0.14]) m.post('#f6f4e8', x + a, y + h + 0.03, z + b, 0.1, 0.12, 0.1, 8)
+    m.box(K.soot, x, y + h + 0.004, z, w - 0.08, 0.012, d - 0.08)
+    for (const [a, b, t] of [[-0.18, 0.08, 0.4], [0.12, -0.1, -0.6], [0.2, 0.12, 0.2]] as const) m.at([x + a, y + h + 0.02, z + b], t, () => m.box('#e2dcc4', 0, 0, 0, 0.16, 0.05, 0.1), 1, 0.3)
   }
   const can = (x: number, z: number, ink: string) => {
     m.box(ink, x, 0.26, z, 0.3, 0.52, 0.42)
@@ -47,9 +48,8 @@ export default define('keeper.stores', (press, variant) => {
     m.beam('#7d8a6a', [0.08, 0.3, 0.8], [-0.2, 1.7, 0.2], 0.26, 0.16)
   }
   if (kit === 1) m.at([-0.66, 0.51, 0.5], 0.5, () => {
-    // One carton burst on the floor beside, its rolls run out across it.
+    // One carton burst on the floor beside, with nothing in it.
     m.at([0.9, -0.36, 0.42], 0.4, () => m.box('#cdbd97', 0, 0, 0, 0.5, 0.3, 0.6), 1, 0.4)
-    for (const [x, z] of [[0.4, 0.52], [1.3, 0.3]] as const) m.at([x, -0.44, z], 0, () => m.post('#f6f4e8', 0, 0, 0, 0.08, 0.14, 0.08, 8), 1, 0, PI / 2)
   })
   for (const [x, col] of [[0.92, K.green], [0.64, K.bone]] as const) {
     m.post(col, x, 0.8, 0.2, 0.13, 1.6, 0.13, 9)

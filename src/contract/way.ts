@@ -190,6 +190,8 @@ export interface MapNight {
   readonly readAt?: Tick
   /** 08 section 2.5: the tick the lesson's line first showed: the first raise after the checkpoint. Absent: not yet. */
   readonly lessonAt?: Tick
+  /** The tick of the raise on which his pen's few words by the ring stand once more (LESSON.secondAfter). Absent: not yet. */
+  readonly lessonAgainAt?: Tick
   /** The tick the pistol and the map were in your hands and control came back (the checkpoint's end). */
   readonly armedAt?: Tick
   /** 2026-12-23: the tick his line and the map's key were shown the second time, to one who stood lost and had not raised it. Absent: not. */

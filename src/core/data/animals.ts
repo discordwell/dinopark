@@ -94,6 +94,13 @@ export const BODY = {
 } as const
 
 /**
+ * 2026-12-26 (playtest far-7, 1009 to 1036: his own diplodocus put him aside ten times between its fence and the only gate, "no way to understand it"; "First two shoves great; by the sixth it feels
+ * like a puzzle with a stuck door"): in its pen a great animal that puts him aside has never reached him, and so came on again for ever. After so many `shoves` it lets him be until he is out of its
+ * pen: it goes off till there are `clear` metres between its body and his way to the gate, stands there and looks at him. Not a tyrannosaurus. Undo: `shoves` Infinity.
+ */
+export const LETS_BE = { shoves: 2, clear: 5 } as const
+
+/**
  * R371: a large animal that walks on into him (breach/shoulder.ts): asked of those within `near` metres; `give`: so much of him against its hide is nothing; he is put aside at `pace` metres a second at
  * most, before its face so much `aside` for each metre out of it; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
  * `legs`: a diplodocus is over his head, and its four legs are what he meets.
