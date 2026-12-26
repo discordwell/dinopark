@@ -106,14 +106,13 @@ await driveBuild(3000, async (page, url) => {
     }
     for (const [kind, [a, b]] of kinds) {
       if (kind === 'none') continue
+      await open('areas=1&days=5&seed=3'); await page.keyboard.press('Space')
       await with_('return { ...arg.isle, crates: arg.isle.crates, cashM: 90, areas: isle.areas, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg.who, friend: { kind: "film", nth: 0 } } }', { who: [a.who, b.who], isle: JSON.parse(JSON.stringify({ ...whole_, areas: [] })) })
       await act({ do: 'crate', area: 'landing', pen: a.id })
       await look('landing', 15, 10, 230)
       await press('.ar .tools [data-a="tab"][data-v="animals"]'); await press('.ar .tools .crates .tile', a.name)
       for (let i = 0; i < 40; i++) await step(0.1)
       console.log('room', kind, a.name, 'by', b.name, await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot(`room-${kind}`)
-      await page.keyboard.press('Escape'); await step(0.3)
-      await act({ do: 'uncrate', area: 'landing', crate: (await isleNow()).crates.find((x) => x.who === a.who)!.key, corner: a.corner, turn: a.turn })
     }
     if (process.env.PAIR !== '1') return
     const on = await isleNow(), pens = on.areas[0]!.site.pens.filter((p) => p.who !== undefined)
