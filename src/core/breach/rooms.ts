@@ -413,7 +413,9 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
     if (z !== here) {
       const left = Math.max(0, zone.lever - TICK_SECONDS * ALL_CLEAR.fallsShare)
       events.push({ kind: 'clearFalls', zone: z, share: left / ALL_CLEAR.seconds, at: mast })
-      s = { ...s, rooms: withZone(s.rooms!, z, { lever: left }) }
+      const lets = zone.soundedAt === b.tick - 1 && (zone.bidAt === undefined || b.tick - zone.bidAt >= ticks(ALL_CLEAR.bidEvery))
+      if (lets) events.push({ kind: 'clearLetGo', zone: z })
+      s = { ...s, rooms: withZone(s.rooms!, z, { lever: left, ...(lets ? { bidAt: b.tick } : {}) }) }
       return
     }
     // R354: with the wind in it the siren goes no farther than that, and is torn out of his hand.

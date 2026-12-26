@@ -241,7 +241,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](on ? glassBy(on.park, aim.fault.cell) : ''), true)]
+    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](on ? glassBy(on.park, aim.fault.cell) : '', on && thingAt(on.park, aim.fault.cell)), true)]
     const why = on && (aim.dead || aim.stuck !== undefined) ? inTheWay(on.park, hold, aim.fault, on.id) : ''
     if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]

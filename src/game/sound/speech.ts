@@ -34,6 +34,8 @@ export const mouthOf = (line: string, by: Speaker): 'you' | 'radio' | 'rescue' |
 export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Promise<ArrayBuffer> = recording): Speech {
   const said = new Map<string, AudioBuffer>()
   let asked: Promise<void> | null = null
+  /** While the recordings are on their way: a line asked for waits for its own (playtest day-3, 2026-12-26: a night opened at a shut gate, and what he says there was dropped). */
+  let coming = false
   const busy = new Map<Speaker, number>()
   const last = new Map<string, number>()
   type Waiting = { readonly line: string; readonly s: Strike; readonly dry: AudioNode; at: number; waited: number }
@@ -101,7 +103,8 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
   return {
     prepare() {
       // A line that cannot be had is not said; the night goes on.
-      asked ??= Promise.all(Object.keys(LINES).map((line) => load(line).then((data) => ctx.decodeAudioData(data)).then((buffer) => void said.set(line, buffer)).catch(() => {}))).then(() => {})
+      coming ||= asked === null
+      asked ??= Promise.all(Object.keys(LINES).map((line) => load(line).then((data) => ctx.decodeAudioData(data)).then((buffer) => void said.set(line, buffer)).catch(() => {}))).then(() => { coming = false })
       return asked
     },
     overtakes(by, now) {
@@ -149,6 +152,10 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
         if (w.waited > waitsFor(w.line)) return false
         if (w.at > until || (held && !shouts(w))) return true
         w.at = Math.max(w.at, now)
+        if (coming && !said.has(w.line)) {
+          w.waited += dt
+          return true
+        }
         // Nobody speaks over anybody: a line begins when the one before it is out, whatever either has waited for.
         if (!shouts(w) && spokenUntil + V.yields.betweenSeconds > w.at) {
           w.at = spokenUntil + V.yields.betweenSeconds

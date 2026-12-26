@@ -86,6 +86,8 @@ export const SPEECH = {
   outAfter: 1.9,
   seenAfter: 0.25,
   roomAfter: 0.9,
+  /** The siren let go of before it held. */
+  letGoAfter: 0.7,
   /** R348: how a gun is held, this long after nothing hunts you any more. */
   eyeAfter: 0.8,
   /** A man lost: his name this long after he is down, and the others after it. */

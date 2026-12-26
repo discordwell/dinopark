@@ -46,15 +46,15 @@ export const TUNNEL_HAND = {
 } as const
 
 type Why = Extract<Refusal, { readonly code: 'glass' }>['why']
-/** Why it will not go there. `ride`: whose glass is in the way. */
-export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string) => string>> = {
+/** Why it will not go there. `ride`: whose glass is in the way; `what`: what else is (day-4, 2026-12-26: "something stands in its way" at fourteen places, and never what). */
+export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string, what?: string | null) => string>> = {
   none: () => 'Nobody lives here. Point at a pen, at water or at a herd.',
   two: () => 'It would go through two homes at once.',
   long: () => `Too long: ${TUNNEL.most} squares of glass at most.`,
   taken: (ride) => `${ride || 'A ride'} goes through here already. One to a home.`,
   mouth: () => 'No way in: it wants a free square outside the fence, and one where it comes out.',
   reach: () => 'It cannot come down to the fence from here. Come from farther off.',
-  strikes: () => 'Something stands in its way.',
+  strikes: (_, what) => `${capital(what || 'something')} is in its way.`,
   half: () => 'A tunnel wants a way in and a way out.',
   home: (ride) => `${ride || 'A ride'} goes through here in glass. Take the glass out of the ride first.`,
 }

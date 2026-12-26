@@ -709,6 +709,12 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
     changed()
   }
+  // Told at the airfield what holds the gates, he had nothing said to him at the gate itself, and stood a hundred seconds at it (playtest day-3, 2026-12-26).
+  if (n.lockdown !== undefined && n.lockdown.tick !== tick && n.gateOpens === undefined && n.gateUnlocked === undefined && b.rooms !== undefined && atTheGate(way, b.player.at)
+    && tick - Math.max(n.gateToldAt ?? -Infinity, n.lockdown.at === 'town' ? n.lockdown.tick : -Infinity) >= ticksOf(MAP_LIE.gateStillSeconds)) {
+    events.push({ kind: 'gateStill', at: way.town.gate.at })
+    n = { ...n, gateToldAt: tick }
+  }
   // Each job pulled crosses its ring.
   const pulled = n.rings.some((r) => r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true)
   if (pulled) {

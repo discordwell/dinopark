@@ -9,6 +9,8 @@ import type { SightKind } from '../frontback/rideSight.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
+/** With its own sign either way: it said "+-21 guests a day" of a ride that loses some (day-4, 2026-12-26). */
+export const guestsADay = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)} guests a day`
 /** $M a ride, as a board prints it: "$6K". */
 export const fareSum = (m: number): string => (m <= 0 ? 'Free' : `$${Math.round(m * 1000)}K`)
 export const of = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
@@ -46,7 +48,7 @@ export const LINE_HAND = {
   far: (n: number): string => `${n} more ${n === 1 ? 'tower' : 'towers'} on the way: too far for one cable.`,
   ring: 'Back where it began: a ring.',
   soFar: (m: number): string => `${sum(m)} so far`,
-  inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsADay(guests)}`,
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */
   runs: (m: number): string => `${sum(m)} a day to run`,
@@ -158,7 +160,7 @@ export const LINE_CARD = {
   brings: (n: number): string => `${n} guests a day want to ride it`,
   /** And how many did: yesterday, if it ran the whole of it, and today up to now. */
   rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
-  would: (n: number): string => `+${n} guests a day`,
+  would: (n: number): string => guestsADay(n),
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.',
   /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */

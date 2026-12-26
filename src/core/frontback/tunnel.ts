@@ -14,7 +14,7 @@ import type { Refusal } from './actions.ts'
 import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
-import { KIND, N, cellOf, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
+import { KIND, N, cellOf, isLane, isPath, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
 // ------------------------------------------------------------------ what one goes through
 
@@ -105,15 +105,20 @@ type Way = readonly { readonly x: number; readonly y: number; readonly s: number
 const under = (p: { readonly x: number; readonly y: number }): number => cellOf(Math.floor(p.x), Math.floor(p.y))
 /** Lower than this over the ground, metres, a tunnel stands on it and in the way of whoever walks there. */
 const LOW = 5
-/** The one place a stretch of ride goes through, and how far; or why there is none. */
-function through(park: FbPark, way: Way, own: number): { readonly place: Place; readonly long: number } | Refusal {
+/**
+ * The one place a stretch of ride goes through, and how far; or why there is none. `stands`: it is there already, and what has been laid under it since is no fault of its own (playtest day-4,
+ * 2026-12-26: a keepers' lane went under the end of a tunnel; from then on every change to that ride was refused, and the tunnel counted for nothing).
+ */
+function through(park: FbPark, way: Way, own: number, stands = false): { readonly place: Place; readonly long: number } | Refusal {
   const places = placesOf(park), across = new Map<Place, number>(), at = under(way[way.length >> 1]!)
   let low = Infinity
   for (let i = 1; i < way.length; i++) {
     const p = way[i]!, q = way[i - 1]!, c = under({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }), place = places.get(c)
     if (place) { across.set(place, (across.get(place) ?? 0) + p.s - q.s); low = Math.min(low, p.h); continue }
     if (c < 0) return { code: 'off-site' }
-    if (park.kind[c] !== KIND.free && park.owner[c] !== own && p.h < LOW) return { code: 'glass', why: 'strikes', cell: c }
+    // Paths and lanes are nobody's, and a ride that is only drawn has no number yet: until 2026-12-26 the two were taken for the same, and it struck none of them until it stood.
+    const k = park.kind[c]!, mine = own >= 0 && park.owner[c] === own
+    if (!stands && k !== KIND.free && !mine && p.h < (isPath(k) || isLane(k) ? TUNNEL.clearM.path : LOW)) return { code: 'glass', why: 'strikes', cell: c }
   }
   // A corner of a second place it only brushes is no second place, nor is water before somebody's fence.
   const met = [...across].filter(([, long]) => long > 0.12).sort((a, b) => b[1] - a[1]), homes = met.filter(([p]) => p.kind !== 'water'), all = homes.length ? homes : met, first = all[0]
@@ -141,22 +146,28 @@ export function trackTunnels(park: FbPark, track: readonly TrackNode[], points: 
   for (const [i, n] of track.entries()) if (n.up === 0 && !n.glass && !track[i + 1]?.glass) return { code: 'steep', cell: n.cell }
   const out: Tunnel[] = []
   for (const { i, way } of waysIn(track, points)) {
-    const t = laid(park, way, i, own)
+    const t = laid(park, way, i, own, stood(park, track, i, own))
     if ('code' in t) return t
     out.push(t)
   }
   return only(park, out, own)
 }
-function laid(park: FbPark, way: Way, i: number, own: number): Tunnel | Refusal {
-  for (const end of [way[0]!, way.at(-1)!]) if (end.h < LOW ? !takesMouth(park, under(end), own) : (placeAt(park, under(end))?.kind ?? 'water') !== 'water') return { code: 'glass', why: 'mouth', cell: under(end) }
-  const on = through(park, way, own)
+/** Whether the tunnel that begins with piece `i` stands on that ride already, piece for piece. */
+function stood(park: FbPark, track: readonly TrackNode[], i: number, own: number): boolean {
+  const was = own < 0 ? undefined : park.coasters?.find((c) => c.id === own)?.track, pieces = (t: readonly TrackNode[], [a, b]: readonly [number, number]): string => JSON.stringify(t.slice(Math.max(0, a - 1), b + 1))
+  const mine = was && glassIn(track).find(([a]) => a === i)
+  return mine !== undefined && glassIn(was!).some((g) => pieces(was!, g) === pieces(track, mine))
+}
+function laid(park: FbPark, way: Way, i: number, own: number, stands: boolean): Tunnel | Refusal {
+  if (!stands) for (const end of [way[0]!, way.at(-1)!]) if (end.h < LOW ? !takesMouth(park, under(end), own) : (placeAt(park, under(end))?.kind ?? 'water') !== 'water') return { code: 'glass', why: 'mouth', cell: under(end) }
+  const on = through(park, way, own, stands)
   return 'code' in on ? on : { ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }
 }
 /** Each tunnel of a track about to be set down, by its first piece and its last, and what is wrong with it there. `points`: null where the track does not lie on the land. */
 export function trackFaults(park: FbPark, track: readonly TrackNode[], points: readonly TrackPoint[] | null, own: number): readonly { readonly a: number; readonly b: number; readonly fault: Refusal | null }[] {
   const ways = points && waysIn(track, points), seen: Tunnel[] = []
   return glassIn(track).map(([a, b]) => {
-    const way = ways?.find((w) => w.i === a)?.way, t = way ? laid(park, way, a, own) : ({ code: 'off-site' } as const)
+    const way = ways?.find((w) => w.i === a)?.way, t = way ? laid(park, way, a, own, stood(park, track, a, own)) : ({ code: 'off-site' } as const)
     if ('code' in t) return { a, b, fault: t }
     const all = only(park, [...seen, t], own)
     if ('code' in all) return { a, b, fault: all }
@@ -194,13 +205,17 @@ export const lineWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): re
 export const lineMouth = (park: FbPark, c: number, own = -1): boolean => { const k = placeAt(park, c)?.kind; return k === 'pen' || k === 'herd' || takesMouth(park, c, own) }
 /** The tunnels of a line's cable, or the first thing wrong with one of them. */
 export function lineTunnels(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, own: number): readonly Tunnel[] | Refusal {
-  const out: Tunnel[] = [], paired = new Set(mouthsIn(line.posts).flatMap((i) => [i, i + 1]))
+  const out: Tunnel[] = [], paired = new Set(mouthsIn(line.posts).flatMap((i) => [i, i + 1])), was = own < 0 ? undefined : park.lines?.find((l) => l.id === own)?.posts
+  const mouthAt = (posts: readonly LinePost[], i: number): number => { const p = posts[i]; return p?.what === 'mouth' ? p.cell : -1 }
+  /** The pairs of mouths that stand on it already, either way round. */
+  const stood = new Set((was ? mouthsIn(was) : []).flatMap((i) => [`${mouthAt(was!, i)},${mouthAt(was!, i + 1)}`, `${mouthAt(was!, i + 1)},${mouthAt(was!, i)}`]))
+  const stands = (i: number): boolean => stood.has(`${mouthAt(line.posts, i)},${mouthAt(line.posts, i + 1)}`), there = new Set(mouthsIn(line.posts).filter(stands).flatMap((i) => [i, i + 1]))
   for (const [i, p] of line.posts.entries()) if (p.what === 'mouth') {
     if (!paired.has(i)) return { code: 'glass', why: 'half', cell: p.cell }
-    if (!lineMouth(park, p.cell, own)) return { code: 'glass', why: 'mouth', cell: p.cell }
+    if (!there.has(i) && !lineMouth(park, p.cell, own)) return { code: 'glass', why: 'mouth', cell: p.cell }
   }
   for (const { i, way } of lineWays(park, line)) {
-    const on = through(park, way, own)
+    const on = through(park, way, own, stands(i))
     if ('code' in on) return on
     out.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way })
   }
@@ -228,7 +243,7 @@ export function tunnelsOf(park: FbPark): readonly Tunnel[] {
   if (out) return out
   if (!hasGlass(park)) out = NONE
   else {
-    const all: Tunnel[] = [], add = (way: Way, i: number, own: number): void => { const on = through(park, way, own); if (!('code' in on)) all.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }) }
+    const all: Tunnel[] = [], add = (way: Way, i: number, own: number): void => { const on = through(park, way, own, true); if (!('code' in on)) all.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }) }
     for (const c of park.coasters ?? []) for (const { i, way } of waysIn(c.track, runFor(c)?.points ?? [])) add(way, i, c.id)
     for (const l of park.lines ?? []) for (const { i, way } of lineWays(park, l)) add(way, i, l.id)
     out = all

@@ -201,6 +201,8 @@ export const MAP_LIE = {
    * radio and no cross. Undo: 0 (the radio calls with the wrecks).
    */
   lockdownAfterSeconds: 8,
+  /** Standing at a gate that is still shut he tells himself again what holds it, not oftener than this (playtest day-3, 2026-12-26). */
+  gateStillSeconds: 90,
   /** [guess] The lockdown's moment holds the screen's attention this long (the hands ring the sensors). Undo: any number. */
   lockdownSeconds: 4,
   /**

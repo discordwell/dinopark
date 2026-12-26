@@ -156,6 +156,8 @@ export interface MapNight {
    */
   readonly wrecksFound?: Tick
   readonly gateFound?: Tick
+  /** The tick he last told himself at the shut gate what holds it (`gateStill`). */
+  readonly gateToldAt?: Tick
   /** R195: the tick from which a wreck, and the town's gate, has stood in view without a break (MAP_LIE.seen); absent while it does not. */
   readonly wreckInViewSince?: Tick
   readonly gateInViewSince?: Tick
@@ -384,6 +386,8 @@ export type WayEvent =
   | { readonly kind: 'wrecksFound'; readonly at: Vec2 }
   /** The town's gate found locked down, at `at`. */
   | { readonly kind: 'gateShut'; readonly at: Vec2 }
+  /** He stands at it again, it is still shut, and he knows what holds it. */
+  | { readonly kind: 'gateStill'; readonly at: Vec2 }
   /** R178 (1): use at the radio: it answers with his line (`why`: 'storm' on a storm night, 'aviary' with an aviary). */
   | { readonly kind: 'radio'; readonly at: Vec2; readonly why: 'storm' | 'aviary' }
   /** R178 (2), (3): the lockdown's moment (MapNight.lockdown); the character's line is the view's (WayView.lockdown). */

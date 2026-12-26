@@ -22,7 +22,8 @@ export function asksNow(isle: Isle): Isle {
   const ahead = first ? 0 : Math.min(1, Math.max(0, here / (beginner.from + beginner.aDay * day) - 1) / beginner.ahead)
   const step = ASK.least + (ASK.more + ASK.new * between(day, ASK.newDays) - ASK.least) * ahead
   const ask = Math.max(l.ask, five(first ? Math.min(landing.most, l.ask + Math.max(0, isle.cashM - landing.overM) * landing.aM) : here * step))
-  const more = ask > l.ask && (first || ahead >= 0.5), days = !more ? l.days : first ? landing.days : ASK.days
+  // The further ahead the nearer its date: asked for thirty more, one who was a little ahead had eight days for what he does in two (played by hand, 2026-12-25).
+  const is = ask <= l.ask ? 0 : first ? 1 : ahead, days = Math.round(l.days + ((first ? landing.days : ASK.days) - l.days) * is)
   // The day it is opened on is the first of them.
-  return { ...isle, letter: { ...isle.letter, by: isle.day + days, ask, paysM: Math.round(l.paysM * Math.min(ASK.pays.most, (ask / l.ask) * (more ? ASK.pays.over : 1))) } }
+  return { ...isle, letter: { ...isle.letter, by: isle.day + days, ask, paysM: Math.round(l.paysM * Math.min(ASK.pays.most, (ask / l.ask) * (1 + (ASK.pays.over - 1) * is))) } }
 }
