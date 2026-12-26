@@ -14,7 +14,7 @@ await driveBuild(1500, async (page, url) => {
   console.log(await page.evaluate(({ n, floats }) => {
     const run = (window as { __run?: RunHooks }).__run!, r = run.run()
     let days = 0
-    while ((r.stage !== 'closing' || (r.move?.month ?? 0) < 4) && days++ < 20) { run.skip(1080 - (run.run().tick % 1080) + 80); if (r.sealed) run.enter({ kind: 'open' } as never); run.step(0.05) }
+    while ((r.stage !== 'closing' || (r.move?.month ?? 0) < 3) && days++ < 20) { run.skip(1080 - (run.run().tick % 1080) + 80); if (r.sealed) run.enter({ kind: 'open' } as never); run.step(0.05) }
     const pens = r.park.pens.slice(0, n).map((p, i) => ({ pen: p.id, float: floats[i % floats.length] === 'f' })), coaster = r.park.coasters?.find((c) => c.open !== undefined)
     const ok = run.enter({ kind: 'lastDay', walk: pens, sky: r.park.pens.slice(0, 3).map((p) => p.id), ride: coaster?.id ?? null, face: r.park.pens[0]!.id, ahead: 0 } as never)
     return JSON.stringify({ ok, stage: r.stage, month: r.move?.month, tick: r.tick % 1080, pens: r.park.pens.map((p) => `${p.name} ${p.species}`), cash: Math.round(r.park.cashM), day: r.lastDay })
