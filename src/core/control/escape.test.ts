@@ -8,14 +8,14 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { parkAtRound } from '../frontback/play.ts'
 import { act } from '../frontback/actions.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
-import { KEEPERS, LASTS, WILD } from '../data/control.ts'
+import { KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
-import { aimsAt, stopFor } from './crew.ts'
+import { aimsAt, stopFor, wouldFollow } from './crew.ts'
 import { GROUND, clear, far, footing, lengthOf, middleOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
-import { about, type CaseKind } from './state.ts'
+import { about, loose, type CaseKind } from './state.ts'
 
 const LATE = REFERENCE_PARK_NAMES.map((n) => referencePark(n).park)
 /** A zoo with its first keepers, and one a round on. */
@@ -29,6 +29,27 @@ const played = (who: CommanderName, kinds: readonly CaseKind[], parks: readonly 
 const mean = (rs: readonly EscapeResult[], f: (r: EscapeResult) => number): number => rs.reduce((n, r) => n + f(r), 0) / rs.length
 
 describe('a small escape', () => {
+  // day-5, 2026-12-26 (D197): "So the gentle way was there all along and nobody had told me."
+  it('has the keepers say of one that only eats that it would follow them, and it does', () => {
+    let hunts = 0
+    const hurt = { keepers: [] as number[], team: [] as number[] }
+    for (const { park, c } of each(['first', 'hunter'], YOUNG, [1, 2, 3])) {
+      const e = startEscape(park, c), calm = e.beasts.every((b) => b.wild.nature === 'grazer')
+      expect(wouldFollow(e) !== null).toBe(calm)
+      if (!calm) { hunts++; continue }
+      for (const kind of ['keepers', 'team'] as const) {
+        const f = startEscape(park, c), unit = f.units.find((u) => u.kind === kind)!
+        while (!f.over) { if (f.tick >= ticks(3) && f.tick % ticks(9) === 0 && unit.mode !== 'lead' && loose(f.beasts[0]!)) giveOrder(f, { kind: 'send', unit: unit.id, aim: { beast: 0 } }); stepEscape(f) }
+        hurt[kind].push(resultOf(f).hurt)
+        if (kind === 'keepers') expect([f.beasts[0]!.fate, f.beasts[0]!.darts]).toEqual(['home', 0])
+      }
+    }
+    expect(hunts).toBeGreaterThan(0)
+    expect(hurt.keepers.length).toBeGreaterThan(5)
+    // tools: 70 such escapes of young zoos hurt 1.8 people each behind the keepers, 2.8 behind the men with darts.
+    const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
+    expect(sum(hurt.keepers)).toBeLessThan(sum(hurt.team))
+  })
   it('is the same from the same orders', () => {
     for (const { park, c } of each(['first', 'pair', 'rain', 'two'], LATE.slice(0, 2), [11])) {
       const once = playEscape(park, c, commander('good'))

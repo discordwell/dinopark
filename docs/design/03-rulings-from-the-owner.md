@@ -786,6 +786,11 @@ not been named that day, and 2 of 94 now, once he looks again after his last new
 it slides is said once, where it is first needed; nobody speaks over what he is building or on a card's buttons; what brings money says "brings"; and after an escape it is said whether sending everybody out was needed, worked out by playing it again without (`evacuationOf`), nobody
 being paid for once the animal sleeps. Undo: `WELL` unsaid; `thenNow` and `thenOut` empty; `GAZES` 0; `BESIDE` and `PLANTED` 0; `createSlides` never true.
 
+**R388. The island has a day of its own, and it is his.** The coordinating session's (2026-12-26, `home/kind`), reversible; for the owner's "I would like them to really want to continue" and for three players who had grown rich on
+the island and had nothing left there to want. He names it, says for whom it is held, who goes round and past what, what goes up over which water and which ride runs last. It asks for nothing, no letter wants it, and it never
+counts as undone. The way goes past his own statues and the words on their plates before anything else (the best moment of a player's last day in the zoo), and on foot is as good as on a float. On paper, with three sketches:
+[`round-15/his-day.md`](round-15/his-day.md); built once the zoo's last evening is whole, whose crowd, way and slow clock it takes.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and

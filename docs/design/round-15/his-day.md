@@ -14,6 +14,10 @@ It has to fit all three as they are:
 | The joker | KEVZILLA | Everything at once: ten of them, rockets over five places, and KEV NOT OUT YET last of all |
 | The one who makes a home | MOTH, white in a violet night | Three on their own feet past her gardens, no rocket at all, lanterns on the water, a lullaby |
 
+What the best moment of the zoo's last day was, a player who saw it on 2026-12-26 has said: her animals went, on their own feet, past the statues she had set up and the words she had written on them. So the way of his day
+goes past what he has made and written before anything else, and the one going by slows there for as long as its plate takes to read, with the view on both. And to go on foot is never the lesser choice: the crowd, the people
+who come for it and the photograph are the same for one on its own feet as for one on a float, and the card says neither that a float is more nor that it is missing.
+
 So nothing in it is better than anything else in it. A small quiet day is as whole as a great one, brings what it brings for what it costs, and the card never says that a thing is missing.
 
 ## What he lays out
@@ -24,7 +28,7 @@ Seven things, each of which has a good answer from the first moment on, so that 
 |---|---|---|
 | **For whom** | clicks one animal, or two | the one he drew and has; else a pair he put together; else the first he ever had |
 | **Its name** | writes it, 24 letters | TIGER'S DAY |
-| **Past what** | clicks things on the ground that stand by a walk: a rail, a hotel, a ride's station, where a track or a cable crosses the walk, a bridge, the riding loop, a statue, a garden. The way lays itself past them in that order and is seen in gold on the ground | the best way there is through the area where that animal lives |
+| **Past what** | clicks things on the ground that stand by a walk: a rail, a hotel, a ride's station, where a track or a cable crosses the walk, a bridge, the riding loop, a statue, a garden. The way lays itself past them in that order and is seen in gold on the ground | the way through the area where that animal lives that goes by most of what he has made himself: his statues and what he wrote on their plates first, then what he planted, then his rides |
 | **Who goes round** | puts his animals one behind another, from every area; on foot, or on a float that is a piece of its own pen. The last one is the one that stops and stays | those it lives with, and the one it is for last |
 | **What goes up, or out** | over a pen, a ride or a water: rockets in the colours of one of his animals, or paper lanterns let out on a lake, the river, the sea | nothing |
 | **What runs last** | a ride with one of his on its front; or none, and the evening ends with the last one standing there | none |
@@ -79,5 +83,7 @@ wrote, several photographs. In the rules a day is one entry of the island's log 
 
 1. What day-3's, day-4's and day-5's islands have and earn: a day should cost the first about two of its days, the second most of what lies about, the third what a hotel costs.
 2. Guests and money it brings back, on 24 scripted islands, against the same island without it.
-3. How many of ten areas have a way past four things or more, and over a bridge.
+3. How many of ten areas have a way past four things or more, and over a bridge. *Measured on 8 scripted islands at day 16: every area but one of 7 high grounds and one of 3 woods has a way, 20 to 24 squares long, past one to four rails in the middle; over water it goes
+   nowhere in the middle but in the stables, once. The landing, the stables and the hatchery have 8 to 10 things by their walks, the aviary 4, the safari, the high ground and the woods 1 or 2. So the way may not ask for a number of things, and a small area's day is
+   the pens, the statue and the dark, or it goes on by road into the next area.*
 4. Pictures a second on this Mac with ten going round, the crowd, five places in the sky.
