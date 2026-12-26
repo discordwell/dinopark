@@ -450,3 +450,11 @@ From 2026-12-17:
 
 - Host the game at dinopark.discordwell.com.
 - Astra is `gpt-6.3-astra` at xhigh effort.
+
+From 2026-12-26, asked whether "unfortuantely", "dinosuars" and "diplodicus" may be corrected where a player reads them:
+
+> yes you can correct all mistyping
+
+The same day, on how his requests are to be taken:
+
+> my requests are provided as high-level guidance and instruction; if I provide a detailed description of something or multiple requests then I generally want to see that thing exactly as I described it. Otherwise, yeah, if I phrase something and it's just stupid or misspell something or you need to change gameplay to match then do it
