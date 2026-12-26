@@ -619,8 +619,13 @@ export const LESSON = {
   // line under his, this wording, his side's (08 section 2.5); the instruction to say it is his. M raises and lowers the
   // map (src/game/tech/input.ts MAP_KEYS); Tab stays a second key that no screen names.
   key: 'Press M to bring up the map.',
-  /** [his side's start] 08 section 2.5: the margin's two drawings, two words each: by the circle, and by the fan. */
-  margin: { circle: 'about here', fan: 'facing about so' },
+  /**
+   * [his side's start] 08 section 2.5: the margin's two drawings, a few words each: by the circle, and by the fan. By the circle it was "about here" until 2026-12-26: three players took the ring for the
+   * raptor, for what the keepers' room lies in, and for how far he is heard (day-4, far-7: 267, 286, 304, 318, 328). It is where he believes he is (BEARINGS): he is somewhere in it.
+   */
+  margin: { circle: "I'm somewhere in here", fan: 'facing about so' },
+  /** And they stand there once more, on the first raise so many seconds after that one: the first is the busiest look of the night. Undo: 1e9. */
+  secondAfter: 20,
   /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */
   mostSeconds: 12,
   /**

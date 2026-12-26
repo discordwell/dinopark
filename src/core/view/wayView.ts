@@ -86,7 +86,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const m = level.cellWorldMetres
   const drawn = drawnBearings(night.bearings, b.player.at, b.player.yaw)
   const up = b.map !== null && b.map.raisedSeconds > 0
-  const lesson = night.lessonAt !== undefined && up && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
+  const lesson = [night.lessonAt, night.lessonAgainAt].some((at) => at !== undefined && up && night.readAt === at && secondsSince(b.tick, at) <= LESSON.mostSeconds)
   // R206 (M): out of the checkpoint's scene with the map down, until its first raise; not on the door's own tick, where
   // the picture still shows the scene's paper up in the hands (mapRaisedFor), nor while that paper is seen going down
   // (paperGoingDown: on its first frames it is still all but up, look-shots base/435).

@@ -111,7 +111,7 @@ function leftBehind(h: Hit, by: number): Hit {
 function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLevel): MapNight {
   const { road, way } = level, town = road?.ends.some((e) => e.to === 'town') === true, now = tickOf(0)
   const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, lockdown, ...rest } = n
-  const kept = moved(rest, ['wrecksFound', 'radioAt', 'readAt', 'lessonAt', 'armedAt', 'asksAgainAt'], by)
+  const kept = moved(rest, ['wrecksFound', 'radioAt', 'readAt', 'lessonAt', 'lessonAgainAt', 'armedAt', 'asksAgainAt'], by)
   return {
     ...kept, bearings: fresh.bearings, newAt: now,
     // On an area's paper its hall and its gate are ringed already, for he knows by now what he is there for; on a road's nothing is.

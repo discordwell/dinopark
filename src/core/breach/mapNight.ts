@@ -19,7 +19,7 @@ import { SPECIES } from '../data/species.ts'
 import { LEVEL_WORLD } from '../data/level.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
-import { TICK_SECONDS } from '../data/scale.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
 import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
@@ -600,6 +600,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     ...(clicked ? { pointsAsked: true as const } : {}),
     ...(raisedNow ? { readAt: b.tick } : {}),
     ...(raisedNow && night.lessonAt === undefined && night.armedAt !== undefined ? { lessonAt: b.tick } : {}),
+    ...(raisedNow && night.lessonAt !== undefined && night.lessonAgainAt === undefined && b.tick - night.lessonAt >= LESSON.secondAfter * TICK_HZ ? { lessonAgainAt: b.tick } : {}),
     ...(standsLost(b, night) ? { asksAgainAt: b.tick } : {}),
     upSeconds: night.upSeconds + (up ? TICK_SECONDS : 0),
   }
