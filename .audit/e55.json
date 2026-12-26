@@ -1,0 +1,7 @@
+[
+{"f":"src/core/areas/stone.test.ts","a":"import { DAY_TICKS } from '../running/clock.ts'\n","b":""},
+{"f":"src/lookspage/garden/main.ts","a":"look-garden.html?view=pieces|runs|walk|pen|beasts|moments","b":"look-garden.html?view=pieces|runs|walk|pen|beasts|moments|stones"},
+{"f":"src/lookspage/garden/main.ts","a":"moments: [38, 0, 0] }","b":"moments: [38, 0, 0], stones: [16, 0, 0] }"},
+{"f":"src/lookspage/garden/main.ts","a":"} else if (view === 'moments') {","b":"} else if (view === 'stones') {\n  // R390: with one name to eight, among what may stand beside them.\n  const men = ['Okafor', 'Marsh', 'Dana', 'Abara', 'Lindqvist', 'Reyes', 'Hoops', 'Castellan']\n  ;[1, 4, 2, 3, 6, 8].forEach((n, i) => { const e = gardenPiece('s', { kind: 'stone', spot: spotAt(O + (i % 3) * 2 - 2, 40 + Math.floor(i / 3) * 2 - 1), turn: i === 3 ? 'east' : 'south', look: 0, ink: 0, names: men.slice(0, n) }, () => undefined, null); put(e.asset, e.at.x - O * 6, e.at.z - 40 * 6, e.variant, e.facing) })\n  lay('bench', 3, 1, 0, 2); lay('flowers', 3, -1, 0, 2); lay('trees', -4, -1, 2)\n  for (let i = 0; i < 3; i++) guest(-9 + i * 9, 13, 3.14, i)\n} else if (view === 'moments') {"},
+{"f":"src/lookspage/garden/main.ts","a":"{ what: 'posters', when: 'Month 3' }","b":"{ what: 'posters', when: 'Month 3' }, { what: 'night', when: 'Day 15 of the island' }"}
+]

@@ -1,0 +1,14 @@
+[
+{"f":"src/core/running/state.ts","a":"  readonly past?: readonly number[]\n","b":"  readonly past?: readonly number[]\n  /** And the squares of water with lanterns on them. */\n  readonly water?: readonly number[]\n"},
+{"f":"src/core/keep/runShape.ts","a":"past: maybe(list(num)), ride:","b":"past: maybe(list(num)), water: maybe(list(num)), ride:"},
+{"f":"src/game/running/walkTime.ts","a":"export function finaleOf(park: FbPark, day: Pick<LastDay, 'sky' | 'ride'>): Finale {","b":"export function finaleOf(park: FbPark, day: Pick<LastDay, 'sky' | 'ride' | 'water'>): Finale {"},
+{"f":"src/game/running/walkTime.ts","a":"  const sky = day.sky.length ? takes(7.5 + day.sky.length * 1.4) : null,","b":"  const places = day.sky.length + (day.water?.length ?? 0)\n  const sky = places ? takes(7.5 + places * 1.4) : null,"},
+{"f":"src/game/running/walkShow.ts","a":"      const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand)","b":"      const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand), seen = [...places, ...(day.water ?? []).map(cellCentre)]"},
+{"f":"src/game/running/walkShow.ts","a":"finale?.part === 'sky' && places.length ? wideOn(places)","b":"finale?.part === 'sky' && seen.length ? wideOn(seen)"},
+{"f":"src/game/running/walkShow.ts","a":"  /** Rockets that went up, and that opened, in this frame. */","b":"  /** One rocket, now, from here: where he has just pointed (areas/ownDayPage.ts). */\n  rocket(x: number, z: number): void\n  /** Rockets that went up, and that opened, in this frame. */"},
+{"f":"src/game/running/walkShow.ts","a":"    sent: () => sky.sent(),\n","b":"    rocket: (x, z) => sky.launch(x, z),\n    sent: () => sky.sent(),\n"},
+{"f":"src/game/running/walkPage.ts","a":"  goesAlong(): boolean\n  pause(): void","b":"  goesAlong(): boolean\n  /** What the evening is called on its bar; the town's last day where nothing is said. */\n  title?(): string\n  pause(): void"},
+{"f":"src/game/running/walkPage.ts","a":"panel.set(`<b>${esc(T.walks)}</b>","b":"panel.set(`<b>${esc(host.title?.() ?? T.walks)}</b>"},
+{"f":"src/game/running/walkPage.ts","a":"'.fb-sale', '.fb-marks'] as const","b":"'.fb-sale', '.fb-marks', '.ar .p', '.ar .chips', '.ar .say', '.ar .tip'] as const"},
+{"f":"src/game/running/hud.ts","a":"`<button data-do=\"lastDay\">${esc(LAST_DAY_WORDS.title)}</button>`","b":"`<button data-do=\"lastDay\"${v.lastDay.title ? ' class=\"ghost\"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>`"}
+]

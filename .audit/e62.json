@@ -1,0 +1,6 @@
+[
+{"f":"src/core/areas/acts.ts","a":"export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {","b":"/** `tick`: the island's clock, for what can be done until an hour of the day; without it, the day's dawn. */\nexport function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): AreaOutcome {"},
+{"f":"src/core/areas/acts.ts","a":"import type { Furnished } from '../frontback/packing.ts'\n","b":"import type { Furnished } from '../frontback/packing.ts'\nimport { DAY_TICKS } from '../running/clock.ts'\n"},
+{"f":"src/core/areas/parties.ts","a":"import { readIsle, type AreaReading,","b":"import { ownDayPull } from './ownDay.ts'\nimport { readIsle, type AreaReading,"},
+{"f":"src/core/areas/escapes.ts","a":"import { fieldOf } from './night.ts'\n","b":"import { fieldOf } from './night.ts'\nimport { ownDayNow } from './ownDay.ts'\n"}
+]

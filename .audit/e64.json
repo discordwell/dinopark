@@ -1,0 +1,7 @@
+[
+{"f":"src/core/view/ownDayView.ts","a":"import { attentionOf } from '../areas/attentionOf.ts'\n","b":"import { attentionOf } from '../frontback/attention.ts'\n"},
+{"f":"src/core/view/ownDayView.ts","a":"isle.bred.got.some((g) => 'who' in g && g.who === p.who)","b":"isle.bred.got.some((g) => g.who === p.who)"},
+{"f":"src/core/view/ownDayView.ts","a":"export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who'>, action","b":"export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest'>, action"},
+{"f":"src/core/view/ownDayView.ts","a":"    case 'whom': { const whom = at(id), plain = a.name === dayOf(v.who.name); return { ...a, who: whom, ...(plain ? { name: '' } : {}),","b":"    // A name he has written stays; the one it came with goes with whom it is for.\n    case 'whom': { const whom = at(id), named = [...v.walk, ...v.rest].find((b) => same(b, whom)); return { ...a, who: whom, ...(named && a.name === dayOf(v.who.name) ? { name: dayOf(named.name) } : {}),"},
+{"f":"src/core/view/ownDayView.ts","a":"/** The name it has while he has written none. */\nexport const nameFor = (isle: Isle, who: Lives): string => { const p = livesAt(isle, who); return p ? dayOf(p.name) : '' }\n\n","b":""}
+]

@@ -1,0 +1,4 @@
+[
+{"f":".audit/e67.json","a":",\n{\"f\":\"src/game/areas/areasGame.ts\",\"a\":\"import { MOVE_LINES\",\"b\":\"import { MOVE_LINES\"}\n]","b":",\n{\"f\":\"src/game/areas/areasGame.ts\",\"a\":\"import { PARTY_ENDS, PARTY_FROM,\",\"b\":\"import { OWN_DAY_SAYS } from '../../core/view/ownDayView.ts'\\nimport { PARTY_ENDS, PARTY_FROM,\"},\n{\"f\":\"src/game/areas/areasGame.ts\",\"a\":\"const WHOLE_FROM = 470\\n\",\"b\":\"const WHOLE_FROM = 470\\n/** Pixels of the photograph of a day of his own, as the zoo's last evening's. */\\nconst OWN_PRINT = { width: 720, height: 450 }\\n\"}\n]"},
+{"f":"src/game/areas/ownDayPage.ts","a":"import { lastOfTrains, runFor } from","b":"import { lastTrain as lastOfTrains, runFor } from"}
+]

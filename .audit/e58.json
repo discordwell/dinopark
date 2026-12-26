@@ -1,0 +1,12 @@
+[
+{"f":"src/core/view/gardenView.ts","a":"  if (said.length === 1 && gain === 0 && put.length) said","b":"  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind)) said"},
+{"f":"src/core/view/gardenView.ts","a":"import { SCENERY, SCENERY_DOES,","b":"import { GIVEN, SCENERY, SCENERY_DOES,"},
+{"f":"src/core/view/gardenView.ts","a":"import { MASON, momentSays }","b":"import { MASON, inARow, momentSays }"},
+{"f":"src/core/view/gardenView.ts","a":"  if (p.names) says = `${namesOf(p.names)}.`\n","b":"  // Every one of them: elsewhere a long row of names is cut short.\n  if (p.names) says = `${inARow(p.names)}.`\n"},
+{"f":"src/core/view/momentWords.ts","a":"const inARow = (names","b":"export const inARow = (names"},
+{"f":"src/core/view/gardenWords.ts","a":"const listOf = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)\n","b":""},
+{"f":"src/core/view/gardenWords.ts","a":"`the stone for ${listOf(p.names)}`","b":"`the stone for ${inARow(p.names)}`"},
+{"f":"src/core/view/gardenWords.ts","a":"import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'\n","b":"import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'\nimport { inARow } from './momentWords.ts'\n"},
+{"f":"src/core/areas/stone.test.ts","a":"    expect(stands).toMatchObject({ names: NAMES })\n","b":"    expect(stands).toMatchObject({ names: NAMES })\n    expect(pieceSays({ used: new Map() } as unknown as Run, site(r), stands!, 0).says).toBe('Okafor, Marsh, Dana and Abara.')\n"},
+{"f":"src/core/areas/stone.test.ts","a":"import { landIsle, type AreaAct } from './acts.ts'\n","b":"import type { Run } from '../running/state.ts'\nimport { pieceSays } from '../view/gardenView.ts'\nimport { landIsle, type AreaAct } from './acts.ts'\n"}
+]

@@ -1,0 +1,5 @@
+[
+{"f":"src/core/keep/runShape.ts","a":"species, float: bool })), sky: list(num), ride:","b":"species, float: bool })), sky: list(num), past: maybe(list(num)), ride:"},
+{"f":"src/game/areas/isleNo.ts","a":"  gate: () => 'It would stand in front of a gate.',\n","b":"  gate: () => 'It would stand in front of a gate.',\n  day: (r) => (r.why === 'cash' ? 'There is not money enough for it.' : OWN_DAY_NO[r.why]),\n"},
+{"f":"src/game/areas/isleNo.ts","a":"import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'\n","b":"import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'\nimport { OWN_DAY_NO } from '../../core/view/ownDayView.ts'\n"}
+]

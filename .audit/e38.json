@@ -1,0 +1,6 @@
+[
+{"f":"src/core/data/scenery.ts","a":"export const LOOKS = {\n","b":"export const LOOKS = {\n  /** How many squares from its pen an animal sees another (frontback/looksOver.ts, and the hatchery's rule with it). */\n  animals: 7,\n"},
+{"f":"src/core/data/hatchery.ts","a":"  sight: 7,","b":"  sight: LOOKS.animals,"},
+{"f":"src/core/frontback/looksOver.ts","a":"import { HATCHERY } from '../data/hatchery.ts'\n","b":""},
+{"f":"src/core/frontback/looksOver.ts","a":"far: number = HATCHERY.sight)","b":"far: number = LOOKS.animals)"}
+]

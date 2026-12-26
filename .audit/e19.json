@@ -1,0 +1,3 @@
+[
+{"f":"src/game/areas/areasGame.ts","a":"    const answer = saidNow(), said = answer ?? (there &&","b":"    // With something in hand nobody speaks over the ground he builds on, and what he had asked is over, as in the zoo (day-5, D178).\n    const builds = tool !== null || garden.hand.holding() !== null || roped?.holding() === true\n    if (builds) asked = null\n    const answer = saidNow(), said = builds ? null : answer ?? (there &&"}
+]

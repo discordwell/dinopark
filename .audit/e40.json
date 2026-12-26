@@ -1,0 +1,6 @@
+[
+{"f":"src/game/running/lastDayCard.ts","a":"<span class=\"beast\">${glyph({ tool: 'pen', species: last.species }) ?? ''}</span>","b":"<span class=\"beast\">${animalHead(last.species, last.coat)}</span>"},
+{"f":"src/game/running/lastDayCard.ts","a":"import { glyph } from '../../assets/looks/brochure/ui/icons.ts'\n","b":"import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'\n"},
+{"f":"src/core/view/lastDayView.ts","a":"  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId;","b":"  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string;"},
+{"f":"src/core/view/lastDayView.ts","a":"return { pen: p.id, name: p.name, species: p.species, at:","b":"return { pen: p.id, name: p.name, species: p.species, ...(p.coat ? { coat: p.coat } : {}), at:"}
+]
