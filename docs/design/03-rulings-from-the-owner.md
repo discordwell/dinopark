@@ -798,8 +798,9 @@ being paid for once the animal sleeps. Undo: `WELL` unsaid; `thenNow` and `thenO
 
 **R388. The island has a day of its own, and it is his.** The coordinating session's (2026-12-26, `home/kind`), reversible; for the owner's "I would like them to really want to continue" and for three players who had grown rich on
 the island and had nothing left there to want. He names it, says for whom it is held, who goes round and past what, what goes up over which water and which ride runs last. It asks for nothing, no letter wants it, and it never
-counts as undone. The way goes past his own statues and the words on their plates before anything else (the best moment of a player's last day in the zoo), and on foot is as good as on a float. On paper, with three sketches:
-[`round-15/his-day.md`](round-15/his-day.md); built once the zoo's last evening is whole, whose crowd, way and slow clock it takes.
+counts as undone. The way goes past his own statues and the words on their plates before anything else (the best moment of a player's last day in the zoo), and on foot is as good as on a float. From three areas on; $26M to $124M
+the first time and half as much again each time, of which about a quarter comes back; whoever comes for it comes by boat, and no letter counts them. While its card is open the evening is rehearsed beside it. What is built and what is not:
+[`round-15/his-day.md`](round-15/his-day.md). Undo: `OWN_DAY.areas` 99.
 
 **R390. A stone for the men.** The coordinating session's (2026-12-26, `home/kind`), reversible; a playtester who came out of the night of the island by the town's gate wanted, unasked, to put up something for
 those it had cost him, found animals only, and wrote four names on the plate of a dinosaur's statue. On the morning after a night that cost somebody the mason offers a stone with their names, for nothing, for that one day.

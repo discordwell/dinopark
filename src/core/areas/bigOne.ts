@@ -15,6 +15,7 @@ import { createRng } from '../rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { roadTo } from './escapes.ts'
 import { happenedTo, isleDay } from '../frontback/moments.ts'
+import { ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
 import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
@@ -58,7 +59,7 @@ const CALM = 60
 /** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. */
 export function bigNow(r: IsleRun, quiet: number): boolean {
   const { seed } = r.isle
-  if (!bigDue(r.isle) || r.escape || r.cut || quiet < CALM) return false
+  if (!bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || quiet < CALM) return false
   const [from, to] = BIG_ONE.hour
   return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
 }

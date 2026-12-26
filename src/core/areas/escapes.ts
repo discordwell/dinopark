@@ -17,6 +17,7 @@ import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, throwsOf, trie
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
 import { fieldOf } from './night.ts'
+import { ownDayNow } from './ownDay.ts'
 import { parted } from './names.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
@@ -45,7 +46,8 @@ export const restOn = (isle: Isle): number => (isle.outs > 0 ? (isle.holds?.at(-
 /** Whether an animal goes for its fence at this tick, and what comes of it (running/escapes.ts), `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
 export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; readonly case: Case; readonly held: number | null } | null {
   const { isle } = r, t = ofDay(r.tick)
-  if (r.escape || r.cut || t % (RUN_CLOCK.hourTicks / 2) !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
+  // On a day of his own none of them tries.
+  if (r.escape || r.cut || ownDayNow(isle) || t % (RUN_CLOCK.hourTicks / 2) !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
   if (quiet < restOn(isle)) return null
   const chance = isle.outs === 0 ? 1 : (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * needleOf(isle, quiet, (p) => p.tries)) / 2
   if (createRng(isle.seed).fork(`out:${r.tick}`).next() >= chance) return null

@@ -11,6 +11,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../d
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
+import { DAY_TICKS } from '../running/clock.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type FbPiece, type Turn } from '../frontback/park.ts'
 import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
@@ -32,6 +33,7 @@ import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
 import { answered } from './parties.ts'
+import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
@@ -107,10 +109,15 @@ export type AreaAct =
   | { readonly do: 'party'; readonly yes: boolean }
   /** And to the mason, for the stone (stone.ts). */
   | { readonly do: 'stone'; readonly yes: boolean }
+  /** A day of his own named, or named anew; and called off (ownDay.ts). */
+  | { readonly do: 'ownDay'; readonly asked: OwnDayAsked }
+  | { readonly do: 'noOwnDay' }
 
 export type AreaRefusal =
   | Refusal
   | { readonly code: 'ride' | 'gate'; readonly cell: number }
+  /** Why there is no such day (ownDay.ts). */
+  | { readonly code: 'day'; readonly why: OwnDayRefused }
   | { readonly code: 'not-ours' }
   | { readonly code: 'not-for-sale' }
   /** A range too small, or one more than the area may have. */
@@ -213,13 +220,19 @@ function newcomer(isle: Isle, species: SpeciesId, from: number): { readonly who:
   return { who: { species, name, genes, who: k.who, ...(coat ? { coat } : {}) }, bred: { ...k.bred, asked: found ? null : asked, bought: { ...isle.bred.bought, [species]: (isle.bred.bought[species] ?? 0) + 1 } } }
 }
 
-export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
+/** `tick`: the island's clock, for what can be done until an hour of the day; without it, the day's dawn. */
+export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): AreaOutcome {
   const pay = (next: Isle, priceM: number, laid: Laid = noneLaid): AreaOutcome =>
     priceM > isle.cashM + 1e-9 && priceM > 0 ? no(NO_CASH(priceM, isle.cashM)) : { ok: true, isle: { ...next, cashM: isle.cashM - priceM }, priceM, laid }
   if (a.do === 'loan') {
     if (a.take ? isle.loanM + LOAN.stepM > loanMostM(isle) : isle.loanM < LOAN.stepM) return no({ code: 'bank' })
     return pay({ ...isle, loanM: isle.loanM + (a.take ? LOAN.stepM : -LOAN.stepM) }, a.take ? -LOAN.stepM : LOAN.stepM)
   }
+  if (a.do === 'ownDay') {
+    const why = ownDayRefused(isle, tick, a.asked)
+    return why ? no({ code: 'day', why }) : pay(ownDayNamed(isle, a.asked), ownDayM(isle, a.asked) - (ownDayAhead(isle)?.paidM ?? 0))
+  }
+  if (a.do === 'noOwnDay') return ownDayOpen(isle, tick) ? pay(ownDayOff(isle), -ownDayAhead(isle)!.paidM) : no({ code: 'same' })
   if (a.do === 'stone') { const next = stoneAnswered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
