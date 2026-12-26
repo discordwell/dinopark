@@ -5,6 +5,8 @@
  *   node tools/play/refused.ts zoo <ways of wise/zoo.ts> [seeds=4] [first=201]
  *   node tools/play/refused.ts isle <ways of wise/isle.ts> [seeds=4] [first=201] [days=14]
  *
+ * On an island it also counts the presses that give much away (gives.ts), and those of them that ask nothing first: of the buttons before 2026-12-26 with OLD=1.
+ *
  * A row for each button and each reason: how often it was refused of how often it was tried, and one of the sentences. A button with no
  * sentence is a "no" without a reason (day-4, D111: "a refusing noise, no word why").
  */
@@ -30,6 +32,7 @@ import { towerTurned, withoutPost } from '../../src/core/view/lineView.ts'
 import { liftedTo } from '../../src/core/view/coasterView.ts'
 import { noSays, purseOf } from '../../src/core/view/noWords.ts'
 import { isleNo, islePurse } from '../../src/game/areas/isleNo.ts'
+import { givesAway, isMuchGiven } from '../../src/game/areas/gives.ts'
 import { ISLE_WAYS, playWise } from './wise/isle.ts'
 import { WAYS, playWay } from './wise/zoo.ts'
 
@@ -79,7 +82,7 @@ export function pressesOf(park: FbPark, isle: boolean): Press<Action>[] {
 }
 
 interface Row { n: number; of: number; says: string; readonly all: Set<string> }
-const rows = new Map<string, Row>(), tries = new Map<string, number>()
+const rows = new Map<string, Row>(), tries = new Map<string, number>(), given = new Map<string, { n: number; asks: number; most: number }>()
 const tried = (on: string, label: string, no: { readonly code: string; readonly says: string } | null): void => {
   const button = `${on}: ${label}`
   tries.set(button, (tries.get(button) ?? 0) + 1)
@@ -104,7 +107,10 @@ function zooHour(run: Run): void {
 
 function isleHour(r: IsleRun): void {
   const { isle } = r, purse = islePurse(isle)
-  const one = (on: string, label: string, a: AreaAct): void => { const out = tryAct(isle, a); tried(on, label, out.ok ? null : { code: out.refusal.code, says: isleNo(isle, a, out.refusal, purse) }) }
+  const one = (on: string, label: string, a: AreaAct): void => { const out = tryAct(isle, a); tried(on, label, out.ok ? null : { code: out.refusal.code, says: isleNo(isle, a, out.refusal, purse) })
+    // The page asks of every one of them (areasGame.ts doAct); before, only the cards of an animal and of a ride asked, and only of a sale.
+    const g = out.ok ? givesAway(isle, a) : null
+    if (isMuchGiven(g, isle.cashM)) { const key = `${on}: ${label}`, now = given.get(key) ?? { n: 0, asks: 0, most: 0 }; now.n++; if (!process.env.OLD || (label === 'Sell' && ['animal', 'gondola', 'coaster'].includes(on))) now.asks++; now.most = Math.max(now.most, g.animals); given.set(key, now) } }
   for (const id of HEARTS) if (!isle.areas.some((a) => a.id === id)) one('island', 'Buy an area', { do: 'buy', area: id })
   one('island', 'Larger planes', { do: 'planes' })
   one('island', 'Buy the town', { do: 'town' })
@@ -149,3 +155,4 @@ for (const way of ways.split(',')) for (let s = Number(first); s < Number(first)
 const all = [...rows].map(([key, r]) => ({ key, ...r, of: tries.get(key.split(' | ')[0]!)! })).sort((a, b) => a.key.localeCompare(b.key))
 console.log(`${where}, ${ways}, ${seeds} seeds from ${first}: ${hours} hours, ${[...tries.values()].reduce((a, b) => a + b, 0)} presses of ${tries.size} buttons; ${all.reduce((n, r) => n + r.n, 0)} refused, ${all.length} buttons and reasons, ${all.filter((r) => !r.says).length} of them without a word`)
 for (const r of all) console.log(`${r.key.padEnd(58)} ${String(r.n).padStart(6)} of ${String(r.of).padEnd(7)} ${r.says || '(nothing)'}${r.all.size > 1 ? `   [${r.all.size} ways]` : ''}`)
+if (given.size) { const sum = (k: 'n' | 'asks'): number => [...given.values()].reduce((n, g) => n + g[k], 0); console.log(`\ngive much away: ${sum('n')} presses of ${given.size} buttons, ${sum('n') - sum('asks')} of them ask nothing first`); for (const [k, g] of [...given].sort((a, b) => b[1].n - a[1].n)) console.log(`${k.padEnd(40)} ${String(g.n).padStart(5)}, ${g.n - g.asks} ask nothing, ${g.most} animals at most`) }

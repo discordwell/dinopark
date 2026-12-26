@@ -22,7 +22,7 @@ import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPri
 import { givenMasts } from '../../core/areas/net.ts'
 import { herdNight, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
-import { areaOf, areaPriceM, type Isle } from '../../core/areas/state.ts'
+import { areaOf, areaPriceM, type Isle, type Range } from '../../core/areas/state.ts'
 import { forSale, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
@@ -38,7 +38,7 @@ import { isleNo } from './isleNo.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
-import { createTwice, isMuch } from '../running/twice.ts'
+import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { headsOf } from './isleView.ts'
@@ -103,6 +103,8 @@ export interface UiModel {
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
   readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
+  /** What was sold off a range today and can be had back: whose, how many and what it costs. */
+  readonly herdSold: { readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number; readonly m: number } | null
   readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; /** Which setting down it is, and of what. */ readonly key: string; readonly name: string } | null
   /** Seconds men need by road to an area without a station of its own. */
   readonly road: number
@@ -366,6 +368,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
     if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && (d.sure !== undefined || isMuch(Number(d.much), cashNow)))) return
+    if (a === 'goes') { goes.set(d.key!, Number(d.v)); return }
+    if (a === 'clear') goes.delete(`${d.id}:${d.v}`)
     if (a === 'tab') return on.tab(d.v as Tab)
     if (a === 'hold') return on.hold(JSON.parse(d.v!) as Tool)
     if (a === 'whole') return on.whole()
@@ -644,6 +648,17 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}`
   }
 
+  /** How many of a herd its button would sell, by range and herd: what is over his "keep at most", else one, until he steps it. */
+  const goes = new Map<string, number>()
+  const herdSale = (m: UiModel, range: Range, what: 'prey' | 'pack'): string => {
+    const h = range[what], s = m.herdSold, key = `${range.id}:${what}`
+    const back = s && s.area === m.active && s.range === range.id && isHunterKind(s.kind) === (what === 'pack') && (!h || h.kind === s.kind) ? `<div class="r"><button data-a="herdBack">${esc(SAY.herd.back(s.n, ANIMAL_PLURAL[s.kind] ?? s.kind, s.m))}</button></div>` : ''
+    if (!h) return back
+    const over = what === 'pack' && range.keep !== null ? h.n - range.keep : 0, n = Math.min(h.n, Math.max(1, goes.get(key) ?? (over > 0 ? over : 1))), sum = `+${money((n * (isHunterKind(h.kind) ? HUNTER[h.kind] : PREY[h.kind]).eggM) / 2)}`, sure = twice.asks(`clear:${key}`)
+    const step = (to: number, sign: string): string => `<button data-a="goes" data-key="${key}" data-v="${to}" ${to < 1 || to > h.n ? 'disabled style="opacity:.4"' : ''}>${sign}</button>`
+    return `<div class="r"><span>${SAY.herd.sell}</span>${step(n - 1, '−')}<b class="n">${n}</b>${step(n + 1, '+')}${h.n > 1 ? `<button data-a="goes" data-key="${key}" data-v="${h.n}" class="${n === h.n ? 'on' : ''}">${SAY.herd.all(h.n)}</button>` : ''}<button data-a="clear" data-id="${range.id}" data-v="${what}" data-n="${n}" data-asks="clear:${key}" data-sure="1" class="${sure ? 'on' : ''}">${sure ? steady(esc(SURE(sum)), esc(sum)) : steady(esc(sum), esc(SURE(sum)))}</button></div>${back}`
+  }
+
   // ---------------------------------------------------------------- the card beside a thing
 
   const drawCard = (m: UiModel): void => {
@@ -681,8 +696,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const n = herdNight(r.range.prey, r.range.pack, r.land)
           const pack = r.range.pack, prey = r.range.prey
           html = `<div class="h"><div class="ic">${FENCE}</div><b>${r.jeeps ? 'Jeep range' : 'Range'}</b>${x}</div><div class="n">${r.land.cells} squares feed ${r.land.feeds} small plant-eaters${r.land.water ? ', more for the water' : '. Water would feed more'}.</div>` +
-            (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b><button data-a="clear" data-id="${i.id}" data-v="prey" title="Sold for half their price: another kind can live here then">Sell</button></div>` : '') +
-            (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b><button data-a="clear" data-id="${i.id}" data-v="pack" title="Sold for half their price: another kind can live here then">Sell</button></div><div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
+            (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b></div>${herdSale(m, r.range, 'prey')}` : herdSale(m, r.range, 'prey')) +
+            (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b></div>${herdSale(m, r.range, 'pack')}<div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
             (r.starvesIn !== null ? `<div class="bad">${r.starvesIn < 1 ? 'Some starve tonight.' : `Some starve in ${r.starvesIn} nights.`}</div>` : '') +
             (r.jeeps ? `<div class="r"><button data-a="hunt" data-id="${i.id}" data-v="0" class="${r.range.hunted ? '' : 'on'}">Jeep tours</button><button data-a="hunt" data-id="${i.id}" data-v="1" class="${r.range.hunted ? 'on' : ''}">Hunting</button></div><div class="dim">${esc(HUNT_SAYS(r.range.hunted, pack && { name: ANIMAL_PLURAL[pack.kind] ?? pack.kind, keep: r.keep }, pack ? HUNTER[pack.kind].killM * RANGE.killShare : 0))}</div>` : '<div class="dim">Guests look over the fence. Only the range at the jeep gate is driven.</div>') +
             `<div class="n">${Math.round(r.wanted)} guests a day${r.hunters ? `, ${r.hunters} of them to shoot` : ''}</div>` +
