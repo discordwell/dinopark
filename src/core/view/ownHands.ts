@@ -28,7 +28,7 @@ import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
 import { belowRoom, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
-import { unaskedReach } from './unaskedView.ts'
+import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
@@ -78,6 +78,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       // R389: what nobody asks of him.
       case 'unasked':
         return unaskedReach(level, b)
+      case 'pipe':
+        return { grip: 'press', at: pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
       case 'palm':
         return { grip: 'offer', at: u.at, done: b.useHeld ? Math.min(1, (b.hands?.offers ?? 0) / (TREATS.takes * TICK_HZ)) : null, strain: 0 }
       case 'rungs':

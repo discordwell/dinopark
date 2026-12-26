@@ -295,6 +295,8 @@ export interface RoomsNight {
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
+  /** R389, 357: he has knocked on the pipe the knocks came from: when, in which tunnel, and which of his men is in it, by roster place; null: nobody of his (breach/knocker.ts). Absent: not. */
+  readonly knocked?: { readonly at: Tick; readonly where: number; readonly by: number | null }
   /** 361: since when none of his men has been heard of, and since when it is quiet about him (breach/menHeard.ts). Absent: not asked yet. */
   readonly men?: { readonly since: Tick; readonly calm: Tick }
   /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
@@ -307,6 +309,8 @@ export interface RoomsNight {
 export type RoomsEvent =
   /** R266: you met it for the first time tonight. */
   | { readonly kind: 'firstTime'; readonly what: FirstTime; /** R348: who of your men says it, on his radio. Absent: you. */ readonly by?: number }
+  /** R389, 357: he knocks on the pipe the knocks came from. */
+  | { readonly kind: 'pipeKnocked'; readonly at: Vec2; readonly by: number | null }
   /** 361: one of your men, by roster place, says on his radio that he is still there. */
   | { readonly kind: 'manHeard'; readonly by: number }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */

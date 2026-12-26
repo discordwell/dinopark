@@ -4,9 +4,11 @@ import type { Unasked, UnaskedNight } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import type { WorldReach } from '../../contract/ownHands.ts'
+import { manNear } from '../breach/hits.ts'
+import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
-import { depthUnder } from '../breach/roomPlace.ts'
-import { UNASKED as U } from '../data/unasked.ts'
+import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
+import { KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -34,6 +36,25 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
   if (u?.what !== 'sling' || u.zone !== zone || n === undefined || (n.share === 0 && n.done === undefined)) return null
   const t = since(b, n)
   return t === null ? { clip: 'hold', clipTime: n.share } : { clip: 'on', clipTime: t }
+}
+
+/** Where his hand goes on the pipe, in the world. */
+export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
+/** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
+export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
+  const p = pipeIn(level, b)
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, FLOOR_Y, p.at.z), { facing: Math.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
+}
+export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  const k = b.rooms?.knocked, p = k === undefined ? null : pipeIn(level, b)
+  if (k === undefined || p === null || b.rooms!.below!.at !== k.where) return []
+  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, FLOOR_Y + K.high, p.at.z), out: OpeningMoment[] = []
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume, ...more } }) }
+  once('he', 0.05, 'way.knock', 0.8)
+  once('answers', K.answers, 'way.knock', 0.9)
+  // Nobody of his is left to say who it is. It has its nose to the pipe.
+  if (k.by === null) { once('sniffs', K.says, 'animal.sniff', 0.9); once('breathes', K.breathes, 'animal.breath', 0.8, { by: 'velociraptor' }); once('claws', K.comes, 'gate.claws', 0.7) }
+  return out
 }
 
 const smooth = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }

@@ -344,6 +344,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R389: heard from what goes on of it (view/unaskedView.ts).
     case 'unasked':
     case 'fed':
+    case 'pipeKnocked':
       return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':

@@ -14,6 +14,12 @@ export const TREATS = {
 } as const
 
 /**
+ * R389, 357: the pipe the last knocks come from (breach/knocker.ts): so far behind the place where he met them (view/belowView.ts `knock`), so far off the tunnel's middle. It is there for his hand once they have been
+ * heard to the end, so many seconds on; the lamp of whoever stood there burns by it from the last of them (`lamp`). He knocks; so long after it comes back, and so long after that a man says who he is; where none of his lives, something else is at the other end, and it has found his.
+ */
+export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, reach: 1.7, lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, breathes: 5.2, comes: 7.4 } as const
+
+/**
  * R389 (playtest day-4, of the lamp over the crying young one: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and
  * nobody asks of him, points to, counts or pays (src/core/breach/unasked.ts). Done by hand, held for so long with his back to the dark, answered by the animal and by nothing else. The hatchery's is the lamp of its own
  * hall (data/halls.ts). Every number a [guess] that may be turned. Metres and seconds.

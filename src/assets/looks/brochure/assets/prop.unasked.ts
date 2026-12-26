@@ -2,7 +2,7 @@ import { Group } from 'three'
 import { Cut, PI, define, instance, tile } from '../kit.ts'
 import { flyer } from '../areas/cliffs/flyer.ts'
 import { CRATE_INKS } from '../crate-look.ts'
-import { UNASKED } from '../../../../core/data/unasked.ts'
+import { KNOCKER, UNASKED } from '../../../../core/data/unasked.ts'
 
 /**
  * R389: what an area has for him to do for an animal, unasked (core/data/unasked.ts). Each in its own frame, its foot on Y 0, its front +Z. `hold`: so far done, 0 to 1 (of the pteranodon: the night's seconds); `on`:
@@ -176,5 +176,36 @@ function crate(press: ConstructorParameters<typeof Cut>[0]) {
   })
 }
 
-const KINDS = [tree, net, wings, crate] as const
-export default define('prop.unasked', (press, variant) => (KINDS[variant] ?? tree)(press))
+/** A pipe up the tunnel's wall with a wheel on it, dented and bright where it has been struck; its back on the wall at -Z. */
+function pipe(press: ConstructorParameters<typeof Cut>[0], lamp = false) {
+  const m = new Cut(press), high = 2.96, at = KNOCKER.high
+  m.surface = tile.enamel
+  m.post('#6b5a35', 0, high / 2, 0, 0.095, high)
+  for (const y of [0.34, 2.3]) { m.post('#8d763f', 0, y, 0, 0.135, 0.12); m.box(iron, 0, y, -0.13, 0.34, 0.07, 0.1) }
+  // The wheel, its spokes, and its stem.
+  m.box('#8d763f', 0, at + 0.42, 0.13, 0.08, 0.08, 0.2)
+  m.at([0, at + 0.42, 0.24], 0, () => {
+    for (let i = 0; i < 10; i++) { const a = (i * PI) / 5, b = ((i + 1) * PI) / 5; m.beam('#a1302a', [0.19 * Math.cos(a), 0.19 * Math.sin(a), 0], [0.19 * Math.cos(b), 0.19 * Math.sin(b), 0], 0.036, 0.036) }
+    for (let i = 0; i < 5; i++) { const a = (i * 2 * PI) / 5; m.beam('#7d2520', [0, 0, 0], [0.19 * Math.cos(a), 0.19 * Math.sin(a), 0], 0.026, 0.02) }
+  })
+  // Where it is struck the paint is off it.
+  m.box('#d9b768', 0, at, 0.088, 0.1, 0.17, 0.024)
+  m.box('#f1dca0', 0.012, at + 0.02, 0.1, 0.05, 0.07, 0.006)
+  if (lamp) m.at([0.46, 0, 0.12], 0.5, () => {
+    // A battery lamp put down upright, as they stand by the flares and on the hand truck.
+    m.surface = tile.leaflet
+    m.post(iron, 0, 0.07, 0, 0.12, 0.14)
+    m.post('#c99a35', 0, 0.15, 0, 0.125, 0.03)
+    for (let i = 0; i < 6; i++) { const a = (i * PI) / 3; m.box(iron, 0.1 * Math.cos(a), 0.29, 0.1 * Math.sin(a), 0.02, 0.26, 0.02) }
+    m.post(iron, 0, 0.44, 0, 0.12, 0.06)
+    m.beam('#e8dfc2', [-0.1, 0.46, 0], [0, 0.6, 0], 0.022)
+    m.beam('#e8dfc2', [0.1, 0.46, 0], [0, 0.6, 0], 0.022)
+    m.surface = tile.lit
+    m.post('#ffce78', 0, 0.29, 0, 0.085, 0.24)
+  })
+  return instance(m.finish(false), { hold: 1, on: 60 }, () => {})
+}
+const knocked = (press: ConstructorParameters<typeof Cut>[0]) => pipe(press, true)
+
+const KINDS = [tree, net, wings, crate, pipe, knocked] as const
+export default define('prop.unasked', (press, variant) => (KINDS[variant] ?? tree)(press), (_clip, _t, variant) => (variant === 5 ? [[0.46, 0.42, 0.3, 3.2, undefined, 'sodium']] : []))
