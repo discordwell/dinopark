@@ -1,0 +1,3 @@
+[
+{"f":"src/game/running/runGame.ts","a":"    const badge = signUnder('platform.tower'), tower = badge === null ? undefined : reading(run.park).towers.find((t) => t.pen === badge)\n","b":"    const { towers } = reading(run.park), badge = towers.length ? signUnder('platform.tower') : null, tower = badge === null ? undefined : towers.find((t) => t.pen === badge)\n"}
+]

@@ -1,0 +1,8 @@
+[
+{"f":"src/core/frontback/roundHis.test.ts","a":"its door in row 17; the pen's back looks to it from row 8, and the row of trees lies between.","b":"its door in row 17; the pen's back looks to it from row 13, and the row of trees lies between."},
+{"f":"src/core/frontback/roundHis.test.ts","a":"corner: cellOf(6, 4), turn: 'north'","b":"corner: cellOf(6, 9), turn: 'north'"},
+{"f":"src/core/frontback/roundHis.test.ts","a":"tree(cellOf(from + i, 12))","b":"tree(cellOf(from + i, 15))"},
+{"f":"src/core/frontback/roundHis.test.ts","a":"  // Straight through, the row would lose one of its trees to the lane; round its end that is some twenty squares longer.\n  const row = rowOf(0, wide - 2), after","b":"  // Straight through, the row would lose one of its trees to the lane; round its end that is eight squares longer, as far as a keeper still goes.\n  const row = rowOf(2, 11), after"},
+{"f":"src/core/frontback/roundHis.test.ts","a":"filter((c) => yOf(c) === 12 &&","b":"filter((c) => yOf(c) === 15 &&"},
+{"f":"src/core/frontback/roundHis.test.ts","a":"  expect(lanes(after)).toHaveLength(1)\n  expect(lanes(after)[0]).toBeGreaterThan(wide - 2)\n","b":"  expect(lanes(after)).toEqual([12])\n  expect(reading(after).pens[0]!.kept).toBe(true)\n"}
+]
