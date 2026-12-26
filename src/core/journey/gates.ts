@@ -4,7 +4,6 @@
  * what is after him runs to them. He stands there as long as he likes; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).
  */
-import { trailOn } from '../breach/shotTrail.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -12,6 +11,7 @@ import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { trailOn } from '../breach/shotTrail.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
