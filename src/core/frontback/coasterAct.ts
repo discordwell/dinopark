@@ -11,7 +11,8 @@ import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type Line
 import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
-import { postFault } from './lineAct.ts'
+import { postFault, standsM } from './lineAct.ts'
+import { TRACK_SLACK, cableOver, trackOver, wayDownOver } from './overhead.ts'
 import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
@@ -70,8 +71,6 @@ export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' |
   return out
 }
 
-/** The metres of what of a gondola stands on a cell. */
-const LINE_STANDS = { station: 23, low: 18, high: 30 }
 /** What a track has to clear on a square, in metres, or why none can go there. Its own ground (`own`) is free to it. */
 export function needsAt(park: FbPark, cell: number, own: number): { readonly m: number } | Refusal {
   if (!inParcel(park, cell)) return cell < 0 ? { code: 'off-site' } : { code: 'parcel-closed', cell }
@@ -84,7 +83,7 @@ export function needsAt(park: FbPark, cell: number, own: number): { readonly m: 
     const house = buildingById(park, park.owner[cell]!)
     if (house) return { m: ROOF_M[house.kind] + 2 }
     const line = park.lines?.find((l) => l.id === park.owner[cell])
-    if (line) { const post = line.posts.find((p) => p.what === 'mast' && p.cell === cell); return { m: post?.what === 'mast' ? (post.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station } }
+    if (line) return { m: standsM(line.posts.find((p) => p.what === 'mast' && p.cell === cell) ?? line.posts[0]!) }
     if (coasterById(park, park.owner[cell]!)) return { m: 0 }
     return { code: 'occupied', cell }
   }
@@ -92,14 +91,14 @@ export function needsAt(park: FbPark, cell: number, own: number): { readonly m: 
 }
 
 /** Where other track, a standing coaster's or this one's own, already passes, by cell. */
-export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number }[]>
+export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number; readonly glass?: true }[]>
 const crossedKept = new WeakMap<FbPark, Map<number, Crossed>>()
 export function crossedBy(park: FbPark, own: number): Crossed {
   let of = crossedKept.get(park)
   if (!of) crossedKept.set(park, (of = new Map()))
   let out = of.get(own)
   if (!out) {
-    const all = new Map<number, { low: number; high: number }[]>()
+    const all = new Map<number, { low: number; high: number; glass?: true }[]>()
     for (const c of park.coasters ?? []) {
       if (c.id === own) continue
       for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), o])
@@ -117,6 +116,8 @@ const STATION_ROOF = 15
 const THROUGH = { m: 0 } as const
 /** What is wrong with the squares a stretch of track goes over, or null. `slack`: metres it may be short by, for what the pieces after it have bent. */
 export function overFault(park: FbPark, over: readonly Over[], own: number, crossed: Crossed, slack = 0): Refusal | null {
+  const hung = cableOver(park, over.flatMap((o) => (o.glass ? [o.cell] : [])))
+  if (hung) return hung
   for (const o of over) {
     const need = o.glass && placeAt(park, o.cell) ? THROUGH : needsAt(park, o.cell, own)
     if ('code' in need) return need
@@ -169,7 +170,9 @@ export function stood(park: FbPark, station: CoasterStation): Stood | Refusal {
     else {
       occupy(draft, cells, id)
       const way = isPath(draft.kind[station.door]!) ? { cells: [], priceM: 0 } : lay(draft, park, 'path', station.door, cells)
-      out = way ? { park: draft, id, path: way.cells, pathM: way.priceM } : { code: 'no-path', cell: station.door }
+      // People come by it under a track that stands there: high enough, or not at all.
+      const low = way && (way.cells.reduce<Refusal | null>((no, c) => no ?? trackOver(park, c, COASTER_CLEAR.path), null) ?? wayDownOver(park, way.cells))
+      out = low ? low : way ? { park: draft, id, path: way.cells, pathM: way.priceM } : { code: 'no-path', cell: station.door }
     }
     of.set(key, out)
   }
@@ -190,7 +193,7 @@ export function trackFault(park: FbPark, station: CoasterStation, track: readonl
   // Its own station: only the piece that leaves it and the one that comes home are on its ground.
   const over = overOf(run.points), roofed = over.find((o) => ends.has(o.cell) && o.from > 1.6 && o.to < run.long - 1.6 && o.low < STATION_ROOF + 1)
   if (roofed) return no({ code: 'low', cell: roofed.cell, needM: STATION_ROOF + 1 }, run)
-  const bad = overFault(park, over.filter((o) => !ends.has(o.cell)), own, crossed, 1.2) ?? selfFault(over)
+  const bad = overFault(park, over.filter((o) => !ends.has(o.cell)), own, crossed, TRACK_SLACK) ?? selfFault(over)
   if (bad) return no(bad, run)
   const ground = groundOf(park, run, own, station)
   return { fault: ground.fault, run, cells: ground.cells }
@@ -207,11 +210,13 @@ function selfFault(over: readonly Over[]): Refusal | null {
 }
 
 /** Whether every standing coaster still clears what stands under it: asked after anything is built. */
-export function coastersClear(park: FbPark): Refusal | null {
+export function coastersClear(park: FbPark, was?: FbPark): Refusal | null {
+  const struck = (on: FbPark, c: FbCoaster): Refusal | null => { const ends = new Set(stationCells(c.station)); return overFault(on, overOf(runFor(c)!.points).filter((o) => !ends.has(o.cell)), c.id, crossedBy(on, c.id), TRACK_SLACK) }
   for (const c of park.coasters ?? []) {
-    const ends = new Set(stationCells(c.station))
-    const bad = overFault(park, overOf(runFor(c)!.points).filter((o) => !ends.has(o.cell)), c.id, crossedBy(park, c.id), 1.2)
-    if (bad) return { code: 'under-track', cell: 'cell' in bad ? bad.cell : -1 }
+    const bad = struck(park, c)
+    // What was wrong with a track before is not the fault of what is built now.
+    if (!bad || (was?.coasters?.some((x) => x.id === c.id && x.track === c.track) && JSON.stringify(struck(was, c)) === JSON.stringify(bad))) continue
+    return { code: 'under-track', cell: 'cell' in bad ? bad.cell : -1 }
   }
   return null
 }

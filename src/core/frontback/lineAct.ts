@@ -5,13 +5,15 @@
  */
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import type { Tag } from '../data/frontBack.ts'
-import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
+import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
+import { floorsOf, trackOver, wayDownOver } from './overhead.ts'
+import { prune } from './ways.ts'
+import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { setOut } from './pieces.ts'
-import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
 export interface LineSet {
@@ -47,6 +49,9 @@ export function doorsOfStation(corner: number, turn: Turn): readonly number[] {
   return [front, other].filter((c) => c >= 0)
 }
 
+/** Metres of what of a gondola stands on a square, for a track that passes over it. */
+export const LINE_STANDS = { station: 23, low: 18, high: 30 } as const
+export const standsM = (p: LinePost): number => (p.what === 'mast' ? (p.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station)
 /** Why a post cannot stand there, or null. `own`: the line being changed, whose own ground is free to it; `with`: posts it already has. */
 export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly LinePost[] = []): Refusal | null {
   const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
@@ -60,6 +65,8 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     // Trees go. A station wants flat, dry ground; a tower stands on a ridge, and in water on a pier.
     if (p.what === 'station' && (park.terrain[c] === 'ridge' || park.terrain[c] === 'water')) return { code: 'ground', cell: c }
     if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
+    const under = trackOver(park, c, standsM(p))
+    if (under) return under
   }
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
@@ -77,25 +84,19 @@ export const reaches = (a: LinePost, b: LinePost): boolean => spanOf(a, b) <= LI
 
 /** The first house a span's cabins would strike, or on the island what no cable passes over, or null. */
 export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
-  const rope = ropeOf(park, { posts: [a, b], ring: false })
-  const own = new Set([...postCells(a), ...postCells(b)])
   // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
-  if (rope.spans[0]!.glass) return null
   const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
-  const n = Math.max(1, Math.ceil(rope.long * 6))
-  for (let i = 0; i <= n; i++) {
-    const p = ropeAt(rope, (rope.long * i) / n)
-    const c = cellOf(Math.floor(p.x), Math.floor(p.y))
-    if (c >= 0 && !own.has(c) && park.about?.tall.has(c)) return { code: 'tall', cell: c }
-    if (c >= 0 && !own.has(c) && roofs.has(c) && p.h - LINE.hangM < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
+  for (const { cell: c, h } of floorsOf(park, a, b)) {
+    if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
+    if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
     // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
-    if (down && c >= 0 && !own.has(c)) {
+    if (down) {
       const k = park.kind[c]!, needM = home.has(placeAt(park, c)?.key) && placeAt(park, c) ? 0 : isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0
-      if (p.h - LINE.hangM < needM) return { code: 'low', cell: c, needM: needM + LINE.hangM }
+      if (h < needM) return { code: 'low', cell: c, needM: needM + LINE.hangM }
     }
-    if (c < 0 || own.has(c) || park.kind[c] !== KIND.building) continue
+    if (park.kind[c] !== KIND.building) continue
     const house = buildingById(park, park.owner[c]!)
-    if (house && p.h - LINE.hangM < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
+    if (house && h < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
   }
   return null
 }
@@ -118,17 +119,43 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   }
   const rope = ropeOf(park, { posts, ring })
   if (rope.long < LINE.least) return { code: 'half-line' }
-  if (!posts.some((p) => p.what === 'mouth')) return null
-  const glass = lineTunnels(park, { posts, ring }, own)
-  return 'code' in glass ? glass : null
+  if (posts.some((p) => p.what === 'mouth')) {
+    const glass = lineTunnels(park, { posts, ring }, own)
+    if ('code' in glass) return glass
+    // The ground its glass stands on, under a track that passes there already.
+    for (const c of glassOver(park, { posts, ring }, own)) { const under = was && lineWays(park, was).length && park.owner[c] === own ? null : trackOver(park, c, LINE_STANDS.station); if (under) return under }
+  }
+  return waysTo(park, posts, ring, own)
+}
+/** Whether a path comes to every station of it, with the posts themselves standing: a last station shut in by its own first towers had been drawn, and could not be built. And whether one goes under a track that is too low for people. */
+function waysTo(park: FbPark, posts: readonly LinePost[], ring: boolean, own: number): Refusal | null {
+  const doors = posts.flatMap((p) => (p.what === 'station' && p.door >= 0 && !isPath(park.kind[p.door]!) ? [p.door] : []))
+  if (!doors.length) return null
+  // One after the other on the ground as it will be, as the order itself lays them (lineAct): the second goes by the first.
+  const mine = lineCells({ posts }), stood = draftOf(park)
+  if (own >= 0) lift(stood, own)
+  for (const c of [...mine, ...glassOver(park, { posts, ring }, own)]) stood.kind[c] = KIND.building
+  for (const d of doors) {
+    if (isPath(stood.kind[d]!)) continue
+    const way = lay(stood, park, 'path', d, mine)?.cells
+    if (!way) return { code: 'no-path', cell: d }
+    for (const c of way) { const under = trackOver(park, c, COASTER_CLEAR.path); if (under) return under }
+    const low = wayDownOver(park, way, [{ posts, ring }, ...(park.lines ?? []).filter((l) => l.id !== own)])
+    if (low) return low
+  }
+  return null
 }
 
-/** Whether every standing line still clears what stands under it: asked after a house goes up. */
-export function linesClear(park: FbPark): Refusal | null {
+/** Whether every standing line still clears what stands under it: asked after a house goes up. What was wrong with a cable before (`was`) is not the fault of what is built now. */
+export function linesClear(park: FbPark, was?: FbPark): Refusal | null {
   for (const l of park.lines ?? []) {
+    const old = was && lineById(was, l.id)
     for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
-      const fault = cableFault(park, l.posts[i]!, l.posts[(i + 1) % l.posts.length]!)
-      if (fault) return { code: 'under-line', cell: 'cell' in fault ? fault.cell : -1 }
+      const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!, fault = cableFault(park, a, b)
+      if (!fault) continue
+      const stood = old && old.posts.some((p, k) => { const q = old.posts[k + 1] ?? (old.ring ? old.posts[0] : undefined); return q !== undefined && ((same(p, a) && same(q, b)) || (same(p, b) && same(q, a))) })
+      if (stood && JSON.stringify(cableFault(was!, a, b)) === JSON.stringify(fault)) continue
+      return { code: 'under-line', cell: 'cell' in fault ? fault.cell : -1 }
     }
   }
   return null
@@ -204,7 +231,7 @@ export interface Tools {
 }
 const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
 
-export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools): Outcome {
+export function lineAct(park: FbPark, action: LineAction, { lay: layTo, finish }: Tools): Outcome {
   if (park.round < LINE.round) return refuse({ code: 'not-yet', round: LINE.round })
   switch (action.do) {
     case 'lay': {
@@ -232,7 +259,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       let pathM = 0
       for (const p of l.posts) {
         if (p.what !== 'station' || isPath(draft.kind[p.door]!)) continue
-        const way = lay(draft, p.door)
+        const way = layTo(draft, p.door)
         if (!way) return refuse({ code: 'no-path', cell: p.door })
         path.push(...way.cells)
         pathM += way.priceM
@@ -293,7 +320,8 @@ function alsoSet(back: LineBack, set: LineSet): LineBack {
 
 /** The free squares its glass stands on, water or grass: the squares of a pen stay the pen's. */
 function glassOver(park: FbPark, l: Pick<FbLine, 'posts' | 'ring'>, own: number): number[] {
-  return lineWays(park, l).flatMap((w) => w.way).map((p) => cellOf(Math.floor(p.x), Math.floor(p.y))).filter((c, i, all) => all.indexOf(c) === i && (park.kind[c] === KIND.free || park.owner[c] === own))
+  // One that is only drawn has no number yet; nor has the walk, which is nobody's.
+  return lineWays(park, l).flatMap((w) => w.way).map((p) => cellOf(Math.floor(p.x), Math.floor(p.y))).filter((c, i, all) => all.indexOf(c) === i && (park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own)))
 }
 /** A line with what its glass is to those behind it, as of today; none in one that has no tunnel. */
 function glazed(park: FbPark, l: FbLine, was: FbLine | null, tunnels: readonly Tunnel[], blinds?: boolean): FbLine {

@@ -463,8 +463,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
-      const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut ? { shut: true } : {}) })
-      const all = kinds.map((k) => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9)))
+      const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
+      const all = kinds.map((k) => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined)))
       const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
       const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
       let under = ''

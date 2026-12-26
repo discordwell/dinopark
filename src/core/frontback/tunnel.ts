@@ -14,6 +14,7 @@ import type { Refusal } from './actions.ts'
 import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
+import { cableOver, lowOver } from './overhead.ts'
 import { KIND, N, cellOf, isLane, isPath, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
 // ------------------------------------------------------------------ what one goes through
@@ -160,8 +161,8 @@ function stood(park: FbPark, track: readonly TrackNode[], i: number, own: number
 }
 function laid(park: FbPark, way: Way, i: number, own: number, stands: boolean): Tunnel | Refusal {
   if (!stands) for (const end of [way[0]!, way.at(-1)!]) if (end.h < LOW ? !takesMouth(park, under(end), own) : (placeAt(park, under(end))?.kind ?? 'water') !== 'water') return { code: 'glass', why: 'mouth', cell: under(end) }
-  const on = through(park, way, own, stands)
-  return 'code' in on ? on : { ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }
+  const on = through(park, way, own, stands), hung = stands ? null : cableOver(park, way.map(under))
+  return 'code' in on ? on : hung ? hung : { ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }
 }
 /** Each tunnel of a track about to be set down, by its first piece and its last, and what is wrong with it there. `points`: null where the track does not lie on the land. */
 export function trackFaults(park: FbPark, track: readonly TrackNode[], points: readonly TrackPoint[] | null, own: number): readonly { readonly a: number; readonly b: number; readonly fault: Refusal | null }[] {
@@ -203,6 +204,8 @@ function mouthWay(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, i: number)
 export const lineWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly { readonly i: number; readonly way: Way }[] => mouthsIn(line.posts).map((i) => ({ i, way: mouthWay(park, line, i) }))
 /** The squares one of a line's mouths can stand on: a free one by the fence, or one inside it. */
 export const lineMouth = (park: FbPark, c: number, own = -1): boolean => { const k = placeAt(park, c)?.kind; return k === 'pen' || k === 'herd' || takesMouth(park, c, own) }
+/** A line that is being drawn, among those that stand. */
+const MINE = -2
 /** The tunnels of a line's cable, or the first thing wrong with one of them. */
 export function lineTunnels(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, own: number): readonly Tunnel[] | Refusal {
   const out: Tunnel[] = [], paired = new Set(mouthsIn(line.posts).flatMap((i) => [i, i + 1])), was = own < 0 ? undefined : park.lines?.find((l) => l.id === own)?.posts
@@ -217,6 +220,9 @@ export function lineTunnels(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, 
   for (const { i, way } of lineWays(park, line)) {
     const on = through(park, way, own, stands(i))
     if ('code' in on) return on
+    // Under another's cable, or its own farther on.
+    const glass = way.map(under), hung = stands(i) ? null : cableOver(park, glass, undefined, own) ?? cableOver(park, glass, lowOver(park, [{ id: MINE, posts: line.posts, ring: line.ring }]))
+    if (hung) return hung
     out.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way })
   }
   return only(park, out, own)

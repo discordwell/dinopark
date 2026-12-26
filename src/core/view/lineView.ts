@@ -16,11 +16,13 @@ import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { middleOf, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
-import { BROUGHT_TO, CANNOT_STAND, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
+import { cableBy } from '../frontback/overhead.ts'
+import { NO_PURSE, noSays } from './noWords.ts'
 import { GLASS_DOES, GLASS_NOT, GLASS_WILL, TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 
@@ -151,8 +153,8 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
 export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
-  const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
-  if (!out.ok) return { guests: 0, loses: [], no: LINE_REFUSED[out.refusal.code] ?? CANNOT_STAND }
+  const lay = { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } } as const, out = act({ ...park, cashM: 1e6 }, lay)
+  if (!out.ok) return { guests: 0, loses: [], no: noSays(park, lay, out.refusal, NO_PURSE) }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
   return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
 }
@@ -171,6 +173,8 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
 }
 
+/** Why glass will not go there, with whose ride is in the way, or what else. */
+export const glassSays = (park: FbPark, r: Extract<Refusal, { readonly code: 'glass' }>): string => TUNNEL_REFUSED[r.why](r.why === 'cable' ? cableBy(park, r.cell) : glassBy(park, r.cell), thingAt(park, r.cell))
 /** What stands on a square, as people call it; null where nothing does. */
 const standsAt = (park: FbPark, cell: number, posts: readonly LinePost[]): string | null => (posts.some((p) => postCells(p).includes(cell)) ? LINE_HAND.itself : thingAt(park, cell))
 export function thingAt(park: FbPark, cell: number): string | null {
@@ -236,10 +240,10 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](glassBy(park, aim.fault.cell), thingAt(park, aim.fault.cell)), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? '', true), ...through]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), true), ...through]
     const cell = 'cell' in aim.fault ? aim.fault.cell : -1, what = (code === 'occupied' || code === 'ground') && cell >= 0 ? standsAt(park, cell, hold.posts) : null
-    return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? '', stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
+    return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]

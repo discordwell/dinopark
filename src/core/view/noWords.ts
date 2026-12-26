@@ -14,14 +14,16 @@ import { cashOf, type Run } from '../running/state.ts'
 import { COASTER_REFUSED } from './coasterWords.ts'
 import { NOT_HERE } from './gardenWords.ts'
 import { LINE_REFUSED } from './lineWords.ts'
-import { glassBy } from '../frontback/tunnel.ts'
-import { thingAt } from './lineView.ts'
+import { glassSays, thingAt } from './lineView.ts'
 import { IN_THE_WAY, REFUSED_WHY } from './runWords.ts'
-import { TUNNEL_REFUSED, capital } from './tunnelWords.ts'
+import { capital } from './tunnelWords.ts'
 
 /** What there is to spend, and what the last whole day brought, its costs taken off; null while no day is over. In the zoo's last year a day of the clock is a month. */
 export interface Purse { readonly cashM: number; readonly dayM: number | null; readonly per: 'day' | 'month' }
 export const purseOf = (run: Run): Purse => { const d = run.past.at(-1); return { cashM: cashOf(run), dayM: d ? d.takenM - d.keptM - d.escapesM : null, per: run.stage === 'closing' ? 'month' : 'day' } }
+
+/** Where money is not what is asked about. */
+export const NO_PURSE: Purse = { cashM: 0, dayM: null, per: 'day' }
 
 /** A sum as the garden's prices have it: "$1.8M", "$40K". */
 const sum = (m: number): string => (m < 0.0995 ? `$${Math.max(1, Math.ceil(m * 1000 - 1e-6))}K` : `$${(Math.ceil(m * 10 - 1e-6) / 10).toFixed(1)}M`)
@@ -103,12 +105,12 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   tall: () => LINE_REFUSED.tall!,
   'half-line': () => LINE_REFUSED['half-line']!,
   'under-line': (r, { park }) => `${ride(park, 'lines')} goes over here, too low for that${r.cell >= 0 ? '' : ' to stand'}.`,
-  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : thingAt(park, r.cell) ?? 'its own track'}: it wants ${Math.ceil(r.needM)} m there.` },
+  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : thingAt(park, r.cell) ?? (action?.type === 'line' ? 'the path to its stairs' : 'its own track')}: it wants ${Math.ceil(r.needM)} m there.` },
   post: () => COASTER_REFUSED.post!,
   steep: () => 'Too steep for a train. The piece beside it would have to go along.',
   'half-track': () => COASTER_REFUSED['half-track']!,
   'under-track': (_, { park }) => `${ride(park, 'coasters')} goes through here: a train would hit that.`,
-  glass: (r, { park }) => TUNNEL_REFUSED[r.why](glassBy(park, r.cell), thingAt(park, r.cell)),
+  glass: (r, { park }) => glassSays(park, r),
   way: (r, { park }) => (isLane(park.kind[r.cell]!) ? NOT_HERE.lane : NOT_HERE.way),
   wants: (r) => NOT_HERE[r.what],
 }

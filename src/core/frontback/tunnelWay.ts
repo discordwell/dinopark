@@ -8,14 +8,14 @@ import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, longOf, metresOf } from './coaster.ts'
+import { SHAPES, endOf, longOf, metresOf, runFor } from './coaster.ts'
 import { needsAt, stationCells } from './coasterAct.ts'
 import { footOf, goesOn, headOf, stands, waysToAny, type Half } from './coasterWay.ts'
 import { cableFault, postFault, reaches } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { towersToward } from './lineWay.ts'
 import { H, KIND, W, cellOf, xOf, yOf, type FbPark, type LinePost, type TrackNode, type Way8 } from './park.ts'
-import { lineTunnels, placesOf, takesMouth, tunnelIn, type Place } from './tunnel.ts'
+import { lineTunnels, placesOf, takesMouth, trackTunnels, tunnelIn, type Place } from './tunnel.ts'
 
 type At = { readonly x: number; readonly y: number }
 const gap = (a: At, b: At): number => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
@@ -95,7 +95,7 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
   const cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
   if (no || !place) return no!
   const mouths = mouthsAt(park, place, at, own, already), from = postAt(last), found: { a: number; b: number; rank: number }[] = [], taken = new Set(already.map((p) => (p.what === 'station' ? -1 : p.cell)))
-  let long = false
+  let long = false, hung: Refusal | null = null
   for (const a of mouths) for (const b of mouths) {
     if (a === b) continue
     const p = midOf(a), q = midOf(b), l = gap(p, q), within = (place.cells.has(a) ? 1 : 0) + (place.cells.has(b) ? 1 : 0)
@@ -110,7 +110,7 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
   const serves = (c: number, but: readonly LinePost[]): LinePost | undefined => serversOf(park, c, own).find((t) => t.what === 'mast' && !taken.has(t.cell) && !but.some((x) => x.what !== 'station' && x.cell === t.cell))
   const goes = (A: LinePost, B: LinePost, way: readonly LinePost[]): boolean => {
     const all = lineTunnels(park, { posts: [last, ...way, A, B], ring: false }, own)
-    if ('code' in all) { if (all.code === 'glass' && all.why === 'long') long = true; return false }
+    if ('code' in all) { if (all.code === 'glass' && all.why === 'long') long = true; if (all.code === 'glass' && all.why === 'cable') hung ??= all; return false }
     return all.length === 1 && all[0]!.place.key === place.key && serves((B as { cell: number }).cell, [...way, A]) !== undefined
   }
   let tries = 0
@@ -126,7 +126,7 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
     const way = towersToward(park, last, by[0], high, own, [...already, A, B])
     if (way && goes(A, B, [...way, by[0]])) return { add: [...way, by[0], A, B] }
   }
-  return { code: 'glass', why: found.length ? 'reach' : long ? 'long' : 'mouth', cell }
+  return hung ?? { code: 'glass', why: found.length ? 'reach' : long ? 'long' : 'mouth', cell }
 }
 
 // ------------------------------------------------------------------ a track's
@@ -191,7 +191,7 @@ export function waysOut(park: FbPark, h: Half, at: At): readonly number[] {
 }
 
 const keyOf = (cell: number, way: number, up: number): number => (cell * 8 + way) * 12 + up
-interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | null> }
+interface Reach { readonly ways: ReadonlyMap<number, readonly TrackNode[]>; readonly tried: Map<Run, readonly TrackNode[] | Refusal | null> }
 const reachKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly reach: Reach }>()
 /** How the track gets to every way into a place from where it ends: worked out once, however the pointer moves over it. */
 function reachOf(park: FbPark, h: Half, place: Place, runs: readonly Run[], at: At): Reach {
@@ -222,22 +222,27 @@ export function glassTo(park: FbPark, h: Half, at: At): readonly TrackNode[] | R
     // Where he points; then by the plainest way to it and through it, and out on the far side.
     return [{ r, up, rank: off * 2 + ways.get(keyOf(r.cell, r.way, up))!.length * 0.5 + gap(head, midOf(r.cell)) * 0.3 - gap(midOf(r.cell), midOf(r.out.cell)) * 0.25 + r.bends * 0.35 + r.inside.length * 0.15 }]
   }).sort((a, b) => a.rank - b.rank)
-  let fresh = 0
+  let fresh = 0, hung: Refusal | null = null
   for (const { r, up } of ranked) {
     let add = tried.get(r)
     if (add === undefined) {
       if (++fresh > 9) break
       tried.set(r, (add = whole(park, h, r, ways.get(keyOf(r.cell, r.way, up))!)))
     }
-    if (add) return add
+    if (add && 'code' in add) hung ??= add
+    else if (add) return add
   }
-  return { code: 'glass', why: 'reach', cell }
+  // Where nothing but somebody's cable is in the way, that is said: "come from farther off" would be looked for in vain (day-4, D120).
+  return hung ?? { code: 'glass', why: 'reach', cell }
 }
 /** One way in, through and out that stands as it is and from which the track can go on; as low out of it as may be. */
-function whole(park: FbPark, h: Half, r: Run, to: readonly TrackNode[]): readonly TrackNode[] | null {
+function whole(park: FbPark, h: Half, r: Run, to: readonly TrackNode[]): readonly TrackNode[] | Refusal | null {
+  let hung: Refusal | null = null
   for (const up of r.out.ups) {
-    const add = [...to, ...r.inside, { cell: r.out.cell, way: r.out.way, up, glass: true as const }]
-    if (stands(park, h, add) && goesOn(park, { ...h, before: [...h.before, ...add] }, 1)) return add
+    const add = [...to, ...r.inside, { cell: r.out.cell, way: r.out.way, up, glass: true as const }], track = [...h.before, ...add], run = runFor({ station: h.station, track })
+    const glass = run && trackTunnels(park, track, run.points, h.of ?? -1)
+    if (glass && 'code' in glass) { if (glass.code === 'glass' && glass.why === 'cable') hung ??= glass; continue }
+    if (stands(park, h, add) && goesOn(park, { ...h, before: track }, 1)) return add
   }
-  return null
+  return hung
 }

@@ -71,6 +71,7 @@ function orders(park: FbPark, rng: Rng, rides: number, ask: (a: Action) => Outco
     count(`${name}: brought home`, trackFault(on.park, station, track, on.id).fault === null, () => ask(lay), lay)
     count(`${name}: the card of one only drawn`, trackStuck(park, station, track) === null, () => ask(lay), lay)
   }
+  // Those the rules would refuse, as the cards of standing rides send them.
   for (const l of park.lines ?? []) for (const [i, p] of l.posts.entries()) {
     if (p.what === 'mast') {
       const turned = towerTurned(l, i, !p.high)

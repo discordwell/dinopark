@@ -41,7 +41,7 @@ describe('a refusal says why (R380)', () => {
   it('has no grey button left that keeps its reason to itself', () => {
     // What is worn, chosen or bought already is no refusal; a list's own rows show their price.
     const already = /on_ \? |worn === c|look\[of\] === i|v\.drawn \? |c\.paid \? 'disabled'|v\.kindM\(k\) > v\.cashM|now \? `data-b="fly"|\$\{on \? `data-action="which"/
-    const silent = ['running', 'areas'].flatMap((of) => {
+    const silent = ['running', 'areas', 'builder'].flatMap((of) => {
       const dir = join(import.meta.dirname, '../../game', of)
       return readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).flatMap((f) => readFileSync(join(dir, f), 'utf8').split('\n').flatMap((l, i) => (l.includes("'disabled'") && !already.test(l) ? [`${of}/${f}:${i + 1}`] : [])))
     })

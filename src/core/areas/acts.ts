@@ -278,7 +278,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   if (!area) return no({ code: 'not-ours' })
   const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => {
     // A house of the area's own under a standing gondola or a coaster, as one of the zoo's (lineAct.ts linesClear).
-    const struck = (next.site.lines?.length ? linesClear(lent(next)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next)) : null)
+    const struck = (next.site.lines?.length ? linesClear(lent(next), lent(area)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next), lent(area)) : null)
     if (struck) return no(struck)
     // What stood where it is laid gives way, as under one of the zoo's (pieces.ts settled).
     const { site } = next, left = settled({ ...site, day: isle.day })

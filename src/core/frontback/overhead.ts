@@ -1,0 +1,69 @@
+/**
+ * What passes over a square already: the cabins of the gondolas that hang there, and the tracks of the coasters. Whoever draws a ride under them asks
+ * here, piece by piece, what the rules ask of the whole once it is built (lineAct.ts linesClear, coasterAct.ts coastersClear). Those were asked only
+ * then: a track that fitted, with its button bright, was refused twice without a word for a cable of his own over its glass (day-4, D120, 2026-12-26).
+ */
+import { LINE } from '../data/gondola.ts'
+import { TUNNEL } from '../data/tunnel.ts'
+import type { Refusal } from './actions.ts'
+import { crossedBy } from './coasterAct.ts'
+import { ropeAt, ropeOf } from './line.ts'
+import { postCells } from './lineAct.ts'
+import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
+import { placeAt } from './tunnel.ts'
+
+/** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. */
+export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly { readonly cell: number; readonly h: number }[] {
+  const rope = ropeOf(park, { posts: [a, b], ring: false })
+  if (rope.spans[0]!.glass) return []
+  const own = new Set([...postCells(a), ...postCells(b)]), n = Math.max(1, Math.ceil(rope.long * 6))
+  return Array.from({ length: n + 1 }, (_, i) => { const p = ropeAt(rope, (rope.long * i) / n); return { cell: cellOf(Math.floor(p.x), Math.floor(p.y)), h: p.h - LINE.hangM } }).filter((p) => p.cell >= 0 && !own.has(p.cell))
+}
+
+/** A cable too low for glass to go under it: whose it is, and the squares of the mouths it goes to; its way down to its own is no fault. */
+interface Low { readonly line: number; readonly mouths: readonly number[] }
+export type Hanging = ReadonlyMap<number, readonly Low[]>
+/** Where the cables of these lines hang too low for that. */
+export function lowOver(park: Pick<FbPark, 'terrain'>, lines: readonly (Pick<FbLine, 'posts' | 'ring'> & { readonly id: number })[]): Hanging {
+  const out = new Map<number, Low[]>()
+  for (const l of lines) for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
+    const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!, mouths = [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : [])), seen = new Set<number>()
+    for (const { cell, h } of floorsOf(park, a, b)) if (h < TUNNEL.topM + LINE.clearM && !seen.has(cell)) { seen.add(cell); out.set(cell, [...(out.get(cell) ?? []), { line: l.id, mouths }]) }
+  }
+  return out
+}
+const kept = new WeakMap<readonly FbLine[], Hanging>()
+const EMPTY: Hanging = new Map()
+const standing = (park: FbPark): Hanging => {
+  if (!park.lines?.length) return EMPTY
+  let out = kept.get(park.lines)
+  if (!out) kept.set(park.lines, (out = lowOver(park, park.lines)))
+  return out
+}
+/** The first square of a stretch of glass that a cable hangs too low over, or null. `over`: the cables asked about, those that stand unless told; `but`: a line that is being changed. */
+export function cableOver(park: FbPark, glass: readonly number[], over: Hanging = standing(park), but = -1): Refusal | null {
+  if (!over.size) return null
+  const under = new Set(glass), hit = glass.find((c) => over.get(c)?.some((q) => q.line !== but && !q.mouths.some((m) => under.has(m))))
+  return hit === undefined ? null : { code: 'glass', why: 'cable', cell: hit }
+}
+/** Whether people who are to walk on these squares would have the cabins of one of these lines in their hats, where it comes down to its glass. */
+export function wayDownOver(park: FbPark, way: readonly number[], lines: readonly Pick<FbLine, 'posts' | 'ring'>[] = park.lines ?? []): Refusal | null {
+  if (!way.length) return null
+  for (const l of lines) for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
+    const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!
+    if (a.what !== 'mouth' && b.what !== 'mouth') continue
+    const hit = floorsOf(park, a, b).find((p) => p.h < TUNNEL.clearM.path && way.includes(p.cell))
+    if (hit) return { code: 'low', cell: hit.cell, needM: TUNNEL.clearM.path + LINE.hangM }
+  }
+  return null
+}
+/** Whose cable that is. */
+export const cableBy = (park: FbPark, cell: number): string => { const id = standing(park).get(cell)?.[0]?.line; return park.lines?.find((l) => l.id === id)?.name ?? '' }
+
+/** Metres a standing track may be short by, over what is laid under it. */
+export const TRACK_SLACK = 1.2
+/** Whether what stands so many metres tall on a square, or people who need as many, would be struck by a train that passes there already; `but`: a coaster that is being changed. */
+export function trackOver(park: FbPark, cell: number, tallM: number, but = -1): Refusal | null {
+  if (!park.coasters?.length) return null
+  return crossedBy(park, but).get(cell)?.some((o) => !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell } : null
+}

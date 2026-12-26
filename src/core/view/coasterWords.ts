@@ -6,7 +6,7 @@ import { KEY } from './keyNames.ts'
 import { COASTER, COASTER_CROWDS, type AnswerKind } from '../data/coaster.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Silent } from '../frontback/answers.ts'
-import { guestsADay, of } from './lineWords.ts'
+import { guestsADay, nth, of } from './lineWords.ts'
 import { GLASS_DOES, GLASS_NOT, GLASS_RODE, GLASS_WILL } from './tunnelWords.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
@@ -134,6 +134,8 @@ export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>>
   glass: 'No glass goes through there.',
 }
 
+/** Before why a whole track cannot be built: which of its pieces it is, that is marked on the map too. */
+export const COASTER_PIECE = (n: number): string => `Its ${nth(n)} piece from the station, marked red. `
 /** On the card of a whole track that is only drawn, when something has come to stand in its way since. */
 export const COASTER_STUCK = (what: string | null, why: string): string => (what ? `Its track is in the way of ${what} now. It has to go round.` : why)
 

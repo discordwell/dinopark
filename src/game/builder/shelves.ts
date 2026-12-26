@@ -3,6 +3,7 @@
  * buildings with them; *Rides*; *Garden*. A tab stands only while it has something in it, and with the animals alone there
  * is no row of tabs at all. Whoever owns a tab hands its tiles in (RunningPart.shelves) and hears every click on it.
  */
+import { unpaid } from './no.ts'
 import { esc } from './panels.ts'
 
 export type ShelfTab = 'rides' | 'garden'
@@ -16,8 +17,8 @@ export interface ShelfTile {
   readonly icon: string
   /** Under the name, at its right: the price, or a few words. */
   readonly price: string
-  /** Shut, the purse too light or its time not come. */
-  readonly shut?: boolean
+  /** The purse is too light for it, whose price in $M this is. */
+  readonly shut?: number
   /** In hand. */
   readonly on?: boolean
   /** Ringed gold: the assistant just named it. */
@@ -63,8 +64,8 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
 
 export const shelfTiles = (shelf: Shelf): string =>
   shelf.tiles.map((t) => {
-    const fills = t.shut && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    const fills = t.shut !== undefined && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? '' : unpaid(t.shut)} title="${esc(t.title ?? t.name)}">${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `
