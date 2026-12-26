@@ -47,6 +47,8 @@ export interface TimedOrder {
  */
 export type Mood = 'wake' | 'seek' | 'listen' | 'search' | 'creep' | 'chase' | 'maul' | 'shy' | 'lurk' | 'show' | 'graze' | 'startle' | 'run' | 'look' | 'follow' | 'slowed' | 'asleep' | 'hurt' | 'in'
 /** How its part ended: in its pen again by itself or led, carried home asleep, home but shot, dead, or out of the park. */
+/** How fast one goes as it is shot at: standing, walking, running. The chance goes by it (ARMS.hit). */
+export type Gait = 0 | 1 | 2
 export type Fate = 'home' | 'carried' | 'shot' | 'dead' | 'gone'
 
 export interface Heard {
@@ -96,6 +98,8 @@ export interface Beast {
   /** How often running it has been put up again, and when last: hunted, it leaves the hunters behind and comes round to the people. */
   put: number
   putAt: number
+  /** Why it walks home by itself, once it does: nobody left to hear, tired or fed, or all was quiet by its open gate. Told on the screen; no rule reads it. */
+  homeFor: 'nobody' | 'enough' | 'gate' | null
   darts: number
   rounds: number
   /** The tick the darts take it, or -1. */
@@ -174,7 +178,7 @@ export type NoiseKind = 'engine' | 'idle' | 'shot' | 'dart' | 'rotor' | 'scream'
 /** What happened in a tick, for the picture and the sound; no rule reads it. */
 export type Happening =
   | { readonly kind: 'noise'; readonly noise: NoiseKind; readonly at: Spot; readonly metres: number; readonly by: number }
-  | { readonly kind: 'shot'; readonly unit: number; readonly from: Spot; readonly to: Spot; readonly arms: Arms; readonly hit: boolean; readonly beast: number }
+  | { readonly kind: 'shot'; readonly unit: number; readonly from: Spot; readonly to: Spot; readonly arms: Arms; readonly hit: boolean; readonly beast: number; readonly gait: Gait }
   | { readonly kind: 'guestHurt'; readonly at: Spot; readonly beast: number }
   | { readonly kind: 'manHurt'; readonly at: Spot; readonly unit: number }
   | { readonly kind: 'call'; readonly at: Spot; readonly beast: number; readonly why: 'unseen' | 'hears' | 'startle' | 'charge' | 'dart' | 'die' }

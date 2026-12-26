@@ -52,6 +52,10 @@ export const CREW_HIT = {
   slows: 'That is enough. A moment, and it calms down',
   more: (n: number, of: number): string => `${n} of ${of} darts are in`,
 } as const
+/** Under the men who fire (day-4, D129: he never learned what makes a dart hit): after a miss, by how the animal went (standing, walking, running); and once, of one that does not know of them. */
+export const CREW_AIMS = { sure: 'It has not seen us: a sure shot', missed: ['Missed. Once more', 'It moved. Wait till it stands', 'It ran. Wait till it stands'] } as const
+/** Under an animal that walks home by itself: why. */
+export const GOES_HOME = { nobody: 'Nobody near: it goes home', enough: 'It has had enough: it goes home', gate: 'Quiet by its gate: it goes in' } as const
 /** Beside how many lie on the ground: nobody dies of a small escape (isle-4b read the number for an hour and did not know). */
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
 /** And what the alarm does and costs. */
