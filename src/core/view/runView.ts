@@ -335,7 +335,7 @@ export function guestSays(run: Run, p: Party): Says {
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
 function overNow(run: Run, line: FbLine, p: Party): string {
   const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
-  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && m.thing.pen !== null && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
+  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && (m.thing.pen !== null || m.thing.heads !== undefined) && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
   return near ? sightName(run.park, near) : ''
 }
 

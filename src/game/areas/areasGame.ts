@@ -160,6 +160,9 @@ export interface AreasHooks {
   enter(id: AreaId): void
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
+  /** Where a place of the island, metres, is on the page; and whether a pack is after its herd in the area in view. */
+  pageOf(x: number, z: number): { x: number; y: number }
+  chasing(): boolean
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   dispose(): void
@@ -2020,6 +2023,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     step,
     enter,
     look(v) { opened = true; glide = null; view = v },
+    pageOf: (x, z) => scene.toScreen(x, z),
+    chasing: () => scene.stageOf(active)?.chasing() ?? false,
     cost: () => scene.cost(),
     parts: () => scene.parts(),
     dispose() {

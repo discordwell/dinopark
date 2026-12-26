@@ -136,6 +136,8 @@ export const COASTER_ANSWER = {
   again: 0.5,
   /** A race goes on over a gap in the fence line of this many squares. */
   gap: 1.5,
+  /** A whole herd or pack on its range that answers as one: so many times what one of them is, from `full` heads on. (R383) */
+  herd: 1.4, full: 8,
 } as const
 
 export const COASTER_SEES = {
