@@ -295,6 +295,8 @@ export type RunEvent =
   | { readonly kind: 'offer'; readonly offer: Offer }
   /** Word of one that went away: how it lives there. */
   | { readonly kind: 'fares'; readonly gone: Gone }
+  /** What was promised of one of his has been fetched, and paid for (offers.ts giftGoes). */
+  | { readonly kind: 'fetched'; readonly offer: Offer }
   /** A night by lamplight is over, and so many came. */
   | { readonly kind: 'evening'; readonly evening: Evening }
   /** The town's last day is over. */

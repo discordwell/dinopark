@@ -32,6 +32,7 @@ import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
 import { answered } from './parties.ts'
+import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
@@ -104,6 +105,8 @@ export type AreaAct =
   | { readonly do: 'loan'; readonly take: boolean }
   /** Yes or no to one who asks for a day (parties.ts). */
   | { readonly do: 'party'; readonly yes: boolean }
+  /** And to the mason, for the stone (stone.ts). */
+  | { readonly do: 'stone'; readonly yes: boolean }
 
 export type AreaRefusal =
   | Refusal
@@ -217,6 +220,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     if (a.take ? isle.loanM + LOAN.stepM > loanMostM(isle) : isle.loanM < LOAN.stepM) return no({ code: 'bank' })
     return pay({ ...isle, loanM: isle.loanM + (a.take ? LOAN.stepM : -LOAN.stepM) }, a.take ? -LOAN.stepM : LOAN.stepM)
   }
+  if (a.do === 'stone') { const next = stoneAnswered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
@@ -294,6 +298,12 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         if (!out.ok) return no(out.refusal)
         const { drawings, ...site } = out.area.site
         return pay({ ...withArea(isle, { ...out.area, site }), ...(drawings ? { drawings } : {}) }, out.priceM, out.laid)
+      }
+      if (a.action.type === 'decor' && a.action.put.some((p) => p.crate === STONE_BOX)) {
+        const out = onSite({ ...area, site: withStone(isle, area.site) }, a.action, isle.day)
+        if (!out.ok) return no(out.refusal)
+        const set = stoneStands(isle, out.area.site)
+        return pay(withArea(set.isle, { ...out.area, site: set.site }), out.priceM, out.laid)
       }
       // The first gondola on the island hangs the cabins that came over from the zoo, in their colours, by their name (R288).
       const crate = isle.gondola, first = crate && a.action.type === 'line' && a.action.do === 'lay' && a.action.id === null && !isle.areas.some((q) => q.site.lines?.length)

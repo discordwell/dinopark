@@ -9,7 +9,7 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { aimsAt, waitsFor, type Waits } from '../../core/control/crew.ts'
+import { aimsAt, waitsFor, wouldFollow, type Waits } from '../../core/control/crew.ts'
 import { CREW_AIMS, CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/controlWords.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -75,6 +75,8 @@ const NEAREST = 2.75
 const WAITS = { shown: 1.2, outrun: 5, says: 9, shot: 2.6 } as const
 /** A shot of which it may be said that it is sure: in the rain none is. */
 const SURE_SHOT = 0.88
+/** Seconds the keepers' word that it would follow them stands, for one who knows the room. */
+const FEEDS_SAYS = 14
 /** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
 const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
 
@@ -377,13 +379,20 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const unit = e.units.find((x) => x.kind === 'keepers')!, card = bar.cards[unit.id]!.getBoundingClientRect()
     return { from: { x: card.left + card.width / 2, y: card.top }, unit: unit.id, beast: 0, t: ((t - 1.6) % 2.4) / 2.4 }
   }
+  /** Till when, on the clock, the keepers say that the men frighten it: once. */
+  let scaredTill = 0
   /** What the crew calls: the first time, until one of them is sent; and whenever the animal was clicked with nobody chosen. */
   const calls = (): ReadonlyMap<number, string> | null => {
     if (beat !== 'fight' || big) return null
     const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? chosen, able = e.units.filter((x) => usable(x.id))
     if (outrun && clock < outrun.until && usable(outrun.unit)) return new Map([[outrun.unit, CREW_CALLS.outrun(it)]])
     if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
-    if (!first || e.orders.some((o) => o.order.kind === 'send')) return null
+    const keepers = able.find((x) => x.kind === 'keepers'), follows = keepers ? wouldFollow(e) : null, sent = e.orders.some((o) => o.order.kind === 'send')
+    if (follows && sent && scaredTill === 0 && (follows.mood === 'startle' || follows.mood === 'run')) scaredTill = clock + WAITS.says
+    if (follows && clock < scaredTill) return new Map([[keepers!.id, CREW_CALLS.scared(follows.name)]])
+    // Not only the first time: whoever has sat here before has met another animal, or was never told.
+    if (!first && follows && !sent && id === null && t < FEEDS_SAYS) return new Map([[keepers!.id, CREW_CALLS.feeds(follows.name)]])
+    if (!first || sent) return null
     return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.filter((x) => first === true || (x.kind === 'team' && park.buildings.find((b) => b.id === x.building)?.kind === 'control')).map((x) => [x.id, callOf(e, x, it)]))
   }
   /** Since when each of them waits, on the screen's clock, and for what: said once it has lasted a moment, for they are often in reach again at the next step. */

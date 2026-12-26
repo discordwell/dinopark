@@ -1,5 +1,6 @@
 /** The words of the player's own scenery (R299 to R301): few and plain; the assistant's, or said of the thing in hand. */
 import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
+import { inARow } from './momentWords.ts'
 import type { FbPiece } from '../frontback/park.ts'
 import type { Screen } from '../frontback/screen.ts'
 
@@ -7,7 +8,7 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
-  topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post',
+  topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post', stone: 'The stone',
 }
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
@@ -36,6 +37,8 @@ export const FIELD_HINT = 'Drag to fill a field.'
 export const GARDEN_SAYS = {
   /** What came along from the zoo, or is only moved. */
   free: 'No charge',
+  /** What the walk had of its own where this is laid; taken up again, it stands there as before. */
+  makesWay: (things: string, many: boolean): string => `The ${things} there ${many ? 'make' : 'makes'} way for it.`,
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   /** The gold spots, seen from the piece in hand: what they take, and for whom. */
@@ -132,7 +135,7 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
 export const CAME_ALONG = 'came along'
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** One of his own pieces by name, with the words on its plate: "the statue of Sorrel (“He only wanted a ride”)". */
-export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate'>): string => `${p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
+export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): string => `${p.names ? `the stone for ${inARow(p.names)}` : p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
 /** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */
 export const CRATED = {
   will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates. They' : 'goes into a crate. It'} can stand again for nothing.`,

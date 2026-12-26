@@ -9,6 +9,7 @@ import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
+import { withStone } from '../../core/areas/stone.ts'
 import { areaOf, withArea, type Area, type Isle } from '../../core/areas/state.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { RESORT, type HeartId } from '../../core/data/areas.ts'
@@ -82,8 +83,8 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const isle = host.isle(), at = host.active()
     if (kept?.isle === isle && kept.at === at) return kept.park
     const area = areaOf(isle, at)!
-    const same = kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day
-    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : lent(area, isle.day, isle.cashM) }
+    const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day
+    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, lent(area, isle.day, isle.cashM)) }
     return kept.park
   }
   const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
