@@ -39,6 +39,11 @@ export const LEG_GATE = {
   /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
   darkens: [0, 1.2],
   clears: [0.5, 2.2],
+  /**
+   * In that dark his steps go on, whatever he holds, one every so many seconds by how he goes, and for `into` seconds of the next leg (far-7, 2026-12-26, 1549: "one black picture ... for a
+   * moment I did not know if I had been moved").
+   */
+  steps: { walk: 0.55, sprint: 0.55, crouch: 0.8, into: 1.7 },
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
 } as const

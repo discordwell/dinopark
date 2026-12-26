@@ -4,7 +4,7 @@
  * what is after him runs to them. He stands there as long as he likes; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).
  */
-import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts'
@@ -95,12 +95,20 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
 }
 
+/** Whether a step of his is heard now, `ticks` into the dark between two legs, though he holds no key (LEG_GATE.steps): his own two feet, and not a jeep's wheels. */
+export const stepsInTheDark = (ticks: number, was: PlayerState, now: PlayerState): boolean =>
+  ticks > 0 && now.jeep === undefined && now.walkedMetres === was.walkedMetres && ticks % Math.round(LEG_GATE.steps[now.stance] * TICK_HZ) === 0
+/** The same in the next leg's first seconds, while it is dark still. */
+export const stepsInto = (act: Pick<BreachAct, 'journey'>, tick: number, was: PlayerState, now: PlayerState): boolean =>
+  act.journey !== undefined && (act.journey.before as number) !== 0 && tick <= LEG_GATE.steps.into * TICK_HZ && stepsInTheDark(tick, was, now)
+
 /** One tick between the leaves and the next leg: his feet and his eyes are his own, and what he left goes on behind steel. */
 export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachAct {
   const { level, breach: b } = act, journey = act.journey!, gone = journey.through!
   const inward = gone.inward === true, before = b.player, way = inward ? turned(gateTo(level, gone.to)) : gateTo(level, gone.to)
   const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
-  if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
+  const own = Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)
+  if (own || (gone.goes !== undefined && stepsInTheDark(b.tick - gone.goes, before, player))) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
   // Nor does anything come out after him: not between the leaves, nor round the gate, beside which no wall runs (by hand, 2026-12-24: one stood on his side of it).
   // On the ground he came from they stand on his side too: it is dark, and nothing lands.

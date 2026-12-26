@@ -171,6 +171,19 @@ describe('the night across the island', () => {
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
   })
 
+  // far-7, 2026-12-26, 1549: "one black picture ... A cut without a word: for a moment I did not know if I had been moved".
+  it('has his steps go on through the dark between two legs, whatever he holds, and no farther', () => {
+    let act = goneOut(landing)
+    const goes = act.journey!.through!.goes!, heard = (n: ReturnType<typeof advanceBreach>): number => (n.ok ? n.events.filter((e) => e.kind === 'footstep').length : 0)
+    act = { ...act, breach: { ...act.breach, tick: goes } }
+    let before = 0, after = 0, late = 0
+    for (let i = 0; i < Math.round(1.2 * TICK_HZ); i++) { const n = advanceBreach(act, IDLE_INPUT); before += heard(n); act = n.state as BreachAct }
+    expect(before).toBeGreaterThanOrEqual(2)
+    act = nextLeg(isle, act)
+    for (let i = 0; i < 6 * TICK_HZ; i++) { const n = advanceBreach(act, IDLE_INPUT); if (i <= 1.8 * TICK_HZ) after += heard(n); else late += heard(n); act = n.state as BreachAct }
+    expect([after >= 2, late]).toEqual([true, 0])
+  })
+
   // The clock begins anew on every leg, and a moment that kept the old one's time lay in the future: his hand stood in the picture with two rounds in it from the first gate to
   // the end of the night, over his sights and the jeep's wheel (playtest far-4, 2026-12-24).
   it('remembers nothing on the next leg as if it were still to come', () => {

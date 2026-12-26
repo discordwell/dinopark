@@ -51,7 +51,7 @@ import { layTrolley, rideInput, roundTrolley, stepTrolleys, trolleyStep } from '
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
-import { stepThrough, through, wentThrough } from '../journey/gates.ts'
+import { stepsInto, stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
@@ -157,7 +157,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells = 0
   }
   // R233: crouched, your feet are heard too, by you alone (soundsOf).
-  if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
+  if (((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) || stepsInto(act, b.tick, before, player)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
   // R371: his foot has found an edge: he checks.
