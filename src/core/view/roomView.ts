@@ -34,6 +34,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
+import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
 import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
 import { sirenMoments } from './sirenView.ts'
@@ -112,9 +113,10 @@ const insideMemo = new WeakMap<ZoneRoom, EntityView[]>()
 /** R354: a tunnel's lamps with those out that the dark coming down it has reached. */
 function darkened(b: BreachState, room: ZoneRoom, inside: readonly EntityView[], key: string): readonly EntityView[] {
   const below = b.rooms?.below, t = below?.at === undefined ? undefined : below.things.find((x) => x.hatch === below.at && x.what === 'dark' && x.since !== undefined)
-  if (t === undefined || (b.tick - t.since!) / TICK_HZ > HAPPENS.over.dark) return inside
-  const lamp = `${key}:tunnel:${below!.at}:lamp:`
-  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && lampOut(b, below!.at!, inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0, ROOM_ART.tunnel.lampEvery, inTunnel(room, b.player.at)?.metres) ? { ...e, variant: LAMP_OUT } : e))
+  const rides = b.rooms?.trolleys?.some((x) => (x.happens?.what === 'dark' || x.happens?.what === 'heavy') && x.happens.since !== undefined) === true
+  if (below?.at === undefined || ((t === undefined || (b.tick - t.since!) / TICK_HZ > HAPPENS.over.dark) && !rides)) return inside
+  const lamp = `${key}:tunnel:${below.at}:lamp:`, metres = (e: EntityView): number => inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0
+  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && (lampOut(b, below.at!, metres(e), ROOM_ART.tunnel.lampEvery, inTunnel(room, b.player.at)?.metres) || (rides && (rodeDark(b, metres(e)) || rodeHeavy(b, metres(e))))) ? { ...e, variant: LAMP_OUT } : e))
 }
 /** The keepers' lamp with nothing burning in it (keeper.lamp), hanging as it did. */
 const LAMP_OUT = 3
@@ -139,7 +141,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key),
-        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
+        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), allClear(level, b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
@@ -311,6 +313,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     ...(planOf(room) === undefined ? {} : { own: true as const }),
     ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
     deeper: depthUnder(level, room),
+    ...(asksPush(b) ? { pushes: true as const } : {}),
     ...(room.siren === undefined || currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
     ...(nothingAtAll(level, b) ? { still: true as const } : {}),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
@@ -336,6 +339,8 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)
     return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0 }
   }
+  // R384: to the trolley's bar.
+  if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
     const { h } = u.x
@@ -405,7 +410,7 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     })
   }
   // R354: an area's own hall, and what happens in its tunnels.
-  out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...sirenMoments(level, b, room, FLOOR_Y))
+  out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...trolleyMoments(level, b, room, seconds), ...sirenMoments(level, b, room, FLOOR_Y))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
   if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }

@@ -64,11 +64,11 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   const opening = here !== null ? -1 : (rooms.doors ?? []).findIndex((up) => up > 0)
   const hatch = here?.hatch ?? (opening < 0 ? null : opening)
   if (hatch === null && was.at === undefined) return b
-  const { at: _at, looks: _looks, ...rest } = was
+  const { at: _at, looks: _looks, ...rest } = was, kept = { ...(was.rode === undefined ? {} : { rode: was.rode }), ...(was.pushes === undefined ? {} : { pushes: was.pushes }) }
   let below = was
   // He went by its door and no farther: what was laid there is still to come, there or elsewhere.
   if (was.looks === true && hatch !== was.at) below = { ...rest, things: was.things.filter((t) => t.hatch !== was.at || t.since !== undefined) }
-  if (hatch === null) return { ...b, rooms: { ...rooms, below: { met: below.met, stood: below.stood, things: below.things } } }
+  if (hatch === null) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
   if (was.at !== hatch) {
     const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], cards = decks(level, room, below, things)
     // R377: with the last siren wound it is quiet down there, but for one thing.
@@ -84,14 +84,15 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
       else if (cards.stands.length > 0) { lately = 'stands'; things.push({ hatch, what: 'stands', piece: cards.stands.shift()!, metres, out }) }
       else break
     }
-    below = { met: below.met, stood: below.stood, things, at: hatch, ...(here === null ? { looks: true as const } : {}) }
+    below = { ...kept, met: below.met, stood: below.stood, things, at: hatch, ...(here === null ? { looks: true as const } : {}) }
   } else if (here !== null && was.looks === true) below = { ...rest, at: hatch }
   if (here !== null && rooms.move === undefined) {
     let { met, stood } = below
     const things = below.things.map((t): TunnelThing => {
       if (t.hatch !== here.hatch) return t
       if (t.since === undefined) {
-        if (Math.abs(t.metres - here.metres) > HAPPENS.near[t.what]) return t
+        // R384: carried by at nine metres a second he would have met them all and seen none: they are for one who walks. What goes over him goes over him either way.
+        if (Math.abs(t.metres - here.metres) > HAPPENS.near[t.what] || (rooms.ride !== undefined && t.what !== 'goes' && t.what !== 'over')) return t
         if (t.what === 'stands') stood = [...stood, t.piece!]
         else { events.push({ kind: 'tunnel', what: t.what, at: alongTunnel(room.hatches[t.hatch]!, t.metres).at }); if (!met.includes(t.what)) met = [...met, t.what] }
         return { ...t, since: b.tick }
