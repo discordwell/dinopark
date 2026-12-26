@@ -42,6 +42,8 @@ describe('a ride over the open range', () => {
     const r = read(both, over)
     expect(kinds(r)).toEqual(['pack', 'herd', 'hunt'])
     expect(r.view).toBeGreaterThan(5)
+    // There and back over them, it is not too much for families and too tame for the bold at once.
+    expect(readLine(both, asDrawn(both, [mast(9, 6), mast(9, 17), mast(12, 17), mast(12, 6)], true)).taste).toBeGreaterThan(0.9)
     // Nothing is dull while they go about under him.
     expect(r.marks.filter((m) => m.mark === 'dull')).toEqual([])
   })

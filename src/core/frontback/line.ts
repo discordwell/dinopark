@@ -153,11 +153,14 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
     const life = lifeOf(park, m.thing), of = m.thing.kind === 'pack' ? 'pack' as const : 'herd' as const, species = m.thing.species ?? (m.thing.kind === 'hunt' ? undefined : life?.[of]?.species)
     if (!m.close || !m.over || !species || m.within) continue
     const { tags } = FB_SPECIES[species], hunter = tags.includes('hunter'), large = tags.includes('large')
+    // Small plant-eaters on their range are a thing to look at, not to be afraid over.
+    if (life && !hunter && !large) continue
     thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen, ...(life ? { name: herdName(life, of) } : {}) })
   }
   for (const q of rope.spans) {
     const a = line.posts[q.from]!, b = line.posts[q.to]!
-    if (a.what === 'mast' && b.what === 'mast' && a.high && b.high && q.long >= T.longFrom) thrills.push({ why: 'long', at: q.s + q.long / 2, worth: T.long, pen: null })
+    // One that goes further than that hangs low over a herd: what is under it is its thrill. (Drawn there and back over a pack it had been 5.0, too much for families and too tame for the bold.)
+    if (a.what === 'mast' && b.what === 'mast' && a.high && b.high && q.long >= T.longFrom && q.long <= LINE.reach + 1e-9) thrills.push({ why: 'long', at: q.s + q.long / 2, worth: T.long, pen: null })
     if ((a.what === 'mast' && a.high) !== (b.what === 'mast' && b.high)) thrills.push({ why: 'fall', at: q.s + q.long / 2, worth: T.fall, pen: null })
   }
   if (T.cabin[line.cabin] > 0) thrills.push({ why: 'cabin', at: 0, worth: T.cabin[line.cabin], pen: null })
