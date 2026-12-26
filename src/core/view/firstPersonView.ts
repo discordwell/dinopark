@@ -874,7 +874,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
-  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
+  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, getsOn(b, a))
   // R351: at the glass of his tunnel, or in at a gap of it.
   const pane = panePose(level, asset, a, seconds, clipOf)
   const drawn = pane !== null ? { facing: facingOfYaw(a.facing), ...pane } : prowling ?? { facing, clip, clipTime }
@@ -896,8 +896,17 @@ export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'fa
   return free >= NOSE.ahead ? a.at : { x: a.at.x - way.x * (NOSE.ahead - free), z: a.at.z - way.z * (NOSE.ahead - free) }
 }
 
+/** R377 (a player behind whose wall one went along, 7032 to 7038: "then it sounds like a machine stuck"): whether it gets on, by where it stood a quarter of a second ago. One that means to walk and is held by something treads no
+ *  ground: it stands, and breathes. */
+const GETS_ON = 0.07
+function getsOn(b: Pick<BreachState, 'shotTrail'>, a: Actor): boolean {
+  const was = b.shotTrail?.at(-1)?.[a.id]
+  return was === undefined || b.shotTrail!.length < 4 || distance(was.at, a.at) > GETS_ON
+}
+const TREADS: ReadonlySet<string> = new Set(['walks', 'goes', 'runs'])
+
 /** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
-function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
+function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, on: boolean): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
   const facing = facingOfYaw(a.facing)
   const since = (t: number): number => Math.max(0, seconds - t / TICK_HZ)
   if (mind.knows === 'coming') {
@@ -909,6 +918,7 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number):
   if (a.mode === 'dead') return null
   const p = a.prowl
   if (p === undefined) return { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
+  if (!on && TREADS.has(p.does)) return { facing, clip: clipOf(asset, PROWL_LOOK.clips.listens) ?? clipOf(asset, 'idle'), clipTime: PROWL_LOOK.listensToSeconds }
   const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
   const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
   return { facing, clip, clipTime: own }
@@ -952,7 +962,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     if (mind.knows === 'coming') {
       // At the wire with no way to him it walks from place to place, and stands: its breath is heard there, and no feet.
       if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
-      else if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+      else if (a.mode === 'stalk' && metres <= S.goes + 8 && getsOn(b, a)) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+    } else if (TREADS.has(a.prowl?.does ?? '') && !getsOn(b, a)) {
+      if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
     } else if (a.prowl?.does === 'sleeps') {
       if (metres <= PROWL_LOOK.asleep.metres) beat(PROWL_LOOK.asleep.everySeconds + (a.id % 5) * 0.23, 'asleep', 'animal.asleep', V.asleep)
     } else if (a.prowl?.does === 'lies') {
