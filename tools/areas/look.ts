@@ -101,7 +101,12 @@ await driveBuild(3000, async (page, url) => {
     console.log('room', await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot('room')
   }
   if (things.includes('window')) {
-    await open('areas=1&days=6&seed=3')
+    // The first island with a pen before a window.
+    for (const seed of [3, 4, 5, 6, 7, 8]) {
+      await open(`areas=1&days=6&seed=${seed}&cash=60`)
+      const on = await areaNow('landing')
+      if (on.resorts.some((r) => viewCells(r).some((c) => on.site.pens.some((p) => p.id === on.site.owner[c])))) break
+    }
     await page.keyboard.press('Space')
     await with_('return { ...isle, cashM: arg, loanM: 0 }', 60)
     await look('landing', 15, 10, 150)
