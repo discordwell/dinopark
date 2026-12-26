@@ -516,7 +516,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (just.hidden || !s) { if (tools.style.maxHeight) tools.style.maxHeight = ''; return }
     set(just, `<small>${esc(s.name)}</small>${justSetRow(m)!}`)
     // A long list gives it the room: it scrolls.
-    const from = tools.getBoundingClientRect().top, most = px(innerHeight - 18 - just.offsetHeight * words() - from)
+    const from = tools.getBoundingClientRect().top, most = px(innerHeight - 38 - just.offsetHeight * words() - from)
     if (tools.style.maxHeight !== most) tools.style.maxHeight = most
     just.style.top = px(tools.getBoundingClientRect().bottom + 8)
   }

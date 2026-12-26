@@ -768,6 +768,13 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R378. An ask he can miss, and asks that want something else than guests.** The coordinating session's (2026-12-26, `home/asks`), reversible; for the owner's "I would like them to really want to continue". Of 389 letters
+on the island none was ever missed, and a fresh player had met each on the day it came ("they do not move me at all"). A letter that counts guests now asks, as it is opened, for more than are here, never less than it did (`ASK`,
+`src/core/areas/ask.ts`), in five days, and pays as much more; one missed by more than a tenth costs its money and a sentence. The good builder and the rich one miss about one in four, a first-timer one in ten. Beside it, one at a
+time, somebody wants something of his to be seen as it is not seen now, a rail for a day, or two quiet days (`PARTY`, `parties.ts`, `partyAsks.ts`): each is said with what it costs him, can be had as it is asked, and is somebody he met in the
+zoo where one has turned up. The bank and the great evening go by the most guests there have been, at the letters' old numbers. Measured by `tools/play/wise/asks.ts`: [`round-15/asks.md`](round-15/asks.md). Undo: `asksNow` returning the
+island as it is; `PARTY.first` out of reach.
+
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
 tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in

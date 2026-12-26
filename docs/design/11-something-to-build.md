@@ -394,7 +394,8 @@ clock, while the island's stood still. So (`src/core/areas/pace.ts`):
 - **One new thing at a time.** The next waits until he has been to look at the last and has had five of the island's hours since, or
   until it has stood for twelve. **None comes while the clock is paused.** Trouble (no beds, nobody fed) is not a new thing and waits
   for nothing; nor does anything he asks for by a click.
-- **The next letter comes with the morning** after the last was met, as in the zoo.
+- **The next letter comes with the morning** after the last was met, as in the zoo. What it asks is set by what is here that morning, and between two such letters somebody wants
+  something else than guests: one of his animals seen in a new way, a rail for a day, a quiet island (R378, [`round-15/asks.md`](round-15/asks.md)).
 - **An egg first**, then the animal he would make, then the laboratory.
 - What waits falls into the days when he saves, which were the empty ones; the small thing of his own (7b) is offered there as before.
 
