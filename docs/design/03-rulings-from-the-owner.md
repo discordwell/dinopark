@@ -813,7 +813,7 @@ only one with a dressing in it is red; a bar that never opens bears a cross. In 
 $80M to $120M in months 4 to 6 "and nothing here I want to buy with it any more". From the fourth month on the town asks for one last day; he names the month, and all that is on it is his own: who goes
 round his paths, in what order, on foot or on a float of its own pen; rockets over the pens and rides he points at; the ride that goes last, with one of his on its front. $2M to $7M an animal, $1.5M a place in
 the sky, $4M the ride; with nothing on it, it is the goodbye that costs nothing, as before. Until noon of the day it can be changed or called off and the money is his again. No animal tries its fence on that
-day. The evening goes slower than the clock (a minute and a half to two and a half), the panels step aside, and its photograph is the one he leaves with and hangs on the hotel's wall on the island. Of 24 zoos
+day. The evening goes slower than the clock (one minute to two and a half at the first speed), the panels step aside, and its photograph is the one he leaves with and hangs on the hotel's wall on the island. Of 24 zoos
 that wait with $119M (63 to 166), half of it costs $22M and all of it $54M (43 to 60); a seventh comes back in guests and by the council; they land with $237M and $209M in place of $256M (`tools/play/goodbyes.ts`).
 Undo: `LAST_DAY.from` 99 (then `sayGoodbye` wants its button again).
 

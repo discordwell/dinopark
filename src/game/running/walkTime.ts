@@ -1,7 +1,7 @@
 /**
  * The evening of the town's last day in time (R382): his animals go once round, the last of them stops and turns to the town, rockets go up over what
  * he pointed at, one ride goes a last time, and at the end all the rockets go up at once over the last of them. All of it hangs on the clock's tick,
- * so that a game opened again in the middle goes on there; the clock goes slower for it (`eveningPace`), a minute and a half to two and a half of
+ * so that a game opened again in the middle goes on there; the clock goes slower for it (`eveningPace`), one minute to two and a half of
  * looking in all at the first speed.
  */
 import { animalRoom, planScale } from '../../assets/looks/brochure/day-pen.ts'
