@@ -1,0 +1,4 @@
+[
+{"f":"src/core/frontback/rideSight.ts","a":"  // Nothing new for a while: between the stations, whatever is seen again.\n","b":"  // Nothing new for a while: between the stations, whatever is seen again. Going over beds he has laid out together is something for as long as it lasts, though a\n  // garden counts once (day-5, D186: her fields lay right under a stretch, and the card still said \"nothing new after the first tower\").\n  const beds = thingsOf(park).find((t) => t.kind === 'garden')?.boxes ?? [], overBeds = (from: number, to: number): number =>\n    (beds.length ? samples.filter((p) => p.s > from && p.s < to && beds.some((b) => gapTo(p, b) <= RIDE_SEES.still.near + (RIDE_SEES.still.far - RIDE_SEES.still.near) * upOf(p.h))).length * STEP : 0)\n"},
+{"f":"src/core/frontback/rideSight.ts","a":"Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to))\n","b":"Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to)) - overBeds(from, to)\n"}
+]
