@@ -638,6 +638,8 @@ export interface FirstPersonView {
     readonly seconds: number
     /** Look round twenty-nine, R181 (3): seconds since the save's first hurt (gameplay's BreachState.hurtTold), while it is the one now. Absent: none, or another. */
     readonly toldSeconds?: number
+    /** R377: he knows of something after him or near him on its feet (aid.ts heartUp). Absent: not. */
+    readonly near?: true
   }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits

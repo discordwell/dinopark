@@ -64,6 +64,10 @@ export function knowsOfOne(b: BreachState): boolean {
   })
 }
 
+/** R377: whether his heart is up for something by him: what he knows of, and one that has just asked after him or looks for him, stand it as still as it may. One that lies silent for him is not told of: his heart would give it away. */
+export const heartUp = (b: BreachState): boolean =>
+  knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
+
 const OWN = Math.round(BINDING.own.seconds * TICK_HZ)
 /** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go; without one he only presses on it. */
 export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {

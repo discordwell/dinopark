@@ -646,7 +646,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           // Sound seven (05 rule 3): your breath while hurt, and a stunned animal where it lies.
           hurting ??= createHurt(ctx, mine, rng)
-          started.push(...hurting.update(scene.hurt, now, until, winded?.heard() === true))
+          started.push(...hurting.update(scene.hurt, now, until, winded?.heard() === true, scene.kind === 'night' && scene.hurtNear === true))
           stun ??= createStun(ctx, theirs, echoOf('animals'), rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
           started.push(...hearBelow(scene, now))

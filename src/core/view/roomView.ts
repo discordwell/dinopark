@@ -114,7 +114,7 @@ function darkened(b: BreachState, room: ZoneRoom, inside: readonly EntityView[],
   const below = b.rooms?.below, t = below?.at === undefined ? undefined : below.things.find((x) => x.hatch === below.at && x.what === 'dark' && x.since !== undefined)
   if (t === undefined || (b.tick - t.since!) / TICK_HZ > HAPPENS.over.dark) return inside
   const lamp = `${key}:tunnel:${below!.at}:lamp:`
-  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && lampOut(b, below!.at!, inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0, ROOM_ART.tunnel.lampEvery) ? { ...e, variant: LAMP_OUT } : e))
+  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && lampOut(b, below!.at!, inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0, ROOM_ART.tunnel.lampEvery, inTunnel(room, b.player.at)?.metres) ? { ...e, variant: LAMP_OUT } : e))
 }
 /** The keepers' lamp with nothing burning in it (keeper.lamp), hanging as it did. */
 const LAMP_OUT = 3
@@ -405,7 +405,7 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     })
   }
   // R354: an area's own hall, and what happens in its tunnels.
-  out.push(...(still ? [] : [...hallMoments(level, b, room, seconds, FLOOR_Y), ...tunnelMoments(level, b, room, FLOOR_Y)]), ...sirenMoments(level, b, room, FLOOR_Y))
+  out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...sirenMoments(level, b, room, FLOOR_Y))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
   if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }
