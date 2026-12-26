@@ -15,6 +15,11 @@ no ground on his land, and nothing had said so while he saved.
 | **Nothing moves under the hand** | While the pointer rests on a card, what it is on stays there. The map goes aside for a card only from under it and by no more than it must (`asideFrom`). Between a press that asks "sure?" and the one that answers nothing moves. With something in hand the map moves only by his own hand; a star at the edge points to gold that is not to be seen. |
 | **Who goes and who comes is said before he pays** | Other cabins are chosen, told, and then paid for: "68 more from families, 50 fewer of the bold: 17 more guests a day in all." |
 | **A picture over a head is told once** | By the first who has it, over that head. Pointed at it tells as before. |
+| **What the assistant finds missing he says once** | And again only where something else is missing. |
+| **What is in the hand goes first** | Escape drops it and leaves the card open; taking something in hand shuts a ride's card. A riding loop is emptied by it, and a right click takes back the last click whole. |
+| **What was just set down on the island goes back whole** | While the clock stands, and for 12 seconds of it going on, as a ride does (`src/core/areas/undo.ts` `goneOn`): not after a dawn, a letter or an animal out. |
+| **A rail is asked for on a day that costs something** | The last day of the letter that lies open, and only when that is near (`src/core/areas/partyAsks.ts`). |
+| **The control room draws how sure a shot is** | The line from the men to the animal is whole while it stands, in strokes while it walks, in dots while it runs. After a miss a word says why; one that goes home by itself says why (`src/core/control/crew.ts` `aimsAt`, `homeFor`). No rule changed for it. |
 | **No letter asks him to undo what he made his own** | One he has named, painted, dressed or cut in stone is never named as the one to move for a viewing tower. |
 
 ## Before and after
@@ -26,5 +31,10 @@ no ground on his land, and nothing had said so while he saved.
 | A diplodocus without any ground on our land (`tools/play/noRoom.ts`: 4 zoos) | in all 4, nearly always before there was money for it, and not said | said on its row |
 | Towers for a gondola's glass that the hand set on its own station | 38 of 1,501 | 0 |
 | How far what is under the pointer moves, and the map for a card (`tools/play/steady.ts`) | see the lane's notes | see the lane's notes |
+| Of the rails asked for, those with which he is short of the open letter's number (`tools/play/wise/asks.ts`: 24 islands, 28 days) | good builder 53%, rich 55%, first-timer 20% | 71%, 68%, 67% |
+| A coaster sent along from the zoo, stood again as it was | the way to its door, and its whole chain once more: some $2M | the way to its door |
+
+The first-timer's great evening (D108) was thought to come a day and a half later since R378. It does not: only 10 of the 24 had it within the 20 days that were compared. All 24, played on: day 27 before R378, day 27 now,
+0.1 days later seed by seed.
 
 Undo: `no.say` a sound; `noRoomOn` and `noRoom` empty; `standing` in `overhead.ts` empty; `asideFrom` returning nought.
