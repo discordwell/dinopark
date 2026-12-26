@@ -53,7 +53,7 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
   let { player, actors, headline } = now
   if (player.underground !== null || player.up !== undefined || player.jeep !== undefined) return now
   const feet = feetOf(level, player)
-  const meet = (l: Large, stops: () => void): void => {
+  const meet = (l: Large, stops: () => void, thrown: () => void = () => {}): void => {
     // Falling from a wall over it he goes over its back, to whichever side there is room on, before he is down.
     const falls = player.fell !== undefined && feet > l.feet
     if (distance(l.at, player.at) > SHOULDER.near || (falls ? feet - l.feet > SHOULDER.falls : Math.abs(l.feet - feet) > HEIGHTS.you.stand)) return
@@ -75,7 +75,7 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     const again = player.shoved !== undefined && tick - player.shoved.at < SHOULDER.againSeconds * TICK_HZ
     // Off one that only stands there he slides, and is not thrown.
     const goes = distance(l.at, l.was) > SHOULDER.moves * TICK_SECONDS
-    if (goes && !again) events.push({ kind: 'shouldered', by: l.kind, at: l.at })
+    if (goes && !again) { events.push({ kind: 'shouldered', by: l.kind, at: l.at }); thrown() }
     const { fell, ...body } = player
     player = { ...body, ...(falls ? { fell: fell! } : {}), at, ...(body.feet === undefined || falls ? {} : { feet: level.heights === undefined ? body.feet : groundUnder(level, at, body.feet) }), ...(goes && !again ? { shoved: { at: tick } } : {}) }
   }
@@ -95,7 +95,7 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
       // One that goes from him has no room to turn: it backs away, its head to him. Until 2026-12-25 it stood, and he in the corner of a barn before it, for the rest of the night (a scripted night, seed 21).
       const backs = distance(a.at, player.at) > distance(was, player.at) + 1e-6 && inIt(l, a.at, player.at).deep <= inIt(l, was, player.at).deep
       actors = actors.map((x, k) => (k !== i ? x : { ...x, facing, ...(backs ? {} : { at: was, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) }) }))
-    })
+    }, a.pen === null ? undefined : () => { actors = actors.map((x, k) => (k !== i ? x : { ...x, shoves: (x.shoves ?? 0) + 1 })) })
   })
   // The big one, where the night has a large one and it is about at all.
   const { species } = level.bigOne ?? level.headline

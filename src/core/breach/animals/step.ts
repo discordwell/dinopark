@@ -13,12 +13,13 @@ import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { aloft, jawsReach } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
-import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LONG, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { bodyOf } from '../player.ts'
-import { shutInBy } from '../shoulder.ts'
+import type { ZoneHatch } from '../../../contract/room.ts'
+import { shutInBy, trunkOf } from '../shoulder.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
 import { KEEPER_EARS } from '../../data/room.ts'
@@ -43,7 +44,7 @@ import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
@@ -1219,6 +1220,22 @@ function keptStep(t: Tick, a: Actor): Actor | null {
 /** From this pace on, metres a second, a pen's large animal is seen to run. */
 const PEN_RUNS = 6
 
+/** It has put him aside often enough, and lets him go (LETS_BE). */
+const lettingBe = (a: Actor): boolean => {
+  const { role } = SPECIES[a.kind as keyof typeof SPECIES].breach
+  return (a.shoves ?? 0) >= LETS_BE.shoves && !(role.kind === 'large' && role.attack === 'hunt')
+}
+/** Out of his way to the pen's gate and of the way from its hatch to that, no farther than it need; and there it stands and looks at him. */
+function standsAside(t: Tick, a: Actor, pen: ZoneHatch): Actor {
+  const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = pen.gate.inside
+  const body = [-half, 0, half].map((m) => ({ x: a.at.x + f.x * m, z: a.at.z + f.z * m }))
+  const free = body.every((p) => [t.player.at, pen.at].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
+  // Not the corner farthest from the hatch: the gate may be in it.
+  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, pen.at, gate)), far = pen.keeps!.ring.reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
+  const stands = distance(moved.at, a.at) < 1e-3
+  return { ...moved, mode: 'home', timer: 0, ...(stands ? { facing: yawTo(a.at, t.player.at) } : {}), penned: stands ? 'listens' : 'walks' }
+}
+
 /**
  * home/rooms (R235): a large animal of a zone's pen. It walks its round, or lies asleep, until it senses you on its ground (`largeMinds`)
  * or a sound brings it to look; it warns, facing you, as R81 has every animal do, then growls and charges while you are
@@ -1227,6 +1244,8 @@ const PEN_RUNS = 6
 function stepKept(t: Tick, a: Actor): Actor {
   const pen = keptPenOf(t.level, a)!.at
   const dt = TICK_SECONDS
+  if (a.shoves !== undefined && !standsInPen(t.level, pen, t.player)) { const { shoves: _s, ...calm } = a; return stepKept(t, calm) }
+  if (lettingBe(a)) return standsAside(t, a, pen)
   const { penned: _p, ...bare } = a
   if (a.mode === 'rest') {
     const left = a.timer - dt

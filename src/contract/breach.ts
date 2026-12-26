@@ -179,6 +179,8 @@ export interface Actor {
    * lies at a hatch. Absent: anything else, as every other night.
    */
   readonly penned?: 'lies' | 'eats' | 'walks' | 'listens' | 'guards' | 'runs'
+  /** How often a pen's great animal has put him aside since he came in to it (LETS_BE): from the second on it lets him be. Absent: never. */
+  readonly shoves?: number
   /**
    * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
