@@ -88,15 +88,12 @@ export interface Find {
   readonly facing: number
 }
 
-/** R377: one small thing at an empty place of his way (src/core/journey/passing.ts): what, where, which way his way goes there, and to which side of it. */
-export interface Passing {
-  readonly what: PassingKind
-  readonly at: Vec2
-  readonly on: Vec2
-  readonly hand: 1 | -1
-}
-/** He came to it: when, how far he had walked by then, and whether from the other side. */
-export interface Passed { readonly since: Tick; readonly from: number; readonly back: boolean }
+/** R377: a place on his way where one of the small things may happen (src/core/journey/passing.ts): where, which way his way goes there, and to which side of it. */
+export interface PassingPlace { readonly at: Vec2; readonly on: Vec2; readonly hand: 1 | -1 }
+/** The places of a leg, and the things it has for them, in their order. */
+export interface PassingLevel { readonly places: readonly PassingPlace[]; readonly kinds: readonly PassingKind[] }
+/** The same as it goes: since when he has heard and met nothing living; and each that has been: what, at which place, when, how far he had walked by then, whether he came from the other side. */
+export interface PassingNight { readonly quiet: Tick; readonly met: readonly { readonly what: PassingKind; readonly place: number; readonly since: Tick; readonly from: number; readonly back: boolean }[] }
 
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
 export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>

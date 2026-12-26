@@ -1,6 +1,6 @@
 /**
- * R377 (playtest far-6: "creeping in the dark was not dull when I had just heard something. It was dull when I had not"): what is met where his ways are emptiest (journey/passing.ts). Each kind once in a whole night, at its
- * own place and never by the clock. None is an attack and none speaks as a hunter does that has noticed him: a "huh", a bark, a growl and the long call mean what they mean. Metres and seconds; every number a [guess].
+ * R377 (playtest far-6: "creeping in the dark was not dull when I had just heard something. It was dull when I had not"): what is met on his ways where he has had nothing (journey/passing.ts). Each kind once in a whole night, as he
+ * comes to a place and never by the clock. None is an attack and none speaks as a hunter does that has noticed him: a "huh", a bark, a growl and the long call mean what they mean. Metres and seconds; every number a [guess].
  */
 import type { SoundName } from '../../contract/view.ts'
 
@@ -10,8 +10,9 @@ type Beat = readonly [at: number, sound: SoundName, ahead: number, aside: number
 const feet = (from: number, n: number, every: number, a: readonly [number, number], b: readonly [number, number], loud = 0.9): Beat[] => Array.from({ length: n }, (_, i): Beat => [from + i * every, 'animal.step', a[0] + ((b[0] - a[0]) * i) / (n - 1), a[1] + ((b[1] - a[1]) * i) / (n - 1), loud])
 
 export const PASSING = {
-  /** An area has so many, a road so many. He has come to one within `near`; it waits while a hunter is within `clear`. None nearer to another than `apart`, nor to what is something already than `off`. */
-  area: 2, road: 1, near: 8, clear: 36, apart: 85, off: 16, every: 7,
+  /** An area has so many, a road so many. The places for them lie `every` so far along his ways, none nearer to what is something already than `off`. He has come to one within `near`; it gives its thing if nothing living has been
+   *  heard or by him for `quiet` seconds, and no hunter is within `clear`. */
+  area: 2, road: 1, near: 6, clear: 30, every: 24, off: 9, quiet: 30,
   /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead is out for so long. */
   paces: { seconds: 15, aside: 9, behind: 5 },
   lamp: { from: 14, to: 60, within: 0.9, seconds: 24, stutters: [[0.4, 0.6], [0.9, 1.2]] as readonly (readonly [number, number])[] },

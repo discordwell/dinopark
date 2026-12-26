@@ -421,7 +421,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
   b = stepFinds(level, b, events)
-  b = stepPassing(level, b)
+  b = stepPassing(level, b, events)
   if (act.journey !== undefined) b = stepCrates(level, b)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   // R377: after the last siren none of it is here any more.
