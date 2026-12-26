@@ -16,7 +16,8 @@ import type { Vec3 } from '../../contract/view.ts'
 import { KNOCKER as K } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { clearBelow, hatchOfPen } from './roomPlace.ts'
+import { furnitureOf, rightOf, sidesOf } from './roomFurniture.ts'
+import { clearBelow, hallPoint, hatchOfPen } from './roomPlace.ts'
 import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
@@ -31,12 +32,16 @@ export function withHallPipe(level: BreachLevel, late: number): BreachLevel {
   return at === null ? level : { ...level, hallPipe: { ...at, zone } }
 }
 function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
-  const { at, half } = room.room, H = K.hall
+  const { at } = room.room, H = K.hall, things = furnitureOf(room), drawn = (H.drawn as Partial<Record<string, readonly (Vec2 & { readonly r: number })[]>>)[room.hall!] ?? []
   let best: (PipePlace & { readonly off: number }) | null = null
-  for (const o of [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }]) {
-    const along = { x: -o.z, z: o.x }, deep = o.x === 0 ? half.z : half.x, long = (o.x === 0 ? half.x : half.z) - 1.2
-    for (let s = -long; s <= long; s += 0.4) {
-      const p = add(at, add(scale(o, deep - H.off), scale(along, s))), before = (out: number, by = 0): Vec2 => add(add(p, scale(o, -out)), scale(along, by))
+  for (const { name, o, reach, long } of sidesOf(room)) {
+    const along = rightOf(o)
+    for (let s = 1.2 - long; s <= long - 1.2; s += 0.4) {
+      // Nothing hangs there or stands before it, and nothing is painted on it.
+      if (things.some((f) => f.wall === name && s > f.from - H.clear && s < f.to + H.clear)) continue
+      const p = add(at, add(scale(o, reach - H.off), scale(along, s)))
+      if (drawn.some((d) => distance(hallPoint(room, d), p) < d.r)) continue
+      const before = (out: number, by = 0): Vec2 => add(add(p, scale(o, -out)), scale(along, by))
       if (![before(0.5), before(0.5, 0.45), before(0.5, -0.45), before(1), before(1.5)].every((q) => clearBelow(room, q))) continue
       if (room.hatches.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.siren || (other !== null && distance(other, p) < H.other)) continue
       // Not far from the siren, which he comes for.

@@ -181,7 +181,7 @@ function pipe(press: ConstructorParameters<typeof Cut>[0], lamp = false) {
   const m = new Cut(press), high = 2.96, at = KNOCKER.high
   m.surface = tile.enamel
   m.post('#6b5a35', 0, high / 2, 0, 0.095, high)
-  for (const y of [0.34, 2.3]) { m.post('#8d763f', 0, y, 0, 0.135, 0.12); m.box(iron, 0, y, -0.13, 0.34, 0.07, 0.1) }
+  for (const y of [0.34, 2.3]) { m.post('#8d763f', 0, y, 0, 0.135, 0.12); m.box(iron, 0, y, -0.2, 0.34, 0.07, 0.24) }
   // The wheel, its spokes, and its stem.
   m.box('#8d763f', 0, at + 0.42, 0.13, 0.08, 0.08, 0.2)
   m.at([0, at + 0.42, 0.24], 0, () => {
