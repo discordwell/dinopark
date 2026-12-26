@@ -99,7 +99,7 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
   const metal = new Map<string, T.ShaderMaterial>()
   const brassOf = (name: string, wide: number, door?: NameSpot['door']): T.ShaderMaterial =>
     plateOf(`${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`, door === undefined ? 0 : door.home ? 1 : -1, () => (door === undefined ? face(name, wide) : enamel(door, wide)))
-  /** A sheet of metal with `drawn` on it: under the night's lamps (0), under one of its own (1), or by the hall's (-1). Made once for each `key`. */
+  /** A sheet of metal with `drawn` on it: under the night's lamps (0), under one of its own (1), or by the hall's (-1; a picture's colours are seen there all the same, -2). Made once for each `key`. */
   const plateOf = (key: string, lit: number, drawn: () => HTMLCanvasElement): T.ShaderMaterial => {
     const known = metal.get(key)
     if (known !== undefined) return known
@@ -122,7 +122,9 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
           wetHide(brass,vec4(0.),.55,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
           // A door's board: under its own lamp, or with none, by the hall's.
           if(lit>0.) c=max(c,brass*.92*dp.current);
-          if(lit<0.) c*=.34;
+          // R381: an animal's own picture over a dark door is still told by its colours.
+          if(lit<-1.5) c=max(c*.55,brass*.2*dp.current);
+          else if(lit<0.) c*=.34;
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
         }`,
     })
@@ -168,7 +170,7 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
     }
     void drawAhead(renderer, (blank) => whose.forEach((p) => void faceOf(p, blank)), () => new Promise((done) => setTimeout(done, 30))).then((pictures) => {
       if (gone) return
-      for (const spot of beasts) hang(spot, plateOf(`beast ${spot.pen} ${spot.animal!.lit}`, spot.animal!.lit ? 1 : -1, () => faceOf(whose.find((p) => p.id === spot.pen) ?? null, pictures)))
+      for (const spot of beasts) hang(spot, plateOf(`beast ${spot.pen} ${spot.animal!.lit}`, spot.animal!.lit ? 1 : -2, () => faceOf(whose.find((p) => p.id === spot.pen) ?? null, pictures)))
     })
   }
   return {
