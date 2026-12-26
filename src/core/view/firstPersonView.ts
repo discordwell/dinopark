@@ -1695,7 +1695,19 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
-const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
+/**
+ * A hunter that bounds over an edge within `metres` is heard each time. Farther off only while the first `seconds` of every `of` run: ten in six minutes, far and all alike, had told one who
+ * plays by ear of the first of them and "worn thin" by the last (playtest far-7, 2026-12-26). Past `never` not at all: it was one pair at one wall, three hundred metres off. Undo: `metres` Infinity.
+ */
+export const FAR_BOUNDS = { metres: 40, seconds: 20, of: 120, never: 130 } as const
+const farBound = (e: GameEvent, b: Pick<BreachState, 'tick' | 'player'>): boolean => {
+  if (e.kind !== 'bounds') return false
+  const off = exact.hypot2(e.at.x - b.player.at.x, e.at.z - b.player.at.z)
+  return off > FAR_BOUNDS.never || (off > FAR_BOUNDS.metres && ((b.tick as number) / TICK_HZ) % FAR_BOUNDS.of >= FAR_BOUNDS.seconds)
+}
+
+const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
+  const events = all.filter((e) => !farBound(e, b))
   if (events.length === 0) return []
   const under = zoneBelow(level, b.player)
   const brink = level.land === undefined || b.player.underground !== null ? null : brinkBy(groundOf(level.land), b.player.at, feetOf(level, b.player))
@@ -2109,8 +2121,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const town = named('town')
     // R355: he is out, and behind him nothing burns: the names over it are the park's.
     const outOfIt = level.road?.town !== undefined && b.leaving !== undefined
+    // Over an area's own gate stand its tall letters (roadView.ts nameOverGate): the lintel under them does not say it again (`beside`; playtest far-7, 2026-12-26: "looks doubled").
     // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: (way.gate.open >= 1 || (TOWN_GATE.comes.on && b.hands !== undefined && way.gate.open > 0)) && way.leaving?.dark !== true && way.shutting?.open !== 0 ? 'open' : 'closed', ...(town && !outOfIt ? { variant: placeVariant(town.name) } : {}) }))
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: (way.gate.open >= 1 || (TOWN_GATE.comes.on && b.hands !== undefined && way.gate.open > 0)) && way.leaving?.dark !== true && way.shutting?.open !== 0 ? 'open' : 'closed', ...(town && !outOfIt ? { variant: placeVariant(town.name, { beside: level.onward === true }) } : {}) }))
     // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
     // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
     // R335: and as they part before you.
