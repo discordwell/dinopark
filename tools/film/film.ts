@@ -4,12 +4,13 @@
 //   node tools/film/film.ts play <url> <take dir> [port]        then POST a JSON list of commands to localhost:port
 //   node tools/film/film.ts shoot <url> <take dir> <from-to,from-to,...> - <out.mp4> [tape.json]   ticks; the pieces follow each other in the file
 //   node tools/film/film.ts tape <url> <take dir> <tape.json>      no pictures: only what the sound engine was given
-// FILM_GL=swiftshader draws without a GPU; FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
+// FILM_GL=swiftshader draws without a GPU; FILM_SCALE=1 draws a page's pixel as one of the film's (1.5); FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
 //
 // Commands (one a tick unless ticks is given; each is kept in take.jsonl as it was carried out):
-//   {do:'wait',ticks}                       {do:'move',x,y,ticks}  the pointer glides there    {do:'click',x?,y?,ticks?}
+//   {do:'wait',ticks}                       {do:'move',x,y,ticks}  the pointer glides there    {do:'click',x?,y?,ticks?} or on:'a selector'
 //   {do:'wheel',dy,ticks}                   {do:'key',k}  pressed for 3 ticks                  {do:'keys',k:[...]} held from now on
 //   {do:'look',yaw,pitch,ticks}  degrees, eased   {do:'fire'}      {do:'walk',to:[x,z],run,within,stop,max}  {do:'aim',at,ticks}
+//   {do:'js',js}  a function called in the page and waited for (a zoo made ready, a jump in time): part of the take
 //   {do:'shot',name} {do:'state',js}        not part of the take
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -24,8 +25,9 @@ import { keepPointerInPage } from '../proof/pagePointer.ts'
 const [mode, url, dir, ...rest] = process.argv.slice(2) as [string, string, string, ...string[]]
 mkdirSync(dir, { recursive: true })
 const TICK_MS = TICK_SECONDS * 1000
-const browser = await chromium.launch({ channel: 'chromium', args: [...(process.env.FILM_GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']), '--mute-audio', ...(mode === 'shoot' ? ['--force-device-scale-factor=1.5'] : [])] })
-const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 })
+const SCALE = Number(process.env.FILM_SCALE ?? 1.5)
+const browser = await chromium.launch({ channel: 'chromium', args: [...(process.env.FILM_GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']), '--mute-audio', ...(mode === 'shoot' ? [`--force-device-scale-factor=${SCALE}`] : [])] })
+const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: SCALE })
 page.setDefaultTimeout(600_000)
 // Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
 await page.addInitScript(keepPointerInPage)
@@ -54,8 +56,9 @@ await page.addInitScript(() => {
       if (el) { el.style.display = document.pointerLockElement ? 'none' : 'block'; el.style.transform = `translate(${x - 3}px,${y - 2}px)` }
     },
     look(dx: number, dy: number) { if (dx || dy) dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy, bubbles: true })) },
-    async run(looks: [number, number][]) {
-      for (const [dx, dy] of looks) { this.look(dx, dy); await w.__handClock.run(1) }
+    // The first `unseen` of them are not drawn.
+    async run(looks: [number, number][], unseen = 0) {
+      for (const [i, [dx, dy]] of looks.entries()) { this.look(dx, dy); await w.__handClock.run(1, i < unseen ? 1 : 0) }
       if (document.pointerLockElement) { const el = document.getElementById('__cursor'); if (el) el.style.display = 'none' }
     },
     player() { const g = w.__dino?.state().game; return g?.act === 'breach' ? { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw, pitch: g.breach.player.pitch } : null },
@@ -78,30 +81,33 @@ type Beat =
   | { b: 'run'; looks: [number, number][] }
   | { b: 'at'; path: [number, number][] }
   | { b: 'down' } | { b: 'up' } | { b: 'wheel'; dy: number }
-  | { b: 'kd'; k: string } | { b: 'ku'; k: string }
+  | { b: 'kd'; k: string } | { b: 'ku'; k: string } | { b: 'js'; js: string }
 let onFrame: ((page: Page) => Promise<void>) | null = null
 let tick = 0
+/** How many of the next `n` frames nobody will look at, the first ones: all but the last few before a piece that is filmed. */
+let unseenOf: (n: number) => number = () => 0
 async function carry(beat: Beat): Promise<void> {
   switch (beat.b) {
     case 'run':
-      if (!onFrame) await page.evaluate((l) => (window as any).__film.run(l), beat.looks)
-      else for (const l of beat.looks) { await page.evaluate((x) => (window as any).__film.run([x]), l); tick++; await onFrame(page) }
+      if (!onFrame) await page.evaluate(([l, n]) => (window as any).__film.run(l, n), [beat.looks, unseenOf(beat.looks.length)] as const)
+      else for (const l of beat.looks) { await page.evaluate(([x, n]) => (window as any).__film.run([x], n), [l, unseenOf(1)] as const); tick++; await onFrame(page) }
       if (!onFrame) tick += beat.looks.length
       break
     case 'at':
       for (const [x, y] of beat.path) {
         await page.mouse.move(x, y)
-        await page.evaluate(([cx, cy]) => { (window as any).__film.cursor(cx, cy); return (window as any).__film.run([[0, 0]]) }, [x, y])
+        await page.evaluate(([cx, cy, n]) => { (window as any).__film.cursor(cx, cy); return (window as any).__film.run([[0, 0]], n) }, [x, y, unseenOf(1)] as const)
         tick++
         if (onFrame) await onFrame(page)
       }
       break
     case 'down': await page.mouse.down(); await page.evaluate(() => window.__handClock!.settle()); break
     case 'up': await page.mouse.up(); await page.evaluate(() => window.__handClock!.settle()); break
-    // With the browser's own scale forced (shoot), the same wheel counts 1.5 times what it did in play (80 of 120, measured 2026-12-22).
-    case 'wheel': await page.mouse.wheel(0, mode === 'shoot' ? beat.dy / 1.5 : beat.dy); break
+    // With the browser's own scale forced (shoot), the same wheel counts SCALE times what it did in play (80 of 120, measured 2026-12-22).
+    case 'wheel': await page.mouse.wheel(0, mode === 'shoot' ? beat.dy / SCALE : beat.dy); break
     case 'kd': await page.keyboard.down(beat.k); break
     case 'ku': await page.keyboard.up(beat.k); break
+    case 'js': { const said = await page.evaluate((js) => (0, eval)(`(${js})()`), beat.js); if (said !== undefined) console.log(`tick ${tick}: ${JSON.stringify(said).slice(0, 600)}`); break }
   }
 }
 async function load(): Promise<void> {
@@ -133,13 +139,16 @@ if (mode === 'shoot') {
   const want = rest[1] === '-' ? rest[0]!.split(',').map((r) => r.split('-').map(Number) as [number, number]) : [[Number(rest[0]), Number(rest[1])] as [number, number]]
   const to = want.at(-1)![1]
   const wanted = (a: number, b: number): boolean => want.some(([f, t]) => a < t && b > f)
+  unseenOf = (n) => { let k = 0; while (k < n && !wanted(tick + k, tick + k + 13)) k++; return k }
   await load()
   const cdp = await page.context().newCDPSession(page)
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(30 / Number(process.env.FILM_EVERY ?? 1)), '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
   const began = performance.now()
+  // Every so many frames one: a look at the whole of it costs a third.
+  const every = Number(process.env.FILM_EVERY ?? 1)
   let n = 0, told = 0
   const shoot = async (): Promise<void> => {
-    if (!wanted(tick - 1, tick)) return
+    if (!wanted(tick - 1, tick) || tick % every) return
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1280, height: 720, scale: 1 }, captureBeyondViewport: false })
     if (!ff.stdin.write(Buffer.from(data, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r))
     if (++n % 300 === 0) console.log(`${n} frames, ${(n / ((performance.now() - began) / 1000)).toFixed(1)} a second`)
@@ -165,6 +174,8 @@ await load()
 let at: [number, number] = [640, 360]
 let shots = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length
 const keep = async (beat: Beat): Promise<void> => { await carry(beat); appendFileSync(takeFile, JSON.stringify(beat) + '\n') }
+// Without a GPU only the end of a long wait is drawn, for the picture that may be asked for after it.
+if (process.env.FILM_GL === 'swiftshader') unseenOf = (n) => Math.max(0, n - 6)
 for (const beat of takes()) await carry(beat) // a take gone on with
 for (const beat of takes()) if (beat.b === 'at') at = beat.path.at(-1)!
 let held: string[] = []
@@ -184,15 +195,22 @@ const glide = (x: number, y: number, n: number): [number, number][] => {
 const turned = (yaw: number, pitch: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => { const d = ease((i + 1) / n) - ease(i / n); return [(yaw * Math.PI / 180) * PX * d, -(pitch * Math.PI / 180) * PX * d] })
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 type Cmd = Record<string, any>
+/** The middle of the first element of a selector that is seen. */
+const middleOf = async (on: string): Promise<{ x: number; y: number }> => {
+  const at = await page.evaluate((s) => { for (const e of document.querySelectorAll(s)) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 } } return null }, on)
+  if (!at) throw new Error(`nothing seen of ${on}`)
+  return at
+}
 async function doOne(c: Cmd): Promise<string> {
   switch (c.do) {
     case 'wait': await keep({ b: 'run', looks: still(c.ticks) }); return ''
     case 'move': { const n = c.ticks ?? Math.max(8, Math.round(Math.hypot(c.x - at[0], c.y - at[1]) / 32)); await keep({ b: 'at', path: glide(c.x, c.y, n) }); at = [c.x, c.y]; return '' }
-    case 'click': if (c.x !== undefined) await doOne({ do: 'move', x: c.x, y: c.y, ticks: c.ticks }); await keep({ b: 'run', looks: still(3) }); await keep({ b: 'down' }); await keep({ b: 'run', looks: still(2) }); await keep({ b: 'up' }); await keep({ b: 'run', looks: still(3) }); return ''
+    case 'click': if (c.on) Object.assign(c, await middleOf(c.on)); if (c.x !== undefined) await doOne({ do: 'move', x: c.x, y: c.y, ticks: c.ticks }); await keep({ b: 'run', looks: still(3) }); await keep({ b: 'down' }); await keep({ b: 'run', looks: still(2) }); await keep({ b: 'up' }); await keep({ b: 'run', looks: still(3) }); return ''
     case 'wheel': for (let i = 0; i < (c.ticks ?? 1); i++) { await keep({ b: 'wheel', dy: c.dy }); await keep({ b: 'run', looks: still(1) }) } return ''
     case 'key': await keep({ b: 'kd', k: c.k }); await keep({ b: 'run', looks: still(c.ticks ?? 3) }); await keep({ b: 'ku', k: c.k }); await keep({ b: 'run', looks: still(1) }); return ''
     case 'keys': await keys(c.k); return ''
     case 'look': await keep({ b: 'run', looks: turned(c.yaw ?? 0, c.pitch ?? 0, c.ticks ?? 12) }); return ''
+    case 'js': await keep({ b: 'js', js: c.js }); return ''
     case 'fire': await keep({ b: 'down' }); await keep({ b: 'run', looks: still(2) }); await keep({ b: 'up' }); await keep({ b: 'run', looks: still(c.ticks ?? 6) }); return ''
     case 'walk': return walk(c)
     case 'go': return go(c)
