@@ -110,10 +110,10 @@ await driveBuild(3000, async (page, url) => {
     await press('.ar .tools button', 'Pool'); await step(0.5); await shot('window-hand')
     const a = await areaNow('landing')
     // Over the squares of the pens that a window looks on, till one of them says what it has of it.
-    outer: for (const r of a.resorts) for (const c of viewCells(r)) if (a.site.pens.some((p) => p.id === a.site.owner[c])) for (const [dx, dy] of [[0.4, 0.4], [0.6, 0.6]] as const) {
+    outer: for (const r of a.resorts) for (const c of viewCells(r)) if (a.site.pens.some((p) => p.id === a.site.owner[c])) for (const [dx, dy] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]] as const) {
       const g = await at('landing', (c % 30) + dx, Math.floor(c / 30) + dy)
       await page.mouse.move(g.x, g.y); await step(0.06)
-      const says = await words('.ar .tip, .run-hand')
+      const says = await words('.ar .tip, .run-hand'); if (process.env.SAY) console.log(c, says)
       if (says.includes('window here')) { console.log('window', says); await shot('window'); break outer }
     }
   }
