@@ -19,14 +19,16 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
-import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
 export const BREED_CSS = `
 .breed{position:absolute;pointer-events:auto;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;z-index:6;user-select:none;-webkit-user-select:none}
 .breed[hidden]{display:none}
-.ar .area .wish{background:#fff5d5;color:#123849;font:700 13px/1.2 system-ui,sans-serif;padding:3px 10px;display:flex;align-items:center;gap:7px}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish.has{padding:2px 10px 2px 3px}.ar .area .wish img{width:46px;height:38px;object-fit:contain;background:#dff0e4;border-radius:5px}
+.ar .area .wish{background:#fff5d5;color:#123849;font:700 13px/1.2 system-ui,sans-serif;padding:3px 10px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish.has{padding:2px 10px 2px 3px}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
+.wantstrip .say b.nest{font:700 13px/1.3 system-ui,sans-serif;display:inline}
+.lampcard .step{display:inline-block;font:700 12px/1.3 system-ui,sans-serif;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:#fffaea;border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
 .breed button.on{background:#ffb928;border-color:#123849}
@@ -136,8 +138,10 @@ const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[]): string
 /** The eggs of one clutch, to choose from. */
 export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture): string {
   const { lamp } = SAY_BREED, left = c.keep - c.kept.length, gone = c.eggs.length - c.keep
+  // Of three, the one that is nearest to the animal he drew says so in words; the others have its marks beside them.
+  const near = c.eggs.map((e) => towards(want, c.species, e.genes)?.has ?? 0), most = Math.max(...near)
   return `<div class="hd"><h3>${esc(lamp.title(c.parents[0], c.parents[1]))}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
-    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
+    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name))}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
     `<div class="ft dim">${c.settled ? 'It hatches when it is ready.' : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</div>`
 }
 
@@ -216,7 +220,7 @@ export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, t
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The doors stand still over the sentence, which is long one day and short the next.
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
-    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${chanceHtml(step, w.species, w.genes)}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
+    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b class="nest">${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${chanceHtml(step, w.species, w.genes)}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 
 /** One click on a copy: all of it, then a little, then none. */

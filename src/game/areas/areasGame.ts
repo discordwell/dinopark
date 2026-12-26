@@ -88,7 +88,7 @@ import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
 import { KNOCKS } from '../running/atGlass.ts'
-import { createOverheads } from '../running/overheads.ts'
+import { besidePanel, createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
 import { words } from '../front/words.ts'
@@ -1921,7 +1921,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const bar = overlay.querySelector('.strip [data-says]:hover') ?? overlay.querySelector('.strip[data-says]:hover')
     if (dial && threat && inspect?.kind !== 'pen') over_.tip(threat.says, dial.left, dial.top - 18)
     // And the marks and bars of a ride's line.
-    else if (bar) { const b = bar.getBoundingClientRect(); over_.tip(bar.getAttribute('data-says'), b.left + b.width / 2, b.bottom - 14) }
+    else if (bar) { const b = besidePanel(bar); over_.tip(bar.getAttribute('data-says'), b.x, b.y) }
     else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     no.frame(seconds)
     const grey = no.pointed()

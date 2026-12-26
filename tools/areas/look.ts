@@ -8,11 +8,12 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AreaAct } from '../../src/core/areas/acts.ts'
 import { lent } from '../../src/core/areas/site.ts'
-import type { Area } from '../../src/core/areas/state.ts'
+import { nextOut } from '../../src/core/areas/escapes.ts'
+import type { Area, Isle } from '../../src/core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
-import { cellOf } from '../../src/core/frontback/park.ts'
+import { cellOf, penEnds } from '../../src/core/frontback/park.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
@@ -40,8 +41,9 @@ await driveBuild(3000, async (page, url) => {
   /** Where a place of an area, in its squares, is on the page. */
   const at = (id: HeartId, x: number, y: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [areaSpec(id).x + x * 24, areaSpec(id).z + y * 24])
   const look = async (id: HeartId, x: number, y: number, half: number): Promise<void> => { await page.evaluate(([i, v]) => { window.__areas!.enter(i as never); window.__areas!.look(v as never) }, [id, { x: areaSpec(id).x + x * 24, z: areaSpec(id).z + y * 24, half }] as const); await step(0.2) }
-  /** The area as it stands on the page. */
-  const areaNow = async (id: HeartId): Promise<Area> => JSON.parse(await page.evaluate((i) => JSON.stringify(window.__areas!.isle().areas.find((a) => a.id === i), (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v)), id), (k, v) => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)) as Area
+  /** The island as it stands on the page, and one area of it. */
+  const wholeNow = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify(window.__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v))), (k, v) => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)) as Isle
+  const areaNow = async (id: HeartId): Promise<Area> => (await wholeNow()).areas.find((a) => a.id === id)!
 
   /** The island on the page with something of it as a check wants it. */
   const with_ = (f: string, arg: unknown = null): Promise<void> => page.evaluate(([body, a]) => { const run = window.__areas!.run() as unknown as { isle: unknown }; run.isle = (new Function('isle', 'arg', body as string) as (i: unknown, a: unknown) => unknown)(run.isle, a) }, [f, arg] as const)
@@ -62,13 +64,14 @@ await driveBuild(3000, async (page, url) => {
     console.log('pinned', await words('.ar .area .wish'), '|', await words('.breed.wantstrip')); await shot('wish-pinned')
   }
   if (things.includes('shop')) {
-    await open('areas=1&days=3&seed=2&cash=9')
+    await open('areas=1&days=3&seed=2')
     await page.keyboard.press('Space')
-    await act({ do: 'want', want: { species: 'triceratops', name: 'Kevzilla', genes: { crown: ['horns', 'horns'], marking: ['stripes', 'stripes'] } } } as never)
+    await with_('return { ...isle, cashM: arg, loanM: 0 }', 9)
+    await act({ do: 'want', want: { species: 'gallimimus', name: 'Kevzilla', genes: { crown: ['crest', 'crest'], marking: ['stripes', 'stripes'] } } } as never)
     await look('landing', 15, 10, 200)
     await press('.ar .tools [data-a="tab"][data-v="animals"]')
     console.log('shop', await words('.ar .tools'))
-    await press('.ar .tools .tile', 'Triceratops'); await step(0.4)
+    await press('.ar .tools .tile', 'Gallimimus'); await step(1)
     console.log('in hand', await words('.ar .tools .foot')); await shot('shop')
   }
   if (things.includes('class')) {
@@ -77,12 +80,14 @@ await driveBuild(3000, async (page, url) => {
     await with_('return { ...isle, given: [{ kind: "class", nth: 0, species: arg.species, name: arg.name, who: arg.who, on: isle.day, came: true }] }', pen)
     await page.evaluate(() => { window.__areas!.skip(500); window.__areas!.answer() })
     await with_('return { ...isle, given: isle.given.map((g) => ({ ...g, on: isle.day })) }')
-    await look('landing', (pen.corner % 30) + 2, Math.floor(pen.corner / 30) + 2, 70); await step(1)
+    const stood = (await areaNow('landing')).site.pens.find((p) => p.id === pen.id)!, front = penEnds(stood).front
+    await look('landing', front % 30, Math.floor(front / 30), 62); await step(1)
     await shot('class')
   }
   if (things.includes('room')) {
-    await open('areas=1&days=5&seed=3&cash=90')
+    await open('areas=1&days=5&seed=3')
     await page.keyboard.press('Space')
+    await with_('return { ...isle, cashM: arg, loanM: 0 }', 90)
     const on = await isleNow(), pens = on.areas[0]!.site.pens.filter((p) => p.who !== undefined)
     await with_('return { ...isle, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg, friend: { kind: "film", nth: 0 } } }', [pens[0]!.who, pens.at(-1)!.who])
     await act({ do: 'crate', area: 'landing', pen: pens[0]!.id })
@@ -93,8 +98,9 @@ await driveBuild(3000, async (page, url) => {
     console.log('room', await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot('room')
   }
   if (things.includes('window')) {
-    await open('areas=1&days=6&seed=3&cash=60')
+    await open('areas=1&days=6&seed=3')
     await page.keyboard.press('Space')
+    await with_('return { ...isle, cashM: arg, loanM: 0 }', 60)
     await look('landing', 15, 10, 150)
     await press('.ar .tools [data-a="tab"][data-v="garden"]')
     console.log('garden', await words('.ar .tools'))
@@ -107,6 +113,22 @@ await driveBuild(3000, async (page, url) => {
       const says = await words('.ar .tip, .run-hand')
       if (says.includes('window here')) { console.log('window', says); await shot('window'); break outer }
     }
+  }
+
+  if (things.includes('after')) {
+    // The first frames of the map after the control room has closed (day-4, D153: one picture of nothing but blue sea).
+    await open('areas=1&days=6&seed=3')
+    await page.evaluate(() => { window.__areas!.skip(420); window.__areas!.answer() })
+    const isle = await wholeNow(), tick = await page.evaluate(() => window.__areas!.run().tick), out_ = nextOut(isle, tick)
+    if (!out_) return void console.log('nobody would get out')
+    await page.evaluate((e) => window.__areas!.enterLog(e as never), { tick, kind: 'out', area: out_.area, case: out_.case })
+    let there = false, n = 0
+    for (let i = 0; i < 4000; i++) {
+      const now = await page.evaluate(() => { const g = window.__areas!; let k = 0; const was = g.control() !== null; do g.step(0.1); while (++k < 10 && (g.control() !== null) === was); return g.control() !== null })
+      if (now) there = true
+      if (there && !now) { await shot(`after${n++}`); if (n > 2) break }
+    }
+    console.log('the room was', there, 'pictures', n)
   }
 
   if (things.includes('range')) {
