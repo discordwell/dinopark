@@ -88,7 +88,8 @@ import { createLeaveCard } from './leaveCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
-import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
+import { CABIN_ROUND, LINE, LINE_TUNES } from '../../core/data/gondola.ts'
+import { tuneSeconds } from '../sound/lineVoices.ts'
 import { isRide, rideById } from '../../core/frontback/rides.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { COASTER } from '../../core/data/coaster.ts'
@@ -612,6 +613,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const laid = { still: new Group(), moving: new Group() }
   let walkers: readonly WalkerAt[] = []
   let keepsake: Keepsake | null = options.keepsake ?? null
+  /** When the walk's music box plays again, by the page's clock. */
+  let tuneAt = 0
   /** The town on the last train of all, waving. */
   const lastRiders = (ride: number, train: number | null): Walker[] => (train === null ? [] : Array.from({ length: 14 }, (_, k) => rides.seat(ride, train, k)).flatMap((p, k) => (p ? [{ x: p.x, y: p.y, z: p.z, facing: p.facing, variant: k * 5, clip: k % 4 ? ('wave' as const) : ('idle' as const) }] : [])))
   /** Where the last ride is, as last drawn, while it goes. */
@@ -1231,6 +1234,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined)
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
+    // The rockets where they open, and a music box: the waltz while they go round, and what one sings to children as the last of them stands.
+    if (walk.opened().n) { const at = walk.opened(); if (screen.screenOf(at.x, at.z)) sound?.play('sky.rocket', 0.8, { at }) }
+    if (slow && !paused && goes && clock > tuneAt) {
+      const tune = LINE_TUNES.indexOf(goes.part === null ? 'waltz' : 'lullaby')
+      if (goes.part !== 'ride' && goes.part !== 'sky') sound?.play('line.tune', 1, { count: tune })
+      tuneAt = clock + tuneSeconds(tune) + (goes.part === null ? 2.5 : 6)
+    }
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
@@ -1322,7 +1332,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const lamps = lampsNow()
     dusk.frame(goes ? lightHour(run, frac) : hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
-      park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
+      park, acted, events: news, inside: Math.max(run.parties.reduce((n, p) => n + p.size, 0), slow ? run.today.guests : 0), open: slow || t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
     })
     acted = false

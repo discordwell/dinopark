@@ -62,6 +62,13 @@ await driveBuild(2400, async (page, url) => {
   console.log('last card', await page.evaluate(() => document.querySelector('.mv')?.textContent))
   await press('.mv .go')
   await page.waitForFunction(() => (window as W).__areas !== undefined, undefined, { timeout: 900_000 })
-  await page.waitForTimeout(25_000)
+  await page.waitForTimeout(12_000)
+  // In to the hotel, and its photograph clicked.
+  await page.mouse.move(612, 262)
+  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -240); await page.waitForTimeout(900) }
+  await page.waitForTimeout(5000)
   await shoot('island')
+  await page.evaluate(() => document.querySelectorAll<HTMLElement>('.run-post button').forEach((b) => b.click()))
+  for (const [x, y] of [[612, 300], [590, 320], [560, 330], [600, 360], [540, 300]] as const) { await page.mouse.click(x, y); await page.waitForTimeout(1500); if (await page.evaluate(() => document.querySelector<HTMLElement>('.isle-keepsake')?.hidden === false)) { console.log('held up at', x, y); break } }
+  await shoot('held-up')
 })
