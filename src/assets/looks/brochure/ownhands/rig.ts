@@ -1,6 +1,6 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { BINDING } from '../../../../core/data/ownHands.ts'
+import { BINDING, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
@@ -414,9 +414,9 @@ export function createHands(press: Press): OwnHandsRig {
       if (winds !== null) {
         want = winds.roll
         near = 0.03
-      } else if (h.took !== null && h.took.seconds < 1.05) {
+      } else if (h.took !== null && h.took.seconds < 1.05 * tookFor(h.took.what)) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
-        const t = h.took.seconds
+        const t = h.took.seconds / tookFor(h.took.what)
         const show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
         const away = between(t, 0.62, 1.0)
         want = { at: show.at.clone().lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.cup, HAND.fist, away) }
