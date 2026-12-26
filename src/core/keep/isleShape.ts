@@ -65,7 +65,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
   ownDays: maybe(list(thing<OwnDay>({
     on: num, hung: num, name: str, words: str, area: heart, who: thing<OwnDay['who']>({ area: heart, pen: num, name: str, species, coat: maybe(str) }), walk: list(thing<Goer>({ area: heart, pen: num, name: str, species, float: bool })),
-    past: whole(num), sky: whole(num), water: whole(num), ride: orNull(num), rideName: orNull(str), paidM: num, guests: orNull(num),
+    past: whole(num), sky: whole(num), water: whole(num), ride: orNull(num), rideName: orNull(str), paidM: num, came: maybe(num), guests: orNull(num),
   }))),
   stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),

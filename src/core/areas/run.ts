@@ -33,7 +33,7 @@ import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes } from './partyAsks.ts'
-import { ownDayDawn, ownDayNow } from './ownDay.ts'
+import { ownDayDawn, ownDayDusk, ownDayNow, staying } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -165,7 +165,9 @@ function plane(r: IsleRun): void {
   const gap = comingTo(r) - r.isle.guests
   const n = Math.abs(gap) <= 2 ? gap : Math.round(gap * ISLE_DAY.lands)
   const guests = r.isle.guests + n
-  r.isle = { ...r.isle, guests, most: Math.max(guests, mostEver(r.isle)) }
+  const had = mostEver({ ...r.isle, guests: 0 })
+  r.isle = { ...r.isle, guests }
+  r.isle = { ...r.isle, most: Math.max(staying(r.isle), had) }
   tell(r, { kind: 'plane', n })
   take(r, lettersMet(r.isle))
   // What the night's herds did, or stood already when it was asked for this morning.
@@ -178,7 +180,8 @@ function dusk(r: IsleRun): void {
   tell(r, { kind: 'dusk', day: r.isle.day + 1 })
   take(r, letterDue(r.isle))
   take(r, partyDusk(r.isle))
-  r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: r.isle.guests, inM: r.inM, outM: r.outM }].slice(-12) }
+  r.isle = ownDayDusk(r.isle)
+  r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: staying(r.isle), inM: r.inM, outM: r.outM }].slice(-12) }
 }
 
 /** Dawn: a day more; the herds as the night left them, a broken pen mended, and the big one's day settled once there is cause. */
@@ -189,6 +192,12 @@ function dawn(r: IsleRun): void {
   r.inM = r.outM = 0
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
   take(r, night(r.isle))
+  const own = ownDayDawn(r.isle)
+  r.isle = own.isle
+  if (own.backM) moves(r, own.backM)
+  if (own.over) tell(r, { kind: 'ownDay', day: own.over })
+  const today = ownDayNow(r.isle)
+  if (today) tell(r, { kind: 'ownDay', day: today })
   for (const a of r.isle.areas) {
     if (!a.site.broken.length) continue
     const up = mendTurns(a.site, readSite(a.site)).filter((m) => m.days === 1).map((m) => m.pen)
@@ -213,12 +222,6 @@ function dawn(r: IsleRun): void {
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
   r.isle = stoneDawn(r.isle)
-  const own = ownDayDawn(r.isle)
-  r.isle = own.isle
-  if (own.backM) moves(r, own.backM)
-  if (own.over) tell(r, { kind: 'ownDay', day: own.over })
-  const today = ownDayNow(r.isle)
-  if (today) tell(r, { kind: 'ownDay', day: today })
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {

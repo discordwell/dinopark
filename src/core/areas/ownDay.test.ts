@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { OWN_DAY } from '../data/areas.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
-import { DAY_TICKS, tickAt } from '../running/clock.ts'
+import { DAY_TICKS, OPEN_TICKS, tickAt } from '../running/clock.ts'
 import { walkWay } from '../running/walkWay.ts'
 import { ownDayPicks, ownDayView, type OwnDayView } from '../view/ownDayView.ts'
 import type { AreaAct } from './acts.ts'
@@ -83,6 +83,19 @@ describe('a day of his own', () => {
     expect(comeOn(day, plain)).toBeCloseTo(plain.guests + plain.wanted * ownDayPull(day), 6)
     const eve = { ...r.isle, day: ownDayAhead(r.isle)!.on - 1 }
     expect(comeOn(eve, plain)).toBeLessThanOrEqual(Math.max(plain.guests, Math.min(plain.rooms, plain.seats)))
+  })
+
+  it('meets no letter with those who came by boat, and they are gone in the morning', () => {
+    const r = rich(), v = view(r), plain = Math.round(readIsle(r.isle).guests)
+    r.isle = { ...r.isle, letter: { ...r.isle.letter, ask: plain + 25, by: 99 } }
+    does(r, { do: 'ownDay', asked: { ...v.asked, sky: areaOf(r.isle, v.asked.area)!.site.pens.slice(0, 6).map((p) => p.id), ahead: 2 } })
+    const { on } = ownDayAhead(r.isle)!, { open } = r.isle.letter
+    until(r, on * DAY_TICKS + OPEN_TICKS - 2)
+    expect(r.isle.guests).toBeGreaterThan(plain + 25)
+    expect(r.isle.letter.open).toBe(open)
+    until(r, (on + 1) * DAY_TICKS + 1)
+    expect(r.isle.ownDays!.at(-1)!.guests).toBeGreaterThan(plain + 25)
+    expect(r.isle.guests).toBeLessThanOrEqual(Math.round(readIsle(r.isle).guests))
   })
 
   it('is held with whoever is here, and what was paid for the others comes back', () => {

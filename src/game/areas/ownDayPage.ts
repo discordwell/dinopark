@@ -117,6 +117,20 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
     const at = site && host.seat(id, 0, 0)
     return at ? { x: at.x, z: at.z } : null
   }
+  /** What he has pointed at goes into the day, or comes out of it; false where it is nothing of what the card asks for. */
+  const pointed = (v: OwnDayView, at: { readonly x: number; readonly z: number } | null, cell: number | null): boolean => {
+    const area = host.active(), site = area && areaOf(host.run().isle, area)?.site
+    if (!site || cell === null) return false
+    const points = card.points(), owner = site.owner[cell] ?? -1, pen = site.pens.find((p) => p.id === owner || penEnds(p).front === cell)
+    if (points === 'who') { if (pen) card.picks('who', `${area}:${pen.id}`); return pen !== undefined }
+    // What the way goes past and what goes up is of the area it is held in.
+    if (area !== v.asked.area) return false
+    if (points === 'water') { const wet = site.terrain[cell] === 'water'; if (wet) card.picks('water', String(cell)); return wet }
+    const ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === owner)
+    const piece = points === 'past' && at ? pieceUnder(site, at.x, at.z) : null, id = pen?.id ?? ride?.id ?? (piece ? -piece.id : null)
+    if (id !== null) card.picks(points, String(id))
+    return id !== null
+  }
   const page = createWalkPage(overlay, {
     along(at, step) { if (at === null) { along = null; way = null } else along = { ...at, step } },
     goesAlong: () => along !== null,
@@ -161,17 +175,8 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
     click(at, cell) {
       const v = card.view()
       if (!v || host.busy()) return false
-      const area = host.active(), site = area && areaOf(host.run().isle, area)?.site
-      if (!site || cell === null) return false
-      const points = card.points(), owner = site.owner[cell] ?? -1, pen = site.pens.find((p) => p.id === owner || penEnds(p).front === cell)
-      if (points === 'who') { if (!pen) return false; card.picks('who', `${area}:${pen.id}`); return true }
-      // What the way goes past and what goes up is of the area it is held in.
-      if (area !== v.asked.area) return false
-      if (points === 'water') { if (site.terrain[cell] !== 'water') return false; card.picks('water', String(cell)); return true }
-      const ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === owner)
-      const piece = points === 'past' && at ? pieceUnder(site, at.x, at.z) : null, id = pen?.id ?? ride?.id ?? (piece ? -piece.id : null)
-      if (id === null) return false
-      card.picks(points, String(id))
+      // While the card lies open a click on the ground is for the day, or for nothing: an animal's own card had come up over it.
+      if (!pointed(v, at, cell)) sound('ui.refuse', 0.5)
       return true
     },
     frame(frac, seconds, life, poses, top) {

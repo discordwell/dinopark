@@ -15,6 +15,7 @@ import { rideById } from '../frontback/rides.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
 import { walkWay } from '../running/walkWay.ts'
+import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
 
 /** One of his animals, by the area and the pen it lives in. */
@@ -45,7 +46,9 @@ export interface OwnDay extends Omit<OwnDayAsked, 'ahead' | 'walk' | 'who'> {
   readonly walk: readonly Goer[]
   readonly rideName: string | null
   readonly paidM: number
-  /** Who was on the island for it; null until it is over. */
+  /** Everybody who was on the island at its nightfall, those who came by boat among them. */
+  readonly came?: number
+  /** The same once it is over; null until then. */
   readonly guests: number | null
 }
 
@@ -113,6 +116,10 @@ export function ownDayPull(isle: Pick<Isle, 'ownDays' | 'day'>): number {
   const d = ownDayAhead(isle)
   return !d || isle.day <= d.hung ? 0 : isle.day < d.on ? OWN_DAY.told : drawsOn(d)
 }
+/** Those of the guests here now who sleep on the island: whoever has come by boat for his day goes home at night, and no letter counts them (it had paid for itself by the letters it met; tools/play/ownDays.ts). */
+export const staying = (isle: Isle): number => (ownDayNow(isle) ? Math.min(isle.guests, Math.round(readIsle(isle).guests)) : isle.guests)
+/** Nightfall: how many are here for it. */
+export function ownDayDusk(isle: Isle): Isle { const d = ownDayNow(isle); return d ? withDay(isle, { ...d, came: isle.guests }) : isle }
 /** On the day: what is on it, by how much there is and not by what it cost him this time. */
 export function drawsOn(d: Pick<OwnDay, 'walk' | 'sky' | 'water' | 'ride'>): number {
   const m = d.walk.reduce((n, w) => n + OWN_DAY.walkM[w.float ? 'float' : 'foot'][large(w.species) ? 'large' : 'usual'], 0) + d.sky.length * OWN_DAY.skyM + d.water.length * OWN_DAY.waterM + (d.ride === null ? 0 : OWN_DAY.rideM)
@@ -127,9 +134,9 @@ export function ownDayDawn(isle: Isle): { readonly isle: Isle; readonly over: Ow
   const d = ownDayAhead(isle)
   if (!d || d.on > isle.day) return { isle, over: null, backM: 0 }
   if (d.on < isle.day) {
-    const over = { ...d, guests: isle.nights.at(-1)?.beds ?? isle.guests }, when = isleDay(d.on + 1)
+    const over = { ...d, guests: d.came ?? isle.guests }, when = isleDay(d.on + 1)
     const areas = isle.areas.map((a) => { const mine = d.walk.filter((w) => w.area === a.id); return mine.length ? { ...a, site: { ...a.site, pens: mine.reduce((all, w) => (penById({ pens: all } as FbPark, w.pen)?.name === w.name ? happenedTo(all, w.pen, { what: 'day', when, ride: d.name, on: a.id }) : all), a.site.pens) } } : a })
-    return { isle: { ...isle, areas, ownDays: [...others(isle), over] }, over, backM: 0 }
+    return { isle: { ...isle, areas, guests: Math.min(isle.guests, Math.round(readIsle(isle).guests)), ownDays: [...others(isle), over] }, over, backM: 0 }
   }
   const site = areaOf(isle, d.area)?.site, walk = d.walk.filter((w) => livesAt(isle, w)?.species === w.species).map((w) => ({ ...w, name: livesAt(isle, w)!.name })), way = site && walk.length ? walkWay(site, d.past) : null
   const sky = way ? d.sky.filter((id) => penById(site!, id) || rideById(site!, id)) : [], ride = way ? ridesOpen(site!).find((r) => r.id === d.ride) ?? null : null, water = way ? d.water : []

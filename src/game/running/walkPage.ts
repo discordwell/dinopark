@@ -12,7 +12,7 @@ import { createPanel, esc } from '../builder/panels.ts'
 import type { WalkerAt } from './walkShow.ts'
 import type { Part } from './walkTime.ts'
 
-const ASIDE = ['.fb-pal', '.run-money', '.run-ask', '.run-post', '.run-offer', '.run-came', '.dp-advisor', '.run-float', '.run-thought', '.fb-card', '.fb-sale', '.fb-marks', '.ar .p', '.ar .chips', '.ar .say', '.ar .tip'] as const
+const ASIDE = ['.fb-pal', '.run-money', '.run-ask', '.run-post', '.run-offer', '.run-came', '.dp-advisor', '.run-float', '.run-thought', '.fb-card', '.fb-sale', '.fb-marks', '.ar .p', '.ar .chips', '.ar .say', '.ar .tip', '.run-animal', '.run-ride', '.run-piece', '.breed'] as const
 const CSS = `
 ${ASIDE.map((s) => `.overlay ${s}`).join(',')}{transition:opacity .7s}
 ${ASIDE.map((s) => `.overlay.walks ${s}`).join(',')}{opacity:0!important;pointer-events:none!important}
