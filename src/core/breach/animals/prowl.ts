@@ -438,8 +438,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       // By the gun that felled one: round it again, and not in.
       if (best !== null && sure >= P.sure.curious && distance(best.a.at, player.at) > P.gun.springsMetres && mindsGun(m, player.at, tick)) return goesShy(tick, at, you)
       if (heard !== null && mindsGun(m, heard.s.at, tick)) return goesShy(tick, at, spot(heard.s.at))
-      if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a, winded(now))
-      if (heard !== null) return strong || (wary && !beyond) ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
+      if (best !== null && sure >= P.sure.curious && !(wary && beyond)) return wary ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a, winded(now))
+      if (heard !== null && !(wary && beyond && !strong)) return strong || wary ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
       // R372: a drop of his blood by its way: it draws that in, and has a nose for the rest.
       if (m.knows === 'unaware' && !wary && best === null && !asleepIn && !asleep && ((tick as number) + (m.pack as number) * 7) % 15 === 0) {
         const { smells, fresh } = P.ends.blood, drop = (input.trail ?? []).slice(-fresh).find((p) => p.blood === true && pair.some((a) => distance(a.at, p.at) <= smells))
@@ -457,6 +457,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     case 'curious': {
       if (heard !== null && (strong || (tick as number) - (m.since as number) > ticks(1)) && !beyond) return searching(tick, at, spot(heard.s.at), pair, events)
       const looker = pair.find((a) => a.id === m.senser) ?? pair[0]!
+      if (beyond && (tick as number) - (m.since as number) > ticks(P.curious.beyondSeconds)) return leaves(at, looker, 'letsGo')
       if (best === null && sure < P.sure.curious && (looker.prowl?.stage ?? 0) >= 3) {
         return leaves(at, looker, 'letsGo')
       }

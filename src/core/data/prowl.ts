@@ -89,6 +89,8 @@ export const PROWLERS = {
     looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25,
     /** Not sure yet of what it sees, it looks this long, comes this much nearer, noses and looks again (2026-12-23: it stood fourteen seconds before one crouched six metres off, still as a post). */
     harderSeconds: 1.4, nearerMetres: 2.2,
+    /** One in its pen, he outside: it cannot come nearer, and noses at him so long; then it lets him go, and does not mind him for `warySeconds`. It sniffed every four seconds for as long as he was in its sight (far-7: "the same sniff at the same faintness, for minutes"). */
+    beyondSeconds: 11,
     /** The other of the two looks to one side and the other meanwhile, this long each. */
     asideSeconds: 1.9,
   },

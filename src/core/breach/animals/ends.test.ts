@@ -180,4 +180,31 @@ describe('how it leaves off', () => {
     expect(seen).toBeGreaterThan(1)
     expect(came).toBeGreaterThan(0)
   }, 60_000)
+
+  it('one in its pen noses at him outside it a few times and lets him go, and not every four seconds for as long as it sees him (far-7)', () => {
+    let seen = 0
+    for (const r of level.prowl!.rounds.filter((x) => x.pen !== undefined)) {
+      const its = begun.breach.actors.filter((a) => a.pack === r.pack), first = its[0]
+      if (first === undefined) continue
+      for (let k = 0; k < 12 && seen < 4; k++) {
+        // He lies outside its wall, it stands in the pen before him and looks that way.
+        const yaw = (k * Math.PI) / 6, at = openNear(level, 'person', spot({ x: r.home.x + Math.sin(yaw) * 24, z: r.home.z + Math.cos(yaw) * 24 }), 3)
+        if (at === null) continue
+        const b = begun.breach
+        let a: BreachAct = { ...begun, breach: { ...b, trail: [], player: { ...b.player, at: { x: at.x, z: at.z }, feet: at.y, stance: 'walk', underground: null, inside: null }, actors: b.actors.map((x) => (x.pack !== r.pack ? { ...x, mode: 'dead' as const, at: { x: 5, z: 5 } } : { ...x, mode: 'prowl' as const, at: { x: r.home.x, z: r.home.z }, feet: r.home.y, facing: yawOf(r.home, at) })), prowl: b.prowl!.map((m) => (m.pack === r.pack ? { pack: m.pack, along: m.along, sure: 0.9, up: true as const, knows: 'curious' as const, since: b.tick, sensed: at, senser: first.id } : m)) } }
+        const told: number[] = []
+        let saw = 0
+        for (let t = 0; t < 60 * TICK_HZ; t++) {
+          const n = stepNight(a, IDLE); a = n.act
+          if (a.breach.prowl!.find((m) => m.pack === r.pack)!.hadYou === a.breach.tick) saw++
+          for (const e of n.events) if (e.kind === 'prowl' && e.pack === r.pack && e.what === 'sniff') told.push(t / TICK_HZ)
+        }
+        // Only where it has him in its sight nearly all the time.
+        if (saw < 40 * TICK_HZ) continue
+        seen++
+        expect(told.length, told.map((t) => t.toFixed(0)).join(' ')).toBeLessThanOrEqual(7)
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  }, 60_000)
 })
