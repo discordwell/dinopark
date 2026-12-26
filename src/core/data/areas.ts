@@ -464,11 +464,11 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
  */
 export const ASK = {
   /** So many are here with a good beginner, by the day he is on: with no more, the letter is LETTERS' own, with its days. Who has this share more is ahead in full. */
-  beginner: { from: 80, aDay: 6.5, ahead: 0.2 },
+  beginner: { from: 80, aDay: 6.5, ahead: 0.3 },
   /** But never fewer than so many times those who are here: a letter is not met by itself on its first morning. */
   least: 1.1,
   /** Of one who is ahead: so many times those who are here, more while the island is new, in so many days. */
-  more: 1.17, new: 0.22, newDays: [4, 7], days: 5,
+  more: 1.18, new: 0.22, newDays: [4, 7], days: 5,
   /** The landing's own goes by the purse he lands with: over `overM` so many guests for each $M, up to `most`, in so many days. */
   landing: { overM: 75, aM: 1.4, most: 110, days: 5 },
   /** It pays as many times its own as it asks times its own, and `over` times that to whoever is ahead, up to `most` times: it comes later than it did. */
@@ -494,7 +494,7 @@ export const PARTY = {
 export type PartyKind = 'sees' | 'rail' | 'quiet'
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
 export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
-/** A letter's date missed by no more than `near` of its number: more days once, and less money when it is met. [zoo] */
+/** A letter's date missed: more days once, and less money when it is met; of one that asks more than its own number (ASK) only where no more than `near` of it is wanting. [zoo] */
 export const LATE = { days: 2, share: 0.6, near: 0.1 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */

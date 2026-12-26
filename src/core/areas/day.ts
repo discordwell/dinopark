@@ -99,11 +99,12 @@ export function lettersMet(isle: Isle): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   return { isle: l && isle.guests >= l.ask ? decided(isle, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
 }
-/** Nightfall on its date: where little is wanting, more days once, for less money; else missed, and the next one comes in the morning all the same. */
+/** Nightfall on its date: more days once, for less money (LATE); else missed, and the next one comes in the morning all the same. */
 export function letterDue(isle: Isle): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
-  if (isle.letter.late || isle.guests < l.ask * (1 - LATE.near)) return { isle: decided(isle, 'missed', happened), happened }
+  const far = l.ask > LETTERS[isle.letter.open]!.ask && isle.guests < l.ask * (1 - LATE.near)
+  if (isle.letter.late || far) return { isle: decided(isle, 'missed', happened), happened }
   happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0, ask: l.ask })
   return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
 }
