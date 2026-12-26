@@ -20,6 +20,7 @@ import { BREED, type Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
+import type { LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
 import { givenHere } from './given.ts'
@@ -92,6 +93,8 @@ export type AreaAct =
   | { readonly do: 'twin'; readonly area: HeartId; readonly pen: number }
   /** A breed named: every animal of the kind that shows these is one. */
   | { readonly do: 'breed'; readonly species: SpeciesId; readonly shows: readonly Asked[]; readonly name: string }
+  /** What he looks for among the eggs, told to the nurse (R393); null: every clutch is his to choose from. */
+  | { readonly do: 'looks'; readonly looks: LooksFor | null }
   /** The animal he wants, drawn and named (R292); null: none. */
   | { readonly do: 'want'; readonly want: Want | null }
   | { readonly do: 'planes' }
@@ -259,10 +262,13 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     if (!name || !a.shows.length || isle.bred.breeds.some((b) => b.name === name)) return no({ code: 'name' })
     return pay({ ...isle, bred: { ...isle.bred, breeds: [...isle.bred.breeds, { name, species: a.species, shows: a.shows }] } }, 0)
   }
+  if (a.do === 'looks') return pay({ ...isle, bred: { ...isle.bred, looks: a.looks } }, 0)
   if (a.do === 'want') {
     const name = a.want && goodName(a.want.name)
     if (a.want && !name) return no({ code: 'name' })
-    return pay({ ...isle, bred: { ...isle.bred, want: a.want && { ...a.want, name: name! } } }, 0)
+    // One he pins he looks for, whatever he told the nurse before.
+    const { looks } = isle.bred
+    return pay({ ...isle, bred: { ...isle.bred, ...(looks && a.want ? { looks: { ...looks, drawn: true } } : {}), want: a.want && { ...a.want, name: name! } } }, 0)
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'buy') {

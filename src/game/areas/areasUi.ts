@@ -626,11 +626,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const x = c.reduce((n, q) => n + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin(`range:${r.range.id}`, `chip${r.starvesIn !== null && r.starvesIn < 4 ? ' warn' : ''}`, rangeChip(r), on3(x * 24, z * 24 + 14, 16), { a: 'inspect', kind: 'range', id: String(r.range.id) })
         }
-        const yard = a.brood && yardChip(a), lamp = a.brood && lampChip(a), n = a.area.nursery
+        const yard = a.brood && yardChip(a), lamp = a.brood && lampChip(a, m.young.calls), n = a.area.nursery
         const over = n ? on3(((n.corner % 30) + 1.5) * 24, (Math.floor(n.corner / 30) + 0.8) * 24, 26) : on3(14.5 * 24, 7.4 * 24, 12)
         if (yard) pin('yard', `chip${yard.warn ? ' warn' : ''}`, `<div class="ic">${EGG}</div>${yard.html}`, over, { a: 'tab', v: 'young' })
         // Eggs to choose from: a click on the sign holds them to the lamp.
-        if (lamp) pin('lamp', 'chip eggs', lamp.html, { x: over.x, y: over.y - (yard ? 30 : 0) }, { b: 'lamp', area: a.area.id, id: String(lamp.clutch) })
+        if (lamp) pin('lamp', lamp.quiet ? 'chip' : 'chip eggs', lamp.html, { x: over.x, y: over.y - (yard ? 30 : 0) }, { b: 'lamp', area: a.area.id, id: String(lamp.clutch) })
         if (a.sky) {
           const c = a.sky.cells, n = Math.round(a.sky.wanted * a.comfort * a.road), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${a.sky.wanted > 0 ? '' : ' warn'}`, `<div class="ic">${flyerHead()}</div><span class="n">${a.sky.wanted > 0 ? `${n} come to see them` : 'Nobody can see them'}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })

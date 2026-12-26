@@ -1,4 +1,5 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
+import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
@@ -9,6 +10,7 @@ import type { Sets } from '../areas/setBy.ts'
 import { AGAIN, GREAT, HEART, WISHES, type AgainKey, type GreatKey, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
+import { COPIES } from '../data/genes.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
@@ -28,7 +30,7 @@ const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), 
 const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked) })
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
 const names2 = pair(str, str)
-const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, kept: whole(num), settled: bool, now: flag, days: num, needs: num })
+const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, news: maybe(whole(thing<NonNullable<Clutch['news']>[number]>({ egg: num, copy }))), kept: whole(num), settled: bool, now: flag, days: num, needs: num })
 const young = thing<Young>({ key: num, who: num, species, name: str, coat: maybe(str), genes, parents: names2, days: num, named: flag })
 const brood = later(thing<Brood>({ courting: list(courting), clutches: list(clutch), young: list(young), sold: list(thing<Brood['sold'][number]>({ species, days: num })), away: num, next: num }), NO_BROOD)
 const nursery = thing<Nursery>({ id: num, corner: num, turn })
@@ -49,7 +51,9 @@ const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(nu
 const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives: maybe(asked) })
 const jar = thing<Jar>({ trait, copy, of: orNull(str) })
 const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
+const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)) })
 const bred = thing<Bred>({
+  looks: maybe(orNull(looks)), seen: maybe(list(str)),
   met: list(trait), clutches: num, want: later(orNull(want), null), got: list(thing<Bred['got'][number]>({ want, who: num, day: num })), kin: list(kin), asked: later(orNull(thing<NonNullable<Bred['asked']>>({ species, what: asked, on: num })), null),
   orders: list(order), filled: num, lastOrder: num, wrote: maybe(list(str)), jars: list(jar), breeds: list(breed), bought: recordOf(species, num),
 })
