@@ -12,6 +12,7 @@ import { KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { FLOOR_Y } from './roomPieces.ts'
@@ -26,7 +27,7 @@ export function unaskedReach(level: BreachLevel, b: BreachState): WorldReach {
   if (u.what === 'sling') {
     // Round with the winch's handle, a turn for each tenth of it.
     const a = -2 * Math.PI * 9 * share, right = { x: ahead(u.facing).z, z: -ahead(u.facing).x }
-    return { grip: 'wheel', at: v3(u.at.x + right.x * 0.16 * Math.sin(a), y + 0.16 * Math.cos(a), u.at.z + right.z * 0.16 * Math.sin(a)), done, strain: b.useHeld ? 0.35 : 0 }
+    return { grip: 'wheel', at: v3(u.at.x + right.x * 0.16 * exact.sin(a), y + 0.16 * exact.cos(a), u.at.z + right.z * 0.16 * exact.sin(a)), done, strain: b.useHeld ? 0.35 : 0 }
   }
   return { grip: 'lever', at: v3(u.at.x, y, u.at.z), done, strain: b.useHeld ? 0.8 : 0 }
 }
@@ -44,7 +45,7 @@ export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => 
 /** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
 export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const p = pipeIn(level, b)
-  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, FLOOR_Y, p.at.z), { facing: Math.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, FLOOR_Y, p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
 }
 export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const k = b.rooms?.knocked, p = k === undefined ? null : pipeIn(level, b)
@@ -67,7 +68,7 @@ function flight(u: Unasked, t: number | null): { readonly at: { readonly x: numb
   if (t! > N.gone) return null
   // Forward over him first, and into the round from there.
   const on = Math.min(s, 1.6), ahead_ = add(foot, scale(front, 1.2 * on * on + 1.4 * on)), a = Math.max(0, s - 1.6) * N.turns, round = Math.min(a, 2 * Math.PI), left = { x: front.z, z: -front.x }
-  const p = add(ahead_, add(scale(front, N.round * Math.sin(round)), scale(left, N.round * (1 - Math.cos(round))))), away = Math.max(0, a - 2 * Math.PI) / N.turns
+  const p = add(ahead_, add(scale(front, N.round * exact.sin(round)), scale(left, N.round * (1 - exact.cos(round))))), away = Math.max(0, a - 2 * Math.PI) / N.turns
   return { at: add(p, scale(front, away * 11)), up: N.climbs * s, facing: u.facing + round }
 }
 
@@ -75,7 +76,7 @@ function flight(u: Unasked, t: number | null): { readonly at: { readonly x: numb
 function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | null): { readonly at: Vec2; readonly up: number; readonly facing: number; readonly runs: boolean } | null {
   const S = U.sack
   if (t === null || t < S.drops) return null
-  const from = add(u.at, scale(ahead(u.facing), 0.25)), to = (p: Vec2, q: Vec2): number => Math.atan2(q.x - p.x, q.z - p.z), room = level.rooms![u.zone!]!
+  const from = add(u.at, scale(ahead(u.facing), 0.25)), to = (p: Vec2, q: Vec2): number => exact.atan2(q.x - p.x, q.z - p.z), room = level.rooms![u.zone!]!
   if (t < S.runs) return { at: from, up: 0.9 * (1 - smooth((t - S.drops) / 0.4)), facing: t < S.looks ? u.facing : to(from, b.player.at), runs: false }
   const mouths = room.hatches.map((h) => ({ h, at: alongTunnel(h, 0).at })), way = mouths.reduce((x, y) => (distance(y.at, from) > distance(x.at, from) ? y : x)), long = distance(from, way.at), there = long / S.pace, s = t - S.runs
   if (s < there) return { at: add(from, scale({ x: way.at.x - from.x, z: way.at.z - from.z }, s / there)), up: 0, facing: to(from, way.at), runs: true }
@@ -83,7 +84,7 @@ function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | nu
   const in_ = (s - there - S.back) * S.pace
   if (in_ > S.in) return null
   const on = alongTunnel(way.h, in_)
-  return { at: on.at, up: 0, facing: Math.atan2(on.dir.x, on.dir.z), runs: true }
+  return { at: on.at, up: 0, facing: exact.atan2(on.dir.x, on.dir.z), runs: true }
 }
 
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
@@ -101,14 +102,14 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
       return [...all, entity('unasked:chick', 'animal.gallimimus', v3(it.at.x, foot, it.at.z), { facing: it.facing, scale: U.chick.scale, clip, clipTime: seconds * (it.walks ? 1.7 : 1) })]
     }
     // It looks out, this way and that; and down it comes, in one leap that is too big for it.
-    const leaps = smooth((t - H.down) / 0.45), up = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - H.down) / 0.45))) * 0.22, from = -0.22 + 0.2 * smooth((t - H.looks) / 0.5), at = add(back, scale(out, from + (H.hand.out + H.foot - from) * leaps))
-    return [...all, entity('unasked:chick', 'animal.gallimimus', v3(at.x, foot + (H.hand.high - 0.33) * (1 - leaps) + up, at.z), { facing: u.facing + (leaps > 0 ? 0 : 0.7 * Math.sin((t - H.looks) * 3.1)), scale: U.chick.scale, clip: 'idle', clipTime: seconds })]
+    const leaps = smooth((t - H.down) / 0.45), up = exact.sin(Math.PI * Math.min(1, Math.max(0, (t - H.down) / 0.45))) * 0.22, from = -0.22 + 0.2 * smooth((t - H.looks) / 0.5), at = add(back, scale(out, from + (H.hand.out + H.foot - from) * leaps))
+    return [...all, entity('unasked:chick', 'animal.gallimimus', v3(at.x, foot + (H.hand.high - 0.33) * (1 - leaps) + up, at.z), { facing: u.facing + (leaps > 0 ? 0 : 0.7 * exact.sin((t - H.looks) * 3.1)), scale: U.chick.scale, clip: 'idle', clipTime: seconds })]
   }
   const front = ahead(u.facing), done = t === null ? { clip: 'hold' as const, clipTime: n.share } : { clip: 'on' as const, clipTime: t }
   if (u.what === 'coat') {
     const C = U.coat, at = add(u.at, scale(front, -C.hand.out)), side = { x: front.z, z: -front.x }, cold = t === null ? 1 : 1 - smooth(t / C.still)
     // It shivers in fits; warm, it lifts its head and looks, and puts it down.
-    const fit = 0.35 + 0.65 * Math.max(0, Math.sin(seconds * 1.1)), off = C.shivers * cold * fit * Math.sin(seconds * C.hz * 2 * Math.PI), p = add(at, scale(side, off)), looks = t !== null && t > C.looks && t < C.down
+    const fit = 0.35 + 0.65 * Math.max(0, exact.sin(seconds * 1.1)), off = C.shivers * cold * fit * exact.sin(seconds * C.hz * 2 * Math.PI), p = add(at, scale(side, off)), looks = t !== null && t > C.looks && t < C.down
     return [
       entity('unasked:coat', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 6, ...done }),
       entity('unasked:cold', 'animal.stegosaurus', v3(p.x, foot, p.z), { facing: u.facing + Math.PI / 2, scale: C.scale, clip: looks ? 'idle' : 'stunned', clipTime: looks ? t : 60 }),
@@ -116,7 +117,7 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
   }
   if (u.what === 'grate') { const at = add(u.at, scale(front, -U.grate.hand.out)); return [entity('unasked:grate', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 7, ...done })] }
   if (u.what === 'sack') {
-    const S = U.sack, at = add(u.at, scale(front, -S.hand.out)), k = seconds % S.stirs, stirs = t === null ? 0.5 * Math.max(0, 1 - k) * Math.sin(k * 31) : 0
+    const S = U.sack, at = add(u.at, scale(front, -S.hand.out)), k = seconds % S.stirs, stirs = t === null ? 0.5 * Math.max(0, 1 - k) * exact.sin(k * 31) : 0
     const it = sackRuns(level, u, b, t)
     return [entity('unasked:sack', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing + stirs, variant: 8, ...done }), ...(it === null ? [] : [entity('unasked:thief', 'animal.compy', v3(it.at.x, foot + it.up, it.at.z), { facing: it.facing, scale: S.scale, clip: it.runs ? 'run' : 'idle', clipTime: seconds })])]
   }
@@ -133,7 +134,7 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
     if (t === null || t < C.steps || it?.gone !== undefined) return [crate]
     if (it !== undefined) return [crate, entity('unasked:runner', 'animal.gallimimus', v3(it.at.x, groundAt(level, it.at), it.at.z), { facing: it.facing, scale: C.scale, clip: it.walks ? 'run' : 'idle', clipTime: seconds })]
     // Out of its door, a step at a time, and there it stands and looks at him.
-    const out = smooth((t - C.steps) / 1.7), p = add(at, scale(front, C.hand.out * out + 0.1)), you = b.player.at, turns = smooth((t - C.steps - 1.7) / 0.6), to = Math.atan2(you.x - p.x, you.z - p.z), off = Math.atan2(Math.sin(to - u.facing), Math.cos(to - u.facing))
+    const out = smooth((t - C.steps) / 1.7), p = add(at, scale(front, C.hand.out * out + 0.1)), you = b.player.at, turns = smooth((t - C.steps - 1.7) / 0.6), to = exact.atan2(you.x - p.x, you.z - p.z), off = exact.atan2(exact.sin(to - u.facing), exact.cos(to - u.facing))
     return [crate, entity('unasked:runner', 'animal.gallimimus', v3(p.x, groundAt(level, p) + 0.12 * (1 - out), p.z), { facing: u.facing + off * turns, scale: C.scale, clip: out < 1 ? 'walk' : 'idle', clipTime: seconds })]
   }
   return []

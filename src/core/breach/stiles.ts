@@ -27,6 +27,8 @@ export const STILE = {
   /** No longer than so many steps on either side. */
   most: 24,
 } as const
+/** How far its board is over its own foot, the lower of its two; its posts go so far into the ground. */
+export const stileHigh = (within: number, without: number): number => Math.max(within, without) * STILE.step + 0.2
 /** What stands along a pen's edge: its wire, and the posts before a sunk one. */
 const ITS_FENCE = /^(fence|bollard):/
 
