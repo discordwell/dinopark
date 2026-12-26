@@ -132,7 +132,7 @@ function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cu
   if (robbed) {
     m.at([0, 0.755, 0], 0, insert, 1, 0.06, 0.41)
     // R377: what whoever was here left behind, on the bare bottom before the wrenched plate.
-    if (rounds > 0) { m.box('#151d1c', 0, 0.677, 0, 1.1, 0.026, 0.7); m.at([0, 0.69, 0.02], 0, () => load(m, rounds, false)) }
+    if (rounds > 0) { m.box('#151d1c', 0, 0.677, 0, 1.1, 0.026, 0.7); for (let i = 0; i < Math.min(3, rounds); i++) m.at([-0.37 + i * 0.16, 0.735, 0.27 - i * 0.03], 0.32 - i * 0.4, () => cartridge(m, true), 1, -PI / 2) }
     return m
   }
   // The clips lie lower in their packing under the gun. Lifting the last clip
