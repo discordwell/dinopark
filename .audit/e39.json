@@ -1,0 +1,9 @@
+[
+{"f":"src/game/running/eveningCard.ts","a":"<span class=\"beast\">${glyph({ tool: 'pen', species: star.species }) ?? ''}</span>","b":"<span class=\"beast\">${animalHead(star.species, star.coat)}</span>"},
+{"f":"src/game/running/eveningCard.ts","a":"import { glyph } from '../../assets/looks/brochure/ui/icons.ts'\n","b":"import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'\n"},
+{"f":"src/game/running/hud.ts","a":"<button class=\"yes${twice.asks('yes') && o.sure ? ' asks' : ''}\"","b":"<button class=\"${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}\""},
+{"f":"src/game/running/hud.ts","a":".run-offer .two .yes{background:var(--gold);border-color:var(--ink)}\n","b":"/* What gives one of his away for good is never the gold one (day-5, 2026-12-26: \"the yellow button is the selling one\"). */\n.run-offer .two .yes{background:var(--gold);border-color:var(--ink)}\n"},
+{"f":"src/game/builder/panels.ts","a":"  const before = overlay.style.pointerEvents\n  overlay.style.pointerEvents = 'none'\n","b":"  const before = overlay.style.pointerEvents\n  overlay.style.pointerEvents = 'none'\n  // A pull of the map that began on somebody's words marked every word on the page blue (day-5, 2026-12-26).\n  overlay.classList.add('dp-unmarked')\n"},
+{"f":"src/game/builder/panels.ts","a":"    overlay.style.pointerEvents = before\n  }\n","b":"    overlay.style.pointerEvents = before\n    overlay.classList.remove('dp-unmarked')\n  }\n"},
+{"f":"src/game/builder/panels.ts","a":".dp-beat .dp-advisor{","b":".dp-unmarked{-webkit-user-select:none;user-select:none}.dp-unmarked input{-webkit-user-select:text;user-select:text}\n.dp-beat .dp-advisor{"}
+]
