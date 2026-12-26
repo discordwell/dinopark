@@ -1,4 +1,0 @@
-[
-{"f":"src/game/running/threatCard.ts","a":"`<small>${esc(CARD_WORDS.fenceKeeps)}</small>`","b":"`<small>${esc(v.says.includes(THREAT_SAYS.fenced) ? CARD_WORDS.fenceKeeps : CARD_WORDS.fenceDoes)}</small>`"},
-{"f":"src/core/view/runWords.ts","a":"  /** Under THREAT's own words, which say what it does. */\n","b":"  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26: she read \"one try in two\" only once it had failed; D198). */\n"}
-]
