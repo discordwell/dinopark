@@ -2,10 +2,11 @@
  * What the town's last day (running/lastDay.ts, R382) costs and brings, and what is left for the island: scripted zoos at the dawn of the fifth month
  * of the closing year, each played on to the month after the island is named with nothing on the day, with half of what there is, and with all of it.
  *
- *   node tools/play/goodbyes.ts [player=careful|rich] [zoos=24] [first=101]     a line of JSON a zoo
+ *   node tools/play/goodbyes.ts [player=waits|careful|rich] [zoos=24] [first=101]     a line of JSON a zoo
  *   node tools/play/goodbyes.ts --read FILE...                                   what those lines come to
  *
- * `rich`: one who knows every rule and has put on a night by lamplight (wise/zoo.ts).
+ * `waits`: builds nothing any more once the zoo has to close, as day-4 did; `careful`: goes on building; `rich`: one who knows every rule and has put
+ * on a night by lamplight (wise/zoo.ts).
  */
 import { readFileSync } from 'node:fs'
 import { LAST_DAY } from '../../src/core/data/running.ts'
@@ -26,7 +27,7 @@ function zoo(player: string, seed: number): Run | null {
   let at: Run | null = null
   const see = (r: Run): void => { if (!at && r.stage === 'closing' && r.move!.month === FIFTH && !r.escape) at = structuredClone(r) }
   if (player === 'rich') playWay(seed, 'rich', { ...WAYS.rich!, closing: { ...WAYS.rich!.closing, goodbye: false, stays: 1, ship: false } }, see)
-  else playRunning(seed, 'careful', { days: 24, coasters: 'good', lines: 'good', leaves: { builds: true, lobby: false, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'company', buys: true, goodbye: false, stays: 1 }, onTick: see })
+  else playRunning(seed, 'careful', { days: 24, coasters: 'good', lines: 'good', leaves: { builds: player === 'careful', lobby: false, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'company', buys: player === 'careful', goodbye: false, stays: 1 }, onTick: see })
   return at
 }
 
@@ -68,7 +69,7 @@ if (args[0] === '--read') {
     console.log(`${k.padEnd(5)} costs $${say(of.map((o) => o.m))}M; ${say(of.map((o) => o.guests))} guests, ${say(more)} more; of it comes back $${say(back)}M (council $${say(rows.map((r) => r[k].council - r.none.council), 1)}M); lands with $${say(of.map((o) => o.landed))}M; ${of.filter((o) => o.short > 0.01).length} zoos could not pay for all of it`)
   }
 } else {
-  const [player = 'careful', n = '24', first = '101'] = args
+  const [player = 'waits', n = '24', first = '101'] = args
   for (let seed = Number(first); seed < Number(first) + Number(n); seed++) {
     const from = zoo(player, seed)
     if (!from) { console.log(`${seed}: no fifth month`); continue }

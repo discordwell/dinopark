@@ -100,7 +100,7 @@ const T = {
   when: 'When',
   in: (ahead: number, month: number): string => (ahead === 0 ? 'Today' : ahead === 1 ? 'Next month' : `Month ${month}`),
   more: (n: number): string => `+${people(n)} guests`,
-  council: 'The council counts that day: how many come at once, and how many came to say goodbye. What is on it brings more, and so does telling the town early. A part of the money comes back so.',
+  council: 'The council counts that day: how many come at once, and how many came to say goodbye. What is on it brings some more, and so does telling the town early. A little of the money comes back so.',
   give: (m: string): string => `Give them this day ${m}`,
   free: 'Say goodbye. Nothing to pay',
   change: (m: number): string => (m > 0.05 ? `Change it, ${millions(m)} more` : m < -0.05 ? `Change it, ${millions(-m)} back` : 'Change it'),

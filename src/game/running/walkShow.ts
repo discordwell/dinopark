@@ -27,6 +27,8 @@ import { createTownCrowd, type Passing } from './townCrowd.ts'
 import { HALF, type WalkLine } from './walkLine.ts'
 import { EVENING, MOUTH, finaleAt, layOf, lightHour, lineUp, noseAt, type InLine, type Laid, type Part } from './walkTime.ts'
 
+/** Off the site, where nobody sees it. */
+const OFF = { x: -500, z: -500 } as const
 /** Metres a second a walk's clip goes at life size. */
 const STRIDE = 2.7
 
@@ -183,11 +185,16 @@ export function createWalkShow(scene: Scene): WalkShow {
         if (asset) asset.root.visible = false
         if (t < EVENING.fetched) return
         if (!out) return fetched(pen, animal, (t - EVENING.fetched) / (EVENING.away - EVENING.fetched), poses, moved)
-        moved.set(animal, null)
         const s = nose - w.behind + (last ? goesIn : on), waits = s + w.fore < MOUTH - 1, isIn = s - w.aft * 0.4 > line.long - MOUTH + 4, stands = last && t >= EVENING.stands && goesIn === 0
         const p = lies(line, s, w.deck ? w.deck.long * 0.8 : w.long)
         walkers.push({ pen: pen.id, name: pen.name, last, is: waits ? 'waits' : isIn ? 'in' : stands ? 'stands' : 'goes', x: p.x, z: p.z })
-        if (waits || isIn) return
+        // In the tents they are there and far off: whoever comes and goes has the shadows of all that moves cast anew, a tenth of a second of standing still each time (measured, 2026-12-26).
+        if (waits || isIn) {
+          moved.set(animal, { key: `pen:${pen.id}:walk`, at: { ...OFF, y: 0 }, scale: w.size, clip: 'idle', clipTime: 0 })
+          moved.set(sign, { at: { ...OFF, y: 0 } })
+          for (const who of w.deck ? ['after'] : ['board-1', 'by-1', 'board1', 'by1']) more.push(person(`walk:${pen.id}:${who}`, OFF, 0, false, half, who === 'after' ? i : i + Number(who.replace(/[a-z]+/, '')) + Number(who.startsWith('by'))))
+          return
+        }
         // Out of the tent and into it: a little smaller while the cloth is over it, so that nothing of it stands out behind.
         const whole = w.fore + w.aft, share = (m: number): number => Math.min(1, 0.72 + 0.28 * Math.min(1, Math.max(0, m / whole)))
         const size = k * share(s + w.fore - MOUTH) * (last && goesIn === 0 ? 1 : share(line.long - MOUTH + w.aft - s)), ux = Math.sin(p.facing), uz = Math.cos(p.facing)
