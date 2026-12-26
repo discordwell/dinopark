@@ -6,6 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/parties.ts'
+import { isFriend } from '../../core/areas/given.ts'
 import { letterNow, type Isle, type Party } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -61,7 +62,7 @@ export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
 const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
 export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
-  for (const g of isle.given ?? []) {
+  for (const g of (isle.given ?? []).filter(isFriend)) {
     // The class goes home in the evening; whoever has a rail for the day is there till it is over.
     const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
     if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))

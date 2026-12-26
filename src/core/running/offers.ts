@@ -13,6 +13,7 @@ import { fitsAnywhere } from '../frontback/players.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import type { FbPark, FbPen } from '../frontback/park.ts'
 import { DAY_TICKS, daysAt } from './clock.ts'
+import { goneNow } from './gone.ts'
 import { setPark, settled } from './rounds.ts'
 import { sightsOf } from './sights.ts'
 import { tell, type Offer, type Run } from './state.ts'
@@ -114,7 +115,9 @@ export function answerOffer(run: Run, take: boolean): boolean {
   switch (offer.kind) {
     case 'buyer':
     case 'company': {
-      if (!gives({ type: 'sell', id: pen.id })) return false
+      const was = run.park
+      if (!gives({ type: 'sell', id: pen.id, to: { kind: offer.kind, nth: offer.nth } })) return false
+      goneNow(run, was, { type: 'sell', id: pen.id, to: { kind: offer.kind, nth: offer.nth } })
       break
     }
     case 'sign': if (!gives({ type: 'dress', id: pen.id, look: { ...pen.look!, sign: 0 } })) return false; break

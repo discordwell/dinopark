@@ -21,6 +21,7 @@ import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
+import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
 import { offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
@@ -188,6 +189,7 @@ function dawn(run: Run): void {
   if (over) tell(run, { kind: 'evening', evening: over })
   if (said && isBig(said)) tell(run, { kind: 'lastDay', day: said })
   if (piece) tell(run, { kind: 'shed', piece })
+  goneFares(run)
   if (run.stage === 'closing' && run.move) month(run)
 }
 
@@ -254,6 +256,7 @@ export function actNow(run: Run, action: Action): Outcome {
   // Nobody buys what is not in its pen: sold in the moment before the men went out, there was no pen to get out of, and the page stood still for good (2026-12-23).
   if (run.escape?.case.pens.some((id) => !out.park.pens.some((p) => p.id === id))) return { ok: false, refusal: { code: 'out' } }
   setPark(run, out.park)
+  goneNow(run, was, action)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   // One a month goes straight into a crate; one that is given a pen makes way for the next.
   if (before && !out.park.sale && action.type !== 'ahead') tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })

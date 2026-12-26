@@ -14,6 +14,7 @@ import type { SceneryKind } from '../data/scenery.ts'
 import type { WalkPiece } from '../data/corners.ts'
 import type { AnswerKind, CoasterLook } from '../data/coaster.ts'
 import { generateTerrain } from '../park/site.ts'
+import type { GoneTo } from './left.ts'
 
 export const W = FB_SITE.width
 export const H = FB_SITE.height
@@ -222,8 +223,8 @@ export interface FbGround {
   /** The gate guests come through, a cell outside its edge the path reaches; the keeper gate, on the lane (-1: none could be laid). */
   readonly front: number
   readonly back: number
-  /** On the island (R331): a pen whose animal is gone, as it stood, name and all, and the day it was left. Nobody lives in it until the player has somebody move in. */
-  readonly empty?: { readonly pen: FbPen; readonly since: number }
+  /** A pen whose animal is gone, as it stood, name and all, and the day it was left: on the island since R331, and in the zoo where one he made something of was given or sold away (`to`: to whom; left.ts, R391). Nobody lives in it until the player has somebody move in, or takes it up. */
+  readonly empty?: { readonly pen: FbPen; readonly since: number; readonly to?: GoneTo }
 }
 
 /** R138 (1): the park's best day, the most guests it drew in one day of the whole run. */

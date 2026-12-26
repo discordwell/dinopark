@@ -8,6 +8,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { MoveState } from '../frontback/move.ts'
+import type { GoneTo } from '../frontback/left.ts'
 import type { FbPark } from '../frontback/park.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
@@ -213,6 +214,9 @@ export interface Offer {
   readonly taken?: string
 }
 
+/** One he made something of that was given or sold away (R391): the pen it had, its name, to whom and on which day; `told`: word of how it lives there has come. */
+export interface Gone { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly to: GoneTo; readonly on: number; readonly told?: true }
+
 /** A night by lamplight he has put on, or will (evening.ts). */
 export interface Evening {
   /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year. */
@@ -289,6 +293,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** Word of one that went away: how it lives there. */
+  | { readonly kind: 'fares'; readonly gone: Gone }
   /** A night by lamplight is over, and so many came. */
   | { readonly kind: 'evening'; readonly evening: Evening }
   /** The town's last day is over. */
@@ -345,6 +351,8 @@ export interface Run {
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
+  /** Those he made something of that are gone, the oldest first; absent until one is. */
+  gone?: readonly Gone[] | undefined
   /** The animals DinoTopia has had for sale, oldest first. */
   readonly sales: SpeciesId[]
   /** Guests come for a star of the films from a tick on: the share more its pen draws. */

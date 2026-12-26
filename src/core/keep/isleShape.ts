@@ -41,6 +41,7 @@ const lost = thing<Lost>({
   seen: orNull(thing<NonNullable<Lost['seen']>>({ at: namesOf<SpotId>({ lake: 1, road: 1, beach: 1, rocks: 1, woods: 1, town: 1 }), day: num })), sent: orNull(num), tries: num,
 })
 
+const givenKind = namesOf<Given['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1, park: 1, order: 1 })
 const want = thing<Want>({ species, name: str, genes })
 const whom: Shape<Whom> = oneOf<Whom>('any', 'hunter', 'grazer', ...(Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]))
 const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(num, num)), born: num })
@@ -64,7 +65,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
   party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
-  given: maybe(list(thing<Given>({ kind: offerKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),
+  given: maybe(list(thing<Given>({ kind: givenKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),
 })
 
 /** What of the island's clock is kept: what has happened has been shown. */

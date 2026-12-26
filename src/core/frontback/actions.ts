@@ -26,6 +26,7 @@ import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
 import { unsell, withSold } from './sold.ts'
+import { emptied, emptyOf, isDearToHim, type GoneTo } from './left.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, castIs, castOf, hasCome, isDear, isKept, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
@@ -36,7 +37,8 @@ export type Action =
   | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
   | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
   /** `back`: by the player's own hand on its card, to be had back while the day lasts (sold.ts): not what an offer takes for more, nor what goes into a crate. */
-  | { readonly type: 'sell'; readonly id: number; readonly back?: true }
+  /** `to`: it goes for good, and to whom: one he made something of leaves its place as it was (left.ts, R391). An empty place that is sold is taken up. */
+  | { readonly type: 'sell'; readonly id: number; readonly back?: true; readonly to?: GoneTo }
   | { readonly type: 'fence'; readonly id: number; readonly fence: FenceKind }
   | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
   | { readonly type: 'rename'; readonly id: number; readonly name: string }
@@ -318,7 +320,7 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
  * with an exhibit animal is counted in its attention (R150).
  */
 export function act(park: FbPark, action: Action): Outcome {
-  const done = rule(park, action), out = done.ok && action.type === 'sell' && action.back ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
+  const done = rule(park, action), out = done.ok && action.type === 'sell' && action.back && !emptyOf(park, action.id) ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
   if (out.ok && out.park.kind !== park.kind) {
     // Whatever was built: nobody's home goes from round a ride's glass, no train may strike it, and no cabin the glass.
     const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park, park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park, park) : null)
@@ -408,9 +410,18 @@ function rule(park: FbPark, action: Action): Outcome {
         prune(draft)
         return finish(draft, -FB_BUILDING.station.priceM * MOVE.sellShare, NONE)
       }
+      if (emptyOf(park, action.id)) {
+        // An empty place is taken up: the ground is free again, and its walk and lane go as after a sale.
+        const draft = draftOf(park)
+        vacate(draft, action.id)
+        draft.grounds = draft.grounds.filter((g) => g.id !== action.id)
+        prune(draft)
+        return finish(draft, 0, NONE)
+      }
       if (!pen) return refuse(house ? { code: 'fixed' } : { code: 'unknown', id: action.id })
       const draft = draftOf(park)
-      vacate(draft, pen.id)
+      if (action.to && isDearToHim(park, pen)) draft.grounds = [...draft.grounds, emptied(pen, park.day, action.to)]
+      else vacate(draft, pen.id)
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
       draft.broken = park.broken.filter((id) => id !== pen.id)
       // Its statues stay, as it was.

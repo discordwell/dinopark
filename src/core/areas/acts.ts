@@ -22,7 +22,7 @@ import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
-import { givenHere } from './given.ts'
+import { givenHere, goneBefore, goneFrom } from './given.ts'
 import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
 import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
@@ -317,7 +317,11 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (action.type === 'fence' && was) return done(out.area, fenceM(action.fence) - fenceM(was.fence))
       // One that is taken back costs what it brought, and its name is worn again.
       const again = action.type === 'unsell' ? lastSold({ sold: area.site.sold, day: isle.day })?.pen : undefined
+      // Its fence stands yet where its place does, and nobody writes of one that did not go.
+      const stood = again && emptyOf(area.site, again.id), wrote = stood ? isle.given?.findLastIndex((g) => !g.came && g.name === again.name && g.kind === stood.empty.to?.kind) ?? -1 : -1
+      if (stood) return pay({ ...withArea(isle, out.area), ...(wrote >= 0 ? { given: isle.given!.filter((_, i) => i !== wrote) } : {}), ...(isle.gone ? { gone: isle.gone.filter((n) => n !== again!.name) } : {}) }, out.priceM * statsOf(again!.species, again!.genes, isHunter(again!.species)).sells, out.laid)
       if (again) return pay({ ...withArea(isle, out.area), ...(isle.gone ? { gone: isle.gone.filter((n) => n !== again.name) } : {}) }, out.priceM * statsOf(again.species, again.genes, isHunter(again.species)).sells + fenceM(again.fence), out.laid)
+      if (action.type === 'sell' && was && action.to && emptyOf(out.area.site, was.id)) return pay(goneFrom(withArea(isle, out.area), was, action.to), out.priceM * statsOf(was.species, was.genes, isHunter(was.species)).sells, out.laid)
       return done(out.area, action.type === 'sell' && was ? out.priceM * statsOf(was.species, was.genes, isHunter(was.species)).sells - fenceM(was.fence) : out.priceM, out.laid)
     }
     case 'uncrate': {
@@ -564,9 +568,15 @@ function send(isle: Isle, a: Extract<AreaAct, { do: 'send' }>, pay: Pay): AreaOu
   if (from.kind === 'crate') { fence = isle.crates.find((c) => c.key === from.key)?.fence; next = { ...isle, crates: isle.crates.filter((c) => c.key !== from.key) } }
   else {
     const area = areaOf(isle, from.area)!
-    if (from.kind === 'pen') fence = area.site.pens.find((p) => p.id === from.pen)?.fence
+    const pen = from.kind === 'pen' ? area.site.pens.find((p) => p.id === from.pen) : undefined
+    if (pen) fence = pen.fence
     if (from.kind === 'young') next = withArea(isle, { ...area, brood: { ...area.brood!, young: area.brood!.young.filter((y) => y.key !== from.key) } })
-    else { const out = onSite(area, { type: 'sell', id: from.pen }, isle.day); if (!out.ok) return no(out.refusal); next = withArea(isle, out.area) }
+    else {
+      const to = { kind: 'order', nth: goneBefore(isle, 'order') } as const, out = onSite(area, { type: 'sell', id: from.pen, to }, isle.day)
+      if (!out.ok) return no(out.refusal)
+      next = withArea(isle, out.area)
+      if (pen && emptyOf(out.area.site, pen.id)) { next = goneFrom(next, pen, to); fence = undefined }
+    }
   }
   const jars: readonly Jar[] = o.gives && !hasJar(isle.bred, o.gives) ? [{ trait: o.gives[0], copy: o.gives[1], of: null }] : []
   return pay({ ...next, bred: { ...isle.bred, orders: isle.bred.orders.filter((x) => x !== o), filled: isle.bred.filled + 1, jars: [...isle.bred.jars, ...jars] } }, -sentM(o, who, share) - fenceM(fence))

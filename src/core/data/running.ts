@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 9
+export const RUN_EDITION = 10
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -164,6 +164,9 @@ export const RUN_EVENING = { priceM: 6, posters: [0.08, 0.2, 0.32], star: 0.6, r
  * float, a large one more; for rockets over a pen or a ride; for the ride that goes last. What is on it brings more people (`perM` of the draw for
  * each $M), and so does telling the town early (`told`, by the months ahead). [measured: tools/play/goodbyes.ts]
  */
+/** Dawns after one he made something of was given or sold away on which word of it comes (R391), and dawns between two such words. */
+export const GONE = { after: 2 } as const
+
 export const LAST_DAY = {
   /** From this month of the closing year on the town asks for it: the fourth. */
   from: 3,

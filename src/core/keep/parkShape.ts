@@ -11,6 +11,7 @@ import {
   type GlassDays,
   type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
+import type { GoneTo } from '../frontback/left.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
 export const species: Shape<SpeciesId> = namesOf<SpeciesId>(FB_SPECIES)
@@ -50,7 +51,8 @@ const cells = list(num)
 const roundRecord = thing<RoundRecord>({ round: num, firstDeadline: bool, met: bool, bridged: bool, late: bool, day: num, guests: num })
 const plot = thing<FbPlot>({ id: num, part: num, corner: num, side: num, day: num })
 const herd = thing<FbHerd>({ id: num, day: num, cells, front: num, back: num })
-const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num })) })
+export const goneTo = thing<GoneTo>({ kind: namesOf<GoneTo['kind']>({ park: 1, buyer: 1, company: 1, order: 1 }), nth: num })
+const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num, to: maybe(goneTo) })) })
 const bestDay = thing<BestDay>({ day: num, guests: num })
 const attack = thing<Attack>({
   by: oneOf('part', 'pickUp', 'bell'), round: num, day: num, parts: num, wait: num, security: list(namesOf<Security>({ stations: 1, armouries: 1, moats: 1, kept: 1 })), pens: num, ending: orNull(oneOf('contain', 'escape')),

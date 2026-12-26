@@ -5,22 +5,40 @@
  */
 import { GIVEN, HATCHERY } from '../data/areas.ts'
 import { DAY_TICKS } from '../running/clock.ts'
-import type { Cast } from '../frontback/park.ts'
+import { GONE } from '../data/running.ts'
+import type { GoneTo } from '../frontback/left.ts'
+import type { Cast, FbPen } from '../frontback/park.ts'
 import type { Run } from '../running/state.ts'
 import { ownedOf } from './bred.ts'
 import type { Passed } from './day.ts'
-import { withArea, type Given, type Isle, type ZooLeft } from './state.ts'
+import { withArea, type Friend, type Given, type Isle, type ZooLeft } from './state.ts'
 
 /** Whom he said yes to, and about whom: by the name it has as the gate shuts, or had as it went. */
-export const givenOf = (run: Pick<Run, 'offered' | 'park'>): NonNullable<ZooLeft['given']> =>
-  run.offered.flatMap((o) => (o.taken === undefined ? [] : [{ kind: o.kind, nth: o.nth, species: o.species, name: run.park.pens.find((p) => p.id === o.pen)?.name ?? o.taken }]))
+export const givenOf = (run: Pick<Run, 'offered' | 'park' | 'gone'>): NonNullable<ZooLeft['given']> =>
+  [
+    ...run.offered.flatMap((o) => (o.taken === undefined ? [] : [{ kind: o.kind, nth: o.nth, species: o.species, name: run.park.pens.find((p) => p.id === o.pen)?.name ?? o.taken, ...(run.gone?.some((g) => g.told && g.pen === o.pen && g.to.kind === o.kind) ? { came: true as const } : {}) }])),
+    // Those he made something of that were sold (R391): whoever has been heard of already is a picture in the hall.
+    ...(run.gone ?? []).flatMap((g) => (g.to.kind === 'park' ? [{ kind: g.to.kind, nth: g.to.nth, species: g.species, name: g.name, ...(g.told ? { came: true as const } : {}) }] : [])),
+  ]
 
 /** An animal that went to them: they write of it, wherever it is. The others come to see the one that is ours. */
-const WENT: readonly Given['kind'][] = ['buyer', 'company']
+const WENT: readonly Given['kind'][] = ['buyer', 'company', 'park', 'order']
+/** One who asked for something in the zoo and comes here for it, and not a park that has one of ours. */
+export const isFriend = (g: Given): g is Given & Friend => !WENT.includes(g.kind)
 /** The same as the island keeps it: each with its morning, and who it is among the island's kin. One of ours that did not come along has nobody come for it. */
-export const givenHere = (given: ZooLeft['given'], crates: Isle['crates']): readonly Given[] =>
-  (given ?? []).flatMap((g) => { const who = WENT.includes(g.kind) ? undefined : crates.find((c) => c.name === g.name && c.species === g.species)?.who; return who === undefined ? (WENT.includes(g.kind) ? [g] : []) : [{ ...g, who }] })
-    .map((g, i) => ({ ...g, on: GIVEN.first + GIVEN.every * i }))
+export const givenHere = (given: ZooLeft['given'], crates: Isle['crates']): readonly Given[] => {
+  const all = (given ?? []).flatMap((g) => { const who = WENT.includes(g.kind) ? undefined : crates.find((c) => c.name === g.name && c.species === g.species)?.who; return who === undefined ? (WENT.includes(g.kind) ? [g] : []) : [{ ...g, who }] })
+  // Whoever has been heard of in the zoo takes no morning here.
+  let i = 0
+  return all.map((g) => ({ ...g, on: g.came ? 0 : GIVEN.first + GIVEN.every * i++ }))
+}
+/** One he made something of has gone from the island (R391): word of it comes some mornings later, one a morning. */
+export function goneFrom(isle: Isle, pen: Pick<FbPen, 'species' | 'name'>, to: GoneTo): Isle {
+  const all = isle.given ?? [], last = Math.max(isle.day + GONE.after - 1, ...all.filter((g) => !g.came).map((g) => g.on))
+  return { ...isle, given: [...all, { kind: to.kind, nth: to.nth, species: pen.species, name: pen.name, on: last + 1 }] }
+}
+/** How many of his went that way before. */
+export const goneBefore = (isle: Pick<Isle, 'given'>, kind: GoneTo['kind']): number => (isle.given ?? []).filter((g) => g.kind === kind).length
 
 /** The name it is called by now; what it was called where it is not ours. */
 export const calledNow = (isle: Isle, g: Given): string => (g.who === undefined ? undefined : isle.bred.kin.find((k) => k.who === g.who)?.name) ?? g.name

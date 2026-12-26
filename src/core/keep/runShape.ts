@@ -6,9 +6,9 @@ import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
-import type { DayTally, Draw, Evening, GaveUp, Hold, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought } from '../running/state.ts'
+import type { DayTally, Draw, Evening, GaveUp, Gone, Hold, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought } from '../running/state.ts'
 import type { Stroll } from '../running/stroll.ts'
-import { parkShape, species } from './parkShape.ts'
+import { goneTo, parkShape, species } from './parkShape.ts'
 import { bool, cellsOf, counts, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
 
 const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far: 1, full: 1, shut: 1, scared: 1, rode: 1, tame: 1, wild: 1, dear: 1, pretty: 1, home: 1 })
@@ -70,7 +70,7 @@ const walking = {
 }
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
-  met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer),
+  met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
   holds: maybe(list(hold)), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), evenings: maybe(list(evening)), lastDay: maybe(lastDay), coaster: maybe(num), openedOn: num, cut: bool,
 })
 

@@ -11,6 +11,7 @@ import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
+import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
@@ -195,7 +196,8 @@ export interface Lost {
 
 /** Something he gave in the zoo's last year, and to whom (given.ts): the month's offer it was, whom it was about, and the days after the landing at which it turns up. */
 export interface Given {
-  readonly kind: Offer['kind']
+  /** What was asked for; or, for one that was sold (R391), where it went. */
+  readonly kind: Offer['kind'] | GoneTo['kind']
   readonly nth: number
   readonly species: SpeciesId
   /** The name it had in the zoo; and its number among the island's kin, where it came along. */
@@ -234,7 +236,7 @@ export interface Party {
 }
 export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[]; readonly friend?: Friend }
 /** Who of those he said yes to in the zoo: by what they asked for there, and how many had before them. */
-export type Friend = Pick<Given, 'kind' | 'nth'>
+export interface Friend { readonly kind: Offer['kind']; readonly nth: number }
 /** A day gone by: who slept here that night, and the day's money. */
 export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
 
@@ -246,7 +248,7 @@ export interface ZooLeft {
   readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
   readonly met?: readonly CaseKind[]
   /** What he gave there in its last year, the first asked first. */
-  readonly given?: readonly Pick<Given, 'kind' | 'nth' | 'species' | 'name'>[]
+  readonly given?: readonly Pick<Given, 'kind' | 'nth' | 'species' | 'name' | 'came'>[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
