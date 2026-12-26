@@ -174,8 +174,8 @@ await load()
 let at: [number, number] = [640, 360]
 let shots = readdirSync(dir).filter((f) => f.endsWith(".jpg")).length
 const keep = async (beat: Beat): Promise<void> => { await carry(beat); appendFileSync(takeFile, JSON.stringify(beat) + '\n') }
-// Without a GPU only the end of a long wait is drawn, for the picture that may be asked for after it.
-if (process.env.FILM_GL === 'swiftshader') unseenOf = (n) => Math.max(0, n - 6)
+// Without a GPU nothing is drawn but the pictures that are asked for (shot).
+if (process.env.FILM_GL === 'swiftshader') unseenOf = (n) => n
 for (const beat of takes()) await carry(beat) // a take gone on with
 for (const beat of takes()) if (beat.b === 'at') at = beat.path.at(-1)!
 let held: string[] = []
@@ -217,7 +217,7 @@ async function doOne(c: Cmd): Promise<string> {
     case 'fight': return fight(c)
     case 'linger': return linger(c)
     case 'aim': return aim(c)
-    case 'shot': { const f = join(dir, `${String(++shots).padStart(4, '0')}${c.name ? `-${c.name}` : ''}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 80, scale: 'css' }); return f }
+    case 'shot': { if (process.env.FILM_GL === 'swiftshader') await page.evaluate(() => window.__handClock!.redraw()); const f = join(dir, `${String(++shots).padStart(4, '0')}${c.name ? `-${c.name}` : ''}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 80, scale: 'css' }); return f }
     case 'state': return JSON.stringify(await page.evaluate((js) => (0, eval)(`(${js})`), c.js))
   }
   throw new Error(`no command ${c.do}`)
