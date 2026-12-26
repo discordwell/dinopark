@@ -176,8 +176,11 @@ export function clearBelow(room: RoomLevel, p: Vec2, bolted?: PenId): boolean {
   // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes; a hand's step-mode walk, home/room-art).
   return room.hatches.some((h) => {
     const { along, side } = byDoor(h, p)
-    // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through.
-    if (along > -r && along < ROOM_ART.door.deep + r && (side > ROOM_ART.door.half - r || h.pen === bolted)) return false
+    // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through. And no farther aside than those walls: where the tunnel turns close behind its door this
+    // was so down the whole of what lies beyond the corner (belowClear.test.ts).
+    // Nor does it reach over the middle line of what lies beyond a corner so close: he who walks down that straight at the door comes to it.
+    const [mouth, on] = tunnelLegs(h)[0]!, deep = Math.min(ROOM_ART.door.deep + r, distance(mouth, on) - 0.02)
+    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || h.pen === bolted)) return false
     // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
     const way = tunnelWay(h), past = sub(h.at, p)
     if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
@@ -284,7 +287,22 @@ export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Pen
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
     if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
   }
+  // Put by something to where nobody can stand, and pressing a key of his feet: to the nearest place where one can, at his own pace. Without this he is there for the rest of the night, for below
+  // nothing even ends it.
+  if (length(delta) > 1e-9 && !clearBelow(room, from, bolted)) {
+    const out = nearestClear(room, from, bolted), far = out === null ? 0 : distance(from, out)
+    if (out !== null) return far <= length(delta) ? out : add(from, scale(sub(out, from), length(delta) / far))
+  }
   return from
+}
+
+/** The nearest place to `p` where a body stands clear below; null: none within two metres. */
+function nearestClear(room: RoomLevel, p: Vec2, bolted?: PenId): Vec2 | null {
+  for (let r = 0.05; r <= 2; r += 0.05) for (let k = 0; k < 24; k++) {
+    const a = (k * Math.PI) / 12, q = add(p, { x: exact.cos(a) * r, z: exact.sin(a) * r })
+    if (clearBelow(room, q, bolted)) return q
+  }
+  return null
 }
 
 
