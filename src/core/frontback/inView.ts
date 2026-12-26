@@ -38,6 +38,8 @@ function memoryOf({ whole }: Garden): Memory {
 const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 const HOUSES = Object.keys(STANDS_M.building) as readonly BuildingKind[]
 type Garden = ReturnType<typeof gardenOf>
+/** What the garden's own number is counted by on a square, over what else stands there: a house by its corner is far below it. */
+const MARK = 1 << 20
 /** What stands on a square, as a number: everything that `hides` and `lookedAt` read of it, by its kind first. */
 function standsOn({ park, kind, terrain, garden: { trimmed: gone } }: Lookout, cell: number): number {
   const k = kind[cell]!, land = terrain[cell], ridge = land === 'ridge'
@@ -49,7 +51,7 @@ function standsOn({ park, kind, terrain, garden: { trimmed: gone } }: Lookout, c
     ARMS.forEach(([i, j], n) => { const c = cellOf(xOf(cell) + i, yOf(cell) + j); if (c >= 0 && isLane(kind[c]!)) more += 1 << n })
   } else if (ridge) more = 1
   else if (k === KIND.free && land === 'forest') more = 2
-  return k + 8 * more + (gone.size ? 2 ** 20 * (gone.get(cell)?.mark ?? 0) : 0)
+  return k + 8 * more + (gone.size ? MARK * (gone.get(cell)?.mark ?? 0) : 0)
 }
 /** A house by its kind and its corner; what a ride stands on is looked through. */
 function houseOn(park: Seen, id: number): number {
@@ -61,7 +63,7 @@ function houseOn(park: Seen, id: number): number {
 function isWorks(from: Lookout, cell: number): boolean {
   const k = from.kind[cell]!
   if (k !== KIND.building) return k === KIND.lane || k === KIND.under
-  const house = Math.floor(standing(from, cell) / 8) % 2 ** 17
+  const house = Math.floor(standing(from, cell) / 8) % (MARK / 8)
   return house >= HOUSES.length && FB_BUILDING[HOUSES[house % HOUSES.length]!].works
 }
 
@@ -133,7 +135,7 @@ export function wouldSee(from: Lookout, spot: number, turn: Turn, cell: number):
   const x = xOf(cell) - xOf(spot), y = yOf(cell) - yOf(spot), { park, stood, garden } = from
   if (Math.abs(x) > R || Math.abs(y) > R) return false
   const look = LOOK_AT[(y + R) * SIDE + x + R]!, was = stood[cell]!
-  stood[cell] = KIND.lane + (garden.trimmed.size ? 2 ** 20 * (garden.trimmed.get(cell)?.mark ?? 0) : 0)
+  stood[cell] = KIND.lane + (garden.trimmed.size ? MARK * (garden.trimmed.get(cell)?.mark ?? 0) : 0)
   const seen = isSeen(from, memoryOf(garden), spot, TURNS.indexOf(turn) + 1, look, () => { const kind = park.kind.slice(); kind[cell] = KIND.lane; return { ...park, kind } })
   stood[cell] = was
   return seen
