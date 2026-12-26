@@ -40,7 +40,7 @@ import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../.
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { clickOf, goneOn, setBy, takenBack, turnedRound, type Stood } from '../../core/areas/undo.ts'
+import { clickOf, goneOn, numberOf, setBy, takenBack, turnedRound, type Stood } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
@@ -663,7 +663,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (backKept?.of === clicks[i]!.act && backKept.n === clicks.length && backKept.at === didAt) return backKept.is
     const s = setBy(clicks[i]!)!, back = takenBack(clicks, i), area = areaOf(r.isle, s.area)!
     const name = area.site.pens.find((p) => p.id === s.id)?.name ?? THING(area, s.id)
-    backKept = { of: clicks[i]!.act, n: clicks.length, at: didAt, is: back ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, turns: turnedRound(clicks, i) !== null, key: `${didAt}:${clicks.length}:${s.id}`, name: `${name.charAt(0).toUpperCase()}${name.slice(1)}, just set down` } : null }
+    backKept = { of: clicks[i]!.act, n: clicks.length, at: didAt, is: back ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, turns: turnedRound(clicks, i) !== null, key: String(numberOf(clicks[i]!)), name: `${name.charAt(0).toUpperCase()}${name.slice(1)}, just set down` } : null }
     return backKept.is
   }
   /** Turned where it stands, or taken back whole, as if it had been so from the first. */

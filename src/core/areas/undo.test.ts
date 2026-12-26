@@ -7,7 +7,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { playIsle } from './play.ts'
 import { areaOf, type Isle } from './state.ts'
-import { clickOf, goneOn, setBy, takenBack, turnedRound, type Done } from './undo.ts'
+import { clickOf, goneOn, numberOf, setBy, takenBack, turnedRound, type Done } from './undo.ts'
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
@@ -39,6 +39,17 @@ it('a resort among other clicks goes and leaves the rest as they are, each under
   expect(bare.done).toHaveLength(0)
   expect(bare.isle.cashM).toBeCloseTo(start.cashM, 6)
   expect(site(bare.isle).pens).toHaveLength(site(start).pens.length)
+})
+
+// Seen on the page, 2026-12-26 (beside day-5's D212): the card under the list went with the press on somebody in the list and was back at once, since finding one never looked at is a click as well; the list moved twice.
+it('is the same setting down after a look at somebody else and as the clock goes on, and another once it is turned', () => {
+  const done: Done[] = [], isle = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn }), true), one = numberOf(done[0]!), id = setBy(done[0]!)!.id
+  const look: AreaAct = { do: 'site', area: 'landing', action: { type: 'look', id: site(start).pens[0]!.id } }
+  done.push({ act: look, before: isle })
+  const later = goneOn({ tick: 5, clicks: done, isle }, { ...isle, cashM: isle.cashM + 1 }, 6)!.clicks
+  expect([numberOf(done[clickOf(done, 'landing', id)]!), numberOf(later[clickOf(later, 'landing', id)]!)]).toEqual([one, one])
+  expect(numberOf(done[1]!)).not.toBe(one)
+  expect(numberOf(turnedRound(done, 0)!.done[0]!)).not.toBe(one)
 })
 
 it('turned where it stands it costs what it would have cost so from the first', () => {
