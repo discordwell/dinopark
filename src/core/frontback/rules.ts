@@ -239,8 +239,15 @@ export function breachesOf(park: FbPark): SectionId[] {
   return out
 }
 
-/** The stars and guests of every pen and of the park. */
-export function readPark(park: FbPark): ParkReading {
+/** Every pen's stars and what it draws by itself, before any tower counts it. */
+interface PensRead {
+  readonly steps: Int16Array | null
+  readonly seenSet: Int16Array
+  readonly works: Uint8Array | null
+  readonly base: readonly (Pick<PenReading, 'pen' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
+  readonly plain: readonly { readonly nth: number; readonly g: number }[]
+}
+function readPens(park: FbPark): PensRead {
   const steps = park.round >= STAR_ROUND.kept ? keeperSteps(park) : null
   const seenSet = seenCells(park)
   const works = park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
@@ -261,7 +268,22 @@ export function readPark(park: FbPark): ParkReading {
     count.set(b.pen.species, nth)
     return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) }
   })
-  const towers = park.round >= STAR_ROUND.scenes ? towersOf(park.pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
+  return { steps, seenSet, works, base, plain }
+}
+const pensRead = new WeakMap<FbPark, PensRead>()
+/** The same, remembered: for a park that is done, not a draft of one. */
+export function pensOf(park: FbPark): PensRead {
+  let out = pensRead.get(park)
+  if (!out) pensRead.set(park, (out = readPens(park)))
+  return out
+}
+/** The towers of a park were `pens` its pens: the same in the same places, but for their towers. What each draws by itself no tower changes, so one look at the park answers for every platform of it. */
+export const towersWith = (park: FbPark, pens: readonly FbPen[], { base, plain }: PensRead = pensOf(park)): TowerReading[] =>
+  park.round >= STAR_ROUND.scenes ? towersOf(pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
+
+/** The stars and guests of every pen and of the park. */
+export function readPark(park: FbPark, read: PensRead = readPens(park)): ParkReading {
+  const { steps, seenSet, works, base, plain } = read, towers = towersWith(park, park.pens, read)
   // A tower's bonus is its counted animals' share: each carries its part, with the tower's mark.
   const extra = base.map(() => 0)
   const scenes: Tag[][] = base.map(() => [])

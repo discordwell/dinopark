@@ -19,7 +19,7 @@ import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './co
 import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { laneOff, type Standing } from './laneOff.ts'
-import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
+import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
@@ -182,6 +182,37 @@ export function cachedField(park: FbPark, mode: Mode): Field {
   let f = fields.get(park)
   if (!f) { f = {}; fields.set(park, f) }
   return (f[mode] ??= fieldOf(park, mode))
+}
+
+const leasts = new WeakMap<FbPark, { readonly backM: number; path?: Field; lane?: Field }>()
+/**
+ * Whether the purse is short of a click wherever its ways would go: its own price, with the least a way to there costs on open ground, comes to more than there is
+ * and all his scenery would bring. `act` refuses each of these too, but only once all of it is laid, and in a crowded zoo with an empty purse the assistant asked
+ * for hundreds, most of a second for one word (D217): who only asks whether a click can be had asks this first. False says nothing.
+ */
+export function beyondPurse(park: FbPark, action: Action): boolean {
+  if (action.type !== 'pen' && action.type !== 'building' && action.type !== 'move') return false
+  const pen = action.type === 'move' ? park.pens.find((p) => p.id === action.id) : action.type === 'pen' ? action : undefined
+  if (action.type === 'move' && !pen && !park.buildings.some((b) => b.id === action.id)) return false
+  let least = leasts.get(park)
+  if (!least) leasts.set(park, (least = { backM: (park.decor ?? []).reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0) }))
+  // The ways' prices are summed square by square, in another order than here.
+  const hasM = park.cashM + least.backM + 1e-5
+  const ownM = action.type === 'pen' ? animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM : action.type === 'building' ? FB_BUILDING[action.kind].priceM : MOVE.priceM
+  if (ownM > hasM) return true
+  // With what is moved taken up; and through his gardens, which a way goes round at a price.
+  const from = action.type === 'move' ? lifted(park, action.id) : park
+  const leastM = (mode: Mode, cell: number): number => {
+    if (cell < 0) return 0
+    if (!from.decor?.length) return cachedField(from, mode).dist[cell]!
+    let of = leasts.get(from)
+    if (!of) leasts.set(from, (of = { backM: least.backM }))
+    return (of[mode] ??= fieldOf({ ...from, decor: undefined }, mode)).dist[cell]!
+  }
+  const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn)
+  if (!pen) return ownM + leastM('lane', front) > hasM
+  const pathM = leastM('path', front)
+  return ownM + pathM > hasM || (park.round >= STAR_ROUND.kept && ownM + pathM + leastM('lane', back) > hasM)
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
@@ -479,7 +510,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const tier = pen.tower ? 5 : 3
       const draft = draftOf(park)
       draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, tower: tier } : p))
-      const t = readPark(draft).towers.find((x) => x.pen === pen.id)!
+      const t = towersWith(park, draft.pens).find((x) => x.pen === pen.id)!
       if (t.tag === null || (tier === 5 && !t.five)) return refuse({ code: 'no-view', want: tier })
       return finish(draft, TOWER.priceM[tier === 3 ? 0 : 1], NONE)
     }
