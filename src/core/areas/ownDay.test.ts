@@ -74,16 +74,15 @@ describe('a day of his own', () => {
     for (let i = 0; i < 400; i++) { tickIsle(r); expect(dueOut(r, 1e6)).toBeNull() }
   })
 
-  it('brings more who want to come, as many as there are rooms and seats for', () => {
+  it('brings more who want to come: before it as many as there are rooms for, and on the day all of them', () => {
     const r = rich(), plain = readIsle(r.isle), v = view(r)
     does(r, { do: 'ownDay', asked: { ...v.asked, ahead: 2 } })
     expect(ownDayPull(r.isle)).toBe(0)
     const day = { ...r.isle, day: ownDayAhead(r.isle)!.on }
     expect(ownDayPull(day)).toBeGreaterThan(OWN_DAY.told)
-    expect(comeOn(day, plain)).toBeGreaterThanOrEqual(plain.guests)
-    expect(comeOn(day, plain)).toBeLessThanOrEqual(Math.max(plain.guests, Math.min(plain.rooms, plain.seats)))
-    const housed = { ...plain, rooms: 1e4, seats: 1e4 }
-    expect(comeOn(day, housed)).toBeCloseTo(plain.wanted * (1 + ownDayPull(day)), 6)
+    expect(comeOn(day, plain)).toBeCloseTo(plain.guests + plain.wanted * ownDayPull(day), 6)
+    const eve = { ...r.isle, day: ownDayAhead(r.isle)!.on - 1 }
+    expect(comeOn(eve, plain)).toBeLessThanOrEqual(Math.max(plain.guests, Math.min(plain.rooms, plain.seats)))
   })
 
   it('is held with whoever is here, and what was paid for the others comes back', () => {

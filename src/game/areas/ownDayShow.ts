@@ -23,8 +23,8 @@ import { createLanterns } from './lanterns.ts'
 
 /** The number an animal of another area goes by here, and the square its pen has: no ground of this one. */
 const AWAY = 9000, NOWHERE = -100_000
-/** Seconds one rehearsal takes, with the last of them standing for the end of it. */
-const REHEARSAL = { walk: 36, stands: 5 } as const
+/** Seconds one rehearsal takes, with the last of them standing for the end of it; and the hour by whose light it is seen: the lamps are lit, and it is not dark. */
+const REHEARSAL = { walk: 36, stands: 5, hour: 20.4 } as const
 
 type Told = Pick<OwnDay, 'name' | 'area' | 'past' | 'sky' | 'water' | 'ride' | 'rideName' | 'paidM'> & { readonly walk: readonly { readonly area: HeartId; readonly pen: number; readonly float: boolean }[]; readonly on: number; readonly hung: number }
 const toldOf = (v: OwnDayView, day: number): Told => ({ ...v.asked, on: day, hung: day, rideName: v.rides.find((r) => r.id === v.asked.ride)?.name ?? null, paidM: 0 })
@@ -124,7 +124,7 @@ export function createOwnDayShow(scene: Scene): OwnDayShow {
       if (!now || !h) return null
       return {
         ...now, lit: (own) => [...now.lit(own), ...water.lit()], still: walk.still, moving: walk.moving, keys: walk.keys(), guests: h.guests, coats: h.coats, tries: plan !== null, run,
-        hour: plan ? Math.max(19.5, lightHour(run, at)) : lightHour(run, at),
+        hour: plan ? REHEARSAL.hour : lightHour(run, at),
       }
     },
     dispose() { walk.dispose(); water.dispose() },

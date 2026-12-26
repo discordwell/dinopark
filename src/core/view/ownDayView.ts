@@ -30,9 +30,8 @@ export interface OwnDayView {
   /** How many waters have lanterns. */
   readonly waters: number
   readonly days: readonly { readonly ahead: number; readonly day: number }[]
-  /** How many more would come on it than on a day like today, and how many of them have no room or no seat. */
+  /** How many more would come on it than on a day like today. */
   readonly more: number
-  readonly unhoused: number
   readonly costM: number
   readonly moreM: number
   readonly prices: { readonly foot: (s: SpeciesId) => number; readonly sky: number; readonly water: number; readonly ride: number }
@@ -76,13 +75,13 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   const can = Array.from({ length: OWN_DAY.ahead[1] + 1 }, (_, n) => n).filter((n) => ownDayRefused(isle, tick, { ...base, who: whom, ahead: n }) !== 'when')
   const asked: OwnDayAsked = { ...base, who: { area: whom.area, pen: whom.pen }, walk, sky: base.sky.filter(stands), ride: rides.some((r) => r.id === base.ride) ? base.ride : null, ahead: can.includes(base.ahead) ? base.ahead : can[0] ?? base.ahead }
   const costM = ownDayM(isle, asked), read = readIsle(isle), goers = asked.walk.map((w) => ({ ...beast(w.area, livesAt(isle, w)!), float: w.float, m: goesM(isle, livesAt(isle, w)!.species, w.float) }))
-  const come = read.wanted * (1 + drawsOn({ walk: goers, sky: asked.sky, water: asked.water, ride: asked.ride })), room = Math.min(read.rooms, read.seats)
+  const more = read.wanted * drawsOn({ walk: goers, sky: asked.sky, water: asked.water, ride: asked.ride })
   const inIt = new Set(asked.walk.map((w) => `${w.area}:${w.pen}`)), cost = ownDayM(isle, { walk: [], sky: [], water: [], ride: null }), each = (d: Partial<OwnDayAsked>): number => ownDayM(isle, { walk: [], sky: [], water: [], ride: null, ...d }) - cost
   return {
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length,
-    days: can.map((ahead) => ({ ahead, day: isle.day + ahead + 1 })), more: Math.round(Math.max(0, Math.min(come, room) - read.guests)), unhoused: Math.round(Math.max(0, come - Math.max(room, read.guests))),
+    days: can.map((ahead) => ({ ahead, day: isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: walkWay(site, asked.past)?.cells ?? [],
   }
@@ -135,7 +134,7 @@ const T = {
   when: 'When',
   in: (ahead: number, day: number): string => (ahead === 0 ? 'Tonight' : ahead === 1 ? 'Tomorrow' : `Day ${day}`),
   /** What it brings, and that it is no business. */
-  brings: (more: number, unhoused: number): string => `${more > 0 ? `About ${people(more)} more come for it.` : 'Those who are here will see it.'}${unhoused > 5 ? ` ${people(unhoused)} would have no room or no seat.` : ''} It will not pay for itself.`,
+  brings: (more: number): string => `About ${people(more)} more come for it by boat, and go home at night. It will not pay for itself.`,
   go: (m: string): string => `Hold it: ${m}`,
   change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change it' : m > 0 ? `Change it, ${sum} more` : `Change it, ${sum} back`),
   off: (m: string): string => `Call it off, ${m} back`,

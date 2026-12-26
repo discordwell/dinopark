@@ -35,6 +35,8 @@ export interface OwnDayHost {
   active(): HeartId | null
   view(): IslandView
   enter(area: HeartId): void
+  /** The view goes there. */
+  glide(to: IslandView): void
   act(a: AreaAct): boolean
   cue(c: SoundCue): void
   photograph(at: InAir): string
@@ -113,6 +115,15 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
     pause: () => host.pause(),
     click: () => sound('ui.click', 0.6),
   })
+  /** The view that has the whole way in it, in what the card leaves of the window. */
+  const wayIn = (area: HeartId, way: readonly number[]): IslandView => {
+    const s = areaSpec(area), at = way.map((c) => ({ x: s.x + (xOf(c) + 0.5) * M, z: s.z + (yOf(c) + 0.5) * M }))
+    // Along the screen: right is east and north, up is west and north, and the ground is seen at half its depth.
+    const across = at.map((p) => (p.x - p.z) * Math.SQRT1_2), deep = at.map((p) => (p.x + p.z) * Math.SQRT1_2), mid = (a: readonly number[]): number => (Math.min(...a) + Math.max(...a)) / 2, wide = (a: readonly number[]): number => Math.max(...a) - Math.min(...a)
+    const aspect = innerWidth / innerHeight, card_ = Math.min(0.5, 372 / innerWidth), half = Math.max(70, wide(deep) / 4 + 34, wide(across) / 2 / aspect / (1 - card_) + 24)
+    const r = mid(across) - card_ * half * aspect, d = mid(deep)
+    return { x: (d + r) * Math.SQRT1_2, z: (d - r) * Math.SQRT1_2, half }
+  }
   const evening = () => show.evening(host.run())
   const read = (picked: Parameters<typeof ownDayView>[2]): ReturnType<typeof ownDayView> => { const r = host.run(); return ownDayView(r.isle, r.tick, picked) }
 
@@ -123,7 +134,9 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       sound('ui.card', 0.7)
       if (!card.isOpen()) return
       const v = read(null)
-      if (v && host.active() !== v.asked.area) host.enter(v.asked.area)
+      if (!v) return
+      if (host.active() !== v.asked.area) host.enter(v.asked.area)
+      if (v.way.length) host.glide(wayIn(v.asked.area, v.way))
     },
     isOpen: () => card.isOpen(),
     shows: () => page.shows(),

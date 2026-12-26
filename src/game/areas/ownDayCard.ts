@@ -15,6 +15,7 @@ import { asItIs } from '../running/eveningCard.ts'
 const CSS = `
 .own-day{left:12px;width:min(348px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4;overflow:auto}
 .own-day[hidden]{display:none!important}
+.overlay.lays .ar .tools,.overlay.lays .ar .chips,.overlay.lays .ar .p.card{visibility:hidden}
 .own-day .head{display:flex;align-items:center;gap:8px;font:700 16px Georgia,serif;margin-bottom:7px}
 .own-day .head span{flex:1}
 .own-day .head button{padding:0 8px;height:26px}
@@ -65,7 +66,7 @@ export function ownDayHtml(v: OwnDayView, points: Points): string {
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.days.map((d) => chip('when', String(d.ahead), d.ahead === a.ahead, T.in(d.ahead, d.day))).join('')}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>${v.named ? `<button class="ghost off" data-action="off">${esc(T.off(money(v.named.paidM)))}</button>` : ''}`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${ride}${when}<div class="say">${esc(T.brings(v.more, v.unhoused))}${v.named ? ` ${esc(T.till)}` : ''}</div>${go}`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>${go}`
 }
 
 export interface OwnDayCard {
@@ -122,6 +123,7 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
       if (open && (!shown || of?.areas !== isle.areas || of.day !== isle.day || of.ownDays !== isle.ownDays || Math.abs(of.cashM - isle.cashM) > 0.5 || laid !== picked)) { shown = read(picked); of = isle; laid = picked }
       if (!shown) open = false
       el.hidden = !open
+      overlay.classList.toggle('lays', open)
       if (!open || !shown) return
       el.style.top = px(top)
       el.style.maxHeight = px(innerHeight - top - 16 * words())

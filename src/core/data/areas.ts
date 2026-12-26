@@ -488,7 +488,7 @@ export const OWN_DAY = {
   /** Days from the one it is named on; and the hour until which it can still be changed. */
   ahead: [2, 6], till: 12,
   /** The share more who want to come: once the posters hang, on the day itself for each $M of the first time's prices beside that, and at the most. [tools/play/ownDays.ts] */
-  told: 0.04, perM: 0.006, most: 0.6,
+  told: 0.02, perM: 0.004, most: 0.6,
   /** Letters. */
   nameMax: 24, wordsMax: 44,
 } as const
