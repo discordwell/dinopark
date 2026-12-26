@@ -35,7 +35,7 @@ await driveBuild(1500, async (page, url) => {
     async skipTo(hour) { await page.evaluate((hour) => { const run = (window as any).__run, day = 1080, t = run.run().tick % day, at = Math.round((hour - 7) * 70); run.skip(((at - t) % day + day) % day); run.step(0.05) }, hour) },
     async click(what) { if (typeof what === 'string') await page.locator(what).first().click({ timeout: 30_000 }); else await page.mouse.click(what[0]!, what[1]!); await h.step(0.3) },
     async hover(at) { await page.mouse.move(at[0], at[1], { steps: 4 }); await h.step(0.3) },
-    says: (selector) => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.offsetParent !== null).map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | '), selector),
+    says: (selector) => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden").map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | '), selector),
     log: (...x) => console.log(...x),
   }
   const { plan: play } = (await import(resolve(import.meta.dirname, plan))) as { plan(h: See): Promise<void> }
