@@ -88,6 +88,8 @@ const FIRE_CODES = ['Mouse0']
 const AIM_CODES = ['Mouse2']
 const OPEN_KEYS = ['KeyR']
 const SWAP_CODES = ['KeyQ', 'Wheel']
+// R381: the hand lamp he has found, on or out.
+const LAMP_CODES = ['KeyL']
 // R42, R56: held, the map up in your hand; under the map's night a press raises it and a press lowers it (breachInput).
 const MAP_KEYS = ['KeyM', 'Tab']
 const CHOOSE_CODES: Record<string, 'contain' | 'escape'> = { Digit1: 'contain', Digit2: 'escape' }
@@ -102,6 +104,7 @@ export const GAME_CODES: ReadonlySet<string> = new Set([
   ...Object.keys(CHOOSE_CODES),
   ...OPEN_KEYS,
   'KeyQ',
+  ...LAMP_CODES,
   'KeyF',
   'Enter',
   'Space',
@@ -124,13 +127,14 @@ export function createInput(): Input {
   let crouchFor: number | null = null
   let runBegun = false
   let swap = false
+  let lamp = false
   let tapped = false
   let choose: FirstPersonInput['choose'] = null
   let [across, up]: [number, number] = [LOOK_SPEED.standard, LOOK_SPEED.standard]
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
-    fire = interact = mapPressed = swap = tapped = crouchPressed = runBegun = false
+    fire = interact = mapPressed = swap = lamp = tapped = crouchPressed = runBegun = false
     choose = null
   }
 
@@ -164,6 +168,7 @@ export function createInput(): Input {
         ...(held.aim || anyKey(AIM_CODES) ? { aim: true } : {}),
         ...(held.open || anyKey(OPEN_KEYS) ? { open: true } : {}),
         ...(swap ? { swap: true } : {}),
+        ...(lamp ? { lamp: true } : {}),
         ...(tapped || anyKey(USE_TOO) ? { useToo: true } : {}),
         ...(mapPressed ? { mapPressed: true } : {}),
         ...(held.map ? { mapInjected: true } : {}),
@@ -191,6 +196,7 @@ export function createInput(): Input {
       fire ||= input.fire === true
       interact ||= input.interact === true
       swap ||= input.swap === true
+      lamp ||= input.lamp === true
       choose = input.choose ?? choose
     },
     press(code, repeat) {
@@ -202,6 +208,7 @@ export function createInput(): Input {
       interact ||= USE_KEYS.includes(code)
       mapPressed ||= MAP_KEYS.includes(code)
       swap ||= SWAP_CODES.includes(code)
+      lamp ||= LAMP_CODES.includes(code)
       tapped ||= USE_TOO.includes(code)
       choose = CHOOSE_CODES[code] ?? choose
     },
@@ -233,7 +240,7 @@ export function createInput(): Input {
 
 const AXES = ['moveX', 'moveZ'] as const
 const DELTAS = ['yawDelta', 'pitchDelta'] as const
-const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'interact', 'aim', 'open', 'swap'] as const
+const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'interact', 'aim', 'open', 'swap', 'lamp'] as const
 const CHOICES = ['contain', 'escape', null] as const
 const isOneOf = <T extends string>(names: readonly T[], key: string): key is T => names.some((name) => name === key)
 
@@ -272,8 +279,8 @@ export const climbs = (b: Pick<BreachState, 'rooms'>): boolean => b.rooms?.move 
  */
 export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   // lane/no-screen (R238): aiming, the cylinder and the change of guns belong to your own hands; no other night hears of them.
-  const { aim, open, swap, ...plain } = firstPersonOf(tick)
-  const given: FirstPersonInput = b.hands === undefined ? plain : { ...plain, use: plain.use || tick.useToo === true, ...(aim ? { aim } : {}), ...(open ? { open } : {}), ...(swap ? { swap } : {}) }
+  const { aim, open, swap, lamp, ...plain } = firstPersonOf(tick)
+  const given: FirstPersonInput = b.hands === undefined ? plain : { ...plain, use: plain.use || tick.useToo === true, ...(aim ? { aim } : {}), ...(open ? { open } : {}), ...(swap ? { swap } : {}), ...(lamp ? { lamp } : {}) }
   // The older nights go on as they were: down for as long as C is held.
   const fp = b.prowl === undefined || climbs(b) ? given : { ...given, crouch: tick.staysDown === true || tick.crouchInjected === true }
   if (b.mapNight === undefined) return fp

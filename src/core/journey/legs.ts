@@ -134,7 +134,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
-  const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = rest.fills === undefined ? rest : { ...rest, fills: { ...rest.fills, from: 0 } }
+  const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
   const him = {
     player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),

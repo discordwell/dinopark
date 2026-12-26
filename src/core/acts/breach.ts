@@ -61,6 +61,7 @@ import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
+import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
@@ -115,6 +116,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
+  b = stepLamp(b, input, events)
   ;[b, input] = fillsOn(b, input)
   b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
@@ -311,7 +313,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => lampBurns(b) || (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(level, b),

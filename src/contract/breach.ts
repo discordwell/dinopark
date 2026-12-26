@@ -51,6 +51,8 @@ export interface FirstPersonInput {
   readonly open?: boolean
   /** lane/no-screen (R238): pressed since the previous tick, the other gun. Absent: not pressed. */
   readonly swap?: boolean
+  /** R381: pressed since the previous tick, the hand lamp he has found, on or out. Absent: not pressed. */
+  readonly lamp?: boolean
 }
 
 /** Round twenty-four (Addendum 25, flares come back, red): a thrown flare burning where it lies until `until`. */
@@ -852,6 +854,8 @@ export type BreachEvent =
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   /** R333: a turn of a dressing round your arm, and its end pulled tight, which mends you. */
   | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' }
+  /** R381: his hand lamp switched on or out by its key. */
+  | { readonly kind: 'lamp'; readonly on: boolean }
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }

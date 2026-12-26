@@ -98,6 +98,18 @@ export function hasBeen(what: Been): boolean {
   if (kept && farthest < 0) try { farthest = BEEN_IN.indexOf(window.localStorage.getItem(BEEN) as Been) } catch { /* nowhere, then */ }
   return farthest >= BEEN_IN.indexOf(what)
 }
+/** R381: he has found the hand lamp on some night: its key is on the page of the keys from then on, and not before. */
+const FOUND = 'dinopark.lamp'
+let found = false
+export const hasLamp = (): boolean => {
+  if (!found && kept) try { found = window.localStorage.getItem(FOUND) !== null } catch { /* nowhere, then */ }
+  return found
+}
+export function hasNowLamp(): void {
+  if (hasLamp()) return
+  found = true
+  if (kept) try { window.localStorage.setItem(FOUND, '1') } catch { /* for this page */ }
+}
 export function hasNowBeen(what: Been): void {
   if (hasBeen(what)) return
   farthest = BEEN_IN.indexOf(what)

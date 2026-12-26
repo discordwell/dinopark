@@ -4,7 +4,7 @@
  * a part of the game he has not come to is not on it (`hasBeen`), so that nobody learns from it that there is one.
  */
 import { esc } from '../builder/panels.ts'
-import { WORD_SIZES, STANDARD, change, hasBeen, settings, type Heard, type Settings } from './settings.ts'
+import { WORD_SIZES, STANDARD, change, hasBeen, hasLamp, settings, type Heard, type Settings } from './settings.ts'
 import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
 import { KEPT } from './next.ts'
@@ -83,7 +83,7 @@ export function openSettings(host: SettingsHost = {}): void {
   const cent = (v: number): string => `${Math.round(v * 100)}%`
 
   const draw = (): void => {
-    const s = settings(), night = hasBeen('night'), keys = (half: 'day' | 'night'): string => KEY_IDS.filter((id) => { const k = keySpec(id); return k.half === half && (!k.from || hasBeen(k.from)) })
+    const s = settings(), night = hasBeen('night'), keys = (half: 'day' | 'night'): string => KEY_IDS.filter((id) => { const k = keySpec(id); return k.half === half && (!k.from || (k.from === 'lamp' ? hasLamp() : hasBeen(k.from))) })
       .map((id) => `<div class="key"><span>${esc(W.keys[id])}</span><button data-k="${id}"${asks === id ? ' class="asks"' : ''}>${esc(asks === id ? W.press : keyName(keyOf(id)))}</button></div>`).join('')
     const at = page.querySelector('.in')?.scrollTop ?? 0
     page.innerHTML = `<header><h1>${W.title}</h1><button data-a="close">${W.close}</button></header><div class="in">

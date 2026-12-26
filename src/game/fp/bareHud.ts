@@ -13,13 +13,14 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { FirstPersonView, GuardScene, SoundCue } from '../../contract/view.ts'
 import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
+import { LAMP_KEY } from '../../core/data/ownHands.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createRim } from './hurt.ts'
 import { createHurtVeins } from './hurtVeins.ts'
 import type { Hud } from './hud.ts'
-import { settings } from '../front/settings.ts'
+import { hasNowLamp, settings } from '../front/settings.ts'
 
 const CSS = `
 .bare-hud{position:absolute;inset:0;pointer-events:none;font:400 17px/1.4 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.02em;color:#dce4e2;text-shadow:0 0 3px #000,0 1px 0 #000}
@@ -56,10 +57,10 @@ export function createWritten(): (sounds: readonly SoundCue[], frameSeconds: num
 export function createBareHud(overlay: HTMLElement): Hud {
   const root = document.createElement('div')
   root.className = 'bare-hud'
-  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="written" hidden></p>`
+  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="lesson lamp" hidden></p><p class="written" hidden></p>`
   overlay.append(root)
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!
-  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), written: q('.written') }
+  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), lamp: q('.lamp'), written: q('.written') }
   const show = (node: HTMLElement, on: boolean) => {
     if (node.hidden === on) node.hidden = !on
   }
@@ -96,6 +97,11 @@ export function createBareHud(overlay: HTMLElement): Hud {
         if (el.hurt.style.opacity !== opacity) el.hurt.style.opacity = opacity
       }
       show(el.lesson, view.hud.map?.way?.pressM === true && dark === 0)
+      // R381: once he has found a hand lamp, its key, once, as the map's.
+      const lamp = view.hands?.lamp
+      if (lamp !== undefined) hasNowLamp()
+      show(el.lamp, lamp?.asks === true && dark === 0)
+      if (lamp?.asks === true && el.lamp.textContent === '') el.lamp.innerHTML = `<b>${esc(LAMP_KEY.replace(/\bL\b/, KEY.lamp))}</b>`
       const line = written(view.sounds, frameSeconds)
       const words = line !== null && settings().written ? LINES[line] : undefined
       show(el.written, words !== undefined)

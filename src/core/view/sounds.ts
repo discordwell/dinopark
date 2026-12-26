@@ -157,6 +157,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
     case 'binds':
       return [cue(event.did === 'wind' ? 'aid.wind' : 'aid.tight')]
+    case 'lamp':
+      return [cue(event.on ? 'lamp.on' : 'lamp.out')]
     case 'roundsTaken':
       return [{ ...cue(event.what === 'box' ? 'rounds.box' : 'rounds.take'), count: event.rounds }]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down

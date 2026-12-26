@@ -3,6 +3,8 @@ import { roofBy, squall } from './rain.ts'
 import * as T from 'three'
 import type { HorrorLook, HorrorStage } from './look.ts'
 import { NIGHT_PRINT, SAVE_LIGHT } from '../../core/data/look.ts'
+import { LAMP } from '../../core/data/ownHands.ts'
+import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
@@ -18,6 +20,15 @@ interface Shadows {
 export function underLid(lid: number, x: number, y: number): boolean {
   const bow = 0.16 * x * x
   return lid > 0 && Math.max(y - (0.5 - 0.36 * lid - bow), -0.5 + 0.31 * lid - bow * 0.7 - y) > 0
+}
+
+const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 } as const
+/** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
+export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
+/** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
+function carried(own: { readonly power: number; readonly spread: number; readonly by: number }, flash: number, k: number) {
+  const B = LAMP.beam, mix = (a: number, b: number): number => a + (b - a) * k
+  return { power: Math.max(own.power + 2.2 * flash, mix(own.power, B.power)), spread: mix(own.spread, B.spread) - 6 * flash, from: mix(EYE.from, B.from), by: Math.max(mix(own.by, B.by), own.by + 6 * flash), widens: mix(EYE.widens, 1.5) }
 }
 
 export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
@@ -46,6 +57,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
   const widths = { value: new Float32Array(8) }
   const count = { value: 0 }
+  /** How far his hand lamp burns (lampOf). */
+  const lantern = { value: 0 }
   /** 1 for each lamp whose glass a player gave a colour (Light, the last of it). */
   const dyed = { value: new Float32Array(16) }
   return {
@@ -76,13 +89,14 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
       return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
-    light: (base, { interior, below, feet: lie, flash, view }) => below ? {
+    light: (base, { interior, below, feet: lie, flash, view }) => ((lantern.value = lampOf(view)), below) ? {
       // The keepers' rooms have their own lamps and dark (night.ts underLight); what comes down into them is only damp.
       ...base,
       lamp: nightDefaults.lamp,
       glow: nightDefaults.glow,
       wet: nightDefaults.wet,
       rain: { film: 0.12, held: 0.45, fill: 0.14 },
+      ...(lantern.value > 0 ? { eye: carried({ power: EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value) } : typeof base.eye === 'object' ? { eye: { ...base.eye, from: EYE.from, widens: EYE.widens } } : {}),
     } : ({
       ...base,
       fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
@@ -98,7 +112,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       wet: { strength: 0.56, exponent: 76 },
       // Everything stands in the same rain, your own hands first; a lit inside is only damp.
       rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
-      eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6, widens: 5 },
+      eye: carried({ power: interior ? EYE.inside : EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value),
     }),
     frame({ interior, below, feet: lie, view, seconds }) {
       cloth.hang()
@@ -153,6 +167,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         tint: u.tint,
         falloff: u.falloff,
         dyed,
+        lantern,
       },
       glsl: `
       uniform bool indoors, passage, buried;
@@ -160,7 +175,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform mat3 basis;
       uniform vec3 origin;
       uniform vec3 well;
-      uniform float span, lid, over, rainClock;
+      uniform float span, lid, over, rainClock, lantern;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -177,7 +192,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         float amber = smoothstep(.075,.21,lit.r-lit.b);
         vec3 cold = vec3(.61,.92,1.09);
         vec3 sodium = vec3(1.39,1.,.62);
-        vec3 c = mix(y*mix(cold,sodium,amber),lit,.36);
+        // R381: in the beam of a hand lamp things have the colour they have by day.
+        float aim = lantern*exp(-dot(spot,spot)*${LAMP.beam.spread.toFixed(1)}), beam = aim*(1.-smoothstep(${LAMP.beam.from.toFixed(1)},${LAMP.beam.by.toFixed(1)},r));
+        vec3 c = mix(y*mix(cold,sodium,amber),lit*mix(vec3(1.),vec3(1.06,1.,.86),beam),mix(.36,.94,beam));
         if (buried) {
           c = mix(c,lit,.5)*(1.-.4*edge);
         } else if (indoors) {
@@ -207,7 +224,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
               his+=1.6*dyed[i]*max(0.,1.-dot(d,d)*falloff[i].x);
               warm+=max(0.,tint[i].r-tint[i].b)*max(0.,1.-dot(d,d)*falloff[i].x);
             }
-            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,mix(.22,.86,min(1.,his)))*(1.-.19*edge);
+            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,mix(.22,.86,min(1.,his+beam)))*(1.-.19*edge);
             c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
             // Use the low spots in the same wear map as the paving. A
             // lamp only makes a long streak when it is across the water.
@@ -246,6 +263,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
           c += vec3(.018,.026,.038)*bank;
+          // The wet air in it.
+          c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
         }
         // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
         // in your own hands is this side of it.

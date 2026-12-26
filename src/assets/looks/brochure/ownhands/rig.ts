@@ -1,11 +1,12 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { BINDING, tookFor } from '../../../../core/data/ownHands.ts'
+import { BINDING, LAMP, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
+import { cutLamp, LAMP_HELD } from './lamp.ts'
 
 /**
  * lane/no-screen, 2026-12-22 (R237, R238): your own two hands and the gun in them, posed each frame from shares (`OwnHands`): nothing is a
@@ -71,6 +72,10 @@ const AWAY = held(v(0.24, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3),
 const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), HAND.rest)
 
 const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
+
+/** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it. */
+const LAMP_OUT = held(v(-0.175, -0.125, -0.33), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
+const LAMP_FOUND = held(v(-0.075, -0.045, -0.36), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
 
 /** How long a sleeve is cut, metres. */
 const SLEEVE = 0.62
@@ -222,9 +227,18 @@ export function createHands(press: Press): OwnHandsRig {
   const fired = createPieces(press, 6, cutCase)
   const carton = createPieces(press, 1, cutCarton)
   root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh)
+  const lamps = [false, true].map((burns) => {
+    const m = new Cut(press)
+    cutLamp(m, burns)
+    const mesh = m.finish(false)
+    mesh.name = burns ? 'hand lamp, lit' : 'hand lamp'
+    mesh.frustumCulled = mesh.visible = false
+    root.add(mesh)
+    return mesh
+  })
 
   /** The left hand as it was, and the gun's swing, from frame to frame. */
-  let leftWas: Wrist | null = null, rightWas: Wrist | null = null
+  let leftWas: Wrist | null = null, rightWas: Wrist | null = null, lampWas = false
   const lag = v(0, 0, 0)
 
   const place = (mesh: Object3D, w: Wrist): void => {
@@ -412,10 +426,16 @@ export function createHands(press: Press): OwnHandsRig {
       const gunWay = (d: Vector3): Vector3 => d.applyQuaternion(gunTurn)
       let want: Wrist | null = null
       let near = 0.075
-      let palmful = 0, rolled = false
+      let palmful = 0, rolled = false, lamped = false
       if (winds !== null) {
         want = winds.roll
         near = 0.03
+      } else if (h.took !== null && h.took.what === 'lamp' && h.took.seconds < 1.05 * tookFor('lamp')) {
+        // Held up by its strap, burning; then down to where he carries it.
+        const away = between(h.took.seconds / tookFor('lamp'), 0.6, 1), to = gunned && pistol && h.lamp?.on === true ? LAMP_OUT : DOWN
+        want = { at: LAMP_FOUND.at.clone().lerp(to.at, away), turn: LAMP_FOUND.turn.clone().slerp(to.turn, away), pose: HAND.fist }
+        lamped = true
+        near = 0.06
       } else if (h.took !== null && h.took.seconds < 1.05 * tookFor(h.took.what)) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
         const t = h.took.seconds / tookFor(h.took.what)
@@ -460,6 +480,12 @@ export function createHands(press: Press): OwnHandsRig {
         const k2 = between(h.raised, 0.15, 0.85)
         want = { at: DOWN.at.clone().lerp(over.at, k2), turn: DOWN.turn.clone().slerp(over.turn, k2), pose: blend(HAND.rest, HAND.over, k2) }
         near = up > 0.9 ? 0.02 : 0.05
+      } else if (h.lamp !== undefined && gunned && ((h.lamp.on && pistol) || h.lamp.seconds < LAMP.handSeconds)) {
+        // R381: the revolver leaves his left hand free for it while it burns; with the long gun it hangs at his coat, and the hand is at it only as he switches it.
+        const swing = pistol ? lag.x * 0.8 : 0
+        want = { at: LAMP_OUT.at.clone().add(v(swing, breath * 1.4 - 0.05 * low, 0)), turn: LAMP_OUT.turn.clone().multiply(turnOf(0, 0, swing * 2)), pose: HAND.fist }
+        lamped = true
+        near = 0.07
       } else if (gunned && !pistol) {
         want = held(inGun(v(-0.03, -0.028, -0.17)), gunWay(v(0.38, 0.2, -1)), gunWay(v(0.35, 1, 0)), HAND.cradle)
         near = 0.02
@@ -476,6 +502,16 @@ export function createHands(press: Press): OwnHandsRig {
         place(left.mesh, now)
         dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share))
       }
+
+      // ---- the lamp under his fist, hanging as it is heavy, whichever way the hand is turned
+      lamps.forEach((mesh, i) => {
+        mesh.visible = seen && (lamped || (h.lamp !== undefined && lampWas && now.at.distanceTo(DOWN.at) > 0.08 && want === null)) && (h.lamp?.on === true) === (i === 1)
+        if (!mesh.visible) return
+        mesh.position.set(...LAMP_HELD.strap).applyQuaternion(now.turn).add(now.at)
+        mesh.quaternion.copy(turnOf(-0.05 + lag.y * 2, 0.06, -lag.x * 3))
+        mesh.position.add(v(0, -LAMP_HELD.under, 0).applyQuaternion(mesh.quaternion))
+      })
+      lampWas = lamped || (lampWas && want === null && seen)
 
       // ---- the dressing itself, as far as it is wound
       const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)

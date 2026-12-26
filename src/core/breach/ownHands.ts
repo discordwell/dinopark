@@ -350,6 +350,11 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
     events.push({ kind: 'tried', what: 'aid', at: u.at })
     return { ...b, hands: { ...b.hands, roll: true, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
+  // R381: it burns as he takes it up, so that he sees what he has.
+  if (what === 'lamp') {
+    events.push({ kind: 'lamp', on: true })
+    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick }, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+  }
   events.push({ kind: 'roundsTaken', what, rounds, at })
   return fillsWith({ ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }, what)
 }
