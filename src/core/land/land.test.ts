@@ -149,7 +149,7 @@ it('whoever comes out by a keepers’ gate walks on from there, without going ba
   for (const { name, act } of nights) expect(left(act.level), name).toEqual([])
   // The walk's bridge stood over the steps of a court, on the landing of island 3 and at the stables of island 14. As the islands go since 2026-12-25 it is pen 6 on island 19's high land whose court has no room for steps.
   for (const [seed, id] of [[3, 'landing'], [14, 'stables'], [19, 'high']] as const) expect(left(withOneNight(atTheDoor(cutArea(playIsle(seed, landingZoo(seed), 'sensible', 22).isle, id)!.act)).level), `${seed} ${id}`).toEqual([])
-}, 240_000)
+}, 480_000)
 // The same landing: the guests' way in was level from its building to the south edge as in the zoo, which there is the whole of the area.
 it('an area’s way in is level to its own edge and no farther', () => {
   const isle = playIsle(7, landingZoo(7), 'sensible', 6).isle

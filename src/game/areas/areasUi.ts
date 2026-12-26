@@ -326,7 +326,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip'), just = panel('p just')
   /** The thing set down that is offered now, and the one he has turned away from since. */
   let setNow: string | null = null, leftAlone: string | null = null
-  const turnsAway = (e: PointerEvent): void => { if (!(e.target instanceof Node && just.contains(e.target))) leftAlone = setNow }
+  const turnsAway = (e: PointerEvent): void => {
+    if (!(e.target instanceof Node && just.contains(e.target))) leftAlone = setNow
+    // "Buy for $4M?" stood there a day later, for whoever pressed it next to buy one at once.
+    if (!(e.target instanceof Element && e.target.closest('[data-asks]'))) twice.letGo()
+  }
   window.addEventListener('pointerdown', turnsAway, { capture: true })
   // What somebody says lies over an animal's card where the two meet: the end of the nurse's sentence was under it (breeds-3).
   const saying = Object.assign(document.createElement('div'), { className: 'ar' })
