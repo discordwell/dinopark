@@ -92,7 +92,7 @@ export function createSoundPlayer(): SoundPlayer {
     into.push(...later.filter((h) => h.t <= now).sort((a, b) => a.t - b.t))
     later = later.filter((h) => h.t > now)
   }
-  const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed, cue.after ?? 0)
+  const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed, heard.later ?? cue.after ?? 0)
 
   // Sound eleven: the helicopter's flight by the screen's clock, kept from the first frame whether the sound runs yet or not.
   const flown = createFlightClock()

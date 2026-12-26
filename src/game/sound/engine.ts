@@ -53,6 +53,8 @@ export interface Heard {
   readonly metres: number
   /** Over your head, through the earth (SoundCue.over). */
   readonly over?: true
+  /** Seconds from the frame that asked for it until it is heard, where the engine keeps it for then (AT_THE_BEAT). Absent: as the cue says. */
+  readonly later?: number
   /** Round three: what the cue was played as, when a cue has more than one way of sounding (a pack's warning: `hiss`, `clack`...; `alarm` first). */
   readonly as?: string
 }
@@ -820,7 +822,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Sound fifteen: an animal's sound from where it is, round a wall when one stands between (WALLED); its own clock of prowling hears it.
       const owner = scene.kind === 'night' && cue.at ? animalAt(scene, cue.at, cue.by) : null
       if (owner?.key) prowl.heard(owner.key, at)
-      const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? (cue.upon ? top : intoOf(cue.sound)), undefined, owner?.walled === true || cue.over !== undefined)
+      const { node, heard: placed } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? (cue.upon ? top : intoOf(cue.sound)), undefined, owner?.walled === true || cue.over !== undefined)
+      const heard: Heard = AT_THE_BEAT.has(cue.sound) && at > now ? { ...placed, later: at - now } : placed
       // Sound fifteen (GROWL): the rules' growl rises from now over its lead, where its animal is, until its bite lands.
       if (cue.sound === 'animal.growl' && owner?.key) {
         const lead = cue.lead ?? GROWL.leadSeconds
