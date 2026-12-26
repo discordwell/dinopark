@@ -34,7 +34,7 @@ console.log(await ask(`(() => { const r = window.__run.run(); return { gone: r.g
 await post(view(3), wait(200))
 await post({ do: 'click', x: 640, y: 330, ticks: 12 }, wait(20), shot('place'))
 // Two mornings on: the word.
-await post({ do: 'js', js: `() => { const run = window.__run; run.skip(1080 * 2 - (run.run().tick % 1080) + 60) }` }, wait(200))
+await post(wait(400), { do: 'js', js: `() => { document.querySelectorAll('.run-post button').forEach((b) => b.click()); const run = window.__run; run.skip(1080 * 2 - (run.run().tick % 1080) + 60) }` }, wait(60), { do: 'js', js: `() => { document.querySelectorAll('.run-post button').forEach((b) => b.click()) }` }, wait(260))
 console.log(await ask(`({ said: document.querySelector('.dp-advisor')?.textContent, told: window.__run.run().gone })`))
 await post(shot('word'))
 await post({ do: 'close' }).catch(() => {})

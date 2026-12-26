@@ -553,7 +553,9 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
 // ---------------------------------------------------------------- what the scene needs beside the entities
 
 /** Each pen as the scene's amble and the exhibits read it. */
-export function fbPenPlans(park: FbPark): PenPlan[] {
+export function fbPenPlans(of: FbPark): PenPlan[] {
+  // A pen nobody lives in has its floor, its trees and its water yet: they are drawn from here.
+  const park = withEmpty(of)
   const r = new Map(reading(park).pens.map((x) => [x.pen.id, x]))
   return park.pens.map((p) => ({
     pen: p.id as PenId,

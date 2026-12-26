@@ -15,7 +15,7 @@ import { morningAfter } from '../../core/frontback/morning.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { builtEntities, fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, penEntities, towerLook } from './fbScene.ts'
+import { builtEntities, fbEntities, fbGuests, fbMeadow, fbPenEnds, fbPenPlans, forSale, groundEntities, pathRuns, pathTo, plotEntity, penEntities, towerLook } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -27,6 +27,18 @@ const ok = (p: FbPark, a: Action): FbPark => {
   return out.park
 }
 const centre = (c: number) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
+
+// Seen on the page, 2026-12-26: the fence stood, and its floor, its trees and its pond were gone in one frame, which is what day-5 had wept over (R391).
+it('draws the place one he made something of has left as it was, all but the animal', () => {
+  const park = parkAtRound(2, 'follower', 0), pen = { ...park.pens[0]!, named: true as const }, had = { ...park, pens: park.pens.map((p) => (p.id === pen.id ? pen : p)) }
+  const out = act(had, { type: 'sell', id: pen.id, to: { kind: 'park', nth: 0 } })
+  if (!out.ok) throw new Error(out.refusal.code)
+  const keys = (p: typeof park): string[] => fbEntities(p).map((e) => e.key).filter((k) => k !== `pen:${pen.id}:animal`).sort()
+  expect(keys(out.park)).toEqual(keys(had))
+  expect(fbEntities(out.park).some((e) => e.key === `pen:${pen.id}:animal`)).toBe(false)
+  const floor = (p: typeof park) => fbPenPlans(p).map(({ pen: id, species, x, z, span }) => [id, species, x, z, span])
+  expect(floor(out.park)).toEqual(floor(had))
+})
 
 describe('the front-and-back plan', () => {
   // A park with a pen of each side, every turn, on open ground.
