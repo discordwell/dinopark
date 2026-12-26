@@ -48,7 +48,9 @@ export type AreaAct =
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
   /** What lives on a range sold off it, for half its price: another kind can then be let loose there. */
-  | { readonly do: 'clear'; readonly area: HeartId; readonly range: number; readonly what: 'prey' | 'pack' }
+  | { readonly do: 'clear'; readonly area: HeartId; readonly range: number; readonly what: 'prey' | 'pack'; /** So many of them; absent: all. */ readonly n?: number }
+  /** Those sold off it today had back, for what they brought (the page offers it while the day lasts, as a single animal is). */
+  | { readonly do: 'herdBack'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number }
   /** A lot of animals let loose on a range. */
   | { readonly do: 'lot'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind }
   /** One of the island's own out of its crate and loose on a range: its herd's kind or the first there, and the herd takes after it. */
@@ -514,7 +516,14 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     case 'clear': {
       const r = area.ranges.find((x) => x.id === a.range), lives = r?.[a.what]
       if (!r || !lives) return no({ code: 'unknown', id: a.range })
-      return done(withRange(area, { ...(a.what === 'prey' ? leaderless(r) : r), [a.what]: null }), -(lives.n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
+      const n = Math.min(lives.n, Math.max(1, Math.floor(a.n ?? lives.n))), left = lives.n - n
+      return done(withRange(area, { ...(a.what === 'prey' && !left ? leaderless(r) : r), [a.what]: left ? { ...lives, n: left } : null }), -(n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
+    }
+    case 'herdBack': {
+      const r = area.ranges.find((x) => x.id === a.range), what = isHunterKind(a.kind) ? 'pack' : 'prey', lives = r?.[what], n = Math.floor(a.n)
+      if (!r || n < 1) return no({ code: 'unknown', id: a.range })
+      if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
+      return done(withRange(area, { ...r, [what]: { kind: a.kind, n: (lives?.n ?? 0) + n } }), (n * (isHunterKind(a.kind) ? HUNTER[a.kind] : PREY[a.kind]).eggM) / 2)
     }
     case 'keep': {
       const r = area.ranges.find((x) => x.id === a.range)

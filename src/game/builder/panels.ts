@@ -252,7 +252,10 @@ export function marksWhole(el: HTMLElement): void {
   })
 }
 
-/** Adds a panel to the overlay; `html` is set only when it changes, so buttons survive redraws. */
+/**
+ * Adds a panel to the overlay; `html` is set only when it changes, so buttons survive redraws. While somebody writes in a field of it, it waits until he has left it: a statue's card was drawn
+ * anew with each guest who stopped to look, and the words for its plate went nowhere (playtest day-4, 2026-12-26).
+ */
 export function createPanel(overlay: HTMLElement, className: string, onAction: (action: string, data: DOMStringMap, el: HTMLElement) => void) {
   const el = document.createElement('div')
   el.className = `dp-panel ${className}`
@@ -265,13 +268,17 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
     const target = e.target as HTMLElement
     if (target instanceof HTMLSelectElement && target.dataset.action) onAction(target.dataset.action, { ...target.dataset, value: target.value }, target)
   })
-  let html = ''
+  let html = '', waits: string | null = null
+  const written = (): boolean => { const on = document.activeElement; return on instanceof HTMLInputElement && on.type === 'text' && el.contains(on) }
+  el.addEventListener('focusout', () => setTimeout(() => { if (waits !== null && !written()) panel.set(waits) }))
   const panel = {
     el,
     /** Whether it changed anything. */
     set(next: string): boolean {
       if (isPressed(el)) { whenFree(el, () => void panel.set(next)); return false }
-      if (next === html) return false
+      if (next === html) { waits = null; return false }
+      if (written()) { waits = next; return false }
+      waits = null
       html = next
       // A list that scrolls (`data-scrolls`, its name) stays where it was: the next clicks had painted other crates (day-2, 2026-12-24).
       const was = new Map([...el.querySelectorAll<HTMLElement>('[data-scrolls]')].map((l) => [l.dataset.scrolls, l.scrollTop]))

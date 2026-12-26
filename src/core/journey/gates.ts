@@ -11,6 +11,7 @@ import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { trailOn } from '../breach/shotTrail.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
@@ -88,6 +89,7 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
   const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
-    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline },
+    // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).
+    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
   }
 }

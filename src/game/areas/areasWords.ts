@@ -459,6 +459,8 @@ export const SAY = {
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
+  /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
+  herd: { sell: 'Sell', all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Take the ${n} ${what} back −${money(m)}` },
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {
