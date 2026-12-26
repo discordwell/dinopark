@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight } from './journey.ts'
+import type { FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -744,6 +744,8 @@ export interface BreachState extends BreachSnapshot {
   readonly dears?: readonly DearNight[]
   /** R389: the animals he is fond of by whose pens he has stood tonight, and what came of it (breach/atHome.ts). Absent: by none. */
   readonly homes?: readonly HomeNight[]
+  /** R389: how far he is with what nobody asks of him here (`BreachLevel.unasked`). Absent: not touched. */
+  readonly unasked?: UnaskedNight
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -1079,6 +1081,7 @@ export type BreachEvent =
   | ProwlEvent
   | CableEvent
   | JeepEvent
+  | UnaskedEvent
   | FindEvent
   | CoasterEvent
   | GlassEvent

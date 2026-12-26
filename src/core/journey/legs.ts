@@ -34,6 +34,7 @@ import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
 import { lovedIn } from './loved.ts'
+import { unaskedIn } from '../breach/unaskedAt.ts'
 
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
@@ -68,7 +69,7 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = j.leg.kind === 'road' ? plain : { ...plain, level: { ...plain.level, loved: lovedIn(isle, j.leg.area) } }
+  const own = unaskedIn(plain.level), act = { ...plain, level: { ...plain.level, ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area) }), ...(own === undefined ? {} : { unasked: own }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act

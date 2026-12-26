@@ -33,6 +33,7 @@ import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
+import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
@@ -140,7 +141,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), allClear(level, b, room, night, z, key, journey),
       ])]
     }

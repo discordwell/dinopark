@@ -28,6 +28,7 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
+import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -46,6 +47,8 @@ export type Usable =
   /** R372: his own arm, while he bleeds (aid.ts). */
   | { readonly kind: 'arm'; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
+  /** R389: what nobody asks of him here (unasked.ts). */
+  | { readonly kind: 'unasked'; readonly at: Vec3 }
   | RoomUsable
   | UpUsable
   /** R340: a jeep's door, what it wants, its key (core/journey/jeep.ts). */
@@ -72,7 +75,7 @@ export type RoomUsable =
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -249,6 +252,11 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     // Begun, it goes on whatever comes into reach.
     if (b.hands.arm !== undefined && b.useHeld) return u
     found.push({ u, off: 0.9 * Math.PI })
+  }
+  const his = unaskedAt(level, b)
+  if (his !== null) {
+    const held = b.useHeld && (b.unasked?.share ?? 0) > 0, off = held ? -1 : offLook(at, yaw, his)
+    if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'unasked', at: his }, off })
   }
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
   // Behind everything that can be used (its `off` a half turn more).

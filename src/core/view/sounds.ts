@@ -341,6 +341,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // His own words, or his man's, are all of it (view/speech.ts).
     case 'manHeard':
     case 'clearLetGo':
+    // R389: heard from what goes on of it (view/unaskedView.ts).
+    case 'unasked':
       return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':

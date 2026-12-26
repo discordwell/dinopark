@@ -224,7 +224,7 @@ export const ASSETS = [
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number." },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
-  { name: 'keeper.bay', size: [8.2, 5, 5.4], pivot: 'base', clips: ['idle'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },
+  { name: 'keeper.bay', size: [8.2, 5, 5.4], pivot: 'base', clips: ['idle', 'hold', 'on'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },
   { name: 'keeper.board', size: [3.5, 4, 0.35], pivot: 'base', clips: ['on', 'dead'], what: "The board of the zone's pens. 0 the board; 1000 + a tunnel variant one pen's tag, its lamp red (on) or pale (dead)." },
   { name: 'keeper.bench', size: [3.1, 2.6, 1.5], pivot: 'base', clips: [], what: "The keepers' workbench: kettle, mugs, lamp, wireless, a chair with a jacket over it." },
@@ -313,6 +313,7 @@ export const ASSETS = [
   { name: 'prop.flare', size: [0.4, 0.42, 0.52], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   // lane/no-screen, 2026-12-22 (R238): variant 1 to 6, so many loose .44 rounds; 7, a small carton on its side.
   { name: 'prop.rounds', size: [0.36, 0.09, 0.3], pivot: 'base', clips: [], what: 'Revolver rounds dropped on the ground beside a belt pouch, or a small carton of them, taken by hand in the breach; 8, a roll of dressing.' },
+  { name: 'prop.unasked', size: [1.2, 1.5, 0.9], pivot: 'base', clips: ['hold', 'on'], what: 'R389: what an area has for him to do for an animal, unasked. 0 the hollow of the great tree of the old woods with a board nailed over it.' },
   { name: 'prop.print', size: [1, 0.02, 1], pivot: 'base', clips: [], what: 'One print of a foot in wet ground, its toes to +Z, a metre long to be scaled to whose it is: 0 a raptor, 1 a dilophosaurus, 2 a heavy plant-eater, 3 the tyrannosaurus.' },
   { name: 'prop.trodden', size: [2, 0.04, 2.4], pivot: 'base', clips: [], what: 'A piece of wet ground a great many of them went over, all of them to +Z; four ways (variant 0 to 3), laid one behind another.' },
   { name: 'prop.drops', size: [0.5, 0.02, 0.5], pivot: 'base', clips: [], what: 'Where the player bled as he went: a drop or three on the ground, four ways (variant 0 to 3).' },

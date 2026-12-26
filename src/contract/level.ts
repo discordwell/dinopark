@@ -21,7 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnFloor, OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, LovedPen, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
+import type { Find, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -355,6 +355,8 @@ export interface BreachLevel {
   readonly tide?: TideLevel
   /** 348: the planks and stairs of its feeding decks, as floors one stands on (breach/decks.ts). Absent: a road, or no such night. */
   readonly decks?: readonly OwnFloor[]
+  /** R389: the one thing here he can do for an animal and nobody asks of him (breach/unasked.ts). Absent: none. */
+  readonly unasked?: Unasked
   /** R389: the animals of this area he has done something for by day, by their pens (core/journey/loved.ts). Absent: a road, or no island's night. */
   readonly loved?: readonly LovedPen[]
 }

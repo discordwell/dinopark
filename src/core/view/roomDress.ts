@@ -32,6 +32,8 @@ export function dressesOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): readon
   if (all === undefined) {
     const worn: Dress[] = []
     for (const room of level.rooms) {
+      // The landing's, on the journey: whoever finds the winch of its hoist can let it down (R389).
+      if (room.hall === 'landing') { worn.push('calf'); continue }
       const kinds = room.hatches.flatMap((h) => level.animals.find((a) => a.pen === h.pen)?.species ?? [])
       const count = (s: SpeciesId): number => kinds.filter((k) => k === s).length
       const wants = [...new Set(kinds)].sort((a, b) => count(b) - count(a) || kinds.indexOf(a) - kinds.indexOf(b)).flatMap((s) => OF[s])

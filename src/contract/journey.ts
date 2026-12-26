@@ -221,6 +221,19 @@ export interface HomeNight {
   readonly toGo?: number
 }
 
+/** R389: what an area has for him to do for an animal, unasked (core/data/unasked.ts). */
+export type UnaskedWhat = 'sling' | 'hollow' | 'net' | 'crate'
+/** The place of it: where the hand goes, how high over the floor (or the ground), the way its front looks (an entity's facing); the zone in whose hall it is, below ground. */
+export interface Unasked { readonly what: UnaskedWhat; readonly at: Vec2; readonly high: number; readonly facing: number; readonly zone?: number }
+/** How far it is held, 0 to 1, and when it was done; and the small one that has come out and goes after him: where it is, which way it looks, and the way he went that it has still to go. */
+export interface UnaskedNight {
+  readonly share: number
+  readonly done?: Tick
+  readonly small?: { readonly at: Vec2; readonly facing: number; readonly path: readonly Vec2[]; readonly walks: boolean }
+}
+/** It is being done (`share`), or is done (1). */
+export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number }
+
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {
   /** The gate's middle, on the road. */

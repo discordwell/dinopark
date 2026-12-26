@@ -27,6 +27,7 @@ import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
 import { belowRoom, roomReachOf } from './roomView.ts'
+import { unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
@@ -73,6 +74,9 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
+      // R389: what nobody asks of him.
+      case 'unasked':
+        return unaskedReach(level, b)
       case 'rungs':
       case 'rope':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
