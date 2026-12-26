@@ -24,8 +24,8 @@ import { walked } from './tide.ts'
 export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'leg'>): readonly PassingKind[] {
   const deck = [...PASSING_KINDS], rng = createRng(isle.seed).fork('passing'), order: PassingKind[] = []
   while (deck.length > 0) order.push(deck.splice(rng.int(deck.length), 1)[0]!)
-  const both = PASSING.area + PASSING.road, from = (j.seen.length - 1) * both
-  return j.leg.kind === 'area' ? order.slice(from, from + PASSING.area) : order.slice(from + PASSING.area, from + both)
+  const { area, landing, road } = PASSING, nth = j.seen.length - 1, from = nth === 0 ? 0 : landing + road + (nth - 1) * (area + road), has = nth === 0 ? landing : area
+  return j.leg.kind === 'area' ? order.slice(from, from + has) : j.leg.road.to.includes('town') ? [] : order.slice(from + has, from + has + road)
 }
 
 /** The places for them, all along the ways he goes. */

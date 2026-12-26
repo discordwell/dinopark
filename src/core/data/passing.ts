@@ -10,10 +10,10 @@ type Beat = readonly [at: number, sound: SoundName, ahead: number, aside: number
 const feet = (from: number, n: number, every: number, a: readonly [number, number], b: readonly [number, number], loud = 0.9): Beat[] => Array.from({ length: n }, (_, i): Beat => [from + i * every, 'animal.step', a[0] + ((b[0] - a[0]) * i) / (n - 1), a[1] + ((b[1] - a[1]) * i) / (n - 1), loud])
 
 export const PASSING = {
-  /** An area has so many, a road so many. The places for them lie `every` so far along his ways, none nearer to what is something already than `off`. He has come to one within `near`; it gives its thing if nothing living has been
+  /** An area has so many, the landing one more, a road so many, and the road to the town none (it has the trail of those that went there). The places for them lie `every` so far along his ways, none nearer to what is something already than `off`. He has come to one within `near`; it gives its thing if nothing living has been
    *  heard or by him for `quiet` seconds, and no hunter is within `clear`. One that stands and makes no sound does not count as heard (it
    *  stood 10 to 26 m off in most of the silent minutes of eight nights); one on its feet does within `heard`. */
-  area: 2, road: 1, near: 8, clear: 13, heard: 34, every: 24, off: 9, quiet: 26,
+  area: 2, landing: 3, road: 1, near: 8, clear: 13, heard: 34, every: 24, off: 9, quiet: 26,
   /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead is out for so long. */
   paces: { seconds: 15, aside: 9, behind: 5 },
   lamp: { from: 14, to: 60, within: 0.9, seconds: 24, stutters: [[0.4, 0.6], [0.9, 1.2]] as readonly (readonly [number, number])[] },
