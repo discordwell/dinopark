@@ -24,7 +24,7 @@ import { sxOf, syOf } from '../../core/frontback/pieces.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
-import { animalKey } from './loose.ts'
+import { animalKey, inWalk } from './loose.ts'
 import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
@@ -404,6 +404,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) {
+        if (inWalk(e.key)) {
+          const [, tall, long] = assetSpec(e.asset).size
+          animals.set(animalKey(e.key), { x: e.at.x, z: e.at.z, long: long * e.scale, tall: tall * e.scale })
+          return e
+        }
         // Out of its pen it is still as large as the plan draws it (loose.ts).
         const home = byKey.get(animalKey(e.key))
         if (!home) return e

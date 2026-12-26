@@ -8,7 +8,9 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { penById, penEnds, sideOf, squareCells, type FbPark } from '../../core/frontback/park.ts'
 import { cellCentre } from './fbScene.ts'
 
-const OF_PEN = /^pen:(\d+):(?:animal|loose)$/
+const OF_PEN = /^pen:(\d+):(?:animal|loose|walk)$/
+/** One that goes round on the town's last day (running/walkShow.ts): its size, its place and its step are the walk's. */
+export const inWalk = (key: string): boolean => key.endsWith(':walk')
 
 /** The animal of pen `pen` out at a place, walking off. */
 export const looseAnimal = (e: EntityView, pen: number, at: { readonly x: number; readonly z: number; readonly facing: number }): EntityView =>

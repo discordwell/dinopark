@@ -43,6 +43,7 @@ import { CRATED } from '../../core/view/gardenWords.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { Group } from 'three'
 import type { Stage } from '../../gfx/stage.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
@@ -72,6 +73,9 @@ import { createSoldCard } from './soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
+import { WALK_TICKS, createWalkShow, walkPace, type WalkerAt } from './walkShow.ts'
+import { HALF } from './walkLine.ts'
+import { lastDayNow } from '../../core/running/lastDay.ts'
 import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
@@ -135,6 +139,9 @@ export interface RunHooks {
   watch(party: number, step: number): boolean
   /** The view brought to so many metres east and south of the middle of what he built, `step` near. */
   look(east: number, south: number, step: number): void
+  /** Those who go round on the town's last day, where they are now; and the view brought to one of them, `step` near. */
+  walkers(): readonly WalkerAt[]
+  watchWalker(i: number, step: number): void
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
 }
@@ -576,7 +583,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const { dx, dy } = asideFrom(cells.map((c) => { const p = cellCentre(c); return screen.pageOf(p.x, p.z) }), card, { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
     screen.shift(dx, dy)
   }
-  const dusk = createDusk(stage.scene)
+  const dusk = createDusk(stage.scene), walk = createWalkShow(stage.scene)
+  /** The rides and the walk, laid as one. */
+  const laid = { still: new Group(), moving: new Group() }
+  let walkers: readonly WalkerAt[] = []
   const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
@@ -1145,11 +1155,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
     const poses = animals.frame(run, life, rides.trains(), seconds, rides.glass())
-    const called = animals.called()
+    // On the town's last day some of them are not in their pens.
+    const goes = walk.frame(run, paused ? 0 : Math.min(1, owed), life, screen.half(), poses)
+    walkers = goes?.walkers ?? []
+    const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
     const also = rides.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
-    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)))
+    if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
+    const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)), goes ? (x, z) => goes.off(x, z) < HALF + 1.5 : undefined)
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
     // It calls to the people at its rail, heard while it is on the screen.
@@ -1179,7 +1194,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: goes, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1239,7 +1254,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    const lamps = lampsNow()
+    const lamps = goes?.lights.length ? goes.lights : lampsNow()
     dusk.frame(hourAt(run.tick + owed), lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
@@ -1275,13 +1290,21 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     passing = null
   }
 
+  /** They set out: the page puts itself at the first speed, once, and looks where they come from, unless he has something in his hand. */
+  const setsOut = (): void => {
+    speed = 0
+    hud.hurry()
+    const first = walk.first()
+    if (first && !held && garden.holding() === null && !rides.holding()) screen.look(first.x, first.z, 3.2)
+  }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
     if (paused || control || isStopped()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (run.escape) return RUN_CLOCK.ticksASecond
     if (passing) return DAY_TICKS / PASS_SECONDS
-    const chosen = RUN_CLOCK.speeds[speed]!
+    const chosen = RUN_CLOCK.speeds[speed]!, slow = walkPace(run)
+    if (slow !== null) return slow * chosen
     return (hud.slows() ? (chosen > 1 ? 1 : RUN_CLOCK.letterSpeed) : chosen) * RUN_CLOCK.ticksASecond
   }
   const advance = (seconds: number): void => {
@@ -1301,7 +1324,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (runs(run)) {
       if (!paused && !isStopped()) quiet += seconds
       owed += seconds * ticks
-      while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes(); if (passing) { passed(); if (eveningNow(run) && ofDay(run.tick) === EVENING_SEEN) passing = null; if (!passing) owed = Math.min(owed, 1) } }
+      while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes(); if (passing) { passed(); if ((eveningNow(run) && ofDay(run.tick) === EVENING_SEEN) || (lastDayNow(run)?.walk.length && ofDay(run.tick) === WALK_TICKS.away)) passing = null; if (!passing) owed = Math.min(owed, 1) } }
 
       if (!runs(run)) owed = 0
     } else owed = 0
@@ -1377,7 +1400,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
     if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && silent()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
-    draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
+    // While they walk the clock goes slower, and nobody's legs with it.
+    const slow = walkPace(run) !== null && !passing
+    if (slow && !saidOnce.has('walk')) { saidOnce.add('walk'); setsOut() }
+    draw(seconds, paused || !runs(run) || ticks === 0 ? 0 : slow ? seconds * RUN_CLOCK.speeds[speed]! : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     if (pictured && options.onPicture && !control && !options.headless) {
       pictured = false
       drawnWhole(() => {
@@ -1428,6 +1454,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
       return p !== undefined
     },
+    walkers: () => walkers,
+    watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
       screen.look(middle(xOf) + east, middle(yOf) + south, step)
@@ -1446,6 +1474,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       window.removeEventListener('pagehide', onHide)
       sound?.dispose()
       dusk.dispose()
+      walk.dispose()
       over_.dispose()
       card.dispose()
       rides.dispose()
