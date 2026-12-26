@@ -6,9 +6,10 @@
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
 import type { LineCrate } from '../frontback/lineAct.ts'
+import type { Sets } from './setBy.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
@@ -19,6 +20,8 @@ import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } fr
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { OwnDay } from './ownDay.ts'
+import type { LooksFor } from './looksFor.ts'
+import type { TownIs } from './ourTown.ts'
 import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -65,6 +68,8 @@ export interface Clutch {
   readonly kept: readonly number[]
   /** The others are gone: what lies here hatches. */
   readonly settled: boolean
+  /** Eggs in it that show something nobody here had ever seen, as it was laid, and what (R393). */
+  readonly news?: readonly { readonly egg: number; readonly copy: Copy }[]
   /** He let it have the place in the yard that is kept for the animal he wants (R363). */
   readonly now?: true
   /** Days it has lain, and days until it hatches. */
@@ -72,7 +77,7 @@ export interface Clutch {
   readonly needs: number
 }
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number }
+export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true }
 /** What lies and grows in a hatchery or a nursery, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]
@@ -100,6 +105,10 @@ export interface Jar { readonly trait: Trait; readonly copy: Copy; readonly of: 
 export interface Breed { readonly name: string; readonly species: SpeciesId; readonly shows: readonly Asked[] }
 /** What the player has of breeding over the whole island. */
 export interface Bred {
+  /** What he has told the nurse he looks for (looksFor.ts, R393): she calls him for that alone. Null: for every clutch, and she has asked; absent: she has not yet. */
+  readonly looks?: LooksFor | null
+  /** What eggs of each kind have shown all over, by kind, trait and copy, besides the kin. */
+  readonly seen?: readonly string[]
   /** Traits he has met, in the order he met them: only these are named on a card. */
   readonly met: readonly Trait[]
   /** Clutches laid so far. */
@@ -224,10 +233,16 @@ export interface Party {
   readonly who: readonly number[]
   /** 'sees': one window that looks out on it and on water, or on the two of them; both from one rail; or it from the saddle, as the riding loop goes by. */
   readonly how?: SeenHow
+  /** 'sets': what he is to set by it with his own hands (setBy.ts, R395). */
+  readonly sets?: Sets
+  /** Whose letter it is, where kind and `nth` do not say so: one of the great houses, or somebody who writes a second time, by what he was the first (data/areas.ts AGAIN). */
+  readonly said?: Said
+  /** A ride of his they speak of, by its name. */
+  readonly ride?: string
   /** It is somebody he met in the zoo, who has turned up here (given.ts). */
   readonly friend?: Friend
   /** What the cheapest way to do it was, as it was asked: one of the animals moved, a resort moved, or a new one. */
-  readonly way?: 'animal' | 'resort' | 'built'
+  readonly way?: 'animal' | 'resort' | 'built' | 'set'
   /** What the cheapest way to do it cost as it was asked, or what stays away for it, $M; and guests fewer. */
   readonly costM: number
   readonly fewer?: number
@@ -236,7 +251,9 @@ export interface Party {
   /** He has said yes, and the day is still to come or is on. */
   readonly yes?: true
 }
-export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[]; readonly friend?: Friend }
+export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[]; readonly friend?: Friend; /** Whose letter it was: for a stranger's first the way he asked and which of those he was ('loop:1'). */ readonly said?: Said | FirstKey }
+export type FirstKey = `${SeenHow | 'day' | 'quiet'}:${number}`
+export type Said = `again:${AgainKey}` | `great:${GreatKey}`
 /** Who of those he said yes to in the zoo: by what they asked for there, and how many had before them. */
 export interface Friend { readonly kind: Offer['kind']; readonly nth: number }
 /** A day gone by: who slept here that night, and the day's money. */
@@ -273,6 +290,8 @@ export interface Isle {
   readonly most?: number
   /** The town is ours, and with it the council: nobody takes a lease any more. */
   readonly town: boolean
+  /** What he has made of it (R398). */
+  readonly townIs?: TownIs
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
@@ -281,10 +300,12 @@ export interface Isle {
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
   readonly drawings?: readonly Drawing[]
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
-  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (letterNow). */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
+  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; /** The one letter more that counts guests is written once so many are here (R395): till then none lies there. */ readonly waits?: true; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (letterNow). */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
   /** Who else has written, until it is over; and those before him, the last of them last. */
   readonly party?: Party
   readonly parties?: readonly PartyOutcome[]
+  /** Where one of the men fell on a road between two areas (R394), metres of the island. */
+  readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
   /** The stone for the men the last night cost, while it is offered or waits to be stood somewhere (R390, stone.ts). */
   readonly stone?: StoneAsked
   /** The days of his own he has held (R388, ownDay.ts), the oldest first, and the one that is named, last. */
@@ -381,7 +402,7 @@ export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined 
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
 /** The letter that is open, with what it asks and pays (ask.ts), or null: they have all been met, or the next comes with the morning after the last was decided. */
 export function letterNow({ letter, day }: Pick<Isle, 'letter' | 'day'>): (typeof LETTERS)[number] | null {
-  const l = (letter.from ?? 0) > day ? undefined : LETTERS[letter.open]
+  const l = letter.waits || (letter.from ?? 0) > day ? undefined : LETTERS[letter.open]
   return l ? { ...l, ask: letter.ask ?? l.ask, paysM: letter.paysM ?? l.paysM } : null
 }
 /** The most guests there have been at once, as far as is known. */

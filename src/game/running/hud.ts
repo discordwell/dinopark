@@ -229,6 +229,8 @@ export interface Hud {
   asking(): boolean
   /** Nothing waits in the post. */
   empty(): boolean
+  /** The post is out of sight and its time stands still, what is open with it: somebody else has the page for a moment (the animal he drew, R392: a letter that was open already lay over its card). */
+  waits(on: boolean): void
   /** A window onto a ride is open there, a hole in its card: what of the ask and the days would lie in it is not drawn (day-3: they covered its top). */
   clears(box: DOMRect | null): void
   putAway(): void
@@ -321,7 +323,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   strip.addEventListener('click', () => on.letter())
   why.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
-    if (b?.dataset.pen) on.why(Number(b.dataset.pen))
+    if (b?.dataset.pen !== undefined) on.why(Number(b.dataset.pen))
   })
   cash.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
@@ -361,7 +363,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       if (el.offsetWidth > room) el.style.fontSize = `${Math.floor(((parseFloat(getComputedStyle(el).fontSize) * room) / el.offsetWidth) * 10) / 10}px`
     }
   }
+  let waits = false
   const postFrame = (seconds: number): void => {
+    if (waits) return
     if (goingFor > 0 && (goingFor -= seconds) <= 0) {
       up = null
       post.innerHTML = ''
@@ -443,10 +447,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       }
       queue.push(note)
     },
-    slows: () => !hurried && ((up !== null && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS)),
+    slows: () => !hurried && ((up !== null && !waits && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS)),
     hurry() { hurried = true },
     asking: () => !offer.hidden && twice.asks('yes'),
     empty: () => up === null && queue.length === 0,
+    waits(on) { waits = on; post.style.display = on ? 'none' : '' },
     clears(box) {
       const r = box && ask.getBoundingClientRect(), into = r && box.top < r.bottom && box.bottom > r.top && box.left < r.right ? box.right - r.left : 0
       const clip = r && into > 0 ? `inset(-9px -9px -14px ${((into + 7) * ask.offsetWidth / r.width).toFixed(0)}px)` : ''

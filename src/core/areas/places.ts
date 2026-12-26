@@ -15,9 +15,10 @@ import { TURNS, cheb, doorOf, endsOf, penEnds, sideOf, squareCells, xOf, yOf, ty
 import type { SpeciesId } from '../../contract/park.ts'
 import { worksMask } from '../frontback/rules.ts'
 import { areaAct, type AreaAct } from './acts.ts'
+import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
-import { loudCells, viewCells } from './reading.ts'
+import { loudCells, readIsle, viewCells } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
 import { areaOf, areaPriceM, withArea, type Area, type Isle } from './state.ts'
@@ -27,6 +28,8 @@ export interface InHand {
   readonly part: Part
   readonly ignore: number
   readonly kind?: 'yard' | 'station'
+  /** Which animal it is, by its number among the kin: neither of its parents is asked to make way for it (R397). */
+  readonly who?: number | undefined
   readonly act: (area: HeartId, corner: number, turn: Turn) => AreaAct
   /** Ground he has drawn a ride on: it is his to give up, and no place is proposed there (R360). */
   readonly drawn?: ReadonlySet<number> | undefined
@@ -43,6 +46,8 @@ export interface Makes {
   readonly to: { readonly corner: number; readonly side: number } | null
   readonly priceM: number
   readonly then: Place
+  /** Guests a day the two clicks bring together: an advised move had lost as many as it won (day-3, D205). */
+  readonly brings: number
 }
 export interface Found {
   readonly best: Place | null
@@ -144,34 +149,42 @@ function without(isle: Isle, area: Area, id: number): Area {
   const { about: _about, ...site } = lifted(lent(area, isle.day), id)
   return { ...area, site: { ...site, cashM: 0, terrain: area.site.terrain } as FbPark }
 }
-/** What of the player's own could be moved, as a thing in hand; a yard aside. */
-function movables(area: Area, hand: InHand): (InHand & { readonly side: number; readonly corner: number })[] {
+/** What could be moved, as a thing in hand, a yard aside: of the animals only those he has made nothing of (R397). */
+function movables(isle: Isle, area: Area, hand: InHand): (InHand & { readonly side: number; readonly corner: number })[] {
   const site = (id: number) => (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'site', area: at, action: { type: 'move', id, corner, turn } })
   return [
     ...area.site.buildings.filter((b) => b.kind === 'station' && b.id !== hand.ignore).map((b) => ({ part: { building: true as const }, ignore: b.id, kind: 'station' as const, act: site(b.id), side: BUILDING_SIDE, corner: b.corner })),
     ...area.resorts.filter((r) => !r.given && r.id !== hand.ignore).map((r) => ({ part: { resort: true as const }, ignore: r.id, act: (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'resort', area: at, corner, turn, moving: r.id }), side: r.side, corner: r.corner })),
-    ...area.site.pens.filter((p) => p.id !== hand.ignore).map((p) => ({ part: { pen: p.species, genes: p.genes }, ignore: p.id, act: site(p.id), side: sideOf(p), corner: p.corner })),
+    ...area.site.pens.filter((p) => p.id !== hand.ignore && !keepsPlace(isle, area, p, hand.who)).map((p) => ({ part: { pen: p.species, genes: p.genes }, ignore: p.id, act: site(p.id), side: sideOf(p), corner: p.corner })),
   ]
 }
 
-/** The one click that would make room, the cheapest that does; null where none of them would. */
-function* makesRoom(isle: Isle, id: HeartId, hand: InHand): Generator<void, Makes | null> {
+/** The one click that would make room, the cheapest that does; null where none of them would. `leaves`: somebody would go into a crate for it, and nothing else is tried. */
+function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
   const area = areaOf(isle, id)!, side = partSide(hand.part), isPen = 'pen' in hand.part
   const fed = (i: Isle): Set<number> => { const walk = stepsWithFood(lent(areaOf(i, id)!, i.day)); return new Set(areaOf(i, id)!.site.pens.filter((p) => { const n = walk[penEnds(p).back] ?? -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).map((p) => p.id)) }
   const was = fed(isle)
   let top: Makes | null = null
   /** A first click done, and what is in hand stood after it: nobody who was fed goes hungry for it. */
-  const tried = function* (act: AreaAct, what: Makes['what'], of: number, to: Makes['to'], leaves = -1): Generator<void, void> {
+  const tried = function* (act: AreaAct, what: Makes['what'], of: number, to: Makes['to'], goes = -1): Generator<void, void> {
     const out = areaAct(isle, act)
     if (!out.ok || (top && out.priceM >= top.priceM)) return
     const now = fed(out.isle)
-    if ([...was].some((p) => p !== leaves && !now.has(p))) return
+    if ([...was].some((p) => p !== goes && !now.has(p))) return
     const all = spots(out.isle, areaOf(out.isle, id)!, hand)
     yield
     if (isPen && !all[0]?.near) return
     let then: Place | null = null
     for (const s of spread(all, LOOKS.then)) { const p = wayAt(out.isle, id, hand, s); yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
-    if (then && (!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then }
+    if (then && (!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
+  }
+  // The one that leaves is the one fewest come for, and nobody he has made something of.
+  if (leaves) {
+    for (const p of [...area.site.pens].filter((q) => q.id !== hand.ignore && sideOf(q) >= side - 1 && !keepsPlace(isle, area, q, hand.who)).sort((a, b) => FB_SPECIES[a.species].crowd - FB_SPECIES[b.species].crowd)) {
+      yield* tried({ do: 'crate', area: id, pen: p.id }, 'crate', p.id, null, p.id)
+      if (top) break
+    }
+    return top
   }
   // Where it could stand if only somebody fed it there, for a yard to go near.
   const open = isPen ? spread(spots(isle, area, hand), 6).map((s) => endsOf(s.corner, side, s.turn).back) : []
@@ -184,7 +197,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand): Generator<void, Make
     const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: y.id, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'move', id: y.id, corner, turn } }) }
     for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'move', y.id, { corner: s.corner, side: BUILDING_SIDE })
   }
-  if (!top || cheap(top) > 2) for (const m of movables(area, hand)) {
+  if (!top || cheap(top) > 2) for (const m of movables(isle, area, hand)) {
     // Only what stands on ground the thing in hand would then have.
     const bare = without(isle, area, m.ignore), there = spots(isle, bare, hand)
     yield
@@ -198,11 +211,6 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand): Generator<void, Make
     const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: -1, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'building', kind: 'yard', corner, turn } }) }
     for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'yard', -1, { corner: s.corner, side: BUILDING_SIDE })
   }
-  // Nobody has to go while a yard would do; the one that leaves is the one fewest come for.
-  if (!top) for (const p of [...area.site.pens].filter((q) => q.id !== hand.ignore && sideOf(q) >= side - 1).sort((a, b) => FB_SPECIES[a.species].crowd - FB_SPECIES[b.species].crowd)) {
-    yield* tried({ do: 'crate', area: id, pen: p.id }, 'crate', p.id, null, p.id)
-    if (top) break
-  }
   return top
 }
 const cheap = (m: Makes): number => m.priceM - Math.min(MOVE.priceM, MOVE_IN.crateM)
@@ -214,8 +222,9 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
-  const makes = yield* makesRoom(isle, id, hand)
+  let makes = yield* makesRoom(isle, id, hand)
   if (hand.asks) {
+    makes ??= yield* makesRoom(isle, id, hand, true)
     if (makes || !hand.both) return { best, makes, elsewhere: null }
     const { asks: _asks, both, ...plain } = hand
     // Where it stands first and the other then: the area in view before the rest.
@@ -233,13 +242,14 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
     return { best, makes, elsewhere: null }
   }
   // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
-  if (makes || hand.kind || hand.ignore >= 0) return { best, makes, elsewhere: null }
+  if (makes || hand.kind || hand.ignore >= 0) return { best, makes: makes ?? (yield* makesRoom(isle, id, hand, true)), elsewhere: null }
+  // A place of its own somewhere else comes before anybody's here (R397: "whose place?").
   for (const ours of [true, false]) for (const other of OURS) {
     if (other === id || (areaOf(isle, other) !== undefined) !== ours || (!ours && areaPriceM(isle, other) === null)) continue
     const place = yield* bestOf(ours ? isle : { ...isle, areas: [...isle.areas, newArea(isle.seed, other, isle.day)] }, other, hand, LOOKS.then)
-    if (does(hand, place)) return { best, makes, elsewhere: { area: other, ours, place } }
+    if (does(hand, place)) return { best, makes: null, elsewhere: { area: other, ours, place } }
   }
-  return { best, makes, elsewhere: null }
+  return { best, makes: yield* makesRoom(isle, id, hand, true), elsewhere: null }
 }
 /** The same at once, for the scripted players and the tests. */
 export function placeFor(isle: Isle, id: HeartId, hand: InHand): Found {

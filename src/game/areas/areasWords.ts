@@ -50,7 +50,7 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
-export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Every letter is answered.', waitsSays: 'More post in the morning.' } as const
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.' } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
   met: (paid) => `${paid}. More post in the morning.`,
@@ -224,10 +224,11 @@ export const HELD_BY = (r: IsleReading): string => {
   if (r.heldBy === 'beds') {
     if (r.rooms >= r.beds) return `${want} want to come, for ${r.rooms} rooms`
     // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones.
-    const empty = new Map<string, number>()
-    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms) }
+    const empty = new Map<string, number>(), at = new Map<string, string>()
+    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms); if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`) }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
-    return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why}` : ''}`
+    // Which house it is (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
+    return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why} for ${at.get(why)}` : ''}`
   }
   if (r.heldBy === 'seats') return `${want} want to come: the planes seat ${r.seats}`
   return `${want} want to come, and we have ${r.rooms} rooms`
@@ -328,9 +329,11 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
   const lead = asked ? `${unfed ? `No keeper gets to any ground here where ${low(asked.from)} would have it.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
-    return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate there would be room: the gold.`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }
-      : makes.what === 'yard' ? { text: `${lead} ${what} on the blue ground would do it, and leaves the gold free for ${it}.`, button: `Build the yard there ${m}`, good: false }
-        : { text: `${lead} With ${what} on the blue ground it has the gold.`, button: `Move ${what} there ${m}`, good: false }
+    // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205).
+    const nobody = needs !== null && Math.round(makes.brings) < 1 ? ' All told no more guests come for it.' : ''
+    return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate there would be room: the gold.${nobody}`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }
+      : makes.what === 'yard' ? { text: `${lead} ${what} on the blue ground would do it, and leaves the gold free for ${it}.${nobody}`, button: `Build the yard there ${m}`, good: false }
+        : { text: `${lead} With ${what} on the blue ground it has the gold.${nobody}`, button: `Move ${what} there ${m}`, good: false }
   }
   if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
   return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
@@ -469,9 +472,14 @@ export const SAY = {
   noSeats: 'No seats on the planes for them',
   /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
   get blindResort() { return `Looks out on nothing. ${KEY.turn} turns it` },
-  /** Of one whose electric fence stayed at the zoo (Crate.strong): in the hand, and as it is set down. */
-  wireHere: 'Its electric fence stayed at the zoo: plain wire here',
-  wantsFence: (name: string, m: number): string => `${name} had an electric fence at the zoo, and it stayed there. This is plain wire. Another is ${money(m)}, on its card.`,
+  /** Of one whose electric fence stayed behind (Crate.strong), at the zoo or round the pen another took over from it here: in the hand, and as it is set down. */
+  wireHere: (zoo: boolean): string => `Its electric fence stayed ${zoo ? 'at the zoo' : 'round its old pen'}: plain wire here`,
+  wantsFence: (name: string, m: number, zoo: boolean): string => `${name} had an electric fence${zoo ? ' at the zoo' : ''}, and it stayed ${zoo ? 'there' : 'round the old pen'}. This is plain wire. Another is ${money(m)}, on its card.`,
+  /** What is said at the rail of the one they all spoke of, so many days after the night. */
+  nightAfter: [
+    [5, (a: string) => `So that is ${a}. It looks smaller than they said.`], [6, () => 'My brother was here that night. He will not say what he saw.'],
+    [8, (a: string) => `They say that ${a} never hurt anybody who stood still.`], [10, () => 'You would not think it, to look at it now.'], [13, (a: string) => `I came to see ${a}. I read about it. But it is only an animal, isn’t it?`],
+  ] as readonly (readonly [number, (a: string) => string])[],
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
@@ -500,10 +508,20 @@ export const SAY = {
   noWay: 'No way round. Right-click takes a stretch back',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',
-  town: 'We own the town. There is nobody left to pay a lease to.',
+  town: 'We own the town. There is nobody left to pay a lease to. Do have a look at it: they would like it to have a name.',
   debtFull: 'We owe money, and the bank has lent all it will. Nothing can be built until the guests pay it back, or something is sold.',
   debt: 'We owe money. Nothing can be built until the guests pay it back, or the bank lends: the plus under the clock.',
   bank: 'We have not the money for a resort. The bank has: the plus under the clock.',
+} as const
+
+/** The town he owns (R398): its card, and what is said once of each thing he does there. */
+export const SAY_TOWN = {
+  none: 'Our town',
+  says: 'The council has gone fishing. What the town is called, what its roofs look like and who stands on the square is for you to say.',
+  roofs: 'Roofs', asWas: 'As they were', square: 'On the square', nobody: 'Nobody',
+  named: (name: string): string => `${name}. The man who paints the signs is up his ladder already.`,
+  painted: 'They are up on the roofs with their brushes, all of them. Nobody has cooked dinner.',
+  stands: (name: string): string => `${name} is on the square. The pigeons have been told.`,
 } as const
 
 export const ANIMAL_PLURAL: Readonly<Record<string, string>> = { velociraptor: 'raptors', dilophosaurus: 'dilophosaurs', tyrannosaurus: 'tyrannosaurs', gallimimus: 'gallimimus', triceratops: 'triceratops', stegosaurus: 'stegosaurs', diplodocus: 'diplodocus' }

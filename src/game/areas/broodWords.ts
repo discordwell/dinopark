@@ -113,9 +113,10 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   return out
 }
 
-export const youngSays = (a: AreaReading, y: YoungReading): Line =>
+/** `his`: he drew it, or has given it a name: nobody speaks of a buyer for it. */
+export const youngSays = (a: AreaReading, y: YoungReading, his = false): Line =>
   y.hides !== null ? bad(`Hiding in the hut: ${whoIs(a, y.hides)} can see the yard`)
-    : y.grown ? dim('Grown: people came to see it small. It wants a pen, or a buyer') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
+    : y.grown ? dim(his ? 'Grown. It wants a pen of its own' : 'Grown: people came to see it small. It wants a pen, or a buyer') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 

@@ -10,6 +10,7 @@ import { copiesOf, ofItsKind, type Genes } from '../data/genes.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { createRng } from '../rng.ts'
 import { ownedOf, type Owned } from './bred.ts'
+import { isHis } from './dear.ts'
 import { isHunter } from './hatchery.ts'
 import { areaOf, type Isle, type Order, type Want } from './state.ts'
 
@@ -27,9 +28,9 @@ export function fills(o: Pick<Order, 'whom' | 'wants'>, a: { readonly species: S
 export const orderPaysM = (o: Pick<Order, 'whom' | 'wants'>, share = 1): number =>
   Math.round(BOARD.paysM[Math.min(o.wants.length, BOARD.paysM.length) - 1]! * (o.whom === 'hunter' || (o.whom !== 'any' && o.whom !== 'grazer' && isHunter(o.whom)) ? BOARD.hunter : 1) * share * 10) / 10
 
-/** Who could go: every animal in a pen or a crate, and the grown young ones, those that fill it best first. */
+/** Who could go: every animal in a pen or a crate, and the grown young ones, those that fill it best first; and nobody he has given a name, a coat or a stone, or drawn (R397). */
 export const mayGo = (isle: Isle, o: Order): readonly { readonly who: Owned; readonly share: number }[] =>
-  ownedOf(isle, HATCHERY.growDays).filter((a) => a.at.kind !== 'young' || a.at.grown).map((who) => ({ who, share: fills(o, who) })).filter((x) => x.share > 0).sort((x, y) => y.share - x.share || FB_SPECIES[x.who.species].priceM - FB_SPECIES[y.who.species].priceM)
+  ownedOf(isle, HATCHERY.growDays).filter((a) => a.at.kind !== 'young' || a.at.grown).map((who) => ({ who, share: fills(o, who) })).filter((x) => x.share > 0 && !isHis(isle, x.who)).sort((x, y) => y.share - x.share || FB_SPECIES[x.who.species].priceM - FB_SPECIES[y.who.species].priceM)
 
 /** The next order for the board, or null: nothing to ask for yet. */
 function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order, 'key'> | null {

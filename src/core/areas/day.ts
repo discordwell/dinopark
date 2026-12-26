@@ -3,7 +3,7 @@
  * go out in the afternoon, a letter is met as a plane fills the beds or decided at dusk, a wish is paid as what it asked for
  * stands. Each is a function from an island to the next; run.ts calls them at their hours.
  */
-import { HEARTS, HOLD, LATE, LETTERS, LOAN, RANGE, type HeartId } from '../data/areas.ts'
+import { HEARTS, HOLD, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
 import { withJars } from './laboratory.ts'
@@ -87,13 +87,25 @@ export const leaseShareOf = (isle: Isle, inM: number): number => (isle.town ? 0 
 /** The lease's share of the next money in, `inM` having come in today. */
 export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
 
+/** Which letter that counts guests comes after the one that lies there: in the first week the next; after it the last of them alone, and none where this one was written in the second week or later (R395). */
+function after({ letter, day }: Isle): { readonly open: number; readonly waits?: true } {
+  if (day + 2 < LETTER_ONCE.from) return { open: letter.open + 1 }
+  const last = LETTERS.length - 1, counted = (letter.from ?? 0) + 1 >= LETTER_ONCE.from
+  return counted || letter.open >= last ? { open: LETTERS.length } : { open: last, waits: true }
+}
+/** A dawn: the Book of Records writes on the first morning its number could be had. */
+export function letterDawn(isle: Isle): Isle {
+  const { waits, ...letter } = isle.letter, l = LETTERS[letter.open]
+  return waits && l && isle.guests >= l.ask * LETTER_ONCE.share ? { ...isle, letter: { ...letter, from: isle.day } } : isle
+}
+
 function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
-  const l = letterNow(isle)!, next = LETTERS[isle.letter.open + 1]
+  const l = letterNow(isle)!, went = after(isle), next = LETTERS[went.open]
   const paidM = how === 'met' ? l.paysM : how === 'late' ? l.paysM * LATE.share : 0
   happened.push({ kind: 'letter', id: l.id, how, paidM, ask: l.ask })
   return {
     ...isle, cashM: isle.cashM + paidM,
-    letter: { open: isle.letter.open + 1, late: false, by: isle.day + 1 + (next?.days ?? 0), from: isle.day + 1, decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
+    letter: { ...went, late: false, by: isle.day + 1 + (next?.days ?? 0), from: isle.day + 1, decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
   }
 }
 

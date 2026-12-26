@@ -6,7 +6,8 @@
  * `unpaid`), is said while it is pointed at, and answers a press with it.
  */
 import { px, tall, wide } from '../front/words.ts'
-import { shortOf, type Purse } from '../../core/view/noWords.ts'
+import { NAME_FULL, shortOf, type Purse } from '../../core/view/noWords.ts'
+import { isOver } from './fullName.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { SURE_MS } from '../running/twice.ts'
 import { esc } from './panels.ts'
@@ -73,7 +74,11 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   const onDown = (e: PointerEvent): void => { el.hidden = true; if (asked && !within(asked.on, e.clientX, e.clientY)) asked = null; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
   const onMove = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   /** A key is pressed at the box it is typed in, or where the pointer is. */
-  const onKey = (): void => { const on = document.activeElement; pressed(on instanceof HTMLInputElement ? on : null, pointer.x, pointer.y) }
+  const onKey = (e: KeyboardEvent): void => {
+    const on = document.activeElement, box = on instanceof HTMLInputElement ? on : null
+    pressed(box, pointer.x, pointer.y)
+    if (box && host.overlay.contains(box) && isOver(box, e, (box.selectionEnd ?? 0) - (box.selectionStart ?? 0))) no.say(NAME_FULL(box.maxLength))
+  }
   const onClick = (e: MouseEvent): void => {
     const why = e.target instanceof Element && host.overlay.contains(e.target) ? whyOf(e.target) : null
     if (why === null) return

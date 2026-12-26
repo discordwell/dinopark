@@ -1,11 +1,10 @@
-// The island the areas lie on: one shore round all of them, wild land between, the roads, the town. Drawn once; the
+// The island the areas lie on: one shore round all of them, wild land between, the roads, the town's shadow (its houses: game/areas/ourTown.ts). Drawn once; the
 // ground of an area that is the player's is laid over it by the screen. Everything in island metres.
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import { lookStock } from '../press.ts'
 import { Cut, cream, ink, instance, paper, random, tau, type V } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { palm, patch, type Terrain } from '../island/land.ts'
-import { town } from '../island/arrival.ts'
 
 export type AreaLand = 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'
 export interface LandArea { readonly id: string; readonly x: number; readonly z: number; readonly land: AreaLand; /** Its site is drawn by the screen (ours, or for sale). */ readonly drawn: boolean }
@@ -212,7 +211,6 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
     m.at([u, 0, v], turn, () => patch(m, terrain, Math.floor(kind * 40), true), s)
     casts.push([u, v, (terrain === 'scrub' ? 7 : 15) * s])
   }
-  m.at([plan.town.x, 0, plan.town.z], 0, () => town(m, true))
   m.shadowShape((p) => {
     for (const [x, z, w] of casts) p.disc(ink, x, w * 0.8, z, w, w * 0.84, 6)
     for (let j = 0; j < 4; j++) p.box(ink, plan.town.x + 16, 7, plan.town.z + j * 51 - 77, 292, 14, 26)

@@ -4,9 +4,11 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { HATCHERY } from '../../core/data/areas.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Clutch } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
 import { YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
@@ -30,6 +32,10 @@ const bar = (share: number): string => `<div class="grow"><i style="width:${Math
 export interface YoungUse {
   readonly near: (species: SpeciesId, genes: Genes) => string
   readonly spare: (a: AreaReading) => readonly number[]
+  /** Whether he is called to a clutch nobody has chosen from (R393). */
+  readonly calls: (c: Clutch) => boolean
+  /** On the button to the nurse's card: what he has told her he looks for; null while there have been too few eggs to ask. */
+  readonly looks: () => string | null
 }
 
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
@@ -40,8 +46,8 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
-    const n = c.eggs.length, todo = !c.settled
-    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches today' : b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
+    const n = c.eggs.length, todo = !c.settled && use.calls(c)
+    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches today' : b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
   // What waits for the place that is kept may have it, if he says so (day-2, 2026-12-24: two eggs waited two days, and he could not say otherwise).
   const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && !c.now && b.first !== null && c.species !== b.first && b.room > 0).map(({ clutch: c }) => `<button class="tile" data-a="hatch" data-id="${c.key}"><span>Let ${esc(c.parents[0])} and ${esc(c.parents[1])}'s have it</span></button>`)
@@ -54,11 +60,11 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
   })
-  const laying = b.pairs.filter((p) => p.lays).length
+  const laying = b.pairs.filter((p) => p.lays).length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
   return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +
-    (eggs.length ? `<div class="sub">On the lamp</div>${eggs.join('')}${anyway.join('')}` : '') +
+    (eggs.length || looks !== null ? `<div class="sub">On the lamp</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
 }
 
@@ -66,15 +72,14 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
 export function youngCard(a: AreaReading, key: number, close: string, picture: string | null, born: string, places: string, his = false): string {
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
-  const v = y.young, s = youngSays(a, y)
+  const v = y.young, s = youngSays(a, y, his || v.named === true)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div><div class="small">${picture ? `<img src="${picture}" alt="">` : ''}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
-    (y.grown && places ? `<div class="r">${places}</div>` : '') +
     // Nothing is asked of a small one, and no price stands under it (day-5, D231: "beneath the baby: Sell +$5.0M"); under the one he drew it stands last, by itself.
-    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}" title="To stand here, or in another area by road">In a new pen</button>${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
+    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}" title="To stand here, or in another area by road">In a new pen</button>${places ? `</div><div class="r">${places}</div><div class="r">` : ''}${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
 }
 
 /** Over the yard: who is in it and how many come; in red while they hide. With nobody in it and nothing on the lamp, when the eggs come, or what keeps them. */
@@ -91,8 +96,8 @@ export const yardChip = (a: AreaReading): { readonly html: string; readonly warn
   return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, from))}` : YARD_SAYS(b)}</span>` }
 }
 
-/** Over the lamp: eggs nobody has chosen from yet, and whose. */
-export const lampChip = (a: AreaReading): { readonly html: string; readonly clutch: number } | null => {
-  const c = a.brood!.clutches.find((x) => !x.clutch.settled)?.clutch
-  return c ? { clutch: c.key, html: `<div class="ic">${EGG}</div><span>${c.eggs.length} eggs: choose ${c.keep > 1 ? 'two' : 'one'}</span>` } : null
+/** Over the lamp: eggs nobody has chosen from yet, those he is called to first; `quiet`: only to be looked at. */
+export const lampChip = (a: AreaReading, calls: YoungUse['calls']): { readonly html: string; readonly clutch: number; readonly quiet: boolean } | null => {
+  const all = a.brood!.clutches.flatMap((x) => (x.clutch.settled ? [] : [x.clutch])), called = all.find(calls), c = called ?? all[0]
+  return c ? { clutch: c.key, quiet: !called, html: `<div class="ic">${EGG}</div><span>${c.eggs.length} eggs${called ? `: choose ${c.keep > 1 ? 'two' : 'one'}` : ''}</span>` } : null
 }
