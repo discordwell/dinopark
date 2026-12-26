@@ -150,8 +150,8 @@ export interface SightMark {
   readonly sold: boolean
   /** Of whoever goes about: from where to where along the ride they are in sight. */
   readonly along?: readonly [number, number]
-  /** And that it comes right over their ground. */
-  readonly right?: true
+  /** And how many squares of it are right over their ground. */
+  readonly right?: number
 }
 /** Keepers' works that show. */
 export interface WorksMark {
@@ -210,7 +210,7 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
     const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
     let first: Sample | null = null
     // Whoever goes about is in sight as long as the ride is near its ground, and is looked for a few times on the way.
-    let from = Infinity, to = -Infinity, right = false
+    let from = Infinity, to = -Infinity, right = 0
     for (const [i, sample] of samples.entries()) {
       // Nobody looks out through blinds.
       if (sample.glass && bearing?.blinds) continue
@@ -223,7 +223,7 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
-      if (thing.heads !== undefined && (i % 4 === 0 || i === samples.length - 1) && !hidden(park, eyeAt(sample), thing, box)) { from = Math.min(from, sample.s); to = Math.max(to, sample.s); right ||= gap === 0 || GROUND[thing.kind as Roaming] === 'round' }
+      if (thing.heads !== undefined && (i % 4 === 0 || i === samples.length - 1) && !hidden(park, eyeAt(sample), thing, box)) { from = Math.min(from, sample.s); to = Math.max(to, sample.s); if (gap === 0) right += 4 * STEP }
       if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
       // Close before far, slowly before fast, over it before beside it, and over its middle before its edge.
       // Seen from between them, in the glass that goes through where it lives.
@@ -235,7 +235,7 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
     }
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
     const each = thing.heads === undefined ? RIDE_SEES.worth[thing.kind as Exclude<SightKind, Exclude<Roaming, 'herd'>>] : roamWorth(thing.kind as Roaming, thing.heads, to - from, right), by = (brought as { kind: SceneryKind } | null)?.kind ?? null
-    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: ((top.within === undefined ? (top.close ? each.close : each.far) : each.close + (GLASS_VIEW[thing.kind as keyof typeof GLASS_VIEW] - each.close) * top.within) + (by ? RIDE_SEES.brought.worth : 0)) * (share ? share(top.sample) : 1), close: top.close, over: top.gap === 0, brought: by, ...(top.within === undefined ? {} : { within: true }), ...(from <= to ? { along: [from, to] as const, ...(right ? { right } : {}) } : {}) })
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: ((top.within === undefined ? (top.close ? each.close : each.far) : each.close + (GLASS_VIEW[thing.kind as keyof typeof GLASS_VIEW] - each.close) * top.within) + (by ? RIDE_SEES.brought.worth : 0)) * (share ? share(top.sample) : 1), close: top.close, over: top.gap === 0, brought: by, ...(top.within === undefined ? {} : { within: true }), ...(from <= to ? { along: [from, to] as const, right } : {}) })
   }
   spread(seen)
   return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), behind }
@@ -243,9 +243,9 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
 
 /** Whether a ride can come right over where they go about, or only past it: nothing hangs over the net, and a yard and a loop are looked at from beside. */
 const GROUND: Readonly<Record<Roaming, 'under' | 'round'>> = { herd: 'under', pack: 'under', hunt: 'under', flock: 'round', young: 'round', riders: 'round' }
-/** What so many of them are worth who are in sight for `long` squares; `right`: from right over them. */
-function roamWorth(kind: Roaming, heads: number, long: number, right: boolean): { readonly close: number; readonly far: number } {
-  const R = RIDE_SEES.roams, { close, far, full } = R[kind], share = (R.one + (1 - R.one) * (full > 1 ? Math.min(1, (heads - 1) / (full - 1)) : 1)) * (R.glimpse + (1 - R.glimpse) * Math.min(1, Math.max(0, long) / (GROUND[kind] === 'under' ? R.long : R.long / 2))) * (right ? 1 : R.beside)
+/** What so many of them are worth who are in sight for `long` squares, of which it is `right` right over them. */
+function roamWorth(kind: Roaming, heads: number, long: number, right: number): { readonly close: number; readonly far: number } {
+  const R = RIDE_SEES.roams, { close, far, full } = R[kind], share = (R.one + (1 - R.one) * (full > 1 ? Math.min(1, (heads - 1) / (full - 1)) : 1)) * (R.glimpse + (1 - R.glimpse) * Math.min(1, Math.max(0, long) / (GROUND[kind] === 'under' ? R.long : R.long / 2))) * (GROUND[kind] === 'under' ? R.beside + (1 - R.beside) * Math.min(1, right / R.right) : 1)
   return { close: close * share, far: far * share }
 }
 /** The pack, the herd and the hunt go about on one ground: they are come upon one after another, not all three at the same square. */

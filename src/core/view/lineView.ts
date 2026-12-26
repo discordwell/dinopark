@@ -352,7 +352,7 @@ export function rideSentence(park: FbPark, line: Shape, r: LineReading): string 
 export function markSays(park: FbPark, m: Mark): string {
   switch (m.mark) {
     case 'sight': {
-      const more = !m.along || !lifeOf(park, m.thing) ? null : !m.right ? MARK_SAYS.past : m.along[1] - m.along[0] < RIDE_SEES.roams.long - 1 ? MARK_SAYS.glimpse : null
+      const more = !m.along || !lifeOf(park, m.thing) ? null : (m.right ?? 0) < 1.5 ? MARK_SAYS.past : m.along[1] - m.along[0] < RIDE_SEES.roams.long - 1 ? MARK_SAYS.glimpse : null
       return `${MARK_SAYS.sight(m.thing.kind === 'hunt' ? HUNT_SAYS : seenAs(park, m), m.worth)}${more ? ` (${more})` : ''}${m.sold ? ` (${MARK_SAYS.sold})` : m.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`
     }
     case 'works': return MARK_SAYS.works(WORKS_CALLED[m.what], m.worth)
