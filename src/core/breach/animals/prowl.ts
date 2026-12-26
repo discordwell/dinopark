@@ -34,7 +34,7 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { kept, knowsHim, takesHim } from './knowsHim.ts'
+import { kept, knowsHim, needs, takesHim } from './knowsHim.ts'
 import { endOn, goesBackTo, greets, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
@@ -428,10 +428,10 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
-    const takes = pen !== null ? null : takesHim(m, player), up = takes === 'greets' ? greets(level, at, endNow(best.a.id), you) : null
+    const takes = pen !== null ? null : takesHim(m, player, needs(m, input)), up = takes === 'greets' ? greets(level, at, endNow(best.a.id), you) : null
     if (up !== null) return up
     // Where it does not come up to him from here it has had its look at him from where it stands.
-    if (takes !== null) return { ...goes(at, best.a, 'letsGo'), his: { ...m.his!, met: m.his!.met ?? tick } }
+    if (takes !== null) return { ...goes(at, best.a, 'letsGo'), his: { times: 0, ...m.his, met: m.his?.met ?? tick } }
     say(events, m, best.a, 'bark')
     const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, leads: _l, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }

@@ -10,7 +10,7 @@ import { openNear } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
-import { kept, knowsHim } from './knowsHim.ts'
+import { kept, knowsHim, needs } from './knowsHim.ts'
 import { yawOf } from './prowlRounds.ts'
 
 const begun = ((): BreachAct => {
@@ -82,6 +82,12 @@ describe('a pair that finds one who has never fired', () => {
     const { breach: b } = before(OFTEN), m = b.prowl!.find((x) => x.pack === pack)!, two = b.actors.filter((a) => a.pack === pack), shot = (metres: number) => kept(m, m, two, b.player, { kind: 'shot', at: b.player.at, metres }, b.tick).his
     expect(shot(60)).toEqual({ times: 0, shot: true })
     expect(shot(4)?.shot, 'out of its hearing').toBeUndefined()
+  })
+  it('is told of him all over the island where he has let his gun be all night: twice by it, then once, and then every second pair needs no more', () => {
+    const [even, odd] = [2, 3].map((p) => ({ pack: p as PairMind['pack'] })) as [Pick<PairMind, 'pack'>, Pick<PairMind, 'pack'>], quiet = (m: Pick<PairMind, 'pack'>): number[] => [1, 2, 3, 4].map((area) => needs(m, { area, quiet: true }))
+    expect(quiet(even)).toEqual([2, 1, 1, 1])
+    expect(quiet(odd)).toEqual([2, 1, 0, 0])
+    expect([1, 2, 3, 4].map((area) => needs(odd, { area })), 'he has fired').toEqual([2, 2, 2, 2])
   })
   it('counts it when it goes by him and away again with nothing of him on its mind', () => {
     const from = before(), b = from.breach, away = (m: number): BreachAct => ({ ...from, breach: { ...b, player: { ...b.player, stance: 'crouch', at: { x: b.player.at.x - m, z: b.player.at.z }, feet: groundAt(level, { x: b.player.at.x - m, z: b.player.at.z }) }, actors: b.actors.map((a) => (a.pack === pack ? { ...a, facing: a.facing + Math.PI } : a)) } })

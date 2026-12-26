@@ -15,12 +15,19 @@ import { yawOf } from './prowlRounds.ts'
 type His = NonNullable<PairMind['his']>
 const NONE: His = { times: 0 }
 
+/**
+ * How often it must have had him by it: twice; but as his gun is known all over the island once it has spoken (learned.ts), so is one who carries it and has let it be. In the second area once does, and from
+ * the third on every second pair needs nothing more: he does not know which one it is that comes at him.
+ */
+export const needs = (m: Pick<PairMind, 'pack'>, night: { readonly area?: number; readonly quiet?: true }): number =>
+  night.quiet !== true || night.area === undefined ? K.times : Math.max((m.pack as number) % 2 === 0 ? 1 : 0, K.times + 1 - night.area)
+
 /** Whether it has had him by it often enough, and never heard his gun. */
-export const knowsHim = (m: Pick<PairMind, 'his'>): boolean => K.on && m.his !== undefined && m.his.shot !== true && (m.his.met !== undefined || m.his.times >= K.times)
+export const knowsHim = (m: Pick<PairMind, 'his'>, need: number = K.times): boolean => K.on && m.his?.shot !== true && (m.his?.met !== undefined || (m.his?.times ?? 0) >= need)
 
 /** What it does as it is sure of him: it comes to look at him (`greets`), it knows him and goes on (`letsBe`), or it hunts him (null). One he runs from is after him, whoever he is. */
-export const takesHim = (m: PairMind, player: Pick<PlayerState, 'stance' | 'jeep'>): 'greets' | 'letsBe' | null =>
-  !knowsHim(m) || player.stance === 'sprint' || player.jeep !== undefined ? null : m.his!.met === undefined ? 'greets' : 'letsBe'
+export const takesHim = (m: PairMind, player: Pick<PlayerState, 'stance' | 'jeep'>, need: number = K.times): 'greets' | 'letsBe' | null =>
+  !knowsHim(m, need) || player.stance === 'sprint' || player.jeep !== undefined ? null : m.his?.met === undefined ? 'greets' : 'letsBe'
 
 /** What it keeps of him after this tick: `was` before it, `now` as it thinks. `loud`: a shot this tick. */
 export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick): PairMind {
