@@ -667,7 +667,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     watch = null
     // What is said of the gold and the red is said of the ground in view.
     if (lesson) { hush(lesson); lesson = null }
-    if (tool && areaOf(r.isle, id)) nestsLesson(tool)
+    if (tool && areaOf(r.isle, id)) { nestsLesson(tool); violetLesson() }
     // The cliffs open on their net until somebody can see it.
     const cliffs = areaOf(r.isle, id)?.sky
     if (cliffs && !cliffs.lookouts.length) tab = 'net'
@@ -696,6 +696,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** The first time the ground is washed gold or red, the nurse says which is whose; it is not said on once the hand is empty. */
   let lesson: string | null = null
+  /** What the violet ground is, once for each who writes, while what is in the hand has some. */
+  const violetLesson = (): void => {
+    const p = r.isle.party
+    if (p && seenPlaces().length) once(`violet:${p.on}`, null, while_(PARTY_GROUND(PARTY_FROM(p)), () => r.isle.party?.on === p.on && seenPlaces().length > 0), 9)
+  }
   const nestsLesson = (t: Tool): void => {
     const p = partOf(t), a = readIsle(r.isle).areas.find((q) => q.area.id === active)
     if (!p || !a?.brood) return
@@ -719,7 +724,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (t.kind === 'loop') { const g = rideGates(active); if (!g || line[0] !== g.out) line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       nestsLesson(t)
-      if (r.isle.party && seenPlaces().length) once(`violet:${r.isle.party.on}`, null, PARTY_GROUND(PARTY_FROM(r.isle.party)), 9)
+      violetLesson()
       if (t.kind === 'crate' && r.isle.crates.every((c) => !c.raised)) once('crates', null, while_(SAY.crates, () => tool?.kind === 'crate'), 9)
     }
     sound('ui.pick', 0.7)
@@ -846,6 +851,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     inspect = null
     staying = null
     sound('ui.pick')
+    violetLesson()
   }
   const warnRange = (id: number): void => {
     const g = readIsle(r.isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
