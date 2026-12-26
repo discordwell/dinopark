@@ -256,7 +256,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out), yardChanged = yard.draw(a, seconds, grow, open)
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), yardChanged = yard.draw(a, seconds, grow, open)
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.

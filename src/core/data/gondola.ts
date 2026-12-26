@@ -24,6 +24,11 @@ export const LINE = {
   round: 1,
   /** Squares a span reaches at most, middle to middle. [11] */
   reach: 8,
+  /**
+   * And from one high tower to another over a herd's range, where no post stands (R383): far enough to go right over most of them. A cable that long
+   * hangs low in the middle, so that the cabins come down to the herd and up again.
+   */
+  overHerd: 12,
   /** A station's side. [11] */
   side: 2,
   /** $M: a station, a tower low and high, a square of cable. [11] */
@@ -58,6 +63,18 @@ export const RIDE_SEES = {
   worth: {
     animal: { close: 1.2, far: 0.8 }, herd: { close: 1.6, far: 1.2 }, water: { close: 0.5, far: 0.3 }, woods: { close: 0.3, far: 0.2 }, rocks: { close: 0.3, far: 0.2 },
     fountain: { close: 0.3, far: 0.2 }, arch: { close: 0.3, far: 0.2 }, topiary: { close: 0.3, far: 0.2 }, statue: { close: 0.4, far: 0.3 }, garden: { close: 0.3, far: 0.2 },
+  },
+  /**
+   * What goes about on the island without a pen of its own (R383): a herd on its range, the pack among it, the hunt where the one eats the
+   * other; the flock under the cliffs' net, the young in the yard, the riders out on the loop. `full`: heads at which it is all it can be, and
+   * `one` the share a single one is of that. A herd is finest from above, a pack from near by. Whoever has it in sight for `long`
+   * squares sees all of it, whoever only cuts its corner `glimpse` of that, and whoever never comes right over their ground `beside` of either; and while
+   * they go about under a rider nothing is dull, for `holds` squares. [tools/areas/rides.ts: a coaster round a range had brought 8 guests for $88M, and cabins through nine raptors one (day-4, 2026-12-26)]
+   */
+  roams: {
+    herd: { close: 1.8, far: 2.2, full: 12 }, pack: { close: 2.2, far: 1.8, full: 6 }, hunt: { close: 1.6, far: 1.8, full: 1 },
+    flock: { close: 1.6, far: 1.4, full: 8 }, young: { close: 1, far: 0.6, full: 4 }, riders: { close: 0.8, far: 0.6, full: 3 },
+    one: 0.5, long: 10, glimpse: 0.5, beside: 0.7, holds: 12,
   },
   /**
    * An animal that has a rack, a pool, a shade tree or a post of its own within so many squares of a low cable is looked at

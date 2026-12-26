@@ -13,7 +13,7 @@ import type { EveningRefused } from '../running/evening.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { COASTER_REFUSED } from './coasterWords.ts'
 import { NOT_HERE } from './gardenWords.ts'
-import { LINE_REFUSED } from './lineWords.ts'
+import { LINE_REFUSED, TOO_FAR } from './lineWords.ts'
 import { glassSays, thingAt } from './lineView.ts'
 import { IN_THE_WAY, REFUSED_WHY } from './runWords.ts'
 import { capital } from './tunnelWords.ts'
@@ -100,7 +100,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   lacks: (r) => (r.lack === 'path' ? 'Guests cannot get to it yet. First it wants a way to its front.' : 'It is hungry. First it wants a keeper yard near by.'),
   'walls-in': () => 'It would leave no room for the next one.',
   'no-view': (r) => (r.want === 3 ? 'It would see no three that go together.' : 'It would see no five that go together.'),
-  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${LINE_REFUSED.span} A tower between would do.`),
+  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} A tower between would do.`),
   house: (r, { park, action }) => { const how = changes(park, action), it = thingAt(park, r.cell) ?? 'that roof'; return how === 'low' ? `The cabins would hit ${it}. It has to stay high.` : how === 'out' ? `Without it the cabins would hit ${it}.` : `The cabins would hit ${it}. A high tower would clear it.` },
   tall: () => LINE_REFUSED.tall!,
   'half-line': () => LINE_REFUSED['half-line']!,

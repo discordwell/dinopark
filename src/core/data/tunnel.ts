@@ -69,4 +69,4 @@ export const GLASS_TIRES = {
 } as const
 
 /** What goes through where they live adds to the View, seen from between them: beside `RIDE_SEES.worth`, passed close. */
-export const GLASS_VIEW = { animal: 2, herd: 2.2, water: 1.2 } as const
+export const GLASS_VIEW = { animal: 2, herd: 2.2, pack: 2.6, flock: 2, water: 1.2 } as const

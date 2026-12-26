@@ -10,7 +10,7 @@ import { moreToSee } from '../../src/core/areas/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { HEART, OURS, type HeartId } from '../../src/core/data/areas.ts'
+import { HEART, HEARTS, OURS, WILDS, type HeartId } from '../../src/core/data/areas.ts'
 import { setDown, stood } from '../../src/core/frontback/coasterAct.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
 import { cellOf } from '../../src/core/frontback/park.ts'
@@ -30,6 +30,9 @@ const AREAS: readonly HeartId[] = !named ? ['landing', 'aviary'] : named === 'al
 function begun(isle: Isle, area: HeartId, seed: number): Isle {
   const doing = (act: AreaAct): void => { const out = areaAct(isle, act); if (out.ok) isle = out.isle }
   if (!areaOf(isle, area)) {
+    // Bare ground is sold to whoever has every heart.
+    if (WILDS.some((w) => w === area)) for (const h of HEARTS) if (!areaOf(isle, h)) { isle = { ...isle, cashM: 900 }; doing({ do: 'buy', area: h }) }
+    isle = { ...isle, cashM: 300 }
     doing({ do: 'buy', area })
     if (!areaOf(isle, area)) return isle
     if (!HEART[area].jeepGate) for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }

@@ -11,8 +11,8 @@ import { atTheGlass, type Answer, type Quiet } from './answers.ts'
 import { bearingOf, inGlass, lineWays } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { STEP, apart, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
+import { herdName, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
+import { STEP, apart, lifeOf, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
 
 // ------------------------------------------------------------------ the cable
 
@@ -76,7 +76,7 @@ export function samplesOf(rope: Rope): Sample[] {
 }
 
 /** What adds to the Thrill, and where. */
-export interface ThrillMark { readonly why: 'over' | 'long' | 'fall' | 'cabin' | 'glass'; readonly at: number; readonly worth: number; readonly pen: number | null; /** Who comes to its glass. */ readonly answer?: Answer }
+export interface ThrillMark { readonly why: 'over' | 'long' | 'fall' | 'cabin' | 'glass'; readonly at: number; readonly worth: number; readonly pen: number | null; /** Of a herd or a pack on its range, what it is called. */ readonly name?: string; /** Who comes to its glass. */ readonly answer?: Answer }
 
 export interface LineReading extends RideReading {
   readonly thrills: readonly ThrillMark[]
@@ -150,9 +150,10 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   const { answers, quiet } = glass.length ? atTheGlass(park, samples.map((p) => ({ ...p, v: 0 })), bearing) : NOBODY
   for (const answer of answers) thrills.push({ why: 'glass', at: answer.at, worth: round2(answer.worth * TUNNEL.lineThrill), pen: answer.pen, answer })
   for (const m of sights) {
-    if (!m.close || !m.over || !m.thing.species || m.within) continue
-    const { tags } = FB_SPECIES[m.thing.species], hunter = tags.includes('hunter'), large = tags.includes('large')
-    thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen })
+    const life = lifeOf(park, m.thing), of = m.thing.kind === 'pack' ? 'pack' as const : 'herd' as const, species = m.thing.species ?? (m.thing.kind === 'hunt' ? undefined : life?.[of]?.species)
+    if (!m.close || !m.over || !species || m.within) continue
+    const { tags } = FB_SPECIES[species], hunter = tags.includes('hunter'), large = tags.includes('large')
+    thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen, ...(life ? { name: herdName(life, of) } : {}) })
   }
   for (const q of rope.spans) {
     const a = line.posts[q.from]!, b = line.posts[q.to]!

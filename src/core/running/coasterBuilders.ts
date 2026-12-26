@@ -56,7 +56,7 @@ function fencesOf(park: FbPark): Fence[] {
     ...(park.about?.herds ?? []).map((h): Fence => {
       const own = new Set(h.cells), edge = h.cells.flatMap((c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => cellOf(xOf(c) + dx!, yOf(c) + dy!)).filter((n) => n >= 0 && !own.has(n))), on = new Set(edge), at = h.cells[h.cells.length >> 1]!
       return {
-        x: xOf(at), y: yOf(at), up: upFor(h.species),
+        x: xOf(at), y: yOf(at), up: upFor((h.herd ?? h.pack)!.species),
         ends(rng) {
           if (!edge.length) return null
           // As far along its fence as it runs straight, to at most eight squares.
