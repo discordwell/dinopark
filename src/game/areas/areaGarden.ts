@@ -132,7 +132,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const more = is.resorts.map((r) => { const old = was.resorts.find((q) => q.resort.id === r.resort.id)!; return { m: r.rooms * (r.roomM - old.roomM), view: r.views.map(windowSees).find((v) => v && !old.views.some((o) => windowSees(o)?.pen === v.pen)) } }).filter((x) => x.view && x.m > 0.005)
     const gold = was.resorts.filter((r) => r.joined && r.views.length < RESORT.viewsMost).flatMap((r) => viewCells(r.resort).filter((c) => { const pen = penById(area.site, area.site.owner[c]!); return pen && !r.views.some((v) => windowSees(v)?.pen === pen.id) }))
     const name = more[0] && penById(area.site, more[0].view!.pen)?.name
-    return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.4 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
+    return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.85 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
   }
   /**
    * With something in hand that hides: who still sees whom through what is laid, a red line for each, and in violet the spots
