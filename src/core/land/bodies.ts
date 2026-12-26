@@ -162,7 +162,8 @@ function ofStand(s: LandStand): Piece[] {
     }
     case 'skip': return block(half + r, 1.06 * r)
     case 'shed': return hut(-0.86 * r - 0.04, 0.86 * r + 0.04, -0.72 * r - 0.04, 0.72 * r + 0.1, 0.4)
-    case 'log': return block(half, 0.95 * r)
+    // 340, 391 (playtest far-8, three times: "half through the spikes of a log"): its roots and boughs stand as high as his face, and out to its bark; it holds him an arm's breadth off that.
+    case 'log': return block(half + 0.12, r + 0.14)
     case 'bed': return block(2.42, r)
     case 'seat': return block(half + 0.16, 1.05 * r)
     case 'mark': return markBodies(s.of)
