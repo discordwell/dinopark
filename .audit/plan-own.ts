@@ -5,7 +5,7 @@ import type { See } from './see.ts'
 export async function plan(h: See): Promise<void> {
   await h.step(2)
   /** On with nothing coming over him, a little at a time, till this is so. */
-  const till = (most: number, what: string): Promise<number> => h.js((run, a: any) => { const so = new Function('run', `return ${a.what}`); for (let i = 0; i < a.most; i++) { run.skip(18); run.step(0.02); if (so(run)) return i } return -1 }, { most, what })
+  const till = (most: number, what: string): Promise<number> => h.js((run, a: any) => { const so = new Function('run', `return ${a.what}`); for (let i = 0; i < a.most; i++) { if (run.run().escape) run.answer(); run.skip(18); run.step(0.02); if (so(run)) return i } return -1 }, { most, what })
   const UP = `(() => { const e = document.querySelector('.own-moment'); return !!e && !e.hidden })()`
   h.log('eggs after', await till(400, 'run.isle().areas.some((a) => a.brood && a.brood.clutches.some((c) => !c.settled))'))
   const best = await h.js((run) => run.isle().areas.flatMap((a: any) => (a.brood?.clutches ?? []).filter((c: any) => !c.settled).flatMap((c: any) => c.eggs.map((e: any, i: number) => ({ area: a.id, clutch: c.key, i, species: c.species, genes: e.genes, n: Object.keys(e.genes).length })))).sort((x: any, y: any) => y.n - x.n)[0])

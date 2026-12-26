@@ -7,7 +7,7 @@ export async function plan(h: See): Promise<void> {
   const strip = (): Promise<string> => h.says('.strip')
   h.log('strip', await strip(), '| row', await h.says('.ar .wish'))
   /** On to the next letter, with nothing coming over him. */
-  const next = (): Promise<unknown> => h.js((run) => { for (let i = 0; i < 400 && !run.isle().party; i++) { run.skip(18); run.step(0.02) } run.step(0.3); const p = run.isle().party; return p && { day: run.isle().day + 1, hour: (run.run().tick % 1080) / 1080 * 15.4 + 7, said: p.said, kind: p.kind, how: p.how, who: p.who, sets: p.sets, by: p.by, paysM: p.paysM } })
+  const next = (): Promise<unknown> => h.js((run) => { for (let i = 0; i < 400 && !run.isle().party; i++) { if (run.run().escape) run.answer(); run.skip(18); run.step(0.02) } run.step(0.3); const p = run.isle().party; return p && { day: run.isle().day + 1, hour: (run.run().tick % 1080) / 1080 * 15.4 + 7, said: p.said, kind: p.kind, how: p.how, who: p.who, sets: p.sets, by: p.by, paysM: p.paysM } })
   for (let n = 0; n < 6; n++) {
     const p = (await next()) as any
     h.log('LETTER', JSON.stringify(p))
@@ -21,8 +21,7 @@ export async function plan(h: See): Promise<void> {
     await h.click('.ar .wish .wrote')
     await h.step(1.6)
     if (p.sets.piece !== 'ride') {
-      const tile = await h.js((run, piece: any) => { const t = [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action]')].find((e) => JSON.stringify(e.dataset).includes(`"${piece}"`)); t?.click(); return t ? JSON.stringify(t.dataset) : [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action]')].map((e) => JSON.stringify(e.dataset)).join(' ') }, p.sets.piece)
-      h.log('tile', tile)
+      h.log('hand after the row', await h.js(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .on')].map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | ')))
       await h.hover([640, 470])
       await h.step(0.4)
       await h.shot('in-hand')
@@ -51,6 +50,7 @@ export async function plan(h: See): Promise<void> {
     }, null)
     h.log('all of it', done)
     await h.step(0.6)
+    await h.js((run) => { if (run.run().escape) run.answer() })
     h.log('thanks', await h.says('.ar .say'), '| strip', await strip())
     await h.step(3)
     await h.shot('thanks')

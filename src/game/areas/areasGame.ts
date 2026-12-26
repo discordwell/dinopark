@@ -122,7 +122,7 @@ import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { createSeek } from './placeSeek.ts'
-import { isDone } from '../../core/areas/setBy.ts'
+import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -892,8 +892,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'party': {
           const p = r.isle.party, at = partyRow(r.isle)?.at
           if (at) find(at.area, at.pen)
-          // What he is to set there is on the garden's shelf, and by the arrivals hall where people come off the plane.
-          if (p?.sets && p.sets.piece !== 'ride') { if (p.sets.at === 'landing') enter('landing'); inspect = null; tab = 'garden' }
+          // What he is to set there comes into the hand, over the ground on which it counts.
+          if (at && p?.sets && p.sets.piece !== 'ride') toSet(p.sets, at)
           // And what he wrote is read again.
           if (p && isDone(p) && hud.empty()) hud.post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
           break
@@ -959,6 +959,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
     },
   })
+  /** One of the things somebody has asked for, into the hand: over that animal's pen, or by the hall where people come off the plane; a statue is that animal's, wherever it lives. */
+  const toSet = (sets: Sets, at: { readonly area: HeartId; readonly pen: number }): void => {
+    const kind = sets.piece, to: HeartId = sets.at === 'landing' ? 'landing' : at.area, hall = areaOf(r.isle, to)?.site.buildings.find((b) => b.kind === 'visitorCenter')
+    if (kind === 'ride') return
+    setActive(to)
+    putDown()
+    inspect = asked = null
+    tab = 'garden'
+    if (sets.at === 'landing' && hall) glideTo({ ...localOf(to, hall.corner + W + 1), half: 170 }, 1.1)
+    garden.hand.hold(kind)
+    if (kind !== 'statue') return
+    // Not one that waits in its crate, which may be anybody's.
+    garden.hand.pressed('box', { i: '-1' })
+    garden.hand.pressed('whose', { i: String(to === at.area ? at.pen : -(1000 * (r.isle.areas.findIndex((a) => a.id === at.area) + 1) + at.pen)) })
+  }
   /** A standing pen or building into the hand, turned as it stands. */
   const lift = (id: number): void => {
     const site = areaOf(r.isle, active)?.site, was = site?.pens.find((q) => q.id === id) ?? site?.buildings.find((q) => q.id === id)
