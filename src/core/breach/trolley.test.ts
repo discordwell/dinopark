@@ -11,7 +11,8 @@ import { TROLLEY as T } from '../data/trolley.ts'
 import { TROLLEY_BODY } from '../data/trolleyBody.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { penId, tickOf } from '../ids.ts'
-import { layTrolley, railAt, railEnds, rideInput, ridden, roundTrolley, stepTrolleys, trolleyAt, trolleyOf, trolleyStep } from './trolley.ts'
+import { railAt, railEnds, rideInput, ridden, trolleyAt, trolleyOf } from './rails.ts'
+import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from './trolley.ts'
 import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
 
 /** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */

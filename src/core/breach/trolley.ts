@@ -1,12 +1,12 @@
 /**
  * R384: the keepers' trolley (src/core/data/trolley.ts has every number and what it is for). It stands in each long tunnel by the end he first comes in at, is ridden either way, and
  * stays where he leaves it for the rest of the night. It belongs to a tunnel by its pen; where it is, it is by its metres along that tunnel from the hall's door, the way
- * everything below is counted. What is over him is the area's own animals, by their own minds: they hear it as they hear a thing that fell (animals/prowl.ts goesAlong).
+ * everything below is counted (rails.ts). What is over him is the area's own animals, by their own minds: they hear it as they hear a thing that fell (animals/prowl.ts goesAlong).
  */
 import type { Actor, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { PenId, Tick } from '../../contract/ids.ts'
+import type { Tick } from '../../contract/ids.ts'
 import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -18,79 +18,16 @@ import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bringsNear, goesAlong } from './animals/prowl.ts'
 import { stride, wrapAngle } from './player.ts'
-import { hatchOfPen, tunnelLegs, zoneBelow } from './roomPlace.ts'
+import { cornerOf, railAt, railed, railEnds, railSide as side, ridden, trolleyAt, trolleyOf } from './rails.ts'
+import { hatchOfPen, zoneBelow } from './roomPlace.ts'
 import { waitAt } from './rooms.ts'
 import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
 
-const P = T.pace, EPS = 1e-9
+const P = T.pace
 const ago = (b: Pick<BreachState, 'tick'>, t: Tick): number => (b.tick - t) / TICK_HZ
-
-/** Whether a tunnel is one of those it has rails in: on the island's night alone. */
-export const railed = (room: Pick<ZoneRoom, 'hall'>, h: ZoneHatch): boolean => room.hall !== undefined && tunnelMetres(h) >= T.least
-/**
- * From where to where along a tunnel its rails lie. Not round a corner a few steps from the door or from the ladder: a door in the side of the tunnel's end has its corner straight before it,
- * and what stood on rails there stood in the way in.
- */
-export function railSpan(h: ZoneHatch): readonly [door: number, ladder: number] {
-  const [first, second] = tunnelLegs(h).map(([a, b]) => distance(a, b)), long = tunnelMetres(h), { door, ladder, short } = T.ends
-  return [second !== undefined && first! < short ? first! + door : door, second !== undefined && second < short ? first! - door : long - ladder]
-}
-/** How far the trolley's middle can go along them. */
-export const railEnds = (h: ZoneHatch): readonly [door: number, ladder: number] => { const [from, to] = railSpan(h); return [from + BODY.long / 2, to - BODY.long / 2] }
-
-/** The side of the tunnel the rails lie to, square to the way `dir` toward the ladder. */
-const side = (dir: Vec2): Vec2 => ({ x: dir.z, z: -dir.x })
-interface Corner { readonly metres: number; readonly at: Vec2; readonly into: Vec2; readonly out: Vec2; readonly radius: number }
-/** The corner its rails go round, if they do. */
-export function cornerOf(h: ZoneHatch): Corner | null {
-  const c = bendOf(h), [from, to] = railSpan(h)
-  return c !== null && c.metres > from && c.metres < to ? c : null
-}
-/** The corner of a tunnel that has one: how far along it, its two ways, and the radius of the tunnel's own middle round it, that the rails' be T.radius. */
-function bendOf(h: ZoneHatch): Corner | null {
-  const legs = tunnelLegs(h)
-  if (legs.length < 2) return null
-  const way = ([a, b]: readonly [Vec2, Vec2]): Vec2 => scale(sub(b, a), 1 / Math.max(EPS, distance(a, b))), into = way(legs[0]!), out = way(legs[1]!)
-  const toRails = out.x * side(into).x + out.z * side(into).z > 0 ? 1 : -1
-  return { metres: distance(legs[0]![0], legs[0]![1]), at: legs[0]![1], into, out, radius: T.radius + toRails * T.off }
-}
-
-/** The middle of the rails `metres` along a tunnel from its door, and the way toward its ladder there: round the corner in a curve. */
-export function railAt(h: ZoneHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } {
-  const c = bendOf(h), off = (p: Vec2, dir: Vec2): { at: Vec2; dir: Vec2 } => ({ at: add(p, scale(side(dir), T.off)), dir })
-  if (c === null) { const [a, b] = tunnelLegs(h)[0]!, dir = scale(sub(b, a), 1 / Math.max(EPS, distance(a, b))); return off(add(a, scale(dir, metres)), dir) }
-  const R = c.radius
-  if (metres <= c.metres - R) return off(add(c.at, scale(c.into, metres - c.metres)), c.into)
-  if (metres >= c.metres + R) return off(add(c.at, scale(c.out, metres - c.metres)), c.out)
-  const a = ((metres - c.metres + R) / (2 * R)) * (Math.PI / 2), [s, k] = [exact.sin(a), exact.cos(a)], middle = add(c.at, scale(sub(c.out, c.into), R))
-  return off(add(middle, add(scale(c.out, -R * k), scale(c.into, R * s))), { x: c.into.x * k + c.out.x * s, z: c.into.z * k + c.out.z * s })
-}
-
-/** The one in the tunnel under `pen`, if one stands there. */
-export const trolleyOf = (b: Pick<BreachState, 'rooms'>, pen: PenId): TrolleyNight | undefined => b.rooms?.trolleys?.find((t) => t.pen === pen)
-/** The one he rides. */
-export const ridden = (b: Pick<BreachState, 'rooms'>): TrolleyNight | undefined => (b.rooms?.ride === undefined ? undefined : trolleyOf(b, b.rooms.ride.pen))
 /** Where his boots are on its board, metres along the tunnel; and where he stands who has stepped off behind it. */
 const onBoard = (t: TrolleyNight): number => t.metres + t.way * BODY.board.x
 const behind = (t: TrolleyNight): number => t.metres - t.way * (BODY.long / 2 + PLAYER.radius + 0.12)
-
-/** What E would do at a trolley where he stands: nothing out of reach; and where his hand goes. */
-export function trolleyAt(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'player' | 'tick'>): { readonly pen: PenId; readonly does: 'takes' | 'leaves'; readonly at: Vec2; readonly high: number } | null {
-  const his = ridden(b), room = zoneBelow(level, b.player)
-  if (room === undefined || b.rooms?.trolleys === undefined) return null
-  if (his !== undefined) return { pen: his.pen, does: 'leaves', at: railAt(hatchOfPen(level, his.pen)!.at, his.metres + his.way * BODY.bar.x).at, high: BODY.bar.y }
-  const here = inTunnel(room, b.player.at), h = here === null ? undefined : room.hatches[here.hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
-  // One that rolls by itself nobody gets on.
-  if (here === null || h === undefined || t === undefined || t.pace > P.stands) return null
-  const from = here.metres < t.metres ? -1 : 1, end = t.metres + from * (BODY.long / 2)
-  if (Math.abs(here.metres - end) > T.reach && Math.abs(here.metres - t.metres) > BODY.long / 2) return null
-  // The bar stands over the end it is set for: from the other he reaches to where it will be.
-  return { pen: t.pen, does: 'takes', at: railAt(h, t.metres + from * Math.abs(BODY.bar.x)).at, high: BODY.bar.y }
-}
-
-/** On it both his hands are on the bar: no gun, no paper, and his feet are its own. */
-export const rideInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
-  b.rooms?.ride === undefined ? input : { ...input, moveX: 0, sprint: false, fire: false, aim: false, open: false, swap: false, map: false }
 
 /** What may still happen on a ride tonight, in the night's own order. */
 function deck(level: BreachLevel, b: BreachState, room: ZoneRoom): RideHappens[] {
