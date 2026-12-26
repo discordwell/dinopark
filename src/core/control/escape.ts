@@ -44,7 +44,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
   const doors = [cellMiddle(doorOf(vc)), ...buildingsOf(park, 'shelter').map((b) => cellMiddle(doorOf(b)))].map((s) => footing(ground, 'foot', s))
   const e: Escape = {
     park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
-    orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
+    orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, paidOut: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).

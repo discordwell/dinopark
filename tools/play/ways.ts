@@ -39,6 +39,7 @@ import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripte
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { withHands } from '../../src/core/scripted/ownHandsBot.ts'
 import { walksOn } from '../../src/core/scripted/walksOn.ts'
+import { ridesTrolley } from '../../src/core/scripted/ridesTrolley.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
@@ -85,7 +86,7 @@ function dressings({ level, breach: b }: BreachAct): readonly { readonly what: s
 }
 
 /** A player: the state in, his hands out. */
-export function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
+export function player(way: Way, rides = false): (act: BreachAct, still?: number) => FirstPersonInput {
   let drive: DriverMind = CAREFUL, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
@@ -107,10 +108,16 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
     return walksOn(act) ?? { ...step.input, crouch: step.input.crouch && ducks(act, step.input), sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
   /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
+  let rode = -1e9
   let dodge = { yaw: 0, until: -1e9, n: 0 }, bold = -1, read = 0, other = -1, shuns: BotMind['rooms']
   const afresh = (m: BotMind): BotMind => (shuns === undefined ? m : { ...m, rooms: shuns })
   return (act, still = 0) => {
     const b = act.breach, tick = b.tick as number
+    // R384: a trolley that stands before him in a tunnel he takes, where that is asked.
+    if (b.rooms?.ride !== undefined) rode = tick
+    // Off it again he goes on on his feet.
+    const ride = rides && (rode === tick || tick - rode > 60 * TICK_HZ) ? ridesTrolley(act) : null
+    if (ride !== null) return ride
     // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
     if (still < 40 * TICK_HZ) read = 0
     else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(FRESH_MIND) }
@@ -145,13 +152,13 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void, lamp?: string) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void, lamp?: string, trolley = false) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = from !== undefined ? nextLeg(isle, deserialize(readFileSync(from)) as BreachAct) : { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   /** The last half minute, a state every two seconds; how long he has bled with nothing after him that he knew of, and of that with a dressing in his coat. */
   let past: BreachAct[] = [], calm = { bled: 0, had: 0 }
-  let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
+  let plays = player(way, trolley), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
@@ -231,7 +238,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (from !== undefined) return row('road')
     if (roads !== undefined && act.journey!.leg.kind === 'area') { mkdirSync(roads, { recursive: true }); writeFileSync(`${roads}/${way}-${seed}-${legs.length}.v8`, serialize(act)) }
     act = nextLeg(isle, act)
-    plays = player(way)
+    plays = player(way, trolley)
     stood = { at: act.breach.player.at, since: ticks }
     leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   }

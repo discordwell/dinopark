@@ -62,8 +62,11 @@ export function walkLine(park: FbPark, way: WalkWay): WalkLine {
   const corners: At[] = []
   way.cells.forEach((cell, i) => {
     const c = cellCentre(cell), pen = fronts.get(cell), end = i === 0 || i === way.cells.length - 1
-    if (!pen || end || (pen.x === 0 && pen.z === 0)) return void corners.push(c)
-    const a = cellCentre(way.cells[i - 1]!), b = cellCentre(way.cells[i + 1]!), out = { x: c.x - pen.x * SWING, z: c.z - pen.z * SWING }
+    if (!pen || (pen.x === 0 && pen.z === 0)) return void corners.push(c)
+    const out = { x: c.x - pen.x * SWING, z: c.z - pen.z * SWING }
+    // Where it begins or ends before a pen, beside that platform too: it had begun in the middle of one.
+    if (end) return void corners.push(out)
+    const a = cellCentre(way.cells[i - 1]!), b = cellCentre(way.cells[i + 1]!)
     // Along the fence it goes by the whole of the platform; where it turns there, by its corner.
     for (const [q, s] of [[a, -1], [b, 1]] as const) {
       const d = { x: (s * (q.x - c.x)) / M, z: (s * (q.z - c.z)) / M }

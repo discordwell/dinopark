@@ -14,6 +14,7 @@ import type { RoomsNight } from '../../../contract/room.ts'
 import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
+import { FODDER } from '../../data/animals.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -33,7 +34,8 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { endOn, lastEnd, leavesOff, thinkEnds, type EndNow } from './ends.ts'
+import { endOn, goesBackTo, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
+import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
 import { backAt, liesForHim, thinkLearned } from './learned.ts'
@@ -296,6 +298,14 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
   // R372: those that know his gun go about him another way, but for what is kept in a pen.
   const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
+  const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
+  // R386: once it has run off, a pair goes its own way (temper.ts); it bites nobody till those seconds are over all the same.
+  if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
+  if (letBe && m.knows === 'givingUp' && pen === null && m.gun === undefined) {
+    const since = FODDER.standoffCooldownSeconds + Math.min(...pair.map((a) => a.standoff ?? 0)), own = since >= P.hunt.offSeconds && since < P.hunt.offSeconds + 0.2 ? temperOf(level, m.pack).bite : 'leaves'
+    const goes = own === 'leaves' ? null : ownWay(level, { ...calmed(m), sensed: m.sensed ?? here }, endNow(undefined), own)
+    if (goes !== null) return goes
+  }
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
@@ -339,7 +349,6 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     if (!quiet) say(events, m, lead, how)
     return { ...calmed(was), knows: 'givingUp', since: tick, wary: after(tick, P.curious.warySeconds), ...(quiet || how === 'letsGo' ? {} : { senser: lead.id }), ...(told ? { ended: { how: 'gone', at: tick } } : {}) }
   }
-  const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
   /** It has nothing of him any more: how it leaves off (ends.ts). */
   const leaves = (was: PairMind, lead: Actor, how: 'letsGo' | 'givesUp'): PairMind => {
     const left = leavesOff(level, was, endNow(lead.id), now.last)
@@ -353,6 +362,12 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     const knows = now.felled.pack === m.pack || now.called === 'goes' || ((coming || m.knows === 'searching') && pair.some((a) => distance(a.at, now.loud!.at) <= now.loud!.metres))
     // R375 (ducks.ts): one that has seen that gun at work does not stand and stare: near enough, with open ground between, it is on him in the moment of the shot, one time in two; else it is off at once.
     const D = P.learns.ducks, rushes = input.wary === true && coming && !beyond && ((tick as number) + (pair[0]!.id as number)) % 2 === 0 && distance(pair[0]!.at, player.at) <= D.rushMetres && walksStraight(netOf(level), HUNTER(pair[0]!.kind), spotOf(level, pair[0]!), here)
+    if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) {
+      // R386: what is left of a pair has a way of its own too: back to the one that lies there, or off for good.
+      const own = now.felled.pack === m.pack && pair.length === 1 && pen === null ? temperOf(level, m.pack).fall : 'shy', gun = spot(now.loud.at)
+      if (own === 'stays') { const back = goesBackTo(level, calmed(m), endNow(pair[0]!.id), now.felled.at, gun); if (back !== null) return back }
+      if (own === 'runs') { const { until: _u, ...off } = goesShy(tick, m, gun); return { ...off, knows: 'givingUp', sure: 0 } }
+    }
     if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) { const shy = goesShy(tick, m, spot(now.loud.at)); return input.wary === true ? { ...shy, gun: { ...shy.gun!, quick: true } } : shy }
   }
 
@@ -622,6 +637,29 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
     const spot = openNear(level, fitOf(first.kind), at, 5)
     const sent = spot === null ? null : sentBy(level, b, m, first, spot)
     if (sent !== null) return b.prowl!.map((x) => (x.pack === m.pack ? sent : x))
+  }
+  return null
+}
+
+/** R384: a trolley under the ground is heard over it, `metres` off: the nearest calm pair, or the one that goes along with it already, makes for over where it will be, as fast as it can. Null: nobody does. */
+export function goesAlong(level: BreachLevel, b: BreachState, at: Vec2, metres: number): readonly PairMind[] | null {
+  const had = b.prowl?.find((m) => m.visits?.under === true && m.knows === 'unaware'), of = had ?? calmPairs(level, b, b.player.at, metres)[0]?.m
+  const first = of === undefined ? undefined : b.actors.find((a) => a.pack === of.pack && a.mode !== 'dead')
+  if (of === undefined || first === undefined) return null
+  const spot = openNear(level, fitOf(first.kind), { ...at, y: groundAt(level, at) }, 7), sent = spot === null ? null : sentBy(level, b, of, first, spot)
+  return sent === null ? null : b.prowl!.map((m) => (m.pack === of.pack ? { ...sent, visits: { ...sent.visits!, under: true, hurries: after(b.tick, 30) } } : m))
+}
+
+/** R384: a pair that is about nothing and near `at`: the nearest within `metres`; where none is, the nearest of them all, set down `brought` metres from there, for he is under the ground and sees nothing of it. */
+export function bringsNear(level: BreachLevel, b: BreachState, at: Spot, metres: number, brought: number): { readonly state: BreachState; readonly pack: PackId } | null {
+  const near = calmPairs(level, b, at, Infinity)[0]
+  if (near === undefined) return null
+  if (near.d <= metres) return { state: b, pack: near.m.pack }
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6, p = { x: at.x + exact.sin(a) * brought, z: at.z + exact.cos(a) * brought }, spot = openNear(level, fitOf(near.first.kind), { ...p, y: groundAt(level, p) }, 8)
+    if (spot === null || sentBy(level, b, near.m, { ...near.first, at: spot, feet: spot.y }, at) === null) continue
+    let n = 0
+    return { pack: near.m.pack, state: { ...b, actors: b.actors.map((x) => (x.pack !== near.m.pack || x.mode === 'dead' ? x : ((i) => ({ ...x, at: { x: spot.x + i * 1.4, z: spot.z }, feet: groundAt(level, { x: spot.x + i * 1.4, z: spot.z }) }))(n++))) } }
   }
   return null
 }

@@ -14,6 +14,7 @@ import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
+import type { RideHappens } from '../core/data/trolley.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
 
@@ -125,6 +126,8 @@ export interface RoomView {
   readonly current?: number
   /** R371: the last siren's quiet: nothing is heard of the place itself, below or above. */
   readonly still?: true
+  /** R384: he stands on the trolley's board for the first time tonight: its keys are told once. Absent: not. */
+  readonly pushes?: true
   /** How much lower than ROOM.floorDepthMetres its floor lies, under pens that are sunk (roomPlace.ts depthUnder). */
   readonly deeper: number
   /** home/rooms: your eye is under a hatch's lid, a hand's width up: how far it still shuts the view, 1 to 0 as you climb out. Absent: not there. */
@@ -241,6 +244,26 @@ export interface TunnelThing {
 export interface MetBelow {
   readonly met: readonly Happens[]
   readonly stood: readonly number[]
+  /** R384: what has happened on his rides, each kind once in a night. Absent: nothing. */
+  readonly rode?: readonly RideHappens[]
+  /** R384: the trolley's keys have been told him. */
+  readonly pushes?: true
+}
+
+/** R384: a keepers' trolley on its rails in the tunnel under `pen` (src/core/breach/trolley.ts). */
+export interface TrolleyNight {
+  readonly pen: PenId
+  /** Its middle, metres along the tunnel from the hall's door; metres a second along `way`; the way its bar is set for, 1 toward the ladder; and how far it has rolled in all. */
+  readonly metres: number
+  readonly pace: number
+  readonly way: 1 | -1
+  readonly rolled: number
+  /** The tick its bar began to go over to the other end. Absent: it did not, or has long. */
+  readonly swings?: Tick
+  /** It shrieks on the rails, braked or in the corner. */
+  readonly shrieks?: true
+  /** What happens on this ride, where along the tunnel, since when, and when it was over (what lay on the rails is out of the way). */
+  readonly happens?: { readonly what: RideHappens; readonly metres: number; readonly since?: Tick; readonly over?: Tick }
 }
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
@@ -261,6 +284,9 @@ export interface RoomsNight {
   readonly doors?: readonly number[]
   /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
+  /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */
+  readonly trolleys?: readonly TrolleyNight[]
+  readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number }
   /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
   readonly turns?: { readonly since: Tick; readonly goes?: true }
   /** E, down still, has done something already: held on it opens no gate as well. */
@@ -292,6 +318,8 @@ export type RoomsEvent =
   | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
   /** R354: he has come to something that happens in a tunnel, there. */
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
+  /** R384: the trolley: he takes its bar, or swings it over to him; steps off, or jumps; it is braked, bites in the corner, runs against its stop or what lies on the rails, or pushes that aside; and what happens on a ride begins. `hard`: 0 to 1. */
+  | { readonly kind: 'trolley'; readonly what: 'takes' | 'swings' | 'leaves' | 'jumps' | 'brakes' | 'corner' | 'bangs' | 'strikes' | 'aside' | 'happens'; readonly of?: RideHappens; readonly at: Vec2; readonly hard: number }
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
   /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */

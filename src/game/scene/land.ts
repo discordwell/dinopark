@@ -19,6 +19,7 @@ import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
 import { standLies } from '../../core/land/rests.ts'
 import { log } from './landLog.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
+import { hand as wild } from '../../assets/looks/brochure/wild/index.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -139,8 +140,8 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   }
   for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
   // The tall marks are seen past the fog, each by itself: in a patch one came into the picture with the whole of its patch.
-  const marks = land.stands.filter((s) => s.kind === 'mark'), tall = new Map<LandStand, T.Mesh>()
-  for (const s of land.stands) if (s.kind !== 'mark') put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  const alone = (s: LandStand): boolean => s.kind === 'mark' || s.kind === 'place', marks = land.stands.filter(alone), tall = new Map<LandStand, T.Mesh>()
+  for (const s of land.stands) if (!alone(s)) put(s.at.x, s.at.z, (m) => stand(m, g, s))
   const far = farLand(g, press)
   if (far !== null) group.add(far)
   for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z) - 1.7, l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997), LAMP_SIGN))
@@ -239,7 +240,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
           const m = new Cut(press)
           stand(m, g, s)
           mesh = m.finish(false)
-          mesh.name = `patch:mark:${s.look?.of ?? s.of}`
+          mesh.name = `patch:mark:${s.look?.of ?? s.of ?? s.place}`
           // It stands past the camera's far plane, where its depth is held (press.ts): the view's own test would drop it there.
           mesh.frustumCulled = false
           tall.set(s, mesh)
@@ -504,6 +505,7 @@ function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))
   if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
   if (s.kind === 'mark') { m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed)); return burning(m, s, y) }
+  if (s.kind === 'place') return m.at([s.at.x, y, s.at.z], s.yaw, () => wild.place(m, s.place!, seed))
   if (s.kind === 'skip') return skip(m, s, y, r)
   if (s.kind === 'tank') return tank(m, s, y)
   if (s.kind === 'rock') return boulder(m, s, y, r)
@@ -596,6 +598,14 @@ function run(m: Cut, g: Ground, w: LandRun): void {
       settle(m, from, (x, z) => surfaceAt(g, x, z), () => 0, 0.3)
     }
     return
+  }
+  // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along (their +Z, as they are turned; half a turn more, and one stood before the rock's
+  // blank back, 2026-12-26); the water is drawn as water.
+  if (w.kind === 'deep') return
+  if (w.kind === 'crag' || w.kind === 'wire') {
+    const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
+    m.at([x, surfaceAt(g, x, z), z], yaw, () => (w.kind === 'crag' ? wild.crag(m, long, w.half, w.top, n) : wild.wire(m, long, w.top, n, n % 6 === 0)))
+    return settle(m, from, (px, pz) => surfaceAt(g, px, pz), w.kind === 'crag' ? () => 0 : (px, pz) => surfaceAt(g, px, pz) - surfaceAt(g, x, z), 0.42)
   }
   m.at([x, surfaceAt(g, x, z), z], yaw, () => {
     if (w.kind === 'slip') slip(m, long, LAND.slip.every, w.top)

@@ -287,6 +287,16 @@ describe('rounds taken up go into an empty revolver by themselves', () => {
     const one = withHands(near, { chambers: ['live', 'spent', 'spent', 'spent', 'spent', 'spent'] }, { rounds: 1 })
     expect(has(run(taken(one), {}, ticks(12)).act)).toMatchObject({ in: 1, coat: lying.rounds })
   })
+  // Playtest far-7, 2026-12-26 (311): he turned a jeep's key as the second went in, it stayed in his coat, and the gun clicked twice with a raptor in his sights and the round in his pocket.
+  it('broken off with one in, it goes on when he is quiet again, till nothing is left to put in', () => {
+    const two = lying.rounds > 1 ? slung : withHands(slung, { loose: 1 }, {})
+    const broken = run(taken(two), {}, ticks(14), (a) => has(a).in === 1).act
+    expect(has(broken)).toMatchObject({ in: 1 })
+    expect(has(broken).coat).toBeGreaterThan(0)
+    // His hands are wanted for something else for a while: the cylinder is shut and the other gun is back in them.
+    const busy = run(broken, { sprint: true, moveZ: 1 }, ticks(6)).act
+    expect(has(run(busy, {}, ticks(16)).act)).toMatchObject({ coat: 0, open: 0 })
+  })
   it('not with one of them near; and whatever he wants comes first, till he wants nothing', () => {
     const pack = slung.breach.actors.find((a) => a.pack !== null)!, by: BreachAct = { ...slung, breach: { ...slung.breach, actors: slung.breach.actors.map((a): Actor => (a.id === pack.id ? { ...a, mode: 'stalk', at: { x: slung.breach.player.at.x + 8, z: slung.breach.player.at.z }, prowl: { ...a.prowl!, does: 'walks' } } : a)) } }
     expect(taken(by).breach.hands!.fills).toBeUndefined()

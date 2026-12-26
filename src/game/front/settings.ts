@@ -110,6 +110,18 @@ export function hasNowLamp(): void {
   found = true
   if (kept) try { window.localStorage.setItem(FOUND, '1') } catch { /* for this page */ }
 }
+/** R387: he has slid the map by himself, or has been told how. */
+const SLID = 'dinopark.slid'
+let slid = false
+export const knowsToSlide = (): boolean => {
+  if (!slid && kept) try { slid = window.localStorage.getItem(SLID) !== null } catch { /* not yet, then */ }
+  return slid
+}
+export function nowKnowsToSlide(): void {
+  if (knowsToSlide()) return
+  slid = true
+  if (kept) try { window.localStorage.setItem(SLID, '1') } catch { /* for this page */ }
+}
 export function hasNowBeen(what: Been): void {
   if (hasBeen(what)) return
   farthest = BEEN_IN.indexOf(what)

@@ -45,7 +45,7 @@ describe('the entrances of his areas that are shut tonight', () => {
         expect(keys).toContain(`road:shut:${i}`)
         expect(road.posts.filter((p) => p.shut === i)).toHaveLength(1)
       })
-      expect(breachScenery(level, act.park).gateNames!.filter((n) => n.dark === true)).toHaveLength(gates.length)
+      expect(breachScenery(level, act.park).gateNames!.filter((n) => n.dark === true && n.ribs !== true), 'its own dead letters over each').toHaveLength(gates.length)
     }
   }, 240_000)
 

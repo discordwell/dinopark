@@ -133,6 +133,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   crested ones lie down where he has to pass, behind what he does not see round, out of the light, and are only a breath low down. They are on him as he comes by, looks away, has his gun open or his
   hands at a dressing; the growl is still there, and short. A shot brings two pairs to lie about him where it brought one that walked up to it. One left of a pair goes home by a way he does not see, and is
   back within a minute. One who runs has no gun up and is chased as ever. From the third area on their "huh" is cut short, and one bark in two is the only one.
+- **Every pair has a way of its own** (R386; `src/core/breach/animals/temper.ts`, `TEMPERS` in `src/core/data/prowl.ts`): once it has bitten and run off it goes home, or is back from another side, or stands where he comes out, or goes round and round
+  him, calling; with one of the two fallen the other goes about him out of sight, or comes back to the dead one and stays by it, or is gone. `tools/play/fights.ts` tells how the fights of a night end, by what is seen of them.
 - **The second of two does not stand before his gun** (R375; `ducks.ts`; far-6, eight shots, eight dead: "it has become a drill: huh, turn, wait for the second to stop and face me"). Once something of theirs has fallen to it lately, the one that does
   not come first is on its way while the first still barks: behind the nearest thing that hides it, and in from there a little later. As he fires it comes in, or is off to its side without a look.
 - **A wound lasts until he has seen to it** (R372; `src/core/breach/aid.ts`). The red draws back to the very edge and stays, he breathes, a drop lies at every other metre of his way, and what comes upon
@@ -144,6 +146,13 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **Rounds on the roads** are half of what they were (R372): two in a hut, one by a keeper, one by the gate.
 - **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
+- **The open land beside a road** (R386; `src/core/journey/landEnds.ts`, `wildPlaces.ts`, every number in `src/core/data/wild.ts`) ends 40 to 70 m off it, by whose country it is at rock, at wire or at water that is over his head three
+  steps out; between two arms that the printed map runs together as one road (`crosses` in `src/core/paper/onIsle.ts`) by a wall of rock. In it lie five made places a road, none of them again on the next (a laughing head off a roof, a transport crate torn
+  open from within, a lorry on its side, a skeleton, a tent, drain rings, a fallen mast, a hollow stump, a ruined house, a stranded launch: `src/assets/looks/brochure/wild`), and between them the land's own (rocks in a ring, windfalls, a mere,
+  a thorn ring, a knoll, what whoever worked there left). `WILD_PLACES` has what stops a body and an eye in each: one goes into the head, the crate, the rings and the stump. Creep ditches run from one to the next.
+- **What lies at a light** (R386; `src/core/journey/atLights.ts`): each lamp that burns on a tall thing by a road has something at its foot, and the others are dead: five of ten things that are still going (`STILL_KINDS`; `prop.still`) and
+  stop as he comes within five metres, two broods, one light with one round. By each stands the battery lamp of whoever left it. The tall things that do not say what they are have a keepers' board (`MARK_NAMES`).
+- **Where a road parts** (R386; `src/core/journey/roadTurns.ts`) each arm's name stands in lit letters at its own mouth, and nothing between them and the road.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
   or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles
   by the stables', nests and nets by the cliffs', and so on, each area's sign on its lamps and its one tall thing by its gate. On every tall thing a lamp still burns, each known from afar by its shape, seen to 250 m. A signpost stands before the fork, one ahead of each hut and one past
@@ -184,6 +193,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   the fence, `src/core/view/dearView.ts` shows it) has its shut entrance by each road that goes by it on the map. The woods and the open range lie at the end of roads of their own, and no road of the night goes by them.
 - **His skyline** (R381; `src/core/journey/skyline.ts`, `src/game/horror/skyline.ts`, `src/core/view/skylineView.ts`): on a road, what he built in the areas it comes from, goes to and goes by, off each area's cut, for the eye alone. Its houses are
   as high as an area's night has them; from more than 230 m off no lower to the eye than from there, up to 2.2 times.
+- **The keepers' trolley** (R384; `src/core/breach/trolley.ts`, `src/core/data/trolley.ts`, `src/core/view/trolleyView.ts`): on rails in every tunnel of 130 m and more. Its place is metres along the tunnel, as everything below is; the rails go
+  round a corner in a curve and end short of one that is within 8 m of the door or the ladder. What happens on a ride is laid with it as he comes in (`happens`), and what a night has had is in `rooms.below.rode`, carried from area to area.
 - **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
 - **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
@@ -191,6 +202,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
   moment of it, with all of his men, one dead or none, and writes states to be played from.
+- **His ring on the island's sheet** (R386; `src/core/paper/onIsle.ts`): the whole of a road's ground is laid on the sheet by one map that takes every arm to its printed way, so the ring goes off a road as fast as along it.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

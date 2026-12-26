@@ -23,6 +23,8 @@ export function offWindow(window: { readonly width: number; readonly height: num
 
 const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355);z-index:3}
 .dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
+/** Whether one of the page's marks points to ground that is off the window. */
+export const pointsOff = (page: ParentNode): boolean => page.querySelector('.dp-edge.off:not([hidden])') !== null
 /** A star, for the best ground there is. */
 export const GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
 
@@ -37,6 +39,8 @@ export function createEdgeButton(parent: HTMLElement, go: () => void): { show(ma
     show(mark, margin, covered) {
       el.hidden = mark === null
       if (!mark) return
+      // Off the window, and not under a panel on it: there the map has to be slid (slides.ts).
+      el.classList.toggle('off', mark.at.x < 0 || mark.at.y < 0 || mark.at.x > innerWidth || mark.at.y > innerHeight)
       const at = mark.over ? mark.at : edgeMark({ width: innerWidth, height: innerHeight }, mark.at, margin, covered)
       const angle = mark.over ? 90 : (Math.atan2(mark.at.y - innerHeight / 2, mark.at.x - innerWidth / 2) * 180) / Math.PI, key = `${mark.colour}:${mark.icon}:${Math.round(angle)}`
       if (key !== drawn) {

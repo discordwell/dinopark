@@ -244,6 +244,8 @@ export interface Guess {
   readonly r: number
   readonly facing: number
   readonly half: number
+  /** What he writes by it (R386: he is where the print has no word for). */
+  readonly says?: string
 }
 
 export function guessOf(shape: SheetShape, map: MapView): Guess | null {
@@ -263,7 +265,9 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
 }
 
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => g.r + INKED.band + INKED.pointer.long + 9
+export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.says === undefined ? 0 : SAYS.halfWide)
+/** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
+const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
 /** The guess on a white square `size` pixels, its middle at the square's. */
 export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
@@ -310,6 +314,16 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.fillStyle = 'rgba(24,62,230,.95)'
   ctx.fill()
   pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), [Math.cos(from) * near, Math.sin(from) * near]], 1.5)
+  if (g.says === undefined) return
+  // Under the ring, or over it where he looks down the sheet.
+  ctx.save()
+  ctx.rotate(-0.035)
+  ctx.font = `${SAYS.size}px ${WRITING}, "Comic Sans MS", cursive`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = BLUE
+  ctx.fillText(g.says, 0, (Math.sin(g.facing) > 0.2 ? -1 : 1) * (r + SAYS.off))
+  ctx.restore()
 }
 
 const arc = (r: number, a: number, b: number): Point[] => Array.from({ length: 25 }, (_, i): Point => [Math.cos(a + ((b - a) * i) / 24) * r, Math.sin(a + ((b - a) * i) / 24) * r])

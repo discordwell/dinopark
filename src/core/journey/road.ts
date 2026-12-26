@@ -41,12 +41,15 @@ import { withAid } from '../breach/aid.ts'
 import { NOWHERE } from './byRoad.ts'
 import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
-import { countryOf, roadLand, type Kept } from './roadLand.ts'
+import { countryOf, endsOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
+import { atLights, labelsOf } from './atLights.ts'
+import { setDown } from './finds.ts'
 import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
+import { feetOf, keptByTurns, layTurns } from './roadTurns.ts'
 import { startJeeps } from './jeep.ts'
 import { behindGate, gateBodies, gatePosts, keptByGates, shutGates } from './shutGates.ts'
 import { townColliders, townEnd } from './townEnd.ts'
@@ -90,7 +93,7 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
 }
 
 /** The pairs that are out on it: so many for its length and for how late it is, spread along its arms, none by the gate he comes out of nor where a jeep has to stop. */
-function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: readonly Vec2[], shut: readonly ShutGate[]): LevelPack[] {
+function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: readonly Vec2[], shut: readonly ShutGate[], within: (p: Vec2) => boolean): LevelPack[] {
   const L = ROAD_LIFE.pairs
   const rng = createRng(spec.seed).fork('pairs')
   const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
@@ -100,7 +103,7 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
   // Places down the arms by turns, as far apart as there is room for.
   const places: Vec2[] = lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 12) }, (_, i) => pointAlong(l, 6 + 12 * i)))
     .map((p) => add(p.at, scale({ x: -p.along.z, z: p.along.x }, (rng.next() < 0.5 ? -1 : 1) * (8 + 16 * rng.next()))))
-    .filter((p) => p.x > ROAD_GROUND.min.x + 12 && p.x < ROAD_GROUND.max.x - 12 && p.z > ROAD_GROUND.min.z + 12 && p.z < ROAD_GROUND.max.z - 12)
+    .filter(within)
     .filter((p) => shut.every((g) => !behindGate(g, p, 6)))
     .filter((p) => distance(p, lies.ends[0]!.at) > ROAD_LIFE.clearOfStart && offLine(lies.river, p).d > 9 && huts.every((h) => distance(cellCentreWorld(h, M), p) > 26) && blocks.every((b) => distance(b, p) > ROAD_LIFE.clearOfBlock))
   const taken: Vec2[] = []
@@ -164,14 +167,20 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   ]
   const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = [...layPosts(lies, middles, jeeps.blocks)]
   kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
+  const turns = layTurns(spec, lies, kept.filter((k) => lies.fork === null || k.at !== lies.fork))
+  kept.push(...keptByTurns(turns, lies))
   // R381: his areas that the night does not go through, where the road goes by them.
   const shut = shutGates(spec, lies, [...kept, ...jeeps.kept]), named = gatePosts(shut, lies)
   posts.push(...named)
   kept.push(...keptByGates(shut), ...named.map((p) => ({ at: p.at, radius: 2.4 })))
   const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])
+  // R386: the land ends before the ground does.
+  const ends = endsOf(spec, lies, [...kept, ...jeeps.kept])
   const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
-  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], past, shut)
-  const land = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
+  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  // R386: a light one walks to has something at it, or it is dead.
+  const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept]), land = lights.land, labels = labelsOf(lies, land, [...lights.finds.map((f) => f.at), ...lights.rounds])
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell
@@ -190,11 +199,11 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     named: [...huts.map((c) => ({ kind: 'station' as const, at: cellCentreWorld(c, M) })), ...(town === undefined ? [] : [{ kind: 'town' as const, at: town.at }])],
     ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
   }
-  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut)
-  const large = wildOne(spec, lies, (c) => inside(c) && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
+  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6)
+  const large = wildOne(spec, lies, (c) => inside(c) && ends.inside(cellCentreWorld(c, M)) > 8 && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
@@ -206,7 +215,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     detail: { ...from.level.detail, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
     ending: { containOffered: false, headlineGate: door },
-    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...gateBodies(shut), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
+    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...gateBodies(shut), ...labels.map((l, i): Collider => ({ id: `road:label:${i}`, shape: { kind: 'circle', center: l.at, radius: 0.12 }, blocksMove: true, blocksSight: false })), ...turns.flatMap((t, i) => feetOf(t).map((center, k): Collider => ({ id: `road:turn:${i}:${k}`, shape: { kind: 'circle', center, radius: 0.14 }, blocksMove: true, blocksSight: false }))), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
     spawn: { at: start.at, yaw: start.yaw },
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road, lie: jeeps.lie,
@@ -218,7 +227,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   // before the boxes, two with them).
   const doors = huts.map((c) => { const at = cellCentreWorld(c, M); return { x: at.x + STATION_DOOR.x, z: at.z + STATION_DOOR.z } })
   const clear = (c: SiteCell): boolean => { const at = cellCentreWorld(c, M); return doors.every((d) => { const [dx, dz] = [Math.max(0, Math.abs(d.x - at.x) - M / 2), Math.max(0, Math.abs(d.z - at.z) - M / 2)]; return dx * dx + dz * dz >= ROAD_LIFE.wild.offDoors * ROAD_LIFE.wild.offDoors }) }
-  const level: BreachLevel = tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) }))
+  const level: BreachLevel = setDown(tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) })), lights.finds)
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)
@@ -229,7 +238,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   // Its hands and its look, and no printed map of its own: on a road the island's sheet is the one that comes up (R342).
   const act = withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach })
   const found = act.level.loose ?? []
-  const whole = { ...act.level, loose: [...found, ...jeeps.rounds.map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
+  const whole = { ...act.level, loose: [...found, ...[...jeeps.rounds, ...lights.rounds.map((at) => ({ at, n: 1 }))].map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
   return { ...act, level: whole, ground: printOf(whole) }
 }
 

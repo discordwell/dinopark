@@ -768,6 +768,16 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R384. The long tunnels have a trolley in them.** The coordinating session's (2026-12-26, `home/trolley`), reversible; five times a player had called them the longest dull stretch of the night ("TOO LONG ... 93 s of straight
+walking, of which 10 s the hunt overhead was good and the rest thin"). In every tunnel of 130 m and more a keepers' trolley, No. 17, stands on its rails by the end he comes in at, its lantern burning low, and is seen from there.
+E at its bar puts his two hands on it, the gun away: he leans, it gathers, three times his walk; it cannot be stopped at once, shrieks when it is braked and in a corner, and run against its stop it throws him on the bar. All of that
+is heard over him: what is up there comes to where it will be and goes along, and he hears its feet (`goesAlong` and `bringsNear` in `src/core/breach/animals/prowl.ts`); at the ladder's end it may be there before him, and is heard to
+be. He may step off, or jump; on foot he goes by it, and walking is the quiet way still. Where he leaves it, it stands when he comes again, and from its other end he swings the bar over. On each ride another thing happens and none
+twice in a night: a lamp out far ahead and somebody's feet with it, the lamps going out toward him one by one and his own lantern last, three sacks of feed on the rails, small ones running before his light, a pipe that bursts across
+his way, treads coming over him from the front, a telephone nearer and nearer that is lifted as he goes by. Nothing but the sacks can hurt his ride, and they are seen by his lantern in time to brake. `src/core/data/trolley.ts` has
+every number, `src/core/breach/trolley.ts` its rules, `src/core/view/trolleyView.ts` what is seen and heard of it, `src/assets/looks/brochure/rails/` its look (the design model's); `tools/look/trolley-frames.ts` photographs a ride,
+`tools/play/trolleys.ts` measures nights on foot and riding. Undo: `TROLLEY.least` Infinity.
+
 **R385. He sees what takes him.** The coordinating session's (2026-12-26, `home/trolley`), reversible; it amends R143 for his death alone and brings R80's "you see what kills you" back; a playtester at his first death
 (`far-7`): "the picture of my last second stays frozen 1.5 s with the hall's sounds under it, then black ... A plain dying: no picture of the animal, no last words. Weak." When it takes him the blow throws him on his back,
 away from it, as far as there is room and not under leaves; he sees the sky, and then the very animal that did it, in its own coat, over him. One of a pack comes low and near, looks him over with one yellow eye, and then with
@@ -775,8 +785,16 @@ its mouth; the frilled one from high up and from the side, its collar against th
 against it. Two seconds (`WAKE.holdSeconds`), no blood, the red of his wound gone from the edges; black on the sound of the bite, and black it stays for `WAKE.darkSeconds` with nothing in it. Till then he hears the place where
 he died, gone dull, and the breath of the one over him; of what he wakes to nothing is seen or heard before. While he lives nothing but his own hand moves his eye. With it, for one who plays by ear ("bitten with no snap in the
 second before", twice in one night): the breath, the clicks and the snap of one that crouches last as long as its crouch, so that the snap is the spring; each of a pair has its own; and the ringing his own shot leaves in
-his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 39 bites 4 had no snap and 14 had it over a second early, now none). `src/core/data/taken.ts` has every number,
+his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 55 bites in six scripted nights 3 had no snap and 18 had it over a second early; now none, and 2 by a quarter of a second). `src/core/data/taken.ts` has every number,
 `src/core/breach/taken.ts` where he is thrown, `src/core/view/takenView.ts` what he sees; `tools/look/taken-frames.ts` photographs any death. Undo: `TAKEN.on` false (R143's still picture).
+
+**R387. Whoever comes to look after them can always have known, and is told that nothing is wrong.** The coordinating session's (2026-12-26, `home/kind`), reversible; for the owner's "I would like them to really want to continue" and for day-5, who plays to make
+a home for named animals: "Nobody says WHY she wants out, whether she is unhappy", and of the one that got out: "I had NO warning: the THREAT card had only spoken of Juniper". On THREAT, on the animal's card and after it has tried a keeper says "Juniper is well. It wants to see
+the other side", and nobody ever says more. Where hunger or a ride is why, the line says that instead. THREAT names whoever goes the same day after the first, since a new electric fence holds the first try and somebody else goes twenty seconds later (`thenNow`, `thenOut`), and gives
+its fence a row; whoever goes next stands looking out over its fence, where it will go for it (`gazes`, `src/game/running/life.ts`). When one goes, how often and which one it is are as they were. Of 98 that got out of 48 zoos whose owner buys the fence THREAT names every morning, 78 had
+not been named that day, and 2 of 94 now, once he looks again after his last new pen (`tools/play/named.ts`). With it, the small stones in the same player's way: a post of a gondola stands beside his own trees and not on them; the map gives way where gold lies under the list, and that
+it slides is said once, where it is first needed; nobody speaks over what he is building or on a card's buttons; what brings money says "brings"; and after an escape it is said whether sending everybody out was needed, worked out by playing it again without (`evacuationOf`), nobody
+being paid for once the animal sleeps. Undo: `WELL` unsaid; `thenNow` and `thenOut` empty; `GAZES` 0; `BESIDE` and `PLANTED` 0; `createSlides` never true.
 
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
@@ -813,6 +831,15 @@ island as it is; `PARTY.first` out of reach.
 took it for done and stood a quarter of an hour later at a gate that stayed shut. The rules were right (R236) and told him nothing. While it is wound the plank only strains (`ALL_CLEAR.strains`); as it holds it springs apart and drops
 (`springs`). Let go of once it has been heard, he tells himself to wind on until it holds (`clearLetGo`, not oftener than `bidEvery`). At the way out of an area that is still shut he says again what holds it (`gateStill`,
 `MAP_LIE.gateStillSeconds`). No word on the screen, no new line: both were recorded. Undo: `strains` 1 and `springs` 0; `bidEvery` and `gateStillSeconds` Infinity.
+
+**R386. Nobody is lost in the dark for nothing.** The coordinating session's (2026-12-26, `home/wild`), reversible; a playtester (far-7) of the open land beside the island's roads: "90 s of black empty mud without
+one thing on it, no rock, no tree, no road ... Not dread: boredom, then annoyance", and of the map: "the paper LIES when I am lost, and I had trusted it"; another (day-4) on foot by the road: "no light I walk to has
+anything in it". So: that land ends some forty to seventy metres off the road, by rock, by the reserve's wire or by deep water, seen before one is at it, and between two roads the printed map runs together a wall of
+rock stands. In it, within a run of wherever he is, lies something to hide by: places he can tell apart, some made and left by people, some the land's own, with old ditches from one to the next. On the paper his ring goes off
+the road as fast as along it, its arrow is the way he looks, and where the print has no word for the land he is on his pen writes "somewhere here". Where a road parts each way's name stands lit at its own mouth, read
+from the jeep before he has to choose. A light has something at it, or it is dark: what somebody left a minute ago and is still going, and stops as he comes; a round; small ones asleep. In a keepers' lane what stands,
+stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
+that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
 
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its

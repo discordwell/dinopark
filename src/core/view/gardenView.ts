@@ -59,6 +59,17 @@ export function goldRow(park: FbPark, at: { readonly x: number; readonly z: numb
   }
   return best
 }
+const cleared = new WeakMap<Decor['put'], readonly string[]>()
+/** Everybody whose guests a gold row would hide the works from, whom it is for first: one errand that does two is said to (day-4, D159: "five minutes of errands in a row"). */
+function clears(park: FbPark, put: Decor['put'], name: string): readonly string[] {
+  let out = cleared.get(put)
+  if (!out) {
+    const done = act({ ...park, cashM: 1e6 }, { type: 'decor', put, take: [] }), was = new Set(reading(park).pens.filter((p) => p.spoiledBy.length).map((p) => p.pen.id))
+    const also = done.ok ? reading(done.park).pens.filter((p) => was.has(p.pen.id) && !p.spoiledBy.length && p.pen.name !== name).map((p) => p.pen.name) : []
+    cleared.set(put, (out = [name, ...also]))
+  }
+  return out
+}
 const hiding = (k: SceneryKind): boolean => k === 'hedge' || k === 'wall' || k === 'trees' || k === 'roof'
 
 /** The open ride whose riders look down on works beside one of these pieces, by its name; null where none does. */
@@ -137,7 +148,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
       }
       // Off the gold: what the gold is for (zoo-2 found it by zooming far in, after 25 tries).
       const gold = goldRow(park, at), wants = gold?.put[0]?.kind
-      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, gold.name)) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`, gold.name), true))
+      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, namesOf(clears(park, gold.put, gold.name)))) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`, gold.name), true))
     }
   }
   // What a rail sees from the side a cabin sees from above.

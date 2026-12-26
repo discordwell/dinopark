@@ -7,6 +7,8 @@ export const rhythms = {
   hatch: 'steady', stairs: 'steady',
   // R370: the lamps left burning on a road's tall marks (ROAD_LAMPS), each known from afar by its own shape and beat.
   'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady', 'by.wood': 'breath', 'by.quarry': 'steady',
+  // R386: and on the places of the open land (data/wild.ts).
+  'by.head': 'breath', 'by.truck': 'steady', 'by.camp': 'breath', 'by.mast': 'blink', 'by.boat': 'sweep',
 } as const
 export type Signal = keyof typeof rhythms
 /** How far off a lamp on a road's tall mark is seen, metres. */
@@ -80,6 +82,13 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
     case 'by.heaps': for (const s of [-1, 1]) bar(s * n, 0, n, n); break
     case 'by.wood': bar(0, 0, n, n, false, .62 + .2 * Math.sin(time * 2.3) * Math.sin(time * 5.1)); break
     case 'by.quarry': bar(0, 0, n, n); bar(0, n + 1, 1, 1, false, .8); break
+    // A lorry's lamp lies flat along the mud; the survey's lantern gutters; the fallen mast's winks red, two and a pause; the launch's rocks in the wind.
+    // An eye: broad, with the dark of its pupil in it, and it fails and catches.
+    case 'by.head': { const on = Math.sin(time * 1.7) * Math.sin(time * 4.3) > .82 ? .25 : 1; for (const s of [-1, 1]) bar(s * (n + 1), 0, n, n + 2, false, on); break }
+    case 'by.truck': bar(0, 0, n, n); bar(2 * n + 1, -n, 3 * n, 1, false, .5); break
+    case 'by.camp': bar(0, 0, n, n + 1, false, .72 + .16 * Math.sin(time * 3.1) * Math.sin(time * 1.3)); break
+    case 'by.mast': { const t = time % 3.2; bar(0, 0, n + 1, n + 1, true, t < .3 || (t > .7 && t < 1) ? 1 : .22); break }
+    case 'by.boat': bar(Math.round(1.2 * Math.sin(time * .8)), Math.round(.8 * Math.abs(Math.sin(time * .8))), n, n); break
     case 'staffed':
       // Leave the upper shelf of brass clear at 20 m. Allow one extra
       // pixel at handover so rounding the pair cannot bridge the mullion.

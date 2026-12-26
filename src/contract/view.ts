@@ -26,6 +26,8 @@ import type { DayReport } from './operations.ts'
 import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 import type { LampedMark } from '../core/data/journey.ts'
+import type { WildLamp } from '../core/data/wild.ts'
+import type { StillKind } from './journey.ts'
 import type { Skyline } from './journey.ts'
 
 export interface Vec3 {
@@ -119,7 +121,7 @@ export interface LampView {
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
    * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark}` }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark | WildLamp}` }
   /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
   readonly far?: true
 }
@@ -208,6 +210,8 @@ export type SoundName =
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.ticks' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass' | 'jeep.bites' | 'jeep.verge' | 'jeep.horn'
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
+  // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
+  | `still.${StillKind}` | 'still.stops'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
@@ -215,6 +219,8 @@ export type SoundName =
   | 'hall.tap' | 'hall.peep' | 'hall.turns' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
   // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
+  // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
+  | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
   | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
@@ -869,7 +875,7 @@ export interface SceneryView {
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
 /** R381: his own skyline, on a road (game/horror/skyline.ts). Absent: anywhere else. */
   readonly skyline?: Skyline
-  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true }[]
+  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true; /** R386: an arm's name where a road parts, smaller, on two legs. */ readonly turn?: true; /** R386: on the ribs that stand over a road. */ readonly ribs?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */

@@ -5,9 +5,11 @@
  *
  * Each number is a [guess] unless marked [tuned] from tools/areas/hatchery.ts and table.ts.
  */
+import { LOOKS } from './scenery.ts'
+
 export const HATCHERY = {
   /** How far an animal sees, squares, from the nearest square of its pen. Houses, trees and rocks stop it. */
-  sight: 7,
+  sight: LOOKS.animals,
   /** Pairs that have a nest: one for each long house. */
   nests: 3,
   /**

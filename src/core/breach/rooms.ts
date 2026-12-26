@@ -59,7 +59,7 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
   if (b.rooms === undefined) return false
   if (b.rooms.move !== undefined || b.rooms.peek !== undefined) return true
   const works = use ? usableOf(level, b)?.kind : undefined
-  return works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own'
+  return b.rooms.ride !== undefined || works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own' || works === 'trolley'
 }
 
 /**
@@ -362,6 +362,9 @@ function setWaiting(level: Zoned, given: BreachState, x: HatchAt, all: readonly 
   return { ...s, actors, attention }
 }
 
+/** R384: `who` waits at a hatch till `until`: what ran over him in the tunnel and was there first. */
+export const waitAt = (level: BreachLevel, b: BreachState, x: HatchAt, who: readonly Actor[], until: Tick): BreachState => (roomsOn(level) ? setWaiting(level, b, x, who, until) : b)
+
 /** 09 rule 7: what was awake to you, or searching near, as you went down waits at that hatch, its whole pack with it. */
 function sawYouGo(level: Zoned, s: BreachState, x: HatchAt, events: GameEvent[]): BreachState {
   const saw = (a: Actor): boolean => {
@@ -494,7 +497,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     return then === undefined ? a : then.mode === 'dead' ? then : { ...a, ...(then.damaged === true ? { damaged: true as const } : {}) }
   })
   const room = level.rooms[last.zone]!
-  const { move: _m, peek: _p, acts: _a, ...rooms } = b.rooms
+  const { move: _m, peek: _p, acts: _a, ride: _r, ...rooms } = b.rooms
   const zones = rooms.zones.map((z, i): ZoneNight => ({
     ...z, lever: z.thrownAt === undefined ? 0 : z.lever, stirred: z.stirred.map(() => 0),
     risen: level.rooms![i]!.hatches.map((h, k) => (h.keeps === undefined ? null : h.hold === 'held' || z.thrownAt !== undefined ? (z.risen[k] ?? b.tick) : null)),

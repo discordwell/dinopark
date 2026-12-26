@@ -86,9 +86,12 @@ export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' 
  */
 export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 
+/** R386 (animals/temper.ts), a pair's own way after its bite, or after one of it has fallen: it stands where he has to come out; it goes round and round him; it comes back to the one that fell and stays by it. */
+export type OwnEnd = 'waits' | 'circles' | 'mourns'
+
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
 export interface EndLeg {
-  readonly how: Exclude<End, 'gone'>
+  readonly how: Exclude<End, 'gone'> | OwnEnd
   /** Where it last had you; and which of the two leads (`to` and `does` have it first). */
   readonly from: Spot
   readonly lead: ActorId
@@ -100,9 +103,11 @@ export interface EndLeg {
   /** It hurries, or it walks; and it keeps wide of `from`. */
   readonly quick?: true
   readonly wide?: true
-  /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. */
+  /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. 'mourns': where the one lies that fell. */
   readonly along?: readonly Spot[]
   readonly off?: number
+  /** 'trails': how far off his last steps were when it had its nose down the time before. */
+  readonly gap?: number
 }
 
 /** Where one of a 'shy' pair lies out of the gun's sight, and the way there from where it stood at `since`. `side`: on another side of him than any fell on, and than its mate's. */
@@ -135,7 +140,7 @@ export interface PairMind {
    * R215 under the prowl: nothing has been near you for a while, and this pair, unaware, walks over to here, a little way off
    * from where you were; it stands there and looks round until `until`, and goes home. `by`: the tick it turns back whether or not it got there.
    */
-  readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
+  readonly visits?: { /** R384: it goes along with what rolls under the ground. */ readonly under?: true; readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
   readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true; /** R377: on its feet, its head up, it looks that way and not at the hatch. */ readonly looks?: Vec2 }
   /**

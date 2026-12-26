@@ -3,7 +3,7 @@
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 
-import type { Goal } from '../../contract/journey.ts'
+import type { FindKind, Goal, StillKind } from '../../contract/journey.ts'
 
 export const JOURNEY = {
   /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
@@ -43,6 +43,21 @@ export const LEG_GATE = {
   armMetres: 26,
 } as const
 
+/** One number for each of the things that are still going (R386). */
+function still(n: number): Readonly<Record<StillKind, number>> { return { bicycle: n, kettle: n, swing: n, telephone: n, raincoat: n, telescope: n, easel: n, gramophone: n, tap: n, kite: n } }
+
+/**
+ * R386: what lies at the lights out by a road (src/core/journey/atLights.ts): so many of the things somebody left a minute ago; then broods of small ones, and one light with one round (R372 halved what lies on the roads); so far off
+ * what bears the lamp, tried in this order, with so much room about it. And how often each is heard, and from how far off (view/findsView.ts): the first of them is what leads him there.
+ */
+export const AT_LIGHTS = {
+  stills: 5, others: ['brood', 'rounds', 'brood'] as readonly (FindKind | 'rounds')[], off: [1.7, 2.3, 3, 3.8, 1.2], room: 1.4,
+  heard: {
+    bicycle: { every: 1.5, metres: 26 }, kettle: { every: 2.2, metres: 38 }, swing: { every: 2.7, metres: 40 }, telephone: { every: 2, metres: 30 }, raincoat: { every: 1.9, metres: 16 }, telescope: { every: 7.5, metres: 24 },
+    easel: { every: 0.9, metres: 18 }, gramophone: { every: 1.35, metres: 34 }, tap: { every: 1.1, metres: 28 }, kite: { every: 2.6, metres: 44 },
+  } as Readonly<Record<StillKind, { readonly every: number; readonly metres: number }>>,
+} as const
+
 /**
  * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
  * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `room`: with so much open ground round it, or where there is none so wide so much, looked for at so many places; `near`: he has come to it; `over`: how many seconds after that it is done.
@@ -54,10 +69,10 @@ export const FINDS = {
   aside: [5, 7, 9, 4, 11],
   room: [3.2, 1.9, 1.1],
   tries: 60,
-  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6 },
-  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7 },
+  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6, ...still(5), brood: 7.5 } as Readonly<Record<FindKind, number>>,
+  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7, ...still(1.6), brood: 4 } as Readonly<Record<FindKind, number>>,
   /** Rounds by the lamp's owner and by whoever lit the flare. */
-  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0 },
+  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0, ...still(0), brood: 0 } as Readonly<Record<FindKind, number>>,
   /** How far off each is heard. */
   heard: { radio: 62, flare: 34 },
 } as const
@@ -85,6 +100,11 @@ export const ROAD_LIES = {
   marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
   posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
+  /**
+   * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
+   * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).
+   */
+  turns: { dot: 0.17, foot: 2.5, past: [8, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */
@@ -146,6 +166,12 @@ export const ROAD_LAMPS = {
   wood: [0.85, 4.35, -0.25], quarry: [0.5, 7.2, 0.3],
 } as const satisfies Readonly<Record<string, readonly [number, number, number]>>
 export type LampedMark = keyof typeof ROAD_LAMPS
+/**
+ * R386 (playtest day-4: "what the three-ribbed gate, the grandstand and the chimney on the road are for: never understood"): the keepers' own board at the foot of a tall thing that does not say by itself what
+ * it is, so far off its foot. The ribs over the road have the park's own name on them, its tubes dead.
+ */
+export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stables: 'Mounting steps', hatchery: 'Hatchery flue', high: 'Weather mast', safari: 'Animal blind', aviary: 'Net mast', woods: 'Rope walk', works: 'Feed hopper' }
+export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
@@ -227,6 +253,12 @@ export const JEEP = {
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
 } as const
+
+/**
+ * R386 (playtest far-7: "The second jeep has exactly the same gift as the first: a habit now"): what lies on the seat of the one that runs. On the first road both; of those on the later ones, dealt out over the
+ * night, one has the dressing, one the rounds, and one nothing.
+ */
+export const JEEP_GIFTS = { first: { roll: true, shells: true }, later: [{ roll: true, shells: false }, { roll: false, shells: true }, { roll: false, shells: false }] } as const
 
 /** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
 export const ROAD_JEEPS = {

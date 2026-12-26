@@ -23,9 +23,11 @@ import { goneAgain } from '../breach/tide.ts'
 import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import { LEG_GATE } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { distance } from '../geom/vec2.ts'
-import { openNear } from '../ground/ways.ts'
+import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { isReached, openNear, PERSON, reached } from '../ground/ways.ts'
+import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { keepNegativeZero, restoreNegativeZero } from '../save.ts'
 import { KEPT } from './keep.ts'
@@ -80,16 +82,45 @@ function asOfToday(read: BreachState, fresh: BreachState): BreachState {
 
 /** Metres off where he stood that he may be stood again, before the night's beginning is nearer to it than his own place. */
 const NEAR = 30
+/** Where a leg begins: one come to by road at its gate, as he steps into it (legs.ts `stepInto`); as it is laid nobody is on it yet, and its man stands nowhere. */
+function begins(level: BreachLevel, laid: PlayerState): PlayerState {
+  const gate = level.road !== undefined ? level.road.ends[0]! : level.byRoad === true ? level.way?.town.gate : undefined
+  if (gate === undefined) return laid
+  const at = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))
+  return { ...laid, at, yaw: gate.yaw, feet: groundAt(level, at) }
+}
+
+/** What of a road's ground hangs together with the gate he came out of. */
+const landOfRoad = new WeakMap<BreachLevel, Uint8Array>()
+/**
+ * R386: the land beside a road ends now (src/core/journey/landEnds.ts), and past its rock and its wire there is ground still, that leads nowhere. Whoever left his night out there, as far-7 stood two hundred metres
+ * off every road, stands on the road again, where it is nearest to that place.
+ */
+function backOnTheRoad(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
+  if (level.road === undefined) return you
+  const spot = (p: Vec2, y = groundAt(level, p)): Spot => ({ x: p.x, z: p.z, y })
+  let land = landOfRoad.get(level)
+  if (land === undefined) landOfRoad.set(level, (land = reached(level, PERSON, spot(start.at, start.feet))))
+  if (isReached(level, land, spot(you.at, you.feet), 1)) return you
+  const { line, on } = level.road.lines.map((l) => ({ line: l, on: offLine(l, you.at) })).sort((a, b) => a.on.d - b.on.d)[0]!, long = metresOf(line)
+  // Along it from there to the first place he can stand: where it is nearest may lie in the gate at its end.
+  for (let k = 0; k * 3 < long; k++) for (const s of [on.along - k * 3, on.along + k * 3]) {
+    if (s < 0 || s > long) continue
+    const { at } = pointAlong(line, s)
+    if (isReached(level, land, spot(at), 1)) return { ...you, at, feet: groundAt(level, at), inside: null }
+  }
+  return { ...start, yaw: you.yaw }
+}
 /** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
 function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
-  const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
+  const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you), there = (p: PlayerState): PlayerState => backOnTheRoad(level, p, start)
   if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : stoodIn(room, start.at), inside: null }
   const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
-  if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return { ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) }
+  if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return there({ ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) })
   const near = openNear(level, 'person', { ...you.at, y }, NEAR)
   if (!near) return { ...start, yaw: you.yaw }
   const at = { x: near.x, z: near.z }
-  return { ...rest, underground: null, at, feet: near.y, inside: insideOf(level, at) }
+  return there({ ...rest, underground: null, at, feet: near.y, inside: insideOf(level, at) })
 }
 /** Whether you can take some steps from there. */
 const goes = (level: BreachLevel, you: PlayerState): boolean => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([moveX, moveZ]) => {
@@ -101,9 +132,10 @@ const goes = (level: BreachLevel, you: PlayerState): boolean => [[0, 1], [0, -1]
 const byPlace = <T>(was: readonly T[], fresh: readonly T[]): readonly T[] => fresh.map((f, i) => was[i] ?? f)
 
 function onOtherGround(was: BreachState, act: BreachAct): BreachState {
-  const { level, breach: fresh } = act
+  const { level, breach: laid } = act
   // Still in its first scene: that begins again.
-  if (was.phase === 'bunker') return fresh
+  if (was.phase === 'bunker') return laid
+  const fresh = { ...laid, player: begins(level, laid.player) }
   const you = standing(level, was.player, fresh.player), player = goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]

@@ -6,11 +6,12 @@
 import { LINE } from '../data/gondola.ts'
 import { cableFault, postFault, reaches } from './lineAct.ts'
 import { postAt } from './line.ts'
+import { plantedOn } from './pieces.ts'
 import { thingsOf } from './rideSight.ts'
 import { KIND, W, H, cellOf, isLane, type FbPark, type LinePost } from './park.ts'
 
 /** What a tower, a square of cable, a square of works crossed weigh in the choosing, and what a new animal under a span takes off. */
-const WEIGHS = { tower: 1.4, square: 0.14, works: 0.1, sight: 0.3, least: 0.2 }
+const WEIGHS = { tower: 1.4, square: 0.14, works: 0.1, sight: 0.3, least: 0.2, /** A tower on his trees or beds: one more tower rather than that. */ planted: 1.6 }
 
 export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null {
   const a = postAt(from), b = postAt(to)
@@ -25,6 +26,7 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
     spots.push({ post, ...p })
   }
   spots.push({ post: to, ...b })
+  const his = plantedOn(park), takes = spots.map(({ post }) => (post.what === 'mast' && post !== from && post !== to && his.has(post.cell) ? WEIGHS.planted : 0))
   const animals = thingsOf(park).filter((t) => t.pen !== null).flatMap((t) => t.boxes)
   /** What the way from one spot to another weighs, or Infinity where no cable goes. */
   const weigh = (p: (typeof spots)[number], q: (typeof spots)[number]): number => {
@@ -50,7 +52,7 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
     done[at] = 1
     for (let i = 1; i < spots.length; i++) {
       if (done[i]) continue
-      const w = weigh(spots[at]!, spots[i]!)
+      const w = weigh(spots[at]!, spots[i]!) + takes[i]!
       if (cost[at]! + w < cost[i]! - 1e-9) { cost[i] = cost[at]! + w; prev[i] = at }
     }
   }

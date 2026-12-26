@@ -73,9 +73,9 @@ export interface LandStand {
    * `rock`: a boulder. `thicket`: planting you can creep into. `reeds`: the same at the water, over your head. `tree`: its trunk.
    * `seat`: a low stone wall the guests sit on. `bed`: a raised flower bed. `log`: a trunk left lying. `stack`: the yard's bales.
    * `skip`: its iron container. `tank`: its water tank. `shed`: its store. `crates`: the stores' boxes, one on another.
-   * `slab`: cut stone, stacked. `mark`: the zone's own tall thing (`LandZone.character`).
+   * `slab`: cut stone, stacked. `mark`: the zone's own tall thing (`LandZone.character`). `place`: R386, one of the places of the open land beside a road (`place`).
    */
-  readonly kind: 'rock' | 'thicket' | 'reeds' | 'tree' | 'seat' | 'bed' | 'log' | 'stack' | 'skip' | 'tank' | 'shed' | 'crates' | 'slab' | 'mark'
+  readonly kind: 'rock' | 'thicket' | 'reeds' | 'tree' | 'seat' | 'bed' | 'log' | 'stack' | 'skip' | 'tank' | 'shed' | 'crates' | 'slab' | 'mark' | 'place'
   readonly at: Vec2
   readonly radius: number
   /** A long thing: half its length, lying along its own X (`yaw` as three.js turns it). Absent: round. */
@@ -87,11 +87,19 @@ export interface LandStand {
   readonly end?: 1 | -1
   /** A `mark`: which zone's. */
   readonly of?: LandCharacter
+  /** A `place`: which. */
+  readonly place?: WildPlace
   /** R370, a `mark` on a road of the journey: somebody left its lamp burning (ROAD_LAMPS), and it is seen from far over the open country. */
   readonly lamp?: true
   /** R370, on a road of the journey: whose land it goes through there, and which of that area's things is drawn in this body in place of its kind's own. */
   readonly look?: RoadsideLook
 }
+
+/**
+ * R386: what lies out in the open land beside a road of the night, each to be told from every other in the dark (src/core/data/wild.ts has their bodies, src/assets/looks/brochure/wild draws them): the
+ * laughing head off a roof, what an animal came in, a lorry on its side, a skeleton, a tent, the rings of a drain, a mast come down, a hollow stump, a house in ruins, a launch far from any water.
+ */
+export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
 export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
@@ -101,10 +109,12 @@ export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly pie
  * head, seen through by nothing and walked through by nobody. `slip`: a keepers' gap barred with posts: a person goes between
  * them, a hunter does not, and both see and hear through. `chute`: a feed chute through a fence, its flap hanging: who
  * creeps goes under. `rail`: the hunters' feed on its overhead rail: nothing stops at it.
+ * R386, where the land beside a road ends (src/core/journey/landEnds.ts): `crag`: rock over anybody's head. `wire`: the reserve's own wire, seen through. `deep`: from here the water is over his
+ * head; nothing is drawn there but the water.
  */
 export interface LandRun {
   readonly id: string
-  readonly kind: 'hedge' | 'slip' | 'chute' | 'rail'
+  readonly kind: 'hedge' | 'slip' | 'chute' | 'rail' | 'crag' | 'wire' | 'deep'
   readonly a: Vec2
   readonly b: Vec2
   /** Half its depth, and how high it stands over the ground at its foot, metres. */

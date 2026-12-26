@@ -162,6 +162,9 @@ export interface FbScreen {
   closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect, signs?: boolean): void
   /** Half the view's height in metres, and the metres a CSS pixel spans. */
   half(): number
+  /** How often he has slid it himself, and the ground at its middle (slides.ts). */
+  slid(): number
+  middle(): { readonly x: number; readonly z: number }
   metresPerPixel(): number
   /** A place on the page lies under one of the panels. */
   covered(x: number, y: number): boolean
@@ -1387,6 +1390,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pageOf: (x, z) => scene.pageAt(x, z),
     closeUp: (pen, box, signs) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box, signs),
     half: () => scene.half(),
+    slid: () => scene.slid(),
+    middle: () => scene.middle(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),
     stayWith: (pen, atOnce) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`, atOnce),

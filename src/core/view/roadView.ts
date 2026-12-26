@@ -3,11 +3,12 @@
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
 import type { RoadLevel } from '../../contract/journey.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
-import { GATE_NAMES, ROAD_LIES } from '../data/journey.ts'
+import { GATE_NAMES, MARK_BOARD, ROAD_LIES } from '../data/journey.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -42,6 +43,14 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
 export const namesOver = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => road.ends.slice(1).map((e, i) => (
   { text: GATE_NAMES[e.to!], at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
 
+/** R386: the park's own name on the ribs that stand over its roads, its tubes dead. */
+export const nameOnRibs = (land: LandLevel, road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => land.stands.filter((s) => s.kind === 'mark' && s.of === 'garden' && s.look === undefined && road.lines.some((l) => offLine(l, s.at).d < 1)).map((s) => (
+  { text: MARK_BOARD.ribs, at: v3(s.at.x, heightAt(s.at), s.at.z), facing: s.yaw, fails: false, dark: true, ribs: true }))
+
+/** R386: the names of its arms where they part, at each arm's own mouth. */
+export const namesAtTurns = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => (road.turns ?? []).map((t) => (
+  { text: GATE_NAMES[road.spec.to[t.arm]!], at: v3(t.at.x, heightAt(t.at), t.at.z), facing: t.yaw, fails: (road.spec.bad[t.arm] ?? 0) >= 3, turn: true }))
+
 /**
  * R375 (far-6, 213: two security huts seventy metres apart, alike to a hair: "I thought I had walked in a circle"): each hut on the night's roads has a number of its own on its roof, no two the same in
  * a night, turned to the side the road goes by on.
@@ -64,13 +73,13 @@ export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> =>
 })
 
 /** Its signposts: a board for each arm a post speaks of, turned the way that arm goes on from there, and one back the way he came. */
-export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => road.posts.map(({ at, arms, shut }) => {
+export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => [...(road.labels ?? []).map(({ at, to, text }) => ({ at: v3(at.x, heightAt(at), at.z), facing: to, boards: [{ text, to }] })), ...road.posts.map(({ at, arms, shut }) => {
   const toward = (p: Vec2): number => exact.atan2(p.x - at.x, p.z - at.z), by = shut === undefined ? undefined : road.shut?.[shut]
   if (by !== undefined) { const q = pointAlong(road.lines[by.arm]!, offLine(road.lines[by.arm]!, at).along).along; return { at: v3(at.x, heightAt(at), at.z), facing: exact.atan2(-q.x, -q.z), boards: [{ text: GATE_NAMES[by.area], to: toward(by.at) }] } }
   const on = (arm: number, metres: number): Vec2 => { const l = road.lines[arm]!; return pointAlong(l, Math.max(0, offLine(l, at).along + metres)).at }
   const back = toward(on(arms[0]!, -24))
   return { at: v3(at.x, heightAt(at), at.z), facing: back, boards: [...arms.map((i) => ({ text: GATE_NAMES[road.spec.to[i]!], to: toward(on(i, 34)) })), { text: GATE_NAMES[road.spec.from], to: back }] }
-})
+})]
 
 /** How far a drift of the day's meadow reaches from the middle of its cell. */
 const DRIFT = 13.5

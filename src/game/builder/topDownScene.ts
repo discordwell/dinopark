@@ -154,6 +154,9 @@ export interface TopDownScene {
   /** The view goes along with a place of the ground that moves, `step` near as it sets out, until the player moves it himself or this is given null; whether it still does. */
   goAlong(at: { readonly x: number; readonly z: number } | null, step: number): void
   goesAlong(): boolean
+  /** How often he has slid the view himself, and the ground at its middle (slides.ts). */
+  slid(): number
+  middle(): { readonly x: number; readonly z: number }
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
   /**
@@ -649,6 +652,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       along = at && { x: at.x, z: at.z, step: along && along.step === null ? null : step }
     },
     goesAlong: () => along !== null,
+    slid: () => pointer.slid(),
+    middle: () => pointer.view().target,
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
     },

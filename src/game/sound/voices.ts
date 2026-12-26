@@ -4,6 +4,7 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import { thrown } from './takenVoices.ts'
+import { TROLLEY_VOICE } from './trolleyVoices.ts'
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
@@ -13,6 +14,7 @@ import { ROUND_VOICE } from './roundVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
 import { JEEP_VOICE } from './jeepVoices.ts'
 import { FIND_VOICE } from './findVoices.ts'
+import { STILL_VOICE } from './stillVoices.ts'
 import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
@@ -2022,6 +2024,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...OWN_VOICE,
   ...JEEP_VOICE,
   ...FIND_VOICE,
+  ...STILL_VOICE,
   ...TOWN_VOICE,
   ...HALL_VOICE,
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
@@ -2124,6 +2127,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...DAY_VOICE,
   ...PROTO_VOICE,
   ...PROWL_VOICE,
+  ...TROLLEY_VOICE,
   ...HANDS_VOICE,
   ...STIR_VOICE,
   ...ROUND_VOICE,

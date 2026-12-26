@@ -1,10 +1,10 @@
 /** What is set where a night's way is emptiest (src/core/journey/finds.ts), as it is seen and heard: from a long way off as it was left, and once he has come to it as its one thing happens. */
 import type { BreachState } from '../../contract/breach.ts'
-import type { FindKind } from '../../contract/journey.ts'
+import { STILL_KINDS, type FindKind, type StillKind } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { FINDS } from '../data/journey.ts'
+import { AT_LIGHTS, FINDS } from '../data/journey.ts'
 import { LAND } from '../data/land.ts'
 import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -33,11 +33,29 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
   return exact.sin(tick * (1.1 + 2 * k)) * exact.sin(tick * 0.53) > 0.25 + 0.5 * k ? 0.08 : shivers * (1 - 0.55 * k)
 }
 
+/** R386: the battery lamp of whoever left it, still lit, beside each: under the lamps of the tall things, seven metres up, what stood at their feet was black on black (looked at on the page). */
+const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 2 } as const
+const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
+const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
+
+/** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
+const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], starts: 0.09, pace: 6.4, gone: 3.2 } as const
+
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {
     const met = metFor(b, i), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
+    if (isStill(f.kind)) {
+      const over = met !== null && met >= FINDS.over[f.kind]
+      return [leftLamp(i, level, f), entity(`find:${i}:still`, 'prop.still', v3(f.at.x, groundAt(level, f.at), f.at.z), { facing: f.facing, variant: 2 * STILL_KINDS.indexOf(f.kind) + (over ? 1 : 0), clip: over ? 'dead' : 'on', clipTime: over ? met - FINDS.over[f.kind] : seconds })]
+    }
+    if (f.kind === 'brood') return [leftLamp(i, level, f), ...BROOD.lie.flatMap(([x, z], k): EntityView[] => {
+      const ran = met === null ? 0 : Math.max(0, met - k * BROOD.starts), way = k % 2 === 0 ? -1 : 1
+      if (ran > BROOD.gone) return []
+      const p = from(f.at, f.facing, [x + way * ran * BROOD.pace * 0.93, z - ran * BROOD.pace * 0.36])
+      return [entity(`find:${i}:small:${k}`, 'animal.compy', v3(p.x, groundAt(level, p), p.z), { facing: ran > 0 ? f.facing + way * 1.94 : f.facing + 1.7 * k, clip: ran > 0 ? 'run' : 'idle', clipTime: ran > 0 ? ran : seconds * 0.35 + k })]
+    })]
     if (f.kind === 'lamp') return [put('lamp', 'prop.handlamp', P.lamp.lamp, -Math.PI / 2), put('left', 'prop.left', P.lamp.chair, 0.7)]
     if (f.kind === 'radio') { const crate = P.radio.scale; return [put('crate', 'prop.crate', [0, 0], 0.4, { scale: crate }), put('set', 'prop.radio', [0, 0], 0, { scale: 1.5 }, assetSpec('prop.crate').size[1] * crate)] }
     if (f.kind === 'flare') return [put('flare', 'prop.flare', [0, 0], 0.9, { scale: 1.8, clip: 'burn', clipTime: seconds, variant: lit ? 0 : 1 })]
@@ -58,6 +76,8 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
     if (f.kind === 'flare') return [lamp('fire', [0, 0], 1.7, -7 * k, 'flare'), lamp('over', [0, 0], 3.6, -7 * k)]
+    if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 1.3), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')]
+    if (f.kind !== 'balloon') return []
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
     return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
   })
@@ -70,7 +90,13 @@ export function findMoments(level: BreachLevel, b: BreachState, seconds: number)
     const d = distance(f.at, b.player.at), met = metFor(b, i), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
     const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
+    if (isStill(f.kind)) {
+      // It goes on till he is there; then it stops, and nothing else is heard.
+      const { every, metres } = AT_LIGHTS.heard[f.kind], over = FINDS.over[f.kind]
+      return met !== null && met >= over ? once(over, 'still.stops', 0.8) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
+    }
     switch (f.kind) {
+      case 'brood': return once(0, 'stir.small', 0.9)
       case 'radio': return met === null ? (d < FINDS.heard.radio ? beat(4.1, 'find.tune', 1) : []) : once(0, 'find.dies', 1)
       case 'flare': return burns('flare', met, b.tick) > 0 && d < FINDS.heard.flare ? beat(1.1, 'find.flare', 0.9) : []
       case 'lamp': return once(FINDS.over.lamp - 2.4, 'stir.lamp', 0.7)

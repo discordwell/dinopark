@@ -6,6 +6,7 @@
 import type { LandStand } from '../../contract/land.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { LAND } from '../data/land.ts'
+import { WILD_PLACES } from '../data/wild.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import type { Shape } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -13,7 +14,7 @@ import { hash } from './ground.ts'
 import { stairPieces } from './stair.ts'
 
 /** A piece of a thing in its own frame, and between what heights over its foot (absent: from the ground to the thing's own top). */
-interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: number; /** A rail holds whoever stands by it: its body is called so. */ readonly name?: 'rail' }
+interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: number; /** A rail holds whoever stands by it: its body is called so. */ readonly name?: 'rail'; /** It stops a body and no eye. */ readonly through?: true }
 
 const line = (ax: number, az: number, bx: number, bz: number, half: number): Shape => ({ kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 2 * half })
 const round = (x: number, z: number, radius: number): Shape => ({ kind: 'circle', center: { x, z }, radius })
@@ -165,6 +166,7 @@ function ofStand(s: LandStand): Piece[] {
     case 'bed': return block(2.42, r)
     case 'seat': return block(half + 0.16, 1.05 * r)
     case 'mark': return markBodies(s.of)
+    case 'place': return WILD_PLACES[s.place!].solids.map((p) => ({ shape: 'radius' in p ? round(p.at[0], p.at[1], p.radius) : line(p.a[0], p.a[1], p.b[0], p.b[1], p.thick / 2), ...(p.from === undefined ? {} : { from: p.from }), ...(p.to === undefined ? {} : { to: p.to }), ...(p.through === true ? { through: true as const } : {}) }))
     default: return half === 0 ? [{ shape: round(0, 0, r) }] : [{ shape: line(-half, 0, half, 0, r) }]
   }
 }
