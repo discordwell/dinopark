@@ -21,6 +21,7 @@ import { forSale } from '../../../src/core/areas/bred.ts'
 import { sentM } from '../../../src/core/areas/acts.ts'
 import { youngPriceM } from '../../../src/core/areas/hatchery.ts'
 import { fetchM } from '../../../src/core/areas/lost.ts'
+import { partyClick } from '../../../src/core/areas/partyPlayers.ts'
 import { isHunter } from '../../../src/core/areas/hatchery.ts'
 import { skyClick } from '../../../src/core/areas/cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from '../../../src/core/areas/range.ts'
@@ -45,6 +46,8 @@ export interface Habits {
   readonly areas?: 'soon' | 'never' | 'late'
   readonly loan?: 'sensible' | 'never' | 'all'
   readonly wishes?: boolean
+  /** Those who want something else than guests: answered, or left alone. */
+  readonly parties?: boolean
   readonly kinds?: readonly SpeciesId[]
   /** Nothing bought but what the crates hold. */
   readonly buys?: boolean
@@ -278,6 +281,8 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none', habits: Habits = {}): AreaAct | null {
   H = habits
   if (isle.day === 0 && isle.areas.length === 1 && isle.areas[0]!.site.pens.length === 0) rideFound.clear()
+  const said = H.parties === false ? null : partyClick(isle)
+  if (said) return said
   if (H.loan === 'all' && isle.loanM + LOAN.stepM <= loanMostM(isle)) return { do: 'loan', take: true }
   if (H.orders) { const a = orderClick(isle); if (a) return a }
   if (H.loan === 'never') return choose(isle, player)

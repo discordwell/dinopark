@@ -33,6 +33,8 @@ import type { Portraits } from './portrait.ts'
 const NURSE: HeartId = 'hatchery'
 /** Pixels the strip's picture gives where there is no room (breedUi.ts `.wantstrip.small`). */
 const STRIP_GIVES = 52
+/** As wide as it is (breedUi.ts .wantstrip). */
+const STRIP_WIDE = 206
 
 export interface BreedHost {
   readonly isle: () => Isle
@@ -443,7 +445,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.style.right = whole ? '' : '8px'
       // Over a name that comes there as the view goes in, and under a card and the hand's words in an area.
       strip.style.zIndex = whole ? '2' : ''
-      const top = whole ? 62 : Math.round(right / words() + 10)
+      // Nor over the sign of an area in the west: the open range's price lay under it (day-3, D95).
+      const signs = whole ? [...document.querySelectorAll('.ar .chips .area')].map((a) => a.getBoundingClientRect()).filter((a) => a.left < (8 + STRIP_WIDE) * words() && a.top < innerHeight * 0.65) : []
+      const top = whole ? Math.max(62, ...signs.map((a) => Math.round(a.bottom / words()) + 2)) : Math.round(right / words() + 10)
       strip.style.top = whole ? '' : `${top}px`
       strip.style.bottom = whole ? '10px' : ''
       // Under a letter there is less room for it: it ends over the sound's buttons.

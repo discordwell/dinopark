@@ -78,6 +78,8 @@ const CSS = `
 .run-offer[hidden]{display:none}
 .run-offer>svg{width:52px;height:44px;display:block}
 .run-offer p{margin:0;font:600 15px/1.3 system-ui,sans-serif}
+.run-offer p b{display:block;font:700 15px Georgia,serif;color:#136372;margin-bottom:2px}
+.run-offer p small{display:block;font:500 13px/1.3 system-ui,sans-serif;color:#7a4a21;margin-top:5px}
 .run-offer .two{grid-column:1/3;display:flex;gap:8px;justify-content:flex-end}
 .run-offer .two button{font-size:14px;padding:5px 13px}
 .run-offer .two .yes{background:var(--gold);border-color:var(--ink)}
@@ -98,6 +100,8 @@ const CSS = `
 /* The print gives way where the year's buttons stand over the card: its own button lay under the sound's at 800 px. */
 .run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:clamp(64px,calc(var(--room,600px) - 250px),190px);border-radius:8px}
 .run-post .run-card p{margin:0}
+.run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
+.run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
 .run-post .run-card b{font:700 17px Georgia,serif;margin-right:.3em}
 .run-post .run-card button{align-self:flex-end;font:700 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;padding:4px 14px;cursor:pointer}
 .run-post .left{position:absolute;left:10px;right:110px;bottom:-9px;height:5px;border-radius:3px;background:#12384922;overflow:hidden}
@@ -252,6 +256,8 @@ function calendarSvg(v: HudView): string {
     if (mark) parts.push(sealOf(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
     // The morning the letter that lies there opens itself.
     if (d.opens) parts.push(envelope(d.opens).replace('<svg', `<svg x="${(x + 5).toFixed(1)}" y="6" width="29" height="21"`))
+    // A day somebody has asked for: a pennant, empty till he has said yes.
+    if (d.asked) parts.push(`<g><title>${esc(d.asked.says)}</title><path d="M${(x + 9).toFixed(1)} 6V27" stroke="#123849" stroke-width="2.4" stroke-linecap="round"/><path d="M${(x + 10).toFixed(1)} 7l17 5.5l-17 5.5z" fill="${d.asked.given ? '#ffb928' : '#fff5d5'}" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/></g>`)
     // A string of lamps over the month of a night by lamplight.
     if (d.lamps) parts.push(`<g><title>${esc(d.lamps)}</title><path d="M${(x + 6).toFixed(1)} 8Q${mid.toFixed(1)} 19 ${(x + w - 6).toFixed(1)} 8" fill="none" stroke="#123849" stroke-width="1.4"/>${[0.2, 0.4, 0.6, 0.8].map((k) => `<circle cx="${(x + 6 + k * (w - 12)).toFixed(1)}" cy="${(8 + 22 * k * (1 - k) + 3).toFixed(1)}" r="3.1" fill="#ffb928" stroke="#123849" stroke-width="1.2"/>`).join('')}</g>`)
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
@@ -401,7 +407,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds

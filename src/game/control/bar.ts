@@ -3,7 +3,7 @@
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
 import { COMFORT } from '../../core/view/comfort.ts'
-import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, HURT_WORD, LAB_CREW } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -58,7 +58,9 @@ export const CSS = `
 .ctl-call::after{content:'';position:absolute;left:calc(24px*var(--u));top:100%;border:calc(6px*var(--u)) solid transparent;border-top-color:${LOOK.crew};border-bottom:0}
 .ctl-card:not(.on):hover .ctl-call{visibility:hidden}
 .ctl-bar .ctl-card.on:has(.ctl-call)[data-tip]:hover::after{content:none}
-.ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after{left:auto;right:0}
+.ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after,.ctl-bar .ctl-leave[data-tip]:hover::after{left:auto;right:0}
+.ctl-leave{position:absolute;right:calc(14px*var(--u));bottom:calc(100% + 12px*var(--u));padding:calc(11px*var(--u)) calc(18px*var(--u));border:0;background:${LOOK.asleep};color:#0b1012;font:700 calc(16px*var(--u))/1.1 ${LOOK.font};cursor:pointer}
+.ctl-leave[hidden]{display:none}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}
 .ctl-beast{position:relative;flex:0 1 calc(${INSET.w}px*var(--u));min-width:0;overflow:hidden;background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(12px*var(--u))}
@@ -132,6 +134,8 @@ export interface Bar {
   readonly cards: readonly HTMLElement[]
   readonly arms: HTMLElement
   readonly evacuate: HTMLElement
+  /** There while nothing is loose (`calm`). */
+  readonly leave: HTMLElement
   /** The bar's height in pixels, which the map keeps clear of. */
   height(): number
   sync(e: Escape, chosen: number | null): void
@@ -169,7 +173,11 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}<b></b>`, 'button'), left = evacuate.querySelector('b')!
   evacuate.dataset.tip = EVACUATE_DOES
   const out = make('ctl-out')
+  const leave = make('ctl-leave', LEAVE_REST.says, 'button')
+  leave.dataset.tip = LEAVE_REST.does
+  leave.hidden = true
   bar.append(out, arms, evacuate)
+  bar.append(leave)
   const beasts = e.beasts.map((b) => {
     const row = make('ctl-beast')
     const film = document.createElement('canvas')
@@ -189,7 +197,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   let sumWas = ''
   const stateOf = (b: Beast): string => (b.fate ? `over|${FATE_ICON[b.fate]}` : b.mood === 'follow' || b.mood === 'in' ? `calm|${ICON.led}` : !loose(b) || b.mood === 'slowed' ? `calm|${ICON.sleep}` : `|${b.seen ? ICON.eye : ICON.lost}`)
   return {
-    root, cards, arms, evacuate,
+    root, cards, arms, evacuate, leave,
     height: () => bar.getBoundingClientRect().height || 92,
     calls(says) {
       for (const u of e.units) {

@@ -70,7 +70,7 @@ export const CARD_CSS = `
 .run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
 .run-animal .do .wide{grid-column:1/3}
 .run-animal .do .gone{min-height:30px}
-.run-animal .do small{display:block;font-weight:500;font-size:11px;color:#45616a}
+.run-animal .do small{display:block;font-weight:500;font-size:11px;color:#45616a}.run-animal .do small.warn{color:#b3261e;font-weight:700}.run-animal .do small.good{color:#0b6b3a}
 .run-animal button.sure{background:var(--gold);border-color:var(--ink)}
 .run-animal button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 `
@@ -301,7 +301,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
-        v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}</button>`
+        v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',

@@ -45,6 +45,7 @@ window: it steps, clicks, drags and shoots in the order given (`near:` brings th
 `node tools/play/wise/zoo.ts all` plays whole zoos by one who knows every rule and wants one thing only (one kind of animal, only rides, nothing beyond
 the ask, letters left lying, no lobbyists, each fence): a line of JSON a game, to be set seed by seed against `wise`. `node tools/play/wise/choices.ts` takes one zoo
 at the hour a card or a button comes and goes on with it both ways, nothing else touched: what each side of the decision gives, without the noise of two games.
+`node tools/play/wise/asks.ts isle sensible,rich,firstTimer` prints what each letter asks beside what is here as it is opened, when it is met and how many never are, and what those who want something else pay and cost; `zoo wise` does it for the zoo's.
 `node tools/play/wise/isle.ts all` does the same for whole islands, beside `sensible` (`--still`: his choices cost him no time; one standard error of 24 islands is a twentieth of the takings, so take 48).
 Each of them plays with other numbers for one run by `--set=RUN_TALK.hurtDays=2,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
 
@@ -212,3 +213,17 @@ wild land next to ours, the crates, the animal bar and the build bar. `op=look&z
 `op=act` sends one of the core's island commands (`IslandAct`): the look names the query each button sends, as
 `do=set&zone=24&to=Tours`, with the screen's names for its words, and `op=help` lists them all. `do=month` ends
 the month.
+
+## Before a larger release
+
+```
+node tools/play/noWayOut.ts --islands=1010-1034 --jobs=6 [--states=dir]
+node tools/play/noWayOut.ts --islands=2001-2030 --jobs=6 --rest --players=sensible,zookeeper,hasty
+```
+
+asks of many islands, without playing a night, whether there is a place it cannot be ended from: whatever he is sent to is come to on foot, his own body goes through every gate, down and up every
+hatch and away from there, and away from wherever he begins again or a jeep leaves him; a line a leg, `BAD` with the place and what stands there. `--rest` asks the areas a scripted night seldom has.
+Take islands nobody has asked yet. `finish.ts` asks the ground alone, of a whole zoo's nights too.
+
+`node tools/play/silent.ts <seed> [days] [minutes]` plays the one who hides across an island and lists every stretch of over a minute in which he hears no animal, sees none, comes to nothing and
+finds nothing.

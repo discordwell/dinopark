@@ -21,6 +21,9 @@ type Point = { x: number; z: number }
 /** Metres one of a kind takes as the plan draws it: ahead of its middle close in, and to each side from afar. Nearer to its fence than that it is drawn smaller. */
 export const animalRoom = (species: Resident): readonly [long: number, wide: number] => { const [near, map, long, wide] = sizes[species]; return [long * near, wide * map] }
 
+/** How large the plan draws a kind at a zoom, times life size, where no fence is near it. */
+export const planScale = (species: Resident, halfHeight: number): number => { const [near, map] = sizes[species]; return near + (map - near) * ease((halfHeight - 22) / 58) }
+
 /** Apply to the plan's roaming outline before handing it to the entity
  * layer. Keep the walking surface, path and clip. A staged arrival can
  * opt out of the turn. Hand-feeding uses its own reach across the rail. */
@@ -34,7 +37,7 @@ export function penDisplay(
   born = 1,
 ) {
   const [near, map, length, width] = sizes[species]
-  const desired = near + (map - near) * ease((halfHeight - 22) / 58)
+  const desired = planScale(species, halfHeight)
   // Spend the long sections in profile. When the path points down the
   // lens at the crossover, lead with the right shoulder. Smooth through
   // the opposite turn, so a sideways step never flips the whole rig.

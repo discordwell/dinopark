@@ -85,9 +85,9 @@ export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + i
 export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
 
 function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
-  const l = LETTERS[isle.letter.open]!, next = LETTERS[isle.letter.open + 1]
+  const l = letterNow(isle)!, next = LETTERS[isle.letter.open + 1]
   const paidM = how === 'met' ? l.paysM : how === 'late' ? l.paysM * LATE.share : 0
-  happened.push({ kind: 'letter', id: l.id, how, paidM })
+  happened.push({ kind: 'letter', id: l.id, how, paidM, ask: l.ask })
   return {
     ...isle, cashM: isle.cashM + paidM,
     letter: { open: isle.letter.open + 1, late: false, by: isle.day + 1 + (next?.days ?? 0), from: isle.day + 1, decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
@@ -99,12 +99,13 @@ export function lettersMet(isle: Isle): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   return { isle: l && isle.guests >= l.ask ? decided(isle, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
 }
-/** Nightfall on its date: more days once, for less money; then missed, and the next one comes in the morning all the same. */
+/** Nightfall on its date: more days once, for less money (LATE); else missed, and the next one comes in the morning all the same. */
 export function letterDue(isle: Isle): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
-  if (isle.letter.late) return { isle: decided(isle, 'missed', happened), happened }
-  happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0 })
+  const far = l.ask > LETTERS[isle.letter.open]!.ask && isle.guests < l.ask * (1 - LATE.near)
+  if (isle.letter.late || far) return { isle: decided(isle, 'missed', happened), happened }
+  happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0, ask: l.ask })
   return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
 }
 

@@ -337,6 +337,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   bar.arms.addEventListener('click', () => give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }))
   bar.evacuate.addEventListener('click', () => give({ kind: 'evacuate' }))
+  /** He goes back to his desk: what is left of it is worked out at once, to the end it would have had. */
+  bar.leave.addEventListener('click', () => {
+    if (beat !== 'fight' || big || e.beasts.some(loose)) return
+    while (!e.over) stepEscape(e)
+    sound.play('ui.pick', 0.6)
+  })
   window.addEventListener('pointerdown', onDown)
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
@@ -495,6 +501,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           result = resultOf(e)
           sound.play('island.coin')
         }
+        bar.leave.hidden = !!big || e.over || e.beasts.some(loose)
         const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
         if (wide) show(wide)
         paint()

@@ -11,6 +11,7 @@ import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { cornersOf } from '../frontback/corners.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
+import type { PartyKind } from '../data/areas.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { FURNISHED_BY_HAND, SCENERY_SELLS } from '../data/scenery.ts'
 import { atItsRail, furnished } from '../frontback/furnish.ts'
@@ -143,6 +144,8 @@ export interface CalendarDay {
   readonly opens: PartyId | null
   /** A night by lamplight is on, or was: whose. */
   readonly lamps?: string | undefined
+  /** On the island: somebody has asked for this day, and what for; `given` once he has said yes (R378). */
+  readonly asked?: { readonly says: string; readonly given: boolean } | undefined
 }
 
 /** The days the calendar shows: a few behind, today, and on to the date asked for. */
@@ -411,9 +414,12 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind']
+  readonly kind: Offer['kind'] | PartyKind
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
+  /** On the island: who asks, over what is said, and what it costs him, under it. */
+  readonly from?: string
+  readonly costs?: string
   readonly says: string
   readonly yes: string
   /** Asked before `yes` is done, where it cannot be undone. */
@@ -531,7 +537,7 @@ export interface AnimalView {
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
-  readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
   /** How many tries that has stopped. */

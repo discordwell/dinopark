@@ -13,6 +13,7 @@ import { breederClick, type Breeds } from './breeders.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { emptyPens, fitsIn } from './empty.ts'
 import { fetchM } from './lost.ts'
+import { partyClick } from './partyPlayers.ts'
 import { isHunter } from './hatchery.ts'
 import { skyClick } from './cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
@@ -239,6 +240,8 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
  * lend in their hand, borrow for what they chose, and pay back when money lies idle.
  */
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
+  const said = partyClick(isle)
+  if (said) return said
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
     const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player], isle.cashM)

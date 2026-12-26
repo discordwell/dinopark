@@ -7,7 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
-import { HATCHERY, ISLE_DAY, LOAN, LOST } from '../data/areas.ts'
+import { HATCHERY, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -21,6 +21,7 @@ import { keepersTick } from '../running/keepers.ts'
 import { doorOf, penById } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
+import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
@@ -30,7 +31,9 @@ import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
-import { areaOf, withArea, type Area, type Happened, type Isle } from './state.ts'
+import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
+import { partyComes } from './partyAsks.ts'
+import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -99,7 +102,7 @@ export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.ge
 /** Guests on the island now who are there for this area. */
 export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? (isle.guests * a.guests) / read.guests : 0)
 /** Those who would come, less or more by what people say. */
-export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(readIsle(r.isle).guests * talkOf(r.isle, r.tick))
+export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(comeOn(r.isle, readIsle(r.isle)) * talkOf(r.isle, r.tick))
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
 export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
@@ -159,17 +162,20 @@ export function billsNext(r: IsleRun): { readonly hour: number; readonly m: numb
 function plane(r: IsleRun): void {
   const gap = comingTo(r) - r.isle.guests
   const n = Math.abs(gap) <= 2 ? gap : Math.round(gap * ISLE_DAY.lands)
-  r.isle = { ...r.isle, guests: r.isle.guests + n }
+  const guests = r.isle.guests + n
+  r.isle = { ...r.isle, guests, most: Math.max(guests, mostEver(r.isle)) }
   tell(r, { kind: 'plane', n })
   take(r, lettersMet(r.isle))
   // What the night's herds did, or stood already when it was asked for this morning.
   take(r, wishesMet(r.isle))
+  take(r, partySees(r.isle))
 }
 
 /** Nightfall: the letter's date is judged, the night's beds go on the calendar. */
 function dusk(r: IsleRun): void {
   tell(r, { kind: 'dusk', day: r.isle.day + 1 })
   take(r, letterDue(r.isle))
+  take(r, partyDusk(r.isle))
   r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: r.isle.guests, inM: r.inM, outM: r.outM }].slice(-12) }
 }
 
@@ -199,10 +205,20 @@ function dawn(r: IsleRun): void {
     run.keepers = []
     run.nextParty = r.isle.day * 1000
   }
+  if (r.isle.letter.from === r.isle.day) r.isle = asksNow(r.isle)
   r.isle = askable(r.isle)
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
+  const morn = partyDawn(r.isle)
+  r.isle = morn.isle
+  if (morn.shut) {
+    const walk = walkOf(r, morn.shut.area)
+    walk?.shut.set(morn.shut.pen, morn.shut.until)
+    // Afterwards a few more walk by, to see whom it was all about.
+    walk?.fame.set(morn.shut.pen, { share: PARTY.rail.fame, from: morn.shut.until })
+  }
+  take(r, partyComes(r.isle))
   r.began = r.isle
 }
 
@@ -229,6 +245,7 @@ export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   if (r.escape) { const { area, case: c } = r.escape, there = areaOf(out.isle, area)!.site; if (c.pens.some((id) => !penById(there, id))) return { ok: false, refusal: { code: 'out' } } }
   r.isle = parted(r.isle, out.isle)
   take(r, wishesMet(r.isle))
+  take(r, partySees(r.isle))
   walked(r)
   return out
 }

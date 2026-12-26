@@ -26,7 +26,7 @@ import { areaPriceM, type Isle } from '../../core/areas/state.ts'
 import { forSale, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
-import { sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
@@ -35,12 +35,13 @@ import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { createTwice, isMuch } from '../running/twice.ts'
+import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, SAY, SHELF_NAME, SIGHT_NAME, VIEW_NAME, WHERE_SAYS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, SAY, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { hallSays } from '../../core/view/givenWords.ts'
@@ -98,7 +99,7 @@ export interface UiModel {
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
   readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
-  readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; readonly x: number; readonly z: number } | null
+  readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; /** Which setting down it is, and of what. */ readonly key: string; readonly name: string } | null
   /** Seconds men need by road to an area without a station of its own. */
   readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
@@ -116,6 +117,10 @@ export interface UiModel {
   readonly shows: (species: SpeciesId, genes: Genes) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
   readonly young: YoungUse
+  /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
+  readonly party: PartyRow | null
+  /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
+  readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
   readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
   readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
@@ -198,6 +203,7 @@ const CSS = `
 .ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin}
 .ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
+.ar .wish .w.wrote{background:#fffdf2;border:1.5px solid #12384955;border-radius:7px;padding:5px 6px;margin:-1px -4px 2px}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
@@ -235,10 +241,11 @@ const CSS = `
 .ar .wish{transition:opacity .18s}.ar .wish.aside{opacity:0;pointer-events:none}
 .ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}
 .ar .chip.empty{border-style:dashed}
-.ar .chip.just{transform:translate(-50%,6px);padding:3px;cursor:default}.ar .chip.just button{padding:2px 8px;font-size:13px;min-height:0}.ar .chip.just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
+.ar .just{left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
+.ar .chip.rider{font-size:11px;padding:0 6px 0 3px;gap:2px;border-width:1.5px;border-radius:9px}.ar .chip.rider .ic{width:15px;height:15px}
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
 .ar .area{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;text-align:center}
 .ar .area .nm{background:var(--stock);border:2px solid var(--ink);border-radius:8px;padding:2px 11px 3px;font:700 16px Georgia,serif;box-shadow:2px 3px 0 #0326334d}
@@ -263,6 +270,8 @@ const CSS = `
 `
 
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
+/** A quiet island: the moon. */
+const QUIET = `<svg viewBox="0 0 32 32"><path d="M20 5a11 11 0 1 0 7 17A12 12 0 0 1 20 5Z" fill="#ffe08a" stroke="#123849" stroke-width="2"/></svg>`
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
 const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#ffe2ad" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="27" r="3" fill="#ed4034"/><circle cx="14" cy="27" r="3" fill="#2ec4c7"/></svg>`
 const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
@@ -314,7 +323,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
-  const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip')
+  const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip'), just = panel('p just')
+  /** The thing set down that is offered now, and the one he has turned away from since. */
+  let setNow: string | null = null, leftAlone: string | null = null
+  const turnsAway = (e: PointerEvent): void => { if (!(e.target instanceof Node && just.contains(e.target))) leftAlone = setNow }
+  window.addEventListener('pointerdown', turnsAway, { capture: true })
   // What somebody says lies over an animal's card where the two meet: the end of the nurse's sentence was under it (breeds-3).
   const saying = Object.assign(document.createElement('div'), { className: 'ar' })
   saying.style.zIndex = '5'
@@ -328,7 +341,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let tipSide = 0
   /** The pointer lies on this panel. */
   const over = (p: HTMLElement): boolean => p.matches(':hover')
-  /** A tile that spends much at one click asks first (R327, running/twice.ts). */
+  /** A tile that spends much at one click asks first (R327, running/twice.ts), and one that lets somebody in with no place to choose for it (`data-sure`: day-3, D97). */
   const twice = createTwice()
   let cashNow = 0
   const htmls = new Map<HTMLElement, string>()
@@ -344,7 +357,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') ?? (e.target.closest('.tools') && e.isTrusted ? under(0, -4) ?? under(0, 4) ?? under(-4, 0) ?? under(4, 0) : null) : null
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
-    if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && isMuch(Number(d.much), cashNow))) return
+    if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && (d.sure !== undefined || isMuch(Number(d.much), cashNow)))) return
     if (a === 'tab') return on.tab(d.v as Tab)
     if (a === 'hold') return on.hold(JSON.parse(d.v!) as Tool)
     if (a === 'whole') return on.whole()
@@ -456,7 +469,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const netTools = (m: UiModel, a: AreaReading): string => {
     const sky = a.area.sky!, full = sky.flyers.length >= a.sky!.room, p = flyerPriceM(m.isle)
     return tile({ kind: 'mast' }, MAST_ICON, 'Mast', NET.mastM, m) + tile({ kind: 'lookout' }, LOOKOUT_ICON, 'Lookout', NET.lookoutM, m) +
-      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" data-a="flyer" ${full || p > m.isle.cashM ? 'disabled' : ''}><div class="ic">${flyerHead()}</div><span>Pteranodon${full ? '<br><span class="bad">No room under the net</span>' : ''}</span><span class="pr n">$${p}M</span></button>` +
+      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" data-a="flyer" data-asks="flyer" data-sure="1" ${full || p > m.isle.cashM ? 'disabled' : ''}><div class="ic">${flyerHead()}</div><span>${twice.asks('flyer') ? SAY.buyFor(p) : 'Pteranodon'}${full ? '<br><span class="bad">No room under the net</span>' : ''}</span><span class="pr n">$${p}M</span></button>` +
       netRows(a) + `<div class="crates">${sky.flyers.map((f) => `<button class="tile${m.inspect?.kind === 'flyer' && m.inspect.id === f.id ? ' on' : ''}" data-a="inspect" data-kind="flyer" data-id="${f.id}"><div class="ic">${flyerHead(f.coat)}</div><span>${esc(f.name)}</span></button>`).join('')}</div>`
   }
 
@@ -475,12 +488,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawWishes = (m: UiModel): void => {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
-    hidden(wish, shown.length + lost.length === 0)
+    const { party } = m
+    hidden(wish, shown.length + lost.length === 0 && !party)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
     wish.style.top = px(m.under + 10)
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
-    set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
+    // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
+    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em></div>` : ''
+    set(wish, wrote + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {
@@ -489,14 +505,31 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
   }
 
+  /**
+   * What was just set down, and can be turned or taken back whole, under the list it came from. It hung over the ground beside the thing: over the next pen, and a click that was
+   * meant for who lives there sold the other back (day-3, D99). So it lies over nothing that is clicked, and goes with the first press on anything else.
+   */
+  const drawJust = (m: UiModel): void => {
+    const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
+    setNow = s?.key ?? null
+    hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
+    if (just.hidden || !s) { if (tools.style.maxHeight) tools.style.maxHeight = ''; return }
+    set(just, `<small>${esc(s.name)}</small>${justSetRow(m)!}`)
+    // A long list gives it the room: it scrolls.
+    const from = tools.getBoundingClientRect().top, most = px(innerHeight - 38 - just.offsetHeight * words() - from)
+    if (tools.style.maxHeight !== most) tools.style.maxHeight = most
+    just.style.top = px(tools.getBoundingClientRect().bottom + 8)
+  }
+
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
     // Beside an open animal's card, not over its lower buttons (isle-4b, steps 1048 and 1173).
-    const open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect(), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
+    // Nor over those of anything else's that reaches so low (day-3, D95: a young one's "In Sorrel's place").
+    const own = card.getBoundingClientRect(), open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? (own.width > 0 && own.bottom > innerHeight - 96 * words() ? own : undefined), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
     say.style.left = beside ? px((from + beside.left - 8) / 2) : ''
     say.style.maxWidth = beside ? px(beside.left - 8 - from) : ''
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground
@@ -521,7 +554,6 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
-    if (m.justSet && !m.tool && !m.whole && !m.looking && !(m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === m.justSet.id)) pin(`set:${m.justSet.id}`, 'chip just', justSetRow(m)!, m.toScreen(m.justSet.x, m.justSet.z, 0))
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
@@ -575,6 +607,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const n = Math.round(Math.min(a.ride.wanted, a.ride.saddles) * a.comfort * a.road)
           const g = a.area.ride![0]!
           pin('ride', `chip${a.ride.crossings ? ' warn' : ''}`, `<div class="ic">${LOOP}</div><span class="n">${n} riders${a.ride.saddles < a.ride.wanted - 1 ? ', no more saddles' : ''}</span>`, on3(((g % 30) + 2) * 24, (Math.floor(g / 30) - 1) * 24, 10), { a: 'inspect', kind: 'loop', id: '0' })
+          // Whoever is out with somebody on its back goes by its name: from over the whole area it is small (day-3, D83).
+          for (const [pen, at] of m.riding) { const p = penById(a.area.site, pen); if (p) pin(`rider:${pen}`, 'chip rider', `<div class="ic">${LOOP}</div>${esc(p.name)}`, on3(at.x, at.z, at.tall + 3), { a: 'inspect', kind: 'pen', id: String(pen) }) }
         }
       }
     }
@@ -619,7 +653,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             (r.loud ? `<div class="bad">${r.loud === 'strip' ? 'The planes keep half of them away.' : 'The guns keep half of them away.'}</div>` : '') +
-            `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Looks out on ${r.views.map(VIEW_NAME).join(', ')}.` : 'Looks out on nothing. Water, an animal or a herd before its door is worth more a room.'}</div>` +
+            `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
       } else if (i.kind === 'range') {
@@ -688,7 +722,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     el, panels: [home, tools, wish, card, acct, say],
     draw(m) {
       cashNow = m.isle.cashM
-      drawHome(m); drawTools(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
+      drawHome(m); drawTools(m); drawJust(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
       hidden(tip, m.tip === null)
       if (m.tip) {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
@@ -701,7 +735,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
-    dispose() { el.remove(); saying.remove() },
+    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); el.remove(); saying.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

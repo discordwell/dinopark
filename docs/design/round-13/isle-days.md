@@ -84,7 +84,7 @@ sooner the higher THREAT stands, no kind twice running.
 
 ## 4. The big one
 
-**When.** It is ripe at the dawn when four areas each hold four things of the player's own, four letters are answered, and
+**When.** It is ripe at the dawn when four areas each hold four things of the player's own, four letters are answered or 165 guests have been there at once (R378), and
 two animals or packs that hunt live there (`BIG_ONE`; three areas and two letters before R281); from day 28 the landing built and hunters on it are enough. It then waits three days, and one more for each 2.5 of the middling safety of
 his areas, four at most. It comes between 18:20 and 19:25. No escape comes in the minute before it. Nothing said, drawn or
 heard differs before that.

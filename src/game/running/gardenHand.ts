@@ -18,7 +18,7 @@ import { readLines } from '../../core/frontback/line.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
 import { cutOn } from '../../core/frontback/moments.ts'
 import { MASON, momentSays } from '../../core/view/momentWords.ts'
-import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
+import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isDear, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
@@ -373,13 +373,15 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const ids = [...new Set([...lifting, ...(under ? [under.id] : [])])]
     const pieces = park.decor?.filter((p) => ids.includes(p.id)) ?? []
     const marks = pieces.flatMap((p) => (spotsOf(p) ?? []).map((s): CellMark => ({ cell: cellOfSpot(s) as never, spot: s, colour: '#ed4034', opacity: 0.55 })))
-    const back = pieces.reduce((n, p) => n + worthM(park, p), 0)
+    const dear = pieces.filter(isDear), sold = pieces.filter((p) => !isDear(p)), back = sold.reduce((n, p) => n + worthM(park, p), 0)
     const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
-    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [{ icon: 'money', text: `+${small(back)}`, bad: false }] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
+    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [...(sold.length ? [{ icon: 'money' as const, text: `+${small(back)}`, bad: false }] : []), ...(dear.length ? [{ icon: null, text: CRATED.will(cratedNames(park, dear), dear.length), bad: false }] : [])] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
   }
-  const takeUp = (ids: readonly number[]): void => {
+  /** `back`: what was laid a moment ago is had back for what it cost, unless he has written on it since. */
+  const takeUp = (ids: readonly number[], back = false): void => {
     if (!ids.length) return
-    if (host.act({ type: 'decor', put: [], take: ids })) host.play('ui.pick')
+    const dear = !back || host.park().decor?.some((p) => ids.includes(p.id) && p.plate !== undefined)
+    if (host.act({ type: 'decor', put: [], take: ids, ...(dear ? { crate: 'dear' as const } : {}) })) host.play('ui.pick')
     last = null
   }
 
@@ -563,7 +565,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     undo() {
       if (!last) return false
       const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
-      if (last.crate && ids.length) { if (host.act({ type: 'decor', put: [], take: ids, crate: true })) host.play('ui.pick'); last = null } else takeUp(ids)
+      if (last.crate && ids.length) { if (host.act({ type: 'decor', put: [], take: ids, crate: true })) host.play('ui.pick'); last = null } else takeUp(ids, true)
       return ids.length > 0
     },
     open(id) { held = moving = null; looked = id; if (id === invited) invited = null },
@@ -577,7 +579,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
       const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain'
       panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" maxlength="${PLATE_MAX}" value="${esc(p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">` : ''}` +
-        `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(PIECE_BUTTON.take(v.backM))}</button></div>`)
+        `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(isDear(p) ? PIECE_BUTTON.crate : PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = wide(panel.el), h = tall(panel.el)
       // At its right, or at its left where the panels at the window's right end begin.

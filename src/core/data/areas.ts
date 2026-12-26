@@ -406,7 +406,7 @@ export const HOLD = {
  * place builds it now and pays for the hurry, in place of watching the money come in. Bills never take the cash more than
  * `owedMostM` under nothing: what is over that nobody is paid, so a poor day is never the end (the bank, or an animal sold, brings it back).
  */
-export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
+export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, /** Or once so many guests have been here on one day: it was the letters' own numbers (R378). */ guests: [40, 100, 140, 165] as const, dayShare: 0.035 } as const
 
 /**
  * What he gave in the zoo's last year turns up (given.ts): the first on this many days after the landing, then one every so many. The film's star is
@@ -441,7 +441,10 @@ export const ISLE_DAY = {
   atRail: 10,
 } as const
 
-/** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
+/**
+ * The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] Since R378 these are the least a letter asks: what it does ask
+ * is set as it is opened (ASK, core/areas/ask.ts).
+ */
 export type LetterId = 'council' | 'tourism' | 'paper' | 'investors' | 'airline' | 'television' | 'cruise' | 'record'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
   { id: 'council', ask: 40, days: 4, paysM: 14 },
@@ -455,10 +458,53 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'cruise', ask: 400, days: 14, paysM: 38 },
   { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
+/**
+ * What a letter asks of one who is ahead (R378). day-3, 2026-12-25: 40, 100, 140 and 165 were each met on the day they came, "they do not move me at all"; of 389 letters of
+ * three scripted players none was missed (tools/play/wise/asks.ts). So it goes by what is here as it is opened, and its date is on the strip of days. [measured by the same tool]
+ */
+export const ASK = {
+  /** So many are here with a good beginner, by the day he is on: with no more, the letter is LETTERS' own, with its days. Who has this share more is ahead in full. */
+  beginner: { from: 80, aDay: 6.5, ahead: 0.3 },
+  /** But never fewer than so many times those who are here: a letter is not met by itself on its first morning. */
+  least: 1.1,
+  /** Of one who is ahead: so many times those who are here, more while the island is new, in so many days. */
+  more: 1.18, new: 0.22, newDays: [4, 7], days: 5,
+  /** The landing's own goes by the purse he lands with: over `overM` so many guests for each $M, up to `most`, in so many days. */
+  landing: { overM: 75, aM: 1.4, most: 110, days: 5 },
+  /** It pays as many times its own as it asks times its own, and `over` times that to whoever is ahead, up to `most` times: it comes later than it did. */
+  pays: { over: 1.2, most: 2.4 },
+} as const
+/**
+ * Letters that want something else than more guests (R378, core/areas/parties.ts): one at a time, beside the letter that counts guests, so that two lie there at once that
+ * cannot always both be met. day-3 of the wishes: "puzzles, not chores: I like these much better than the guest numbers"; of a class that wanted a rail on the day of his
+ * night: "a true dilemma". [the session's; tools/play/wise/asks.ts]
+ */
+export const PARTY = {
+  /** The first comes on the morning after so many days, with so many animals standing; the next so many mornings after the last was over; none on a morning that brings a letter. */
+  first: 1, animals: 4, every: 2,
+  /** What they want in turn: something of his to be seen as it is not seen now, a rail for a day, a quiet island. */
+  turns: ['sees', 'rail', 'sees', 'quiet'],
+  /** Seen: days to do it in, and what it pays over what the cheapest way to do it costs, $M; more for each guest there is. */
+  sees: { days: 3, overM: 7, guestM: 0.035 },
+  /** A rail for a day: what it pays, times what stays away with those who come for it, and a share of what the letter pays whose last day it is, or so much; and the fewest guests it may cost, or nobody asks. */
+  rail: { pays: 1.5, letter: 0.2, overM: 4, guests: 4, /** Of those who are here so many more walk by it from the next day on. */ fame: 0.15 },
+  /** A quiet island: the share of those who are here that may be, for so many days; it pays what stays away, and this share of what the open letter pays. */
+  quiet: { share: 0.75, days: 2, letter: 0.5 },
+} as const
+export type PartyKind = 'sees' | 'rail' | 'quiet'
+/** How somebody wants to see what is his: it and water out of one window, two out of one, two from one rail, or it from the saddle. */
+export type SeenHow = 'water' | 'window' | 'rail' | 'loop'
+/**
+ * Whoever he said yes to in the zoo's last year and who has turned up here (given.ts) may be the one who writes, once, about the same animal: any of them for its rail, and
+ * these for something to be seen, by who asked first of his kind and who after. What moved day-3 most were not asks at all but people who came back (2026-12-26).
+ */
+export const FRIEND_SEES = {
+  sign: [['water', 'window']], film: [['rail'], ['loop']], museum: [[]], class: [['rail', 'loop'], ['water', 'window']], camp: [['loop', 'rail'], ['water']],
+} as const satisfies Readonly<Record<string, readonly (readonly SeenHow[])[]>>
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
 export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
-/** A letter's date missed: more days once, and less money when it is met. [zoo] */
-export const LATE = { days: 2, share: 0.6 } as const
+/** A letter's date missed: more days once, and less money when it is met; of one that asks more than its own number (ASK) only where no more than `near` of it is wanting. [zoo] */
+export const LATE = { days: 2, share: 0.6, near: 0.1 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */
 export type WishId =
@@ -553,7 +599,8 @@ export const BIG_ONE = {
   areas: 4,
   /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
   built: 4,
-  letters: 4,
+  /** Or, since a letter asks what it does of whoever is ahead (R378), so many guests on one day, from so many days on: what the fourth letter had come to. */
+  letters: 4, guests: 165, from: 4,
   hunters: 2,
   /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
   late: 28,
