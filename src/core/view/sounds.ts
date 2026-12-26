@@ -376,6 +376,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R354: heard from what goes on of it (view/belowView.ts).
     case 'tunnel':
       return []
+    // R384: his doings at the trolley; what goes on sounding of it is trolleyView.ts's.
+    case 'trolley': {
+      const at = ground(event.at), hard = 0.6 + 0.6 * event.hard
+      return event.what === 'takes' ? [cue('trolley.takes', at)] : event.what === 'swings' ? [cue('trolley.swings', at)] : event.what === 'leaves' ? [cue('step.down')] : event.what === 'jumps' ? [cue('step.land')]
+        : event.what === 'bangs' ? [cue('trolley.bangs', at, hard)] : event.what === 'strikes' ? [cue('trolley.strikes', at, hard)] : event.what === 'aside' ? [cue('trolley.aside', at)] : []
+    }
     case 'crankTorn':
       return [cue('crank.torn')]
     case 'leverThrown':

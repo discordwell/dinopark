@@ -1,0 +1,211 @@
+/** R384: the keepers' trolley in a long tunnel: where it stands, how it goes and stops, what lies before it, and that it is where he left it. */
+import { describe, expect, it } from 'vitest'
+import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { GameEvent } from '../../contract/game.ts'
+import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { PLAYER } from '../data/breach.ts'
+import { TROLLEY as T } from '../data/trolley.ts'
+import { TROLLEY_BODY } from '../data/trolleyBody.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { penId, tickOf } from '../ids.ts'
+import { railAt, railEnds, rideInput, ridden, trolleyAt, trolleyOf } from './rails.ts'
+import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from './trolley.ts'
+import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
+
+/** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */
+const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): ZoneHatch => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as ZoneHatch
+const LONG = hatch(1, { x: 0, z: -10 }, { x: 0, z: -290 }), BENT = hatch(2, { x: 12, z: 0 }, { x: 112, z: 100 }, { x: 112, z: 0 }), LEFT = hatch(4, { x: 12, z: 4 }, { x: 112, z: -100 }, { x: 112, z: 4 }), SHORT = hatch(3, { x: -12, z: 0 }, { x: -72, z: 0 })
+const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, hatches: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', siren: 'nobody' } as unknown as ZoneRoom
+const level = { rooms: [room], seed: 5, animals: [], cellWorldMetres: 16 } as unknown as BreachLevel
+const toward = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+
+interface Night { b: BreachState; events: GameEvent[] }
+/** Him in a tunnel, `metres` from its door, looking at the ladder's end or (`to` -1) at the door's; with nothing wound yet, or the last siren wound, when nothing happens on a ride. */
+function night(h: ZoneHatch, metres: number, to: 1 | -1 = 1, quiet = true): Night {
+  const { at } = alongTunnel(h, metres), b = {
+    tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.pen, inside: null, walkedMetres: 0, cooldown: 0 },
+    rooms: { zones: [{ wheels: [], hatches: [], lever: 0, gates: [], stirred: [], risen: [], ...(quiet ? { thrownAt: tickOf(1) } : {}) }] },
+  } as unknown as BreachState
+  return go({ b, events: [] }, {}, 1)
+}
+/** `ticks` of the night with these keys, as acts/breach.ts has them follow one another; `press`: E goes down on the first. */
+function go(n: Night, keys: Partial<FirstPersonInput>, ticks: number, press = false, each: (b: BreachState) => void = () => {}): Night {
+  let { b } = n
+  const events = [...n.events]
+  for (let i = 0; i < ticks; i++) {
+    b = { ...b, tick: tickOf(b.tick + 1) }
+    const input = rideInput(b, { ...IDLE_INPUT, ...keys })
+    b = stepTrolleys(level, b, input, press && i === 0 && trolleyAt(level, b) !== null, events)
+    const carried = trolleyStep(level, b, input, TICK_SECONDS)
+    if (carried !== null) b = { ...b, player: carried.player }
+    b = layTrolley(level, stepTunnels(level, b, 1, events))
+    each(b)
+  }
+  return { b, events }
+}
+const secs = (s: number): number => Math.round(s * TICK_HZ)
+const car = (n: Night, h: ZoneHatch): TrolleyNight => trolleyOf(n.b, h.pen)!
+const said = (n: Night): string[] => n.events.flatMap((e) => (e.kind === 'trolley' ? [e.what] : []))
+/** On its board, from the door. */
+const aboard = (h: ZoneHatch, quiet = true): Night => go(night(h, 1.9, 1, quiet), {}, secs(T.onSeconds) + 2, true)
+const LAID: TrolleyNight = { pen: LONG.pen, metres: 200, pace: 0, way: 1, rolled: 0 }
+
+describe('R384: where the trolley stands', () => {
+  it('in a long tunnel, on its rails by the end he comes in at, its bar toward him; in a short one there is none', () => {
+    const byDoor = night(LONG, 1.9), byLadder = night(LONG, tunnelMetres(LONG) - 1, -1)
+    expect(car(byDoor, LONG)).toMatchObject({ way: 1, pace: 0 })
+    expect(car(byDoor, LONG).metres).toBeLessThan(5)
+    expect(car(byLadder, LONG)).toMatchObject({ way: -1 })
+    expect(tunnelMetres(LONG) - car(byLadder, LONG).metres).toBeLessThan(6)
+    expect(trolleyOf(night(SHORT, 1).b, SHORT.pen)).toBeUndefined()
+    expect(trolleyAt(level, byDoor.b)?.does).toBe('takes')
+  })
+  it('left where it stood, it stands there when he comes again, by whichever end', () => {
+    let n = go(aboard(LONG), { moveZ: 1 }, secs(9))
+    n = go(n, { moveZ: -1 }, secs(6))
+    n = go(n, {}, 1, true)
+    const left = car(n, LONG)
+    expect(ridden(n.b)).toBeUndefined()
+    expect(left.metres).toBeGreaterThan(40)
+    // Up, and down again by its ladder.
+    const again = go({ b: { ...n.b, player: { ...n.b.player, at: alongTunnel(LONG, tunnelMetres(LONG) - 1).at }, rooms: { ...n.b.rooms!, below: { met: [], stood: [], things: [] } } }, events: [] }, {}, 5)
+    expect(car(again, LONG).metres).toBe(left.metres)
+    expect(again.b.rooms!.trolleys).toHaveLength(1)
+  })
+})
+
+describe('R384: how it goes', () => {
+  it('three times as fast as he walks, from a slow beginning; let go it rolls on, and braked it is not stopped at once', () => {
+    const start = aboard(LONG), first = car(start, LONG).metres
+    expect(car(go(start, { moveZ: 1 }, secs(1)), LONG).pace).toBeLessThan(3)
+    const fast = go(start, { moveZ: 1 }, secs(9)), t = car(fast, LONG)
+    expect(t.pace).toBeGreaterThan(8.4)
+    expect(t.pace).toBeLessThanOrEqual(T.pace.top)
+    expect(t.metres - first).toBeGreaterThan(45)
+    expect(car(go(fast, {}, secs(5)), LONG).pace).toBeGreaterThan(5)
+    const braked = go(fast, { moveZ: -1 }, secs(5))
+    expect(car(braked, LONG).pace).toBe(0)
+    expect(car(braked, LONG).metres - t.metres).toBeGreaterThan(9)
+    expect(said(braked)).toContain('brakes')
+  })
+  it('round a corner either way it carries him in one piece and turns him with it, slower', () => {
+    for (const h of [BENT, LEFT]) {
+      const n = aboard(h), corner = 100, yaw0 = n.b.player.yaw
+      let was = n.b.player.at, most = 0, slow = Infinity
+      const over = go(n, { moveZ: 1 }, secs(22), false, (b) => {
+        const t = trolleyOf(b, h.pen)!
+        most = Math.max(most, distance(b.player.at, was) / TICK_SECONDS)
+        if (Math.abs(t.metres - corner) < 1) slow = Math.min(slow, t.pace)
+        was = b.player.at
+      })
+      expect(car(over, h).metres).toBeGreaterThan(corner + 20)
+      expect(most).toBeLessThan(T.pace.top * 1.15)
+      expect(slow).toBeLessThan(T.pace.corner.most + 0.2)
+      expect(Math.abs(Math.atan2(Math.sin(over.b.player.yaw - yaw0), Math.cos(over.b.player.yaw - yaw0)))).toBeCloseTo(Math.PI / 2, 1)
+      expect(said(over)).toContain('corner')
+    }
+  })
+  it('the rails lie in the tunnel all the way, one smooth line', () => {
+    for (const h of [LONG, BENT, LEFT]) {
+      const [a, z] = railEnds(h)
+      for (let m = a; m < z; m += 0.1) {
+        expect(distance(railAt(h, m).at, railAt(h, m + 0.1).at)).toBeLessThan(0.14)
+        expect(distance(railAt(h, m).at, alongTunnel(h, m).at)).toBeLessThan(0.95)
+      }
+    }
+  })
+  it('run against its stop it is heard and throws him; braked in time it is neither', () => {
+    const hard = go(aboard(LONG), { moveZ: 1 }, secs(45))
+    expect(said(hard)).toContain('bangs')
+    expect(hard.b.player.winded).toBe(true)
+    expect(car(hard, LONG).metres).toBeCloseTo(railEnds(LONG)[1], 5)
+    let n = aboard(LONG)
+    for (let i = 0; i < secs(60) && (car(n, LONG).pace > 0 || i < 9); i++) n = go(n, { moveZ: railEnds(LONG)[1] - car(n, LONG).metres < 17 ? -1 : 1 }, 1)
+    expect(said(n)).not.toContain('bangs')
+    expect(n.b.player.winded).toBeUndefined()
+  })
+  it('his hands are on the bar: no gun, no paper', () => {
+    expect(rideInput(aboard(LONG).b, { ...IDLE_INPUT, fire: true, aim: true, map: true, sprint: true })).toMatchObject({ fire: false, aim: false, map: false, sprint: false })
+  })
+  it('he may jump: it rolls on without him, and nobody gets on it till it stands', () => {
+    const fast = go(aboard(LONG), { moveZ: 1 }, secs(7)), off = go(fast, {}, 1, true), at = off.b.player.at
+    expect(said(off)).toContain('jumps')
+    expect(ridden(off.b)).toBeUndefined()
+    const later = go(off, {}, secs(4))
+    expect(car(later, LONG).metres).toBeGreaterThan(car(off, LONG).metres + 15)
+    expect(later.b.player.at).toEqual(at)
+    expect(trolleyAt(level, off.b)).toBeNull()
+  })
+  it('from its other end he swings the bar over and rides it back', () => {
+    const n = night(LONG, 206, -1), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [LAID] }, player: { ...n.b.player, at: railAt(LONG, 201.7).at } }
+    const back = go({ b, events: [] }, {}, secs(T.swingSeconds + T.onSeconds) + 3, true)
+    expect(said(back)).toEqual(['swings'])
+    expect(car(back, LONG).way).toBe(-1)
+    expect(car(go(back, { moveZ: 1 }, secs(5)), LONG).metres).toBeLessThan(190)
+  })
+})
+
+describe('R384: what lies across the rails', () => {
+  const lies = (n: Night): Night => ({ ...n, b: { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...car(n, LONG), happens: { what: 'sacks', metres: 150 } }] } } })
+  it('run down at speed it stops him where it lies, and is out of the way', () => {
+    const n = go(lies(aboard(LONG)), { moveZ: 1 }, secs(19)), t = car(n, LONG)
+    expect(said(n)).toContain('strikes')
+    expect(t.happens?.over).toBeDefined()
+    // From there he goes on.
+    expect(car(go(n, { moveZ: 1 }, secs(6)), LONG).metres).toBeGreaterThan(155)
+  })
+  it('come to slowly it is pushed aside, and throws nobody', () => {
+    let n = lies(aboard(LONG))
+    for (let i = 0; i < secs(60) && !said(n).some((w) => w === 'aside' || w === 'strikes'); i++) { const t = car(n, LONG); n = go(n, { moveZ: t.metres > 128 && t.pace > 1.6 ? -1 : 1 }, 1) }
+    expect(said(n)).toContain('aside')
+    expect(n.b.player.winded).toBeUndefined()
+  })
+})
+
+describe('R384: never the same twice in a night', () => {
+  it('each ride has another thing happen on it, till there is none left', () => {
+    const had: string[] = []
+    let rode: readonly string[] = []
+    for (let i = 0; i < 9; i++) {
+      let n = night(LONG, 1.9, 1, false)
+      n = go({ b: { ...n.b, rooms: { ...n.b.rooms!, below: { ...n.b.rooms!.below!, rode: rode as never } } }, events: [] }, {}, secs(T.onSeconds) + 2, true)
+      n = go(n, { moveZ: 1 }, secs(26))
+      const of = n.events.flatMap((e) => (e.kind === 'trolley' && e.what === 'happens' ? [e.of!] : []))
+      expect(of.length).toBeLessThanOrEqual(1)
+      had.push(...of)
+      rode = n.b.rooms!.below!.rode ?? []
+    }
+    expect(new Set(had).size).toBe(had.length)
+    // With no hunter in this night nothing runs ahead of him.
+    expect([...had].sort()).toEqual(['dark', 'heavy', 'phone', 'sacks', 'small', 'steam'])
+  })
+})
+
+// Found by a scripted night (2026-12-26, seed 2, 1,037 s): the hatchery's door is in the side of the tunnel's end, the trolley he had left stood across the way in, and he pressed against it for a minute.
+describe('R384: a door in the side of the tunnel', () => {
+  const ASIDE = hatch(5, { x: 0, z: 1.5 }, { x: -172, z: 0 }, { x: 0, z: 0 })
+  it('has the rails begin past its corner, with room to walk in and out', () => {
+    const [door] = railEnds(ASIDE)
+    // The tunnel is 2.9 wide: the trolley's near end stands clear of the door's own width, and a person goes by.
+    expect(-railAt(ASIDE, door).at.x - TROLLEY_BODY.long / 2).toBeGreaterThan(1.45 + 2 * PLAYER.radius)
+  })
+  it('is reached by one who comes along the trolley and turns to it too soon', () => {
+    for (const along of [0.2, 0.5, 0.8]) for (const s of [-1, 1]) {
+      const n = night(LONG, 60), { at } = railAt(LONG, 70), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...LAID, metres: 70 }] } }
+      let player = { ...b.player, at: { x: at.x + s * 0.75, z: at.z + along } }
+      for (let i = 0; i < secs(3); i++) player = roundTrolley(level, b, player.at, { ...player, at: { x: player.at.x - s * 3 * TICK_SECONDS, z: player.at.z } })
+      // 0.8 m from its middle is at its end: round that. At its middle it is as good as a wall.
+      if (along > 0.4) expect(Math.sign(player.at.x - at.x), `${along} ${s}`).toBe(-s)
+    }
+  })
+})
+it('R384: on foot he goes round it, by its open side', () => {
+  const n = night(LONG, 60), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...LAID, metres: 70 }] } }
+  let player = { ...b.player, at: alongTunnel(LONG, 66).at }
+  for (let i = 0; i < secs(5); i++) player = roundTrolley(level, b, player.at, { ...player, at: { x: player.at.x, z: player.at.z - 3 * TICK_SECONDS } })
+  expect(-10 - player.at.z).toBeGreaterThan(73)
+  expect(Math.abs(player.at.x)).toBeLessThan(1.1)
+})
