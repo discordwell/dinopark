@@ -100,12 +100,20 @@ export function openMove(root: HTMLElement,
   const drawn = Promise.race([photo ? Promise.all([photo.whole, photo.seen].map((url) => { const img = new Image(); img.src = url; return img.decode().catch(() => undefined) })) : Promise.resolve(), new Promise((r) => setTimeout(r, PHOTO_WAITS))])
   const first = cards.shift()!
   // The photograph gives way where all that is said does not fit: the buttons lay over the last two lines (day-4, D135).
+  let fits: ResizeObserver | null = null
   const shows = (html: string): void => {
     el.innerHTML = html
     const card = el.querySelector<HTMLElement>('.card'), img = card?.querySelector<HTMLElement>('.photo img')
     if (!card || !img) return
-    const over = card.scrollHeight - card.clientHeight, tall = img.offsetHeight
-    if (over > 0) img.style.maxWidth = `${Math.round(Math.max(PHOTO_LEAST, tall - over - 2) * 1.6)}px`
+    // Each time the card gets a size: as it is written it may have none yet.
+    const fit = (): void => {
+      const over = card.scrollHeight - card.clientHeight, tall = img.offsetHeight
+      if (over > 0 && tall > PHOTO_LEAST) img.style.maxWidth = `${Math.round(Math.max(PHOTO_LEAST, tall - over - 2) * 1.6)}px`
+    }
+    fits?.disconnect()
+    fits = new ResizeObserver(fit)
+    fits.observe(card)
+    fits.observe(img)
   }
   if (first !== last) shows(first)
   else void drawn.then(() => shows(first))
@@ -118,7 +126,7 @@ export function openMove(root: HTMLElement,
     off()
     onIsland()
   })
-  const off = (): void => { sound?.dispose(); el.remove(); style.remove(); window.removeEventListener('keydown', onKey) }
+  const off = (): void => { fits?.disconnect(); sound?.dispose(); el.remove(); style.remove(); window.removeEventListener('keydown', onKey) }
   const turnsBack = (): void => { if (onBack) { off(); onBack() } }
   const onKey = (e: KeyboardEvent): void => { if (e.code === 'Escape' && !e.repeat) turnsBack() }
   window.addEventListener('keydown', onKey)
