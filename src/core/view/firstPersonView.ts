@@ -2307,6 +2307,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (level.road?.shut !== undefined) entities.push(...dearEntities(level, b))
   // R389: and whoever of his has its pen here.
   if (level.loved !== undefined && b.player.underground === null) entities.push(...homeEntities(level, b))
+  level.stiles?.forEach((s, i) => { if (b.player.underground === null && exact.hypot2(s.at.x - b.player.at.x, s.at.z - b.player.at.z) < 70) entities.push(entity(`stile:${i}`, 'prop.stile', v3(s.at.x, s.y, s.at.z), { facing: s.facing, variant: 100 * s.within + s.without })) })
   // And what he can do here for an animal, unasked.
   if (level.unasked !== undefined && (level.unasked.zone !== undefined) === belowRoom(level, b)) entities.push(...unaskedEntities(level, b))
   if (level.finds !== undefined && b.player.underground === null) {

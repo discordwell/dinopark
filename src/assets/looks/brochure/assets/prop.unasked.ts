@@ -22,7 +22,7 @@ function hollow(m: Cut) {
     const a = (i * 2 * PI) / 9, x = 0.3 * Math.cos(a), y = 1.02 + 0.36 * Math.sin(a)
     m.at([x, y, 0.03], 0, () => m.box(bark, 0, 0, 0, 0.17, 0.2, 0.16), 1, 0, a)
   }
-  m.disc(deep, 0, 1.02, 0.075, 0.52, 0.64, 9)
+  m.disc(deep, 0, 1.02, 0.075, 0.29, 0.35, 9)
   // What was pecked out of it lies at the foot: pale chips on the dark floor.
   for (const [x, z, a] of [[-0.24, 0.2, 0.4], [0.1, 0.27, 1.9], [0.29, 0.16, 2.6], [-0.05, 0.38, 0.9], [0.2, 0.42, 0.1]] as const) m.at([x, 0.012, z], a, () => m.box(fresh, 0, 0, 0, 0.1, 0.016, 0.035))
   // Two nails that held the board on the side it comes away from.

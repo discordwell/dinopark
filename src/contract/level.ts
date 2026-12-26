@@ -19,6 +19,7 @@ import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
+import type { Stile } from '../core/breach/stiles.ts'
 import type { OwnFloor, OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
 import type { Find, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
@@ -355,6 +356,8 @@ export interface BreachLevel {
   readonly passing?: PassingLevel
   /** R377 (src/core/journey/tide.ts): what those that went to the town after the last siren leave behind. Absent: neither the night's last area nor the road to the town. */
   readonly tide?: TideLevel
+  /** 354: the keepers' stiles over its pens' fences (breach/stiles.ts), whose steps are among `decks`. Absent: none. */
+  readonly stiles?: readonly Stile[]
   /** 348: the planks and stairs of its feeding decks, as floors one stands on (breach/decks.ts). Absent: a road, or no such night. */
   readonly decks?: readonly OwnFloor[]
   /** R389: the one thing here he can do for an animal and nobody asks of him (breach/unasked.ts). Absent: none. */

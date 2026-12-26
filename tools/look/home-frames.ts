@@ -1,4 +1,4 @@
-// Usage: node tools/look/home-frames.ts OUT --at="SEED/AREA/NAME/SECONDS[/down|deck|stair];..." [--size=800x500] [--states]
+// Usage: node tools/look/home-frames.ts OUT --at="SEED/AREA/NAME/SECONDS[/down|feet|deck|stair];..." [--size=800x500] [--states]
 // R389: him by the pen of an animal he is fond of (src/core/breach/atHome.ts) after so many seconds of standing there quietly, on the built page, he looking at it, or to where its voice comes from; `down`: at the ground
 // inside its fence; `deck`: from the open edge of the feeding deck by its pen (breach/decks.ts); `stair`: at that deck from before its stair. Every hunter but its own is dead, so that nothing disturbs them. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
 //   --states  only writes dist/look-states/home-N.json, to be played from (?state=look-states/home-N.json)
@@ -26,7 +26,7 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'home-frames'), served = join(root, 'dist', 'look-states')
 
 async function stood(spec: string): Promise<BreachAct> {
-  const [seed, area, name, seconds, how] = spec.split('/') as [string, string, string, string, string?], down = how === 'down' ? how : undefined
+  const [seed, area, name, seconds, how] = spec.split('/') as [string, string, string, string, string?], down = how === 'down' || how === 'feet' ? how : undefined
   const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle), k = j.areas.indexOf(area as never)
   const act = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area: area as never } }), { level, breach: b } = act
   const l = level.loved!.find((x) => x.name === name)!, deck = how !== 'deck' && how !== 'stair' ? undefined : breachScenery(level, act.park).entities.find((e) => e.asset === 'platform.deck' && act.park.views.some((v) => `view:${v.id}` === e.key && v.pen === l.pen))!
@@ -37,7 +37,7 @@ async function stood(spec: string): Promise<BreachAct> {
   for (let t = 0; t < Number(seconds) * TICK_HZ; t++) { const n = advanceBreach(s, IDLE_INPUT); if (n.state.act === 'breach') s = n.state }
   const now = whereIs(level, s.breach, l), n = s.breach.homes?.find((x) => x.pen === l.pen), it = down !== undefined || how === 'stair' ? null : 'at' in now ? now.at : (n?.home === undefined ? null : n.at ?? null), to = how === 'stair' ? on(2, -1.56) : it ?? mid
   console.log(`${spec}: ${now.is}, ${n?.does ?? 'nothing'}, ${it === null ? 'nothing seen of it' : `${distance(it, at).toFixed(1)} m from him`}`)
-  const high = it === null ? 1.4 : 2.2, pitch = down !== undefined ? -0.42 : Math.atan2(groundAt(level, to) + high - (feet + 1.62), Math.max(4, distance(to, at)))
+  const high = it === null ? 1.4 : 2.2, pitch = down === 'feet' ? -1 : down !== undefined ? -0.42 : Math.atan2(groundAt(level, to) + high - (feet + 1.62), Math.max(4, distance(to, at)))
   return { ...s, breach: { ...s.breach, player: { ...s.breach.player, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch } } }
 }
 

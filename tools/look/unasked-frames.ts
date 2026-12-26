@@ -1,7 +1,7 @@
-// Usage: node tools/look/unasked-frames.ts OUT --at="SEED/AREA/WHEN/FAR[/SIDE[/UP]];..." [--size=800x500] [--states]
+// Usage: node tools/look/unasked-frames.ts OUT --at="SEED/AREA/WHEN/FAR[/SIDE[/UP[/ASIDE]]];..." [--size=800x500] [--states]
 // R389: the one thing of an area he can do for an animal, unasked (src/core/breach/unasked.ts), on the built page. AREA `road`: the road out of the night's second area; `bag`: the treats on the stables' counter;
-// `palm`: a treat held out to one at its fence in the night's first area. WHEN: `h0.5` held so far; or seconds since it was done, played through natively. He stands FAR metres before it, SIDE to his right, looking at
-// its hand's place, UP over it. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
+// `palm`: a treat held out to one at its fence in the night's first area. WHEN: `h0.5` held so far; or seconds since it was done, played through natively. He stands FAR metres before it, SIDE to its left hand, looking at
+// its hand's place, UP over it and ASIDE as SIDE is. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { deserialize } from 'node:v8'
@@ -29,7 +29,7 @@ const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root,
 const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput> = {}): BreachAct => { let s = act; for (let t = 0; t < Math.round(seconds * TICK_HZ); t++) { const n = advanceBreach(s, { ...IDLE_INPUT, ...input }); if (n.state.act === 'breach') s = n.state } return s }
 
 async function stood(spec: string): Promise<BreachAct> {
-  const [seed, area, when, far = '1', side = '0', up = '0'] = spec.split('/') as [string, string, string, string?, string?, string?]
+  const [seed, area, when, far = '1', side = '0', up = '0', aside = '0'] = spec.split('/') as [string, string, string, string?, string?, string?, string?]
   const owned = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, own = startJourney(owned), name = area === 'bag' ? 'stables' : area === 'palm' ? own.areas[0]! : area
   // An area that is not in this night is the one after its first; one he does not own, as it stands when it opens.
   const there = name === 'road' || own.areas.includes(name as never), isle = there || areaOf(owned, name as HeartId) !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(Number(seed), name as HeartId, 0)] }
@@ -48,7 +48,7 @@ async function stood(spec: string): Promise<BreachAct> {
     return goes(turned, Number(when), { use: true })
   }
   const u = level.unasked!, front = ahead(u.facing), right = { x: front.z, z: -front.x }, below = u.zone === undefined ? undefined : level.rooms![u.zone]!.hatches[0]!.pen
-  const p = { x: u.at.x + front.x * Number(far) + right.x * Number(side), z: u.at.z + front.z * Number(far) + right.z * Number(side) }, s = him(p, u.at, (below === undefined ? groundAt(level, u.at) : 0) + u.high + Number(up), below)
+  const p = { x: u.at.x + front.x * Number(far) + right.x * Number(side), z: u.at.z + front.z * Number(far) + right.z * Number(side) }, s = him(p, { x: u.at.x + right.x * Number(aside), z: u.at.z + right.z * Number(aside) }, (below === undefined ? groundAt(level, u.at) : 0) + u.high + Number(up), below)
   if (when.startsWith('h')) { const held = { ...s, breach: { ...s.breach, unasked: { share: Number(when.slice(1)) } } }; return Number(when.slice(1)) > 0 ? goes(held, 0.1, { use: true }) : held }
   const seconds = Number(when), done = { ...s, breach: { ...s.breach, unasked: { share: 1, done: tickOf(s.breach.tick as number) } } }
   return goes(done, seconds)
