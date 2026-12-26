@@ -3,7 +3,7 @@
  * A tune is what the station's music box plays: [half tones over its first note, beats], a phrase that comes round.
  */
 /** A rocket opening over the zoo (R382): how low it thumps and for how long, and how many sparks crackle after it, over so many seconds. */
-export const ROCKET_SOUND = { level: 0.11, hz: 96, toHz: 44, seconds: 0.42, sparks: 16, fizzes: 0.95 } as const
+export const ROCKET_SOUND = { level: 0.2, hz: 165, toHz: 62, seconds: 0.36, sparks: 18, fizzes: 0.95 } as const
 
 export const LINE_SOUND = {
   tower: { level: 0.2, hz: 150, toHz: 62, seconds: 0.16, ringHz: 520, ringSeconds: 0.5, cableHz: 88, cableSeconds: 0.55 },

@@ -35,7 +35,7 @@ const CSS = `
 .run-last .poster em{margin-top:auto;font:600 12px/1.35 system-ui,sans-serif;color:#f3dbe2}
 .run-last h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
 .run-last h4 small{font-weight:600;color:#45616a;margin-left:6px}
-.run-last .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-height:96px;overflow:auto}
+.run-last .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-height:128px;overflow:auto}
 .run-last .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-last .pick button.on{background:var(--gold);border-color:var(--ink)}
 .run-last .pick button small{display:block;font-size:11px;font-weight:600;color:#45616a}
@@ -97,13 +97,17 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
-  let open = false, picked: Partial<LastDayAsked> = {}, shown: LastDayView | null = null
+  let open = false, picked: Partial<LastDayAsked> = {}, shown: LastDayView | null = null, read: ((picked: Partial<LastDayAsked>) => LastDayView | null) | null = null
   const panel = createPanel(overlay, 'run-last', (action, data) => {
     if (action === 'x') open = false
     else if (action === 'go') { if (shown && name(shown.asked)) { open = false; picked = {} } return }
     else if (action === 'none') { if (shown && name(lastDayPicks(shown, action, ''))) { open = false; picked = {} } return }
     else if (action === 'off') { if (off()) { open = false; picked = {} } return }
-    else if (shown) picked = lastDayPicks(shown, action, data.value ?? data.id ?? '')
+    else if (shown) {
+      picked = lastDayPicks(shown, action, data.value ?? data.id ?? '')
+      // At once and not with the next frame: of two clicks within one the first was lost (seen on a slow machine, 2026-12-26).
+      shown = read?.(picked) ?? shown
+    }
     click()
   })
   const { el } = panel
@@ -115,6 +119,7 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
     isOpen: () => open,
     way: () => (open && shown?.asked.walk.length ? shown.way : []),
     frame(view, top) {
+      read = view
       shown = open ? view?.(picked) ?? null : null
       if (!shown) open = false
       el.hidden = !shown

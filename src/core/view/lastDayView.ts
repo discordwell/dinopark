@@ -67,8 +67,8 @@ export function lastDayView(run: Run, picked: Partial<LastDayAsked>): LastDayVie
 }
 /** What stands for it under the clock: whether it can be named or changed now, and the day that is named. */
 export function lastDayLine(run: Run): { readonly can: boolean; readonly says: string | null } {
-  const d = lastDayAhead(run)
-  return { can: lastDayView(run, {}) !== null, says: d ? (lastDayNow(run) ? T.today(d) : T.named(d)) : null }
+  const d = lastDayAhead(run), can = lastDayView(run, {}) !== null
+  return { can, says: d ? (lastDayNow(run) ? T.today(d) : T.named(d)) : can ? T.does(run.move!.said.includes('lease')) : null }
 }
 
 const people = (n: number): string => n.toLocaleString('en-US')
@@ -79,7 +79,8 @@ const millions = (m: number): string => `$${m.toFixed(1)}M`
 const T = {
   /** The button under the clock, and the card's title. */
   title: 'One last day for the town',
-  does: 'Everyone comes once more, and few after we have a place to go. The council counts them.',
+  /** `found`: the island is named, and whoever has said goodbye stays away. */
+  does: (found: boolean): string => `Everyone comes once more${found ? ', and few after' : ''}. The council counts them.`,
   named: (d: LastDay): string => `The town’s last day is in month ${d.month + 1}.${d.paidM > 0 ? ` ${millions(d.paidM)} is paid.` : ''}`,
   today: (d: LastDay): string => (d.walk.length ? 'Today is the town’s last day. They go round at a quarter past six.' : 'Today is the town’s last day.'),
   /** On the card. */

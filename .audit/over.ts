@@ -64,11 +64,10 @@ await driveBuild(2400, async (page, url) => {
   await page.waitForFunction(() => (window as W).__areas !== undefined, undefined, { timeout: 900_000 })
   await page.waitForTimeout(12_000)
   // In to the hotel, and its photograph clicked.
-  await page.mouse.move(612, 262)
-  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -240); await page.waitForTimeout(900) }
-  await page.waitForTimeout(5000)
+  console.log('view', await page.evaluate(() => { const a = (window as unknown as { __areas: { view(): { x: number; z: number; half: number }; look(v: unknown): void } }).__areas, v = a.view(); a.look({ ...v, x: v.x - 175, z: v.z - 60, half: 62 }); return JSON.stringify([v, a.view()]) }))
+  await page.waitForTimeout(6000)
   await shoot('island')
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.run-post button').forEach((b) => b.click()))
-  for (const [x, y] of [[612, 300], [590, 320], [560, 330], [600, 360], [540, 300]] as const) { await page.mouse.click(x, y); await page.waitForTimeout(1500); if (await page.evaluate(() => document.querySelector<HTMLElement>('.isle-keepsake')?.hidden === false)) { console.log('held up at', x, y); break } }
+  for (const [x, y] of Array.from({ length: 48 }, (_, i) => [330 + (i % 8) * 85, 190 + Math.floor(i / 8) * 85] as const)) { await page.mouse.click(x, y); await page.waitForTimeout(500); if (await page.evaluate(() => document.querySelector<HTMLElement>('.isle-keepsake')?.hidden === false)) { console.log('held up at', x, y); break } }
   await shoot('held-up')
 })
