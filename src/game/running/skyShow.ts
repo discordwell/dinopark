@@ -85,7 +85,7 @@ export function createSkyShow(scene: Scene): SkyShow {
       sent = going
       going = { n: 0, x: 0, z: 0 }
       opened = { n: 0, x: 0, z: 0 }
-      const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(2.8, Math.max(1, half / 38)), calm = COMFORT.flash < 1
+      const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(3.2, Math.max(1, half / 34)), calm = COMFORT.flash < 1
       let n = 0, pools = 0, shine = 0
       // Of more than two open at once each lights the ground the less: ten of them turned the sand and who stood on it white, on the photograph too.
       const share = 0.7 / Math.max(1, up.filter((r) => r.t > RISES && r.t < RISES + OPEN * 0.6).length / 1.3)
@@ -125,7 +125,7 @@ export function createSkyShow(scene: Scene): SkyShow {
       ground.visible = pools > 0
       ground.count = pools
       // As large on a large screen as on a small one.
-      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(6, Math.min(10, 400 / half)) * Math.max(1, innerHeight / 860) }
+      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(8, Math.min(10.5, 460 / half)) * Math.max(1, innerHeight / 860) }
       if (pools) { ground.instanceMatrix.needsUpdate = true; if (ground.instanceColor) ground.instanceColor.needsUpdate = true }
     },
     dispose() {

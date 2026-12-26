@@ -15,7 +15,7 @@ import { HALF } from './walkLine.ts'
 import { washOf } from './dusk.ts'
 import { beatsOf, countOf, phraseOf, LAST_CHORD, PHRASES, type Phrase } from '../../core/data/eveningTune.ts'
 import { musicOf } from './eveningMusic.ts'
-import { EVENING, MOUTH, eveningPace, finaleAt, isSeen, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, ridesTick, whereNow } from './walkTime.ts'
+import { EVENING, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, ridesTick, whereNow } from './walkTime.ts'
 
 let run: Run
 beforeAll(() => {
@@ -36,6 +36,10 @@ describe('its way', () => {
       expect(lay.line.off(p.x, p.z)).toBeGreaterThan(HALF)
       expect(standsOpen(run.park as FbPark, p.x, p.z)).toBe(true)
     }
+  })
+  it('has no lamp and nobody of the town in the face of the last of them, once it has turned to them', () => {
+    const lay = layOf(run.park, run.lastDay!)!, c = lay.line.at(lay.stand), head = { x: c.x + Math.sin(LOOKS_TO) * 16, z: c.z + Math.cos(LOOKS_TO) * 16 }
+    for (const p of [...lay.town, ...lay.lamps]) expect(Math.hypot(p.x - head.x, p.z - head.z)).toBeGreaterThan(3.3)
   })
   // Seen on the page, 2026-12-26: a zoo's best minute was behind the roof of a gondola's station.
   it('has the last of them stop where nothing high stands before it', () => {

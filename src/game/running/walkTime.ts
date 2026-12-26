@@ -79,13 +79,20 @@ export interface Laid {
   readonly town: readonly Stood[]
   readonly lamps: ReturnType<typeof lampsAlong>
 }
+/** The way the last of them looks once it has turned to the town: down the picture and across it, so that it is seen along its side. */
+export const LOOKS_TO = Math.PI / 4 + 0.95
+/** Whether something stands where the last of them has its neck and head then: nothing does, not nearer than `free` metres. (Filmed 2026-12-26: a lamp and a barrow stood in Tansy's face.) */
+export function byItsHead(line: WalkLine, stand: number, p: { readonly x: number; readonly z: number }, free: number): boolean {
+  const c = line.at(stand), ux = Math.sin(LOOKS_TO), uz = Math.cos(LOOKS_TO), on = Math.min(21, Math.max(0, (p.x - c.x) * ux + (p.z - c.z) * uz))
+  return Math.hypot(p.x - c.x - ux * on, p.z - c.z - uz * on) < free
+}
 let laid: Laid | null = null
 export function layOf(park: FbPark, day: Pick<LastDay, 'on'>): Laid | null {
   if (laid && laid.on === day.on && laid.park.kind === park.kind && laid.park.pens === park.pens && laid.park.decor === park.decor) return laid
   const way = walkWay(park)
   if (!way) return null
-  const line = walkLine(park, way), stand = standOf(park, line), town = townAlong(park, line, stand, TOWN)
-  return (laid = { park, on: day.on, line, stand, stage: stageOf(park, line, stand, town), past: way.past, town, lamps: lampsAlong(park, line, LAMPS) })
+  const line = walkLine(park, way), stand = standOf(park, line), town = townAlong(park, line, stand, TOWN).filter((p) => !byItsHead(line, stand, p, 3.4))
+  return (laid = { park, on: day.on, line, stand, stage: stageOf(park, line, stand, town), past: way.past, town, lamps: lampsAlong(park, line, LAMPS).filter((l) => !byItsHead(line, stand, l, 5)) })
 }
 /**
  * Whether a place of the ground is seen from where the plan is looked at (from the south-east, thirty degrees down): no house and no ride's station

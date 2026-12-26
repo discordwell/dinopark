@@ -21,6 +21,8 @@ ${ASIDE.map((s) => `.overlay.walks ${s} *`).join(',')}{pointer-events:none!impor
 .run-walk.still:not(:focus-within){opacity:0}
 .run-walk[hidden]{display:none!important}
 html.run-still *{cursor:none!important}
+.corner{transition:opacity .9s}
+html.run-still .corner{opacity:0}
 @media (max-width:1500px){.run-walk{max-width:calc(100% - 250px);gap:3px;padding:6px 7px}.run-walk b{display:none}.run-walk button{padding:3px 6px;font-size:12px}.run-walk button.last{margin-left:6px}.run-walk .ghost{margin-left:2px}}
 .run-taken{position:absolute;inset:0;background:#fffdf2;pointer-events:none;z-index:7;animation:run-taken .7s ease-out both}
 @keyframes run-taken{from{opacity:.92}20%{opacity:.75}to{opacity:0}}

@@ -27,7 +27,7 @@ import { LIT_UP, lampsAt, washOf, type Light } from './dusk.ts'
 import { createSkyShow } from './skyShow.ts'
 import { createTownCrowd, type Passing } from './townCrowd.ts'
 import { HALF, type WalkLine } from './walkLine.ts'
-import { EVENING, MOUTH, closeOn, finaleAt, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, somebodyGoes, type InLine, type Laid, type Part } from './walkTime.ts'
+import { EVENING, LOOKS_TO, MOUTH, byItsHead, closeOn, finaleAt, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, somebodyGoes, type InLine, type Laid, type Part } from './walkTime.ts'
 
 /** What the plan strews on a walk by itself. */
 const ABOUT: ReadonlySet<string> = new Set(WALK_LIFE_INSTANCED)
@@ -229,7 +229,7 @@ export function createWalkShow(scene: Scene): WalkShow {
         const size = k * share(s + w.fore - MOUTH) * (last && goesIn === 0 ? 1 : share(line.long - MOUTH + w.aft - s)), ux = Math.sin(p.facing), uz = Math.cos(p.facing)
         const ahead = (m: number, side = 0): Spot => ({ x: p.x + ux * m * size - uz * side * size, z: p.z + uz * m * size + ux * side * size })
         // The last of them turns to the town once it stands.
-        const turns = !stands ? 0 : finale ? Math.min(1, finale.at / TURNS_IN) : 1, to = Math.PI / 4 + 0.95, by = Math.atan2(Math.sin(to - p.facing), Math.cos(to - p.facing)), facing = p.facing + (w.deck ? 0 : by * eased(turns))
+        const turns = !stands ? 0 : finale ? Math.min(1, finale.at / TURNS_IN) : 1, to = LOOKS_TO, by = Math.atan2(Math.sin(to - p.facing), Math.cos(to - p.facing)), facing = p.facing + (w.deck ? 0 : by * eased(turns))
         // Its steps by the ground it goes over, at the size it is drawn; and it steps round as it turns.
         if (seconds > 0 && !steps.has(pen.id) && s < 40) cheer = i === 0 || last ? 1 : 0.6
         const was = steps.get(pen.id), went = was && Math.abs(s - was.s) < 12 ? Math.max(0, s - was.s) : 0, swung = was ? Math.abs(Math.atan2(Math.sin(facing - was.facing), Math.cos(facing - was.facing))) * w.long * 0.2 : 0
@@ -306,7 +306,7 @@ export function createWalkShow(scene: Scene): WalkShow {
       const near = closeOn(of.at(-1)!), walks = finale ? null : lineFocus(lay, of, t)
       const focus = finale?.part === 'sky' && places.length ? wideOn(places) : walks ? { ...line.at(walks.s), half: walks.half }
         : { x: end.x - OFF_TO.up * drawn, z: end.z - OFF_TO.up * drawn, half: near * (1 - 0.1 * eased((finale!.at - 1) / 7)) * (1 - drawn) + OFF_TO.half * drawn }
-      return { moved, more, aside: (e) => ABOUT.has(e.asset) && line.off(e.at.x, e.at.z) < HALF + 1, lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }
+      return { moved, more, aside: (e) => ABOUT.has(e.asset) && (line.off(e.at.x, e.at.z) < HALF + 1 || byItsHead(line, stand, e.at, 7)), lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }
     },
     dispose() {
       strike()
