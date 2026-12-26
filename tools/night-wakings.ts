@@ -2,7 +2,7 @@
 // The coordinator's 04:47Z (stranger B, lane/proofpb nights-b n2-005 to n2-012, n2-042, n3-104: "waking into a pack already
 // killing my guards"): every waking after a lost night on the scripted players' nights, and whether a hunter (a pack's,
 // a large hunter or the big one, alive) stood within `NEAR_METRES` of the player in the first `FIRST_SECONDS` after the
-// waking ends (WAKE.holdSeconds + WAKE.redSeconds), and in the player's view then. One JSON line a waking, the count at the end.
+// waking ends (WAKE.holdSeconds + WAKE.darkSeconds + WAKE.redSeconds), and in the player's view then. One JSON line a waking, the count at the end.
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { WAKE } from '../src/core/data/breach.ts'
