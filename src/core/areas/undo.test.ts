@@ -61,5 +61,8 @@ it('is still taken back whole after the clock has gone on a little, with the mon
   expect(back.guests).toBe(later.guests)
   expect(areaOf(back, 'landing')!.resorts).toHaveLength(areaOf(start, 'landing')!.resorts.length)
   expect(goneOn(stood, { ...later, day: later.day + 1 }, 160)).toBeNull()
-  expect(goneOn(stood, { ...later, crates: [] , areas: [...later.areas] }, 160)).toBeNull()
+  // The young that grow meanwhile go on growing; anything else in an area ends it.
+  const other = later.areas.find((a) => a.brood) ?? null
+  if (other) expect(goneOn(stood, { ...later, areas: later.areas.map((a) => (a === other ? { ...a, brood: { ...a.brood! } } : a)) }, 160)).not.toBeNull()
+  expect(goneOn(stood, { ...later, areas: later.areas.map((a) => ({ ...a, resorts: [...a.resorts] })) }, 160)).toBeNull()
 })
