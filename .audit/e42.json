@@ -1,0 +1,7 @@
+[
+{"f":"src/core/view/runView.ts","a":"  readonly says: string\n  readonly yes: string\n","b":"  readonly says: string\n  /** Null once he has said it, where it can still be taken back. */\n  readonly yes: string | null\n"},
+{"f":"src/game/running/hud.ts","a":"<button class=\"${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}\" data-do=\"yes\" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button></div>","b":"${o.yes === null ? '' : `<button class=\"${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}\" data-do=\"yes\" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button>`}</div>"},
+{"f":"src/game/running/hud.ts","a":"    hurry() { hurried = true },","b":"    hurry() { hurried = true },\n    asking: () => !offer.hidden && twice.asks('yes'),"},
+{"f":"src/game/running/hud.ts","a":"  hurry(): void\n","b":"  hurry(): void\n  /** Somebody's card stands with its yes pressed once, and not again. */\n  asking(): boolean\n"},
+{"f":"src/game/running/runGame.ts","a":"import { dueEscape, threatNow } from '../../core/running/escapes.ts'\n","b":"import { dueEscape, threatNow } from '../../core/running/escapes.ts'\nimport { isGift } from '../../core/running/offers.ts'\n"}
+]
