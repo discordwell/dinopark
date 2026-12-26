@@ -137,7 +137,8 @@ function stageOf(park: FbPark, line: WalkLine, stand: number, town: readonly Sto
 
 /** Metres the whole of it goes from the first nose out of the tent to the last one's stand. */
 const goesM = ({ stand }: Pick<Laid, 'stand'>, of: readonly InLine[]): number => stand + (of.at(-1)?.behind ?? 0)
-const walkSeconds = (lay: Pick<Laid, 'stand'>, of: readonly InLine[]): number => Math.min(SECONDS[1], Math.max(SECONDS[0], goesM(lay, of) / GOES_BY))
+/** The fewer they are the sooner they are there: three of them had the way to themselves for a minute and a half. */
+const walkSeconds = (lay: Pick<Laid, 'stand'>, of: readonly InLine[]): number => Math.min(SECONDS[1], 56 + 7 * of.length, Math.max(SECONDS[0], goesM(lay, of) / GOES_BY))
 /** The share of the way done at a share of the time: slow as they set out and as the last comes to its stand. */
 export function gone(t: number): number {
   const a = 0.05, b = 0.1, v = 1 / (1 - a / 2 - b / 2), u = Math.min(1, Math.max(0, t))
