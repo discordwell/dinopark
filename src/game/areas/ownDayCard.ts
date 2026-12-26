@@ -63,10 +63,11 @@ export function ownDayHtml(v: OwnDayView, points: Points): string {
     : points === 'sky' ? `<div class="pick" data-scrolls="sky">${v.places.map((p) => chip('sky', String(p.id), true, p.name)).join('')}${v.rides.filter((r) => !a.sky.includes(r.id)).map((r) => chip('sky', String(r.id), false, r.name)).join('')}</div>`
       : points === 'past' && v.rides.length ? `<div class="pick">${v.rides.map((r) => chip('past', String(r.id), a.past.includes(r.id), r.name)).join('')}</div>` : ''
   const ride = v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(v.prices.ride))}</small></h4><div class="pick">${chip('ride', '', a.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === a.ride, r.name)).join('')}</div>` : ''
+  const where = v.areas.length > 1 ? `<h4>${esc(T.where)}</h4><div class="pick">${v.areas.map((x) => (x.way ? chip('area', x.id, x.id === a.area, areaSpec(x.id).name) : `<button ${cannot(OWN_DAY_NO.way)}>${esc(areaSpec(x.id).name)}</button>`)).join('')}</div>` : ''
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.days.map((d) => chip('when', String(d.ahead), d.ahead === a.ahead, T.in(d.ahead, d.day))).join('')}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>${v.named ? `<button class="ghost off" data-action="off">${esc(T.off(money(v.named.paidM)))}</button>` : ''}`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>${go}`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>${go}`
 }
 
 export interface OwnDayCard {

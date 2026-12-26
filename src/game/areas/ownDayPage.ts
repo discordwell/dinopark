@@ -15,7 +15,7 @@ import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { pieceUnder } from '../../core/view/gardenView.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { ofDay } from '../../core/running/clock.ts'
-import { OWN_DAY_WORDS, ownDayLine, ownDayPrint, ownDayView, writersThere } from '../../core/view/ownDayView.ts'
+import { OWN_DAY_WORDS, ownDayLine, ownDayPrint, ownDayView, writersThere, type OwnDayView } from '../../core/view/ownDayView.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { halfHeight, stepFor } from '../../gfx/rigs/iso.ts'
 import type { Keepsake } from '../app/gameSave.ts'
@@ -102,11 +102,15 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
     off() { const ok = host.act({ do: 'noOwnDay' }); if (ok) sound('island.coin'); return ok },
     picked(action, id, asked) {
       if (action === 'name' || action === 'words') return
+      // Held somewhere else: the view goes there, once the day is read anew.
+      if (held_ !== asked.area) { held_ = asked.area; goesTo = true }
       sound('ui.click', 0.6)
       // A place in the sky answers at once.
       if (action === 'sky' && asked.sky.includes(Number(id))) { const at = middleOf(Number(id)); if (at) { show.walk.rocket(at.x, at.z); sound('sky.rises', 0.7, { at: there(at) }) } }
     },
   })
+  let held_: HeartId | null = null, goesTo = false
+  const there_ = (v: OwnDayView): void => { held_ = v.asked.area; goesTo = false; if (host.active() !== v.asked.area) host.enter(v.asked.area); if (v.way.length) host.glide(wayIn(v.asked.area, v.way)) }
   const middleOf = (id: number): { x: number; z: number } | null => {
     const v = card.view(), site = v && areaOf(host.run().isle, v.asked.area)?.site, pen = site?.pens.find((p) => p.id === id)
     if (pen) { const { front, back } = penEnds(pen), a = front >= 0 ? front : pen.corner, b = back >= 0 ? back : a; return { x: ((xOf(a) + xOf(b)) / 2 + 0.5) * M, z: ((yOf(a) + yOf(b)) / 2 + 0.5) * M } }
@@ -139,9 +143,7 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       sound('ui.card', 0.7)
       if (!card.isOpen()) return
       const v = read(null)
-      if (!v) return
-      if (host.active() !== v.asked.area) host.enter(v.asked.area)
-      if (v.way.length) host.glide(wayIn(v.asked.area, v.way))
+      if (v) there_(v)
     },
     isOpen: () => card.isOpen(),
     shows: () => page.shows(),
@@ -180,6 +182,7 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       // They set out: whoever has nothing in his hand is there.
       if (slow && day && went !== day.on) { went = day.on; if (host.active() !== day.area && !host.busy()) host.enter(day.area) }
       const plan = card.view()
+      if (plan && goesTo) there_(plan)
       now = show.frame(r, host.active(), plan, frac, seconds, life, host.view().half, poses, lastTrain)
       const tries = now?.tries === true, run = now?.run ?? null
       lit = now ? now.lit : null

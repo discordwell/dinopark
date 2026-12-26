@@ -16,6 +16,7 @@ import { DAY_TICKS, ofDay } from '../../core/running/clock.ts'
 import type { LastDay, Run } from '../../core/running/state.ts'
 import type { OwnDayView } from '../../core/view/ownDayView.ts'
 import type { AnimalPose } from '../builder/roam.ts'
+import type { Light } from '../running/dusk.ts'
 import { createWalkShow, type WalkNow, type WalkShow } from '../running/walkShow.ts'
 import { EVENING, eveningPace, lightHour, somebodyGoes } from '../running/walkTime.ts'
 import { areaEntities } from './areaEntities.ts'
@@ -89,6 +90,9 @@ export function createOwnDayShow(scene: Scene): OwnDayShow {
     if (!made || made.of.some((x, i) => x !== of[i])) made = { of, held: heldAs(isle, d) }
     return made.held
   }
+  /** One list while neither changes: the ground's light is laid anew for another one. */
+  let all: { readonly a: readonly Light[]; readonly b: readonly Light[]; readonly of: readonly Light[] } | null = null
+  const both = (a: readonly Light[], b: readonly Light[]): readonly Light[] => (!b.length ? a : all?.a === a && all.b === b ? all.of : (all = { a, b, of: [...a, ...b] }).of)
   const asRun = (r: IsleRun, area: HeartId, h: Held, tick: number): Run => ({ ...walkOf(r, area)!, park: h.park, lastDay: h.lastDay, stage: 'closing', escape: null, tick })
   const evening = (r: IsleRun): Run | null => {
     const d = ownDayNow(r.isle), h = d && held(r.isle, d, d)
@@ -123,7 +127,7 @@ export function createOwnDayShow(scene: Scene): OwnDayShow {
       const h = made?.held
       if (!now || !h) return null
       return {
-        ...now, lit: (own) => [...now.lit(own), ...water.lit()], still: walk.still, moving: walk.moving, keys: walk.keys(), guests: h.guests, coats: h.coats, tries: plan !== null, run,
+        ...now, lit: (own) => both(now.lit(own), water.lit()), still: walk.still, moving: walk.moving, keys: walk.keys(), guests: h.guests, coats: h.coats, tries: plan !== null, run,
         hour: plan ? REHEARSAL.hour : lightHour(run, at),
       }
     },

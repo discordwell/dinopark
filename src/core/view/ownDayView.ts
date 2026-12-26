@@ -28,6 +28,8 @@ export interface OwnDayView {
   readonly rest: readonly Beast[]
   readonly places: readonly { readonly id: number; readonly name: string }[]
   readonly rides: readonly { readonly id: number; readonly name: string }[]
+  /** His areas, and whether one can go round there. */
+  readonly areas: readonly { readonly id: HeartId; readonly way: boolean }[]
   /** How many waters have lanterns. */
   readonly waters: number
   readonly days: readonly { readonly ahead: number; readonly day: number }[]
@@ -81,7 +83,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   return {
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
-    places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length,
+    places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: walkWay(site, asked.past)?.cells ?? [],
@@ -94,11 +96,11 @@ const at = (id: string): Lives => { const [area, pen] = id.split(':'); return { 
 const same = (a: Lives, b: Lives): boolean => a.area === b.area && a.pen === b.pen
 const toggled = (all: readonly number[], n: number): number[] => (all.includes(n) ? all.filter((x) => x !== n) : [...all, n])
 /** What a click makes of it. `id`: an animal as `area:pen`, or the number of a pen, a ride, a piece or a square; what is written, as it is written. */
-export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest'>, action: string, id: string): OwnDayAsked {
+export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest' | 'areas'>, action: string, id: string): OwnDayAsked {
   const a = v.asked, n = Number(id)
   switch (action) {
-    // A name he has written stays; the one it came with goes with whom it is for.
-    case 'whom': { const whom = at(id), named = [...v.walk, ...v.rest].find((b) => same(b, whom)); return { ...a, who: whom, ...(named && a.name === dayOf(v.who.name) ? { name: dayOf(named.name) } : {}), walk: [...a.walk.filter((w) => !same(w, whom)), a.walk.find((w) => same(w, whom)) ?? { ...whom, float: false }].slice(-OWN_DAY.walkers) } }
+    // A name he has written stays; the one it came with goes with whom it is for, and so does where it is held, if one can go round there.
+    case 'whom': { const whom = at(id), named = [...v.walk, ...v.rest].find((b) => same(b, whom)); return { ...(v.areas.some((x) => x.id === whom.area && x.way) ? moved(a, whom.area) : a), who: whom, ...(named && a.name === dayOf(v.who.name) ? { name: dayOf(named.name) } : {}), walk: [...a.walk.filter((w) => !same(w, whom)), a.walk.find((w) => same(w, whom)) ?? { ...whom, float: false }].slice(-OWN_DAY.walkers) } }
     case 'who': { const w = at(id); return { ...a, walk: a.walk.some((x) => same(x, w)) ? a.walk.filter((x) => !same(x, w)) : [...a.walk, { ...w, float: false }] } }
     case 'how': { const w = at(id); return { ...a, walk: a.walk.map((x) => (same(x, w) ? { ...x, float: !x.float } : x)) } }
     case 'up': { const w = at(id), i = a.walk.findIndex((x) => same(x, w)), next = [...a.walk]; if (i > 0) next.splice(i - 1, 0, ...next.splice(i, 1)); return { ...a, walk: next } }
@@ -122,6 +124,7 @@ const T = {
   name: 'Its name',
   words: 'A line of your own, if you like',
   who: 'Who goes round',
+  where: 'Where',
   hint: { who: 'Click any of yours, here or on the island.', past: 'Click what they shall go past: a pen, a ride, a statue.', sky: 'Click a pen or a ride. Rockets go up over it.', water: 'Click any water. Lanterns go out on it.' },
   tools: { who: 'Who goes', past: 'Past what', sky: 'Rockets', water: 'Lanterns' },
   each: (m: string): string => `${m} each`,
