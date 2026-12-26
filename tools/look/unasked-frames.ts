@@ -18,6 +18,10 @@ import { ahead } from '../../src/core/breach/unaskedAt.ts'
 import { UNASKED } from '../../src/core/data/unasked.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
+import { pipeIn } from '../../src/core/breach/knocker.ts'
+import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
+import { onHut } from '../../src/level/hutTurn.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
@@ -40,6 +44,26 @@ async function stood(spec: string): Promise<BreachAct> {
     return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, at: p, ...(below == null ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch: Math.atan2(high - eye, Math.hypot(to.x - p.x, to.z - p.z)), underground: below ?? null, inside: null, stance: 'walk' } } as BreachState }
   }
   if (area === 'bag') { const r = level.loose!.find((x) => x.what === 'treats')!; return goes(him({ x: r.at.x + Number(side), z: r.at.z + Number(far) }, r.at, r.on! + 0.05), 0.5) }
+  // `bore`: in the middle of the area's first culvert, crouched, FAR metres along it, turned SIDE degrees from its line; `mouth`: FAR metres before it.
+  if (when === 'bore' || when === 'mouth') {
+    const c = level.land!.crossings.find((x) => x.kind === 'pipe')!, long = Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z), u = { x: (c.b.x - c.a.x) / long, z: (c.b.z - c.a.z) / long }, m = when === 'bore' ? long / 2 + Number(far) : -Number(far)
+    const p = { x: c.a.x + u.x * m, z: c.a.z + u.z * m }, on = him(p, { x: p.x + u.x, z: p.z + u.z }, 1.6), low = c.lower
+    return { ...on, breach: { ...on.breach, player: { ...on.breach.player, ...(when === 'bore' ? { feet: low, crouched: true, eye: 1 } : {}), pitch: 0, yaw: on.breach.player.yaw + (Number(side) * Math.PI) / 180 } } } as BreachAct
+  }
+  // `hut`: FAR metres before the open side of the hut that stands nearest to where he sets out.
+  if (when === 'hut') {
+    const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
+    return him(onHut(o.c, o.s.turn, Number(side), Number(far)), o.c, 1.3)
+  }
+  // `pipe`: the pipe somebody knocks on (357), FAR metres before it, once the knocks are over; SIDE 1: nobody of his lives.
+  if (when === 'pipe') {
+    const z = level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!
+    const below = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres: 32, out: true, since: tickOf((b.tick as number) - 9 * TICK_HZ) }] }
+    const on = him(alongTunnel(h, 32).at, alongTunnel(h, 20).at, 1.3, h.pen), at = { ...on, breach: { ...on.breach, withYou: Number(side) === 1 ? [] : b.withYou, rooms: { ...on.breach.rooms!, below } } }, p = pipeIn(level, at.breach)!
+    const q = { x: p.at.x + p.front.x * 1.3, z: p.at.z + p.front.z * 1.3 }, k = Number(far) - 1.3, way = alongTunnel(h, 32).dir, from = { x: q.x + way.x * k, z: q.z + way.z * k }
+    const there = him(from, p.at, 1.2, h.pen)
+    return { ...there, breach: { ...there.breach, withYou: at.breach.withYou, rooms: { ...there.breach.rooms!, below } } }
+  }
   if (when === 'stile' || when === 'over') {
     const s = level.stiles![0]!, f = ahead(s.facing), r = { x: f.z, z: -f.x }, m = when === 'over' ? 0 : -(s.within * 0.3 + Number(far))
     const p = { x: s.at.x + f.x * m + r.x * Number(side), z: s.at.z + f.z * m + r.z * Number(side) }, on = him(p, { x: s.at.x + f.x * (when === 'over' ? 20 : 0), z: s.at.z + f.z * (when === 'over' ? 20 : 0) }, s.y - (when === 'over' ? 0 : 1.6))
