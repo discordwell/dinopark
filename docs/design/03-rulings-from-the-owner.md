@@ -783,6 +783,15 @@ zoo twice, for orders refused with a noise and no word. Every press by day that 
 with what would make some; a ride's own check asks all that the rules ask; nothing on a card moves under the pointer, and the map only from under a card, never with something in the hand; what other cabins do to who comes is said before
 they are paid for; and no letter asks him to undo what he has made his own: [`round-15/plain.md`](round-15/plain.md). Undo: there.
 
+**R383. What he makes because he wants to is worth it.** The coordinating session's (2026-12-26, `home/reasons`), reversible; for the owner's "I would like options to customize and build" and "Dinosaur Viewing Experiences". A player
+drew a coaster round the whole open range ($88.4M: +8 guests) and cabins in glass past nine raptors ($25.2M: "+1 guest a day ... there is little to see from it"); the same player found on the island's tenth day that he could draw an animal of
+his own, "the first goal in the whole game that is all mine". So: **a range is up to three sights**, its herd, its pack and the chase between them, by how many they are, how long they are in sight and whether from right over them
+(`RIDE_SEES.roams`), nothing is dull while they go about, both run with a train that goes by, and from one high tower to another a cable goes over their ground (`LINE.overHerd`, for no post stands in a range); the pteranodons in their net, the
+young in the yard and the riders on the loop are sights too. Of 24 islands' ranges a good gondola brings 6.2 guests more (before 1.1), a good coaster 11.4 (6.5), as much as in the other areas (`tools/areas/rides.ts`). **The animal he
+would want** is asked for on the hatchery's sign from the first day, any kind, and stands there once it is pinned; it is met again in the shop and at the lamp, and asks for nothing. The shop says till when its animals are there, and who
+finds another like one. With somebody's letter about one beside another, the place looked for is theirs, and what would make one (`places.ts` `asks`). As many stand at a rail as the letter says. An animal at a pool, a rack, a tree or a post of
+its own before a window is a second thing to look at there (3.7% more for all an island takes; `tools/areas/windows.ts`). Undo: each by itself; `RIDE_SEES.roams` and `LINE.overHerd` as the zoo's.
+
 **R378. An ask he can miss, and asks that want something else than guests.** The coordinating session's (2026-12-26, `home/asks`), reversible; for the owner's "I would like them to really want to continue". Of 389 letters
 on the island none was ever missed, and a fresh player had met each on the day it came ("they do not move me at all"). A letter that counts guests now asks, as it is opened, for more than are here, never less than it did (`ASK`,
 `src/core/areas/ask.ts`), in five days, and pays as much more; one missed by more than a tenth costs its money and a sentence. The good builder and the rich one miss about one in four, a first-timer one in ten. Beside it, one at a

@@ -30,6 +30,9 @@ export interface InHand {
   readonly act: (area: HeartId, corner: number, turn: Turn) => AreaAct
   /** Ground he has drawn a ride on: it is his to give up, and no place is proposed there (R360). */
   readonly drawn?: ReadonlySet<number> | undefined
+  /** Only there would it be as somebody wants it who has written about it (partyAsks.ts), in an area as that then is; and whether, with it standing there, the other animal the letter names has a place beside it. */
+  readonly asks?: (isle: Isle, area: Area) => readonly { readonly corner: number; readonly turn: Turn }[]
+  readonly both?: (after: Isle, area: Area) => boolean
 }
 export interface Place { readonly corner: number; readonly turn: Turn; readonly way: IsleWay }
 /** The one click that makes room: what it does to what, where that would stand then (null: it leaves), what it costs, and the place there is then. */
@@ -46,6 +49,8 @@ export interface Found {
   readonly makes: Makes | null
   /** Neither here: another area that has a place for it, one of ours before one for sale. */
   readonly elsewhere: { readonly area: HeartId; readonly ours: boolean; readonly place: Place } | null
+  /** Asked for beside another, and not to be had here: an area of ours with ground for the two of them. */
+  readonly both?: HeartId
 }
 
 /** Whether an animal of this kind would be fed in a pen that stands: how far its food is carried is its kind's own. */
@@ -64,8 +69,9 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
   const reach = pen ? FB_SPECIES[pen].reach : 0
   // Where a station's men would have to go: the way in, and the pens of what hunts.
   const calls = hand.kind === 'station' ? [doorOf(area.site.buildings[0]!), ...area.site.pens.filter((p) => WILD[p.species].nature !== 'grazer').map((p) => penEnds(p).front)].filter((c) => c >= 0) : []
+  const asked = hand.asks && new Set(hand.asks(isle, area).map((s) => `${s.corner}:${s.turn}`))
   const hungry = hand.kind === 'yard' ? area.site.pens.filter((p) => { const n = walk![penEnds(p).back] ?? -1; return n < 0 || n > FB_SPECIES[p.species].reach }) : []
-  return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => !hand.drawn?.size || !squareCells(corner, side)!.some((c) => hand.drawn!.has(c))).map((corner): Spot => {
+  return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => !asked || asked.has(`${corner}:${turn}`)).filter((corner) => !hand.drawn?.size || !squareCells(corner, side)!.some((c) => hand.drawn!.has(c))).map((corner): Spot => {
     const { front, back } = endsOf(corner, side, turn)
     const steps = back >= 0 && walk ? walk[back]! : -1, near = pen !== null && steps >= 0 && steps <= reach
     const ways = pen ? (path[front] ?? Infinity) + (lane[back] ?? Infinity) : hand.part && 'building' in hand.part ? lane[front] ?? Infinity : path[front] ?? Infinity
@@ -209,6 +215,23 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   const makes = yield* makesRoom(isle, id, hand)
+  if (hand.asks) {
+    if (makes || !hand.both) return { best, makes, elsewhere: null }
+    const { asks: _asks, both, ...plain } = hand
+    // Where it stands first and the other then: the area in view before the rest.
+    for (const other of [id, ...OURS.filter((o) => o !== id)]) {
+      const into = areaOf(isle, other)
+      if (!into) continue
+      const all = spots(isle, into, plain)
+      yield
+      for (const s of spread(all.filter((x) => x.near), LOOKS.then)) {
+        const out = areaAct(isle, plain.act(other, s.corner, s.turn))
+        yield
+        if (out.ok && both(out.isle, areaOf(out.isle, other)!)) return { best, makes, elsewhere: null, both: other }
+      }
+    }
+    return { best, makes, elsewhere: null }
+  }
   // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
   if (makes || hand.kind || hand.ignore >= 0) return { best, makes, elsewhere: null }
   for (const ours of [true, false]) for (const other of OURS) {

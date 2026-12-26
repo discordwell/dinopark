@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { LINE } from '../data/gondola.ts'
 import { herdKey } from '../frontback/answers.ts'
 import { goodCoaster } from '../running/coasterBuilders.ts'
-import { readCoaster } from '../frontback/coasterRead.ts'
+import { readCoaster, stirs } from '../frontback/coasterRead.ts'
 import { asDrawn, readLine, type LineReading } from '../frontback/line.ts'
 import { reaches } from '../frontback/lineAct.ts'
 import { cellOf, type FbPark, type LinePost } from '../frontback/park.ts'
@@ -68,6 +68,8 @@ describe('a ride over the open range', () => {
     const id = both.about!.herds[0]!.id, r = readCoaster(both, { station: laid.station, track: laid.track })!
     expect(r.answers.map((a) => a.pen).sort((a, b) => a - b)).toEqual([herdKey(id, 'pack'), herdKey(id, 'herd')])
     expect(r.answers.find((a) => a.pen === herdKey(id, 'pack'))).toMatchObject({ name: 'the pack', does: 'races' })
+    // Nobody on a range tries a fence by day, so nothing says that they will.
+    expect(r.answers.map(stirs)).toEqual(r.answers.map(() => 0))
   })
 })
 

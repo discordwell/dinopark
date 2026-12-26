@@ -9,8 +9,8 @@ import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/partie
 import { letterNow, type Isle, type Party } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { W, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_THERE, PARTY_YES, type Counts } from '../../core/view/partyWords.ts'
+import { W, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -54,17 +54,31 @@ export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
   return { says: `${PARTY_FROM(p)}: ${PARTY_SHORT(p, partyNames(isle, p), isle.day + 1)}`, given: p.yes === true }
 }
 
-/** People who stand at a rail that is theirs today, by the pen it is of; none where there is no such day. To either side of the platform, whose roof would hide them, so many metres along the fence and off it. */
-const STAND: readonly (readonly [along: number, off: number])[] = [[-19, 2.4], [-15.6, 2.2], [-12.2, 3.4], [12.2, 2.2], [15.6, 3.2], [19, 2.2]]
-export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number): Walker[] {
-  const p = partyOn(isle), at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null
+/**
+ * People who stand at a rail that is theirs today, and those who have come for an animal he gave them once, on the day they are here (day-4, D143). As many as their
+ * letter says, to either side of the platform, whose roof would hide them, along the whole fence: `from` metres from its middle, so far apart, in rows so deep.
+ */
+const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
+export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean): Walker[] {
+  const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
+  for (const g of isle.given ?? []) {
+    // The class goes home in the evening; whoever has a rail for the day is there till it is over.
+    const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
+    if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))
+  }
+  return all
+}
+function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Heads, nth: number, time: number): Walker[] {
+  const at = standing(isle, who)
   if (!at || at.area.id !== area) return []
   const pen = site.pens.find((q) => q.id === at.pen.id), front = pen ? penEnds(pen).front : -1
   if (!pen || front < 0) return []
   const x = (xOf(front) + 0.5) * M, z = (yOf(front) + 0.5) * M, [fx, fz] = ({ north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] } as const)[pen.turn]
   // The fence is half a square on from the middle of the one before the platform.
-  return STAND.map(([along, off], i) => ({ x: x + fz * along + fx * (M / 2 - off), z: z + fx * along + fz * (M / 2 - off), facing: Math.atan2(fx, fz), variant: (p!.nth * 5 + i) % 12, clip: Math.floor(time / 2 + i * 1.7) % 4 === 0 ? 'wave' as const : 'idle' as const }))
-    .filter((s) => standsOpen(site, s.x, s.z))
+  const half = (sideOf(pen) * M) / 2 - 2, spots: { readonly along: number; readonly off: number }[] = []
+  for (let row = 0; row < STAND.rows; row++) for (let a = STAND.from + (row % 2) * (STAND.apart / 2); a <= half; a += STAND.apart) spots.push({ along: -a, off: STAND.off + row * STAND.row }, { along: a, off: STAND.off + row * STAND.row })
+  return spots.sort((a, b) => Math.abs(a.along) + a.off * 2 - Math.abs(b.along) - b.off * 2).map(({ along: s, off }) => ({ x: x + fz * s + fx * (M / 2 - off), z: z + fx * s + fz * (M / 2 - off) })).filter((s) => standsOpen(site, s.x, s.z)).slice(0, heads.all)
+    .map((s, i) => ({ ...s, facing: Math.atan2(fx, fz), variant: (nth * 5 + i) % 12, clip: Math.floor(time / 2 + i * 1.7) % 4 === 0 ? 'wave' as const : 'idle' as const, ...(i < (heads.small ?? 0) ? { size: STAND.child } : {}) }))
 }
 /** What is heard there, one thing after another, and where. */
 const SPEAKS = 4.2, RESTS = 9
