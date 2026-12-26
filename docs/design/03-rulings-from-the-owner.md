@@ -787,8 +787,11 @@ their tracks: claws, all one way, thicker toward the gate; beside it a bay of wi
 behind it, or waits three quarters of a minute, and it calls once, long, and goes after them. On the road lie a runner half eaten and the park's toy; a hundred metres before the town's gate the tracks leave the road by the side,
 and he hears no more of them. What is on that road, and at its end, is as it was. In the tunnel he goes out by, where it is sixty metres and longer, all of them go over him once, from one side to
 the other, for a quarter of a minute (`goes` in `src/core/data/tunnelHappens.ts`), and nothing else happens there. The red of a wound ("fear for five minutes and a nuisance after that") is as it was for two minutes; then a thin
-edge is left, his heart and breath low with it, and all of it is back while something he knows of is near, or asks after him; one that lies silent for him does not bring it back (`THINS`, `heartUp`). Undo: `withTide` and
-`tideOnRoad` (`src/core/journey/tide.ts`) giving the level back; `HAPPENS.goes.least` and `THINS` out of reach.
+edge is left, his heart and breath low with it, and all of it is back while something he knows of is near, or asks after him; one that lies silent for him does not bring it back (`THINS`, `heartUp`). Where a kiosk
+went dark (R374) and one of his ways passes, a path lamp near it burns, three an area at most. Where he comes through an empty part of an area or a road and has heard nothing living for a while, one small thing happens, each kind once
+in a night, by the place and never by the clock: feet that keep step with his, two at odds behind a bank, one asleep, a far lamp that goes out. None is an attack, and none comes where he could see that nobody is there. A crate at a
+security hut, for whoever comes to it with seven rounds and more, has been emptied by somebody: its lid off, one left in the corner; who comes with fewer finds what was always in it. An area that has no roll of dressing by its own chance
+has one in its keepers' room. Undo: `withTide` and `tideOnRoad` (`src/core/journey/tide.ts`), `withPathLamps` and `withPassing` (the same folder) giving the level back; `HAPPENS.goes.least`, `THINS` and `CRATES.plenty` out of reach.
 
 **R374. What the night has is met, and not only written.** The coordinating session's (2026-12-25, `home/small-hours`), reversible. The tyrannosaurus of an area he comes to by road goes by before him where the
 night has it do so (one area of up to three; in the others it is felt or heard): once, whole, black against the sky, 20 to 40 m off, heard some seconds before, never hunting. It stands before him on his way, set down there

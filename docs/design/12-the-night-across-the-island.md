@@ -174,6 +174,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   and that of the road to the town each have what is left of them (`BreachLevel.tide`): prints, a run of wire by the gate, the place where one still stands, what they dropped, and the way they went, along which their far calls come.
   In a tunnel of sixty metres and more they go over him before he is at the lid, and he hears them come, and go.
   Those that are gone (`BreachState.tide.out`) are on no ground of his and nothing steps them; what the pens keep stands at the far end of them.
+- **The empty parts of his ways** (R377; `src/core/data/passing.ts` has every number, `src/core/journey/passing.ts` lays and steps them): a leg has its own two or three of nine kinds and places for them all along his ways. The next of
+  them that can be there comes as he reaches a place, having heard nothing living for `quiet` seconds and with nobody after him; a sound only where what makes it would be out of his sight. The road to the town has none.
+- **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
