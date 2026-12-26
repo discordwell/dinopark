@@ -486,8 +486,8 @@ export const PARTY = {
   turns: ['sees', 'rail', 'sees', 'quiet'],
   /** Seen: days to do it in, and what it pays over what the cheapest way to do it costs, $M; more for each guest there is. */
   sees: { days: 3, overM: 7, guestM: 0.035 },
-  /** A rail for a day: what it pays, times what stays away with those who come for it; the least, $M; and the fewest guests it may cost, or nobody asks. */
-  rail: { pays: 1.7, leastM: 6, guests: 4, /** Of those who are here so many more walk by it from the next day on. */ fame: 0.15 },
+  /** A rail for a day: what it pays, times what stays away with those who come for it, and a share of what the letter pays whose last day it is, or so much; and the fewest guests it may cost, or nobody asks. */
+  rail: { pays: 1.5, letter: 0.2, overM: 4, guests: 4, /** Of those who are here so many more walk by it from the next day on. */ fame: 0.15 },
   /** A quiet island: the share of those who are here that may be, for so many days; it pays what stays away, and this share of what the open letter pays. */
   quiet: { share: 0.75, days: 2, letter: 0.5 },
 } as const
