@@ -101,17 +101,14 @@ export function cutBeast(of: Beast, own?: Own): Body<Beast> {
       const rows = [ring(1.12 * sole, 0.54 * w, 0.6 * w, 0, dark), ring(0.3 * sole, 0.68 * w, 0.8 * w, 0.08 * w, dark), ring(0, 0.74 * w, 0.9 * w, 0.12 * w, mud)]
       c.tube(3, 8, (i, j) => rows[i]![j]!)
       if (!back) {
-        // R385: what is under a forefoot, for him it comes down on: a worn round sole, cracked from its middle out, and the nails round its front.
-        const on: (readonly [number, number])[] = [[bone + 2, 1]], N = 9
-        const at = (i: number, r: number, y: number, tone: Tone): number => { const t = (i / N) * Math.PI * 2 + 0.2; return c.vertex([r * 0.7 * w * Math.sin(t), y, 0.12 * w + r * 0.86 * w * Math.cos(t)], on, tone) }
-        for (let i = 0; i < N; i++) {
-          const pale: Tone = i % 3 === 0 ? [0.34, 0.3, 0.24] : i % 3 === 1 ? [0.27, 0.24, 0.19] : [0.3, 0.27, 0.22], crease: Tone = [0.07, 0.065, 0.055], off = 0.16
-          c.sheet(at(i + 0.5, 0.08, -0.03, crease), at(i + off, 0.9, -0.012, pale), at(i + 1 - off, 0.86 + 0.08 * (i % 2), -0.012, pale))
-          c.sheet(at(i + 0.5, 0.08, -0.028, crease), at(i + 1 - off, 0.9, -0.008, crease), at(i + 1 + off, 0.9, -0.008, crease))
-        }
+        // R385: what is under a forefoot, for him it comes down on: a worn round sole, paler than its rim, and the nails round its front.
+        const on: (readonly [number, number])[] = [[bone + 2, 1]], N = 9, worn: Tone = [0.25, 0.225, 0.185]
+        const middle = c.vertex([0, -0.035, 0.06 * w], on, [0.19, 0.17, 0.14])
+        const edge = Array.from({ length: N }, (_, i) => { const t = (i / N) * Math.PI * 2 + 0.2, r = 0.8 + 0.06 * ((i * 5) % 3); return c.vertex([r * 0.7 * w * Math.sin(t), -0.012, 0.12 * w + r * 0.86 * w * Math.cos(t)], on, worn) })
+        for (let i = 0; i < N; i++) c.sheet(middle, edge[i]!, edge[(i + 1) % N]!)
         for (const n of [-1, 0, 1]) {
           const nail: Tone = [0.5, 0.46, 0.36], x = n * 0.44 * w, z = (0.94 - 0.2 * n * n) * w
-          c.sheet(c.vertex([x - 0.15 * w, -0.01, z - 0.06 * w], on, nail), c.vertex([x + 0.15 * w, -0.01, z - 0.06 * w], on, nail), c.vertex([x + n * 0.05 * w, -0.02, z + 0.2 * w], on, nail))
+          c.sheet(c.vertex([x - 0.17 * w, -0.014, z - 0.02 * w], on, nail), c.vertex([x + 0.17 * w, -0.014, z - 0.02 * w], on, nail), c.vertex([x + n * 0.05 * w, -0.02, z + 0.24 * w], on, nail))
         }
       }
       for (const n of [-1, 0, 1]) c.blade([[bone + 2, 1]], [n * 0.36 * w, 0.2 * sole, (0.86 - 0.1 * n * n) * w], [n * 0.42 * w, 0.01, (1.16 - 0.16 * n * n) * w], [0.13 * w, 0, 0], [0.26, 0.24, 0.19])

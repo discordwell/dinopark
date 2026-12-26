@@ -14,7 +14,7 @@ const dies = (solids: readonly Collider[], striker: Vec2 = { x: OUT.x, z: OUT.z 
   const hit = { tick: tickOf(10), cause: { kind: 'opening' }, takenBy: 'player', died: true, by: hunter.id, feet: 0 } as const
   return takenOf(level, night.breach, { kind: 'hit', hit, by: hunter.id, at: striker, you: { at: OUT, yaw: 0 } })!
 }
-const wall = (z: number): Collider => ({ id: 'wall', shape: { kind: 'aabb', min: { x: OUT.x - 6, z }, max: { x: OUT.x + 6, z: z + 0.4 } }, blocksMove: true, blocksSight: true, blocksShot: true }) as unknown as Collider
+const wall = (z: number): Collider => ({ id: 'wall', shape: { kind: 'box', min: { x: OUT.x - 6, z }, max: { x: OUT.x + 6, z: z + 0.4 } }, blocksMove: true, blocksSight: true, blocksShot: true }) as unknown as Collider
 
 describe('R385: where he is thrown', () => {
   it('on open ground straight back from the blow, his feet toward it, whoever it was by its own key', () => {
