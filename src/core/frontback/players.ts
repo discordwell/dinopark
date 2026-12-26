@@ -16,7 +16,7 @@ import {
   H, KIND, N, TURNS, W, animalPriceM, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
-import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
+import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
@@ -396,6 +396,7 @@ function towerClick(park: FbPark): Omit<Advice, 'project'> | null {
  */
 function sceneClick(park: FbPark): { advice: Omit<Advice, 'project'>; rate: number } | null {
   if (park.round < STAR_ROUND.scenes) return null
+  const scenes = scenesOver(park)
   for (let short = 1; short <= ADVISOR.sceneShort; short++) {
     const want = SCENE_SPECIES - short + 1
     let top: { a: Action; species: SpeciesId; scene: SceneProgress; rate: number } | null = null
@@ -404,7 +405,7 @@ function sceneClick(park: FbPark): { advice: Omit<Advice, 'project'>; rate: numb
       const adds = (a: Action, t: Tag): boolean => {
         if (a.type !== 'pen') return false
         const spot = spotOf(species, a.corner, a.turn)
-        return sceneCount(park, spot, t) === want - 1 && sceneCount(park, spot, t, species) === want
+        return scenes(spot, t) === want - 1 && scenes(spot, t, species) === want
       }
       const spots = penOptions(park, [species], (s) => letterFence(park, s), 400, true).filter((a) => FB_SPECIES[species].tags.some((t) => adds(a, t)))
       for (const a of spots.slice(0, 6)) {
@@ -595,7 +596,7 @@ function topOf(choices: readonly (Choice | null)[]): Choice | null {
 export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf: (s: SpeciesId) => FenceKind, limit: number, byPrice = false, keep = true): Action[] {
   const cands: { a: Action; est: number }[] = []
   const land = (s: SpeciesId): number => exact.square(sideOf(s)) * FB_PLAYERS.landM
-  const bySide = new Map<number, Spot[]>()
+  const bySide = new Map<number, Spot[]>(), scenes = scenesOver(park)
   for (const s of species) {
     const side = sideOf(s)
     if (!bySide.has(side)) bySide.set(side, spotsFor(park, side, true, -1, keep))
@@ -606,7 +607,7 @@ export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf:
       let g = estGuests(park, s, stars, fence)
       if (park.round >= STAR_ROUND.scenes) {
         // A scene pays a quarter to each of its three pens: count the tags the spot would complete.
-        for (const tag of FB_SPECIES[s].tags) if (sceneCount(park, spot.front, tag, s) >= 3) g += SCENE_BONUS * 3 * FB_SPECIES[s].crowd * STAR_SHARE[stars]! * 0.7
+        for (const tag of FB_SPECIES[s].tags) if (scenes(spot.front, tag, s) >= 3) g += SCENE_BONUS * 3 * FB_SPECIES[s].crowd * STAR_SHARE[stars]! * 0.7
       }
       cands.push({ a: { type: 'pen', species: s, corner: spot.corner, turn: spot.turn, fence }, est: byPrice ? -(base + spot.layM) - spot.corner * 1e-6 : g / (base + spot.layM + land(s)) })
     }

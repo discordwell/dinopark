@@ -177,6 +177,30 @@ export function sceneCount(park: FbPark, spot: number, tag: Tag, extra?: Species
   return species.size
 }
 
+const KINDS = Object.keys(FB_SPECIES) as readonly SpeciesId[]
+/** The kinds that have a mark, a bit each. */
+const MARKED = TAGS.map((t) => KINDS.reduce((m, s, i) => (FB_SPECIES[s].tags.includes(t) ? m | (1 << i) : m), 0))
+const kindsNear = new WeakMap<FbPark['pens'], Uint32Array>()
+/** `sceneCount` for whoever asks it of every square of a park: which kinds each square sees is looked up, and not each pen measured for each (D217). */
+export function scenesOver({ pens }: Pick<FbPark, 'pens'>): (spot: number, tag: Tag, extra?: SpeciesId) => number {
+  let near = kindsNear.get(pens)
+  if (!near) {
+    kindsNear.set(pens, (near = new Uint32Array(W * H)))
+    const r = TOWER.view[0]
+    for (const p of pens) {
+      const { front } = penEnds(p), kind = 1 << KINDS.indexOf(p.species)
+      if (front < 0) continue
+      for (let y = Math.max(0, yOf(front) - r); y <= Math.min(H - 1, yOf(front) + r); y++) for (let x = Math.max(0, xOf(front) - r); x <= Math.min(W - 1, xOf(front) + r); x++) near[y * W + x]! |= kind
+    }
+  }
+  const of = near
+  return (spot, tag, extra) => {
+    let n = 0
+    for (let m = (of[spot]! | (extra ? 1 << KINDS.indexOf(extra) : 0)) & MARKED[TAGS.indexOf(tag)]!; m; m &= m - 1) n++
+    return n
+  }
+}
+
 const centre = (b: FbBuilding): { x: number; y: number } => ({ x: xOf(b.corner) + BUILDING_SIDE / 2, y: yOf(b.corner) + BUILDING_SIDE / 2 })
 
 /** s.7: the path cells no station stands within 500 m of, in a straight line on the plan. */
