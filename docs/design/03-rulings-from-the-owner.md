@@ -808,6 +808,12 @@ It stands wherever he puts it, in any area, with room for a line of his own; it 
 his that stood before him in that night for a second or more, and lived as he left the area, the mason can cut that night as he cuts the day it got out. Nothing by day speaks of either before there has been such a night. Undo:
 `stoneFor` in `core/areas/bigOne.ts`.
 
+**R392. The animal he drew comes into the world, and everybody else is quiet.** The coordinating session's (2026-12-26, `home/late`), reversible; for three players who waited one to two weeks of the island for an animal of
+their own drawing, the one goal there that was all theirs. One had its hatching go by at the fast speed under "The yard is full"; all three had to give it its name by hand, for it came as Speckle, Russet and Olive. It is born with
+the name on the drawing. As it hatches and again as it is grown the clock goes back to its own pace, no letter, line or offer comes and no animal goes for its fence for a while, and a card with its picture leads to it, where the view
+goes along with it. The same once for an egg that has all of it: laid so, the nurse only bids him come to the lamp, for what is in the shell he finds himself; written so in the laboratory, she says it there. No other hatching has any of
+this, a second like it among them. Under a small one stands no price; the one he drew is never sold at one press. Undo: `hisOwnIn` in `src/game/areas/hisOwn.ts` never anything; `drawn` false in `broodStep`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
