@@ -224,6 +224,8 @@ export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = rides
   const animals = new Map<number, { view: string; pen: number | null }>()
   for (const p of area.site.pens) animals.set(p.id, { view: p.species, pen: p.id })
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, { view: 'herd', pen: null })
+  // A pack among a herd is a second thing out of a window, as it is from a cabin (R383).
+  const packs = new Set(area.ranges.flatMap((g) => (g.prey && g.pack ? [g.id] : [])))
   const own = new Map<number, string>()
   for (const kind of FURNITURE) for (const p of area.site.decor ?? []) if (p.kind === kind) {
     const m = middleOf(p), cell = cellOf(Math.floor(m.x / CELL_WORLD_METRES), Math.floor(m.z / CELL_WORLD_METRES)), pen = animals.get(area.site.owner[cell]!)?.pen ?? null
@@ -232,7 +234,7 @@ export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = rides
   const shade = area.sky?.flyers.length ? shadeOf(area) : null
   return (n) => {
     const a = animals.get(area.site.owner[n]!)
-    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
+    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
   }
 }
 
