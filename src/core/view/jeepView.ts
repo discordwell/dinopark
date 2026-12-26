@@ -12,7 +12,7 @@ import { WARNING } from '../data/look.ts'
 import { REVOLVER } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { topAt } from '../ground/world.ts'
 import { lampsOf, onJeep, seatedShare, shellsOn, signals, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -61,7 +61,9 @@ const KEY_AT = { ahead: 0.42, right: -0.12, high: 1.1 } as const
 function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[number]): number {
   const leans = (n.lean ?? 0) * 1.35
   if (n.road === undefined) return leans
-  const line = level.road!.lines[n.road!.arm]!, on = pointAlong(line, n.road!.along + 6).along, now = pointAlong(line, n.road!.along).along
+  // Coming round it is over as far as it goes, till its nose is there.
+  if (n.road.goes !== undefined) return n.road.goes.hand * 1.35
+  const line = level.road!.lines[n.road!.arm]!, back = n.road.back === true ? -1 : 1, on = scale(pointAlong(line, Math.max(0, n.road!.along + 6 * back)).along, back), now = scale(pointAlong(line, n.road!.along).along, back)
   const bend = exact.atan2(now.x * on.z - now.z * on.x, now.x * on.x + now.z * on.z)
   return Math.max(-1.1, Math.min(1.1, bend * 2.6)) + leans
 }

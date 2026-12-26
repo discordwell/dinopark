@@ -304,6 +304,8 @@ export interface RoadBlock {
 }
 
 /** One of the road's jeeps as it is now, in `RoadLevel.jeeps`' order (`BreachState.jeeps`). */
+/** A way a jeep goes: along an arm, or back along it to the gate he came from. */
+export interface JeepWay { readonly arm: number; readonly back?: true }
 export interface JeepNight {
   readonly at: Vec2
   readonly yaw: number
@@ -325,7 +327,19 @@ export interface JeepNight {
   /** Its battery was all but flat, and gave out as he turned the key: dark and silent since this tick, until it has another. */
   readonly flat?: Tick
   /** On the road, driven: which arm, how far along it, how far off its middle (to the right), and its pace, metres a second. */
-  readonly road?: { readonly arm: number; readonly along: number; readonly off: number; readonly pace: number }
+  readonly road?: {
+    readonly arm: number; readonly along: number; readonly off: number; readonly pace: number
+    /** R396 (journey/jeepDrive.ts): its nose points back along the road. */
+    readonly back?: true
+    /** Which way it takes at the fork ahead, once a key has said so. */
+    readonly to?: JeepWay
+    /** The hand his wheel is over to (1: the right), for how many seconds, and whether it all but stood when he put it there; what it brought about is done, or it has answered the fork, till he lets go. */
+    readonly hand?: 1 | -1; readonly held?: number; readonly slow?: true; readonly done?: true; readonly answered?: true
+    /** It comes round, or goes over to another arm: to that way, by that hand; `by`: for as long as he holds it there. */
+    readonly goes?: JeepWay & { readonly hand: 1 | -1; readonly by?: 1 | -1 }
+    /** Seconds it has been caught there between two things; and since then it goes back to the middle of the road by itself. */
+    readonly caught?: number; readonly comes?: true
+  }
   /** It stands at what stops it for good, since this tick, and its motor is dead. */
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
