@@ -48,6 +48,7 @@ import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment } from '..
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
+import type { HomePlace } from '../atHome.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 import { atItsPlace, wirePlace } from './atTheWire.ts'
 import { duckPlace } from './ducks.ts'
@@ -1045,6 +1046,8 @@ function stepLarge(t: Tick, a: Actor): Actor {
       // sight clock runs stops and faces you. R126 (e): first it steps toward you and plants.
       if (!t.safe && ((att.state === 'warning' && att.by === 'ground') || (role.kind === 'large' && att.state === 'ignoring' && att.noticed > EPSILON))) return plantToward(t, a)
       if (a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
+      const his = att.state === 'ignoring' ? t.input.homes?.find((h) => h.pen === a.pen) : undefined
+      if (his !== undefined) return { ...toHim(t, a, his), mode: 'wander' }
       // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it,
       // and (R81) only once its warning is done. The coordinator's ruling of 2026-12-17 13:15Z: warned
       // by the companion, it shadows you as the rest do; its stamp takes `LARGE.stampSeconds`.
@@ -1136,6 +1139,9 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
   return walkTo(t, a, a.pen === null ? cellCentreWorld(pick, t.level.cellWorldMetres) : onOwnSide(t.level, a.pen, cellCentreWorld(pick, t.level.cellWorldMetres)), LARGE.wanderSpeed)
 }
 
+/** R389: to its fence, where he stands whose animal it is, and there with its face to him. */
+const toHim = (t: Tick, a: Actor, his: HomePlace): Actor => (distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward) } : walkTo(t, a, his.at, his.pace))
+
 /** r71: a loose gallimimus flock is harmless; it wanders its pen and runs from you when you come close. */
 function stepFlock(t: Tick, a: Actor): Actor {
   // R72: a loud act scatters it as it does the compies.
@@ -1145,6 +1151,9 @@ function stepFlock(t: Tick, a: Actor): Actor {
   // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you before it runs.
   if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
+  // R389: he stands at its fence, and has for a while.
+  const his = t.input.homes?.find((h) => h.pen === a.pen)
+  if (his !== undefined) return { ...toHim(t, a, his), mode: 'wander' }
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     // R326: along its fence with the train of his coaster, as by day.
     const beside = trainPlace(t.level, t.input.trains, a)
@@ -1186,6 +1195,8 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
   const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
+  const his = inPen ? undefined : t.input.homes?.find((h) => h.pen === a.pen)
+  if (his !== undefined) return { ...toHim(t, a, his), mode: 'home' }
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
   // R81: in its pen, it warns first, facing you, and charges once hostile.
   if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
@@ -1207,7 +1218,7 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
   const att = attentionOf(t, a)
   if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
-  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains)
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes)
   if (place === null) return null
   const { watches, ...rest } = a
   const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest

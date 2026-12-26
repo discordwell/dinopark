@@ -42,6 +42,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { stepMenHeard } from '../breach/menHeard.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
@@ -68,6 +69,7 @@ import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
+import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
@@ -334,6 +336,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
+    ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),
@@ -373,6 +376,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const shotTrail = trailOn(b)
   const unstepped = b
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
+  // R389: whoever of his has its pen where he stands.
+  b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
@@ -473,7 +478,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // R266: what you meet for the first time.
-  b = stepFirstTimes(level, b, events)
+  b = stepMenHeard(stepFirstTimes(level, b, events), level.seed, events)
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }
