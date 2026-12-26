@@ -3,7 +3,7 @@
  * loading one at a time that can be stopped, the sights as the sight, the hand that never lies, and every other night left as it was.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, Seed, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -288,7 +288,7 @@ describe('rounds taken up go into an empty revolver by themselves', () => {
     expect(has(run(taken(one), {}, ticks(12)).act)).toMatchObject({ in: 1, coat: lying.rounds })
   })
   it('not with one of them near; and whatever he wants comes first, till he wants nothing', () => {
-    const pack = slung.breach.actors.find((a) => a.pack !== null)!, by: BreachAct = { ...slung, breach: { ...slung.breach, actors: slung.breach.actors.map((a) => (a.id === pack.id ? { ...a, mode: 'roam' as const, at: { x: slung.breach.player.at.x + 8, z: slung.breach.player.at.z }, prowl: { ...a.prowl, does: 'walks' } as typeof a.prowl } : a)) } }
+    const pack = slung.breach.actors.find((a) => a.pack !== null)!, by: BreachAct = { ...slung, breach: { ...slung.breach, actors: slung.breach.actors.map((a): Actor => (a.id === pack.id ? { ...a, mode: 'stalk', at: { x: slung.breach.player.at.x + 8, z: slung.breach.player.at.z }, prowl: { ...a.prowl!, does: 'walks' } } : a)) } }
     expect(taken(by).breach.hands!.fills).toBeUndefined()
     const opened = run(taken(slung), {}, ticks(12), (a) => a.breach.hands!.open === 1).act
     const aims = run(opened, { aim: true }, ticks(3)).act

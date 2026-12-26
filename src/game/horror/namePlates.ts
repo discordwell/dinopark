@@ -158,9 +158,9 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
   }
   // R381: the animals themselves, over the kinds' plates, once their pictures are drawn, one between two frames.
   let gone = false
-  const beasts = below.filter((s) => s.animal !== undefined && pens.some((p) => p.id === s.pen)), whose = pens.filter((p) => beasts.some((s) => s.pen === p.id))
-  if (renderer !== undefined && whose.length > 0) {
-    const faceOf = (pen: ParkPaper['pens'][number], pictures: Pictures): HTMLCanvasElement => {
+  const beasts = below.filter((s) => s.animal !== undefined), whose = pens.filter((p) => beasts.some((s) => s.pen === p.id))
+  if (renderer !== undefined && beasts.length > 0) {
+    const faceOf = (pen: ParkPaper['pens'][number] | null, pictures: Pictures): HTMLCanvasElement => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 192
       drawPlate(canvas.getContext('2d')!, pictures, pen)
@@ -168,7 +168,7 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
     }
     void drawAhead(renderer, (blank) => whose.forEach((p) => void faceOf(p, blank)), () => new Promise((done) => setTimeout(done, 30))).then((pictures) => {
       if (gone) return
-      for (const spot of beasts) hang(spot, plateOf(`beast ${spot.pen} ${spot.animal!.lit}`, spot.animal!.lit ? 1 : -1, () => faceOf(whose.find((p) => p.id === spot.pen)!, pictures)))
+      for (const spot of beasts) hang(spot, plateOf(`beast ${spot.pen} ${spot.animal!.lit}`, spot.animal!.lit ? 1 : -1, () => faceOf(whose.find((p) => p.id === spot.pen) ?? null, pictures)))
     })
   }
   return {
