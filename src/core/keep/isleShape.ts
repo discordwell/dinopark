@@ -56,7 +56,7 @@ const heldThere = thing<NonNullable<Isle['holds']>[number]>({ area: heart, pen: 
 const wish: Shape<WishId> = oneOf<WishId>(...Object.values(WISHES).flatMap((all) => all.map((w) => w.id)))
 const letter = namesOf<LetterId>({ council: 1, tourism: 1, paper: 1, investors: 1, airline: 1, television: 1, cruise: 1, record: 1 })
 const partyKind = oneOf<PartyKind>('sees', 'rail', 'quiet')
-const party = thing<Party>({ kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail')), way: maybe(oneOf('animal', 'resort', 'built')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
+const party = thing<Party>({ kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), way: maybe(oneOf('animal', 'resort', 'built')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
 export const isleShape: Shape<Isle> = thing<Isle>({
   seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),

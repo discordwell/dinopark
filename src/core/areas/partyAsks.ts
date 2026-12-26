@@ -2,9 +2,9 @@
  * Who writes with a wish for something else than guests, and when (R378, parties.ts). Everything they ask can be had as they ask it: the way to do it is found first, and the
  * letter is written from it, with what it costs.
  */
-import { PARTY, RESORT, type PartyKind } from '../data/areas.ts'
+import { PARTY, RESORT, RIDE, type PartyKind } from '../data/areas.ts'
 import { attentionOf } from '../frontback/attention.ts'
-import { TURNS, penEnds, sideOf, squareCells, type Turn } from '../frontback/park.ts'
+import { TURNS, cheb, penEnds, sideOf, squareCells, type Turn } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { tryAct, type AreaAct } from './acts.ts'
 import type { Passed } from './day.ts'
@@ -15,7 +15,7 @@ import { letterNow, type Area, type Isle, type Party } from './state.ts'
 
 export interface WayTo { readonly act: AreaAct; readonly priceM: number; readonly by: NonNullable<Party['way']> }
 /** Places tried whole for one way, after the ground alone has said that they may do. */
-const TRIED = 8
+const TRIED = 16
 const LENT = 1e4
 /** The cheapest click that makes it stand so, or null where none was found: one of the animals moved, a resort moved, or a new one. */
 export function wayTo(isle: Isle, p: Pick<Party, 'who' | 'how'>, seed: number): WayTo | null {
@@ -31,6 +31,12 @@ export function wayTo(isle: Isle, p: Pick<Party, 'who' | 'how'>, seed: number): 
   if (p.how === 'rail') {
     // Either goes to the other.
     for (const [goes, stays] of [[b!, a], [a, b!]] as const) if (penEnds(stays.pen).front >= 0) tries(moves(goes, stays.area, (corner, turn) => oneRail({ ...goes.pen, corner, turn }, stays.pen)), 'animal')
+    return best
+  }
+  if (p.how === 'loop') {
+    // The loop drawn past it is his own to find; what is told is what it costs to stand it by the loop there is.
+    const at = isle.areas.find((x) => x.ride), line = at?.ride
+    if (at && line) tries(moves(a, at, (corner) => squareCells(corner, sideOf(a.pen))?.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) === true), 'animal')
     return best
   }
   // One of them moved before a window that has the other thing in it already.
@@ -69,9 +75,9 @@ function asksFor(isle: Isle, kind: PartyKind): Party | null {
   const day = isle.day + 1, all = known(isle), read = readIsle(isle), letter = letterNow(isle), n = isle.parties?.length ?? 0, nth = (isle.parties ?? []).filter((p) => p.kind === kind).length
   if (kind === 'sees') {
     let left = ASKED
-    // By turns from a window and from a rail, and what cannot be had one way the other.
-    const ways = nth % 2 ? ['rail', 'water', 'window'] as const : ['water', 'window', 'rail'] as const, top = all.slice(0, 7)
-    for (const how of ways) for (const [i, a] of top.entries()) for (const b of how === 'water' ? [null] : top.slice(i + 1).filter((x) => x.pen.species !== a.pen.species)) {
+    // By turns, and what cannot be had one way the next.
+    const ways = SEEN.map((_, i) => SEEN[(nth + i) % SEEN.length]!), top = all.slice(0, 7)
+    for (const how of ways) for (const [i, a] of top.entries()) for (const b of how === 'water' || how === 'loop' ? [null] : top.slice(i + 1).filter((x) => x.pen.species !== a.pen.species)) {
       const p = { who: [a.pen.who!, ...(b ? [b.pen.who!] : [])], how }
       if (seenSo(isle, p)) continue
       if (left-- <= 0) return null
@@ -97,8 +103,10 @@ function asksFor(isle: Isle, kind: PartyKind): Party | null {
   const most = Math.round((isle.guests * PARTY.quiet.share) / 5) * 5, fewer = Math.round(isle.guests - most), costM = Math.round(fewer * perGuest(read) * PARTY.quiet.days)
   return fewer < 10 ? null : { kind, nth, on: day, by: isle.letter.by - PARTY.quiet.days + 1, paysM: Math.round(costM + PARTY.quiet.letter * letter.paysM), who: [], costM, fewer, most }
 }
+/** How they want to see what is his, in turn. */
+const SEEN = ['rail', 'water', 'loop', 'window'] as const
 /** So many wishes of a morning are gone after with the places for them, before nobody writes. */
-const ASKED = 36
+const ASKED = 40
 /** Days off a letter's last day may be for a party to want just that one. */
 const ASK_AHEAD = 4
 

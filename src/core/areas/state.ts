@@ -218,8 +218,8 @@ export interface Party {
   readonly by: number
   readonly paysM: number
   readonly who: readonly number[]
-  /** 'sees': one window that looks out on it and on water, or on the two of them; or both from one rail. */
-  readonly how?: 'water' | 'window' | 'rail'
+  /** 'sees': one window that looks out on it and on water, or on the two of them; both from one rail; or it from the saddle, as the riding loop goes by. */
+  readonly how?: 'water' | 'window' | 'rail' | 'loop'
   /** What the cheapest way to do it was, as it was asked: one of the animals moved, a resort moved, or a new one. */
   readonly way?: 'animal' | 'resort' | 'built'
   /** What the cheapest way to do it cost as it was asked, or what stays away for it, $M; and guests fewer. */

@@ -3,9 +3,9 @@
  * quiet for two. Each is a thing of his given up for money, or a thing of his to be moved, and is said with what it costs him. Who writes and when is partyAsks.ts's; here is
  * what comes of it. All functions of the island alone.
  */
-import { PARTY, type HeartId } from '../data/areas.ts'
+import { PARTY, RIDE, type HeartId } from '../data/areas.ts'
 import { TOWER } from '../data/frontBack.ts'
-import { penEnds, xOf, yOf, type FbPen } from '../frontback/park.ts'
+import { cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import type { Passed } from './day.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -23,6 +23,7 @@ export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
   const [a, b] = p.who.map((w) => standing(isle, w))
   if (!a || (p.who.length > 1 && (!b || b.area !== a.area))) return false
   if (p.how === 'rail') return oneRail(a.pen, b!.pen)
+  if (p.how === 'loop') { const line = a.area.ride; return !!line && squareCells(a.pen.corner, sideOf(a.pen))!.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) }
   const read = readIsle(isle).areas.find((x) => x.area.id === a.area.id)!
   return read.resorts.some((r) => r.joined && r.sees.includes(a.pen.id) && (p.how === 'water' ? r.views.includes('water') : r.sees.includes(b!.pen.id)))
 }

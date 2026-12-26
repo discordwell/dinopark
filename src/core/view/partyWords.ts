@@ -31,6 +31,11 @@ const SEES: Readonly<Record<NonNullable<Party['how']>, readonly Voice[]>> = {
     { from: 'Class 5a', says: ({ a, b }) => `Half of us have drawn ${a}, and half of us ${b}. We have one hour, and one teacher. Both from one rail, please.`, thanks: () => 'Forty drawings, and nobody cried.' },
     { from: 'A man from the radio', says: ({ a, b }) => `I tell people who cannot see what is before me. I want ${a} and ${b} in one breath, from one rail.`, thanks: () => 'I ran out of words. They kept it in.' },
   ],
+  loop: [
+    { from: 'A riding school', says: ({ a }) => `Our girls can ride past anything, they say. They have not ridden past ${a}. Does your loop go by there?`, thanks: ({ a }) => `They rode past ${a} eleven times. We have told their mothers it was twice.` },
+    { from: 'A man of eighty', says: ({ a }) => `I have seen ${a} from a rail. Before I am too stiff for a saddle I should like to ride by.`, thanks: ({ a }) => `${a} looked up at me. I am eighty-one tomorrow, and I shall come again.` },
+    { from: 'A tailor of riding coats', says: ({ a }) => `I have cut a coat in the colours of ${a}. It has to be seen going past ${a} on the riding loop, or nobody will understand it.`, thanks: ({ a }) => `Nobody could tell where the coat ended and ${a} began.` },
+  ],
 }
 const RAIL: readonly Voice[] = [
   { from: 'A sculptor', says: ({ a, day }) => `${a} will not hold still with people about. I need the rail to myself, all of day ${day}.`, thanks: ({ a }) => `${a} stood for six hours. I shall need more clay.`, there: [(a) => `Chin up, ${a}. No, your other left.`, () => 'Nobody breathe.'] },
@@ -43,10 +48,9 @@ const QUIET: readonly Voice[] = [
   { from: 'Somebody whose face you know', says: ({ most, day, to }) => `I have not been alone on a beach in eleven years. No more than ${most} people on days ${day} and ${to}, and none of them with a camera.`, thanks: () => 'Nobody asked me for anything. I shall tell no one where I was.' },
   { from: 'Thirty bad sleepers', says: ({ most, day, to }) => `We have not slept since spring, and we hear that your island has no traffic. No more than ${most} others with us on days ${day} and ${to}.`, thanks: () => 'We are told that we slept through lunch. Both of them.' },
 ]
-/** Ways to be seen take turns (partyAsks.ts), so every second of those who ask that way is a new face. */
 function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how'>): Voice {
   const all = p.kind === 'sees' ? SEES[p.how!] : p.kind === 'rail' ? RAIL : QUIET
-  return all[(p.kind === 'sees' ? p.nth >> 1 : p.nth) % all.length]!
+  return all[p.nth % all.length]!
 }
 const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '', b: names[1] ?? '', day: p.by, to: lastDayOf(p), most: p.most ?? 0 })
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how'>): string => voiceOf(p).from
@@ -65,6 +69,7 @@ export function PARTY_COSTS(p: Party, letter: Counts | null): string {
   const guests = `${p.fewer} ${p.fewer === 1 ? 'guest' : 'guests'}`
   switch (p.kind) {
     case 'sees': return p.how === 'rail' ? `They stand too far apart now. One of them moved beside the other is about ${sum(p.costM)}.`
+      : p.how === 'loop' ? `The loop does not go by there now. The pen moved beside it is about ${sum(p.costM)}, or the loop is drawn anew.`
       : `No window has that now. ${p.way === 'animal' ? 'An animal moved before one' : p.way === 'resort' ? 'A resort moved to where it would' : 'A resort built where it would'} is about ${sum(p.costM)}.`
     case 'rail': return `${guests} fewer would come that day, about ${sum(p.costM)} less.${letter?.by === p.by ? ` And it is the last day of ${low(letter.from)}: ${letter.ask} guests by that night.` : ''}`
     case 'quiet': return `The night plane takes ${guests} home: about ${sum(p.costM)} less in the two days.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by day ${letter.by}. Have them here before day ${p.by}, or it is one or the other.` : ''}`
@@ -77,7 +82,7 @@ export const PARTY_NO = (p: Party): string => (p.kind === 'quiet' ? 'We stay ope
 export function PARTY_SHORT(p: Party, names: readonly string[], today: number): string {
   const [a, b] = names
   switch (p.kind) {
-    case 'sees': return `${p.how === 'water' ? `${a} and water, out of one window` : p.how === 'window' ? `${a} and ${b}, out of one window` : `${a} and ${b}, seen from one rail`}, by day ${p.by}`
+    case 'sees': return `${p.how === 'water' ? `${a} and water, out of one window` : p.how === 'window' ? `${a} and ${b}, out of one window` : p.how === 'loop' ? `The riding loop past ${a}` : `${a} and ${b}, seen from one rail`}, by day ${p.by}`
     case 'rail': return today === p.by ? `${a}’s rail is theirs today` : `${a}’s rail is theirs on day ${p.by}`
     case 'quiet': return today < p.by ? `No more than ${p.most} guests on days ${p.by} and ${lastDayOf(p)}` : `No more than ${p.most} guests till ${today === lastDayOf(p) ? 'tonight' : 'tomorrow night'}`
   }
