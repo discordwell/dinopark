@@ -18,7 +18,7 @@ import { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import * as exact from '../geom/exactMath.ts'
 import { MOUTH_V, inTheFrame, planPoint, walkable, yawTo } from './openingPlan.ts'
-import { atTheDoorway, doorway, huntsTheDome, runsAtYou, stepDome, thrownTo } from './openingHunter.ts'
+import { atTheDoorway, doorway, huntsTheDome, runsAtYou, runsFor, stepDome, thrownTo } from './openingHunter.ts'
 import { stooped } from './stoop.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
@@ -200,12 +200,17 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined)
   // R374 (far-6, 111 to 120: "a raptor hung in the air for about ten seconds until I guessed E"): his hand is on the door already. Where nothing can take
   // him any more, his guard having fallen for him or he having been caught often enough, his own arm pulls it to as the animal comes into the doorway; E is quicker.
-  const pulls = beat === 'door' && !input.use && o.raptor !== null && (hunts ? o.fallen !== undefined : o.deaths >= OPENING.catchesMost) && (o.doorShut > 0 || atTheDoorway(level, o.raptor))
-  const shuts = beat === 'door' && (input.use || pulls)
-  const doorShut = shuts ? Math.min(1, o.doorShut + dt / (pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
+  // One who has pushed it himself knows how, and what he lets go of is late (OPENING_HUNT.door); bitten, he slams it whatever he holds.
+  const pushed = o.pushed === true || (hunts && beat === 'door' && input.use)
+  const bitten = o.bitten !== undefined
+  const pulls = beat === 'door' && !input.use && !bitten && o.raptor !== null &&
+    (hunts ? o.fallen !== undefined && !pushed && (o.doorShut > 0 || runsFor(level, o.raptor) <= OPENING.ownArmSeconds) : o.deaths >= OPENING.catchesMost && (o.doorShut > 0 || atTheDoorway(level, o.raptor)))
+  const shuts = beat === 'door' && !bitten && (input.use || pulls)
+  const slams = bitten && sinceCut >= o.bitten! + OPENING_HUNT.door.biteSeconds
+  const doorShut = shuts || slams ? Math.min(1, o.doorShut + dt / (slams ? OPENING_HUNT.door.slamSeconds : pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
 
   // ---- the raptor (beat 3)
-  const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: shuts, doorAt, sinceCut, dropAt: RAPTOR_AT }, events) : null
+  const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: shuts, doorAt, doorShut, sinceCut, dropAt: RAPTOR_AT }, events) : null
   let raptor = dome === null ? o.raptor : dome.o.raptor
   // Round eighteen (stranger S, the coordinator: "four catches of the same scene before the fifth try lets them out is
   // too many: two at most"): after OPENING.catchesMost catches, the raptor drops only once you are at the door, comes no
@@ -254,8 +259,8 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // (both strangers of 2026-12-18 let go of W to hold E at the door and woke at the EXIT sign with no
   // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
   if (dome !== null) {
-    const { raptor: _r, hunter: _h, fallen: _f, raptorFramed: _was, thrown: _t, ...kept } = o
-    return { state: { ...b, ...grabSeen, ...dome.lost, player, opening: { ...kept, beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, claw, taken, doorShut, ...dome.o, ...(doorAt === undefined ? {} : { doorAt }) } }, done: false, events }
+    const { raptor: _r, hunter: _h, fallen: _f, raptorFramed: _was, thrown: _t, bitten: _b, ...kept } = o
+    return { state: { ...b, ...grabSeen, ...dome.lost, player, opening: { ...kept, ...(pushed ? { pushed } : {}), beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, claw, taken, doorShut, ...dome.o, ...(doorAt === undefined ? {} : { doorAt }) } }, done: false, events }
   }
   const prey = through(level, at) ? doorway(level) : at
   // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it

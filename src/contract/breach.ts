@@ -567,6 +567,10 @@ export interface OpeningState {
   readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId }
   /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`); the shot comes as you land. */
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
+  /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */
+  readonly pushed?: true
+  /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
+  readonly bitten?: number
 }
 
 /** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
@@ -690,7 +694,7 @@ export interface BreachState extends BreachSnapshot {
    */
   readonly hurt?: {
     readonly at: Tick
-    readonly by: ActorId | 'headline' | 'fall'
+    readonly by: ActorId | 'headline' | 'fall' | 'door'
     /**
      * Round nineteen, step 4 (YOU_HURT.mendQuietFromMinded): the last tick an animal minded you (coming at you, or awake to
      * you) since the hurt; the quiet that mends counts from it. Absent: none has since `at`.
@@ -898,6 +902,8 @@ export type BreachEvent =
   | { readonly kind: 'deskAsks'; readonly member: MemberId; readonly asks: MemberId; readonly at: Vec2 }
   /** R334: its blow, that throws you on your back. */
   | { readonly kind: 'domeBlow'; readonly at: Vec2 }
+  /** Its jaws have his arm in the gap of the bunker's door (OPENING_HUNT.door): he is hurt. */
+  | { readonly kind: 'doorBites'; readonly at: Vec2 }
   /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
   | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
   | { readonly kind: 'doorSlam'; readonly at: Vec2 }

@@ -5,7 +5,7 @@
 import type { BreachEvent, BreachState, Hit, OpeningHunter, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
 import type { MemberId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { STRIKE_WARNING } from '../data/animals.ts'
+import { STRIKE_WARNING, noseOf } from '../data/animals.ts'
 import { SAVE } from '../data/breach.ts'
 import { OPENING, OPENING_HUNT as H, OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -71,14 +71,32 @@ export interface DomeTick {
   readonly now: PlayerState
   readonly shutting: boolean
   readonly doorAt: number | undefined
+  /** How far the door is shut as the tick ends. */
+  readonly doorShut: number
   readonly sinceCut: number
   readonly dropAt: number
 }
-type Kept = Pick<OpeningState, 'raptor' | 'hunter' | 'fallen' | 'raptorFramed' | 'thrown'>
-/** The scene's raptors after a tick, and the night's state where a man was lost in it. */
+type Kept = Pick<OpeningState, 'raptor' | 'hunter' | 'fallen' | 'raptorFramed' | 'thrown' | 'bitten'>
+/** The scene's raptors after a tick, and the night's state where a man was lost in it or he was hurt. */
 export interface DomeStep {
   readonly o: Kept
-  readonly lost: Pick<BreachState, 'hits' | 'dead' | 'waiting'> | null
+  readonly lost: Pick<BreachState, 'hits' | 'dead' | 'waiting'> | Pick<BreachState, 'hurt' | 'hurtTold'> | null
+}
+
+/** Seconds it still has to run, as fast as it can, till it is in the doorway. */
+export const runsFor = (level: BreachLevel, a: SceneAnimal): number => (distance(a.at, doorway(level)) - OPENING.raptorReachMetres) / OPENING.raptorSpeed
+
+/** At the door, in its own time (OPENING_HUNT.door). */
+function toTheDoor(level: BreachLevel, a: SceneAnimal, t: DomeTick): SceneAnimal {
+  const early = t.doorAt! + H.door.leastSeconds - t.sinceCut - runsFor(level, a)
+  if (early > TICK_SECONDS && planPoint(level, a.at).v <= MOUTH_V) return turned(a, yawTo(a.at, doorway(level)), H.turn.quick, 'warn')
+  return atTheDoorway(level, a) ? held(a) : runsAtYou(level, a, t.now.at, t.now.yaw, true, 0, false)
+}
+
+/** The jaws in the gap: he is hurt as by any bite. */
+function bites(b: BreachState, a: SceneAnimal, t: DomeTick, kept: Kept, events: BreachEvent[]): DomeStep {
+  events.push({ kind: 'doorBites', at: a.at })
+  return { o: { ...kept, raptor: { ...a, clip: 'attack', clipSeconds: 0 }, bitten: t.sinceCut }, lost: { hurt: { at: b.tick, by: 'door' }, hurtTold: b.hurtTold ?? b.tick } }
 }
 
 /** While its blow has you down: where you are, thrown and then on your back; null otherwise. Your feet are not your own till then. */
@@ -95,14 +113,23 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
     return { kind: 'velociraptor', at: hole, facing: yawTo(hole, openingPoint(level, OPENING_PLAN.console)), clip: 'sniff', clipSeconds: 0 }
   }
   // A glance away does not begin its second in your frame again (one who went to and fro before it was never reached): it runs back half as fast.
-  const inFrame = o.raptor !== null && inTheFrame(level, t.was, o.raptor.at) ? (o.raptorFramed ?? 0) + TICK_SECONDS : (o.raptorFramed ?? 0) - TICK_SECONDS / 2
+  // Out by the door the eye has turned to face back in, as it is drawn: with the look he walked out by he was held never to have seen it, and it never had him (far-7).
+  const eyes = (p: PlayerState): PlayerState => ({ ...p, ...eyeOf(level, p) })
+  const inFrame = o.raptor !== null && inTheFrame(level, eyes(t.was), o.raptor.at) ?(o.raptorFramed ?? 0) + TICK_SECONDS : (o.raptorFramed ?? 0) - TICK_SECONDS / 2
   const framed = inFrame > 0 ? { raptorFramed: inFrame } : {}
+  // Whether what is in the doorway now has him: the leaf not far enough shut to hold it, or not pushed.
+  const late = (a: SceneAnimal): boolean => atTheDoorway(level, a) && !(t.shutting && t.doorShut >= H.door.holdsShare) && inFrame >= STRIKE_WARNING.framedSeconds - EPSILON
+  if (o.bitten !== undefined && o.raptor !== null) {
+    const { raptor, fallen, bitten, hunter } = o, v =Math.max(0.1, noseOf('velociraptor') - H.door.through)
+    return { o: { raptor: { ...raptor, at: lerp(raptor.at, openingPoint(level, { u: 0, v }), 0.3), clipSeconds: raptor.clipSeconds + TICK_SECONDS }, ...(fallen === undefined ? {} : { fallen }), ...(hunter === undefined ? {} : { hunter }), bitten, ...framed }, lost: null }
+  }
   // His killer's mate: in once you are at the door, down the tunnel behind you, and shut out by it.
   if (o.fallen !== undefined) {
     const { fallen } = o
     const { thrown } = o
     if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost: null }
-    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? held(o.raptor) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost: null }
+    const mate = toTheDoor(level, o.raptor, t)
+    return late(mate) ? bites(b, mate, t, { raptor: mate, fallen, ...framed }, events) : { o: { raptor: mate, fallen, ...framed }, lost: null }
   }
   if (o.raptor === null) return { o: { raptor: t.sinceCut >= t.dropAt - EPSILON ? dropsIn() : null, ...(t.sinceCut >= t.dropAt - EPSILON ? { hunter: { does: 'sniffs', since: t.sinceCut, sure: 0, place: -1, still: 0 } } : {}) }, lost: null }
   const hunter = o.hunter!
@@ -115,9 +142,13 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   const barks = t.sinceCut < hunter.since + H.barkSeconds
   // From the desk it leaps down to the floor before it.
   if (!barks && hunter.place < 0) return { o: { raptor: { ...o.raptor, at: landing(level, t.now.at) }, hunter: { ...hunter, place: 0 }, ...framed }, lost: null }
+  if (!barks && planPoint(level, t.now.at).v < 0) {
+    const a = toTheDoor(level, o.raptor, t)
+    if (!late(a)) return { o: { raptor: a, hunter, ...framed }, lost: null }
+    return member === undefined ? bites(b, a, t, { raptor: a, hunter, ...framed }, events) : guardRunsIn(level, b, a, t, member, events)
+  }
   const inRoom = planPoint(level, t.now.at).v > MOUTH_V
-  const raptor = barks ? turned(o.raptor, yawTo(o.raptor.at, t.now.at), H.turn.quick, 'warn') : inRoom ? comesBefore(level, o.raptor, t.now) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, seen, graceLeft(t), heels || member === undefined)
-  const prey = planPoint(level, t.now.at).v < 0 ? doorway(level) : t.now.at
+  const raptor = barks ? turned(o.raptor, yawTo(o.raptor.at, t.now.at), H.turn.quick, 'warn') : inRoom ? comesBefore(level, o.raptor, t.now) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, seen, 0, heels || member === undefined)
   if (o.thrown !== undefined && member !== undefined) {
     // Over you as you land; and there is the shot.
     if (t.sinceCut >= o.thrown.at + H.blow.seconds - EPSILON) {
@@ -129,10 +160,9 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   }
   const before = inRoom
     ? raptor.clip === 'idle' && raptor.clipSeconds >= H.rearsSeconds && !barks
-    : distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (framed.raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON
+    : distance(raptor.at, t.now.at) <= OPENING.raptorReachMetres + EPSILON && (framed.raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON
   const has = member !== undefined && !t.shutting && before && inTheFrame(level, t.now, raptor.at)
   if (!has) return { o: { raptor, hunter, ...framed }, lost: null }
-  if (planPoint(level, t.now.at).v < 0) return guardRunsIn(level, b, raptor, t, member, events)
   events.push({ kind: 'domeBlow', at: raptor.at })
   return { o: { raptor, hunter, thrown: { from: t.now.at, to: thrownBack(level, t.now), at: t.sinceCut }, ...framed }, lost: null }
 }
@@ -201,8 +231,6 @@ function landing(level: BreachLevel, you: Vec2): Vec2 {
 /** The door swinging to on it: it comes no farther, and snaps. */
 const held = (a: SceneAnimal): SceneAnimal => ({ ...a, clip: 'idle', clipSeconds: a.clip === 'idle' ? a.clipSeconds + TICK_SECONDS : 0 })
 
-/** At the door it reaches the doorway no sooner than the grace allows (OPENING.doorGraceSeconds). */
-const graceLeft = (t: DomeTick): number => (t.doorAt === undefined ? 0 : t.doorAt + OPENING.doorGraceSeconds - t.sinceCut)
 export const atTheDoorway = (level: BreachLevel, a: SceneAnimal): boolean => distance(a.at, doorway(level)) <= OPENING.raptorReachMetres
 
 /** `a` standing, its body come round toward `facing` at so many degrees a second. */

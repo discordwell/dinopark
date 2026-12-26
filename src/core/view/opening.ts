@@ -14,6 +14,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { runsFor } from '../breach/openingHunter.ts'
 import { SET } from './openingSet.ts'
 import { LONG } from '../data/animals.ts'
 import { CHOMP, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
@@ -282,7 +283,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(entity(`opening:member:${t.member}`, 'person.detail', on(here, y), { facing: looking, clip, clipTime: o.sinceCut, variant: t.member }))
   }
   // The raptor drops through the tear and runs at you; behind the shut door it is not drawn.
-  const r = o.raptor === null ? null : behindLeaf(level, o.raptor, o.doorShut)
+  const r = o.raptor === null ? null : o.bitten !== undefined ? o.raptor : behindLeaf(level, o.raptor, o.doorShut)
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre && (o.hunter === undefined || (o.hunter.place < 0 && o.hunter.does === 'sniffs'))
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
@@ -343,6 +344,12 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   if (o.raptor !== null && o.doorShut < 1 && (o.hunter !== undefined || o.fallen !== undefined) && (o.raptor.clip === 'walk' || o.raptor.clip === 'run')) {
     const every = o.raptor.clip === 'run' ? PROWL_LOOK.stepMetres.runs / OPENING.raptorSpeed : PROWL_LOOK.stepMetres.walks / OPENING_HUNT.pace
     push(`dome-step${Math.floor(o.sinceCut / every)}`, Math.floor(o.sinceCut / every) * every, [cue('animal.step', on(o.raptor.at), PROWL_VOICES.volume.step[o.raptor.clip === 'run' ? 'runs' : 'goes'])])
+  }
+  // At the door (OPENING_HUNT.door): the growl every bite comes after, rising over the seconds it leaves him, from where it stands or as it runs the last of the tunnel.
+  if (o.raptor !== null && o.beat === 'door' && o.doorShut < 1 && o.bitten === undefined && (o.hunter?.does === 'comes' || o.fallen !== undefined)) {
+    const least = o.doorAt! + OPENING_HUNT.door.leastSeconds, lead = Math.max(least - o.sinceCut, runsFor(level, o.raptor))
+    const then = o.fallen !== undefined && o.sinceCut - o.fallen.at > OPENING_HUNT.mateSeconds + 1 ? 'mate' : 'first'
+    if (lead > 0.3 && lead <= OPENING_HUNT.door.leastSeconds) out.push({ key: `door-growl:${then}`, cue: { ...cue('animal.growl', on(o.raptor.at, 1)), lead } })
   }
   if (o.raptor && o.doorShut < 1 && (o.hunter === undefined || o.hunter.does === 'comes')) {
     // Each chitter's moment on the cut's clock; `push` keeps the one just heard.
