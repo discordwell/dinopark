@@ -81,7 +81,7 @@ describe('an animal of a kind the park has, in hand', () => {
     const first = park.pens[0]!.species
     const again = repeatKind(park, { kind: 'part', part: { type: 'pen', species: first, fence: 'wire' } })
     expect(again).toEqual({ species: first, nth: 2, share: 0.5 })
-    expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe("A second Triceratops draws 50% of the first's guests: people come for new kinds.")
+    expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe("A second Triceratops draws 50% of the first's guests: people come for new kinds. It has a pen of its own, and in sight of each other they call.")
     const other = (['gallimimus', 'stegosaurus', 'triceratops'] as const).find((s) => s !== first)!
     expect(repeatKind(park, { kind: 'part', part: { type: 'pen', species: other, fence: 'wire' } })).toBeNull()
     expect(repeatKind(park, null)).toBeNull()

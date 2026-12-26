@@ -39,7 +39,7 @@ export const GARDEN_SAYS = {
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   /** The gold spots, seen from the piece in hand: what they take, and for whom. */
-  gold: (n: number, name: string): string => `On the gold, ${n} more would hide the works from ${name}’s guests.`,
+  gold: (n: number, names: string): string => `On the gold, ${n} more would hide the works from the guests at ${names}.`,
   goldOther: (what: string, name: string): string => `Too low for ${name}’s guests. The gold wants ${what}.`,
   tooLow: (wall: boolean): string => `Too low for this. ${wall ? 'A painted wall or trees' : 'Trees'} would do.`,
   nothingWould: (name: string): string => `Nothing will hide the works from ${name}’s rail. Its pen has to move.`,

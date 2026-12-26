@@ -7,6 +7,8 @@ import { SW } from '../frontback/pieces.ts'
 import { packingOf } from '../frontback/packing.ts'
 import { penOptions } from '../frontback/players.ts'
 import { act } from '../frontback/actions.ts'
+import { attentionOrder } from '../frontback/attention.ts'
+import { penById } from '../frontback/park.ts'
 import { DAY_TICKS } from './clock.ts'
 import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
@@ -149,7 +151,7 @@ describe('the closing year', () => {
     for (let month = 1; month <= 8; month++) { run.move = { ...run.move!, month }; const line = packSays(run); if (line) said.push(line) }
     expect(said.length).toBeGreaterThan(4)
     expect(new Set(said).size).toBe(said.length)
-    for (const a of packingOf(run.park).animals.slice(0, 1)) expect(said.some((s) => s.includes(a.name))).toBe(true)
+    expect(said.join()).toContain(penById(run.park, attentionOrder(run.park)[0]!.pen)!.name)
     made(run)
     run.park = { ...run.park, shed: ['flowers'] }
     expect(packSays(run)).toBe(PACK_SAYS.ready)

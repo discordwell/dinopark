@@ -20,6 +20,7 @@ const CSS = `
 .run-threatens .head span{flex:1}
 .run-threatens .head button{padding:0 8px;height:26px}
 .run-threatens p{margin:0;font:600 14px/1.3 system-ui,sans-serif;min-height:55px}
+.run-threatens p.well{min-height:0;font:italic 14px/1.3 Georgia,serif}
 .run-threatens .who{display:grid;grid-template-columns:34px auto minmax(0,1fr);gap:8px;align-items:center;border-top:1.5px solid var(--rule);padding-top:7px}
 .run-threatens .who svg{width:34px;height:28px}
 /* A name is never broken: the button beside it takes two lines (day-4, D131: "St ab by"). */
@@ -43,6 +44,8 @@ export interface Threatens {
 }
 export interface ThreatCardView {
   readonly says: string
+  /** What the keeper says of whom it names (R387). */
+  readonly well: string | null
   /** Whom the dial names now. */
   readonly next: readonly string[]
   /** One of them by its key; null once it is gone. */
@@ -88,7 +91,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
       if (!v || !open) return
       for (const key of v.next) if (!named.includes(key)) { named.push(key); from = { ...pointer } }
       const rows = named.flatMap((key) => v.of(key) ?? [])
-      panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>` +
+      panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>${v.well ? `<p class="well">${esc(v.well)}</p>` : ''}` +
         rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
         (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(CARD_WORDS.fenceKeeps)}</small>` : ''))
       panel.el.style.right = px(right)

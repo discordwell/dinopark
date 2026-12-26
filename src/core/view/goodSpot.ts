@@ -22,13 +22,15 @@ export interface GoodSpot {
   readonly fed: boolean
   /** Its guests see no works, nor will when the keepers' lanes come. */
   readonly clear: boolean
+  /** It takes up nothing he has planted. */
+  readonly whole: boolean
 }
 
 /** Places tried. */
 const TRIES = 40
 
 const kept = new WeakMap<FbPark, Map<SpeciesId, GoodSpot | null>>()
-/** The best place for a new one of this kind, whatever the purse holds; null where it fits nowhere. */
+/** The best place for a new one of this kind, whatever the purse holds; null where it fits nowhere. Of those where it is fed, one that costs him nothing of his own while there is one (day-5: "third time that the good place lies on my garden"). */
 export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
   const rich = richOf(park)
   let of = kept.get(rich)
@@ -43,9 +45,9 @@ export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
     const out = act(rich, a)
     if (!out.ok) continue
     const mine = reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!
-    const fed = rich.round < STAR_ROUND.kept || mine.kept, soon = withLanesToCome(out.park), clear = !worksBy(soon).get(rich.nextId)!.length
-    const worth = (fed ? 1e6 : 0) + (clear ? 1e5 : 0) - 1e5 * viewsLost(withLanesToCome(rich), soon).length + (1000 * (drawsOf(out.park) - now)) / Math.max(out.priceM, 1)
-    if (worth > best) { best = worth; top = { corner: a.corner, turn: a.turn, priceM: out.priceM, fed, clear } }
+    const fed = rich.round < STAR_ROUND.kept || mine.kept, soon = withLanesToCome(out.park), clear = !worksBy(soon).get(rich.nextId)!.length, whole = soon.decor === rich.decor
+    const worth = (fed ? 1e6 : 0) + (whole ? 4e5 : 0) + (clear ? 1e5 : 0) - 1e5 * viewsLost(withLanesToCome(rich), soon).length + (1000 * (drawsOf(out.park) - now)) / Math.max(out.priceM, 1)
+    if (worth > best) { best = worth; top = { corner: a.corner, turn: a.turn, priceM: out.priceM, fed, clear, whole } }
   }
   of.set(species, top)
   return top

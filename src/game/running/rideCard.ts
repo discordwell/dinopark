@@ -235,7 +235,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       el.style.top = px(y)
       const now = was && buttons().find((b) => keyOf(b) === was.key)
       lifted = liftedBy(lifted, was !== null, was && now ? was.y - now.getBoundingClientRect().top : null)
-      if (lifted) el.style.top = px(y + lifted)
+      // Not so far that its name goes off the top of the window (day-3, D189: its colours opened, and the name was gone).
+      if (lifted) el.style.top = px(Math.max(Math.min(8, y), y + lifted))
       glass.style.top = `${live.offsetTop + 2}px`
     },
     pop(text, worth, at, picture) {

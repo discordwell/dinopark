@@ -209,6 +209,8 @@ export interface Escape {
   menHurt: number
   guestsHurt: number
   sentHome: number
+  /** Those of them who were paid for it: nobody is, once nothing is loose any more. */
+  paidOut: number
   billM: number
   nextComing: number
   events: Happening[]

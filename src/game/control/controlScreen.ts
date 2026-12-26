@@ -14,6 +14,7 @@ import { CREW_AIMS, CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/con
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
+import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { about, armed, loose, nobodyLeft, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
@@ -122,7 +123,7 @@ export function readyControl(stage: Stage, park: FbPark, c: Case): void {
   } else coming.figures.more(AHEAD.host)
 }
 
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult, out: Evacuated | null) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
@@ -135,7 +136,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let beat: Beat = 'there'
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
-  let result: EscapeResult | null = null
+  let result: EscapeResult | null = null, sentOut: Evacuated | null = null
   /** Seconds with nothing loose. */
   let calm = 0
   let closed = false
@@ -514,6 +515,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           t = 0
           held = chosen = null
           result = resultOf(e)
+          sentOut = evacuationOf(e)
           sound.play('island.coin')
         }
         bar.leave.hidden = !!big || e.over || e.beasts.some(loose)
@@ -530,7 +532,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           waiting = true
           stage.setPrint(null)
           host.overlay.style.visibility = ''
-          done(result!)
+          done(result!, sentOut)
         }
       } else if (!waiting && t >= TURN_SECONDS) {
         closed = true

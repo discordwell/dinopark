@@ -72,6 +72,13 @@ describe('the gold spots', () => {
       rows++
       const after = done(park, { type: 'decor', put: row.put, take: [] })
       expect(reading(after).pens.find((p) => p.pen.name === row.name)!.spoiledBy).toEqual([])
+      // The hand names everybody it would do it for (day-4, D159).
+      const { kind } = row.put[0]!, told = [...park.kind.keys()].flatMap((c) => {
+        const lay: Decor = { type: 'decor', put: [{ ...row.put[0]!, spot: cornerSpot(c) }], take: [] }, out = act(park, lay)
+        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('On the gold') ? [l.text] : [])) : []
+      })[0]
+      expect(told).toContain(row.name)
+      for (const p of reading(park).pens) if (p.spoiledBy.length && !reading(after).pens.find((q) => q.pen.id === p.pen.id)!.spoiledBy.length) expect(told).toContain(p.pen.name)
       expect(row.put.every((s) => cellOfSpot(s.spot) >= 0)).toBe(true)
     }
     expect(rows).toBeGreaterThan(0)

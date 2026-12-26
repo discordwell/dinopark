@@ -6,6 +6,7 @@
 import type { AdvisorLine } from '../../contract/view.ts'
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
 import { esc } from './panels.ts'
+import { createSpeaker } from './speaksBeside.ts'
 
 /** The advisor's four faces, Astra's (src/assets/looks/brochure/ui/README.md): neutral with instructions, the others with reactions. */
 export type Face = keyof typeof advisor
@@ -69,6 +70,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
   el.setAttribute('role', 'status')
   el.innerHTML = `<div class="face" title="Your advisor from the lab">${advisor.neutral}</div><div class="say"></div>`
   overlay.append(el)
+  const speaker = createSpeaker(el, overlay)
   const say = el.querySelector('.say') as HTMLDivElement
   const faceEl = el.querySelector('.face') as HTMLDivElement
   let face: Face = 'neutral'
@@ -141,6 +143,8 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     frame(seconds) {
       time += seconds
       show()
+      // The animal's own card goes above him where it can (animalCard.ts); beside one that has to stay he goes himself.
+      if (el.style.visibility === '') speaker(say.textContent ?? '')
     },
     dispose: () => el.remove(),
   }

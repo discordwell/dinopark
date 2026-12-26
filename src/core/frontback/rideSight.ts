@@ -347,10 +347,13 @@ export function showsOf(park: FbPark, samples: readonly Sample[], long: number, 
     return { ...m, nth, sold, worth: round2(m.worth * RIDE_SEES.again[Math.min(nth, RIDE_SEES.again.length) - 1]! * (sold ? RIDE_SEES.sold : 1)) }
   })
   const marks: Mark[] = [...sights, ...spoils(park, samples, look.glass === true)]
-  // Nothing new for a while: between the stations, whatever is seen again.
+  // Nothing new for a while: between the stations, whatever is seen again. Going over beds he has laid out together is something for as long as it lasts, though a
+  // garden counts once (day-5, D186: her fields lay right under a stretch, and the card still said "nothing new after the first tower").
+  const beds = thingsOf(park).find((t) => t.kind === 'garden')?.boxes ?? [], overBeds = (from: number, to: number): number =>
+    (beds.length ? samples.filter((p) => p.s > from && p.s < to && beds.some((b) => gapTo(p, b) <= RIDE_SEES.still.near + (RIDE_SEES.still.far - RIDE_SEES.still.near) * upOf(p.h))).length * STEP : 0)
   const fresh = [0, ...sights.map((m) => m.at), long]
   for (let i = 1; i < fresh.length; i++) {
-    const from = fresh[i - 1]!, to = fresh[i]!, over = to - from - RIDE_SEES.dullAfter - Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to))
+    const from = fresh[i - 1]!, to = fresh[i]!, over = to - from - RIDE_SEES.dullAfter - Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to)) - overBeds(from, to)
     if (over > 0.5) marks.push({ mark: 'dull', at: (from + to) / 2, from, to, worth: -round2(Math.min(RIDE_SEES.dullMost, RIDE_SEES.dull * over)) })
   }
   const best = sights.reduce<SightMark | null>((a, b) => (!a || wonder(b) > wonder(a) ? b : a), null)
