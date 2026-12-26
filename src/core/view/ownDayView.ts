@@ -7,9 +7,10 @@ import { attentionOf } from '../frontback/attention.ts'
 import type { Lives, OwnDay, OwnDayAsked, OwnDayRefused } from '../areas/ownDay.ts'
 import { drawsOn, goesM, livesAt, mayHaveDays, ownDayAhead, ownDayM, ownDayNow, ownDayOpen, ownDayRefused } from '../areas/ownDay.ts'
 import { kinOf } from '../areas/bred.ts'
+import { calledNow, inTheHall } from '../areas/given.ts'
 import { readIsle } from '../areas/reading.ts'
-import { areaOf, type Area, type Isle } from '../areas/state.ts'
-import { OWN_DAY, type HeartId } from '../data/areas.ts'
+import { areaOf, type Area, type Given, type Isle } from '../areas/state.ts'
+import { OWN_DAY, type HeartId, type LetterId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { penById, type FbPen } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
@@ -155,6 +156,27 @@ export const OWN_DAY_SAYS = {
   today: (d: OwnDay): string => `${d.name}. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.${d.words ? ` It says on every wall: “${d.words}”` : ''}`,
   over: (d: OwnDay): string => `${people(d.guests ?? 0)} people were here for ${d.name}. The picture hangs in the hotel.`,
 } as const
+/**
+ * Those who have written to him and were given what they asked for: they are in the crowd, and as it goes by each says one thing. Whoever never wrote is not there, and nobody
+ * announces them.
+ */
+const WROTE: Readonly<Record<Given['kind'], (name: string) => readonly [from: string, says: string]>> = {
+  sign: (n) => ['The two from the rail', `We got married because of ${n}.`],
+  class: (n) => ['Class 3b', `${n}! ${n}! Over here!`],
+  film: (n) => ['The film crew', `Stay on ${n}. Do not stop.`],
+  camp: () => ['The forty with the tents', 'We would sleep out here again.'],
+  museum: () => ['The museum', 'We have nothing like this in our halls.'],
+  buyer: (n) => ['The rancher', `${n} is well. I came to tell you.`],
+  company: (n) => ['The small zoo', `${n} is not alone any more. Thank you.`],
+}
+const ASKED: Readonly<Record<LetterId, readonly [from: string, says: string]>> = {
+  council: ['Island council', 'It is good for the island. Even we can see that.'], tourism: ['Tourist Board', 'Nobody will believe my pictures.'], paper: ['The Sunday paper', 'There is our front page.'], investors: ['The investors', 'I forgot to count.'],
+  airline: ['The pilot', 'I flew them all here. I am staying.'], television: ['The television people', 'We are live. Say nothing. Only look.'], cruise: ['The captain', 'I stopped the ship for this.'], record: ['The Book of Records', 'There is no page for this one.'],
+}
+export function writersThere(isle: Isle, most = 5): readonly { readonly from: string; readonly says: string }[] {
+  const given = inTheHall(isle).map((g) => WROTE[g.kind](calledNow(isle, g))), letters = isle.letter.decided.filter((l) => l.how === 'met').map((l) => ASKED[l.id]).reverse()
+  return [...given, ...letters].slice(0, most).map(([from, says]) => ({ from, says }))
+}
 /** Under its photograph. */
 export const ownDayPrint = (d: OwnDay, guests: number): string => `${d.name}, day ${d.on + 1}. ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */

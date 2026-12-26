@@ -26,11 +26,13 @@ export interface KeepsakeWall {
   frame(seen: boolean): void
   dispose(): void
 }
-/** `over`: what is drawn in the metres of the area in view; `toScreen`: a place of those on the page. */
-export function createKeepsake(over: Object3D, overlay: HTMLElement, kept: Keepsake, toScreen: (x: number, z: number, y: number) => { readonly x: number; readonly y: number }): KeepsakeWall | null {
+/** Metres from the middle of the wall at which each of two hangs. */
+export const BESIDE = WIDE / 2 + FRAME + 1.2
+/** `shift`: metres off the middle of the wall. `over`: what is drawn in the metres of the area in view; `toScreen`: a place of those on the page. */
+export function createKeepsake(over: Object3D, overlay: HTMLElement, kept: Keepsake, toScreen: (x: number, z: number, y: number) => { readonly x: number; readonly y: number }, shift = 0): KeepsakeWall | null {
   const hotel = HEART.landing.pieces.find((p) => p.what === 'hotel')
   if (!hotel) return null
-  const at = { x: (hotel.x + hotel.w / 2) * M, y: UP, z: (hotel.y + hotel.d) * M - 2.2 }, root = new Group(), map = new TextureLoader().load(kept.url)
+  const at = { x: (hotel.x + hotel.w / 2) * M + shift, y: UP, z: (hotel.y + hotel.d) * M - 2.2 }, root = new Group(), map = new TextureLoader().load(kept.url)
   map.colorSpace = SRGBColorSpace
   const print = new Mesh(new PlaneGeometry(WIDE, HIGH), new MeshBasicMaterial({ map, toneMapped: false })), frame = new Mesh(new BoxGeometry(WIDE + FRAME * 2, HIGH + FRAME * 2.4, 0.7), new MeshBasicMaterial({ color: '#fff8e0', toneMapped: false })), edge = new Mesh(new BoxGeometry(WIDE + FRAME * 2 + 0.9, HIGH + FRAME * 2.4 + 0.9, 0.5), new MeshBasicMaterial({ color: '#123849', toneMapped: false }))
   print.position.set(0, FRAME * 0.2, 0.4)

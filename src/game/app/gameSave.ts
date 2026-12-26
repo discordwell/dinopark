@@ -17,6 +17,8 @@ export const SLOTS: readonly Slot[] = [1, 2, 3]
 const keyOf = (n: Slot): string => (n === 1 ? 'dinopark.game' : `dinopark.game.${n}`)
 const picturesOf = (n: Slot): string => `dinopark.picture.${n}`
 const keepsakeOf = (n: Slot): string => `dinopark.keepsake.${n}`
+/** The photograph of the last day of his own on the island (R388). */
+const ownDayOf = (n: Slot): string => `dinopark.ownday.${n}`
 /** The game played last. */
 const LAST = 'dinopark.last'
 /** What was found and could not be opened lies here, the last of it, for a version that can. */
@@ -61,6 +63,9 @@ export interface GameSave {
   /** The photograph he took along, or null; and one taken now, or none any more. */
   readonly keepsake: Keepsake | null
   keeps(k: Keepsake | null): void
+  /** And the one of the last day of his own, on the island. */
+  readonly ownDay: Keepsake | null
+  keepsOwnDay(k: Keepsake): void
 }
 export interface Games {
   /** In their places; null where there is none. Read afresh at each call. */
@@ -148,7 +153,7 @@ export function openGames(onFail: () => void): Games {
     const text = read(keyOf(n))
     if (text === null) return
     // One too large to be had twice is let go before the new game is kept from being saved.
-    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.removeItem(keepsakeOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
+    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.removeItem(keepsakeOf(n)); store!.removeItem(ownDayOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
   }
   // What is no save at all makes room at once.
   for (const n of SLOTS) if (read(keyOf(n)) !== null && game(n) === null) { spoilt = true; putAside(n) }
@@ -172,20 +177,22 @@ export function openGames(onFail: () => void): Games {
         picture: (photo) => { try { if (works && !cleared.has(n)) store?.setItem(picturesOf(n), JSON.stringify(photo)) } catch { /* the last one stays */ } },
         get keepsake() { return keepsakeIn(read(keepsakeOf(n))) },
         keeps: (k) => { try { if (k === null) store?.removeItem(keepsakeOf(n)); else if (works && !cleared.has(n)) store?.setItem(keepsakeOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
+        get ownDay() { return keepsakeIn(read(ownDayOf(n))) },
+        keepsOwnDay: (k) => { try { if (works && !cleared.has(n)) store?.setItem(ownDayOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
       }
     },
-    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)); s.removeItem(keepsakeOf(n)) }) },
+    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)); s.removeItem(keepsakeOf(n)); s.removeItem(ownDayOf(n)) }) },
     putAside,
     file(n) {
       const text = read(keyOf(n))
-      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))) })
+      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))), ownDay: keepsakeIn(read(ownDayOf(n))) })
     },
     putIn(n, text) {
       try {
-        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown }
+        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown; ownDay?: unknown }
         if (file.dinopark !== 1 || typeof file.game !== 'string' || !decodeGame(file.game).ok) return false
-        const photo = photoOf(JSON.stringify(file.picture ?? null)), kept = keepsakeIn(JSON.stringify(file.keepsake ?? null))
-        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)); if (kept) s.setItem(keepsakeOf(n), JSON.stringify(kept)); else s.removeItem(keepsakeOf(n)) })
+        const photo = photoOf(JSON.stringify(file.picture ?? null)), kept = keepsakeIn(JSON.stringify(file.keepsake ?? null)), own = keepsakeIn(JSON.stringify(file.ownDay ?? null))
+        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)); if (kept) s.setItem(keepsakeOf(n), JSON.stringify(kept)); else s.removeItem(keepsakeOf(n)); if (own) s.setItem(ownDayOf(n), JSON.stringify(own)); else s.removeItem(ownDayOf(n)) })
         return works
       } catch {
         return false

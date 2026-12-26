@@ -110,7 +110,7 @@ import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Keepsake, Photo } from '../app/gameSave.ts'
-import { createKeepsake } from './keepsake.ts'
+import { BESIDE, createKeepsake, type KeepsakeWall } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
@@ -148,7 +148,8 @@ export interface AreasStart {
   readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The photograph of the town's last day (keepsake.ts). */
   readonly keepsake?: Keepsake | null
-  /** The photograph of a day of his own as it is taken. */
+  /** The photograph of the last day of his own (R388): the one there is, and one as it is taken. */
+  readonly ownDay?: Keepsake | null
   readonly onOwnDay?: (kept: Keepsake) => void
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun) => void
@@ -244,7 +245,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
   const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
-  const keepsake = start.keepsake ? createKeepsake(scene.over3d, overlay, start.keepsake, (x, z, y) => scene.toScreen(x + scene.origin().x, z + scene.origin().z, y)) : null
+  /** On the hotel's wall: the zoo's last evening, and beside it the last day of his own. */
+  const wall = (kept: Keepsake, shift: number): KeepsakeWall | null => createKeepsake(scene.over3d, overlay, kept, (x, z, y) => scene.toScreen(x + scene.origin().x, z + scene.origin().z, y), shift)
+  const hung = (own_: Keepsake | null): readonly KeepsakeWall[] => [start.keepsake ? wall(start.keepsake, own_ ? -BESIDE : 0) : null, own_ ? wall(own_, start.keepsake ? BESIDE : 0) : null].filter((w) => w !== null)
+  let keepsakes = hung(start.ownDay ?? null)
   const player = start.headless ? null : createSoundPlayer()
   const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
@@ -1070,7 +1074,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A day of his own (R388): its card, its rehearsal and its evening. */
   const own = createOwnDayPage(stage.scene, overlay, {
     run: () => r, active: () => (view.half > WHOLE_FROM || looking ? null : active), view: () => view, enter, glide: (to) => glideTo(to, 1.4), act: doAct, cue: (c) => void cues.push(c),
-    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept: (k) => start.onOwnDay?.(k), pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
+    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept(k) { for (const w of keepsakes) w.dispose(); keepsakes = hung(k); start.onOwnDay?.(k) }, pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
     busy: () => tool !== null || garden.hand.holding() !== null || (lines.has(active) && lines.now().holding()) || breed.isOpen() || r.escape !== null || control !== null,
     seat: (ride, car, k) => lines.seat(active, ride, car, k),
   })
@@ -1497,7 +1501,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!tool || view.half > WHOLE_FROM) {
       if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); return }
       staying = null
-      if (pointer && keepsake?.under(pointer.x, pointer.y)) { keepsake.open(); inspect = asked = null; sound('ui.card', 0.7); return }
+      const print = pointer && keepsakes.find((k) => k.under(pointer!.x, pointer!.y))
+      if (print) { print.open(); inspect = asked = null; sound('ui.card', 0.7); return }
       const flyer = flyerUnder(pointer)
       if (flyer) { inspect = flyer; asked = null; sound('ui.card', 0.7); return }
       watch = null
@@ -1665,7 +1670,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tapped.add(e.code)
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : tool ? turnHand() : setAgain('turn')
     if (e.code === 'KeyZ') { if (saleLast && soldNow()) unsell(); else if (!garden.hand.undo()) unsell() }
-    if (e.code === 'Escape' && keepsake?.close()) return
+    if (e.code === 'Escape' && keepsakes.some((k) => k.close())) return
     if (e.code === 'Escape' && own.puts()) return
     if (e.code === 'Escape' && breed.isOpen()) { breed.open(null); return }
     // What is in the hand goes first, whatever is open: a click meant for the card had set an animal down in a corner, $6.3M (day-4, D136). A loop goes with all that was drawn of it.
@@ -1857,7 +1862,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if ((whole || looking || r.escape || control) && lines.has(active)) lines.now().putDown()
     const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), own.ridesAt(paused ? 0 : Math.min(1, owed)) ?? r.tick + (paused ? 0 : Math.min(1, owed)))
     const roped = going && !whole && !looking ? lines.now() : null
-    keepsake?.frame(active === 'landing' && !whole && !looking)
+    for (const k of keepsakes) k.frame(active === 'landing' && !whole && !looking)
     marks.show(whole ? [] : roped?.holding() || drags ? washesOf(roped?.marks() ?? []) : planting?.washes ?? now.washes)
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
@@ -1971,7 +1976,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over, as in the zoo (day-5, D178).
     const builds = tool !== null || garden.hand.holding() !== null || roped?.holding() === true
     if (builds) asked = null
-    const answer = saidNow(), said = builds ? null : answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
+    const heard_ = own.voice(), answer = saidNow(), said = builds ? null : (heard_ && { says: { icon: 'view' as const, text: `${heard_.from}: “${heard_.says}”` }, at: { ...heard_.at, y: 6 } }) ?? answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
@@ -2121,7 +2126,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       lines.dispose()
       crossed.made?.dispose()
       marks.dispose()
-      keepsake?.dispose()
+      for (const k of keepsakes) k.dispose()
       card.dispose()
       sold.dispose()
       breed.dispose()
