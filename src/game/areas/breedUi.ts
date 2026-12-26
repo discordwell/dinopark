@@ -20,7 +20,7 @@ import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
 import { SAY_NURSE } from './nurseUi.ts'
-import { COPY_NAME, ORDER_FROM, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, THE_BREED, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
@@ -52,7 +52,7 @@ export const BREED_CSS = `
 /* Stout ones lie in a round egg, lean ones in a narrow one; a red throat and a belly that shines let the light through. */
 .shell b{left:calc(var(--b,0)*1px);right:calc(var(--b,0)*1px)}
 .shell i{position:absolute;border-radius:50%;mix-blend-mode:screen}
-.shell i.red{left:52%;top:55%;width:26%;height:20%;background:radial-gradient(#ff2430,#ff243000 70%);mix-blend-mode:normal}
+.shell i.red{left:46%;top:72%;width:26%;height:18%;background:radial-gradient(#ff2430,#ff243000 70%);mix-blend-mode:normal}
 .shell i.pale{left:24%;top:58%;width:50%;height:32%;background:radial-gradient(#a9fff0,#a9fff000 72%);animation:shine 2.4s ease-in-out infinite alternate}
 @keyframes shine{from{opacity:.35}to{opacity:1}}
 .shell b{position:absolute;top:0;bottom:0;border-radius:50% 50% 50% 50%/62% 62% 40% 40%;background:radial-gradient(circle at 50% 62%,#fff8c9 0 18%,#ffd98a 46%,#f3a457 78%,#c96f3a);box-shadow:0 0 34px 8px #ffcf6a88,inset 0 0 0 2px #7a3d22;overflow:hidden}
@@ -134,16 +134,19 @@ export function shellHtml(species: SpeciesId, genes: Genes, picture: Picture): s
   return `<div class="shell" style="--r:${3 + 3 * temper + (temper < 0 ? 1.5 : 0)};--b:${-4.5 * along(genes, 'build') + 3};animation-delay:-${(Object.keys(genes).length * 0.7) % 2.6}s"><b>${img(picture(species, genes))}${red ? `<i class="red" style="opacity:${red * 0.45}"></i>` : ''}${pale ? `<i class="pale" style="scale:${0.6 + 0.2 * pale}"></i>` : ''}</b></div>`
 }
 
-const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[]): string => rowsOf(species, genes, met).map((r) => `<li>${esc(r.text)}</li>`).join('') || '<li class="dim" style="color:#fff3d099">Like any other</li>'
+/** `why`: with what a throat is good for, where he chooses. */
+const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[], why = false): string => rowsOf(species, genes, met).map((r) => `<li>${esc(why && r.trait === 'brood' ? THROAT[r.n > 1 ? 1 : 0] : r.text)}</li>`).join('') || '<li class="dim" style="color:#fff3d099">Like any other</li>'
 
 /** The eggs of one clutch, to choose from. */
 /** `told`: what he has told the nurse stands, and whether she called him for this clutch; null: she calls for every one. `button`: the way to tell her. */
 export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture, told: { readonly called: boolean } | null = null, button = ''): string {
   const { lamp } = SAY_BREED, left = c.keep - c.kept.length, gone = c.eggs.length - c.keep
+  // What shines through a shell has its word under it, met before or not: a red light with none was "the red eye in one egg", and never understood (day-5, D259).
+  const named = [...met, ...(['brood', 'glow'] as const).filter((t) => !met.includes(t) && c.eggs.some((e) => shown(e.genes, t).length > 0))]
   // Of three, the one that is nearest to the animal he drew says so in words; the others have its marks beside them.
   const near = c.eggs.map((e) => { const t = towards(want, c.species, e.genes); return t?.it ? Infinity : t?.has ?? 0 }), most = Math.max(...near)
   return `<div class="hd"><h3>${esc(lamp.title(c.parents[0], c.parents[1]))}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
-    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : told && c.news?.some((n) => n.egg === i) ? `<div><span class="step">${esc(SAY_NURSE.unseen)}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
+    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, named, true)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : told && c.news?.some((n) => n.egg === i) ? `<div><span class="step">${esc(SAY_NURSE.unseen)}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
     `<div class="ft dim"><span>${c.settled ? 'It hatches when it is ready.' : told && !told.called ? esc(SAY_NURSE.others(money(eggPriceM(c.species)))) : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</span>${button}</div>`
 }
 
@@ -155,7 +158,7 @@ export const figuresHtml = (rows: readonly Figure[], open: string | null): strin
 export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null, breed?: string): string {
   if (!met.length) return ''
   const rows = rowsOf(species, genes, met), t = nearHtml(towards(want, species, genes))
-  return `<div class="born">${breed ? `<div class="t" style="font:700 15px Georgia,serif"><span>The ${esc(breed)}</span></div>` : ''}${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div>`
+  return `<div class="born">${breed ? `<div class="t" style="font:700 15px Georgia,serif"><span>${esc(THE_BREED(breed))}</span></div>` : ''}${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div>`
 }
 
 /** What one copy of each parent makes of a trait, in two or three words. */
@@ -288,7 +291,7 @@ export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number
   const lines = kin.flatMap(({ k }) => (k.of ?? []).flatMap((w) => { const a = place.get(w), b = place.get(k.who)!; return a ? [`<path d="M${a.x + 44} ${a.y + 84}C${a.x + 44} ${a.y + 104} ${b.x + 44} ${b.y - 20} ${b.x + 44} ${b.y}" fill="none" stroke="#12384966" stroke-width="2.4"/>`] : [] }))
   const cards = kin.map(({ k, now }) => { const p = place.get(k.who)!, src = picture(k.species, k.genes, now?.coat ?? null); return `<button class="kin${now ? '' : ' gone'}" style="left:${p.x}px;top:${p.y}px" ${now ? `data-b="fly" data-at='${JSON.stringify(now.at)}'` : 'disabled'} title="${now ? '' : 'Gone to another park'}">${src ? img(src) : `<div class="ic">${animalHead(k.species)}</div>`}${esc(k.name)}</button>` })
   return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="${BREED.nameMax}" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
-    (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(b.n === 1 ? animalName(b.breed.species).toLowerCase() : ANIMAL_PLURAL[b.breed.species] ?? b.breed.species)}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
+    (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `<input data-b="breedAnew" data-v="${esc(b.breed.name)}" maxlength="${BREED.nameMax}" value="${esc(b.breed.name)}" aria-label="The breed's name" spellcheck="false" style="width:11em;font:700 15px Georgia,serif"> <span class="dim">${b.n} ${esc(b.n === 1 ? animalName(b.breed.species).toLowerCase() : ANIMAL_PLURAL[b.breed.species] ?? b.breed.species)}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
     `<div class="tree" style="width:${wide}px;height:${rows * H1}px"><svg class="lines" width="${wide}" height="${rows * H1}">${lines.join('')}</svg>${cards.join('')}</div>`
 }
 export const pairsNow = (b: BroodReading, pen: number): number | null => b.parents.find((p) => p.pen === pen)?.mate ?? null

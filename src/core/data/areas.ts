@@ -520,6 +520,8 @@ export const DEEDS = {
   days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6 },
   waits: 2, keeps: 20, lamps: 3, bornWithin: 3, way: { squares: 14, share: 0.7 }, fellM: 14, spotM: 32,
 } as const
+/** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */
+export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3, wordDays: 4, kept: 6 } as const
 export const SETS = {
   /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
   byPenM: 36, byHallM: 130,

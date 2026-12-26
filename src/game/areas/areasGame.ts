@@ -108,7 +108,7 @@ import { repainted } from '../../core/data/coatMix.ts'
 import { bornCoat, drawnScale, voiceCents, type Genes } from '../../core/data/genes.ts'
 import { forSale as forSaleNow, kinOf } from '../../core/areas/bred.ts'
 import { createBreedGame } from './breedGame.ts'
-import { SAY_OWN } from './breedWords.ts'
+import { ONE_OF, SAY_OWN } from './breedWords.ts'
 import { createPortraits } from './portrait.ts'
 import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
@@ -562,7 +562,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         say(null, h.home ? LOST_SAYS.home(h.name, h.pen !== null) : LOST_SAYS.ran(h.name), 9)
         break
       }
-      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'jar': case 'order': if (h.kind === 'order' && h.key === 1) brought = { thing: 'orders', at: r.tick, looked: false }; breed.tell(h); break
+      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'home': case 'word': case 'jar': case 'order': if (h.kind === 'order' && h.key === 1) brought = { thing: 'orders', at: r.tick, looked: false }; breed.tell(h); break
       case 'wish':
         // What was asked for is done: the asking gives way.
         if (line$?.by === h.id) line$ = null
@@ -1570,7 +1570,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
         if (row.own === 'coat' || row.own === 'look') lines.push(`<span class="good">${row.own === 'coat' ? 'Nobody has seen a coat like it' : 'No other of its kind here looks like this'}: it draws as a first</span>`)
         else if (row.own === 'pair') lines.push('<span class="good">One of a pair: they come to see the two of them</span>')
-        else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">A ${esc(row.breed)}: it draws as a first</span>`)
+        else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">${esc(ONE_OF(row.breed).replace(/^./, (c) => c.toUpperCase()))}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(rated, read.rating)}</span>`)

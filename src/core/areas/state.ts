@@ -20,6 +20,7 @@ import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } fr
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Deed, DeedKind } from './deeds.ts'
+import type { Home } from './homes.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
 import type { StoneAsked } from './stone.ts'
@@ -50,7 +51,7 @@ export interface Range {
 }
 
 /** Two pens of a kind that see each other, by id, and the days gone toward their next clutch (hatchery.ts). */
-export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked }
+export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked; /** He lets the two rest: they lay nothing till he says so (day-5, D254). */ readonly rests?: true }
 /** What the lamp shows through one shell. */
 export interface Egg { readonly genes: Genes; /** The laboratory wrote in it: what, and what came besides. */ readonly wrote?: Trait; readonly extra?: Trait }
 /**
@@ -109,6 +110,8 @@ export interface Bred {
   readonly looks?: LooksFor | null
   /** What eggs of each kind have shown all over, by kind, trait and copy, besides the kin. */
   readonly seen?: readonly string[]
+  /** Those that have gone to homes of their own, till word has come of them; how many went, and the day of the last word (homes.ts). */
+  readonly homes?: { readonly sent: readonly Home[]; readonly n: number; readonly word: number }
   /** Traits he has met, in the order he met them: only these are named on a card. */
   readonly met: readonly Trait[]
   /** Clutches laid so far. */
@@ -383,6 +386,9 @@ export type Happened =
   /** The one he wanted is here. */
   | { readonly kind: 'got'; readonly area: HeartId; readonly who: number; readonly name: string }
   | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
+  /** One nobody had a use for has gone to a home of its own; and word from there, of one of them or of an egg (homes.ts). */
+  | { readonly kind: 'home'; readonly area: HeartId; readonly name: string; readonly species: SpeciesId; readonly to: number; readonly paidM: number }
+  | { readonly kind: 'word'; readonly name: string | null; readonly species: SpeciesId; readonly to: number }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
 /** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */

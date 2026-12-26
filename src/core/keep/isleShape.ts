@@ -1,5 +1,6 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
 import type { Deed, DeedKind } from '../areas/deeds.ts'
+import type { Home } from '../areas/homes.ts'
 import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
 import type { TownIs } from '../areas/ourTown.ts'
@@ -29,7 +30,7 @@ const asked: Shape<Asked> = pair(trait, copy)
 
 const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool })
 const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), hunted: bool })
-const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked) })
+const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked), rests: flag })
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
 const names2 = pair(str, str)
 const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, news: maybe(whole(thing<NonNullable<Clutch['news']>[number]>({ egg: num, copy }))), kept: whole(num), settled: bool, now: flag, days: num, needs: num })
@@ -54,9 +55,10 @@ const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(nu
 const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives: maybe(asked) })
 const jar = thing<Jar>({ trait, copy, of: orNull(str) })
 const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
-const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)) })
+const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), stay: flag })
+const homes = thing<NonNullable<Bred['homes']>>({ sent: list(thing<Home>({ name: orNull(str), species, to: num, day: num })), n: num, word: num })
 const bred = thing<Bred>({
-  looks: maybe(orNull(looks)), seen: maybe(list(str)),
+  looks: maybe(orNull(looks)), seen: maybe(list(str)), homes: maybe(homes),
   met: list(trait), clutches: num, want: later(orNull(want), null), got: list(thing<Bred['got'][number]>({ want, who: num, day: num })), kin: list(kin), asked: later(orNull(thing<NonNullable<Bred['asked']>>({ species, what: asked, on: num })), null),
   orders: list(order), filled: num, lastOrder: num, wrote: maybe(list(str)), jars: list(jar), breeds: list(breed), bought: recordOf(species, num),
 })
