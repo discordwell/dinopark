@@ -7,6 +7,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AreaAct } from '../../src/core/areas/acts.ts'
+import { viewCells } from '../../src/core/areas/reading.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import { nextOut } from '../../src/core/areas/escapes.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
@@ -107,9 +108,9 @@ await driveBuild(3000, async (page, url) => {
     console.log('garden', await words('.ar .tools'))
     await press('.ar .tools button', 'Pool'); await step(0.5); await shot('window-hand')
     const a = await areaNow('landing')
-    // Over the squares of the pens, till one of them says what a window has of it.
-    outer: for (const p of a.site.pens) for (let y = 0.3; y < 5; y += 0.6) for (let x = 0.3; x < 5; x += 0.6) {
-      const g = await at('landing', (p.corner % 30) + x, Math.floor(p.corner / 30) + y)
+    // Over the squares of the pens that a window looks on, till one of them says what it has of it.
+    outer: for (const r of a.resorts) for (const c of viewCells(r)) if (a.site.pens.some((p) => p.id === a.site.owner[c])) for (const [dx, dy] of [[0.4, 0.4], [0.6, 0.6]] as const) {
+      const g = await at('landing', (c % 30) + dx, Math.floor(c / 30) + dy)
       await page.mouse.move(g.x, g.y); await step(0.06)
       const says = await words('.ar .tip, .run-hand')
       if (says.includes('window here')) { console.log('window', says); await shot('window'); break outer }
