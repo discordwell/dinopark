@@ -164,8 +164,10 @@ function letOut(level: BreachLevel, was: BreachState): BreachState {
 /** A night kept past its first area before 2026-12-26 has the dead among those with him, or waiting at a hut to join him (legs.ts `stepInto`): they are not. */
 function noneBack(was: BreachState): BreachState {
   const only = <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead'>>(s: T): T => {
-    const lives = (m: MemberId): boolean => !was.dead.includes(m) && !s.dead.includes(m)
-    return [...s.withYou, ...s.waiting.flatMap((w) => w.members)].every(lives) ? s : { ...s, withYou: s.withYou.filter(lives), waiting: s.waiting.map((w) => ({ ...w, members: w.members.filter(lives) })) }
+    // Each man once: whoever was with him already had joined him again as well (day-4's night: Abara twice, Marsh twice).
+    const seen = new Set<MemberId>([...was.dead, ...s.dead])
+    const lives = (m: MemberId): boolean => !seen.has(m) && seen.add(m) !== undefined
+    return { ...s, withYou: s.withYou.filter(lives), waiting: s.waiting.map((w) => ({ ...w, members: w.members.filter(lives) })) }
   }
   const last = was.rooms?.last
   return {
