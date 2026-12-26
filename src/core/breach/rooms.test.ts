@@ -324,7 +324,7 @@ describe('the all-clear (R236)', () => {
     expect(eventsOf(p, 'clearLetGo')).toHaveLength(1)
     expect(eventsOf(p, 'allClear')).toEqual([])
     const b = p.act.breach, told: Played = { ...p, act: { ...p.act, breach: { ...b, mapNight: { ...b.mapNight!, lockdown: { tick: b.tick, at: 'airfield' } } } } }
-    p = hold(placed(told, fromGateFrame(p.act.level.way!, { across: 0, out: 1.5 })), 30)
+    p = hold(placed(told, fromGateFrame(p.act.level.way!, 0, 1.5)), 30)
     expect(eventsOf(p, 'gateStill')).toHaveLength(1)
   })
   // far-3, 453 to 514 s: he sat under a lid for a minute and gave it up. Its pair lived in a stall, where the round is a strip of ten metres beside the hatch, and once woken walked it for good.
