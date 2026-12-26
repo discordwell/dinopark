@@ -3,6 +3,7 @@
  * src/core/data/sound.ts. Each voice builds its nodes into `s.out` from `s.t` on and stops them
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
+import { thrown } from './takenVoices.ts'
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
@@ -2092,6 +2093,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.step': (s) => memberStep(into(s, VOICES.memberStep.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),
+  'player.thrown': (s) => thrown(s),
   'player.die': (s) => playerDie(into(s, VOICES.playerDie.level), null),
   'player.wake': (s) => wake(into(s, VOICES.wake.level), null),
   'member.hit': (s) => memberHit(into(s, VOICES.memberHit.level), null),

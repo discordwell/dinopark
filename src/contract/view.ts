@@ -149,7 +149,7 @@ export type SoundName =
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up' | 'step.land' | 'animal.bounds'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
-  | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
+  | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.thrown' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
   // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
   | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
@@ -277,6 +277,8 @@ export interface SoundCue {
   readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
+  /** R385: it stands over him who lies there: at his ear, over all that his death has dulled. `by` whose it is. */
+  readonly upon?: true
   /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */
   readonly line?: string
 }

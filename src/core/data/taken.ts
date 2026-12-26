@@ -49,8 +49,8 @@ export const OVER_HIM = {
       { t: 0.86, out: 0.62, up: 1.08, side: 0.2, bend: 0.5, face: 0.28, gape: 0.03, cock: 0 },
       { t: 1.2, out: 0.5, up: 0.86, side: 0.14, bend: 0.65, face: 0.24, gape: 0.05, cock: 0.22 },
       { t: 1.46, out: 0.52, up: 0.86, side: 0.04, bend: 0.7, face: 1, gape: 0.16, cock: 0.12 },
-      { t: 1.7, out: 0.66, up: 1.02, side: 0, bend: 0.65, face: 1, gape: 0.75, cock: 0 },
-      { t: 2, out: 0.16, up: 0.22, side: 0, bend: 1, face: 1, gape: 1.1, cock: 0 },
+      { t: 1.7, out: 0.6, up: 0.96, side: 0, bend: 0.65, face: 1, gape: 0.5, cock: 0 },
+      { t: 2, out: 0.16, up: 0.22, side: 0, bend: 1, face: 1, gape: 0.8, cock: 0 },
     ],
   },
 } as const satisfies Readonly<Record<string, OverHim>>
@@ -58,14 +58,15 @@ export const OVER_HIM = {
 /**
  * A great one shoves him over and a foot comes down. Over time: how high the foot is (0 on him to 1 as high as it goes), how far out over him it has
  * come from where it stood, how far the forequarters are up, and how far its hips are from his eye, toward his feet, as shares between the kind's
- * `far` and `near`: it comes down with all of it. `lift`: as high as the foot goes; `rears`: how steep four legs' back goes; both by the kind.
+ * `far` and `near`: it comes down with all of it. `lift`: as high as the foot goes; `rears`: how steep four legs' back goes; `head`: how far before its hips and how high
+ * its face is, which is what he sees of it first; by the kind.
  */
 export const FOOT_ON_HIM = {
   kinds: {
-    tyrannosaurus: { far: 3.3, near: 1.7, lift: 2.1, rears: 0, looks: 2.9 },
-    triceratops: { far: 4.9, near: 1.45, lift: 1.35, rears: 0.55, looks: 1.5 },
-    stegosaurus: { far: 5, near: 1.6, lift: 1.15, rears: 0.55, looks: 1.4 },
-    diplodocus: { far: 5.4, near: 2.3, lift: 1.9, rears: 0.36, looks: 2.6 },
+    tyrannosaurus: { far: 6.3, near: 1.7, lift: 2.1, rears: 0, head: [3.3, 3.7] },
+    triceratops: { far: 5.1, near: 1.45, lift: 1.35, rears: 0.55, head: [2.9, 1.5] },
+    stegosaurus: { far: 5.2, near: 1.6, lift: 1.15, rears: 0.55, head: [3.3, 1.5] },
+    diplodocus: { far: 5.4, near: 2.3, lift: 1.9, rears: 0.36, head: [2.6, 3] },
   },
   /** Of him that the foot comes down on: from his eye toward his feet. */
   onto: 0.05,
@@ -78,8 +79,18 @@ export const FOOT_ON_HIM = {
   ],
 } as const
 
-/** What he hears of it: his own fall at once; its breath over him; and at the end the sound it is black on. */
+/**
+ * What he hears of it, seconds from the blow, over a world that has gone dull (`dull`, a share of its loudness) and at the black is gone, until he
+ * wakes (`backSeconds`): his own fall at once (player.thrown), then the one over him, near; and last the sound it is black on, whose bite falls as WAKE.holdSeconds ends.
+ */
 export const TAKEN_HEARD = {
-  /** The breath of the kind over him, from here. */
-  breathAt: 0.66,
+  dull: 0.32,
+  backSeconds: 1.4,
+  /** The bite is this far into its own sound (sound.ts playerDie.gaspSeconds). */
+  biteAfter: 0.3,
+  over: {
+    pack: [{ sound: 'animal.sniff', at: 0.7, volume: 1.5 }, { sound: 'animal.breath', at: 1.05, volume: 1.6 }, { sound: 'animal.contact', at: 1.32, volume: 0.9 }],
+    frill: [{ sound: 'animal.breath', at: 0.6, volume: 1.5 }, { sound: 'animal.contact', at: 1.1, volume: 1.2 }, { sound: 'animal.near', at: 1.5, volume: 1.1 }],
+    great: [{ sound: 'felt.breath', at: 0.45, volume: 1 }, { sound: 'felt.tread', at: 0.95, volume: 0.7 }, { sound: 'felt.tread', at: 1.98, volume: 1.6 }],
+  },
 } as const

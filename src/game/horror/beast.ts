@@ -101,13 +101,18 @@ export function cutBeast(of: Beast, own?: Own): Body<Beast> {
       const rows = [ring(1.12 * sole, 0.54 * w, 0.6 * w, 0, dark), ring(0.3 * sole, 0.68 * w, 0.8 * w, 0.08 * w, dark), ring(0, 0.74 * w, 0.9 * w, 0.12 * w, mud)]
       c.tube(3, 8, (i, j) => rows[i]![j]!)
       if (!back) {
-        // R385: what is under a forefoot, for him it comes down on: worn pads, pale at the heel and the toes, dark in the creases between.
-        const pad = (x: number, z: number, rx: number, rz: number, tone: Tone): void => {
-          const on: (readonly [number, number])[] = [[bone + 2, 1]], middle = c.vertex([x, -0.035, z], on, tone), rim = Array.from({ length: 6 }, (_, i) => { const t = (i / 6) * Math.PI * 2; return c.vertex([x + rx * Math.sin(t), -0.004, z + rz * Math.cos(t)], on, [tone[0] * 0.45, tone[1] * 0.45, tone[2] * 0.45]) })
-          for (let i = 0; i < 6; i++) c.sheet(middle, rim[i]!, rim[(i + 1) % 6]!)
+        // R385: what is under a forefoot, for him it comes down on: a worn round sole, cracked from its middle out, and the nails round its front.
+        const on: (readonly [number, number])[] = [[bone + 2, 1]], N = 9
+        const at = (i: number, r: number, y: number, tone: Tone): number => { const t = (i / N) * Math.PI * 2 + 0.2; return c.vertex([r * 0.7 * w * Math.sin(t), y, 0.12 * w + r * 0.86 * w * Math.cos(t)], on, tone) }
+        for (let i = 0; i < N; i++) {
+          const pale: Tone = i % 3 === 0 ? [0.34, 0.3, 0.24] : i % 3 === 1 ? [0.27, 0.24, 0.19] : [0.3, 0.27, 0.22], crease: Tone = [0.07, 0.065, 0.055], off = 0.16
+          c.sheet(at(i + 0.5, 0.08, -0.03, crease), at(i + off, 0.9, -0.012, pale), at(i + 1 - off, 0.86 + 0.08 * (i % 2), -0.012, pale))
+          c.sheet(at(i + 0.5, 0.08, -0.028, crease), at(i + 1 - off, 0.9, -0.008, crease), at(i + 1 + off, 0.9, -0.008, crease))
         }
-        pad(0, -0.2 * w, 0.52 * w, 0.44 * w, [0.36, 0.32, 0.26])
-        for (const n of [-1, 0, 1]) pad(n * 0.42 * w, (0.66 - 0.14 * n * n) * w, 0.2 * w, 0.25 * w, [0.44, 0.39, 0.31])
+        for (const n of [-1, 0, 1]) {
+          const nail: Tone = [0.5, 0.46, 0.36], x = n * 0.44 * w, z = (0.94 - 0.2 * n * n) * w
+          c.sheet(c.vertex([x - 0.15 * w, -0.01, z - 0.06 * w], on, nail), c.vertex([x + 0.15 * w, -0.01, z - 0.06 * w], on, nail), c.vertex([x + n * 0.05 * w, -0.02, z + 0.2 * w], on, nail))
+        }
       }
       for (const n of [-1, 0, 1]) c.blade([[bone + 2, 1]], [n * 0.36 * w, 0.2 * sole, (0.86 - 0.1 * n * n) * w], [n * 0.42 * w, 0.01, (1.16 - 0.16 * n * n) * w], [0.13 * w, 0, 0], [0.26, 0.24, 0.19])
       c.part = PART.limb

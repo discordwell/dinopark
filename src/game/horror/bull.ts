@@ -13,7 +13,7 @@ import { hide } from './wetSkin.ts'
 import { jaws } from './skull.ts'
 
 /** Its head over one who lies at its feet: how far it is turned down, radians, and let down, metres. */
-const LOOKS_DOWN = { turn: 0.85, low: 0.35 } as const
+const LOOKS_DOWN = { turn: 0.6, low: 0.5 } as const
 
 // Keep the skull socket used by stageBite. The massive neck runs forward
 // into a shelf of bone at the back of the head, with slack skin under it.

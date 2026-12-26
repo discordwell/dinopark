@@ -158,6 +158,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'member.die': 'a man dying',
   'player.hurt': 'you are hit: a thud and your own gasp',
   'player.die': 'your own last breath',
+  'player.thrown': 'a blow, and your back hits the ground',
   'player.wake': 'a gasp, waking',
   'player.mend.station': 'a bandage pulled tight',
   'player.mend.quiet': 'your breathing slowing',

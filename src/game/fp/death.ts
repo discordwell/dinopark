@@ -8,7 +8,7 @@
  * hud.ts). Until R143 the eye was thrown back and turned to the animal that hit you (DEATH_BEAT), and on waking turned
  * to what you woke at (WAKE_TURN); both took the view from the player and are gone.
  */
-import type { FirstPersonView } from '../../contract/view.ts'
+import type { FirstPersonView, SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { WAKE_LINES, WAKE_READ } from '../../core/data/look.ts'
 import { takenView } from '../../core/view/takenView.ts'
@@ -70,6 +70,32 @@ function reading(r: Reading, view: FirstPersonView, frameSeconds: number): boole
   if (Math.hypot(at.x - r.at.x, at.z - r.at.z) > WAKE_READ.stillMetres) r.moved += frameSeconds
   r.at = { x: at.x, z: at.z }
   return r.seconds < WAKE_READ.seconds || (r.moved < WAKE_READ.movedSeconds && r.seconds < WAKE_READ.mostSeconds)
+}
+
+/** What the page gives the ear in a frame. */
+export interface Hearing<S, L> { readonly cues: readonly SoundCue[]; readonly listener: L; readonly scene: S }
+/** His own death's, and those of his waking, which the ear keeps for when it comes. */
+const DYING: ReadonlySet<SoundCue['sound']> = new Set(['player.thrown', 'player.die', 'player.wake', 'rifle.reload', 'contain.failed'])
+
+/**
+ * R385 (playtest far-7: "the picture of my last second ... with the hall's sounds under it"): while the screen shows how he is taken, and the dark after it, he hears
+ * the place where he died and nobody in it but the one over him; of what he wakes to nothing until then. `quiet` leaves a scene without its animals.
+ */
+export function createLastHearing<S, L>(quiet: (scene: S) => S): (view: FirstPersonView | null, now: Hearing<S, L>, frameSeconds: number) => Hearing<S, L> {
+  let before: Hearing<S, L> | null = null
+  let dies: { readonly at: Hearing<S, L>; seconds: number } | null = null
+  return (view, now, frameSeconds) => {
+    if (view === null) {
+      before = dies = null
+      return now
+    }
+    if (view.taken !== undefined && before !== null) dies = { at: { ...before, scene: quiet(before.scene) }, seconds: 0 }
+    else if (dies !== null) dies.seconds += frameSeconds
+    before = now
+    if (dies !== null && dies.seconds >= WAKE.holdSeconds + WAKE.darkSeconds) dies = null
+    if (dies === null) return now
+    return { ...dies.at, cues: dies.seconds > 0 ? [] : now.cues.filter((c) => c.upon === true || DYING.has(c.sound)) }
+  }
 }
 
 /** Presentation state kept from the frames: the last view, the beat while it runs, and the waking's line while it is read. */

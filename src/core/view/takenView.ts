@@ -67,8 +67,11 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
     const [a, b] = last ? [path.at(-1)!, path.at(-1)!] : [path[i - 1]!, path[i]!], share = last ? 1 : clamp((t - a.t) / (b.t - a.t)), k = b === path.at(-1) ? share * share : smooth(share)
     const foot = { at: { ...plus(taken.head, u, FOOT_ON_HIM.onto), y: taken.head.y }, up: of.lift * mix(a.up, b.up, k), out: mix(a.out, b.out, k), rears: of.rears * mix(a.rears, b.rears, k) }
     // It looks down at him over it.
-    const over = { ...headAt(plus(plus(lies, u, 0.4), high, of.looks + 1), lies, v3(-u.x, 0, -u.z), 1, 1, 0, 0.12, 0), foot }
-    return { e: { ...own, at: stand(mix(of.far, of.near, mix(a.near, b.near, k))), over }, at: plus(plus(lies, u, 0.5), high, of.looks) }
+    const hips = mix(of.far, of.near, mix(a.near, b.near, k)), [ahead, tall] = of.head, face = plus(plus(lies, u, Math.max(0.2, hips - ahead)), high, tall)
+    const over = { ...headAt(face, lies, v3(-u.x, 0, -u.z), 1, 1, 0, 0.12, 0), foot }
+    // Its face first, and then the foot between him and that.
+    const sole = plus(plus(lies, u, 0.45), high, Math.max(0.9, foot.up)), on = 0.75 * foot.out
+    return { e: { ...own, at: stand(hips), over }, at: v3(mix(face.x, sole.x, on), mix(face.y, sole.y, on), mix(face.z, sole.z, on)) }
   }
   const of = OVER_HIM[taken.way], small = e.asset === 'animal.compy', size = small ? 0.34 : 1, p = along(of.path, t)
   const place = plus(plus(plus(lies, u, p.out * size), high, p.up * size), aside, p.side * size)

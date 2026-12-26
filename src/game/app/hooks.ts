@@ -21,11 +21,12 @@ import type { Stage } from '../../gfx/stage.ts'
 import { mountFirstPerson, mounting } from '../fp/fpScreen.ts'
 import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
+import { createLastHearing } from '../fp/death.ts'
 import { mountCorner } from '../sound/corner.ts'
 import { keysAre } from '../front/keys.ts'
 import { hasNowBeen, onSettings } from '../front/settings.ts'
 import { isStopped } from '../front/stopped.ts'
-import { sceneOf } from '../sound/scene.ts'
+import { sceneOf, type SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
@@ -409,6 +410,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     await frame()
   }
 
+  const lastHearing = createLastHearing<SoundScene, Listener | null>((scene) => (scene.kind === 'night' ? { ...scene, animals: [], feeding: [] } : scene))
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
     const game = session.game
@@ -475,7 +477,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (help.textContent !== line) help.textContent = line
     const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
     refused = false
-    sound?.play([...soundsOf(view, events), ...openingSounds(view, mounted.key), ...refusal], listenerOf(view), sceneOf(game, view))
+    const heard = lastHearing(view?.screen === 'firstPerson' ? view.view : null, { cues: [...soundsOf(view, events), ...openingSounds(view, mounted.key)], listener: listenerOf(view), scene: sceneOf(game, view) }, frameSeconds)
+    sound?.play([...heard.cues, ...refusal], heard.listener, heard.scene)
     stage.render()
   }
 

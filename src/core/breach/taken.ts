@@ -24,9 +24,11 @@ const AT_ONCE = 1
 export const wayOf = (asset: string): TakenView['way'] => (asset === 'animal.dilophosaurus' ? 'frill' : assetSpec(asset as Parameters<typeof assetSpec>[0]).size[1] > 2.4 ? 'great' : 'pack')
 const facing = (v: Vec2): number => exact.atan2(v.x, v.z)
 
+/** A bush's leaves hang out over its edge by so much, metres. */
+const LEAVES = 0.6
 /** Whether leaves hang over a head that lies at `p`. */
 const inLeaves = (w: World, p: Vec2): boolean =>
-  collidersIn(w.set, { min: { x: p.x - 0.3, z: p.z - 0.3 }, max: { x: p.x + 0.3, z: p.z + 0.3 } }, (c) => c.soft !== undefined && signedDistance(c.shape, p).distance < 0.25).length > 0
+  collidersIn(w.set, { min: { x: p.x - LEAVES, z: p.z - LEAVES }, max: { x: p.x + LEAVES, z: p.z + LEAVES } }, (c) => c.soft !== undefined && signedDistance(c.shape, p).distance < LEAVES).length > 0
 
 /** The best place for his head within `far` of where he stood: straight away from the blow, the more so the better, with room, and in no leaves. */
 function thrown(from: Vec2, away: Vec2, far: number, go: (dir: Vec2) => { readonly at: Vec2; readonly leaves: boolean }): Vec2 {
@@ -34,7 +36,7 @@ function thrown(from: Vec2, away: Vec2, far: number, go: (dir: Vec2) => { readon
   for (const k of ROUND) {
     const [s, c] = [exact.sin((k * Math.PI) / 6), exact.cos((k * Math.PI) / 6)], dir = { x: away.x * c + away.z * s, z: away.z * c - away.x * s }
     const to = go(dir), gone = distance(from, to.at) / far
-    const worth = gone - 0.055 * Math.abs(k) - (to.leaves ? 0.6 : 0)
+    const worth = gone - 0.055 * Math.abs(k) - (to.leaves ? 0.7 : 0)
     if (worth > most + 1e-9) [best, most] = [to.at, worth]
   }
   return best
