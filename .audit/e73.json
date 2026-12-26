@@ -1,4 +1,0 @@
-[
-{"f":"src/game/app/gameSave.test.ts","a":"    save.keeps(kept)\n    expect(openGames(() => {}).play(1).keepsake).toEqual(kept)\n    expect(games.putIn(3, games.file(1)!)).toBe(true)\n    expect(games.play(3).keepsake).toEqual(kept)\n","b":"    // The one of a day of his own on the island (R388) lies beside it.\n    const own = { url: jpeg, says: 'TIGER’S DAY, day 16.' }\n    expect(save.ownDay).toBeNull()\n    save.keeps(kept)\n    save.keepsOwnDay(own)\n    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own })\n    expect(games.putIn(3, games.file(1)!)).toBe(true)\n    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own })\n"},
-{"f":"src/game/app/gameSave.test.ts","a":"    expect(shelf.getItem('dinopark.keepsake.3')).toBeNull()\n","b":"    expect(shelf.getItem('dinopark.keepsake.3')).toBeNull()\n    expect(shelf.getItem('dinopark.ownday.3')).toBeNull()\n"}
-]

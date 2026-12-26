@@ -135,6 +135,6 @@ export function createOwnDayShow(scene: Scene): OwnDayShow {
   }
 }
 /** The lanterns are drawn the larger the farther the view is off, as people are. */
-const LARGE = (half: number): number => Math.min(3.2, Math.max(1.5, half / 38))
+const LARGE = (half: number): number => Math.min(1.7, Math.max(1, half / 60))
 /** A run on which nothing is held: the show puts all of it away. */
 const NOBODY = { stage: 'rounds', tick: 0 } as unknown as Run

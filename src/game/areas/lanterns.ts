@@ -10,7 +10,7 @@ import { cellCentre } from '../builder/fbScene.ts'
 import type { Light } from '../running/dusk.ts'
 
 /** To a square; seconds in which all of them are out; and how far from its middle they lie. */
-const EACH = 11, OUT_IN = 9, REACH = M * 0.44
+const EACH = 13, OUT_IN = 9, REACH = M * 0.44
 const GLOW = '#8a4a1a'
 
 export interface Lanterns {

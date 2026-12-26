@@ -1,4 +1,0 @@
-[
-{"f":"src/core/running/named.test.ts","a":"    // No keeper comes to it: that is why, and the line says so.\n    const hungry = zoo(101)\n    hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'keeperYard') }\n    if (threatView(hungry, 1e6)!.says.includes('Hungry')) expect(threatView(hungry, 1e6)!.well).toBeNull()\n    expect(isleDay(1)).toContain('1')\n","b":"    // No keeper comes to it: that is why, and the line says so.\n    const hungry = zoo(101)\n    hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }\n    expect(threatView(hungry, 1e6)).toMatchObject({ says: expect.stringContaining('Hungry'), well: null })\n"},
-{"f":"src/core/running/named.test.ts","a":"import { isleDay } from '../frontback/moments.ts'\n","b":""}
-]

@@ -1,3 +1,0 @@
-[
-{"f":"src/game/running/walkLine.ts","a":"    if (!pen || end || (pen.x === 0 && pen.z === 0)) return void corners.push(c)\n    const a = cellCentre(way.cells[i - 1]!), b = cellCentre(way.cells[i + 1]!), out = { x: c.x - pen.x * SWING, z: c.z - pen.z * SWING }\n","b":"    if (!pen || (pen.x === 0 && pen.z === 0)) return void corners.push(c)\n    const out = { x: c.x - pen.x * SWING, z: c.z - pen.z * SWING }\n    // Where it begins or ends before a pen, beside that platform too: it had begun in the middle of one.\n    if (end) return void corners.push(out)\n    const a = cellCentre(way.cells[i - 1]!), b = cellCentre(way.cells[i + 1]!)\n"}
-]

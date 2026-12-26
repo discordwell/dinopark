@@ -1,8 +1,0 @@
-[
-{"f":"src/game/areas/isleView.ts","a":"import { hasHeldIn, nextOut, restOn, roadTo, talkOf, threatOn } from","b":"import { hasHeldIn, nextOut, restOn, roadTo, talkOf, thenOut, threatOn, type Goes } from"},
-{"f":"src/game/areas/isleView.ts","a":"import { furnished } from '../../core/frontback/furnish.ts'\n","b":"import { furnished } from '../../core/frontback/furnish.ts'\nimport { isleDay } from '../../core/frontback/moments.ts'\n"},
-{"f":"src/game/areas/isleView.ts","a":"import { animalView, type AnimalView,","b":"import { animalView, keeperOn, wellOf, type AnimalView,"},
-{"f":"src/game/areas/areasGame.ts","a":"import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from","b":"import { byNow, gateSays, guestSays, pathSays, thoughtSays, wellOf, type Says } from"},
-{"f":"src/game/areas/areasGame.ts","a":"say(null, () => threatOf(r, quiet)?.says ?? null, 9)","b":"say(null, () => threatOf(r, quiet)?.says ?? null, 12)"},
-{"f":"src/game/areas/areasGame.ts","a":"say(null, FENCE_HELD(name), 6) }","b":"say(null, [FENCE_HELD(name), wellOf(areaOf(r.isle, h.area)!.site, [h.pen], 'wanted') ?? ''].join(' ').trim(), 7) }"}
-]

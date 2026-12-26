@@ -1,3 +1,0 @@
-[
-{"f":"src/core/view/gardenView.test.ts","a":"      const off = gardenNow(park, { type: 'decor', put: [{ ...row.put[0]!, spot: spotAt(1, 1) }], take: [] }, act(park, { type: 'decor', put: [{ ...row.put[0]!, spot: spotAt(1, 1) }], take: [] })), told = off?.lines.find((l) => l.text.includes('On the gold'))?.text\n      if (told) for","b":"      const { kind } = row.put[0]!, told = [...park.kind.keys()].flatMap((c) => {\n        const lay: Decor = { type: 'decor', put: [{ ...row.put[0]!, spot: cornerSpot(c) }], take: [] }, out = act(park, lay)\n        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('On the gold') ? [l.text] : [])) : []\n      })[0]\n      expect(told).toContain(row.name)\n      for"}
-]

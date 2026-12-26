@@ -1,4 +1,0 @@
-[
-{"f":"docs/design/round-15/his-day.md","a":"every area but one in fifteen of the smallest has a way of 20 to 24 squares, past one to four rails; a bridge or a cable\n   over water on one in four at most.","b":"every area but one of 7 high grounds and one of 3 woods has a way, 20 to 24 squares long, past one to four rails in the middle; over water it goes\n   nowhere in the middle but in the stables, once."},
-{"f":"src/game/control/controlScreen.ts","a":"import { aimsAt, waitsFor, type Waits } from","b":"import { aimsAt, waitsFor, wouldFollow, type Waits } from"}
-]
