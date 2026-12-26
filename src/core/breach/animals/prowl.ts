@@ -644,6 +644,29 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
   return null
 }
 
+/** R384: a trolley under the ground is heard over it, `metres` off: the nearest calm pair, or the one that goes along with it already, makes for over where it will be, as fast as it can. Null: nobody does. */
+export function goesAlong(level: BreachLevel, b: BreachState, at: Vec2, metres: number): readonly PairMind[] | null {
+  const had = b.prowl?.find((m) => m.visits?.under === true && m.knows === 'unaware'), of = had ?? calmPairs(level, b, b.player.at, metres)[0]?.m
+  const first = of === undefined ? undefined : b.actors.find((a) => a.pack === of.pack && a.mode !== 'dead')
+  if (of === undefined || first === undefined) return null
+  const spot = openNear(level, fitOf(first.kind), { ...at, y: groundAt(level, at) }, 7), sent = spot === null ? null : sentBy(level, b, of, first, spot)
+  return sent === null ? null : b.prowl!.map((m) => (m.pack === of.pack ? { ...sent, visits: { ...sent.visits!, under: true, hurries: after(b.tick, 30) } } : m))
+}
+
+/** R384: a pair that is about nothing and near `at`: the nearest within `metres`; where none is, the nearest of them all, set down `brought` metres from there, for he is under the ground and sees nothing of it. */
+export function bringsNear(level: BreachLevel, b: BreachState, at: Spot, metres: number, brought: number): { readonly state: BreachState; readonly pack: PackId } | null {
+  const near = calmPairs(level, b, at, Infinity)[0]
+  if (near === undefined) return null
+  if (near.d <= metres) return { state: b, pack: near.m.pack }
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6, p = { x: at.x + exact.sin(a) * brought, z: at.z + exact.cos(a) * brought }, spot = openNear(level, fitOf(near.first.kind), { ...p, y: groundAt(level, p) }, 8)
+    if (spot === null || sentBy(level, b, near.m, { ...near.first, at: spot, feet: spot.y }, at) === null) continue
+    let n = 0
+    return { pack: near.m.pack, state: { ...b, actors: b.actors.map((x) => (x.pack !== near.m.pack || x.mode === 'dead' ? x : ((i) => ({ ...x, at: { x: spot.x + i * 1.4, z: spot.z }, feet: groundAt(level, { x: spot.x + i * 1.4, z: spot.z }) }))(n++))) } }
+  }
+  return null
+}
+
 const passing = new WeakMap<BreachLevel, readonly Vec2[]>()
 /** Places a body is seen at from round about: by a lamp, on a footbridge, on a mound's top or a bank's, before a stall. */
 function seenPlaces(level: BreachLevel): readonly Vec2[] {

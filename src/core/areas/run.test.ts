@@ -416,9 +416,12 @@ describe('the big one', () => {
     expect(r.cut).toBe(true)
     until(r, r.tick + 200)
     expect(isleRuns(r)).toBe(false)
-    const pens = areaOf(r.isle, 'landing')!.site.pens.map((p) => p.id), guests = r.isle.guests
-    expect(enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: [pens[0]!, 99999], fallen: [{ name: 'Hoops', building: -1 }] } })).toBe(true)
-    expect(areaOf(r.isle, 'landing')!.site.broken).toEqual([pens[0]])
+    // The siren named one; the first pen of those that broke is another's.
+    const named = r.escape!.case.pens[0]!, { pens } = areaOf(r.isle, 'landing')!.site, other = pens.find((p) => p.id !== named)!.id, guests = r.isle.guests
+    expect(enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: [other, 99999], fallen: [{ name: 'Hoops', building: -1 }] } })).toBe(true)
+    expect(areaOf(r.isle, 'landing')!.site.broken).toEqual([other])
+    // day-3, D166: "They talk about Juniper and the hurt", when it was Basil who got out.
+    expect(r.isle.talk).toMatchObject({ pen: named, name: pens.find((p) => p.id === named)!.name })
     expect(r.isle.guests).toBeLessThan(guests / 2)
     tickIsle(r)
     expect(r.isle.day).toBe(isle.day + 1)

@@ -158,15 +158,48 @@ const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | n
  * Before the first of all is out, a fence that has held spares its animal (spared).
  */
 export function caseNow(run: Run): Case | null {
-  const tried = run.met.length ? triedOf(run.met, run.holds) : [], of = `${run.seed}:${tried.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  const of = turnsOn(run)
   let kept = comes.get(run.park)
-  if (kept?.of !== of) {
-    const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.tries * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
-    let next: Case | null = null
-    for (const but of spared(run.park, heldFirst(run) ? run.holds!.length : 0, hasHeld(run))) next ??= nextCase(run.park, tried, (pen) => (but(pen) ? 0 : chance.get(pen) ?? 0), createRng(run.seed).fork(`case:${tried.length}`).int(2147483648))
-    comes.set(run.park, (kept = { of, case: next }))
-  }
+  if (kept?.of !== of) comes.set(run.park, (kept = { of, case: drawn(run) }))
   return kept!.case
+}
+type Drawn = Pick<Run, 'park' | 'seed' | 'met' | 'holds' | 'lastOut' | 'shut'>
+const triedIn = (run: Drawn): readonly CaseKind[] => (run.met.length ? triedOf(run.met, run.holds) : [])
+/** All of a run that who goes next turns on, beside its park. */
+const turnsOn = (run: Drawn): string => `${run.seed}:${triedIn(run).join()}:${run.met.length ? '' : run.holds?.map((h) => h.pen).join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+function drawn(run: Drawn): Case | null {
+  const tried = triedIn(run), chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.tries * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
+  let next: Case | null = null
+  for (const but of spared(run.park, heldFirst(run) ? run.holds!.length : 0, hasHeld(run))) next ??= nextCase(run.park, tried, (pen) => (but(pen) ? 0 : chance.get(pen) ?? 0), createRng(run.seed).fork(`case:${tried.length}`).int(2147483648))
+  return next
+}
+
+const follows = new WeakMap<FbPark, { readonly of: string; readonly pens: readonly number[] }>()
+/**
+ * Who goes the same day after the one that caseNow names, in their order: before the first of all is out a new electric fence holds for certain, and
+ * twenty seconds of play later somebody else is out. day-5 (2026-12-26) had been told of Juniper, bought her fence and saw it hold, and two hours later
+ * it was Bramble: "I had NO warning" (R387). Of 98 that got out of 48 zoos whose owner heeds THREAT every morning 78 had not been named that day
+ * (tools/play/named.ts). Empty where the next to go may well be out: after that there is a rest.
+ */
+export function thenNow(run: Run): readonly number[] {
+  if (run.met.length) return []
+  const of = turnsOn(run)
+  let kept = follows.get(run.park)
+  if (kept?.of !== of) follows.set(run.park, (kept = { of, pens: afterHolds(run) }))
+  return kept!.pens
+}
+function afterHolds(run: Run): readonly number[] {
+  const all: number[] = []
+  let at: Drawn = run, next = caseNow(run)
+  for (let i = 0; next && i <= RUN_ESCAPE.heldBefore; i++) {
+    const held = untried(run.park, next.pens, hasHeld(at))
+    if (held === null) break
+    at = { ...at, holds: [...(at.holds ?? []), { pen: held, tick: run.tick, kind: next.kind, met: 0 }], lastOut: held }
+    next = drawn(at)
+    all.push(...(next?.pens.filter((p) => p !== held && !all.includes(p)) ?? []))
+  }
+  const first = new Set(caseNow(run)?.pens)
+  return all.filter((p) => !first.has(p))
 }
 /** Why the animal of a pen is the one to go. */
 export const restless = (park: FbPark, pen: number): Restless => likelies(park).find((p) => p.pen === pen)?.why ?? 'wire'

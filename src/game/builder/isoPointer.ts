@@ -18,6 +18,8 @@ export interface IsoPointer {
   /** Pans for held keys and the window's edges over `seconds`, then places the camera and the highlight. */
   frame(seconds: number): void
   view(): IsoView
+  /** How often he has slid the view himself: by pulling the ground, with a key, at the window's edge. */
+  slid(): number
   hover(): Hover | null
   /** Looks at `target`, zoomed in to `step` or closer. */
   focus(target: Vec2, step: number): void
@@ -190,7 +192,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     if (press?.dragging && press.grab) {
       // Keep the grabbed ground point under the pointer.
       const under = groundAt(pointer)
-      if (under) show({ ...view, target: add(view.target, sub(press.grab, under)) })
+      if (under) { slid++; show({ ...view, target: add(view.target, sub(press.grab, under)) }) }
     }
     updateHover()
   }
@@ -268,6 +270,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
 
+  let slid = 0
   place()
   return {
     frame(seconds) {
@@ -289,6 +292,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
         if (mouse.y <= edge) up += 1
         if (mouse.y >= window.innerHeight - 1 - edge) up -= 1
       }
+      if (across || up) slid++
       if (across || up) show({ ...view, target: add(view.target, panBy(across, up, tap ? PLAN_LOOK.panStepSeconds : seconds, view.step)) })
       place()
       updateHover()
@@ -298,6 +302,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       }
     },
     view: () => view,
+    slid: () => slid,
     hover: () => hovered,
     focus(target, step) {
       show({ target, step: Math.min(view.step, step) })

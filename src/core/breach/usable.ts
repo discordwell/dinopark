@@ -28,6 +28,7 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
+import { trolleyAt } from './rails.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
@@ -65,6 +66,8 @@ export type RoomUsable =
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
+  /** R384: a keepers' trolley's bar (trolley.ts), to take hold of or, on its board, to let go of. */
+  | { readonly kind: 'trolley'; readonly pen: PenId; readonly at: Vec3 }
   /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
@@ -137,6 +140,13 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (zone !== null) {
     const face = crankAt(level.rooms![zone]!)
     add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
+  }
+  // R384: with his hands on its bar there is nothing else for them.
+  const trolley = trolleyAt(level, b)
+  if (trolley !== null) {
+    const u: Usable = { kind: 'trolley', pen: trolley.pen, at: { x: trolley.at.x, y: trolley.high, z: trolley.at.z } }
+    if (trolley.does === 'leaves') return [{ u, off: -1 }]
+    add(u, ARM.half.gate, false)
   }
   const own = hallWorkAt(level, b)
   if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)

@@ -214,7 +214,7 @@ export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
  * nothing said why. Said once, when an animal the park already has is first in hand. `share`: NOVELTY's.
  */
 export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
-  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds.`
+  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds. It has a pen of its own, and in sight of each other they call.`
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`

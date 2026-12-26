@@ -25,6 +25,7 @@ import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
+import { barHands } from './trolleyView.ts'
 import { belowRoom, roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
@@ -121,7 +122,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
   // R375: his hands leave the wheel for the gun, and it is seen to come up (jeep.ts jeepHolds).
-  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : jeepHands(act)
+  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b))
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
@@ -138,7 +139,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
-    reach: paper || binding !== null || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    reach: paper || binding !== null || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     binding,
     bound: h.bound === true,

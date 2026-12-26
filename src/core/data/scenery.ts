@@ -145,6 +145,8 @@ export const STANDS_M = {
 
 /** What people at a platform look with, and at. [guess] */
 export const LOOKS = {
+  /** How many squares from its pen an animal sees another (frontback/looksOver.ts, and the hatchery's rule with it). */
+  animals: 7,
   /** Metres of the eyes of those on a platform's steps and at its rail, and how far either side of its middle they stand. */
   eyeM: 2.2,
   aside: 7,

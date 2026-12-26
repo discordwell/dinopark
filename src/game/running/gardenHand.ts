@@ -56,6 +56,8 @@ export interface GardenHost {
   pageOf(x: number, z: number): { x: number; y: number }
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
   look(x: number, z: number): void
+  /** The map goes from under the list, where any of these places of the ground lies under it, by no more than it must. */
+  aside(places: readonly Point[]): void
   covered(x: number, y: number): boolean
   /** The view is so far off that a piece is a few pixels. */
   far?(): boolean
@@ -288,12 +290,17 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
 
   // Gold spots none of which is on the window clear of the panels: a mark at its edge towards the nearest, and a click goes there (day-1 looked for them a minute in another place).
   let pointed: Point = { x: 0, z: 0 }, goldAt: Point | null = null
+  /** Just taken in hand out of the list: the map gives way where the gold lies under it (day-5, D177: "half hidden under the tool panel, 1 min of hunting"). Later it stays where he has it. */
+  let gives = false
   const edge = createEdgeButton(overlay, () => { if (goldAt) host.look(goldAt.x, goldAt.z) })
   /** The mark stands over the place itself where that is on the window, clear of the ground under it. */
   const over = (p: { readonly x: number; readonly y: number }): { x: number; y: number } => ({ x: p.x, y: p.y - 44 * words() })
   const pointToGold = (): void => {
     const row = held === 'hedge' || held === 'wall' || held === 'trees' ? goldRow(host.park(), pointed) : null, spot = happened(host.park()), mid = spot !== null ? [middleOfCell(spot)] : row?.put.map((s) => middleOfSpot(s.spot)) ?? []
-    const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), off = offWindow({ width: innerWidth, height: innerHeight }, mid.map((m) => host.pageOf(m.x, m.z)), EDGE, covered)
+    const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), at = mid.map((m) => host.pageOf(m.x, m.z)), under = at.find((p) => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && covered(p))
+    if (gives && under) host.aside(mid.flatMap((m) => [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: m.x + x * SPOT.metres * 0.6, z: m.z + z * SPOT.metres * 0.6 })))))
+    gives = false
+    const off = offWindow({ width: innerWidth, height: innerHeight }, at, EDGE, covered) ?? under ?? null
     const to = off ?? (spot === null ? null : over(host.pageOf(mid[0]!.x, mid[0]!.z)))
     goldAt = to && { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
     edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE, over: off === null }, EDGE, covered)
@@ -501,6 +508,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       }
     },
     hold(kind) {
+      gives = kind !== null && kind !== held
       held = kind
       moving = null
       box = boxes(host.park(), kind)[0]?.id ?? null
