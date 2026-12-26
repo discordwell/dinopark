@@ -132,6 +132,8 @@ export const PARTY_ENDS = {
   missed: (from: string): string => `${from} waited till tonight, and has gone home without it.`,
   gone: (from: string, a: string): string => `${from} had the rail, and ${a} was not there. Nothing is paid for that.`,
 } as const
+/** The assistant, once for each who writes, as one of the things it is about comes to hand where it would do. */
+export const PARTY_GROUND = (from: string): string => `On the violet ground ${low(from)} would have it. What else it does there the hand says, as always.`
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
 /** On the strip while the island is quiet. */

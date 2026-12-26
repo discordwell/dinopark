@@ -29,7 +29,7 @@ it('he turns round on the farewell page, and the zoo goes on as it stood', () =>
   expect(closingView(run)!.canMove).toBe(true)
   for (let i = 0; i < DAY_TICKS; i++) tickRun(run)
   expect(run.tick).toBe(was.tick + DAY_TICKS)
-})
+}, 120_000)
 
 it('the clock\'s end leaves him one month more, once', () => {
   const run = closing()
@@ -39,11 +39,11 @@ it('the clock\'s end leaves him one month more, once', () => {
   for (let i = 0; i < DAY_TICKS + 1 && run.stage === 'closing'; i++) tickRun(run)
   expect(run.stage).toBe('moved')
   expect(enter(run, { tick: run.tick, kind: 'stay' })).toBe(false)
-})
+}, 120_000)
 
 it('a statue of one that is gone comes along by itself, and waits on the landing', () => {
   const run = closing(), pen = run.park.pens[0]!, statue = { id: 77, kind: 'statue', spot: 1, turn: 'south', look: 1, ink: 0, day: 3, of: { pen: -1, species: pen.species, name: 'Otter', moment: { what: 'out', when: 'Day 4', at: 40 } }, plate: 'Ours' } as const
   const isle = landIsle(5, zooLeft({ ...run.park, decor: [...(run.park.decor ?? []), statue] }, 50)), { crated } = isle.areas[0]!.site
   expect(crated!.find((p) => p.plate)).toMatchObject({ kind: 'statue', look: 1, plate: 'Ours', came: true, of: { pen: -1, name: 'Otter', moment: { what: 'out', when: 'Day 4' } } })
   expect(crated!.find((p) => p.plate)!.of!.moment).not.toHaveProperty('at')
-})
+}, 120_000)

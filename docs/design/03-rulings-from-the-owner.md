@@ -775,6 +775,11 @@ time, somebody wants something of his to be seen as it is not seen now, a rail f
 zoo where one has turned up. The bank and the great evening go by the most guests there have been, at the letters' old numbers. Measured by `tools/play/wise/asks.ts`: [`round-15/asks.md`](round-15/asks.md). Undo: `asksNow` returning the
 island as it is; `PARTY.first` out of reach.
 
+**R379. What is not done says so, by his own mouth.** The coordinating session's (2026-12-26), reversible. A playtester wound the first siren for six of its ten seconds, saw the plank that bars the road drawn apart before him,
+took it for done and stood a quarter of an hour later at a gate that stayed shut. The rules were right (R236) and told him nothing. While it is wound the plank only strains (`ALL_CLEAR.strains`); as it holds it springs apart and drops
+(`springs`). Let go of once it has been heard, he tells himself to wind on until it holds (`clearLetGo`, not oftener than `bidEvery`). At the way out of an area that is still shut he says again what holds it (`gateStill`,
+`MAP_LIE.gateStillSeconds`). No word on the screen, no new line: both were recorded. Undo: `strains` 1 and `springs` 0; `bidEvery` and `gateStillSeconds` Infinity.
+
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
 tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in

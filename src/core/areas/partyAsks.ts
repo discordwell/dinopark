@@ -19,44 +19,54 @@ const TRIED = 16
 const LENT = 1e4
 /** The cheapest click that makes it stand so, or null where none was found: one of the animals moved, a resort moved, or a new one. */
 export function wayTo(isle: Isle, p: Pick<Party, 'who' | 'how'>, seed: number): WayTo | null {
-  const rich: Isle = { ...isle, cashM: LENT }, [a, b] = p.who.map((w) => standing(isle, w)), rng = createRng(isle.seed).fork(`way:${seed}`)
-  if (!a || (p.who.length > 1 && !b)) return null
+  const rich: Isle = { ...isle, cashM: LENT }, rng = createRng(isle.seed).fork(`way:${seed}`), about = p.who.map((w) => standing(isle, w))
+  if (about.includes(null)) return null
   let best: WayTo | null = null
   const tries = (acts: readonly AreaAct[], by: NonNullable<Party['way']>): void => {
     for (const act of acts.map((act) => ({ act, at: rng.next() })).sort((x, y) => x.at - y.at).slice(0, TRIED).map((x) => x.act)) { const t = tryAct(rich, act); if (t.ok && (!best || t.priceM < best.priceM) && seenSo(t.isle, p)) best = { act, priceM: t.priceM, by } }
   }
-  /** One of them moved to where `may` says, in its own area or by road into another. */
-  const moves = ({ area, pen }: Standing, into: Area, may: (corner: number, turn: Turn) => boolean): AreaAct[] => TURNS.flatMap((turn) => fitCorners(into, { pen: pen.species, genes: pen.genes }, turn, area.id === into.id ? pen.id : -1).filter((corner) => may(corner, turn))
-    .map((corner): AreaAct => (area.id === into.id ? { do: 'site', area: into.id, action: { type: 'move', id: pen.id, corner, turn } } : { do: 'rehouse', area: into.id, from: area.id, pen: pen.id, corner, turn })))
-  if (p.how === 'rail') {
-    // Either goes to the other.
-    for (const [goes, stays] of [[b!, a], [a, b!]] as const) if (penEnds(stays.pen).front >= 0) tries(moves(goes, stays.area, (corner, turn) => oneRail({ ...goes.pen, corner, turn }, stays.pen)), 'animal')
-    return best
+  // One of the animals moved, in its own area or by road into another. (A loop drawn anew past it is his own to find.)
+  for (const { area, pen } of about as Standing[]) for (const into of isle.areas) {
+    tries(spotsFor(isle, p, { who: pen.who! }, into).map(({ corner, turn }): AreaAct => (area.id === into.id ? { do: 'site', area: into.id, action: { type: 'move', id: pen.id, corner, turn } } : { do: 'rehouse', area: into.id, from: area.id, pen: pen.id, corner, turn })), 'animal')
   }
-  if (p.how === 'loop') {
-    // The loop drawn past it is his own to find; what is told is what it costs to stand it by the loop there is.
-    const at = isle.areas.find((x) => x.ride), line = at?.ride
-    if (at && line) tries(moves(a, at, (corner) => squareCells(corner, sideOf(a.pen))?.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) === true), 'animal')
-    return best
+  const { area } = about[0]!
+  for (const moving of [...area.resorts.filter((r) => !r.given).map((r) => r.id), undefined]) {
+    if (moving === undefined && best) break
+    tries(spotsFor(isle, p, { resort: moving }, area).map(({ corner, turn }): AreaAct => ({ do: 'resort', area: area.id, corner, turn, ...(moving === undefined ? {} : { moving }) })), moving === undefined ? 'built' : 'resort')
   }
-  // One of them moved before a window that has the other thing in it already.
-  for (const [goes, other] of p.how === 'water' ? [[a, null]] as const : [[b!, a], [a, b!]] as const) for (const x of readIsle(isle).areas) {
-    if (other && other.area.id !== x.area.id) continue
-    const before = new Set(x.resorts.filter((r) => r.joined && (other ? r.sees.includes(other.pen.id) : r.views.includes('water'))).flatMap((r) => viewCells(r.resort)))
-    if (before.size) tries(moves(goes, x.area, (corner) => squareCells(corner, sideOf(goes.pen))?.some((c) => before.has(c)) === true), 'animal')
+  return best
+}
+
+export interface Spot { readonly corner: number; readonly turn: Turn }
+/**
+ * Every place of an area where what is in the hand would let them see what they want, by the ground alone: one of the animals they name, by its number among the kin, or a
+ * resort (one that stands, by its id, or a new one). What the hand lights, and what the letter's price is found from.
+ */
+export function spotsFor(isle: Isle, p: Pick<Party, 'who' | 'how'>, hand: { readonly who: number } | { readonly resort: number | undefined }, into: Area): readonly Spot[] {
+  const [a, b] = p.who.map((w) => standing(isle, w))
+  if (!a || (p.who.length > 1 && !b)) return []
+  if ('who' in hand) {
+    const goes = a.pen.who === hand.who ? a : b?.pen.who === hand.who ? b : null, other = goes === a ? b ?? null : a
+    if (!goes) return []
+    const { pen } = goes, near = other !== null && other.area.id === into.id, on = (corner: number): readonly number[] => squareCells(corner, sideOf(pen)) ?? []
+    let may: ((corner: number, turn: Turn) => boolean) | null = null
+    if (p.how === 'rail') { if (near && penEnds(other.pen).front >= 0) may = (corner, turn) => oneRail({ ...pen, corner, turn }, other.pen) }
+    else if (p.how === 'loop') { const line = into.ride; if (line) may = (corner) => on(corner).some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) }
+    // Before a window that has the other thing in it already.
+    else if (p.how === 'water' || near) {
+      const before = new Set(readIsle(isle).areas.find((x) => x.area.id === into.id)?.resorts.filter((r) => r.joined && (p.how === 'water' ? r.views.includes('water') : r.sees.includes(other!.pen.id))).flatMap((r) => viewCells(r.resort)))
+      if (before.size) may = (corner) => on(corner).some((c) => before.has(c))
+    }
+    const does = may
+    return does ? TURNS.flatMap((turn) => fitCorners(into, { pen: pen.species, genes: pen.genes }, turn, goes.area.id === into.id ? pen.id : -1).filter((corner) => does(corner, turn)).map((corner) => ({ corner, turn }))) : []
   }
-  if (p.who.length > 1 && b!.area.id !== a.area.id) return best
-  const { area } = a, looks = lookedAt(area), own = area.resorts.filter((r) => !r.given)
-  const would = (corner: number, turn: (typeof TURNS)[number]): boolean => {
+  if (p.how === 'rail' || p.how === 'loop' || a.area.id !== into.id || (b && b.area.id !== into.id)) return []
+  const looks = lookedAt(into)
+  return TURNS.flatMap((turn) => fitCorners(into, { resort: true }, turn, hand.resort ?? -1).filter((corner) => {
     let sees = false, besides = false
     for (const c of viewCells({ corner, side: RESORT.side, turn })) for (const v of looks(c)) { if (v.pen === a.pen.id) sees = true; if (p.how === 'water' ? v.view === 'water' : v.pen === b!.pen.id) besides = true }
     return sees && besides
-  }
-  for (const moving of [...own.map((r) => r.id), undefined]) {
-    if (moving === undefined && best) break
-    tries(TURNS.flatMap((turn) => fitCorners(area, { resort: true }, turn, moving ?? -1).filter((corner) => would(corner, turn)).map((corner): AreaAct => ({ do: 'resort', area: area.id, corner, turn, ...(moving === undefined ? {} : { moving }) }))), moving === undefined ? 'built' : 'resort')
-  }
-  return best
+  }).map((corner) => ({ corner, turn })))
 }
 
 /** His animals that have a name to be asked for by, those he has done most with first and the zoo's before others; the last few asked for are left alone. */
