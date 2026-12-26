@@ -537,7 +537,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const { player } = b
   // lane/no-screen (R238): the revolver's rounds lying within reach of the hand.
   const took = takeLoose(level, b, events)
-  if (took !== null) return took
+  // R381: the press that takes the hand lamp works nothing beside it (taken from behind the cold tub, it pulled the tub's cord as well).
+  if (took !== null) return took.hands!.took!.what === 'lamp' ? { ...took, useDone: true } : took
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
   const tried = tryLocked(level, b, events)
