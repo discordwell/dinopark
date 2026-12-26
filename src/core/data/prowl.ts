@@ -307,7 +307,8 @@ export const TEMPERS = {
   bite: { leaves: 0.3, returns: 0.2, waits: 0.2, circles: 0.3 },
   fall: { shy: 0.5, stays: 0.3, runs: 0.2 },
   circle: { metres: 14, step: 1.15, legs: 5, knowsMetres: 34 },
-  waits: { seconds: 27 },
+  /** Done with it before the seconds are over in which it lets him be (YOU_HURT.packLetsBeSeconds). */
+  waits: { seconds: 18 },
   stays: { offMetres: 16, listensSeconds: 4, bySeconds: 16, besideMetres: 1.5 },
   /** What runs for good runs so far, and calls once from there. */
   runs: { metres: [46, 34, 24] },

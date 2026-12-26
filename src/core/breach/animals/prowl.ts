@@ -300,7 +300,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
   const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
   // R386: once it has run off, a pair goes its own way (temper.ts); it bites nobody till those seconds are over all the same.
-  if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
+  // Done with it, it is off as the kind that leaves is: left where that ended, a dozen metres from him, it was on him again as soon as it minded him (2026-12-26: nights begun again on the roads, 1 in 23 and then 8 in 24).
+  if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? (m.ends!.how === 'flees' ? null : fleesFrom(level, calmed(m), endNow(m.ends!.lead), here)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
   if (letBe && m.knows === 'givingUp' && pen === null && m.gun === undefined) {
     // In the moment its run off is over (`offNow`). Counted from the seconds it lets him be, which are other ones after a bite, it came fifteen seconds late: half of them were on their round by then, and strolled past him.
     const into = (tick as number) - (m.since as number) - ticks(P.hunt.offSeconds), own = into >= 0 && into < 6 ? (temperOf(level, m.pack)?.bite ?? null) : null
@@ -445,7 +446,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
         if (drop !== undefined) return noticed(tick, at, spot(drop.at), pair, events, undefined, true)
       }
       if (calling) return at
-      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
+      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? (m.ends!.how === 'waits' || m.ends!.how === 'circles' ? fleesFrom(level, calmed(m), endNow(m.ends!.lead), here) : null) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
       if (at.up === true && liesAgain(round) && pair.every((a) => distance(a.at, homeSpot(level, round, a, tick)) <= 1.5)) {
         const { up: _up, ...lies } = at
         return { ...lies, knows: 'unaware', since: tick, lay: tick }

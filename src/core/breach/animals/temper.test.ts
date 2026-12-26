@@ -72,6 +72,15 @@ describe('what a pair does once it has bitten', () => {
     for (const s of all) { expect(s.bites).toBe(0); expect(s.called).toBeLessThan(3); expect(s.far).toBeGreaterThan(24); expect(s.back).toBeGreaterThan(12) }
   }, 120_000)
 
+  it('whatever it did, it is well away from him by the time it may bite again', () => {
+    for (const way of ['returns', 'waits', 'circles'] as const) for (const { act, pack } of of(way)) {
+      let now: BreachAct = bitten(act, pack)
+      for (let k = 0; k < (YOU_HURT.packLetsBeSeconds + 4) * TICK_HZ; k++) { const n = advanceBreach(now, { ...IDLE_INPUT, crouch: true }); if (!n.ok || n.state.act !== 'breach') break; now = n.state }
+      const off = Math.min(...now.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => distance(a.at, now.breach.player.at)))
+      expect(off, `${way} of ${pack}`).toBeGreaterThan(18)
+    }
+  }, 240_000)
+
   // It was reckoned from the wrong seconds and came at 19 s: half of them were on their round by then, minding nothing, and walked past him two metres off ("the fights that all go the same way").
   it('each goes its own way within seconds of its bite, and is not on its round again before', () => {
     for (const { act, pack } of roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].map((pack) => ({ act, pack }))).slice(0, 8)) {
