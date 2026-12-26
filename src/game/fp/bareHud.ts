@@ -13,7 +13,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { FirstPersonView, GuardScene, SoundCue } from '../../contract/view.ts'
 import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { LAMP_KEY } from '../../core/data/ownHands.ts'
+import { lampSays } from '../../core/data/ownHands.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -101,7 +101,7 @@ export function createBareHud(overlay: HTMLElement): Hud {
       const lamp = view.hands?.lamp
       if (lamp !== undefined) hasNowLamp()
       show(el.lamp, lamp?.asks === true && dark === 0)
-      if (lamp?.asks === true && el.lamp.textContent === '') el.lamp.innerHTML = `<b>${esc(LAMP_KEY.replace(/\bL\b/, KEY.lamp))}</b>`
+      if (lamp?.asks === true && el.lamp.textContent === '') el.lamp.innerHTML = `<b>${esc(lampSays(KEY.lamp))}</b>`
       const line = written(view.sounds, frameSeconds)
       const words = line !== null && settings().written ? LINES[line] : undefined
       show(el.written, words !== undefined)

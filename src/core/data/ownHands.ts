@@ -194,4 +194,4 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
   drops: { every: 2, points: 96, seenMetres: 26 } } as const
 
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
-export const LAMP_KEY = 'Press L to put out the lamp.'
+export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`
