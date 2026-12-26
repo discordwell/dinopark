@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { TrackPoint } from './coaster.ts'
 import { cellOf, herdName, penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
 import { middleOf } from './pieces.ts'
-import { STAR_ROUND, keeperSteps } from './rules.ts'
+import { stepsFed } from './rules.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, specOf, turnsBack, type Bearing, type Place } from './tunnel.ts'
 
@@ -49,7 +49,7 @@ const hungry = new WeakMap<FbPark, ReadonlySet<number>>()
 function hungryIn(park: FbPark): ReadonlySet<number> {
   let out = hungry.get(park)
   if (!out) {
-    const steps = park.round >= STAR_ROUND.kept ? keeperSteps(park) : null
+    const steps = stepsFed(park)
     hungry.set(park, (out = new Set(steps ? park.pens.filter((p) => { const { back } = penEnds(p), s = back >= 0 ? steps[back]! : -1; return s < 0 || s > FB_SPECIES[p.species].reach }).map((p) => p.id) : [])))
   }
   return out
@@ -60,8 +60,20 @@ const gapTo = (p: TrackPoint, x: number, y: number, side: number): number => {
   const dx = Math.max(x - p.x, 0, p.x - x - side), dy = Math.max(y - p.y, 0, p.y - y - side)
   return Math.sqrt(dx * dx + dy * dy)
 }
+interface Near { readonly i: number; readonly gap: number }
+const nearBy = (points: readonly TrackPoint[], gap: (p: TrackPoint) => number): readonly Near[] => points.flatMap((p, i) => { const g = gap(p); return g > COASTER_ANSWER.far ? [] : [{ i, gap: g }] })
+const nearPens = new WeakMap<readonly TrackPoint[], Map<number, readonly Near[]>>()
+/** The same of a pen, kept as long as the track is the same: a pen stands where it stands (D217). */
+function nearPen(points: readonly TrackPoint[], corner: number, side: number): readonly Near[] {
+  let of = nearPens.get(points)
+  if (!of) nearPens.set(points, (of = new Map()))
+  const key = corner * 8 + side
+  let out = of.get(key)
+  if (!out) of.set(key, (out = nearBy(points, (q) => gapTo(q, xOf(corner), yOf(corner), side))))
+  return out
+}
 /** Whoever might answer: a pen's animal, or one under the cliffs' net, with the squares it has. */
-interface Neighbour { readonly pen: number; readonly name: string; readonly species: SpeciesId | 'pteranodon'; readonly gap: (p: TrackPoint) => number; /** How many times what one of them is. */ readonly times?: number; /** The one whose home stands for its own: the glass keeps both busy. */ readonly home?: number }
+interface Neighbour { readonly pen: number; readonly name: string; readonly species: SpeciesId | 'pteranodon'; /** Which points of a track come near enough to matter, and how near. */ readonly near: (points: readonly TrackPoint[]) => readonly Near[]; /** How many times what one of them is. */ readonly times?: number; /** The one whose home stands for its own: the glass keeps both busy. */ readonly home?: number }
 /** Squares from a point to the nearest of a range's: looked for within what matters to an answer. */
 function gapToRange(cells: ReadonlySet<number>, p: TrackPoint): number {
   const r = Math.ceil(COASTER_ANSWER.far), x = Math.floor(p.x), y = Math.floor(p.y)
@@ -70,11 +82,11 @@ function gapToRange(cells: ReadonlySet<number>, p: TrackPoint): number {
   return best
 }
 const neighbours = (park: FbPark): Neighbour[] => [
-  ...park.pens.map((p): Neighbour => { const side = sideOf(p), x = xOf(p.corner), y = yOf(p.corner); return { pen: p.id, name: p.name, species: p.species, gap: (q) => gapTo(q, x, y, side) } }),
-  ...(park.about?.net?.flyers ?? []).map((name, i): Neighbour => ({ pen: IN_THE_NET - i, name, species: 'pteranodon', gap: (q) => park.about!.net!.cells.reduce((d, c) => Math.min(d, gapTo(q, xOf(c), yOf(c), 1)), Infinity) })),
+  ...park.pens.map((p): Neighbour => ({ pen: p.id, name: p.name, species: p.species, near: (points) => nearPen(points, p.corner, sideOf(p)) })),
+  ...(park.about?.net?.flyers ?? []).map((name, i): Neighbour => ({ pen: IN_THE_NET - i, name, species: 'pteranodon', near: (points) => nearBy(points, (q) => park.about!.net!.cells.reduce((d, c) => Math.min(d, gapTo(q, xOf(c), yOf(c), 1)), Infinity)) })),
   ...(park.about?.herds ?? []).flatMap((life) => {
-    const cells = new Set(life.cells), gap = (q: TrackPoint): number => gapToRange(cells, q)
-    return (['herd', 'pack'] as const).flatMap((of): Neighbour[] => { const h = life[of]; return h ? [{ pen: herdKey(life.id, of), name: herdName(life, of), species: h.species, gap, times: 1 + (COASTER_ANSWER.herd - 1) * Math.min(1, (h.n - 1) / (COASTER_ANSWER.full - 1)), home: herdKey(life.id, 'herd') }] : [] })
+    const cells = new Set(life.cells), near = (points: readonly TrackPoint[]): readonly Near[] => nearBy(points, (q) => gapToRange(cells, q))
+    return (['herd', 'pack'] as const).flatMap((of): Neighbour[] => { const h = life[of]; return h ? [{ pen: herdKey(life.id, of), name: herdName(life, of), species: h.species, near, times: 1 + (COASTER_ANSWER.herd - 1) * Math.min(1, (h.n - 1) / (COASTER_ANSWER.full - 1)), home: herdKey(life.id, 'herd') }] : [] })
   }),
 ]
 
@@ -122,10 +134,12 @@ export function answersTo(park: FbPark, points: readonly TrackPoint[], bearing?:
     /** The stretches it keeps up over. */
     const stretches: { from: number; to: number; ds: number; pace: number; best: TrackPoint; bestGap: number }[] = []
     let closest: { p: TrackPoint; gap: number; why: Silent } | null = null
-    let was: TrackPoint | null = null
-    for (const p of points) {
-      const gap = pen.gap(p)
-      if (gap > A.far) { was = null; continue }
+    let was: TrackPoint | null = null, before = -1
+    for (const { i, gap } of pen.near(points)) {
+      const p = points[i]!
+      // It had been too far off in between.
+      if (i !== before + 1) was = null
+      before = i
       const why: Silent | null = none.has(pen.pen) ? 'hungry' : park.broken.includes(pen.pen) ? 'broken' : p.h > spec.to ? 'high' : p.h < spec.from ? 'low'
         : gap > A.near && !own.some((o) => (o.x - p.x) * (o.x - p.x) + (o.y - p.y) * (o.y - p.y) <= A.own * A.own) ? 'far' : null
       if (why) {
