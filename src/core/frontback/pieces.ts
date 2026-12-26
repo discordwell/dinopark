@@ -46,6 +46,15 @@ export function spotsOf(p: Placed): number[] | null {
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) out.push(spotAt(x0 + i, y0 + j))
   return out
 }
+const plantedKept = new WeakMap<readonly FbPiece[], ReadonlySet<number>>()
+const BARE: ReadonlySet<number> = new Set()
+/** The squares on which something of the player's own stands, which a post or a house laid there would take up (`settled`). */
+export function plantedOn({ decor }: Pick<FbPark, 'decor'>): ReadonlySet<number> {
+  if (!decor?.length) return BARE
+  let on = plantedKept.get(decor)
+  if (!on) plantedKept.set(decor, (on = new Set(decor.flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot)))))
+  return on
+}
 /** The middle of a piece on the ground, in metres of the walked world. */
 export function middleOf(p: Placed): { readonly x: number; readonly z: number } {
   const [w, d] = spanOf(p.kind, p.turn)
