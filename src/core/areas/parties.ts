@@ -18,6 +18,30 @@ export const standing = (isle: Isle, who: number): Standing | null => { for (con
 /** From the rail of one the other is seen as well: their platforms are as near as an animal's card says they are ("you also see"). */
 export const oneRail = (a: FbPen, b: FbPen): boolean => { const p = penEnds(a).front, q = penEnds(b).front; return p >= 0 && q >= 0 && Math.max(Math.abs(xOf(p) - xOf(q)), Math.abs(yOf(p) - yOf(q))) <= TOWER.view[0] }
 
+/** What is still missing of what they want to see: one of the two in its crate, or in another area; how many squares their rails are apart, and how many they may be; what a window has not got yet. */
+export type Missing =
+  | { readonly what: 'crate'; readonly who: number }
+  | { readonly what: 'apart'; readonly who: number; readonly area: HeartId }
+  | { readonly what: 'far'; readonly squares: number; readonly most: number }
+  | { readonly what: 'window'; readonly has: number | null; readonly wants: number | 'water' }
+  | { readonly what: 'loop'; readonly who: number }
+export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how'>): Missing | null {
+  if (seenSo(isle, p)) return null
+  const at = p.who.map((w) => standing(isle, w)), gone = at.indexOf(null)
+  if (gone >= 0) return { what: 'crate', who: p.who[gone]! }
+  const [a, b] = at as Standing[]
+  if (b && b.area !== a!.area) return { what: 'apart', who: p.who[1]!, area: b.area.id }
+  if (p.how === 'loop') return { what: 'loop', who: p.who[0]! }
+  if (p.how === 'rail') {
+    const f = penEnds(a!.pen).front, g = penEnds(b!.pen).front
+    return { what: 'far', squares: Math.max(Math.abs(xOf(f) - xOf(g)), Math.abs(yOf(f) - yOf(g))), most: TOWER.view[0] }
+  }
+  // One window has the one of them in it and not the other, or none has either.
+  const { resorts } = readIsle(isle).areas.find((x) => x.area.id === a!.area.id)!, sees = (pen: number): boolean => resorts.some((r) => r.joined && r.sees.includes(pen))
+  if (p.how === 'water') return { what: 'window', has: sees(a!.pen.id) ? p.who[0]! : null, wants: sees(a!.pen.id) ? 'water' : p.who[0]! }
+  return sees(a!.pen.id) ? { what: 'window', has: p.who[0]!, wants: p.who[1]! } : { what: 'window', has: sees(b!.pen.id) ? p.who[1]! : null, wants: p.who[0]! }
+}
+
 /** Whether what they want to see stands so. */
 export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
   const [a, b] = p.who.map((w) => standing(isle, w))

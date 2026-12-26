@@ -180,7 +180,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null }, quote: v.quote && breed ? BREED_QUOTE[(pen + Math.floor(r.isle.day)) % BREED_QUOTE.length]!(breed.name) : v.quote,
     held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
-    towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0 },
+    towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [
       ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),

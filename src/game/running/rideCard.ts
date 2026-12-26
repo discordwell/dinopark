@@ -53,6 +53,8 @@ const CSS = `
 .run-ride .do .open{background:var(--gold);border-color:var(--ink);font-size:15px}
 .run-ride .set{display:grid;grid-template-columns:62px 1fr;gap:5px 8px;align-items:center;font-size:13px}
 .run-ride .set>span{font-weight:700}
+/* A row keeps its height whatever is said in it: with "Nobody pays that" all under it went down (D113). */
+.run-ride .set .step{min-height:32px}.run-ride .set .step em{line-height:1.15}
 .run-ride .step{display:flex;align-items:center;gap:6px}
 .run-ride .step button{width:28px;height:26px;padding:0;font-size:16px;line-height:1}
 .run-ride .step b{min-width:36px;text-align:center;font-variant-numeric:tabular-nums}

@@ -259,7 +259,7 @@ export function readPark(park: FbPark): ParkReading {
   const plain = base.map((b) => {
     const nth = (count.get(b.pen.species) ?? 0) + 1
     count.set(b.pen.species, nth)
-    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, b.close) }
+    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) }
   })
   const towers = park.round >= STAR_ROUND.scenes ? towersOf(park.pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
   // A tower's bonus is its counted animals' share: each carries its part, with the tower's mark.

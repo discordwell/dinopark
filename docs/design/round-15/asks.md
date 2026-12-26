@@ -38,7 +38,7 @@ The same 24 islands, by `node tools/play/wise/asks.ts isle sensible,rich,firstTi
 | after | 2 (2%) | 0 | 1 (1%) |
 | Guests on days 7, 11 and 16, before | 148, 184, 237 | 194, 240, 334 | 101, 128, 163 |
 | after | 143, 186, 236 | 182, 220, 286 | 95, 124, 172 |
-| The great evening is settled for day (middle) | 14, was 13 | 11, was 11 | a day and a half later on the ten islands that had it both times |
+| The great evening is settled for day (middle) | 14, was 13 | 11, was 11 | a day and a half later on the ten islands that had it both times; on all 24, played on to the end, no later ([`plain.md`](plain.md)) |
 
 In 24 days some four or five want to see something, two want a rail and one in two islands a quiet one. A scripted player does a little over half of the first, and says yes to half of the rest.
 

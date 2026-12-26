@@ -103,7 +103,12 @@ export const NO_ROOM_FOR = {
   /** Before a ride is built, that takes the last of it. */
   takes: (names: readonly string[]): string => `It takes the last room for ${names.length > 1 ? `${names.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${names.at(-1)!}` : `a ${names[0]!}`}.`,
   /** On its row, under its name. */
-  row: (r: NoRoom): string => (r.how === 'land' ? `No room. Land: ${sum(r.priceM)}` : r.how === 'move' ? `No room. Move ${r.name}: ${sum(r.priceM)}` : 'No room on our land'),
+  row: (r: NoRoom): string => (r.how === 'land' ? `No room. Land: ${sum(r.priceM)}` : r.how === 'move' ? `No room. Move ${r.name}: ${sum(r.priceM)}` : 'No room here'),
+  /** Over the list, once, where none of the animals on it fits: what makes room, for which of them, and its price (09:05Z: six rows said it at once). */
+  none: (all: readonly { readonly what: string; readonly no: NoRoom }[]): string => {
+    const by = all.filter((a): a is { what: string; no: Exclude<NoRoom, { how: null }> } => a.no.how !== null).sort((a, b) => a.no.priceM - b.no.priceM)[0]
+    return `No room for one more animal. ${by === undefined ? 'Something of ours has to go first.' : by.no.how === 'land' ? `The land next door has some for a ${by.what}: ${sum(by.no.priceM)}.` : `With ${by.no.name} moved there is some for a ${by.what}: ${sum(by.no.priceM)}.`}`
+  },
   /** Pointed at, and with it in hand. */
   says: (what: string, r: NoRoom): string => `No room for a ${what} on our land. ${r.how === 'land' ? `The land next door has some: ${sum(r.priceM)}, on its sign.` : r.how === 'move' ? `With ${r.name} moved there would be some: ${sum(r.priceM)}, on its card.` : 'Something would have to be sold first.'}`,
 } as const

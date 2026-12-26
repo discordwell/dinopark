@@ -42,6 +42,11 @@ money in animals on the first day one can be laid, and `--whole` plays the zoos 
 tools/play/frameCost.ts '<query>'` prints what a frame of that zoo costs, with its coasters and with them sold. `node tools/play/runningEye.ts <dir> '<query>' step:8 near:0 shot:riders` looks at that zoo without a
 window: it steps, clicks, drags and shoots in the order given (`near:` brings the view to a cabin with people in it).
 
+`node tools/play/refused.ts zoo wise` tries every press the cards can send on scripted zoos (`isle sensible`: islands) and prints what each refusal says; `node tools/play/presses.ts OUT '<query>'`
+opens the cards on the page with an empty purse and prints what each grey button says. `node tools/play/orders.ts zoo wise` draws rides as the hand does and counts those whose own check says yes and which the rules refuse: it should
+be none. `node tools/play/noRoom.ts wise` prints what had no ground on our land and since when. `node tools/play/steady.ts OUT '<query>'` rests a pointer on the cards' buttons and prints how far they move from under it, and how far
+the map slides as each card opens.
+
 `node tools/play/wise/zoo.ts all` plays whole zoos by one who knows every rule and wants one thing only (one kind of animal, only rides, nothing beyond
 the ask, letters left lying, no lobbyists, each fence): a line of JSON a game, to be set seed by seed against `wise`. `node tools/play/wise/choices.ts` takes one zoo
 at the hour a card or a button comes and goes on with it both ways, nothing else touched: what each side of the decision gives, without the noise of two games.
