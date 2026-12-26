@@ -94,6 +94,7 @@ import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
+import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
 import { hearsFar } from '../breach/train.ts'
@@ -1672,7 +1673,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  jeep: true, find: true, gateUnder: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  trolley: true, jeep: true, find: true, gateUnder: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1997,7 +1998,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
   // On the ground or the floor you stand on, as low as you hold yourself (src/core/ground/sight.ts).
-  const eye = jeepEye(level, b, carriedEye(b, v3(b.player.at.x, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b) - LANDS.most * landing(b) - SHOULDER.down * reeling(b) - FELT.treads.dips * trembles(b), b.player.at.z)))
+  const eye = jeepEye(level, b, rideEye(b, carriedEye(b, v3(b.player.at.x, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b) - LANDS.most * landing(b) - SHOULDER.down * reeling(b) - FELT.treads.dips * trembles(b), b.player.at.z))))
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
@@ -2363,7 +2364,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
   const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
-  const breathing = townBreath(level, b), rides = ridesIn(b)
+  const breathing = townBreath(level, b), rides = ridesIn(b) ?? ridesOn(level, b)
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),

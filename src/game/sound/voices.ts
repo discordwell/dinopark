@@ -4,6 +4,7 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import { thrown } from './takenVoices.ts'
+import { TROLLEY_VOICE } from './trolleyVoices.ts'
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
@@ -2124,6 +2125,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...DAY_VOICE,
   ...PROTO_VOICE,
   ...PROWL_VOICE,
+  ...TROLLEY_VOICE,
   ...HANDS_VOICE,
   ...STIR_VOICE,
   ...ROUND_VOICE,

@@ -1,0 +1,56 @@
+/**
+ * R384 (2026-12-26; five playtesters: "TOO LONG ... 93 s of straight walking", "100 s of the same wall"): in a keepers' tunnel longer than `least` a trolley stands on its
+ * rails by the end he comes in at. He leans on its bar, it rolls, he stands on its board, and it carries him `pace.top` metres a second (he walks three), loud; it cannot be
+ * stopped at once, and what is over him hears it and goes along. Both his hands are on the bar. He may leave it and walk, and walking is the quiet way.
+ * The rules are src/core/breach/trolley.ts, what is seen and heard of it src/core/view/trolleyView.ts. Metres and seconds; every number a [guess]. Undo: `least` Infinity.
+ */
+import { TROLLEY_BODY } from './trolleyBody.ts'
+
+export type RideHappens =
+  /** The lamps before him go out one by one toward him, and his own lantern with them; it is dark at full speed, with the rails to hear; and the light comes back. */
+  | 'dark'
+  /** Something lies across the rails that he sees late: it might be somebody. He brakes, or runs it down; slowly it is pushed aside. */
+  | 'sacks'
+  /** What runs over him runs past him, and is at the hatch before he is. */
+  | 'ahead'
+  /** Three small ones run before his lantern, down the middle of the rails, as long as they can. */
+  | 'small'
+
+export const TROLLEY = {
+  least: 130,
+  /** The rails' middle off the tunnel's, to the side away from the barrow's (tunnelHappens.ts cartAt). */
+  off: 0.3,
+  /** Where the rails end: so far from the door's sill, and from the ladder. */
+  ends: { door: 2.4, ladder: 3.4 },
+  /** The radius of the rails' own turn at a corner (TROLLEY_BODY's art has it so). */
+  radius: 1.25,
+  pace: {
+    top: 9,
+    /** Leaning on it, metres a second a second; let run; and braked, his boot on the brake. */
+    gathers: 2.6, runsDown: 0.5, brakes: 3.3,
+    /** At a corner the flanges bite: no faster than this from so far before it to so far after it, whatever he does. */
+    corner: { most: 3.4, metres: 2.4, bites: 14 },
+    /** Slower than this it stands. */
+    stands: 0.12,
+  },
+  /** He gets hold of the bar from so far off its end; and how long he takes to be on the board, and to swing the bar over when it stands at the other end. */
+  reach: 1.35, onSeconds: 0.45, swingSeconds: 0.9,
+  /** Faster than this he cannot step off, he jumps: he goes down on a knee, and it rolls on without him. */
+  jumps: 1.6,
+  /** Run against the stop or the sacks: harder than `bump` it is heard far off, harder than `throws` it throws him against the bar and takes his breath. */
+  hits: { bump: 0.8, throws: 4.2 },
+  /** How far off it is heard over the ground: standing still not at all, at full speed `loud`; braked hard and run against the stop. Twice a second is often enough to hear it. */
+  heard: { slow: 16, loud: 52, shrieks: 60, bang: 80, everySeconds: 1.5, /** Those over it make for where it will be. */ aheadSeconds: 2.6 },
+  /** What happens on a ride, each kind once in a night: at what share of the way (from, to), where there is room for it. */
+  happens: {
+    dark: { from: 0.2, ahead: 34, each: 0.17, black: 2.6, seconds: 5.6 },
+    sacks: { at: [0.5, 0.66], /** Pushed slower than this they go aside; and how much of its pace that costs. */ aside: 2.2, keeps: 0.35, half: 0.55 },
+    ahead: { from: 0.12, /** The pair is not farther than this from the hatch he goes to; brought so near where none is. */ within: 90, brought: 45, /** How long it waits there. */ waits: 26 },
+    small: { from: 0.3, lead: 6.5, seconds: 6.5, apart: 1.1 },
+  },
+  /** A ride is a ride from so many metres on: for what is told of it, and for the kind that goes with it. */
+  ride: 30,
+} as const
+/** Said once in a night, as he stands on its board for the first time: the last of the few lines the night prints (LAMP's is the other). */
+export const pushSays = (ahead: string, back: string, use: string): string => `${ahead} pushes. ${back} brakes. ${use} steps off.`
+export { TROLLEY_BODY }
