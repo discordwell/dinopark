@@ -776,7 +776,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'lot': if (doAct({ do: 'lot', area, range: Number(d.range), kind: d.kind as PreyKind | HunterKind })) { sound('island.crate'); warnRange(Number(d.range)) } break
         case 'wish': showWhere(d.v as HeartId); break
         // Whom somebody has written about: the view goes there.
-        case 'party': { const at = partyRow(r.isle)?.at; if (at) find(at.area, at.pen); break }
+        case 'party': {
+          const p = r.isle.party, at = partyRow(r.isle)?.at
+          if (at) find(at.area, at.pen)
+          // And what he wrote is read again.
+          if (p?.kind === 'sees' && hud.empty()) hud.post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
+          break
+        }
         case 'flyer': if (doAct({ do: 'flyer', area })) { sound('island.crate'); const f = areaOf(r.isle, area)!.sky!.flyers.at(-1)!; inspect = { kind: 'flyer', id: f.id }; putDown() } break
         case 'nameFlyer': doAct({ do: 'dressFlyer', area, flyer: id, name: d.v! }); break
         case 'paintFlyer': if (doAct({ do: 'dressFlyer', area, flyer: id, coat: d.v! })) sound('ui.click'); break

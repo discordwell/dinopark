@@ -59,7 +59,7 @@ export const CSS = `
 .ctl-card:not(.on):hover .ctl-call{visibility:hidden}
 .ctl-bar .ctl-card.on:has(.ctl-call)[data-tip]:hover::after{content:none}
 .ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after,.ctl-bar .ctl-leave[data-tip]:hover::after{left:auto;right:0}
-.ctl-leave{position:absolute;right:calc(14px*var(--u));bottom:calc(100% + 12px*var(--u));padding:calc(11px*var(--u)) calc(18px*var(--u));background:${LOOK.asleep};color:#0b1012;font-weight:700;font-size:calc(17px*var(--u))}
+.ctl-leave{position:absolute;right:calc(14px*var(--u));bottom:calc(100% + 12px*var(--u));padding:calc(11px*var(--u)) calc(18px*var(--u));border:0;background:${LOOK.asleep};color:#0b1012;font:700 calc(16px*var(--u))/1.1 ${LOOK.font};cursor:pointer}
 .ctl-leave[hidden]{display:none}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}
