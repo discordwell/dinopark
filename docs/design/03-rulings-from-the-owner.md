@@ -860,6 +860,11 @@ hunter does; one that got away by day, or is dead, answers nothing. Where it is 
 What is drawn does something, or is not drawn so: the stair of the feeding deck by every pen is climbed, and from up there one sees over the fence; an empty first-aid box shows the room no cross. And between the roll call and the first of
 his men who comes, one of them is heard of now and then where it is quiet (far-8, four sittings running: "still silent since 1:14. I miss them"): "Reyes. Still here.", the recorded line, three at the most, each another man, none of them
 dead. Undo: `AT_HOME.still.hears` and `comes` Infinity; `withDecks` as given; `MEN_HEARD.after` empty.
+What is done for one is in the morning after, seen and never said: who knows him stands by its fence when he comes, the young one keeps its lamp, the small ones stay about the oldest house of the area. A hut's open side is to the way that
+leads by it, a gate house says GATE on its walls, and a pen whose lit gate name draws him has a stile over its fence there. Whoever knocks in the tunnels (far-8: "The flare again: somebody is ahead of me, I want to believe it") can be
+found: it is the one of his men who is near in that area, the same who comes when he is taken by the arm, who has gone before him all night and left the flares, the rounds and the lanterns. Whoever goes back to the pipe the last knocks came
+from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else.
+Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null.
 
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
