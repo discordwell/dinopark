@@ -23,7 +23,7 @@ export function cutLamp(m: Cut, burns: boolean): void {
     m.quad(TIN.steel, ring(0.043, -0.052, i), ring(0.043, -0.052, i + 1), ring(0.035, -0.052, i + 1), ring(0.035, -0.052, i))
   }
   m.surface = burns ? tile.socket : tile.enamel
-  for (let i = 0; i < 10; i++) m.tri(burns ? TIN.bulb : TIN.glass, [0, 0.086, -0.047], ring(0.035, -0.05, i), ring(0.035, -0.05, i + 1))
+  for (let i = 0; i < 10; i++) m.tri(burns ? TIN.bulb : TIN.glass, [0, 0.086, -0.047], ring(0.035, -0.05, i + 1), ring(0.035, -0.05, i))
   m.surface = was
 }
 

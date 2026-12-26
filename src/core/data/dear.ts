@@ -24,14 +24,16 @@ export const SHUT_GATE = {
 export const DEAR = {
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
+  /** So far behind the fence it waits. */
+  waits: 12,
   /** Nearer than this it comes to the fence; it stays so near the place of the fence nearest to him as `along`, and goes along with him past that. */
-  comes: 21, along: 3.5,
+  comes: 28, along: 3.5,
   /** At what pace it comes and goes, and at a shot, or once something hunts him. */
-  pace: { walks: 1.5, runs: 5.5 },
+  pace: { walks: 2.1, runs: 5.5 },
   /** It stands so far inside the fence, from the middle of its body: half its own length and a little. */
   inside: 0.7,
   /** Once it has come, and he is farther than this from the fence, it goes; so does it after as long as this, for it wants nothing. */
-  leaves: 24, stays: 150,
+  leaves: 31, stays: 150,
   /** While it stands there and he stands within this of the fence, nothing sees him. */
   peace: 9,
   /** It breathes at him so often, and calls low to him as he has stood before it for so long. */

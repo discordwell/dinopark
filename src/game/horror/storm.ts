@@ -197,7 +197,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         vec2 low = spot+vec2(.035,.195);
         float aim = lantern*max(exp(-dot(spot,spot)*${LAMP.beam.spread.toFixed(1)}),smoothstep(0.,.5,1.-dot(low,low)*${(LAMP.beam.spread * 0.45).toFixed(2)})), beam = aim*(1.-smoothstep(${LAMP.beam.from.toFixed(1)},${LAMP.beam.by.toFixed(1)},r));
         // It is a warm light, less of it at his feet than an eye's own would have there, and more farther off.
-        lit *= mix(vec3(1.),vec3(1.13,1.,.76)*clamp(.36+.082*r,.4,1.3),beam);
+        lit *= mix(vec3(1.),vec3(1.13,1.,.76)*clamp(.5+.07*r,.5,1.3),beam);
         y = dot(lit, vec3(.28,.60,.12));
         vec3 c = mix(y*mix(cold,sodium,max(amber,beam)),lit,mix(.36,.9,beam));
         if (buried) {

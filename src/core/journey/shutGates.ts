@@ -54,7 +54,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
         if (s < 30 || s > long - 30) continue
         const q = pointAlong(line, s), out_ = scale(across(q.along), hand), g = { at: add(q.at, scale(out_, off)), yaw: yawAlong(scale(out_, -1)) }
         if (!fits(g, off)) continue
-        out.push({ area, ...g, arm, along: s, off, ...(dear === undefined ? {} : { dear }) })
+        out.push({ area, ...g, arm, along: s, off, from: inGateFrame(g, pointAlong(line, s - 20).at).x > 0 ? 1 : -1, ...(dear === undefined ? {} : { dear }) })
         return
       }
     })

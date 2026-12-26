@@ -117,5 +117,5 @@ it('it is the one he has done most for; and one that has come tonight stands on 
   const isle = { ...played, areas: played.areas.map((a) => (a.id !== id ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === loved.id ? { ...p, name: 'Bramble', named: true as const, coat: 'plum' } : { ...p, named: undefined as never, coat: undefined as never, zoo: undefined as never, tower: undefined as never })) } })) }
   expect(roadFrom(isle, j).shut!.find((s) => s.area === id)!.dear).toMatchObject({ name: 'Bramble', coat: 'plum', species: loved.species })
   expect(roadFrom(isle, { ...j, met: [id] }).shut!.find((s) => s.area === id)).toEqual({ area: id })
-  expect(offFence({ area: id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0 }, { x: 0, z: -10 })).toBeCloseTo(11.18, 2)
+  expect(offFence({ area: id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }, { x: 0, z: -10 })).toBeCloseTo(11.18, 2)
 }, 120_000)

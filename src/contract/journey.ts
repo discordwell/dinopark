@@ -179,6 +179,8 @@ export interface ShutGate extends ShutArea {
   readonly arm: number
   readonly along: number
   readonly off: number
+  /** The hand of the gate, along it, on which he comes who comes by the arm from its beginning: 1 its right as it looks. */
+  readonly from: 1 | -1
 }
 /** R381: the animal behind such a gate, as it comes to him: `gate` its place in RoadLevel.shut; what it does, since when; where it stands and which way its body looks (an entity's facing); once it has called to him; `came`: when it first set out to him. */
 export interface DearNight {

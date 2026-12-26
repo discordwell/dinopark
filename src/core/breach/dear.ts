@@ -17,10 +17,10 @@ import { heartUp } from './aid.ts'
 import { nothingAfterHim } from './mapNight.ts'
 
 const S = SHUT_GATE
-/** Where it stands in the dark till he comes: at the back of its ground, not behind the gate's leaves. */
+/** Where it stands in the dark till he comes: some way behind the fence, not behind the gate's leaves, on the side he comes by from where he set out (played by hand: from the other end of its ground it took fifteen seconds, and he had gone). */
 const waitsAt = (g: ShutGate): { readonly at: Vec2; readonly facing: number } => {
-  const side = Math.round(g.along) % 2 === 0 ? 1 : -1, at = byGate(g, side * (S.wing + 3), -S.deep + 4)
-  return { at, facing: toward(at, byGate(g, -side * S.half, -S.deep + 8)) }
+  const at = byGate(g, g.from * (S.wing + 3), -DEAR.waits)
+  return { at, facing: toward(at, byGate(g, -g.from * S.half, -S.deep)) }
 }
 /** An entity's facing that looks from one place to another. */
 const toward = (from: Vec2, to: Vec2): number => exact.atan2(to.x - from.x, to.z - from.z)
