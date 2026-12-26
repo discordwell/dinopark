@@ -5,6 +5,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { eyesOn } from '../breach/animals/prowl.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { JEEP, ROAD_LIES } from '../data/journey.ts'
@@ -162,6 +163,37 @@ describe('its key and its wheel', () => {
     const again = sat()
     again.step({ moveX: -1 }, 1.5 * TICK_HZ)
     expect(again.act().breach.player.jeep?.leaves).toBeDefined()
+  })
+})
+
+// far-7, 2026-12-26, 1747: "hide IN the jeep, ducked under the wheel as before ... a dead jeep will not let me in though its door stands wide open. Bitter: the one clever idea I had, refused".
+describe('a jeep that has stopped for good', () => {
+  const beside = (keys: Partial<FirstPersonInput> = {}): { act: BreachAct; press: () => void; step: (input: Partial<FirstPersonInput>, ticks: number) => void; now: () => BreachAct } => {
+    let act = roadNight({ ...specOf(0), seed: 3, late: 0 }, from)
+    const n = act.breach.jeeps![0]!, door = onJeep(n, JEEP.door)
+    act = { ...act, breach: { ...act.breach, jeeps: act.breach.jeeps!.map((j, i) => (i === 0 ? { ...j, dead: act.breach.tick } : j)), actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: door, feet: topAt(act.level, door), yaw: n.yaw - Math.PI / 2, underground: null, inside: null } } }
+    const step = (input: Partial<FirstPersonInput>, ticks: number): void => { for (let i = 0; i < ticks; i++) { const r = advanceBreach(act, { ...IDLE_INPUT, ...keys, ...input }); if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over'); act = r.state } }
+    return { act, step, press: () => { step({ use: true }, 1); step({}, 2 * TICK_HZ) }, now: () => act }
+  }
+  it('lets him in to hide, also with a key of his feet still down, and out again as he asks', () => {
+    for (const keys of [{}, { moveZ: 1 }]) {
+      const j = beside(keys)
+      j.press()
+      expect(j.now().breach.player.jeep?.id, JSON.stringify(keys)).toBe(0)
+      j.step({ use: true, moveZ: 0 }, 1)
+      j.step({ moveZ: 0 }, 2 * TICK_HZ)
+      expect(j.now().breach.player.jeep).toBeUndefined()
+    }
+  })
+  it('has its steel between him and their eyes when he ducks, but for one in two of those that put their head in', () => {
+    const j = beside()
+    j.press()
+    j.step({ crouch: true }, TICK_HZ)
+    const { level, breach: b } = j.now(), you = { ...b.player, stance: 'crouch' as const }, up = { ...you, stance: 'walk' as const }, hunter = b.actors.find((a) => a.pack !== null)!
+    const at = (metres: number, id: number) => { const p = { x: you.at.x + metres, z: you.at.z }; return { ...hunter, id: id as ActorId, at: p, feet: topAt(level, p), facing: Math.PI / 2, mode: 'feeding' as const } }
+    expect(eyesOn(level, at(8, 0), up, 60), 'upright in it he is seen').not.toBeNull()
+    for (const metres of [3.5, 8, 20]) for (const id of [0, 1]) expect(eyesOn(level, at(metres, id), you, 60), `${metres} m`).toBeNull()
+    expect([0, 1].map((id) => eyesOn(level, at(2.4, id), you, 60) !== null).sort()).toEqual([false, true])
   })
 })
 

@@ -62,7 +62,7 @@ export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | nu
 
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
-  | { readonly does: 'in' | 'fits' | 'part' | 'tried'; readonly id: number; readonly at: Vec2; readonly high: number }
+  | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number }
   | { readonly does: 'key' | 'out'; readonly id: number; readonly at: Vec2; readonly high: number }
 
 export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'jeeps' | 'part'>): readonly JeepUse[] {
@@ -82,8 +82,8 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
     const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 })
     if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= J.reach) out.push({ does: 'part', id, at: spec.wants.at, high: 0.2 })
-    // One that has stopped for good is still tried, and says so.
-    if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'tried', id, at: side, high: 1.05 }); return out }
+    // One that has stopped for good is cover still, its door open as he left it (far-7, 2026-12-26, 1747: "hide IN the jeep, ducked under the wheel ... Bitter: the one clever idea I had, refused").
+    if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'in', id, at: side, high: 1.05 }); return out }
     // A battery goes in under its nose, a wheel on at its side; a key he has with him as he gets in.
     if (want !== null && b.part === want && want !== 'key' && distance(player.at, nose) <= J.reach + 0.9) out.push({ does: 'fits', id, at: nose, high: 1 })
     else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05 })
@@ -138,7 +138,6 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   // ---- on his feet
   if (b.player.jeep === undefined) {
     if (!pressed || use === null) return b
-    if (use.does === 'tried') { say(use.id, 'dead', use.at); return b }
     const n = b.jeeps![use.id]!
     if (use.does === 'part') { say(use.id, 'part', use.at); return { ...b, part: road.jeeps[use.id]!.wants!.what } }
     if (use.does === 'fits') {
@@ -152,6 +151,8 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
       say(use.id, 'in')
       const brings = b.part === 'key' && wantOf(road, n, use.id) === 'key'
       if (brings) { const { part: _p, ...rest } = b; b = rest; set(use.id, { ...n, has: true }) }
+      // Into a dead one with a key of his feet still down he is not out of it again at once.
+      if (n.dead !== undefined) set(use.id, { ...n, asks: true })
       return { ...b, player: { ...b.player, jeep: { id: use.id, since: b.tick, door: b.player.at } } }
     }
     return b
