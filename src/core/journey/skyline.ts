@@ -19,7 +19,7 @@ type Spot3 = readonly [x: number, y: number, z: number]
 interface Raw { readonly bars: { readonly a: Spot3; readonly b: Spot3; readonly thick: number }[]; readonly blocks: { readonly at: Vec2; readonly half: readonly [number, number]; readonly turn: number; readonly high: number; readonly top: 'flat' | 'roof' | 'rock' }[]; readonly lights: { readonly at: Spot3; readonly window: boolean }[] }
 
 /** What stands in an area, in its own ground's metres. */
-function standsIn(park: PublicPark, seed: number): Raw {
+export function standsIn(park: Pick<PublicPark, 'stands' | 'coasters' | 'own' | 'views'>, seed: number): Raw {
   const out: Raw = { bars: [], blocks: [], lights: [] }, rng = createRng(seed).fork('skyline'), masts: Vec2[] = []
   for (const s of park.stands ?? []) {
     const at = { x: (s.x + s.w / 2) * M, z: (s.y + s.d / 2) * M }

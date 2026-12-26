@@ -72,7 +72,7 @@ export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.
       void main() {
         vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
         // Blacker than the sky it stands on, and the farther the more of the night's air before it.
-        float haze=mix(.1,.62,smoothstep(120.,${K.far.toFixed(1)},away));
+        float haze=mix(.08,.42,smoothstep(120.,${K.far.toFixed(1)},away));
         gl_FragColor=vec4(screen(mix(vec3(.004,.006,.008),air,haze),.5),1.);
       }`,
   })
