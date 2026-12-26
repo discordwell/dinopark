@@ -235,7 +235,7 @@ export const CARD_WORDS = {
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
-  /** Under THREAT's own words, which say what it does. */
+  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26: she read "one try in two" only once it had failed; D198). */
   fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day for as long as it stands.`,
   /** Once it has done so. */
   fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
@@ -466,12 +466,20 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
     says: nth ? `Twins with a farm park bought a ${animal} by post, and it will not eat. They ask for ${who}, to show it how.` : `A small zoo upstate has one ${animal}, and it sits by itself all day. They ask for ${who}, to keep it company.`,
     yes: `Let ${who} go ${signed(m)}`, sure: `${who} goes?`, no: `${who} comes with us`,
   }),
-  sign: ({ who, m }) => ({ says: `Two people got engaged at ${who}’s rail. They ask for the sign on its pen, to hang over their door. ${who} would have a plain one.`, yes: `It is theirs ${signed(m)}`, sure: 'Give it away?', no: 'It comes with us' }),
-  museum: ({ who, m }) => ({ says: `The town museum asks for the statue of ${who}, for its hall, so that somebody remembers us.`, yes: `It stays here ${signed(m)}`, sure: 'Leave it here?', no: 'It comes with us' }),
+  sign: ({ who, m }) => ({ says: `Two people got engaged at ${who}’s rail. They ask for the sign on its pen, to hang over their door. ${who} would have a plain one.`, yes: `It is theirs ${signed(m)}`, no: 'It comes with us' }),
+  museum: ({ who, m }) => ({ says: `The town museum asks for the statue of ${who}, for its hall, so that somebody remembers us.`, yes: `It stays here ${signed(m)}`, no: 'It comes with us' }),
   film: ({ who, m, nth }) => ({ says: `${nth ? `A band wants ${who} behind them on the cover of their record.` : `A film crew wants ${who} for the lead.`} The rail is theirs all month, and after it more come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
   class: ({ who, nth }) => ({ says: `${nth ? `An old couple came to see ${who} every day we were open.` : `Class 3b has drawn ${who} every Friday.`} They ask for the rail to themselves this month, to say goodbye. They have nothing to pay with. The town would hear of it, and more come to ${who} after.`, yes: 'It is theirs', no: 'No' }),
   camp: ({ who, m, nth }) => ({ says: `${nth ? 'A choir wants to practise' : 'Forty people with tents want to sleep'} by ${who}’s fence, every night this month. Singing makes every animal here restless.`, yes: `Let them ${signed(m)}`, no: 'No' }),
 }
+/** A gift that was promised, on the same card till the month is out, with the one button that takes it back; and the assistant as it has been fetched (D199). */
+export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: (who: string) => string; readonly fetched: (who: string, m: number) => string }>> = {
+  sign: { promised: (who) => `${who}’s sign is theirs. They fetch it as the month goes out, and ${who} gets a plain one.`, fetched: (who, m) => `They have fetched ${who}’s sign, and paid ${sum(m)}. It hangs over their door now.` },
+  museum: { promised: (who) => `The statue of ${who} stays here. The museum fetches it as the month goes out.`, fetched: (who, m) => `The statue of ${who} is in the museum’s hall now. They paid ${sum(m)}.` },
+}
+export const GIFT_BACK = 'No, it comes with us'
+/** "On to next month" with a yes pressed once and not again. */
+export const STILL_ASKS = 'They still wait for a yes or a no.'
 /** The advisor, at the first of DinoTopia's animals. */
 export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month. It can go straight into a crate and come with us: it is in the list of what goes.`
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
@@ -481,7 +489,8 @@ export const SALE_FULL = (landForSale: boolean): string => `DinoTopia is selling
 /** The lobbyists, by their name: as they are paid (day-1: "a bit flat for ten million"), and their answer, which is the owner's own line (`says`) and which three players did not know was about them. */
 export const LOBBY_SAYS = {
   paid: 'The lobbyists have the ten million, and are at the Ministry’s door. They write to us in a month.',
-  answer: (says: string): string => `From the lobbyists: “${says}”. They lost, so the zoo still has to close.`,
+  from: 'From the lobbyists',
+  answer: (says: string): string => `“${says}”. They lost, so the zoo still has to close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const

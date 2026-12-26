@@ -11,7 +11,7 @@ import { RUN_OFFERS } from '../data/running.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { fitsAnywhere } from '../frontback/players.ts'
 import { attentionOrder } from '../frontback/attention.ts'
-import type { FbPark, FbPen } from '../frontback/park.ts'
+import { penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS, daysAt } from './clock.ts'
 import { setPark, settled } from './rounds.ts'
 import { sightsOf } from './sights.ts'
@@ -97,8 +97,35 @@ export function offerComes(run: Run, month: number): void {
   tell(run, { kind: 'offer', offer: run.offer })
 }
 
-/** The player takes the month's offer, or lets it go. */
+/**
+ * A sign and a statue are given: they are promised with the one press, fetched as the month goes out, and until then he can think better of it. They had asked
+ * for a second press, seen only by luck, and the museum went without its statue (day-5, 2026-12-26, D199).
+ */
+export const isGift = (kind: Offer['kind']): boolean => kind === 'sign' || kind === 'museum'
+/** What was promised is fetched, and paid for: as the month goes out, and as he leaves. */
+export function giftGoes(run: Run): void {
+  const { offer } = run
+  if (offer?.taken === undefined) return
+  const { taken: _, ...bare } = offer, pen = penById(run.park, offer.pen)
+  run.offer = bare
+  if (pen && about(run, offer.kind)(pen) && taken(run, true)) tell(run, { kind: 'fetched', offer })
+  run.offer = null
+}
+/** The player takes the month's offer, or lets it go; a gift he has promised he keeps after all. */
 export function answerOffer(run: Run, take: boolean): boolean {
+  const { offer } = run
+  if (!offer) return false
+  if (offer.taken !== undefined) {
+    if (take) return false
+    const { taken: _, ...bare } = offer
+    run.offer = bare
+    return true
+  }
+  const pen = penById(run.park, offer.pen)
+  if (take && pen && isGift(offer.kind)) { run.offer = { ...offer, taken: pen.name }; return true }
+  return taken(run, take)
+}
+function taken(run: Run, take: boolean): boolean {
   const { offer } = run
   if (!offer) return false
   if (!take) { run.offer = null; return true }

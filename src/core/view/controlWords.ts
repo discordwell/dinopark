@@ -28,6 +28,10 @@ export const CREW_DOES: Readonly<Record<UnitKind, string>> = {
  */
 export const CREW_CALLS = {
   keepers: (it: string): string => `Keepers here. Once ${it} sleeps or calms down, we lead it home.`,
+  /** One that only eats leaves, before anything was sent at it (crew.ts wouldFollow). */
+  feeds: (it: string): string => `Keepers here. ${it} only wants to eat. Leave the trucks and send us: it follows us home, with no dart.`,
+  /** The same one, once a truck has made it run. */
+  scared: (it: string): string => `That frightens ${it}. Send them away from it, and us in: it still follows us home.`,
   lab: (it: string): string => `Lab here, with darts. Click us, then click ${it}.`,
   guards: (it: string): string => `Guards here, with darts, or bullets if you say so. Click us, then click ${it}.`,
   station: (it: string): string => `Station here, with darts, or bullets if you say so. Click us, then click ${it}.`,
