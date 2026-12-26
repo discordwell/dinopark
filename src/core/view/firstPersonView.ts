@@ -22,7 +22,7 @@ import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach } from '../ground/sight.ts'
-import { feetOf, isEdge, groundAt } from '../ground/world.ts'
+import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
@@ -2019,7 +2019,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
   for (const h of tonight(b)) {
     if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
-    entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at, h.feet ?? 0), {
+    // `Hit.feet` is how high YOU stood. On ground with heights a body is set on it after (landView.ts), so here only what a floor or a bridge's planks lie over it: with your own height added to
+    // the ground's he ran, fought and lay dead five metres up in the air, on every rise (playtest far-7, 2026-12-26: "Spoils the best moment").
+    const over = h.feet === undefined ? 0 : level.land === undefined ? h.feet : floorAt(worldOf(level), h.fell.at, h.feet) - groundAt(level, h.fell.at)
+    entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at, over), {
       facing: facingOfYaw(h.fell.yaw),
       clip: 'death',
       clipTime: (b.tick - h.tick) / TICK_HZ,
