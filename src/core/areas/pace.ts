@@ -40,6 +40,8 @@ export function freePair(isle: Isle, at: HeartId): readonly [string, string] | n
 
 /** Whoever hatched here first. */
 export const firstHatched = (isle: Isle): string | null => isle.bred.kin.find((k) => k.of !== null)?.name ?? null
+/** The same while it is news: three weeks after, the nurse still told him that Pebble was out of its shell (day-3). */
+export const justHatched = (isle: Isle): string | null => isle.bred.kin.find((k) => k.of !== null && isle.day < k.born + PACE.newsDays)?.name ?? null
 
 /** The things that could be spoken of now, `at` being the area he is in (null over the whole island): those said already are the screen's to leave out. */
 export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {

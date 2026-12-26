@@ -9,6 +9,7 @@ import type { Asked, Whom } from '../../core/data/breeding.ts'
 import { apartIn, type Missing, type Step } from '../../core/areas/goal.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { cap, coatSays } from './broodWords.ts'
+import type { HisOwn } from './hisOwn.ts'
 
 export const TRAIT_NAME: Readonly<Record<Trait, string>> = {
   size: 'Size', coat: 'Colour', marking: 'Marking', crown: 'Crest', voice: 'Voice', temper: 'Temper', build: 'Build', brood: 'Throat', glow: 'Belly',
@@ -214,7 +215,7 @@ export const SAY_BREED = {
   /** The rule, once, when the first marking shows (11 section 4). */
   rule: 'One of these has a mark on its tail. It got that from one parent. Put two like it together, and one egg in four is marked all over.',
   /** After the first one kept: the page of the animal he wants. */
-  want: (name: string): string => `${name} is out of its shell. What would you make next, if you could choose? Draw me the animal, and I will tell you who to put with whom.`,
+  want: (name: string | null): string => `${name ? `${name} is out of its shell. ` : ''}What would you make next, if you could choose? Draw me the animal, and I will tell you who to put with whom.`,
   /** A trait nobody had named till now, as it shows in one of the shells: said once of each. */
   met: (species: SpeciesId, t: Trait, c: Copy): string => t === 'crown' ? `One of these has more to show for itself than either parent: ${copySays(species, c, 1)}. That runs in families too.`
     : t === 'coat' ? `There is ${COPY_NAME[c]} in one of those shells. They take the colours their parents wear, one on the body and the other down the back.`
@@ -226,7 +227,18 @@ export const SAY_BREED = {
   swap: (name: string): string => `It takes ${name}'s pen, with the fence round it, and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
   nearest: (name: string, called: string, looks: string): string => `${name} is out. ${looks}: the nearest we have been to ${called}.`,
-  got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
+} as const
+
+/** The animal he drew himself, on its own card (hisOwn.ts, R392): an egg that has all of it, out of its shell, grown. The egg does not say who is in there: he sees it at the lamp. */
+export const SAY_OWN = {
+  who: 'The head nurse',
+  head: (m: HisOwn): string => (m.kind === 'egg' ? `${m.of[0]} and ${m.of[1]}'s` : m.name),
+  says: (m: HisOwn): string => m.kind === 'egg' ? 'Come to the lamp when you have a moment. Walk, please. You would wake it.'
+    : m.kind === 'grown' ? 'Grown, and every bit of it as you drew it. Where is it to live?'
+      : m.name === m.drawn ? 'Here it is, just as you drew it. I have put it on the wall.' : `Here it is: the ${m.drawn} you drew. I have put it on the wall.`,
+  go: (m: HisOwn): string => (m.kind === 'egg' ? 'To the lamp' : 'Go and see'), later: 'Later',
+  /** The laboratory has just written in the last of it. */
+  written: (name: string): string => `Then that is ${name} in there. All of it. Nobody breathe on the lamp.`,
 } as const
 
 /** A name for what he draws until he gives one: by the first thing anybody would see of it. */

@@ -502,7 +502,7 @@ export const FRIEND_SEES = {
   sign: [['water', 'window']], film: [['rail'], ['loop']], museum: [[]], class: [['rail', 'loop'], ['water', 'window']], camp: [['loop', 'rail'], ['water']],
 } as const satisfies Readonly<Record<string, readonly (readonly SeenHow[])[]>>
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
-export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
+export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4, /** Days that somebody out of its shell is news. */ newsDays: 2 } as const
 /** A letter's date missed: more days once, and less money when it is met; of one that asks more than its own number (ASK) only where no more than `near` of it is wanting. [zoo] */
 export const LATE = { days: 2, share: 0.6, near: 0.1 } as const
 

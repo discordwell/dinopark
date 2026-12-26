@@ -268,15 +268,16 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
       happened.push({ kind: 'nurse', area: id, key: c.key, n: c.eggs.length - now.eggs.length, paidM: s.paidM })
     }
     now.eggs.forEach((e, i) => {
-      const name = freeName(worn, seed + c.key * 5 + i * 11 + 3), coat = bornCoat(e.genes), key = next++
+      const { want: his } = tally.bred, drawn = his !== null && his.species === c.species && lacksOf(his.genes, e.genes) === 0
+      // The one he drew comes with the name he gave it on paper: three of three players had to call Speckle KEVZILLA, Russet TIGER and Reed LAMB by hand (R392).
+      const name = drawn && ![...worn].some((n) => n.toLowerCase() === his.name.toLowerCase()) ? his.name : freeName(worn, seed + c.key * 5 + i * 11 + 3), coat = bornCoat(e.genes), key = next++
       worn.add(name)
       const kin = enrolled(tally.bred, { name, species: c.species, genes: e.genes, of: c.of, born: tally.day + 1 })
       tally.bred = kin.bred
       young.push({ key, who: kin.who, species: c.species, name, days: 0, parents: c.parents, genes: e.genes, ...(coat ? { coat } : {}) })
       happened.push({ kind: 'hatched', area: id, key, who: kin.who, name, species: c.species, genes: e.genes, parents: c.parents })
-      const { want } = tally.bred
-      if (want && want.species === c.species && lacksOf(want.genes, e.genes) === 0) {
-        tally.bred = { ...tally.bred, want: null, got: [...tally.bred.got, { want, who: kin.who, day: tally.day + 1 }] }
+      if (drawn) {
+        tally.bred = { ...tally.bred, want: null, got: [...tally.bred.got, { want: his, who: kin.who, day: tally.day + 1 }] }
         happened.push({ kind: 'got', area: id, who: kin.who, name })
       }
     })
