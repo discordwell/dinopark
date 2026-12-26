@@ -54,6 +54,15 @@ const turned = (m: Cut, colours: readonly string[], rings: readonly (readonly [n
 }
 
 /** A .44 round, its point along -z, its rim at z 0.021. */
+/** R389: a treat of the stables: leaves and grain pressed into the shape of a leaf, a hand's breadth long. */
+export function cutTreat(m: Cut): void {
+  m.box('#6f7d3a', 0, 0, 0, 0.062, 0.05, 0.02)
+  m.box('#7f8c46', 0, 0.03, 0, 0.042, 0.03, 0.018)
+  m.box('#5d6930', 0, -0.03, 0, 0.034, 0.03, 0.017)
+  m.box('#a9a35c', 0, 0.002, 0.0105, 0.008, 0.088, 0.003)
+  for (const s of [-1, 1]) m.box('#a9a35c', s * 0.014, 0.01, 0.0105, 0.022, 0.006, 0.003)
+}
+
 export function cutRound(m: Cut): void {
   m.surface = tile.lens
   turned(m, ['#5d615f', '#767a76', '#8d6326', '#b07d33', '#c9953f', '#c9953f'], [[0.0012, -0.0215], [0.0042, -0.0165], [0.0058, -0.0075], [0.0058, 0.006], [0.0059, 0.0175], [0.0072, 0.0178], [0.0072, 0.021]])

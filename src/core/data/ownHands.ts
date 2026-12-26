@@ -170,7 +170,7 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string): number => (what === 'roll' || what === 'lamp' ? 1.8 : 1)
+export const tookFor = (what: string): number => (what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
 
 /**
  * R381: the hand lamp (breach/handLamp.ts): `asks`: from its being in his coat its key stands on the picture so long, or till he presses it; `hand`: his left hand is at it as he does, and it

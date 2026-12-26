@@ -68,6 +68,7 @@ import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
+import { stepPalm } from '../breach/treats.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
@@ -374,7 +375,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const unstepped = b
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   // R389: what nobody asks of him; and whoever of his has its pen where he stands.
-  b = stepUnasked(level, b, input.use, events)
+  b = stepPalm(level, stepUnasked(level, b, input.use, events), input.use, events)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).

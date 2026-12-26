@@ -18,6 +18,8 @@ import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { homeEntities, homeMoments } from '../view/homeView.ts'
 import { notAtHome, overItsGround, tracksOf, whereIs } from './atHome.ts'
 import { penSquare } from './roomPlace.ts'
+import { TREATS } from '../data/unasked.ts'
+import { usableOf } from './usable.ts'
 
 const laid = oneNight('compact')
 const loved = laid.level.animals.map((a): LovedPen => ({ pen: a.pen, species: a.species, name: SPECIES[a.species].name, coat: 'plum' }))
@@ -64,6 +66,22 @@ describe('whoever stands quietly by the pen of an animal he is fond of', () => {
     expect((ahead.x * (at.x - its.at.x) + ahead.z * (at.z - its.at.z)) / d).toBeGreaterThan(0.95)
     const gone: BreachAct = { ...came, breach: { ...came.breach, player: { ...came.breach.player, at: { x: at.x + 3 * (AT_HOME.leaves + 8) * Math.sign(at.x - its.at.x || 1), z: at.z } } } }
     expect(stands(gone, 1).breach.homes!.find((n) => n.pen === l.pen)!.does).toBe('quiet')
+  })
+
+  it('with a treat of the stables in his coat his open palm goes out to it, and it takes it and eats where it stands', () => {
+    const l = loved.find((x) => { const w = whereIs(level, act.breach, x); return w.is === 'kept' && w.pack === null && !notAtHome(level, act.breach, x) && SPECIES[x.species].breach.role.kind !== 'flock' })!, at = by(l)
+    const came = stands(there(l, at, true), 55), its = came.breach.actors.find((x) => x.pen === l.pen)!, yaw = Math.atan2(-(its.at.x - at.x), -(its.at.z - at.z))
+    const with_ = (treats: number): BreachAct => ({ ...came, breach: { ...came.breach, player: { ...came.breach.player, yaw }, hands: { ...came.breach.hands!, treats } } })
+    expect(usableOf(level, with_(0).breach)?.kind).not.toBe('palm')
+    expect(usableOf(level, with_(2).breach)?.kind).toBe('palm')
+    let a = with_(2)
+    for (let t = 0; t < (TREATS.takes + 0.5) * TICK_HZ; t++) a = stepNight(a, { ...IDLE_INPUT, use: true }).act
+    expect(a.breach.hands!.treats).toBe(1)
+    expect(a.breach.homes!.find((n) => n.pen === l.pen)!.fed).toBeDefined()
+    a = stands(a, 3)
+    expect(a.breach.actors.find((x) => x.pen === l.pen)!.penned).toBe('eats')
+    // Busy with it, it wants no second one yet.
+    expect(usableOf(level, a.breach)?.kind).not.toBe('palm')
   })
 
   it('one whose pen stands empty has its round in the ground inside the fence, and comes over that ground out of the dark', () => {

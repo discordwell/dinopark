@@ -217,6 +217,8 @@ export interface HomeNight {
   readonly facing?: number
   readonly to?: Vec2
   readonly home?: Vec2
+  /** It has had a treat from his palm, last at. */
+  readonly fed?: Tick
   /** How far it was from there a little while ago, metres (AT_HOME.heldUp). */
   readonly toGo?: number
 }
@@ -231,8 +233,8 @@ export interface UnaskedNight {
   readonly done?: Tick
   readonly small?: { readonly at: Vec2; readonly facing: number; readonly path: readonly Vec2[]; readonly walks: boolean }
 }
-/** It is being done (`share`), or is done (1). */
-export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number }
+/** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
+export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {

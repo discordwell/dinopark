@@ -1030,6 +1030,8 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
+  // R389: one that no zone keeps says what it does only while it is at its fence for him (`toHim`).
+  if (a.penned !== undefined && t.input.homes?.some((h) => h.pen === a.pen) !== true && keptPenOf(t.level, a) === null) { const { penned: _p, ...free } = a; a = free }
   if (role.kind === 'flock') return stepFlock(t, a)
   if (t.input.rooms !== undefined && keptPenOf(t.level, a) !== null) return stepKept(t, a)
   if (heldAt(t.level, a)) return stepHeld(t, a, a.pen === null ? a.at : heldHome(t.level, a.pen))
@@ -1139,7 +1141,7 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
 }
 
 /** R389: to its fence, where he stands whose animal it is, and there with its face to him. */
-const toHim = (t: Tick, a: Actor, his: HomePlace): Actor => (distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward) } : walkTo(t, a, his.at, his.pace))
+const toHim = (t: Tick, a: Actor, his: HomePlace): Actor => (distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward), penned: his.eats === true ? 'eats' : 'listens' } : { ...walkTo(t, a, his.at, his.pace), penned: his.pace >= PEN_RUNS ? 'runs' : 'walks' })
 
 /** r71: a loose gallimimus flock is harmless; it wanders its pen and runs from you when you come close. */
 function stepFlock(t: Tick, a: Actor): Actor {

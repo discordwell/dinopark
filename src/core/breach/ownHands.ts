@@ -23,6 +23,7 @@ import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
 import { triedAs } from './locked.ts'
+import { TREATS } from '../data/unasked.ts'
 import { usableOf } from './usable.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
@@ -355,6 +356,11 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
   if (what === 'lamp') {
     events.push({ kind: 'lamp', on: true })
     return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick }, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+  }
+  // R389: a paper bag of them off the counter of the stables' store.
+  if (what === 'treats') {
+    events.push({ kind: 'tried', what: 'aid', at: u.at })
+    return { ...b, hands: { ...b.hands, treats: TREATS.bag, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
   events.push({ kind: 'roundsTaken', what, rounds, at })
   return fillsWith({ ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }, what)

@@ -4,7 +4,7 @@ import { BINDING, LAMP, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
-import { createPieces, cutCarton, cutCase, cutRound } from './rounds.ts'
+import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
 import { cutLamp, LAMP_HELD } from './lamp.ts'
 
@@ -226,7 +226,8 @@ export function createHands(press: Press): OwnHandsRig {
   const inFingers = createPieces(press, 1, cutRound)
   const fired = createPieces(press, 6, cutCase)
   const carton = createPieces(press, 1, cutCarton)
-  root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh)
+  const cake = createPieces(press, 1, cutTreat)
+  root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh)
   const lamps = [false, true].map((burns) => {
     const m = new Cut(press)
     cutLamp(m, burns)
@@ -540,6 +541,7 @@ export function createHands(press: Press): OwnHandsRig {
       const round = h.loading?.of === 'round' ? h.loading : null
       const lying = round !== null && round.share > 0.08 ? palmful - 1 : palmful
       palmed.put(seen ? Array.from({ length: Math.max(0, lying) }, (_, i) => inPalm(i)) : [])
+      cake.put(seen && ((h.reach?.grip === 'offer' && h.reach.share > 0.3) || (h.took?.what === 'treats' && h.took.seconds < 0.95 * tookFor('treats'))) ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.066, 0.036), new Quaternion().setFromEuler(new Euler(0, 0.4, 0.2)), v(1, 1, 1)))] : [])
       carton.put(seen && palmful < 0 ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.04), new Quaternion().setFromEuler(new Euler(0, 0, 0.2)), v(1, 1, 1)))] : [])
       if (pistol && round !== null && round.share > 0.08) {
         // From the palm to the mouth of its chamber, point first, and home.
@@ -634,6 +636,13 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       palm = working ? v(0.05, -1, -0.16) : v(0.1, -0.75, -0.75)
       wrist = at.clone().add(working ? v(-0.02, 0.018, 0.085) : v(-0.035, -0.09, 0.13))
       pose = working ? HAND.hook : HAND.open
+      break
+    case 'offer':
+      // R389: the open palm, up, held out low before him as far as his arm goes, and still.
+      along = v(dir.x * 0.5 + 0.12, 0.02, -1)
+      palm = v(0.06, 1, 0.1)
+      wrist = v(Math.max(-0.24, Math.min(0.02, at.x * 0.3 - 0.06)), working ? -0.2 : -0.27, working ? -0.5 : -0.36)
+      pose = HAND.cup
       break
     case 'wheel': {
       // Its rim taken at two o'clock and brought round, a new hold every sixth of a turn.

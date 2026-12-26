@@ -35,6 +35,7 @@ import { bigComesTo } from './animals/bigWay.ts'
 import { homeward } from './animals/bigOneNight.ts'
 import { comesHome, setLooking } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { eatsYet } from './eats.ts'
 import { alongRing, penSquare, ringLength } from './roomPlace.ts'
 
 /** An entity's facing that looks from one place to another. */
@@ -112,13 +113,13 @@ const nightOf = (b: Pick<BreachState, 'homes'>, pen: PenId): HomeNight | undefin
 export const besideHim = (l: LovedPen, ground: Bounds, you: Vec2): Vec2 => within(you, ground, halfOf(l) + H.inside)
 
 /** What the animals' step is told: whose fence to go to, and whom to look at. */
-export interface HomePlace { readonly pen: PenId; readonly at: Vec2; readonly toward: Vec2; readonly pace: number }
-export function homePlaces(level: BreachLevel, b: Pick<BreachState, 'homes' | 'player' | 'actors' | 'headline'>): readonly HomePlace[] | undefined {
+export interface HomePlace { readonly pen: PenId; readonly at: Vec2; readonly toward: Vec2; readonly pace: number; /** It has a treat in its mouth (treats.ts). */ readonly eats?: true }
+export function homePlaces(level: BreachLevel, b: Pick<BreachState, 'homes' | 'player' | 'actors' | 'headline' | 'tick'>): readonly HomePlace[] | undefined {
   const out = (b.homes ?? []).flatMap((n): HomePlace[] => {
     if ((n.does !== 'comes' && n.does !== 'stands') || n.at === undefined) return []
     const l = level.loved!.find((x) => x.pen === n.pen)!
     const w = whereIs(level, b, l), pace = SPECIES[l.species].breach.role.kind === 'flock' ? H.pace.quick : H.pace.heavy
-    return w.is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: distance(w.at, n.at) > H.pace.near ? pace.far : pace.near }]
+    return w.is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: distance(w.at, n.at) > H.pace.near ? pace.far : pace.near, ...(eatsYet(n.fed, b.tick) ? { eats: true as const } : {}) }]
   })
   return out.length === 0 ? undefined : out
 }
@@ -189,6 +190,8 @@ function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean)
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
   const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null
   if (where.is === 'kept') {
+    // Whatever he does, it finishes what it has.
+    if (eatsYet(n.fed, b.tick)) return n
     if (leaves) return { pen: n.pen, does: 'quiet', still: 0, since: b.tick, left: b.tick, ...(n.called === undefined ? {} : { called: n.called }), ...(n.came === undefined ? {} : { came: n.came }) }
     const at = besideHim(l, where.ground, you), along = distance(at, n.at!) > H.along, moved = along ? at : n.at!, left = distance(where.at, moved)
     // How far it had to go a little while ago: it has come no nearer.

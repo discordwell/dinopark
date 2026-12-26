@@ -1,4 +1,19 @@
 /**
+ * R389, the stables' own (319: "what the feed is good for"; the owner, 2026-12-19: "You can pick up Dino treats in the stables"): a paper bag of treats lies on the counter of the stables' store. With one in his coat his
+ * hand goes out to whoever of his that eats leaves has come to its fence to him (atHome.ts): the open palm, held out, still. It leans to it, breathes on it, and takes it; and then it is busy eating where it stands,
+ * as in truth it would be, and nowhere else in its pen. Metres and seconds.
+ */
+export const TREATS = {
+  bag: 4,
+  /** Where on the store's counter it lies, in the frame of its plan (data/houses/hearts/stables.ts `treats`), and how high that is. */
+  lies: { x: 22.6, z: 31.4, high: 1.16, id: 880 },
+  /** Its head no farther from him than this. Held out so long it leans down to it, so long and it is gone. */
+  reach: 3.6, leans: 1.3, takes: 3.4,
+  /** It eats so long, and wants another so long after that. */
+  eats: 26,
+} as const
+
+/**
  * R389 (playtest day-4, of the lamp over the crying young one: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and
  * nobody asks of him, points to, counts or pays (src/core/breach/unasked.ts). Done by hand, held for so long with his back to the dark, answered by the animal and by nothing else. The hatchery's is the lamp of its own
  * hall (data/halls.ts). Every number a [guess] that may be turned. Metres and seconds.

@@ -27,6 +27,7 @@ import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
 import { belowRoom, roomReachOf } from './roomView.ts'
+import { TREATS } from '../data/unasked.ts'
 import { unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
@@ -77,6 +78,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       // R389: what nobody asks of him.
       case 'unasked':
         return unaskedReach(level, b)
+      case 'palm':
+        return { grip: 'offer', at: u.at, done: b.useHeld ? Math.min(1, (b.hands?.offers ?? 0) / (TREATS.takes * TICK_HZ)) : null, strain: 0 }
       case 'rungs':
       case 'rope':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
@@ -199,7 +202,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const taken = act.breach.hands!.taken
   const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'lamp' ? REVOLVER.chambers + 3 : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + 3 : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
   // R372: where he bled as he went.
   const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({

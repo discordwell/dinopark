@@ -28,6 +28,7 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
+import { mouthBy } from './treats.ts'
 import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
@@ -47,6 +48,8 @@ export type Usable =
   /** R372: his own arm, while he bleeds (aid.ts). */
   | { readonly kind: 'arm'; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
+  /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
+  | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
   /** R389: what nobody asks of him here (unasked.ts). */
   | { readonly kind: 'unasked'; readonly at: Vec3 }
   | RoomUsable
@@ -75,7 +78,7 @@ export type RoomUsable =
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -253,6 +256,9 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (b.hands.arm !== undefined && b.useHeld) return u
     found.push({ u, off: 0.9 * Math.PI })
   }
+  // R389: his open palm, to one of his at its fence.
+  const mouth = mouthBy(level, b)
+  if (mouth !== null) { const off = (b.hands.offers ?? 0) > 0 && b.useHeld ? -1 : offLook(at, yaw, mouth.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'palm', pen: mouth.pen, at: mouth.at }, off }) }
   const his = unaskedAt(level, b)
   if (his !== null) {
     const held = b.useHeld && (b.unasked?.share ?? 0) > 0, off = held ? -1 : offLook(at, yaw, his)
