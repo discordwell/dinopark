@@ -1,10 +1,10 @@
 /**
  * R377 (playtest far-6: "creeping in the dark was not dull when I had just heard something. It was dull when I had not"): what is met on his ways where he has had nothing (journey/passing.ts). Each kind once in a whole night, as he
- * comes to a place and never by the clock. None is an attack and none speaks as a hunter does that has noticed him: a "huh", a bark, a growl and the long call mean what they mean. Metres and seconds; every number a [guess].
+ * comes to a place and never by the clock, and only where what makes it is out of his sight: who looks there and sees bare paving has met a fault. None is an attack and none speaks as a hunter does that has noticed him: a "huh", a bark, a growl and the long call mean what they mean. Metres and seconds; every number a [guess].
  */
 import type { SoundName } from '../../contract/view.ts'
 
-export type PassingKind = 'paces' | 'quarrel' | 'across' | 'between' | 'behind' | 'sleeper' | 'claws' | 'lamp' | 'yelp' | 'trots' | 'settles' | 'noses'
+export type PassingKind = 'paces' | 'quarrel' | 'behind' | 'sleeper' | 'claws' | 'lamp' | 'yelp' | 'trots' | 'settles' | 'noses'
 /** One sound of it: when, what, how far on along his way and how far to its side (the side is the place's own), how loud. */
 type Beat = readonly [at: number, sound: SoundName, ahead: number, aside: number, loud: number]
 const feet = (from: number, n: number, every: number, a: readonly [number, number], b: readonly [number, number], loud = 0.9): Beat[] => Array.from({ length: n }, (_, i): Beat => [from + i * every, 'animal.step', a[0] + ((b[0] - a[0]) * i) / (n - 1), a[1] + ((b[1] - a[1]) * i) / (n - 1), loud])
@@ -14,15 +14,13 @@ export const PASSING = {
    *  heard or by him for `quiet` seconds, and no hunter is within `clear`. One that stands and makes no sound does not count as heard (it
    *  stood 10 to 26 m off in most of the silent minutes of eight nights); one on its feet does within `heard`. */
   area: 2, landing: 3, road: 1, near: 8, clear: 13, heard: 34, every: 24, off: 9, quiet: 26,
-  /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead is out for so long. */
+  /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead, no further aside than `within` (a cosine), is out for so long. */
   paces: { seconds: 15, aside: 9, behind: 5 },
   lamp: { from: 14, to: 60, within: 0.9, seconds: 24, stutters: [[0.4, 0.6], [0.9, 1.2]] as readonly (readonly [number, number])[] },
   beats: {
     paces: [], lamp: [[0.3, 'stir.lamp', 0, 0, 0]],
     // Two over something, behind what stands there; one has it; quiet.
     quarrel: [[0, 'animal.call', 8, 22, 1.1], [0.9, 'animal.snort', 10, 23, 1.2], [1.7, 'animal.call', 7, 23, 1.2], [2.5, 'animal.hurt', 9, 22, 1.1], [3.4, 'animal.snort', 9, 24, 1]],
-    across: [...feet(0, 9, 0.22, [22, -13], [20, 13]), [2.6, 'animal.contact', 19, 19, 0.8]],
-    between: [[0, 'animal.contact', 15, 14, 0.9], [2.4, 'animal.contact', -13, -15, 0.9], [5.6, 'animal.contact', 17, 15, 0.7]],
     behind: [...feet(0, 4, 0.5, [-15, 2], [-11, 1], 0.8), [3.4, 'animal.sniff', -11, 1, 0.8]],
     sleeper: [[0, 'animal.asleep', 6, 7, 0.9], [4.3, 'animal.asleep', 4, 7, 0.9], [8.7, 'animal.asleep', 0, 7, 0.9]],
     claws: [[0, 'gate.claws', 9, 20, 0.7], [1.7, 'gate.claws', 10, 20, 0.6], [3.2, 'animal.sniff', 10, 19, 0.9]],

@@ -6,16 +6,16 @@ import { nothingAfterHim } from '../breach/mapNight.ts'
 import { PASSING } from '../data/passing.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { passingNow } from '../journey/passing.ts'
+import { besideHim, passingNow } from '../journey/passing.ts'
 import { v3 } from './parkPlan.ts'
 
 export function passingMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   if (level.passing === undefined || b.passed === undefined || b.player.underground !== null || !nothingAfterHim(b)) return []
   const now = passingNow(level, b)
   if (now === null) return []
-  const { it, what, seconds, n: i } = now, way = now.back ? -1 : 1, out: OpeningMoment[] = []
+  const { it, what, seconds, n: i } = now, out: OpeningMoment[] = []
   const put = (key: string, sound: SoundCue['sound'], from: Vec2, ahead: number, aside: number, volume: number): void => {
-    const at = { x: from.x + it.on.x * way * ahead - it.on.z * it.hand * aside, z: from.z + it.on.z * way * ahead + it.on.x * it.hand * aside }
+    const at = besideHim(it, now.back, from, ahead, aside)
     out.push({ key: `passing:${i}:${key}`, cue: { sound, at: v3(at.x, groundAt(level, at) + 0.8, at.z), volume } })
   }
   if (what === 'paces') {

@@ -55,7 +55,7 @@ export function stepPassing(level: BreachLevel, b: BreachState, events: readonly
   const place = passing.places.findIndex((x) => distance(x.at, player.at) <= P.near)
   if (place < 0 || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b
   const it = passing.places[place]!, back = (b.trail.at(-6) !== undefined ? (player.at.x - b.trail.at(-6)!.at.x) * it.on.x + (player.at.z - b.trail.at(-6)!.at.z) * it.on.z : 1) < 0
-  const what = passing.kinds.find((k) => was.met.every((m) => m.what !== k) && (k !== 'lamp' || lampBefore(level, it, back) >= 0))
+  const what = passing.kinds.find((k) => was.met.every((m) => m.what !== k) && (k === 'lamp' ? lampBefore(level, it, back) >= 0 : unseen(level, it, k, back)))
   return what === undefined ? b : { ...b, passed: { quiet: b.tick, met: [...was.met, { what, place, since: b.tick, from: player.walkedMetres, back }] } }
 }
 
@@ -63,6 +63,26 @@ export function stepPassing(level: BreachLevel, b: BreachState, events: readonly
 export function passingNow(level: Pick<BreachLevel, 'passing'>, b: Pick<BreachState, 'passed' | 'tick'>): { readonly it: PassingPlace; readonly what: PassingKind; readonly n: number; readonly seconds: number; readonly back: boolean; readonly from: number } | null {
   const n = (b.passed?.met.length ?? 0) - 1, m = b.passed?.met[n]
   return m === undefined || b.tick - m.since > 30 * TICK_HZ ? null : { it: level.passing!.places[m.place]!, what: m.what, n, seconds: (b.tick - m.since) / TICK_HZ, back: m.back, from: m.from }
+}
+
+/** So far on along his way from `from` and so far to the place's side. */
+export function besideHim(it: PassingPlace, back: boolean, from: Vec2, ahead: number, aside: number): Vec2 {
+  const on = back ? -ahead : ahead
+  return { x: from.x + it.on.x * on - it.on.z * it.hand * aside, z: from.z + it.on.z * on + it.on.x * it.hand * aside }
+}
+
+/** Whether what makes `what` would be out of his sight all the while, walking on past `it`. */
+const hidden = new WeakMap<PassingPlace, Map<string, boolean>>()
+function unseen(level: BreachLevel, it: PassingPlace, what: PassingKind, back: boolean): boolean {
+  let known = hidden.get(it)
+  if (known === undefined) hidden.set(it, (known = new Map()))
+  const key = `${what}${back}`, was = known.get(key)
+  if (was !== undefined) return was
+  const { near, paces } = PASSING, he = (seconds: number): Vec2 => besideHim(it, back, it.at, seconds * PLAYER.walk - near, 0)
+  const from: (readonly [Vec2, Vec2])[] = what === 'paces' ? [0, 2, 4].map((s) => [he(s), besideHim(it, back, he(s), -paces.behind, paces.aside)] as const) : PASSING.beats[what].map(([s, , ahead, aside]) => [he(s), besideHim(it, back, it.at, ahead, aside)] as const)
+  const is = from.every(([eye, at]) => !clear(level, { ...eye, y: groundAt(level, eye) + PLAYER.eyeHeight }, { ...at, y: groundAt(level, at) + 0.8 }))
+  known.set(key, is)
+  return is
 }
 
 /** The nearest of the land's lamps that burns before him as he comes to `it`, in sight; -1: none. */
@@ -75,7 +95,7 @@ function lampBefore(level: BreachLevel, it: PassingPlace, back: boolean): number
       let best = -1, near: number = L.to
       ;(level.land?.lamps ?? []).forEach((l, k) => {
         const dx = l.at.x - it.at.x, dz = l.at.z - it.at.z, d = exact.hypot2(dx, dz)
-        if (l.on && d >= L.from && d < near && ((dx * it.on.x + dz * it.on.z) * way) / d > 1 - L.within && clear(level, eye, { ...l.at, y: groundAt(level, l.at) + LAND.lamp.head })) [best, near] = [k, d]
+        if (l.on && d >= L.from && d < near && ((dx * it.on.x + dz * it.on.z) * way) / d > L.within && clear(level, eye, { ...l.at, y: groundAt(level, l.at) + LAND.lamp.head })) [best, near] = [k, d]
       })
       return best
     }
