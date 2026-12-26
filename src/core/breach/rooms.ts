@@ -26,7 +26,7 @@ import { doneIn, hallWorkOf } from './hallAt.ts'
 import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { SIREN } from '../data/sirens.ts'
-import { boltsBehind, doorsMoved } from './roomDoors.ts'
+import { boltsBehind, doorsLeft, doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { triedAs } from './locked.ts'
@@ -280,7 +280,12 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- the room
   const room = zoneBelow(level, s.player)
-  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, boltedUnder(level, b), swungIn(room, n.zones[level.rooms.indexOf(room)]!, tick, s.player.underground, s.player.at)) }
+  if (room === undefined) n = shutBehind(n)
+  else {
+    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, left = doorsLeft(room, night.left, s.player.at, bolted)
+    n = { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, bolted, swungIn(room, night, tick, s.player.underground, s.player.at), left) }
+    if (left !== night.left) n = withZone(n, z, { left })
+  }
   const isIn = room !== undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)

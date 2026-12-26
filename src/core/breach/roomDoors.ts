@@ -32,13 +32,26 @@ export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel
   return room.hall !== undefined && others.length >= ROOM_ART.door.waysLeft ? came : undefined
 }
 
-/** The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is `swung` up with nobody at it (sirens.ts). */
-export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[], bolted?: PenId, swung?: PenId): readonly number[] {
+/**
+ * 2026-12-26 (playtest far-7: a hall's doors go up by themselves as he walks by and clang shut after him: "startled me each time, then became noise; it robbed the place of some fear"): on the
+ * journey a door does it once. Those he has come to stay up from then on, for the night, as he left them. The same list where none is new.
+ */
+export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, bolted: PenId | undefined): readonly number[] | undefined {
+  if (room.hall === undefined) return undefined
+  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && fromDoor(h, at) <= ROOM_ART.door.opens ? [hatch] : []))
+  return come.length === 0 ? was : [...(was ?? []), ...come]
+}
+
+/**
+ * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
+ * `swung` up with nobody at it (sirens.ts); those `left` up stay so, and are so as you come down again.
+ */
+export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[], bolted?: PenId, swung?: PenId, left?: readonly number[]): readonly number[] {
   const D = ROOM_ART.door
   return room.hatches.map((h, hatch) => {
-    const up = was?.[hatch] ?? 0
+    const up = was?.[hatch] ?? (was === undefined && h.pen !== bolted && left?.includes(hatch) === true ? 1 : 0)
     const gap = fromDoor(h, at)
-    const now = h.pen !== bolted && (h.pen === swung || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
+    const now = h.pen !== bolted && (h.pen === swung || left?.includes(hatch) === true || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
     return now
