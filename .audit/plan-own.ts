@@ -4,11 +4,13 @@ import type { See } from './see.ts'
 
 export async function plan(h: See): Promise<void> {
   await h.step(2)
+  // On till eggs lie on a lamp.
+  h.log('eggs after', await h.js((run) => { for (let i = 0; i < 200; i++) { if (run.isle().areas.some((a: any) => a.brood?.clutches.length)) return i; run.skip(36); run.step(0.01) } return -1 }))
   /** Of all that lies on a lamp, the egg that shows most: what he draws is what is in it, so that it is his. */
   const drawn = await h.js((run) => {
     const isle = run.isle()
     const eggs = isle.areas.flatMap((a: any) => (a.brood?.clutches ?? []).flatMap((c: any) => c.eggs.map((e: any, i: number) => ({ area: a.id, clutch: c.key, i, of: c.eggs.length, settled: c.settled, species: c.species, genes: e.genes, n: Object.keys(e.genes).length }))))
-    eggs.sort((x: any, y: any) => y.n - x.n)
+    eggs.sort((x: any, y: any) => Number(x.settled) - Number(y.settled) || y.n - x.n)
     return { all: eggs.length, best: eggs[0], day: isle.day, areas: isle.areas.map((a: any) => `${a.id}:${a.brood ? a.brood.young.length : '-'}`), bred: { clutches: isle.bred.clutches, want: isle.bred.want } }
   })
   h.log(JSON.stringify(drawn))
