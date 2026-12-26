@@ -15,7 +15,7 @@ import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { FODDER } from '../../data/animals.ts'
-import { KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
+import { BANG, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
@@ -34,7 +34,7 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { kept, knowsHim, needs, takesHim } from './knowsHim.ts'
+import { bangsOf, kept, knowsHim, needs, takesHim } from './knowsHim.ts'
 import { endOn, fleesFrom, goesBackTo, greets, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
@@ -185,6 +185,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   }
   // The last end of the night he had: two that leave off in one tick differ as well.
   let last = lastEnd(minds)?.how
+  const hits = input.shotHit !== null || input.shotBigOne === true
   const next = minds.map((was): PairMind => {
     const pen = roundOf(level, was.pack)!.pen
     const { gun, ...rest } = was, mind: PairMind = gun !== undefined && was.knows === 'unaware' && !mindsGun(was, gun.at, input.tick) ? rest : was
@@ -197,9 +198,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const other = pair.length === 1 && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
     // R381: to those his lamp shines on he stands in light, and to the others in the dark he is in.
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
-    const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, last, other })
+    const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    return kept(m, now, pair, player, loud, input.tick)
+    return kept(m, now, pair, player, loud, input.tick, hits)
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.
   for (const m of next) {
@@ -250,6 +251,8 @@ interface Now {
   readonly called: 'goes' | 'looks' | undefined
   /** The one this tick's shot fells. */
   readonly felled: Actor | undefined
+  /** This tick's shot hit an animal. */
+  readonly hits: boolean
 }
 
 const say = (events: BreachEvent[], m: Pick<PairMind, 'pack'>, a: Actor, what: ProwlEvent['what']): void => void events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what })
@@ -302,6 +305,14 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // R372: those that know his gun go about him another way, but for what is kept in a pen.
   const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
   const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
+  // R401: a bang near by that hits nobody, and it is off, whatever it was about; those that know his gun know better (learned.ts), and what is kept in a pen has nowhere to go.
+  if (now.loud?.kind === 'shot' && !now.hits && pen === null && !asleepIn && learned === undefined && (m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || (m.knows === 'ending' && m.ends!.how !== 'flees'))
+    && !pair.some((a) => a.mode === 'leap') && pair.some((a) => distance(a.at, now.loud!.at) <= BANG.metres)) {
+    const far = BANG.runs[bangsOf(m, tick)], off = far === undefined ? null : fleesFrom(level, calmed(m), endNow(undefined), spot(now.loud.at), far)
+    if (off !== null) return off
+  }
+  // And it runs till it is there, whatever it sees of him on the way.
+  if (m.knows === 'ending' && m.ends!.how === 'flees' && m.ends!.leg === 0 && bangsOf(m, tick) > 0 && (tick as number) - (m.ends!.since as number) < ticks(BANG.holds)) return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
   // R386: once it has run off, a pair goes its own way (temper.ts); it bites nobody till those seconds are over all the same.
   // Done with it, it is off as the kind that leaves is: left where that ended, a dozen metres from him, it was on him again as soon as it minded him (2026-12-26: nights begun again on the roads, 1 in 23 and then 8 in 24).
   if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? (m.ends!.how === 'flees' || m.ends!.how === 'greets' ? null : fleesFrom(level, calmed(m), endNow(m.ends!.lead), here)) ?? { ...calmed(m), knows: 'givingUp', since: tick }

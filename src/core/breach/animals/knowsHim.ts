@@ -1,13 +1,18 @@
 /**
  * 266, 2026-12-26 (playtest far-7, who hides: "Tipping toward a gallery: each dead at one shot"; day-4, who had one of his own before him and did not shoot: "it may be LIL STAB, I made him"). Measured on 24
  * nights (tools/play/hidden.ts), whoever fires at nothing was bitten half as often again as whoever shoots at all he sees, and had nothing for it. They are his own animals. A pair that has gone by him and
- * away again twice, or been after him and given him up, and has never heard a shot of his, does not come for him any more when it finds him: it walks up to him, looks him in the face, has its nose at him,
- * clicks as they do to each other, and goes; and from then on it lets him be. Unless he runs from it, or fires. Whoever shoots has his night as it was: nothing of this is his.
+ * away again twice, or been after him and given him up, and that he has never hurt one within hearing of, does not come for him any more when it finds him: it walks up to him, looks him in the face, has its nose at him,
+ * clicks as they do to each other, and goes; and from then on it lets him be. Unless he runs from it, or hurts one. Whoever shoots them has his night as it was: nothing of this is his.
+ *
+ * R401 (playtest far-9: bitten, it fired at the sky and hit nobody, "BEST MOMENT so far"; until then whoever had heard his gun once never knew him any more): what they know of him is whether he has hurt one of them, and
+ * not whether his gun has spoken. A bang that hits nobody is a fright: the pair near by runs (prowl.ts `BANG`) and begins its count again, and may come to know him later the same night. One that hurt an animal is told by
+ * its cry and its blood to all who hear it. And a shot that misses one close by is meant for it, and it knows that as well as if it had been hit: it was looked at down a barrel, and the crack went by its head.
  */
 import type { Actor, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { MadeSound, PairMind } from '../../../contract/prowl.ts'
-import { KNOWS_HIM as K } from '../../data/prowl.ts'
+import { BANG, KNOWS_HIM as K } from '../../data/prowl.ts'
+import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, sub } from '../../geom/vec2.ts'
 import { yawOf } from './prowlRounds.ts'
@@ -22,20 +27,29 @@ const NONE: His = { times: 0 }
 export const needs = (m: Pick<PairMind, 'pack'>, night: { readonly area?: number; readonly quiet?: true }): number =>
   night.quiet !== true || night.area === undefined ? K.times : Math.max((m.pack as number) % 2 === 0 ? 1 : 0, K.times + 1 - night.area)
 
-/** Whether it has had him by it often enough, and never heard his gun. */
-export const knowsHim = (m: Pick<PairMind, 'his'>, need: number = K.times): boolean => K.on && m.his?.shot !== true && (m.his?.met !== undefined || (m.his?.times ?? 0) >= need)
+/** Whether it has had him by it often enough, and he has hurt none that it knows of. */
+export const knowsHim = (m: Pick<PairMind, 'his'>, need: number = K.times): boolean => K.on && m.his?.hurt !== true && (m.his?.met !== undefined || (m.his?.times ?? 0) >= need)
 
 /** What it does as it is sure of him: it comes to look at him (`greets`), it knows him and goes on (`letsBe`), or it hunts him (null). One he runs from is after him, whoever he is. */
 export const takesHim = (m: PairMind, player: Pick<PlayerState, 'stance' | 'jeep'>, need: number = K.times): 'greets' | 'letsBe' | null =>
   !knowsHim(m, need) || player.stance === 'sprint' || player.jeep !== undefined ? null : m.his?.met === undefined ? 'greets' : 'letsBe'
 
-/** What it keeps of him after this tick: `was` before it, `now` as it thinks. `loud`: a shot this tick. */
-export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick): PairMind {
+/** How many bangs that hit nobody it has had near it of late. */
+export const bangsOf = (m: Pick<PairMind, 'his'>, tick: Tick): number => (m.his?.bangs !== undefined && tick - m.his.bangs.at <= BANG.tires * TICK_HZ ? m.his.bangs.n : 0)
+/** Whether his shot goes by close to one of them, from where he looks. */
+const goesBy = (you: PlayerState, a: Actor): boolean => {
+  const d = sub(a.at, you.at), f = { x: -exact.sin(you.yaw), z: -exact.cos(you.yaw) }, along = d.x * f.x + d.z * f.z, M = BANG.misses
+  return along > 0 && along <= M.metres && Math.abs(d.x * f.z - d.z * f.x) <= M.by && Math.abs(0.7 + (along * exact.sin(you.pitch)) / Math.max(0.05, exact.cos(you.pitch))) <= M.by + 0.4
+}
+
+/** What it keeps of him after this tick: `was` before it, `now` as it thinks. `loud`: a shot this tick; `hits`: it hit an animal. */
+export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false): PairMind {
   if (!K.on) return now
-  const his = now.his ?? NONE, put = (to: His): PairMind => (to === his ? now : { ...now, his: to })
-  if (his.shot === true) return now
-  if (loud?.kind === 'shot' && pair.some((a) => distance(a.at, loud.at) <= loud.metres)) return put({ times: 0, shot: true })
-  if (now.knows === 'ending' && now.ends?.how === 'greets' && his.met === undefined) return put({ times: his.times, met: tick })
+  const his = now.his ?? NONE, put = (to: His): PairMind => (to === his ? now : { ...now, his: to }), off = loud?.kind !== 'shot' ? Infinity : Math.min(...pair.map((a) => distance(a.at, loud.at)))
+  const bangs = off <= BANG.metres ? { bangs: { n: bangsOf(was, tick) + 1, at: tick } } : his.bangs === undefined ? {} : { bangs: his.bangs }
+  if (loud?.kind === 'shot' && off <= loud.metres) return put({ times: 0, ...bangs, ...(his.hurt === true || hits || pair.some((a) => goesBy(player, a)) ? { hurt: true as const } : {}) })
+  if (his.hurt === true) return now
+  if (now.knows === 'ending' && now.ends?.how === 'greets' && his.met === undefined) return put({ ...without(his), met: tick })
   // After him, and it has given him up.
   if (now.knows === 'givingUp' && was.knows !== 'givingUp' && (was.knows === 'searching' || was.knows === 'coming' || (was.knows === 'ending' && was.ends?.how !== 'greets'))) return put({ ...without(his), times: his.times + 1 })
   if (now.knows === 'coming' || now.knows === 'searching') return his.by === true ? put(without(his)) : now

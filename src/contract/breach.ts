@@ -1174,7 +1174,7 @@ export interface AnimalTickInput {
   readonly wary?: true
   /** R372: which area of the night this is, the first 1; on a road the one he comes from. Absent: a night on one park. */
   readonly area?: number
-  /** 266 (animals/knowsHim.ts): he carries a gun and has not fired it all night. Absent: he has, or it is no night with his own hands. */
+  /** 266 (animals/knowsHim.ts): he carries a gun and has hurt nothing with it all night (R401: that it has spoken is no matter). Absent: he has, or it is no night with his own hands. */
   readonly quiet?: true
   /** The way he has walked lately (BreachState.trail), as a hunter's nose has it (animals/ends.ts). */
   readonly trail?: readonly TrailPoint[]

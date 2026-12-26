@@ -77,11 +77,35 @@ describe('a pair that finds one who has never fired', () => {
     const p = play(before(OFTEN), 25, (_i, a) => (mind(a).ends?.how === 'greets' && nearest(a) < 6 ? { moveZ: 1, sprint: true, yawDelta: _i % 30 === 0 ? Math.PI / 2 : 0 } : STEPS(_i)))
     expect(p.came).toBe(true)
   })
-  it('knows no one whose gun it has heard', () => {
-    expect(knowsHim({ his: { times: 9, shot: true } })).toBe(false)
-    const { breach: b } = before(OFTEN), m = b.prowl!.find((x) => x.pack === pack)!, two = b.actors.filter((a) => a.pack === pack), shot = (metres: number) => kept(m, m, two, b.player, { kind: 'shot', at: b.player.at, metres }, b.tick).his
-    expect(shot(60)).toEqual({ times: 0, shot: true })
-    expect(shot(4)?.shot, 'out of its hearing').toBeUndefined()
+  // R401 (playtest far-9): what they know of him is whether he has hurt one of them, not whether his gun has spoken.
+  it('knows no one who has hurt one within its hearing, or whose shot went close by its head; a bang that hits nobody has it begin its count again', () => {
+    expect(knowsHim({ his: { times: 9, hurt: true } })).toBe(false)
+    const { breach: b } = before(OFTEN), m = b.prowl!.find((x) => x.pack === pack)!, two = b.actors.filter((a) => a.pack === pack), at = two[0]!.at
+    const shot = (metres: number, hits: boolean, you: Partial<BreachState['player']>) => kept(m, m, two, { ...b.player, ...you }, { kind: 'shot', at: b.player.at, metres }, b.tick, hits).his, past = { yaw: yawOf(b.player.at, at), pitch: 0 }, sky = { ...past, pitch: 1.2 }, away = { yaw: past.yaw + Math.PI, pitch: 0 }
+    expect(shot(60, true, sky)?.hurt).toBe(true)
+    expect(shot(60, false, past)?.hurt, 'meant for it').toBe(true)
+    for (const you of [sky, away]) expect(shot(60, false, you)).toEqual({ times: 0, bangs: { n: 1, at: b.tick } })
+    expect(shot(4, true, sky)?.hurt, 'out of its hearing').toBeUndefined()
+    // Later the same night it may know him all the same.
+    expect(knowsHim({ his: { ...shot(60, false, sky)!, times: KNOWS_HIM.times } })).toBe(true)
+  })
+  it('a shot at the sky sends off a pair that comes for him; the next one soon after not so far; and the third it is used to', () => {
+    /** Bangs so far of late, and the pair on its way to him: how far off it is six seconds after he fires up. */
+    const fires = (n: number): { readonly far: number; readonly ends: string | undefined } => {
+      const from = before(), b = from.breach, coming: BreachAct = { ...from, breach: { ...b, armed: true, prowl: b.prowl!.map((m): PairMind => (m.pack !== pack ? m : { ...m, knows: 'coming', since: b.tick, sure: 1, hadYou: b.tick, sensed: spot(b.player.at), senser: b.actors.find((a) => a.pack === pack)!.id, ...(n === 0 ? {} : { his: { times: 0, bangs: { n, at: b.tick } } }) })) } }
+      let act = play(coming, 0.1, () => ({ pitchDelta: 0.5 })).act, fired = false
+      for (let i = 0; i < 40 && !fired; i++) { const s = stepNight(act, { ...IDLE_INPUT, fire: i % 4 < 2 }); act = s.act; fired = s.events.some((e) => e.kind === 'shot') }
+      expect(fired).toBe(true)
+      const how = mind(act).ends?.how
+      let far = 0
+      for (let i = 0; i < 6 * TICK_HZ; i++) { act = stepNight(act, IDLE_INPUT).act; far = Math.max(far, nearest(act)) }
+      expect(act.breach.hands!.hurtOne).toBeUndefined()
+      return { far, ends: how }
+    }
+    const [first, second, third] = [0, 1, 2].map(fires) as [ReturnType<typeof fires>, ReturnType<typeof fires>, ReturnType<typeof fires>]
+    expect([first.ends, second.ends, third.ends]).toEqual(['flees', 'flees', undefined])
+    expect(first.far, `${first.far.toFixed(1)}, ${second.far.toFixed(1)}, ${third.far.toFixed(1)} m off`).toBeGreaterThan(second.far + 2)
+    expect(second.far).toBeGreaterThan(third.far)
   })
   it('is told of him all over the island where he has let his gun be all night: twice by it, then once, and then every second pair needs no more', () => {
     const [even, odd] = [2, 3].map((p) => ({ pack: p as PairMind['pack'] })) as [Pick<PairMind, 'pack'>, Pick<PairMind, 'pack'>], quiet = (m: Pick<PairMind, 'pack'>): number[] => [1, 2, 3, 4].map((area) => needs(m, { area, quiet: true }))

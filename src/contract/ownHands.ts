@@ -149,6 +149,8 @@ export interface HandsState {
   /** R372: what those that hunt him have learnt of his guns by `at`: one for each that fell to them, over all the night's areas, the older ones counting for less (animals/learned.ts). Absent: nothing. */
   readonly fell?: number
   readonly fellAt?: Tick
+  /** R401: a shot of his has hit an animal tonight. Absent: none has. */
+  readonly hurtOne?: true
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }

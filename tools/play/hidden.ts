@@ -2,7 +2,7 @@
  * What a night gives one who fires at nothing, beside one who shoots (playtest far-7, 266: "Tipping toward a gallery ... Hiding works and is the best of the game"): how it goes, what he meets, what he
  * carries at the end.
  *
- *   node tools/play/hidden.ts <never|sneak|shoot|clever> <seed> [days=16] [minutes=120]     one night: a line of JSON
+ *   node tools/play/hidden.ts <never|sky|skies|sneak|shoot|clever> <seed> [days=16] [minutes=120]     one night: a line of JSON
  *   node tools/play/hidden.ts --sum FILE...                                          the table, a column a way
  *
  * Counted of what has a pack, while he is above ground: `passes`, how often one that knew nothing of him was within NEAR metres and went off again without finding him, `close` those within CLOSE metres,
