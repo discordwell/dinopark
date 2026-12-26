@@ -1233,7 +1233,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
     // A hand that holds a camera is slower than a train: it stops in its station at once, and the view comes to rest.
     rideView = goes?.part === 'ride' && by ? (rideView ? { ...by, x: rideView.x + (by.x - rideView.x) * (1 - Math.exp(-4 * seconds)), z: rideView.z + (by.z - rideView.z) * (1 - Math.exp(-4 * seconds)) } : by) : null
-    walkPage.frame(slow && !run.escape ? walkers : [], rideView ?? by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds)
+    walkPage.frame(slow && !run.escape ? walkers : [], rideView ?? by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds, goes?.part ? { part: goes.part, ride: lastDayNow(run)?.rideName ?? null } : null)
     ridesAt = !slow ? 1 : goes?.part === 'ride' ? 0.9 : FAR_OFF
     const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]
     // Before the people: whoever rides sits where his cabin is now.

@@ -1,7 +1,7 @@
 /**
  * The page while his animals go round on the town's last day (walkShow.ts, R382): the panels step aside for the picture, and at its foot stands who
  * goes, in their order, while the mouse moves; the view goes along the line by itself, from the first of them to the last, until he moves it, and a
- * click on a name goes along with that one. When the photograph has been taken it is held up for a while, and the panels come back with the morning.
+ * click on a name goes along with that one until it is in the tent. What comes after the walk is for everybody: then the view is the evening's again. When the photograph has been taken it is held up for a while, and the panels come back with the morning.
  * Escape, or its last button, brings them back at once.
  */
 import { LAST_DAY_WORDS as T } from '../../core/view/lastDayView.ts'
@@ -10,6 +10,7 @@ import { stepFor } from '../../gfx/rigs/iso.ts'
 import type { Keepsake } from '../app/gameSave.ts'
 import { createPanel, esc } from '../builder/panels.ts'
 import type { WalkerAt } from './walkShow.ts'
+import type { Part } from './walkTime.ts'
 
 const ASIDE = ['.fb-pal', '.run-money', '.run-ask', '.run-post', '.run-offer', '.run-came', '.dp-advisor', '.run-float', '.run-thought', '.fb-card', '.fb-sale', '.fb-marks'] as const
 const CSS = `
@@ -50,8 +51,8 @@ export interface WalkPageHost {
   click(): void
 }
 export interface WalkPage {
-  /** `walkers`: who goes round now, or none; `focus`: the place of the line the view goes along with by itself; `free`: he has nothing in his hand; `night`: it is the night after they went round. */
-  frame(walkers: readonly WalkerAt[], focus: { readonly x: number; readonly z: number; readonly half: number } | null, paused: boolean, free: boolean, night: boolean, seconds: number): void
+  /** `walkers`: who goes round now, or none; `focus`: the place of the line the view goes along with by itself; `free`: he has nothing in his hand; `night`: it is the night after they went round; `after`: which part of what comes after the walk it is, and the last ride's name. */
+  frame(walkers: readonly WalkerAt[], focus: { readonly x: number; readonly z: number; readonly half: number } | null, paused: boolean, free: boolean, night: boolean, seconds: number, after: { readonly part: Part; readonly ride: string | null } | null): void
   /** The camera's flash; and, taken in the frame after it, the photograph, which is held up in a while. (To take it holds the page up a fifth of a second: under the flash nobody sees that.) */
   flashes(): void
   takes(kept: Keepsake): void
@@ -70,6 +71,14 @@ const STILL = 4
 /** Seconds after the flash at which the photograph is held up, at which it is put away, and is gone. */
 const PRINT = { from: 2.8, to: 10.4, gone: 11.3 } as const
 
+/**
+ * With whom the view goes now. Whoever goes along with one of them is not left without the rest (day-5, 2026-12-26: "Not seen: the 'last ride' I paid
+ * $4M for; following Moth I never noticed it"): when it is in the tent, and when the sky, the last ride and the end begin (`begins`), the view is the
+ * evening's again. Where he has moved it himself (null) it stays his.
+ */
+export const goesWith = (on: 'line' | number | null, walkers: readonly Pick<WalkerAt, 'pen' | 'is'>[], begins: Part | null): 'line' | number | null =>
+  typeof on === 'number' && ((begins !== null && begins !== 'stands') || walkers.find((w) => w.pen === on)?.is === 'in') ? 'line' : on
+
 export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPage {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -86,7 +95,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
   panel.el.hidden = true
   /** The photograph as it is taken and held up, the seconds since, and what shows it. */
   let print: { readonly kept: Keepsake; t: number; el: HTMLElement | null } | null = null, flash: HTMLElement | null = null
-  let still = 0
+  let still = 0, was: Part | null = null
   /** Nobody moves the mouse: the bar is out of the picture, and so is the mouse. */
   const calm = (is: boolean): void => { panel.el.classList.toggle('still', is); document.documentElement.classList.toggle('run-still', is) }
   const onMove = (): void => { if (still > STILL) calm(false); still = 0 }
@@ -116,7 +125,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       overlay.append(flash)
     },
     takes(kept) { if (shown) print = { kept, t: 0, el: null } },
-    frame(walkers, focus, paused, free, night, seconds) {
+    frame(walkers, focus, paused, free, night, seconds, after) {
       const held = holds(seconds)
       if (!walkers.length && !held && !night) { on = 'line'; set = away = false; return leave() }
       if (away || !free) return leave()
@@ -124,13 +133,18 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       overlay.classList.add('walks')
       panel.el.hidden = !walkers.length || held
       still += seconds
-      calm(still > STILL && !paused)
+      const part = after?.part ?? null, begins = part !== was ? part : null, now = goesWith(on, walkers, begins), rides = part === 'ride' && after!.ride !== null
+      was = part
+      if (now !== on) { on = now; set = false }
+      // The bar says that the last ride runs, and to whoever has moved the view himself as long as it does.
+      if (begins === 'ride') still = 0
+      calm(still > STILL && !paused && !(rides && on === null))
       if (!walkers.length) return
       // His own hand on the view: it stays with him.
       if (set && on !== null && !host.goesAlong()) on = null
       const one = typeof on === 'number' ? walkers.find((w) => w.pen === on) : undefined, at = one ?? (on === 'line' ? focus : null)
       if (at) { host.along(at, stepFor(one ? ONE : focus!.half)); set = true }
-      panel.set(`<b>${esc(T.walks)}</b><button data-action="line" class="${on === 'line' ? 'on' : ''}">${esc(T.along)}</button>`
+      panel.set(`<b>${esc(T.walks)}</b><button data-action="line" class="${on === 'line' || rides ? 'on' : ''}">${esc(rides ? T.goes(after!.ride!) : T.along)}</button>`
         + walkers.map((w, i) => `<button data-action="one" data-id="${w.pen}" class="name ${w.pen === on ? 'on' : ''} ${w.is === 'in' ? 'in' : ''} ${w.last && i > 1 ? 'last' : ''}">${esc(w.name)}</button>`).join('')
         + `<button data-action="pause" class="ghost" aria-label="${esc(paused ? T.goOn : T.pause)}">${paused ? '&#9654;' : '&#10073;&#10073;'}</button><button data-action="back" class="ghost">${esc(T.panels)}</button>`)
     },

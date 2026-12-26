@@ -6,6 +6,7 @@
  */
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, inParcel, type FbPark } from '../frontback/park.ts'
+import { middleOf } from '../frontback/pieces.ts'
 import { gateOf, stepsTo } from './sights.ts'
 
 export interface WalkWay {
@@ -22,6 +23,8 @@ const MOST = 21, LEAST = 7
  * each of them was gone behind its roof for ten seconds.)
  */
 const RAIL = 12, HIDDEN = 5, TOWARD = 1.2
+/** What it is worth to go by a statue of his or by anything with his own words on it (day-5, 2026-12-26: "past their own statues and plates ... everything I ever made, in one walk"). */
+const OWN = 3
 
 /** How much of what goes by at a place of the ground stands behind a house or a ride's station, 0 to 1: such a one hides the ground for some forty metres behind it. */
 export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): number {
@@ -33,13 +36,13 @@ export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): numb
 
 const beside = (c: number): number[] => [cellOf(xOf(c), yOf(c) - 1), cellOf(xOf(c) + 1, yOf(c)), cellOf(xOf(c), yOf(c) + 1), cellOf(xOf(c) - 1, yOf(c))].filter((n) => n >= 0)
 
-const kept = new WeakMap<FbPark['kind'], { readonly pens: FbPark['pens']; readonly way: WalkWay | null }>()
-/** The way there is now; null where his paths are too short for one. Remembered while the ground and the pens stay as they are. */
+const kept = new WeakMap<FbPark['kind'], { readonly pens: FbPark['pens']; readonly decor: FbPark['decor']; readonly way: WalkWay | null }>()
+/** The way there is now; null where his paths are too short for one. Remembered while the ground, the pens and what he planted stay as they are. */
 export function walkWay(park: FbPark): WalkWay | null {
   const had = kept.get(park.kind)
-  if (had?.pens === park.pens) return had.way
+  if (had?.pens === park.pens && had.decor === park.decor) return had.way
   const way = findWay(park)
-  kept.set(park.kind, { pens: park.pens, way })
+  kept.set(park.kind, { pens: park.pens, decor: park.decor, way })
   return way
 }
 
@@ -59,6 +62,12 @@ function findWay(park: FbPark): WalkWay | null {
   }
   const back = (to: number): number[] => { const out: number[] = []; for (let c = to; c >= 0; c = from[c]!) out.push(c); return out.reverse() }
 
+  // His statues and plates, by the squares beside them and their own.
+  const own = new Map<number, number[]>()
+  for (const p of park.decor ?? []) if (p.kind === 'statue' || p.plate !== undefined) {
+    const { x, z } = middleOf(p), i = Math.floor(x / M), j = Math.floor(z / M)
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const c = cellOf(i + di, j + dj); if (c >= 0) own.set(c, [...(own.get(c) ?? []), p.id]) }
+  }
   const hidden = new Map<number, number>()
   const hides = (c: number): number => { let h = hidden.get(c); if (h === undefined) hidden.set(c, (h = hiddenAt(park, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M))); return h }
   let best: { readonly cells: readonly number[]; readonly worth: number } | null = null
@@ -68,7 +77,7 @@ function findWay(park: FbPark): WalkWay | null {
       const part = cells.slice(i, i + MOST)
       let rails = 0, bends = 0, behind = 0, toward = 0
       part.forEach((c, k) => { if (fronts.has(c)) rails++; if (k > 1 && part[k - 2]! - part[k - 1]! !== part[k - 1]! - c) bends++; behind += hides(c); if (k) toward += c > part[k - 1]! ? 1 : -1 })
-      const either = rails * RAIL + part.length - bends * 0.7 - behind * HIDDEN
+      const either = rails * RAIL + part.length - bends * 0.7 - behind * HIDDEN + (own.size ? new Set(part.flatMap((c) => own.get(c) ?? [])).size * OWN : 0)
       // Rather to end where they came in, or nearer to it.
       const ends = (from: number, to: number): number => (to === gate ? 4 : home[to]! < home[from]! ? 1.5 : 0), there = either + toward * TOWARD + ends(part[0]!, part.at(-1)!), back_ = either - toward * TOWARD + ends(part.at(-1)!, part[0]!)
       if (!best || Math.max(there, back_) > best.worth + 1e-9) best = { cells: there >= back_ ? part : [...part].reverse(), worth: Math.max(there, back_) }

@@ -12,6 +12,9 @@ import { cellCentre } from '../builder/fbScene.ts'
 import { standsOpen } from './eveningCrowd.ts'
 import { lastDayHtml } from './lastDayCard.ts'
 import { HALF } from './walkLine.ts'
+import { coatInk } from '../../assets/looks/brochure/coats.ts'
+import { asItIs } from './eveningCard.ts'
+import { goesWith } from './walkPage.ts'
 import { washOf } from './dusk.ts'
 import { beatsOf, countOf, phraseOf, LAST_CHORD, PHRASES, type Phrase } from '../../core/data/eveningTune.ts'
 import { musicOf } from './eveningMusic.ts'
@@ -82,6 +85,17 @@ describe('how it is looked at', () => {
     }
     for (const s of seen) expect(s).toBeGreaterThan(7)
   })
+})
+
+// day-5, 2026-12-26, who followed one of his to the end: "Not seen: the 'last ride' I paid $4M for; following Moth I never noticed it, nobody told me when it went."
+describe('whoever goes along with one of them', () => {
+  const walkers = [{ pen: 1, is: 'in' }, { pen: 2, is: 'goes' }, { pen: 3, is: 'stands' }] as const
+  it('stays with it while it walks and stands, and is given the rest of the evening', () => {
+    expect([goesWith(2, walkers, null), goesWith(3, walkers, null), goesWith(3, walkers, 'stands')]).toEqual([2, 3, 3])
+    expect(goesWith(1, walkers, null)).toBe('line')
+    for (const begins of ['sky', 'ride', 'all'] as const) expect(goesWith(3, walkers, begins)).toBe('line')
+  })
+  it('is left where he has put the view himself', () => { expect(goesWith(null, walkers, 'ride')).toBeNull() })
 })
 
 describe('its hours', () => {
@@ -160,6 +174,12 @@ describe('its card', () => {
     expect(dearer.moreM).toBeGreaterThan(0)
     expect(lastDayHtml(dearer)).toContain('Change it, $')
     expect(html).not.toMatch(/undefined|NaN/)
+  })
+  // day-5, 2026-12-26: "The poster draws Moth violet and red though I made him white."
+  it('draws the last of them on its poster in the coat it has', () => {
+    const pen = run.lastDay!.walk.at(-1)!.pen, painted: Run = { ...run, park: { ...run.park, pens: run.park.pens.map((p) => (p.id === pen ? { ...p, coat: 'ash' } : p)) } }
+    expect(lastDayHtml(lastDayView(painted, {})!)).toContain(coatInk.ash)
+    expect(asItIs({ species: 'stegosaurus', coat: 'ash' })).not.toBe(asItIs({ species: 'stegosaurus' }))
   })
   it('leaves nothing grey without its reason', () => {
     for (const m of lastDayHtml(card()).matchAll(/<button[^>]*aria-disabled[^>]*>/g)) expect(m[0]).toMatch(/data-no="[A-Z][^"]+"|data-needs="/)
