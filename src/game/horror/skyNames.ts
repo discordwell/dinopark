@@ -23,7 +23,7 @@ const UP = 0.047, FAR = { as: 95, most: 3.4 } as const
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
-const HUT = { size: 0.55, foot: 5.3 } as const
+const HUT = { size: 0.55, foot: 5.3, from: 230, haze: 0.82 } as const
 
 /** Five dots by seven a letter, a row a number, its highest bit the left dot: letters that stand apart on a picture 180 rows high. */
 const DOTS: Readonly<Record<string, readonly number[]>> = {
@@ -68,17 +68,17 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, dims: { value: hut ? HUT.haze : 0.26 }, reach: { value: hut ? HUT.from : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
-        uniform float clock, far, fails; uniform vec3 tube; varying vec3 world; varying float of;
+        uniform float clock, far, fails, dims, reach; uniform vec3 tube; varying vec3 world; varying float of;
         void main() {
           vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
           vec3 c=of<.5 ? vec3(.02,.026,.03) : tube*(.12+.88*on);
           // The farther, the more of the night's air is before it; the iron is gone first.
-          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .26);
+          float haze=smoothstep(${N.whole.toFixed(1)}*.4,reach,far)*(of<.5 ? 1. : dims);
           if (of<.5 && far>${N.whole.toFixed(1)}) discard;
           gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
         }`,
@@ -88,7 +88,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : N.from }
+    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : hut ? HUT.from : N.from }
   })
   return {
     object,
