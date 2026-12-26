@@ -1,0 +1,101 @@
+/**
+ * The animal he drew himself comes into the world (R392). It is the one goal on the island that is all his own, a week or two of it, and it went by at the fast speed under "The
+ * yard is full" (day-4, D218: "quiet, half a second too quiet"). So when it is out of its shell, when it is grown, and when an egg has all of it, the clock goes back to its own
+ * pace, nobody says anything else till he has seen it or has put it aside, and there is one button that goes there. No other hatching has this.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import type { Genes } from '../../core/data/genes.ts'
+import { towards } from '../../core/areas/goal.ts'
+import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
+import { esc } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
+import { SAY_OWN } from './breedWords.ts'
+
+export type HisOwn =
+  /** On a lamp lie eggs, and in one of them is all he drew. */
+  | { readonly kind: 'egg'; readonly area: HeartId; readonly clutch: number; readonly of: readonly [string, string] }
+  | { readonly kind: 'hatched' | 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; /** What he called it on paper. */ readonly drawn: string; readonly species: SpeciesId; readonly genes: Genes; readonly coat: string | undefined }
+
+/** Whether one of the island's events is that, and of whom; null for every other egg and young one, a second like it among them. */
+export function hisOwnIn(h: Happened, isle: Isle): HisOwn | null {
+  if (h.kind === 'laid') {
+    const c = areaOf(isle, h.area)?.brood?.clutches.find((x) => x.key === h.key)
+    return c && !c.settled && c.eggs.some((e) => towards(isle.bred.want, c.species, e.genes)?.it) ? { kind: 'egg', area: h.area, clutch: c.key, of: c.parents } : null
+  }
+  if (h.kind !== 'got' && h.kind !== 'grown') return null
+  const y = areaOf(isle, h.area)?.brood?.young.find((q) => (h.kind === 'got' ? q.who === h.who : q.key === h.key)), g = y && isle.bred.got.find((x) => x.who === y.who)
+  return y && g ? { kind: h.kind === 'got' ? 'hatched' : 'grown', area: h.area, key: y.key, name: y.name, drawn: g.want.name, species: y.species, genes: y.genes, coat: y.coat } : null
+}
+/** Whether there is still somewhere to go for it: the egg is not chosen yet, the young one has not left the yard. */
+export function stillThere(m: HisOwn, isle: Isle): boolean {
+  const b = areaOf(isle, m.area)?.brood
+  return m.kind === 'egg' ? b?.clutches.some((c) => c.key === m.clutch && !c.settled) === true : b?.young.some((y) => y.key === m.key) === true
+}
+
+/** Seconds nothing goes for a fence while he has not answered; and those after he has gone there in which nobody speaks. */
+const HOLDS = 45, CALM = 7
+/** Seconds at the most, after he has answered, that everybody stays quiet for as long as he is with it. */
+const WITH = 40
+
+export interface OwnMoment {
+  /** It has come: true when there is something new to be shown. */
+  comes(m: HisOwn, now: number): void
+  /** He has seen it without being taken there, or has put it aside. */
+  over(now: number, calm?: boolean): void
+  up(): HisOwn | null
+  /** The view goes along with it now: nobody speaks yet, for a good while. */
+  with(now: number): void
+  /** Nobody speaks till then. */
+  quiet(to: number): void
+  /** Nobody speaks, and no letter is laid down. */
+  hushes(now: number): boolean
+  /** No animal goes for its fence, for a while. */
+  keepsPeace(now: number): boolean
+}
+export function createOwnMoment(): OwnMoment {
+  let m: HisOwn | null = null, since = 0, calmTo = 0, saw = -Infinity
+  return {
+    comes(next, now) { m = next; since = now },
+    over(now, calm = true) { if (m) { calmTo = now + (calm ? CALM : 0); saw = now } m = null },
+    with(now) { if (now < saw + WITH) calmTo = Math.max(calmTo, now + 1) },
+    quiet(to) { calmTo = to },
+    up: () => m,
+    hushes: (now) => m !== null || now < calmTo,
+    keepsPeace: (now) => (m !== null && now < since + HOLDS) || now < calmTo,
+  }
+}
+
+const CSS = `
+.own-moment{position:absolute;left:50%;bottom:64px;translate:-50% 0;z-index:7;pointer-events:auto;width:344px;background:#fff5d5;border:2.5px solid #123849;border-radius:14px;box-shadow:3px 6px 0 #0326334d;color:#123849;font:600 15px/1.35 system-ui,sans-serif;overflow:hidden;animation:own-comes .7s cubic-bezier(.2,.9,.3,1.15)}
+.own-moment[hidden]{display:none}
+@keyframes own-comes{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.own-moment .pic{height:176px;border-bottom:2.5px solid #123849;background:radial-gradient(circle at 50% 62%,#fffbe2 0,#ffe89a 30%,#d6edb0 66%,#a9d488);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.own-moment .pic img{height:206px}.own-moment .pic svg{height:120px;width:120px}
+.own-moment .tx{padding:10px 16px 13px;text-align:center;text-wrap:balance}.own-moment .tx small{display:block;font:700 13px Georgia,serif;color:#136372}.own-moment .tx b{display:block;font:700 23px Georgia,serif;margin-bottom:2px}
+.own-moment .two{display:flex;gap:8px;margin-top:10px}.own-moment button{flex:1;font:700 15px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:7px 8px;cursor:pointer}
+.own-moment button.go{flex:2;background:#ffb928;border:2px solid #123849}.own-moment button:hover{border-color:#ffb928;background:#fff}.own-moment button.go:hover{border-color:#123849;background:#ffcb5c}
+@media (prefers-reduced-motion:reduce){.own-moment{animation:none}}
+`
+
+/** Its card: who has come, in a picture, what the head nurse says of it, and the way there. */
+export interface OwnCard { frame(m: HisOwn | null, picture: string | null, egg: string): void; dispose(): void }
+export function createOwnCard(overlay: HTMLElement, on: { go(): void; later(): void }): OwnCard {
+  const style = Object.assign(document.createElement('style'), { textContent: CSS }), el = Object.assign(document.createElement('div'), { className: 'own-moment' })
+  el.hidden = true
+  overlay.append(style, el)
+  el.addEventListener('click', (e) => { const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-own]')?.dataset.own : undefined; if (b === 'go') on.go(); else if (b === 'later') on.later() })
+  for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => e.stopPropagation())
+  let was = ''
+  return {
+    frame(m, picture, egg) {
+      if (el.hidden !== (m === null)) el.hidden = m === null
+      if (!m) return
+      const html = `<div class="pic">${m.kind === 'egg' ? egg : picture ? `<img src="${picture}" alt="">` : ''}</div><div class="tx"><small>${esc(SAY_OWN.who)}</small><b>${esc(SAY_OWN.head(m))}</b>${esc(SAY_OWN.says(m))}<div class="two"><button data-own="later">${esc(SAY_OWN.later)}</button><button class="go" data-own="go">${esc(SAY_OWN.go(m))}</button></div></div>`
+      if (html === was || isPressed(el)) return
+      was = html
+      el.innerHTML = html
+    },
+    dispose() { style.remove(); el.remove() },
+  }
+}

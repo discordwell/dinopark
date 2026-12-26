@@ -686,7 +686,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
-        html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
+        html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } }), m.isle.bred.got.some((g) => g.who === y.who)) : ''
       } else if (i.kind === 'empty') {
         const g = emptyOf(a.area.site, i.id)
         if (g) { place((g.empty.pen.corner % 30) + sideOf(g.empty.pen), Math.floor(g.empty.pen.corner / 30)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
