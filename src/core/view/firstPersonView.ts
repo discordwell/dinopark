@@ -1695,7 +1695,19 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
-const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
+/**
+ * A hunter that bounds over an edge within `metres` is heard each time. Farther off only while the first `seconds` of every `of` run: ten in six minutes, far and all alike, had told one who
+ * plays by ear of the first of them and "worn thin" by the last (playtest far-7, 2026-12-26). Past `never` not at all: it was one pair at one wall, three hundred metres off. Undo: `metres` Infinity.
+ */
+export const FAR_BOUNDS = { metres: 40, seconds: 20, of: 120, never: 130 } as const
+const farBound = (e: GameEvent, b: Pick<BreachState, 'tick' | 'player'>): boolean => {
+  if (e.kind !== 'bounds') return false
+  const off = exact.hypot2(e.at.x - b.player.at.x, e.at.z - b.player.at.z)
+  return off > FAR_BOUNDS.never || (off > FAR_BOUNDS.metres && ((b.tick as number) / TICK_HZ) % FAR_BOUNDS.of >= FAR_BOUNDS.seconds)
+}
+
+const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
+  const events = all.filter((e) => !farBound(e, b))
   if (events.length === 0) return []
   const under = zoneBelow(level, b.player)
   const brink = level.land === undefined || b.player.underground !== null ? null : brinkBy(groundOf(level.land), b.player.at, feetOf(level, b.player))
