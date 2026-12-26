@@ -39,13 +39,15 @@ export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): numb
 
 const beside = (c: number): number[] => [cellOf(xOf(c), yOf(c) - 1), cellOf(xOf(c) + 1, yOf(c)), cellOf(xOf(c), yOf(c) + 1), cellOf(xOf(c) - 1, yOf(c))].filter((n) => n >= 0)
 
-const kept = new WeakMap<FbPark['kind'], { readonly pens: FbPark['pens']; readonly decor: FbPark['decor']; readonly wish: string; readonly way: WalkWay | null }>()
+interface Kept { readonly pens: FbPark['pens']; readonly decor: FbPark['decor']; readonly wish: string; readonly way: WalkWay | null }
+/** The last few asked for of one ground: a day of his own on the island is read with those who come over for it and without them, turn about, and each way takes a tenth of a second and more. */
+const kept = new WeakMap<FbPark['kind'], readonly Kept[]>(), KEEPS = 4
 /** The way there is now; null where his paths are too short for one. `past`: pens, rides and pieces he wants it to go by (on a day of his own, areas/ownDay.ts). Remembered while the ground, the pens and what he planted stay as they are. */
 export function walkWay(park: FbPark, past: readonly number[] = []): WalkWay | null {
-  const had = kept.get(park.kind), wish = past.join()
-  if (had?.pens === park.pens && had.decor === park.decor && had.wish === wish) return had.way
+  const all = kept.get(park.kind) ?? [], wish = past.join(), had = all.find((k) => k.pens === park.pens && k.decor === park.decor && k.wish === wish)
+  if (had) return had.way
   const way = findWay(park, new Set(past))
-  kept.set(park.kind, { pens: park.pens, decor: park.decor, wish, way })
+  kept.set(park.kind, [{ pens: park.pens, decor: park.decor, wish, way }, ...all].slice(0, KEEPS))
   return way
 }
 

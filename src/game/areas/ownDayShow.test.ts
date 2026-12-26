@@ -23,7 +23,10 @@ describe('the evening of his day', () => {
     expect(held.guests.map((e) => e.key).sort()).toEqual([`pen:${id}:animal`, `pen:${id}:sign`])
     const { site } = ISLE.areas.find((a) => a.id === view.asked.area)!
     expect(site.pens.some((p) => p.id === id)).toBe(false)
-    expect(layOf(held.park, held.lastDay)!.past).toEqual(walkWay({ ...site })!.past)
+    const way = walkWay(site)
+    expect(layOf(held.park, held.lastDay)!.past).toEqual(way!.past)
+    // The one is not worked out anew because the other was asked for: it held the page up for half a second.
+    expect(walkWay(site)).toBe(way)
   })
 
   it('goes on over the water where lanterns lie, as it does under rockets', () => {
