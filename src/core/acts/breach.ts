@@ -14,6 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { standClear } from '../breach/animals/standClear.ts'
 import { goesAbout } from '../breach/animals/knowsHim.ts'
+import { doneBy } from '../journey/deeds.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -516,7 +517,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
-  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: stoodBefore(act.journey, b) }) }, events }
+  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: doneBy(act.journey, stoodBefore(act.journey, b), b, events) }) }, events }
 }
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */

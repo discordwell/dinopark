@@ -14,6 +14,7 @@ import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, throwsOf, triedOf, untried, type Likely } from '../running/escapes.ts'
+import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
 import { fieldOf } from './night.ts'
@@ -164,6 +165,8 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
     shut: [...r.isle.shut.filter((s) => s.area !== escape.area), ...[...run.shut].map(([pen, until]) => ({ area: escape.area, pen, until }))],
   }
   run.park = area.site
+  // R399: the keeper it went home behind was there.
+  if (result.hurt === 0) r.isle = withDeeds(r.isle, result.animals.flatMap((a) => (a.led && a.at !== undefined ? [{ what: 'home' as const, area: escape.area, day: r.isle.day, pen: a.pen, at: a.at }] : [])))
   tell(r, { kind: 'back', area: escape.area, result })
   return true
 }

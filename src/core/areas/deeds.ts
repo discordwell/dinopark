@@ -1,0 +1,117 @@
+/**
+ * What happened on the island with him in it, and who was there (R399). day-4 set five warm lamps round the pen of a young one: "Because of the lamp I lit that night. Nobody asked,
+ * nobody will ever see why." What he makes of what has happened to him somebody sees who was there: a man who came out of that night alive, the head nurse, the keeper with the
+ * bucket. Each kind of it once in a game, some days later, and only what is true: where nothing true can be said nobody says anything. It is counted nowhere, it pays nothing, and
+ * nobody ever tells him that somebody came. Functions of the island alone; the words are view/deedWords.ts, how they stand there game/areas/whoWasThere.ts.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { DEEDS, SETS, type HeartId } from '../data/areas.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import type { SceneryKind } from '../data/scenery.ts'
+import { readCoasters } from '../frontback/coasterRead.ts'
+import { sideOf, xOf, yOf, W, H, type FbPen, type FbPiece } from '../frontback/park.ts'
+import { middleOf } from '../frontback/pieces.ts'
+import { hypot2 } from '../geom/exactMath.ts'
+import { kinOf } from './bred.ts'
+import { lent } from './site.ts'
+import type { Area, Isle } from './state.ts'
+
+/** Written down as it happens; `day`: isle.day of it, a night's the day it came out of. */
+export type Deed = { readonly area: HeartId; readonly day: number } & (
+  /** He lit the lamp over the cold nest in the hatchery's hall; `young`: what lay by it. */
+  | { readonly what: 'lamp'; readonly young: SpeciesId }
+  /** One of his own stood before him in the dark, his gun was loaded, and he fired no round in that area; `by`: a man who was with him and lives. */
+  | { readonly what: 'held'; readonly who: number; readonly by: string }
+  /** The squares of the area he went over that night, on his feet and above ground. */
+  | { readonly what: 'way'; readonly cells: readonly number[]; readonly by: string }
+  /** A man fell in his place; metres of the area. `by`: another, who lives. */
+  | { readonly what: 'fell'; readonly name: string; readonly x: number; readonly z: number; readonly by: string }
+  /** One got out by day, hurt nobody, and went home behind a keeper's feed; the farthest square it came to. */
+  | { readonly what: 'home'; readonly pen: number; readonly at: number }
+  /** One came out of its shell; `hour`: of that day. */
+  | { readonly what: 'hatched'; readonly who: number; readonly hour: number }
+)
+export type DeedKind = Deed['what']
+
+/** Somebody who was there, at something of his that shows it. `at`: the thing, metres of its area; `since`: isle.day of the last of it set down. */
+export interface SeenWhy { readonly deed: Deed; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number }; readonly since: number; /** The animal it is about, by the name it has now. */ readonly name?: string }
+
+/** With these written down as well; what is too long past to be shown in anything he makes is dropped. */
+export const withDeeds = (isle: Isle, more: readonly Deed[]): Isle => {
+  const seen = isle.seenWhy ?? [], deeds = [...(isle.deeds ?? []), ...more].filter((d) => !seen.includes(d.what) && isle.day - d.day <= DEEDS.days[d.what] + DEEDS.keeps)
+  return deeds.length || isle.deeds?.length ? { ...isle, deeds } : isle
+}
+
+type Seen = Pick<SeenWhy, 'at' | 'since' | 'name'>
+const boxOff = (pen: FbPen, p: { readonly x: number; readonly z: number }): number => {
+  const x0 = xOf(pen.corner) * M, z0 = yOf(pen.corner) * M, s = sideOf(pen) * M
+  return hypot2(Math.max(x0 - p.x, 0, p.x - x0 - s), Math.max(z0 - p.z, 0, p.z - z0 - s))
+}
+/** Set down after it, and while it was fresh. */
+const after = (d: Deed, day: number): boolean => day > d.day && day <= d.day + DEEDS.days[d.what]
+const isIt = (area: Area, p: FbPiece, pen: FbPen): boolean => p.of !== undefined && p.of.species === pen.species && (p.of.pen === pen.id || p.of.name === pen.name)
+/** What somebody puts where a man lies: not a hedge, a wall or a stall. */
+const FOR_HIM: ReadonlySet<SceneryKind> = new Set(['flowers', 'bench', 'lamp', 'statue', 'stone', 'fountain', 'trees'])
+
+/** What in an area shows this, or null. */
+function shows(isle: Isle, area: Area, d: Deed): Seen | null {
+  const decor = area.site.decor ?? [], piece = (p: FbPiece, name?: string): Seen => ({ at: middleOf(p), since: p.day, ...(name === undefined ? {} : { name }) })
+  switch (d.what) {
+    case 'lamp': {
+      // Lamps round one that came out of its shell here about that night, and of the kind that lay there. Not those the television people asked for.
+      for (const pen of area.site.pens) {
+        const kin = kinOf(isle.bred, pen.who)
+        if (!kin?.of || pen.species !== d.young || Math.abs(kin.born - (d.day + 1)) > DEEDS.bornWithin || isle.parties?.some((p) => p.said === 'great:television' && p.who[0] === pen.who) || (isle.party?.said === 'great:television' && isle.party.who[0] === pen.who)) continue
+        const lamps = decor.filter((p) => p.kind === 'lamp' && after(d, p.day) && boxOff(pen, middleOf(p)) <= SETS.byPenM)
+        if (lamps.length >= DEEDS.lamps) return { at: middleOf(lamps[0]!), since: Math.max(...lamps.map((p) => p.day)), name: pen.name }
+      }
+      return null
+    }
+    case 'held': {
+      for (const pen of area.site.pens) if (pen.who === d.who) {
+        const p = decor.find((q) => q.kind === 'statue' && isIt(area, q, pen) && after(d, q.day) && (q.of!.moment?.what === 'night' || q.plate !== undefined))
+        if (p) return piece(p, pen.name)
+      }
+      return null
+    }
+    case 'way': {
+      if (area.id !== d.area || !area.site.coasters?.length) return null
+      const his = new Set(d.cells.flatMap((c) => { const all: number[] = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) { const u = xOf(c) + x, v = yOf(c) + y; if (u >= 0 && v >= 0 && u < W && v < H) all.push(v * W + u) } return all }))
+      const site = lent(area, isle.day)
+      for (const c of area.site.coasters) if (c.open !== undefined && after(d, c.open)) {
+        const run = readCoasters(site).get(c.id)?.run.points ?? [], over = new Set(run.map((p) => Math.floor(p.y) * W + Math.floor(p.x))), on = [...over].filter((q) => his.has(q))
+        if (on.length >= DEEDS.way.squares && on.length >= over.size * DEEDS.way.share) { const q = on[on.length >> 1]!; return { at: { x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M }, since: c.open, name: c.name } }
+      }
+      return null
+    }
+    case 'fell': {
+      if (area.id !== d.area) return null
+      const p = decor.find((q) => FOR_HIM.has(q.kind) && after(d, q.day) && hypot2(middleOf(q).x - d.x, middleOf(q).z - d.z) <= DEEDS.fellM)
+      return p ? piece(p) : null
+    }
+    case 'home': {
+      const pen = area.id === d.area ? area.site.pens.find((p) => p.id === d.pen) : undefined, x = (xOf(d.at) + 0.5) * M, z = (yOf(d.at) + 0.5) * M
+      const p = pen && decor.find((q) => q.kind === 'statue' && isIt(area, q, pen) && after(d, q.day) && hypot2(middleOf(q).x - x, middleOf(q).z - z) <= DEEDS.spotM)
+      return p ? piece(p, pen!.name) : null
+    }
+    case 'hatched': {
+      for (const pen of area.site.pens) if (pen.who === d.who) {
+        const p = decor.find((q) => after(d, q.day) && ((q.kind === 'statue' && isIt(area, q, pen) && q.of!.moment?.what === 'hatched') || (q.plate !== undefined && q.of === undefined && boxOff(pen, middleOf(q)) <= SETS.byPenM)))
+        if (p) return piece(p, pen.name)
+      }
+      return null
+    }
+  }
+}
+
+/** Who stands in an area today at something of his, because he was there; null for nobody. Some days after it was set, and none on the day itself. */
+export function whoWasThere(isle: Isle, area: Area): SeenWhy | null {
+  for (const d of isle.deeds ?? []) {
+    if (isle.seenWhy?.includes(d.what)) continue
+    const s = shows(isle, area, d)
+    if (s && isle.day >= s.since + 1 + ((isle.seed + d.day) % DEEDS.waits)) return { deed: d, area: area.id, ...s }
+  }
+  return null
+}
+/** He has said it, and nobody says it again. */
+export const saidWhy = (isle: Isle, what: DeedKind): Isle | null => (isle.seenWhy?.includes(what) || !isle.deeds?.some((d) => d.what === what) ? null : { ...isle, seenWhy: [...(isle.seenWhy ?? []), what], deeds: isle.deeds.filter((d) => d.what !== what) })

@@ -26,7 +26,7 @@ export interface EscapeResult {
   readonly seconds: number
   readonly menHurt: number
   readonly sentHome: number
-  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly hurt: boolean; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number }[]
+  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly led?: true; readonly hurt: boolean; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number }[]
 }
 
 export function resultOf(e: Escape): EscapeResult {
@@ -41,7 +41,7 @@ export function resultOf(e: Escape): EscapeResult {
     pen: e.case.pens[0]!, billM: Math.round(billM * 100) / 100, rounds: e.beasts.some((b) => b.rounds > 0) ? 'lethal' : 'stun',
     team: first && first.order.kind === 'send' ? e.units[first.order.unit]!.building : -1,
     hurt: e.guestsHurt, kind: e.case.kind, rain: e.case.rain, seconds: Math.round(secondsOf(e)), menHurt: e.menHurt, sentHome: e.sentHome,
-    animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: b.fate ?? 'home', hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)) })),
+    animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: b.fate ?? 'home', ...(b.led ? { led: true as const } : {}), hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)) })),
   }
 }
 

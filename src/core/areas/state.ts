@@ -19,6 +19,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { Deed, DeedKind } from './deeds.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
 import type { StoneAsked } from './stone.ts'
@@ -305,6 +306,9 @@ export interface Isle {
   readonly parties?: readonly PartyOutcome[]
   /** Where one of the men fell on a road between two areas (R394), metres of the island. */
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
+  /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */
+  readonly deeds?: readonly Deed[]
+  readonly seenWhy?: readonly DeedKind[]
   /** The stone for the men the last night cost, while it is offered or waits to be stood somewhere (R390, stone.ts). */
   readonly stone?: StoneAsked
   /** How many of each heart's wishes are done, in order (WISHES). */

@@ -15,7 +15,7 @@ import { encodeNight, journeyIn } from '../../core/keep/nightKeep.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { allTheFallen, dropUnready, journeyOn, keptBy, layIsleAhead, layIsleLeft, layOnIsle, legsOf, morningsOf, nightReportOf, playNight, startJourney, whileItIsLaid } from '../app/nightPage.ts'
+import { allTheFallen, dropUnready, journeyOn, keptBy, layIsleAhead, layIsleLeft, layOnIsle, legsOf, morningsOf, nightDeeds, nightReportOf, playNight, startJourney, whileItIsLaid } from '../app/nightPage.ts'
 import type { Keepsake, Photo, Says } from '../app/gameSave.ts'
 import { hasNowBeen } from '../front/settings.ts'
 import { SAYS_ISLE, SAYS_NIGHT } from './areasWords.ts'
@@ -103,7 +103,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
           // R339: of every area the night went through.
           const mornings = journey === undefined ? [] : morningsOf(r.isle, journey, card), [first, ...others] = mornings
           const report = first?.report ?? nightReportOf(areaNight(r.isle, chairIn(r.isle))!.park, level, card)
-          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }) })
+          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }), ...(journey === undefined ? {} : { deeds: nightDeeds(r.isle, journey, card, r.isle.day) }) })
           if (!start.headless) hasNowBeen('through')
           after = { run: r, night: first === undefined ? report : { ...report, fallen: allTheFallen(mornings) } }
           keep?.island(textOf(after), SAYS_ISLE(r))

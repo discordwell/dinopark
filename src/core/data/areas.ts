@@ -512,6 +512,14 @@ export const LETTER_ONCE = {
   /** The first day of the second week; and the share of its number that is here before the Book of Records writes. */
   from: 8, share: 0.6,
 } as const
+/**
+ * R399: who was there. `days`: for how long after a thing what he makes of it is made of it; `waits`: whoever stops at it comes one day after it was set down, or so many less one later;
+ * `lamps`: so many round a pen; `bornWithin`: days between the lamp and the shell; `way`: so many squares of a ride, and such a share of it, run where he went; `fellM`, `spotM`: metres.
+ */
+export const DEEDS = {
+  days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6 },
+  waits: 2, keeps: 20, lamps: 3, bornWithin: 3, way: { squares: 14, share: 0.7 }, fellM: 14, spotM: 32,
+} as const
 export const SETS = {
   /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
   byPenM: 36, byHallM: 130,
