@@ -291,6 +291,8 @@ export interface Isle {
   /** Who else has written, until it is over; and those before him, the last of them last. */
   readonly party?: Party
   readonly parties?: readonly PartyOutcome[]
+  /** Where one of the men fell on a road between two areas (R394), metres of the island. */
+  readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
   /** The stone for the men the last night cost, while it is offered or waits to be stood somewhere (R390, stone.ts). */
   readonly stone?: StoneAsked
   /** How many of each heart's wishes are done, in order (WISHES). */

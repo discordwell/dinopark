@@ -7,7 +7,7 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts'
+import type { Goal, Journey, LeftArea, RoadEnd, RoadSpec } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -23,6 +23,9 @@ import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
+import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
+import { roadLies } from './roadLies.ts'
+import { wayBetween } from './shutGates.ts'
 
 /** Which way out of the leg he has just gone, if any: the road out of an area, or a road's end. Null: none; and never the town's gate, which ends the night. */
 export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' | null {
@@ -83,6 +86,14 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
   return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}) }
 }
 
+/** Who fell on a road, at its place on the island's own map: as the paper has it (paper/onIsle.ts), which is where the day's road runs. */
+export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spec: RoadSpec, before: Journey['fell'] = []): Pick<Journey, 'fell'> {
+  const men = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0 && h.fell)
+  if (!men.length) return before.length ? { fell: before } : {}
+  const lies = roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec.from, to)))
+  return { fell: [...before, ...men.map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: placeOnIsle(arms, h.fell!.at).at }))] }
+}
+
 /** He is through: the journey with what he leaves behind written down. */
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
   const { stood: _, ...j } = act.journey!
@@ -91,7 +102,7 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
   const journey: Journey = {
     ...j, through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
-    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : {}),
+    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
   return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
 }

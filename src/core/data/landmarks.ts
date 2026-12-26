@@ -1,0 +1,31 @@
+/**
+ * What stands by the island's roads by day and by night (R394). "Bought THE TOWN ROAD ... Nothing of that night to be seen, no bridge, no letters ... I had half expected one stone I
+ * knew" (day-4, D221). So the last tall thing on every arm of the night's roads, and the first as he comes out of an area's gate, is the one that stands by that area's own road by
+ * day: he goes by it on the first morning as by any wind pump. The bridges and the town's gate stand on the day's roads as well. Nothing here says what any of it is for.
+ */
+import type { LandCharacter } from '../../contract/land.ts'
+import type { HeartId } from './areas.ts'
+import { ISLE_HALTS } from './isleRoads.ts'
+
+/** Those a road's marks are made of (journey.ts ROAD_LIES.marks.makes): no two areas next to each other on the roads have the same. The ribs stand over the way into the town. */
+export const LANDMARK: Readonly<Record<HeartId | 'town', LandCharacter>> = {
+  landing: 'works', aviary: 'quarry', high: 'wood', woods: 'heaps', stables: 'water', hatchery: 'works', safari: 'wood', townroad: 'quarry', town: 'garden',
+}
+
+/** A thing beside a road of the day's island, metres of the island; `turn`: the way the road runs there, radians. */
+export interface Landmark { readonly what: LandCharacter | 'bridge' | 'gate'; readonly x: number; readonly z: number; readonly turn: number }
+/** Where the road into the town ends: its gate. */
+const GATE = { x: 2664, z: 880 } as const
+const EAST = Math.PI / 2
+/** Beside each halt's road, so far from its middle that a train of jeeps goes by; and over the road the ribs. Read off ISLE_ROADS, clear of every area's ground (landmarks.test.ts). */
+const BESIDE: Readonly<Record<HeartId, readonly [number, number]>> = {
+  landing: [150, 532], aviary: [628, 476], high: [1478, 520], woods: [2262, 460], stables: [828, 806], hatchery: [1702, 832], safari: [376, 1150], townroad: [2268, 1132],
+}
+export const LANDMARKS: readonly Landmark[] = [
+  ...(Object.keys(ISLE_HALTS) as HeartId[]).map((id): Landmark => ({ what: LANDMARK[id], x: BESIDE[id][0], z: BESIDE[id][1], turn: 0.4 })),
+  { what: LANDMARK.town, x: 2588, z: 880, turn: EAST },
+  { what: 'gate', ...GATE, turn: EAST },
+  // Each way between two areas crosses water once.
+  { what: 'bridge', x: 450, z: 505, turn: EAST }, { what: 'bridge', x: 900, z: 530, turn: 1.326 }, { what: 'bridge', x: 800, z: 1000, turn: 0 }, { what: 'bridge', x: 1220, z: 1190, turn: EAST },
+  { what: 'bridge', x: 1675, z: 690, turn: 0 }, { what: 'bridge', x: 2030, z: 490, turn: EAST }, { what: 'bridge', x: 2380, z: 1100, turn: EAST }, { what: 'bridge', x: 1240, z: 555, turn: EAST },
+]

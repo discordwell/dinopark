@@ -18,8 +18,8 @@ import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import type { Area } from '../../core/areas/state.ts'
-import type { Crate } from '../../core/areas/state.ts'
+import type { Area, Crate, Isle } from '../../core/areas/state.ts'
+import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
@@ -64,6 +64,8 @@ export interface AreasScene {
     readonly plane: number | null
     /** The colours its tail wears, for an animal of his; absent: as it came. */
     readonly tail?: readonly [string, string] | null
+    /** Those who fell on a road, and where. */
+    readonly fell?: Isle['fell']
     /** By day the jeeps drive and the riders ride. */
     readonly open: boolean
     /** Seconds of the island's life in this frame: nothing while it stands. */
@@ -161,6 +163,10 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     const edges = AREAS.filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
     made = { key, shade, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
   }
+
+  // What stands by its roads, the bridges, the gate of the town, and the wreaths of those who fell out there (R394).
+  const roadside = createRoadside()
+  island.add(roadside.root)
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
@@ -340,9 +346,10 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, open, life, crates, about, also, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, open, life, crates, about, also, level }) {
       clock += seconds
       paintTail(tail ?? null)
+      roadside.fell(fell)
       lived += life
       shownNow = active
       const shown = [...areas, ...forSale]
@@ -436,6 +443,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       ;(negative.material as ShaderMaterial).dispose()
       made?.dispose()
       plane.dispose()
+      roadside.dispose()
       for (const j of jeeps) j.dispose()
       for (const v of vans) v.dispose()
       for (const l of lights) l.visible = true
