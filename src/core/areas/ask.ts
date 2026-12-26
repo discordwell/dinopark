@@ -17,11 +17,12 @@ const comesTo = (isle: Isle): number => Math.max(isle.guests, readIsle(isle).gue
 export function asksNow(isle: Isle): Isle {
   const l = LETTERS[isle.letter.open]
   if (!l) return isle
-  const day = isle.day + 1, here = comesTo(isle), { beginner, landing } = ASK
-  const first = isle.day === 0, ahead = !first && here > beginner.from + beginner.aDay * day
-  const asks = first ? Math.min(landing.most, l.ask + Math.max(0, isle.cashM - landing.overM) * landing.aM) : here * (ahead ? ASK.more + ASK.new * between(day, ASK.newDays) : ASK.least)
-  const ask = Math.max(l.ask, five(asks))
-  const times = ask / l.ask, more = ask > l.ask && (ahead || first)
-  // LETTERS' days count the one it is opened on.
-  return { ...isle, letter: { ...isle.letter, by: day + (more && !first ? ASK.days : l.days - 1), ask, paysM: Math.round(l.paysM * Math.min(ASK.pays.most, more ? times * ASK.pays.over : times)) } }
+  const day = isle.day + 1, here = comesTo(isle), { beginner, landing } = ASK, first = isle.day === 0
+  /** How far he is ahead of a beginner on that day, 0 to 1. */
+  const ahead = first ? 0 : Math.min(1, Math.max(0, here / (beginner.from + beginner.aDay * day) - 1) / beginner.ahead)
+  const step = ASK.least + (ASK.more + ASK.new * between(day, ASK.newDays) - ASK.least) * ahead
+  const ask = Math.max(l.ask, five(first ? Math.min(landing.most, l.ask + Math.max(0, isle.cashM - landing.overM) * landing.aM) : here * step))
+  const more = ask > l.ask && (first || ahead >= 0.5), days = !more ? l.days : first ? landing.days : ASK.days
+  // The day it is opened on is the first of them.
+  return { ...isle, letter: { ...isle.letter, by: isle.day + days, ask, paysM: Math.round(l.paysM * Math.min(ASK.pays.most, (ask / l.ask) * (more ? ASK.pays.over : 1))) } }
 }

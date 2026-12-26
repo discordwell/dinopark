@@ -463,14 +463,14 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
  * three scripted players none was missed (tools/play/wise/asks.ts). So it goes by what is here as it is opened, and its date is on the strip of days. [measured by the same tool]
  */
 export const ASK = {
-  /** So many are here with a good beginner, by the day he is on: with no more, the letter is LETTERS' own, with its days. */
-  beginner: { from: 80, aDay: 6.5 },
+  /** So many are here with a good beginner, by the day he is on: with no more, the letter is LETTERS' own, with its days. Who has this share more is ahead in full. */
+  beginner: { from: 80, aDay: 6.5, ahead: 0.2 },
   /** But never fewer than so many times those who are here: a letter is not met by itself on its first morning. */
   least: 1.1,
-  /** Of one who is ahead: so many times those who are here, more while the island is new, by the night of the day so many on. */
-  more: 1.17, new: 0.22, newDays: [4, 7], days: 4,
-  /** The landing's own goes by the purse he lands with: over `overM` so many guests for each $M, up to `most`. */
-  landing: { overM: 75, aM: 1.4, most: 110 },
+  /** Of one who is ahead: so many times those who are here, more while the island is new, in so many days. */
+  more: 1.17, new: 0.22, newDays: [4, 7], days: 5,
+  /** The landing's own goes by the purse he lands with: over `overM` so many guests for each $M, up to `most`, in so many days. */
+  landing: { overM: 75, aM: 1.4, most: 110, days: 5 },
   /** It pays as many times its own as it asks times its own, and `over` times that to whoever is ahead, up to `most` times: it comes later than it did. */
   pays: { over: 1.2, most: 2.4 },
 } as const
@@ -489,7 +489,7 @@ export const PARTY = {
   /** A rail for a day: what it pays, times what stays away with those who come for it; the least, $M; and the fewest guests it may cost, or nobody asks. */
   rail: { pays: 1.7, leastM: 6, guests: 4, /** Of those who are here so many more walk by it from the next day on. */ fame: 0.15 },
   /** A quiet island: the share of those who are here that may be, for so many days; it pays what stays away, and this share of what the open letter pays. */
-  quiet: { share: 0.6, days: 2, letter: 0.6 },
+  quiet: { share: 0.75, days: 2, letter: 0.5 },
 } as const
 export type PartyKind = 'sees' | 'rail' | 'quiet'
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
