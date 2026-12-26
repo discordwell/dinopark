@@ -347,6 +347,8 @@ export const TOWER_WORDS = {
   note: (take: string, tag: Tag): string => `New: viewing towers, where people see three ${SCENE_NAME[tag]} at once. ${take.charAt(0).toUpperCase()}${take.slice(1)} on ground lit ${TOWER_GROUND[tag]} does it: +${Math.round(SCENE_BONUS * 100)}% guests.`,
   /** Only one he has named, painted or dressed could stand where it makes one: that is his to think of (day-4, D118). */
   noteBare: `New: viewing towers, where people see three of a kind at once: +${Math.round(SCENE_BONUS * 100)}% guests.`,
+  /** Its round sign, pointed at (day-5, D183: a green leaf over Rook, "clicked three ways, nothing happens, not understood"). */
+  sign: (pen: string, tag: Tag): string => `${pen}’s viewing tower: from up there people see three ${SCENE_NAME[tag]} at once.`,
   noteUp: (pen: string): string => `New: viewing towers, where people see three of a kind at once: +${Math.round(SCENE_BONUS * 100)}% guests. At ${pen}’s rail they do. Click it.`,
   need: (animal: string, platform: string | null, tag: Tag): string => `With a ${animal} on the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'at its rail' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower could go up there.`,
   moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} people see at once from ${platform === null ? 'its own' : `${platform}’s`} rail: a viewing tower could go up there. Click ${name} to move it.`,

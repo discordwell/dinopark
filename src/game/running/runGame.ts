@@ -28,7 +28,7 @@ import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -393,11 +393,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return best
   }
 
+  /** The pen whose sign, its name's or its tower's, is under the pointer. */
+  const signUnder = (...of: readonly ('prop.sign.gate' | 'platform.tower')[]): number | null =>
+    of.flatMap((a) => screen.signs(a)).find((b) => pointer.x >= b.left && pointer.x <= b.left + b.width && pointer.y >= b.top && pointer.y <= b.top + b.height)?.pen ?? null
   const building = (): boolean => !run.escape && !run.cut && !control && !walkPage.shows()
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
       if (garden.holding()) return void garden.click(screen.pointer())
+      // A sign is its animal's, whatever ground or post of an open ride lies behind it (D183, D191).
+      const signed = held || rides.holding() ? null : signUnder('prop.sign.gate', 'platform.tower')
+      if (signed !== null) { naming = asked = null; inspecting = signed; rides.close(); look(signed); return }
       if (!held && rides.pick()) return
       if (!held) {
         naming = null
@@ -1126,9 +1132,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return thoughtSays(run, thought.thought, thought)
 
-    const less = reading(run.park).towers.filter((t) => t.shared || t.tag === null)
-    const badge = less.length ? screen.signs('platform.tower').find((b) => less.some((t) => t.pen === b.pen) && pointer.x >= b.left && pointer.x <= b.left + b.width && pointer.y >= b.top && pointer.y <= b.top + b.height) : undefined
-    if (badge) return POINTED.tower(towerCard(run.park, badge.pen).sees ?? '')
+    const badge = signUnder('platform.tower'), tower = badge === null ? undefined : reading(run.park).towers.find((t) => t.pen === badge)
+    if (tower) return tower.shared || tower.tag === null ? POINTED.tower(towerCard(run.park, tower.pen).sees ?? '') : TOWER_WORDS.sign(penById(run.park, tower.pen)?.name ?? '', tower.tag)
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     const sees = cell === null ? undefined : reading(run.park).pens.find((p) => crossing.includes(p.pen.id) && p.spoiledBy.includes(cell))
     if (sees) return POINTED.crossed(sees.pen.name, screenKind(run.park, sees.pen.id))

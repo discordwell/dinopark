@@ -52,11 +52,11 @@ import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
-import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
+import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, wellOf, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD } from '../../core/view/runWords.ts'
+import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
@@ -1465,6 +1465,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const click = (): void => {
     const c = cellAt(pointer)
     if (garden.hand.holding() && view.half <= WHOLE_FROM) return void garden.hand.click(pointOf(pointer))
+    // A sign is its animal's, whatever ground, guest or post of an open ride lies behind it (day-3, D191: two clicks on Tiger's did nothing).
+    const signed = pointer && !tool && view.half <= WHOLE_FROM && !looking && garden.hand.holding() === null && !(lines.has(active) && lines.now().holding()) ? signUnder(pointer) : null
+    if (signed) { staying = watch = null; inspect = { kind: 'pen', id: signed.pen.id }; asked = null; look(signed.pen.id); if (lines.has(active)) lines.now().close(); sound('ui.card', 0.7); return }
     if (!tool && view.half <= WHOLE_FROM && !looking && lines.has(active) && lines.now().pick()) return
     if (!tool || view.half > WHOLE_FROM) {
       if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); return }
@@ -1697,6 +1700,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return s ? { says: s, at: mid(asked.cell) } : null
   }
 
+  /** The pen whose sign, its name's or its tower's, is under a place of the page. */
+  const signUnder = (p: { readonly x: number; readonly y: number }): { readonly pen: FbPen; readonly tower: boolean } | null => {
+    const area = areaOf(r.isle, active), board = area && scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)
+    if (!area || !board) return null
+    const s = areaSpec(active), off = (pen: FbPen): number => { const f = mid(Math.max(0, penEnds(pen).front)); return Math.hypot(f.x + s.x - board.x, f.z + s.z - board.z) }
+    const [pen] = [...area.site.pens].sort((a, b) => off(a) - off(b))
+    return pen ? { pen, tower: board.asset === 'platform.tower' } : null
+  }
   /** What a picture under the pointer means, as in the zoo (R283): a thought over a head, what a pen's sign lacks, a tower that earns less than it could. */
   const pointedAt = (): string | null => {
     const area = areaOf(r.isle, active), p = pointer
@@ -1705,13 +1716,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (sign) return sign
     const thought = over_.thoughtAt(p.x, p.y)
     if (thought) return thoughtSays({ park: area.site }, thought.thought, thought)
-    const board = scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)
+    const board = signUnder(p)
     if (!board) return null
-    const s = areaSpec(active), off = (pen: { corner: number; species: SpeciesId; turn: Turn }): number => { const f = mid(Math.max(0, penEnds({ id: 0, name: '', fence: 'wire', ...pen }).front)); return Math.hypot(f.x + s.x - board.x, f.z + s.z - board.z) }
-    const [pen] = [...area.site.pens].sort((a, b) => off(a) - off(b)), read = pen && readIsle(r.isle).areas.find((a) => a.area.id === active)!.site
-    if (!pen || !read) return null
-    const tower = board.asset === 'platform.tower' ? read.towers.find((t) => t.pen === pen.id && (t.shared || t.tag === null)) : undefined
-    if (tower) return POINTED.tower(towerCard(area.site, pen.id).sees ?? '')
+    const { pen } = board, read = readIsle(r.isle).areas.find((a) => a.area.id === active)!.site, tower = board.tower ? read.towers.find((t) => t.pen === pen.id) : undefined
+    if (tower) return tower.shared || tower.tag === null ? POINTED.tower(towerCard(area.site, pen.id).sees ?? '') : TOWER_WORDS.sign(pen.name, tower.tag)
     if (area.site.broken.includes(pen.id)) return HAMMER_SAYS(pen.name, mendOrder(area.site).find((m) => m.pen === pen.id)?.days ?? null)
     const lack = read.pens.find((q) => q.pen.id === pen.id)?.lack
     return lack ? LACK_FIRST[lack](pen.name) : null
