@@ -20,9 +20,10 @@ import { wrapAngle } from '../player.ts'
 import { yawOf } from './prowlRounds.ts'
 
 test('one who walks from an area\'s gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted', () => {
-  let isle = playIsle(1, landingZoo(1), 'sensible', 22, { breeds: 'none' }).isle
+  // An island whose plain has one of its own on that day.
+  let isle = playIsle(2, landingZoo(2), 'sensible', 22, { breeds: 'none' }).isle
   const areas = ['landing', 'safari', 'stables', 'high'] as const
-  for (const a of areas) if (areaOf(isle, a) === undefined) isle = { ...isle, areas: [...isle.areas, newArea(1, a, 0)] }
+  for (const a of areas) if (areaOf(isle, a) === undefined) isle = { ...isle, areas: [...isle.areas, newArea(2, a, 0)] }
   const start = layLeg(isle, startJourney(isle)), j = { ...startJourney(isle), areas: [...areas] }
   const at = [1, 2].map((n) => ({ ...j, areas: ['landing', ...(n === 1 ? ['safari', 'stables'] as const : ['stables', 'safari'] as const), 'high'] as const })).map((x) => ({ ...x, seen: x.areas.slice(0, x.areas.indexOf('safari') + 1) }))
   const act = at.map((x) => {

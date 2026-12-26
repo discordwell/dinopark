@@ -13,7 +13,6 @@ import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
-import { openingPoint } from '../breach/opening.ts'
 import { movePlayer } from '../breach/player.ts'
 import { LAND } from '../data/land.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -25,7 +24,6 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { builtWayPark } from '../testing/wayParks.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
-import { PERSON, wayBetween } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { crossingAt, footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
@@ -140,10 +138,10 @@ it('a keepers’ gate with a hut before it still has a way to the yard', () => {
 })
 // The landing of island 7 on day 22, 2026-12-23: pen 10's court had room for no steps, and whoever came out by its gate stood in a pit.
 it('whoever comes out by a keepers’ gate walks on from there, without going back through it', () => {
+  // A drop on his way is no wall: the steps of pen 8's court at island 7's stables come up on the bank of a keepers' road, and he goes on down into that.
   const left = (level: BreachLevel): string[] => {
-    const door = openingPoint(level, { u: 0, v: -4 })
-    const spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) })
-    return level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && wayBetween(level, PERSON, spot(h.gate.outside), spot(door))?.there !== true).map((h) => `pen ${h.pen}`)
+    const reach = reachOf(level)
+    return level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && (reach.at(h.gate.outside) === null || reach.held.some((p) => distance(p, h.gate.outside) < 1))).map((h) => `pen ${h.pen}`)
   }
   // At its stables the command center's dome stands before pen 9's gate.
   const isle = playIsle(7, landingZoo(7), 'sensible', 22).isle
