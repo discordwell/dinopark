@@ -60,7 +60,7 @@ export const ownDayAhead = (isle: Pick<Isle, 'ownDays'>): OwnDay | null => { con
 export const ownDayNow = (isle: Pick<Isle, 'ownDays' | 'day'>): OwnDay | null => { const d = ownDayAhead(isle); return d?.on === isle.day ? d : null }
 /** How many he has held: each costs so much more than the one before. */
 const heldBefore = (isle: Pick<Isle, 'ownDays'>): number => (isle.ownDays?.length ?? 0) - (ownDayAhead(isle) ? 1 : 0)
-export const dearer = (isle: Pick<Isle, 'ownDays'>): number => OWN_DAY.dearer ** heldBefore(isle)
+export const dearer = (isle: Pick<Isle, 'ownDays'>): number => { let by = 1; for (let k = heldBefore(isle); k > 0; k--) by *= OWN_DAY.dearer; return by }
 /** $M for one of them to go round, as things stand. */
 export const goesM = (isle: Pick<Isle, 'ownDays'>, s: SpeciesId, float: boolean): number => OWN_DAY.walkM[float ? 'float' : 'foot'][large(s) ? 'large' : 'usual'] * dearer(isle)
 /** $M for all of it. */
