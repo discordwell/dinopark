@@ -4,7 +4,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 
-export type PassingKind = 'paces' | 'quarrel' | 'behind' | 'sleeper' | 'claws' | 'lamp' | 'yelp' | 'trots' | 'settles' | 'noses'
+export type PassingKind = 'paces' | 'quarrel' | 'behind' | 'sleeper' | 'lamp' | 'yelp' | 'trots' | 'settles' | 'noses'
 /** One sound of it: when, what, how far on along his way and how far to its side (the side is the place's own), how loud. */
 type Beat = readonly [at: number, sound: SoundName, ahead: number, aside: number, loud: number]
 const feet = (from: number, n: number, every: number, a: readonly [number, number], b: readonly [number, number], loud = 0.9): Beat[] => Array.from({ length: n }, (_, i): Beat => [from + i * every, 'animal.step', a[0] + ((b[0] - a[0]) * i) / (n - 1), a[1] + ((b[1] - a[1]) * i) / (n - 1), loud])
@@ -23,7 +23,6 @@ export const PASSING = {
     quarrel: [[0, 'animal.call', 8, 22, 1.1], [0.9, 'animal.snort', 10, 23, 1.2], [1.7, 'animal.call', 7, 23, 1.2], [2.5, 'animal.hurt', 9, 22, 1.1], [3.4, 'animal.snort', 9, 24, 1]],
     behind: [...feet(0, 4, 0.5, [-15, 2], [-11, 1], 0.8), [3.4, 'animal.sniff', -11, 1, 0.8]],
     sleeper: [[0, 'animal.asleep', 6, 7, 0.9], [4.3, 'animal.asleep', 4, 7, 0.9], [8.7, 'animal.asleep', 0, 7, 0.9]],
-    claws: [[0, 'gate.claws', 9, 20, 0.7], [1.7, 'gate.claws', 10, 20, 0.6], [3.2, 'animal.sniff', 10, 19, 0.9]],
     yelp: [[0, 'pack.wound', 34, 22, 1], [2.2, 'pack.flee', 34, 24, 0.8]],
     trots: [[0, 'animal.snort', 10, 10, 1], ...feet(0.9, 9, 0.3, [11, 11], [24, 27])],
     settles: [...feet(0, 3, 0.55, [13, 12], [12, 11], 0.8), [2, 'animal.lies', 12, 11, 0.9]],
