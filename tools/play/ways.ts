@@ -47,7 +47,8 @@ import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
 /** One who looks after himself goes some way for a first-aid box he knows of; those who run or shoot their way through take what they come by. */
 const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...FRESH_MIND, cares: 45 } } }
 
-type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns'
+/** `never` is sneak with no finger on the trigger: sneak itself fires at what is on him, a few times a night. */
+type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns' | 'never'
 
 function isleOf(seed: number, days: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${days}.v8`
@@ -87,6 +88,7 @@ function dressings({ level, breach: b }: BreachAct): readonly { readonly what: s
 
 /** A player: the state in, his hands out. */
 export function player(way: Way, rides = false): (act: BreachAct, still?: number) => FirstPersonInput {
+  if (way === 'never') { const hides = player('sneak', rides); return (act, still) => ({ ...hides(act, still), fire: false, aim: false }) }
   let drive: DriverMind = CAREFUL, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
