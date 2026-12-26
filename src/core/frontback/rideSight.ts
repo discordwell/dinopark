@@ -13,7 +13,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
-import { H, KIND, W, buildingById, cellOf, isLane, sideOf, xOf, yOf, type FbPark, type RangeLife } from './park.ts'
+import { H, KIND, W, buildingById, cellOf, isLane, sideOf, xOf, yOf, type FbPark, type FbPiece, type RangeLife } from './park.ts'
 import { cornerSpot, laidOn, middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, type Bearing } from './tunnel.ts'
@@ -55,6 +55,25 @@ export interface Thing {
 /** Its ground in squares: from the west and north edges to the east and south. */
 type Box = readonly [number, number, number, number]
 
+/** What is to be seen of the land itself, square by square: the water and the rocks, which stay, and the woods as they stand, whichever park of this ground had them so. */
+interface Land { readonly kept: ReadonlySet<number> | undefined; readonly water: readonly Box[]; readonly rocks: readonly Box[]; readonly forest: readonly number[]; readonly stood: { readonly free: Uint8Array; readonly woods: readonly Box[] }[] }
+const lands = new WeakMap<FbPark['terrain'], Land>()
+function landOf(park: FbPark): { readonly water: readonly Box[]; readonly woods: readonly Box[]; readonly rocks: readonly Box[] } {
+  const kept = park.about?.kept, on = (cells: readonly number[]): Box[] => cells.map((c) => [xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1])
+  let of = lands.get(park.terrain)
+  if (!of || of.kept !== kept) {
+    const all = (t: string): number[] => park.terrain.flatMap((x, c) => (x === t && !kept?.has(c) ? [c] : []))
+    lands.set(park.terrain, (of = { kept, water: on(all('water')), rocks: on(all('ridge')), forest: all('forest'), stood: [] }))
+  }
+  const { forest, stood } = of, free = Uint8Array.from(forest, (c) => (park.kind[c] === KIND.free ? 1 : 0))
+  let as = stood.find((s) => s.free.every((v, i) => v === free[i]))
+  if (!as) {
+    if (stood.length >= 12) stood.shift()
+    stood.push((as = { free, woods: on(forest.filter((_, i) => free[i])) }))
+  }
+  return { water: of.water, rocks: of.rocks, woods: as.woods }
+}
+
 const things = new WeakMap<FbPark, readonly Thing[]>()
 /** Everything in the park a rider could count, what the player set out for show (11 section 3) among it. */
 export function thingsOf(park: FbPark): readonly Thing[] {
@@ -64,14 +83,8 @@ export function thingsOf(park: FbPark): readonly Thing[] {
     const side = sideOf(p), x = xOf(p.corner), y = yOf(p.corner)
     return { key: `pen:${p.id}`, kind: 'animal', sort: p.species, pen: p.id, species: p.species, boxes: [[x, y, x + side, y + side]], topM: 2 }
   })
-  const land = (kind: 'water' | 'woods' | 'rocks', terrain: string): void => {
-    const boxes: [number, number, number, number][] = []
-    for (let c = 0; c < W * H; c++) if (park.terrain[c] === terrain && !park.about?.kept.has(c) && (terrain !== 'forest' || park.kind[c] === KIND.free)) boxes.push([xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1])
-    if (boxes.length) list.push({ key: kind, kind, sort: kind, pen: null, species: null, boxes, topM: kind === 'water' ? 0 : 5 })
-  }
-  land('water', 'water')
-  land('woods', 'forest')
-  land('rocks', 'ridge')
+  const land = landOf(park)
+  for (const kind of ['water', 'woods', 'rocks'] as const) if (land[kind].length) list.push({ key: kind, kind, sort: kind, pen: null, species: null, boxes: land[kind], topM: kind === 'water' ? 0 : 5 })
   list.push(...roamingIn(park))
   if (park.herd) list.push({ key: `pen:${park.herd.id}`, kind: 'herd', sort: 'herd', pen: park.herd.id, species: null, boxes: park.herd.cells.map((c) => [xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1] as const), topM: 2 })
   list.push(...shownBy(park))
@@ -98,10 +111,14 @@ function roamingIn({ about }: FbPark): Thing[] {
 }
 
 /** What the player set out for show: each fountain, arch, topiary and statue, and the beds that lie together as gardens. */
-function shownBy({ decor }: FbPark): Thing[] {
+const shown = new WeakMap<readonly FbPiece[], readonly Thing[]>()
+function shownBy({ decor }: FbPark): readonly Thing[] {
+  if (!decor?.length) return []
+  const was = shown.get(decor)
+  if (was) return was
   const list: Thing[] = [], beds: Box[] = []
   const S = SPOT.metres / CELL_WORLD_METRES
-  for (const p of decor ?? []) {
+  for (const p of decor) {
     if (p.kind === 'flowers') { beds.push([sxOf(p.spot) * S, syOf(p.spot) * S, (sxOf(p.spot) + 1) * S, (syOf(p.spot) + 1) * S]); continue }
     if (p.kind !== 'fountain' && p.kind !== 'arch' && p.kind !== 'topiary' && p.kind !== 'statue') continue
     const at = middleOf(p), [w, d] = groundOf(p.kind, p.turn), x = at.x / CELL_WORLD_METRES, y = at.z / CELL_WORLD_METRES
@@ -110,6 +127,7 @@ function shownBy({ decor }: FbPark): Thing[] {
   // So many beds lying together are a garden: those with that many no further off than a bed between.
   const together = beds.filter((a) => beds.filter((b) => Math.abs(a[0] - b[0]) < 2.5 * S && Math.abs(a[1] - b[1]) < 2.5 * S).length >= SCENERY_DOES.gardenBeds)
   if (together.length) list.push({ key: 'garden', kind: 'garden', sort: 'garden', pen: null, species: null, boxes: together, topM: 0.5 })
+  shown.set(decor, list)
   return list
 }
 /** Whether something stands between a rider and a thing on its own ground; what is part of the thing, or stands in the pen with it, does not count. */
@@ -157,6 +175,25 @@ function nearest(p: At, boxes: readonly Box[], reach: number): { readonly gap: n
     if (g < gap || (g === gap && i < at)) { gap = g; at = i }
   }
   return { gap, box: boxes[at]! }
+}
+
+/** A sample of a ride from which a thing is near enough to be seen: which it is, how far off, and the nearest of its boxes. */
+interface Pass { readonly i: number; readonly gap: number; readonly box: Box }
+const passed = new WeakMap<readonly Sample[], { readonly pens: Map<number, readonly Pass[]>; readonly rest: WeakMap<readonly Box[], readonly Pass[]> }>()
+/** Where a ride passes a thing that stays where it is, or one that lives: kept as long as the ride is the same, for what else stands about changes nothing of it (D217). */
+function passesBy(samples: readonly Sample[], { boxes, kind }: Pick<Thing, 'boxes' | 'kind'>): readonly Pass[] {
+  let of = passed.get(samples)
+  if (!of) passed.set(samples, (of = { pens: new Map(), rest: new WeakMap() }))
+  // A pen's one box is made anew with every park.
+  const [x0, y0, x1] = boxes[0]!, pen = kind === 'animal' ? (y0 * W + x0) * W + x1 - x0 : -1
+  let out = pen < 0 ? of.rest.get(boxes) : of.pens.get(pen)
+  if (!out) {
+    const { near, far } = still(kind) ? RIDE_SEES.still : RIDE_SEES.live
+    out = samples.flatMap((p, i) => { const reach = near + (far - near) * upOf(p.h), { gap, box } = nearest(p, boxes, reach); return gap > reach ? [] : [{ i, gap, box }] })
+    if (pen < 0) of.rest.set(boxes, out)
+    else of.pens.set(pen, out)
+  }
+  return out
 }
 
 // ------------------------------------------------------------------ the marks
@@ -238,23 +275,19 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
     let top: { sample: Sample; gap: number; close: boolean; rank: number; within?: number } | null = null
     // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
     let brought: { kind: SceneryKind; d: number } | null = null
-    const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
+    let own: { readonly kind: SceneryKind; readonly x: number; readonly y: number }[] | null = thing.kind === 'animal' && park.decor?.length ? null : []
     let first: Sample | null = null
     // Whoever goes about is in sight as long as the ride is near its ground, and is looked for a few times on the way.
     let from = Infinity, to = -Infinity, right = 0
-    for (const [i, sample] of samples.entries()) {
+    for (const { i, gap, box } of passesBy(samples, thing)) {
+      const sample = samples[i]!
       // Nobody looks out through blinds.
       if (sample.glass && bearing?.blinds) continue
-      const up = upOf(sample.h)
-      const { near, far } = still(thing.kind) ? RIDE_SEES.still : RIDE_SEES.live
-      const reach = near + (far - near) * up
-      const { gap, box } = nearest(sample, thing.boxes, reach)
-      if (gap > reach) continue
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
       if (thing.heads !== undefined && (i % 4 === 0 || i === samples.length - 1) && !hidden(park, eyeAt(sample), thing, box)) { from = Math.min(from, sample.s); to = Math.max(to, sample.s); if (gap === 0) right += 4 * STEP }
-      if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
+      if (close) for (const p of (own ??= furnitureOf(park, thing.pen!).map((q) => ({ kind: q.kind, x: middleOf(q).x / CELL_WORLD_METRES, y: middleOf(q).z / CELL_WORLD_METRES })))) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
       // Close before far, slowly before fast, over it before beside it, and over its middle before its edge.
       // Seen from between them, in the glass that goes through where it lives.
       const within = sample.glass && gap === 0 && thing.kind in GLASS_VIEW ? placeAt(park, cellOf(Math.floor(sample.x), Math.floor(sample.y))) : undefined
@@ -374,8 +407,8 @@ export function showsOf(park: FbPark, samples: readonly Sample[], long: number, 
   const marks: Mark[] = [...sights, ...spoils(park, samples, look.glass === true)]
   // Nothing new for a while: between the stations, whatever is seen again. Going over beds he has laid out together is something for as long as it lasts, though a
   // garden counts once (day-5, D186: her fields lay right under a stretch, and the card still said "nothing new after the first tower").
-  const beds = thingsOf(park).find((t) => t.kind === 'garden')?.boxes ?? [], overBeds = (from: number, to: number): number =>
-    (beds.length ? samples.filter((p) => p.s > from && p.s < to && beds.some((b) => gapTo(p, b) <= RIDE_SEES.still.near + (RIDE_SEES.still.far - RIDE_SEES.still.near) * upOf(p.h))).length * STEP : 0)
+  const beds = thingsOf(park).find((t) => t.kind === 'garden'), overBeds = (from: number, to: number): number =>
+    (beds ? passesBy(samples, beds).filter(({ i }) => samples[i]!.s > from && samples[i]!.s < to).length * STEP : 0)
   const fresh = [0, ...sights.map((m) => m.at), long]
   for (let i = 1; i < fresh.length; i++) {
     const from = fresh[i - 1]!, to = fresh[i]!, over = to - from - RIDE_SEES.dullAfter - Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to)) - overBeds(from, to)

@@ -68,6 +68,16 @@ export function ropeAt(rope: Rope, s: number): RopeAt {
   return { x: q.a.x + (q.b.x - q.a.x) * t, y: q.a.y + (q.b.y - q.a.y) * t, h: q.ha + (q.hb - q.ha) * t - q.sag * 4 * t * (1 - t), span: i }
 }
 
+const sampled = new WeakMap<readonly LinePost[], { readonly terrain: FbPark['terrain']; readonly ring: boolean; readonly rope: Rope; readonly samples: readonly Sample[] }>()
+/** A line's cable and its samples, kept while its posts and the ground they stand on are the same: what is worked out by them is kept too (rideSight.ts). */
+function ropeWith(park: FbPark, line: Shape): { readonly rope: Rope; readonly samples: readonly Sample[] } {
+  let out = sampled.get(line.posts)
+  if (!out || out.terrain !== park.terrain || out.ring !== line.ring) {
+    const rope = ropeOf(park, line)
+    sampled.set(line.posts, (out = { terrain: park.terrain, ring: line.ring, rope, samples: samplesOf(rope) }))
+  }
+  return out
+}
 export function samplesOf(rope: Rope): Sample[] {
   const out: Sample[] = []
   const n = Math.max(1, Math.ceil(rope.long / STEP))
@@ -137,9 +147,9 @@ export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partia
 export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: cabinsFirst(ropeOf(park, { posts, ring }).long) })
 
 export function readLine(park: FbPark, line: Drawn): LineReading {
-  const rope = ropeOf(park, line)
+  const { rope, samples: open } = ropeWith(park, line)
   const glass = line.posts.some((p) => p.what === 'mouth') ? lineWays(park, line) : []
-  const samples = glass.length ? samplesOf(rope).map((p) => (glass.some(({ way }) => p.s >= way[0]!.s && p.s <= way.at(-1)!.s) ? { ...p, glass: true as const } : p)) : samplesOf(rope), bearing = bearingOf(park, line, line.glass ? passesOf(line, rope.long) : 0)
+  const samples = glass.length ? open.map((p) => (glass.some(({ way }) => p.s >= way[0]!.s && p.s <= way.at(-1)!.s) ? { ...p, glass: true as const } : p)) : open, bearing = bearingOf(park, line, line.glass ? passesOf(line, rope.long) : 0)
   // What the lines that stood before it show already.
   const older = new Set<string>()
   for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
