@@ -2,9 +2,9 @@
  * What the player's own scenery says (R299 to R301): of a piece in hand, what it would do before the click and for whom; of
  * one that stands, what became of it today. Read from the park before and after, never worked out twice.
  */
-import { MASON, momentSays } from './momentWords.ts'
+import { MASON, inARow, momentSays } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
-import { SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
+import { GIVEN, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
@@ -204,7 +204,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
   }
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
-  if (said.length === 1 && gain === 0 && put.length) said.push(line(null, GARDEN_SAYS.looks))
+  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
@@ -275,6 +275,7 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
     if (shown.length) says = PIECE_SAYS.hides(namesOf(shown))
   }
   if (of?.moment) says = `${momentSays(of.moment, of.name)}, ${of.moment.when.toLowerCase()}. ${says ?? ''}`
-  if (p.names) says = `${namesOf(p.names)}.`
+  // Every one of them: elsewhere a long row of names is cut short.
+  if (p.names) says = `${inARow(p.names)}.`
   return { id: p.id, name: of ? of.name : PIECE_NAME[p.kind], says, backM: small(backM) }
 }

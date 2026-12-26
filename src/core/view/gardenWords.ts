@@ -1,9 +1,9 @@
 /** The words of the player's own scenery (R299 to R301): few and plain; the assistant's, or said of the thing in hand. */
 import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
+import { inARow } from './momentWords.ts'
 import type { FbPiece } from '../frontback/park.ts'
 import type { Screen } from '../frontback/screen.ts'
 
-const listOf = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
@@ -134,7 +134,7 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
 export const CAME_ALONG = 'came along'
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** One of his own pieces by name, with the words on its plate: "the statue of Sorrel (“He only wanted a ride”)". */
-export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): string => `${p.names ? `the stone for ${listOf(p.names)}` : p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
+export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): string => `${p.names ? `the stone for ${inARow(p.names)}` : p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
 /** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */
 export const CRATED = {
   will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates. They' : 'goes into a crate. It'} can stand again for nothing.`,

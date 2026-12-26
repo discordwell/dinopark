@@ -2,7 +2,7 @@
 import type { AnswerKind } from '../data/coaster.ts'
 import type { Moment } from '../frontback/park.ts'
 
-const inARow = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+export const inARow = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 const DOES: Readonly<Record<AnswerKind, string>> = {
   races: 'Running beside', runs: 'Running beside', roars: 'Roaring at', charges: 'Charging beside', swings: 'Swinging at', peers: 'Looking in at', flies: 'Flying beside', looks: 'Looking up at',
   // At a ride's glass (data/tunnel.ts).

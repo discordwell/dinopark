@@ -9,6 +9,8 @@ import { SH, SW, refusedAt } from '../frontback/pieces.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
+import type { Run } from '../running/state.ts'
+import { pieceSays } from '../view/gardenView.ts'
 import { landIsle, type AreaAct } from './acts.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from './run.ts'
 import { lent } from './site.ts'
@@ -70,6 +72,7 @@ describe('the stone for the men', () => {
     expect(r.isle.stone).toBeUndefined()
     const [stands] = stones(site(r).decor)
     expect(stands).toMatchObject({ names: NAMES })
+    expect(pieceSays({ used: new Map() } as unknown as Run, site(r), stands!, 0).says).toBe('Okafor, Marsh, Dana and Abara.')
     expect(stands!.id).toBeGreaterThan(0)
     // There is one of it.
     expect(actOn(r, put(free(r), STONE_BOX)).ok).toBe(false)
