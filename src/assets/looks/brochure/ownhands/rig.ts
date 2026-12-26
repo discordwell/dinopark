@@ -1,6 +1,6 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { BINDING } from '../../../../core/data/ownHands.ts'
+import { BINDING, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
@@ -127,7 +127,9 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   strip.frustumCulled = false
   const c = new Cut(press)
   c.surface = tile.enamel
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#d6d0bb' : '#c8c1a9') : '#b3ac95'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
+  // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
+  for (let k = 0; k < 4; k++) c.at([0, 0, 0], (k * PI) / 2, () => { c.box('#d5301f', 0, 0, 0.0212, 0.019, 0.0062, 0.003); c.box('#d5301f', 0, 0, 0.0212, 0.0062, 0.019, 0.003) })
   const roll = c.finish(false)
   roll.frustumCulled = false
   return { strip, roll }
@@ -414,9 +416,9 @@ export function createHands(press: Press): OwnHandsRig {
       if (winds !== null) {
         want = winds.roll
         near = 0.03
-      } else if (h.took !== null && h.took.seconds < 1.05) {
+      } else if (h.took !== null && h.took.seconds < 1.05 * tookFor(h.took.what)) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
-        const t = h.took.seconds
+        const t = h.took.seconds / tookFor(h.took.what)
         const show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
         const away = between(t, 0.62, 1.0)
         want = { at: show.at.clone().lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.cup, HAND.fist, away) }
