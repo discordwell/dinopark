@@ -18,9 +18,10 @@ import { createRng } from '../../src/core/rng.ts'
 import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import type { ControlHooks } from '../../src/game/control/controlScreen.ts'
 import { driveBuild } from '../drive.ts'
 
-declare global { interface Window { __areas?: AreasHooks } }
+declare global { interface Window { __areas?: AreasHooks; __control?: ControlHooks } }
 const out = process.env.OUT ?? 'shots', things = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 
@@ -115,6 +116,24 @@ await driveBuild(3000, async (page, url) => {
     }
   }
 
+  if (things.includes('young')) {
+    await open('areas=1&days=13&seed=3&breeds=goal')
+    await page.keyboard.press('Space')
+    const { areas } = await wholeNow(), home = areas.find((a) => a.brood?.young.length)
+    if (!home) return void console.log('no young ones')
+    await look(home.id, 14, 10, 190)
+    await press('.ar .tools [data-a="tab"][data-v="young"]')
+    console.log('young', await words('.ar .tools'))
+    if (await press('.ar .tools button', 'Sell')) { console.log('asked', await words('.dp-no, .ar .tools')); await shot('young') }
+    // The lamp, with an animal drawn that one of the eggs is a step to.
+    const c = home.brood!.clutches.find((x) => !x.settled)
+    if (c) {
+      const g = c.eggs.map((e) => e.genes).sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0]!
+      await act({ do: 'want', want: { species: c.species, name: 'Kevzilla', genes: g } } as never)
+      await press('.ar .tools [data-b="lamp"]'); await step(0.6)
+      console.log('lamp', await words('.breed.lampcard'), '|', await words('.breed.wantstrip')); await shot('lamp')
+    }
+  }
   if (things.includes('after')) {
     // The first frames of the map after the control room has closed (day-4, D153: one picture of nothing but blue sea).
     await open('areas=1&days=6&seed=3')
@@ -122,8 +141,10 @@ await driveBuild(3000, async (page, url) => {
     const isle = await wholeNow(), tick = await page.evaluate(() => window.__areas!.run().tick), out_ = nextOut(isle, tick)
     if (!out_) return void console.log('nobody would get out')
     await page.evaluate((e) => window.__areas!.enterLog(e as never), { tick, kind: 'out', area: out_.area, case: out_.case })
-    let there = false, n = 0
+    let there = false, n = 0, home = false
     for (let i = 0; i < 4000; i++) {
+      // With nobody sent it calms down and goes home by itself: what the room says of it.
+      if (!home && await page.evaluate(() => window.__control?.escape().beasts.some((b) => b.mood === 'in' && b.fate === null && b.seen) ?? false)) { home = true; await shot('goes-home') }
       const now = await page.evaluate(() => { const g = window.__areas!; let k = 0; const was = g.control() !== null; do g.step(0.1); while (++k < 10 && (g.control() !== null) === was); return g.control() !== null })
       if (now) there = true
       if (there && !now) { await shot(`after${n++}`); if (n > 2) break }
