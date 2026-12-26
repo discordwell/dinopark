@@ -19,6 +19,7 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
+import { SAY_NURSE } from './nurseUi.ts'
 import { COPY_NAME, ORDER_FROM, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
@@ -136,13 +137,14 @@ export function shellHtml(species: SpeciesId, genes: Genes, picture: Picture): s
 const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[]): string => rowsOf(species, genes, met).map((r) => `<li>${esc(r.text)}</li>`).join('') || '<li class="dim" style="color:#fff3d099">Like any other</li>'
 
 /** The eggs of one clutch, to choose from. */
-export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture): string {
+/** `told`: what he has told the nurse stands, and whether she called him for this clutch; null: she calls for every one. `button`: the way to tell her. */
+export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture, told: { readonly called: boolean } | null = null, button = ''): string {
   const { lamp } = SAY_BREED, left = c.keep - c.kept.length, gone = c.eggs.length - c.keep
   // Of three, the one that is nearest to the animal he drew says so in words; the others have its marks beside them.
   const near = c.eggs.map((e) => { const t = towards(want, c.species, e.genes); return t?.it ? Infinity : t?.has ?? 0 }), most = Math.max(...near)
   return `<div class="hd"><h3>${esc(lamp.title(c.parents[0], c.parents[1]))}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
-    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
-    `<div class="ft dim">${c.settled ? 'It hatches when it is ready.' : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</div>`
+    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : told && c.news?.some((n) => n.egg === i) ? `<div><span class="step">${esc(SAY_NURSE.unseen)}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
+    `<div class="ft dim"><span>${c.settled ? 'It hatches when it is ready.' : told && !told.called ? esc(SAY_NURSE.others(money(eggPriceM(c.species)))) : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</span>${button}</div>`
 }
 
 const ARROW = { 1: '&#9650;', 0: '&#8211;', '-1': '&#9660;' } as const
