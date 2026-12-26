@@ -2,8 +2,8 @@
  * The numbers of the gondola's sounds (src/game/sound/lineVoices.ts, R288): hertz, seconds and shares, every one a guess.
  * A tune is what the station's music box plays: [half tones over its first note, beats], a phrase that comes round.
  */
-/** A rocket opening over the zoo (R382): how low it thumps and for how long, and how many sparks crackle after it, over so many seconds. */
-export const ROCKET_SOUND = { level: 0.2, hz: 165, toHz: 62, seconds: 0.36, sparks: 18, fizzes: 0.95 } as const
+/** A rocket opening over the zoo (R382): how low it thumps and for how long, and how many sparks crackle after it, over so many seconds; and going up to there: a thin whistle, from one height to another. */
+export const ROCKET_SOUND = { level: 0.34, hz: 150, toHz: 48, seconds: 0.5, sparks: 24, fizzes: 1.25, rises: { level: 0.05, hz: 760, toHz: 2300, seconds: 0.85 } } as const
 
 export const LINE_SOUND = {
   tower: { level: 0.2, hz: 150, toHz: 62, seconds: 0.16, ringHz: 520, ringSeconds: 0.5, cableHz: 88, cableSeconds: 0.55 },

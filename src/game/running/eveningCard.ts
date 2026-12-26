@@ -3,7 +3,10 @@
  * late and which night, each a click that changes the poster at once. It draws core's view and decides nothing.
  */
 import { px, words } from '../front/words.ts'
+import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { Genes } from '../../core/data/genes.ts'
 import { EVENING_WORDS as T, type EveningView } from '../../core/view/eveningView.ts'
 import type { EveningAsked } from '../../core/running/evening.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -38,6 +41,8 @@ const CSS = `
 .run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 
+/** One of his on a poster: painted, or of a colour it was born with, in that colour (day-5, 2026-12-26: "draws Moth violet and red though I made him white"); else as its kind is printed everywhere. */
+export const asItIs = (a: { readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes }): string => (a.coat ? animalHead(a.species, a.coat, a.genes) : glyph({ tool: 'pen', species: a.species }) ?? '')
 /** A string of lamps across the head of a poster. */
 export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q46 22 92 8T184 4" fill="none" stroke="#fff5d5" stroke-width="1.4"/>${[[14, 9], [36, 14], [58, 14], [80, 11], [104, 9], [128, 11], [150, 11], [171, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y! + 4}" r="3.4" fill="#ffcf5a"/>`).join('')}</svg>`
 
@@ -45,7 +50,7 @@ export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRati
 export function eveningHtml(v: EveningView, notHung = false): string {
   const star = v.who.find((w) => w.pen === v.asked.pen)!, ride = v.rides.find((r) => r.id === v.asked.ride), night = v.nights.find((n) => n.ahead === v.asked.ahead)
   const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
-  const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${glyph({ tool: 'pen', species: star.species }) ?? ''}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
+  const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${asItIs(star)}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
