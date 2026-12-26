@@ -5,6 +5,7 @@
 import { COMFORT } from '../../core/view/comfort.ts'
 import { ARMS_DOES, ARMS_SMALL, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, EVACUATE_SMALL, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
+import { wouldFollow } from '../../core/control/crew.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { about, armed, loose, nobodyLeft, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
@@ -152,7 +153,7 @@ export interface Bar {
 
 /** What a unit calls the first time anybody sits here. */
 export const callOf = (e: Escape, u: Unit, it: string): string =>
-  u.kind !== 'team' ? CREW_CALLS[u.kind](it) : CREW_CALLS[({ lab: 'lab', control: 'guards' } as const)[e.park.buildings.find((b) => b.id === u.building)?.kind as 'lab'] ?? 'station'](it)
+  u.kind === 'keepers' && wouldFollow(e) ? CREW_CALLS.feeds(it) : u.kind !== 'team' ? CREW_CALLS[u.kind](it) : CREW_CALLS[({ lab: 'lab', control: 'guards' } as const)[e.park.buildings.find((b) => b.id === u.building)?.kind as 'lab'] ?? 'station'](it)
 
 /** `numbers`: a numeral for a unit that has one like it, the same on its card and beside it on the map. */
 export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {

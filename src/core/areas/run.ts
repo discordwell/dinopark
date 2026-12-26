@@ -33,6 +33,7 @@ import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes } from './partyAsks.ts'
+import { stoneDawn } from './stone.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -210,6 +211,7 @@ function dawn(r: IsleRun): void {
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
+  r.isle = stoneDawn(r.isle)
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {

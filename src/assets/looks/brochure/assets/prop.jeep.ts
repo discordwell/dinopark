@@ -205,8 +205,8 @@ export default define('prop.jeep', (press) =>
       m.box(gold, s * 0.713, 0.698, 2.118, 0.279, 0.076, 0.053)
       // One of them hangs down over the bumper by its wire, its face to the ground.
       if (stranded && s < 0) {
-        m.beam(ink, [-0.67, 0.9, 2.12], [-0.6, 0.6, 2.32], 0.022)
-        m.at([-0.59, 0.5, 2.33], 0.4, () => { m.post(sea, 0, 0, 0, 0.16, 0.14, 0.1, 10); m.post(rubber, 0, -0.074, 0, 0.15, 0.012, 0.15, 10) }, 1, 0.35, 0.5)
+        m.beam(ink, [-0.67, 0.9, 2.12], [-0.6, 0.6, 2.24], 0.022)
+        m.at([-0.59, 0.5, 2.26], 0.4, () => { m.post(sea, 0, 0, 0, 0.16, 0.14, 0.1, 10); m.post(rubber, 0, -0.074, 0, 0.15, 0.012, 0.15, 10) }, 1, 0.35, 0.5)
       }
     }
     m.at(

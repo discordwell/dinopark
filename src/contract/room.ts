@@ -226,7 +226,7 @@ export interface ZoneNight extends RoomNight {
  * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). R348, `eye`: a man says
  * how a gun is held, or you have held it so already and nobody need.
  */
-export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
+export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | /** One of his men has said that he is still there: once for each time (breach/menHeard.ts). */ 'men'
 
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {
@@ -295,6 +295,8 @@ export interface RoomsNight {
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
+  /** 361: since when none of his men has been heard of, and since when it is quiet about him (breach/menHeard.ts). Absent: not asked yet. */
+  readonly men?: { readonly since: Tick; readonly calm: Tick }
   /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
   readonly hip?: { readonly misses: number; readonly last: Tick }
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
@@ -305,6 +307,8 @@ export interface RoomsNight {
 export type RoomsEvent =
   /** R266: you met it for the first time tonight. */
   | { readonly kind: 'firstTime'; readonly what: FirstTime; /** R348: who of your men says it, on his radio. Absent: you. */ readonly by?: number }
+  /** 361: one of your men, by roster place, says on his radio that he is still there. */
+  | { readonly kind: 'manHeard'; readonly by: number }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
   /** It woke; `kicks`: a large animal in a stall of a heart, which kicks its boards, and hunters come to see. */

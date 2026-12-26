@@ -206,7 +206,7 @@ function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) 
     const action = how.buys && park.cashM > 12 ? penOptions(park, [sale.species], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
     if (action && enterNow({ tick, kind: 'act', action })) return 'did'
   }
-  if (run.offer && (enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) }) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
+  if (run.offer && run.offer.taken === undefined && (enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) }) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
   if (!move.said.includes('lease')) return null
   if (how.goodbye && enterNow({ tick, kind: 'goodbye' })) return 'did'
   if (move.month < leaseMonth(move) + how.stays) return null

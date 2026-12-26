@@ -31,9 +31,12 @@ export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return [
     ...wire,
     ...T.left.map((x) => (x.what === 'kill' ? entity('tide:kill', 'animal.gallimimus', v3(x.at.x, groundAt(level, x.at), x.at.z), { facing: x.facing, clip: 'death', clipTime: 60 }) : rested(on, entity('tide:toy', 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, variant: PIP })))),
-    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), (f.of === 'many' ? 0.012 : 0.022) + (hard(level, f) ? 0 : 0.05))])),
+    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [printEntity(level, `tide:print:${i}`, f, i)])),
   ]
 }
+/** One print, or a piece of trodden ground, as it lies. */
+export const printEntity = (level: BreachLevel, key: string, f: TideLevel['prints'][number], i = 0): EntityView =>
+  onIt(rested((x, z) => groundAt(level, { x, z }), entity(key, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), (f.of === 'many' ? 0.012 : 0.022) + (hard(level, f) ? 0 : 0.05))
 /** Whether a print lies on paving or the road: grass and earth are drawn a little over the ground one walks on, and would cover it. */
 const lies = new WeakMap<object, boolean>()
 function hard(level: BreachLevel, f: TideLevel['prints'][number]): boolean {

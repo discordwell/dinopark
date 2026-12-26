@@ -82,7 +82,7 @@ export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|tak
 
 /** R369: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
 const SHUT_SOUNDS = {
-  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
+  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', bin: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
 } as const satisfies Record<ShutKind, SoundName>
 
 /** lane/no-screen (R238): what each of the hands' doings sounds like, with the revolver and with the rifle. */
@@ -338,7 +338,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'gateShut':
     case 'gateStill':
       return [cue('door.barred', ground(event.at))]
-    // His own words are all of it (view/speech.ts).
+    // His own words, or his man's, are all of it (view/speech.ts).
+    case 'manHeard':
     case 'clearLetGo':
       return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).

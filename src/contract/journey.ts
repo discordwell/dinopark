@@ -13,7 +13,7 @@ import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
-import type { ActorId, Tick } from './ids.ts'
+import type { ActorId, PenId, Tick } from './ids.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
@@ -43,6 +43,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
   readonly crossed?: true
+  /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
+  readonly stood?: readonly number[]
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -62,6 +64,8 @@ export interface LeftArea {
   readonly broken: readonly number[]
   readonly dead: readonly { readonly home: number; readonly count: number }[]
   readonly fallen: readonly { readonly name: string; readonly at: Vec2 | null }[]
+  /** R390: the pens whose animal stood before him, and lived as he left. Absent: none, or a night from before 2026-12-26. */
+  readonly seen?: readonly number[]
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
@@ -197,6 +201,28 @@ export interface DearNight {
   readonly facing: number
   readonly called?: Tick
   readonly came?: Tick
+}
+
+/** R389: an animal he has done something for by day, by its pen on this ground (core/journey/loved.ts). */
+export interface LovedPen extends Dear { readonly pen: PenId }
+/**
+ * R389: one of them by whose pen he has stood tonight (core/breach/atHome.ts): for how many seconds he has stood there quietly by now; what it does, since when; when it was first heard, and had come; when it went
+ * again. `at`: where one that is at home goes to at its fence; of one that comes in from outside where it is, the way its body looks, where it goes to and whence it came.
+ */
+export interface HomeNight {
+  readonly pen: PenId
+  readonly still: number
+  readonly does: 'quiet' | 'comes' | 'stands' | 'goes' | 'runs' | 'gone'
+  readonly since: Tick
+  readonly called?: Tick
+  readonly came?: Tick
+  readonly left?: Tick
+  readonly at?: Vec2
+  readonly facing?: number
+  readonly to?: Vec2
+  readonly home?: Vec2
+  /** How far it was from there a little while ago, metres (AT_HOME.heldUp). */
+  readonly toGo?: number
 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */

@@ -58,7 +58,7 @@ export function bigOneSetsOut(h: HeadlineState, tick: number): boolean {
 /** It stands there once this near its goal, metres. */
 const ARRIVED = 1.5
 /** The errands on which it is not hunting: it passes by, and sees you only `passingSightMetres` off. */
-export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train']
+export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train', 'home']
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
@@ -141,6 +141,23 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
   const setsOut = b.tick + (leg === 'crosses' ? 0 : ticks(FINDS))
   const seconds = (distance(h.at, goal) * DETOUR * 1.5) / errandPace(leg) + 8
   return { ...rest, phase: 'called', goal, unseenFor: 0, hunt: { leg, since: b.tick, sets: tickOf(setsOut), by: tickOf(setsOut + ticks(seconds)), ...more } }
+}
+
+/**
+ * R389: he waits at its own pen. It comes to stand at `to`, across its ground from him, and looks at him there. From far off it is set down beyond that place, out of his sight and hearing, as when it is to be shown to him
+ * (bigShown.ts `placeAhead`): walking it came when he had long gone. Null: it is after him, down, or has other business.
+ */
+export function homeward(level: BreachLevel, b: BreachState, to: Vec2): HeadlineState | null {
+  const h = b.headline, hunt = h.hunt
+  if (h.phase !== 'called' || hunt === undefined || h.stunned === true || (hunt.leg !== 'about' && hunt.leg !== 'leaves' && hunt.leg !== 'waits')) return null
+  const you = b.player.at, on = scale(sub(to, you), 1 / Math.max(1e-6, distance(to, you))), { way: _w, feet: _f, ...free } = h
+  if (distance(h.at, to) <= N.home.walks) return errand(h, b, 'home', to, kept(hunt))
+  if (distance(h.at, you) < N.home.unseen) return null
+  for (const far of N.home.from) for (const turn of [0, 0.35, -0.35, 0.7, -0.7]) {
+    const c = exact.cos(turn), s = exact.sin(turn), at = bigComesTo(level, add(to, { x: (on.x * c - on.z * s) * far, z: (on.x * s + on.z * c) * far }))
+    if (at !== null && distance(at, you) >= N.home.unseen) return errand({ ...free, at: { x: at.x, z: at.z }, facing: yawTo(at, you) }, b, 'home', to, kept(hunt))
+  }
+  return null
 }
 
 /** Its pace on an errand with `left` metres of it to go, metres a second. */
@@ -260,6 +277,10 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       }
       return facing === h.facing ? h : { ...h, facing }
     }
+    case 'home':
+      if (hunt.until !== undefined) return tick < (hunt.until as number) ? { ...h, facing: yawTo(h.at, you) } : errand(h, b, 'about', h.at, kept(hunt))
+      if (distance(h.at, you) < N.home.nearest) return errand(h, b, 'about', h.at, kept(hunt))
+      return there ? stands('home', N.home.stands, yawTo(h.at, you)) : h
     case 'leaves':
       return there || distance(h.at, you) >= N.about.closerMetres ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'about': {

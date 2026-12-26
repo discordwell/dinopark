@@ -10,6 +10,8 @@ import type { BuildingKind } from './frontBack.ts'
 export type SceneryKind =
   | 'flowers' | 'hedge' | 'trees' | 'bench' | 'lamp' | 'wall' | 'stall' | 'fountain' | 'arch' | 'topiary' | 'statue' | 'roof'
   | 'rack' | 'pool' | 'shade' | 'post'
+  /** R390: never for sale (GIVEN). */
+  | 'stone'
 
 /** Where it stands: on open ground and beside the paving; over a walk; over the works; inside a pen. */
 export type SceneryPlace = 'open' | 'walk' | 'works' | 'pen'
@@ -44,6 +46,7 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   arch: { priceM: 0.8, place: 'walk', spots: [2, 1], body: null, looks: 2, inks: 6 },
   topiary: { priceM: 0.6, place: 'open', spots: [1, 1], body: { w: 4, d: 5.6, from: 0, to: 6 }, looks: 4, inks: 1 },
   statue: { priceM: 1.5, place: 'open', spots: [2, 2], body: { w: 7, d: 7, from: 0, to: 11 }, looks: 3, inks: 1 },
+  stone: { priceM: 0, place: 'open', spots: [1, 1], body: { w: 4.8, d: 2.1, from: 0, to: 2.4 }, looks: 1, inks: 1 },
   roof: { priceM: 0.3, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
   rack: { priceM: 0.2, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
   pool: { priceM: 0.4, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
@@ -51,6 +54,8 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   post: { priceM: 0.15, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
 }
 export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
+/** What nobody can buy, on no list and never new in the morning: it lies in a crate for him, or there is none (R390, areas/stone.ts). */
+export const GIVEN: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['stone'])
 /** The colour each comes to the hand in, until the player chooses another. */
 export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2 }
 /** R350: whether a lamp, a stall or a bench takes its colours from the walk it stands by: one he gave a colour of his own keeps it. */
@@ -70,7 +75,7 @@ export const SHED = {
  * R362: what a plate can be screwed to, and the letters it takes. His own words, free, at any hour: in a quiet afternoon he had "no wish I could pay
  * for" (day-2, 2026-12-24). Whoever sits down there or stops to look reads it out.
  */
-export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', 'statue', 'fountain', 'arch', 'topiary', 'trees'])
+export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', 'statue', 'fountain', 'arch', 'topiary', 'trees', 'stone'])
 export const PLATE_MAX = 44
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
 /**
