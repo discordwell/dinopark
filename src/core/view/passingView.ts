@@ -21,7 +21,8 @@ export function passingMoments(level: BreachLevel, b: BreachState): OpeningMomen
   if (what === 'paces') {
     // A step for each of his, a little after it; as he stands it has stopped.
     const P = PASSING.paces, stride = 1.6, walked = b.player.walkedMetres - now.from, n = Math.floor(walked / stride)
-    if (seconds < P.seconds && n > 0 && walked - n * stride > 0.35 && walked - n * stride < 0.95) put(`step:${n}`, 'animal.step', b.player.at, -P.behind, P.aside, 0.85)
+    const off = Math.abs((b.player.at.x - it.at.x) * it.on.z - (b.player.at.z - it.at.z) * it.on.x)
+    if (seconds < P.seconds && off <= P.leaves && n > 0 && walked - n * stride > 0.35 && walked - n * stride < 0.95) put(`step:${n}`, 'animal.step', b.player.at, -P.behind, P.aside, 0.85)
     return out
   }
   PASSING.beats[what].forEach(([when, sound, ahead, aside, loud], k) => { if (loud > 0 && seconds >= when && seconds < when + 0.5) put(`${k}`, sound, it.at, ahead, aside, loud) })
