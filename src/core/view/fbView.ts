@@ -13,7 +13,7 @@ import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, p
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { BOWL_MOVE, BUTTON, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -614,12 +614,12 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
   const key = `${JSON.stringify(held)}:${turn}`
   const known = byKey.get(key)
   if (known) return known
-  const tags = FB_SPECIES[species].tags
+  const tags = FB_SPECIES[species].tags, scenes = scenesOver(park)
   // Plain platforms a kind short of three of one of the held animal's marks, which it would make three.
   const short = park.pens.flatMap((p) => {
     const front = penEnds(p).front
     if (p.tower || front < 0 || (held.kind === 'moving' && p.id === held.id)) return []
-    return tags.some((t) => sceneCount(park, front, t) === SCENE_SPECIES - 1 && sceneCount(park, front, t, species) === SCENE_SPECIES) ? [front] : []
+    return tags.some((t) => scenes(front, t) === SCENE_SPECIES - 1 && scenes(front, t, species) === SCENE_SPECIES) ? [front] : []
   })
   const side = sideOf(species)
   const found: TowerSpot[] = []
@@ -627,7 +627,7 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
     if (xOf(corner) > W - side || yOf(corner) > H - side) continue
     const front = spotOf(species, corner, turn)
     if (front < 0) continue
-    const own = tags.some((t) => sceneCount(park, front, t, species) >= SCENE_SPECIES)
+    const own = tags.some((t) => scenes(front, t, species) >= SCENE_SPECIES)
     if (!own && !short.some((f) => cheb(f, front) <= TOWER.view[0])) continue
     const pr = held.kind === 'part' && held.part.type === 'pen' ? hand(park, held.part, corner, turn) : held.kind === 'moving' ? handMoving(park, held.id, corner, turn) : null
     if (!pr?.ok) continue

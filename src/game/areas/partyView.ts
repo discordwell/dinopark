@@ -55,7 +55,9 @@ export function partyRow(isle: Isle): PartyRow | null {
 
 /** What a day of the strip has of it: the days asked for, or the last one to do it by. */
 export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
-  const p = isle.party
+  const p = isle.party, own = isle.ownDays?.find((d) => d.on + 1 === day)
+  // A day of his own (R388) has its pennant too, by its name.
+  if (own && (!p?.yes || day < p.by || day > lastDayOf(p))) return { says: own.name, given: true }
   if (!p || day < p.by || day > lastDayOf(p)) return undefined
   return { says: `${PARTY_FROM(p)}: ${PARTY_SHORT(p, partyNames(isle, p), isle.day + 1)}`, given: p.yes === true }
 }

@@ -9,7 +9,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { ADVISOR, FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from './actions.ts'
 import { endsOf, penEnds, sideOf, type FbPark } from './park.ts'
-import { STAR_ROUND, readPark, sceneCount, type ParkReading } from './rules.ts'
+import { STAR_ROUND, pensOf, readPark, sceneCount, type ParkReading } from './rules.ts'
 
 /** Gold lines: one scene the spot would count toward, as "have of need" for the screen to word ("Hunters 2 of 3"). */
 export interface SceneProgress {
@@ -47,7 +47,7 @@ const readings = new WeakMap<FbPark, ParkReading>()
 /** readPark, remembered per park (parks are values). */
 export function reading(park: FbPark): ParkReading {
   let r = readings.get(park)
-  if (!r) { r = readPark(park); readings.set(park, r) }
+  if (!r) { r = readPark(park, pensOf(park)); readings.set(park, r) }
   return r
 }
 
@@ -69,6 +69,10 @@ export function mendedReading(park: FbPark): ParkReading {
   return r
 }
 
+/** The scenes a pen of `species` with its platform on `front` counts toward. */
+export const scenesAt = (park: FbPark, species: SpeciesId, front: number): SceneProgress[] =>
+  FB_SPECIES[species].tags.map((tag) => ({ tag, have: Math.min(sceneCount(park, front, tag), SCENE_SPECIES), need: SCENE_SPECIES }))
+
 export function preview(park: FbPark, action: Action): Preview {
   const out = act(park, action)
   if (!out.ok) return out
@@ -78,14 +82,6 @@ export function preview(park: FbPark, action: Action): Preview {
   const starsBefore = new Map(before.pens.map((r) => [r.pen.id, r.stars]))
   const keptBefore = new Map(before.pens.map((r) => [r.pen.id, r.kept]))
   const others = after.pens.filter((r) => r.pen.id !== id)
-  const scenes: SceneProgress[] = []
-  if (pen && park.round >= STAR_ROUND.scenes) {
-    const front = penEnds(pen.pen).front
-    for (const tag of FB_SPECIES[pen.pen.species].tags) {
-      const have = sceneCount(out.park, front, tag)
-      scenes.push({ tag, have: Math.min(have, SCENE_SPECIES), need: SCENE_SPECIES })
-    }
-  }
   return {
     ok: true,
     priceM: out.priceM,
@@ -95,7 +91,7 @@ export function preview(park: FbPark, action: Action): Preview {
     spoiledBy: pen ? pen.spoiledBy : [],
     spoils: others.filter((r) => starsBefore.get(r.pen.id) === 3 && r.stars < 3).map((r) => r.pen.id),
     feeds: others.filter((r) => !(keptBefore.get(r.pen.id) ?? false) && r.kept).map((r) => r.pen.id),
-    scenes,
+    scenes: pen && park.round >= STAR_ROUND.scenes ? scenesAt(out.park, pen.pen.species, penEnds(pen.pen).front) : [],
     after: out.park,
     reading: after,
   }

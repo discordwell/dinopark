@@ -76,11 +76,15 @@ function feels(run: TrackRun): ThrillAt[] {
   return out
 }
 
+const sampled = new WeakMap<TrackRun, readonly (Sample & { readonly v: number })[]>()
 /** The points a rider looks about him from. */
-function samplesOf(run: TrackRun): (Sample & { readonly v: number })[] {
+function samplesOf(run: TrackRun): readonly (Sample & { readonly v: number })[] {
+  const was = sampled.get(run)
+  if (was) return was
   const out: (Sample & { v: number })[] = []
   let next = 0
   for (const p of run.points) if (p.s >= next - 1e-9 || p === run.points.at(-1)) { out.push({ x: p.x, y: p.y, s: p.s, h: p.h + 1 + LINE.hangM, v: p.v, ...(p.glass ? { glass: true } : {}) }); next = p.s + STEP }
+  sampled.set(run, out)
   return out
 }
 

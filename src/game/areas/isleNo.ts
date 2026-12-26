@@ -1,5 +1,6 @@
 /** Why a press on the island did nothing, and what would do instead (R380): the zoo's own words (core/view/noWords.ts) where the refusal is the zoo's, and the island's for its own. */
 import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
+import { OWN_DAY_NO } from '../../core/view/ownDayView.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
@@ -18,6 +19,7 @@ export const TOO_SMALL = (lived: number): string => `It is still too small. ${da
 const OWN: { readonly [C in Own]: By<C> } = {
   ride: () => 'The riding loop goes through here.',
   gate: () => 'It would stand in front of a gate.',
+  day: (r) => (r.why === 'cash' ? 'There is not money enough for it.' : OWN_DAY_NO[r.why]),
   'not-ours': () => 'This land is not ours yet.',
   'not-for-sale': (_, { a }) => (a.do === 'buy' ? 'It is for sale once every area with a road is ours.' : 'He has none like that.'),
   small: (r) => `It wants ${r.least} squares at the least. This is ${r.have}.`,

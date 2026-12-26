@@ -4,7 +4,7 @@
  * place, that would bring most guests who can walk to it, a dollar.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { act, type Action } from '../frontback/actions.ts'
+import { act, beyondPurse, type Action } from '../frontback/actions.ts'
 import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { fitsAnywhere, penOptions, unlockedSpecies } from '../frontback/players.ts'
 import { drawsOf } from './sights.ts'
@@ -39,7 +39,7 @@ export function moreDraw(park: FbPark): More | null {
   for (const species of unlockedSpecies(park)) {
     if (animalPriceM(park, species) > park.cashM) continue
     for (const action of penOptions(park, [species], () => 'wire', TRIES)) {
-      if (action.type !== 'pen') continue
+      if (action.type !== 'pen' || beyondPurse(park, action)) continue
       const out = act(park, action)
       if (!out.ok) continue
       const gain = drawsOf(out.park) - now
