@@ -9,6 +9,7 @@
 import { IDLE_INPUT, type Actor, type BreachSnapshot, type BreachState, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { MemberId } from '../../contract/ids.ts'
 import type { HandsState } from '../../contract/ownHands.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { RoomsNight, ZoneNight } from '../../contract/room.ts'
@@ -160,6 +161,20 @@ function letOut(level: BreachLevel, was: BreachState): BreachState {
   return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at, bolted) } }
 }
 
+/** A night kept past its first area before 2026-12-26 has the dead among those with him, or waiting at a hut to join him (legs.ts `stepInto`): they are not. */
+function noneBack(was: BreachState): BreachState {
+  const only = <T extends Pick<BreachSnapshot, 'withYou' | 'waiting' | 'dead'>>(s: T): T => {
+    const lives = (m: MemberId): boolean => !was.dead.includes(m) && !s.dead.includes(m)
+    return [...s.withYou, ...s.waiting.flatMap((w) => w.members)].every(lives) ? s : { ...s, withYou: s.withYou.filter(lives), waiting: s.waiting.map((w) => ({ ...w, members: w.members.filter(lives) })) }
+  }
+  const last = was.rooms?.last
+  return {
+    ...only(was), save: { ...was.save, snapshot: only(was.save.snapshot) },
+    ...(was.arrived ? { arrived: { ...was.arrived, snapshot: only(was.arrived.snapshot) } } : {}),
+    ...(last ? { rooms: { ...was.rooms!, last: { ...last, snapshot: only(last.snapshot) } } } : {}),
+  }
+}
+
 /** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
 export function openNight(text: string, laid: BreachAct): BreachAct | null {
   try {
@@ -167,7 +182,7 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     // One from before nights were written so held the whole act.
     const read = file.night === undefined ? file.state?.breach : file.breach
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
-    const was = asOfToday(read, laid.breach)
+    const was = noneBack(asOfToday(read, laid.breach))
     if (was.opening === null) wayOutWhole(laid.level)
     const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => letOut(laid.level, was)] : []), (): BreachState => onOtherGround(was, laid)]
     for (const way of ways) {
