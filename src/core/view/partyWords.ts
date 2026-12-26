@@ -71,7 +71,7 @@ export function PARTY_COSTS(p: Party, letter: Counts | null): string {
     case 'sees': return p.how === 'rail' ? `They stand too far apart now. One of them moved beside the other is about ${sum(p.costM)}.`
       : p.how === 'loop' ? `The loop does not go by there now. The pen moved beside it is about ${sum(p.costM)}, or the loop is drawn anew.`
       : `No window has that now. ${p.way === 'animal' ? 'An animal moved before one' : p.way === 'resort' ? 'A resort moved to where it would' : 'A resort built where it would'} is about ${sum(p.costM)}.`
-    case 'rail': return `${guests} fewer would come that day, about ${sum(p.costM)} less.${letter?.by === p.by ? ` And it is the last day of ${low(letter.from)}: ${letter.ask} guests by that night.` : ''}`
+    case 'rail': return `${p.fewer} fewer ${p.fewer === 1 ? 'guest' : 'guests'} would come that day, about ${sum(p.costM)} less.${letter?.by === p.by ? ` And it is the last day of ${low(letter.from)}: ${letter.ask} guests by that night.` : ''}`
     case 'quiet': return `The night plane takes ${guests} home: about ${sum(p.costM)} less in the two days.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by day ${letter.by}. Have them here before day ${p.by}, or it is one or the other.` : ''}`
   }
 }

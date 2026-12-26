@@ -6,7 +6,7 @@
  */
 import { HATCHERY, HEART, ISLE_DAY, PEN, type PieceKind } from '../data/areas.ts'
 import { count } from '../data/genes.ts'
-import { RUN_CLOCK, RUN_GUESTS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay } from '../running/clock.ts'
@@ -101,7 +101,9 @@ export function setOut(run: Run, here: number, roomM: number): void {
   let size: number = sizes[rng.int(sizes.length)]!
   // The last of the morning are however many are left.
   if (size > due) { if (outBy(h) < 1) return; size = Math.floor(due) }
-  const { sights } = run.offers
+  // Nobody sets out for a rail that is shut to him till night (parties.ts).
+  const sights = run.offers.sights.filter((s) => (run.shut.get(s.pen) ?? 0) - run.tick <= RUN_DRAW.fallTicks)
+  if (!sights.length) return
   // One that shines at dusk is come for late, and left for later by those who are out early.
   const now = (s: Sight): number => s.guests * (s.dusk ? 1 + (h >= RUN_CLOCK.dawn + 6 ? s.dusk : -s.dusk / 2) : 1)
   let left = rng.next() * sights.reduce((n, s) => n + now(s), 0)
