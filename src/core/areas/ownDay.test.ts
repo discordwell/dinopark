@@ -111,6 +111,19 @@ describe('a day of his own', () => {
     expect(now.paidM).toBeCloseTo(paidM - sold.m, 6)
   })
 
+  it('is off, and all of it paid back, where nobody is left to go round', () => {
+    const r = rich(), v = view(r)
+    does(r, { do: 'ownDay', asked: { ...v.asked, ahead: 2 } })
+    const { on, paidM } = ownDayAhead(r.isle)!
+    for (const w of v.walk) does(r, { do: 'site', area: w.area, action: { type: 'sell', id: w.pen } })
+    until(r, on * DAY_TICKS - 1)
+    const before = r.isle.cashM
+    tickIsle(r)
+    expect(ownDayAhead(r.isle)).toBeNull()
+    expect(r.isle.cashM - before).toBeGreaterThan(paidM * 0.99)
+    expect(r.events.findLast((e) => e.kind === 'ownDay')).toMatchObject({ day: { walk: [], guests: null } })
+  })
+
   it('has happened to them once it is over, and the next one costs half as much again', () => {
     const r = rich(), v = view(r)
     does(r, { do: 'ownDay', asked: { ...v.asked, ahead: 2 } })

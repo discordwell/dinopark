@@ -33,7 +33,7 @@ import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes } from './partyAsks.ts'
-import { ownDayDawn, ownDayDusk, ownDayNow, staying } from './ownDay.ts'
+import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -195,9 +195,7 @@ function dawn(r: IsleRun): void {
   const own = ownDayDawn(r.isle)
   r.isle = own.isle
   if (own.backM) moves(r, own.backM)
-  if (own.over) tell(r, { kind: 'ownDay', day: own.over })
-  const today = ownDayNow(r.isle)
-  if (today) tell(r, { kind: 'ownDay', day: today })
+  if (own.told) tell(r, { kind: 'ownDay', day: own.told })
   for (const a of r.isle.areas) {
     if (!a.site.broken.length) continue
     const up = mendTurns(a.site, readSite(a.site)).filter((m) => m.days === 1).map((m) => m.pen)

@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { happenedTo, isleDay } from '../frontback/moments.ts'
-import { penById, type FbPark, type FbPen } from '../frontback/park.ts'
+import { penById, type FbPen } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
@@ -128,19 +128,20 @@ export function drawsOn(d: Pick<OwnDay, 'walk' | 'sky' | 'water' | 'ride'>): num
 
 /**
  * Dawn. Yesterday's is over: who was there is counted, and it has happened to all who went round. Today's is held with whoever is here, and what was paid for
- * the others comes back. `over`: the one that ended.
+ * the others comes back; with nobody left to go round, or no way to go, there is none, and all of it does. `told`: what is said of it this morning.
  */
-export function ownDayDawn(isle: Isle): { readonly isle: Isle; readonly over: OwnDay | null; readonly backM: number } {
+export function ownDayDawn(isle: Isle): { readonly isle: Isle; readonly told: OwnDay | null; readonly backM: number } {
   const d = ownDayAhead(isle)
-  if (!d || d.on > isle.day) return { isle, over: null, backM: 0 }
+  if (!d || d.on > isle.day) return { isle, told: null, backM: 0 }
   if (d.on < isle.day) {
     const over = { ...d, guests: d.came ?? isle.guests }, when = isleDay(d.on + 1)
-    const areas = isle.areas.map((a) => { const mine = d.walk.filter((w) => w.area === a.id); return mine.length ? { ...a, site: { ...a.site, pens: mine.reduce((all, w) => (penById({ pens: all } as FbPark, w.pen)?.name === w.name ? happenedTo(all, w.pen, { what: 'day', when, ride: d.name, on: a.id }) : all), a.site.pens) } } : a })
-    return { isle: { ...isle, areas, guests: Math.min(isle.guests, Math.round(readIsle(isle).guests)), ownDays: [...others(isle), over] }, over, backM: 0 }
+    const areas = isle.areas.map((a) => { const mine = d.walk.filter((w) => w.area === a.id); return mine.length ? { ...a, site: { ...a.site, pens: mine.reduce((all, w) => (all.find((p) => p.id === w.pen)?.species === w.species ? happenedTo(all, w.pen, { what: 'day', when, ride: d.name, on: a.id }) : all), a.site.pens) } } : a })
+    return { isle: { ...isle, areas, guests: Math.min(isle.guests, Math.round(readIsle(isle).guests)), ownDays: [...others(isle), over] }, told: over, backM: 0 }
   }
   const site = areaOf(isle, d.area)?.site, walk = d.walk.filter((w) => livesAt(isle, w)?.species === w.species).map((w) => ({ ...w, name: livesAt(isle, w)!.name })), way = site && walk.length ? walkWay(site, d.past) : null
-  const sky = way ? d.sky.filter((id) => penById(site!, id) || rideById(site!, id)) : [], ride = way ? ridesOpen(site!).find((r) => r.id === d.ride) ?? null : null, water = way ? d.water : []
-  const now = { walk: way ? walk : [], sky, water, ride: ride?.id ?? null }, bare = { ...isle, ownDays: others(isle) }, paidM = Math.min(d.paidM, now.walk.length ? ownDayM(bare, now) : 0)
-  return { isle: withDay(isle, { ...d, ...now, rideName: ride?.name ?? null, paidM }), over: null, backM: d.paidM - paidM }
+  if (!way) return { isle: ownDayOff(isle), told: { ...d, walk: [] }, backM: d.paidM }
+  const ride = ridesOpen(site!).find((r) => r.id === d.ride) ?? null, now = { walk, sky: d.sky.filter((id) => penById(site!, id) || rideById(site!, id)), water: d.water, ride: ride?.id ?? null }
+  const paidM = Math.min(d.paidM, ownDayM({ ...isle, ownDays: others(isle) }, now)), today = { ...d, ...now, rideName: ride?.name ?? null, paidM }
+  return { isle: withDay(isle, today), told: today, backM: d.paidM - paidM }
 }
 const withDay = (isle: Isle, d: OwnDay): Isle => ({ ...isle, ownDays: [...others(isle), d] })

@@ -150,8 +150,6 @@ const T = {
   till: 'Until noon of that day you can change it.',
   /** Under the clock, once it is named. */
   named: (d: OwnDay, today: boolean): string => (today ? `${d.name} is today. They go round at a quarter past six.` : `${d.name} is on day ${d.on + 1}.`),
-  /** The page while they go round. */
-  leaves: 'Show the panels',
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
@@ -161,6 +159,8 @@ export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>
 /** What the assistant says on its morning, and when it is over: once each. */
 export const OWN_DAY_SAYS = {
   today: (d: OwnDay): string => `${d.name}. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.${d.words ? ` It says on every wall: “${d.words}”` : ''}`,
+  /** Nobody is left to go round, or no way to go. */
+  off: (d: OwnDay): string => `Nobody can go round today, so there is no ${d.name}. What was paid for it is yours again.`,
   over: (d: OwnDay): string => `${people(d.guests ?? 0)} people were here for ${d.name}. The picture hangs in the hotel.`,
 } as const
 /**

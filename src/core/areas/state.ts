@@ -346,7 +346,7 @@ export type Happened =
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }
   | { readonly kind: 'letter';readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number; /** What it had asked. */ readonly ask: number }
   /** Somebody has written who wants something else than guests; and how it ended: `not`: whoever it was about is not where it could be. */
-  /** A day of his own: its morning has come, or it is over (R388). */
+  /** A day of his own: its morning has come; or it is over, `guests` counted; or there is none, with nobody left to go round (R388). */
   | { readonly kind: 'ownDay'; readonly day: OwnDay }
   | { readonly kind: 'party'; readonly party: Party; readonly how: 'comes' | PartyOutcome['how'] | 'not' }
   /** A clutch lies on the lamp; `met`: a trait nobody had named till now shows in one of its shells. */

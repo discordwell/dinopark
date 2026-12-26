@@ -483,7 +483,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         sound(h.how === 'met' ? 'verdict.met' : h.how === 'late' ? 'verdict.metLate' : h.how === 'more' ? 'verdict.bridge' : 'verdict.missed')
         break
       }
-      case 'ownDay': say(null, h.day.guests === null ? OWN_DAY_SAYS.today(h.day) : OWN_DAY_SAYS.over(h.day), 10); break
+      case 'ownDay': say(null, OWN_DAY_SAYS[h.day.guests !== null ? 'over' : h.day.walk.length ? 'today' : 'off'](h.day), 10); break
       case 'party': {
         const { party: p } = h, names = partyNames(r.isle, p), from = PARTY_FROM(p)
         if (h.how === 'comes') {
