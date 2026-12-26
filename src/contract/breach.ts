@@ -657,6 +657,8 @@ export interface BreachState extends BreachSnapshot {
   readonly companion: CompanionClock
   /** R62: whether use was held last tick, so a press at a station's door counts once. */
   readonly useHeld: boolean
+  /** E went down with nothing in reach of the hand and is held yet: it takes the first thing that comes to hand (acts/breach.ts). Absent: no such press. */
+  readonly useEarly?: true
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
   /**

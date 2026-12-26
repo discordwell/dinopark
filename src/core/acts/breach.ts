@@ -269,14 +269,20 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
   // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
-  if (input.use && !b.useHeld) b = answerUse(level, b, events)
+  // An early press counts: E pressed a step before a thing is in reach takes it as it comes to hand, while it is held (day-4, 2026-12-26, a rifle on its
+  // rack: "Holding E down did nothing, letting go and pressing again did; four seconds lost with raptors coming"). Only what is taken with one press.
+  const reach = input.use ? (usableOf(level, b)?.kind ?? null) : null
+  const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
+  if (input.use && (!b.useHeld || early)) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
   // lane/way: under the map's night the shelter is the airstrip's, shut all night; use there is the radio's (stepMapNight).
   if (barred && level.way === undefined && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
   }
-  b = { ...b, useHeld: input.use }
+  const waits = input.use && b.hands !== undefined && reach === null && (!b.useHeld || b.useEarly === true)
+  const { useEarly: _was, ...rest } = b
+  b = { ...rest, useHeld: input.use, ...(waits ? { useEarly: true as const } : {}) }
 
   // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
   // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
