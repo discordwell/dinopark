@@ -30,7 +30,7 @@ export interface LastDayAsked {
 export const NOTHING_ON_IT = { walk: [], sky: [], ride: null, face: null } as const satisfies Omit<LastDayAsked, 'ahead'>
 
 /** Those that count as large in a walk: a pen of four squares and more. */
-export const walksLarge = (species: SpeciesId): boolean => FB_SPECIES[species].side > 3
+const walksLarge = (species: SpeciesId): boolean => FB_SPECIES[species].side > 3
 /** $M for one of them to go round. */
 export const walkM = (species: SpeciesId, float: boolean): number => LAST_DAY.walkM[float ? 'float' : 'foot'][walksLarge(species) ? 'large' : 'usual']
 /** $M for all that is asked for. */
@@ -93,11 +93,13 @@ export function callOffLastDay(run: Run): boolean {
   run.goodbye = null
   return true
 }
+/** $M he would have back if he left now: for a day still to come, and for today's while nobody has set out. */
+export const lastDayBackM = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): number => { const d = lastDayAhead(run); return d && (d.on > run.park.day || ofDay(run.tick) < tickAt(LAST_DAY.setsOut)) ? d.paidM : 0 }
 /** He leaves: a day still to come is called off, and of today's what nobody has seen; both are paid back. */
 export function lastDayUnheld(run: Run): void {
-  const d = lastDayAhead(run), later = d !== null && d.on > run.park.day
-  if (!d || (!later && (d.paidM === 0 || ofDay(run.tick) >= tickAt(LAST_DAY.setsOut)))) return
-  pays(run, -d.paidM)
+  const d = lastDayAhead(run), later = d !== null && d.on > run.park.day, backM = lastDayBackM(run)
+  if (!d || (!later && backM === 0)) return
+  pays(run, -backM)
   run.lastDay = later ? undefined : { ...d, ...NOTHING_ON_IT, rideName: null, paidM: 0 }
   if (later) run.goodbye = null
 }
@@ -113,6 +115,3 @@ export function lastDayDawn(run: Run, counted: number): LastDay | null {
   run.lastDay = { ...d, ...now, rideName: ride?.name ?? null, face: ride && d.face !== null && penById(park, d.face) ? d.face : null, paidM }
   return null
 }
-
-/** It is the evening of a walk: from the hour the animals are fetched until the morning. */
-export const walkTonight = (run: Pick<Run, 'lastDay' | 'park' | 'tick' | 'stage'>): LastDay | null => { const d = run.stage === 'closing' && ofDay(run.tick) >= tickAt(LAST_DAY.fetched[0]) ? lastDayNow(run) : null; return d?.walk.length ? d : null }

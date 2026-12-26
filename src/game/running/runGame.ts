@@ -81,7 +81,7 @@ import { createWalkPage } from './walkPage.ts'
 import type { Keepsake } from '../app/gameSave.ts'
 import { LAST_DAY_SAYS, LAST_DAY_WORDS, lastDayLine, lastDayPrint, lastDayView } from '../../core/view/lastDayView.ts'
 import { createLastDayCard } from './lastDayCard.ts'
-import { lastDayAhead, lastDayNow } from '../../core/running/lastDay.ts'
+import { lastDayAhead, lastDayBackM, lastDayNow } from '../../core/running/lastDay.ts'
 import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
@@ -1139,7 +1139,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** What he would start the island with if he left now, under the button. */
   const landsWith = (early: boolean): string => {
-    const cashM = cashOf(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
+    // What is paid for a last day he would not see comes back as he goes.
+    const cashM = cashOf(run) + lastDayBackM(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
     return (early ? MOVE_WORDS.leaveDoes : MOVE_WORDS.moveDoes)(cashM, councilM, startM)
   }
 

@@ -1,7 +1,7 @@
 /** day-4, 2026-12-26: "$80M and nothing here I want to buy with it any more: I wait for the island ... Boredom is starting" (R382). */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LAST_DAY, RUN_CLOSING } from '../data/running.ts'
-import { penEnds } from '../frontback/park.ts'
+import { penEnds, xOf, yOf } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { LAST_DAY_NO } from '../view/noWords.ts'
 import { lastDayLine, lastDayTold, lastDayView } from '../view/lastDayView.ts'
@@ -10,11 +10,11 @@ import { councilOf } from './council.ts'
 import { dueEscape, threatNow } from './escapes.ts'
 import { ridesOpen } from './evening.ts'
 import { pull, staysOn } from './guests.ts'
-import { lastDayAhead, lastDayM, lastDayNow, lastDayRefused, type LastDayAsked } from './lastDay.ts'
+import { lastDayAhead, lastDayBackM, lastDayM, lastDayNow, lastDayRefused, type LastDayAsked } from './lastDay.ts'
 import { playRunning } from './play.ts'
 import { enter, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
-import { broken, walkWay } from './walkWay.ts'
+import { walkWay } from './walkWay.ts'
 
 let base: Run
 beforeAll(() => { base = playRunning(5, 'careful', { days: 12, leaves: { builds: true, lobby: false, takes: () => false, buys: false, goodbye: false, stays: 12 }, coasters: 'good' }).run }, 120_000)
@@ -131,6 +131,7 @@ describe('the town\'s last day', () => {
       run.park = { ...run.park, cashM: had - paidM }
       while (ofDay(run.tick) < tickAt(hour)) tickRun(run)
       const before = cashOf(run)
+      expect(lastDayBackM(run)).toBe(back ? paidM : 0)
       expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)
       expect(run.move!.moved!.cashM - before).toBeCloseTo(back ? paidM : 0, 4)
     }
@@ -153,7 +154,7 @@ describe('the way they go round', () => {
     for (const seed of [2, 8]) {
       const { run } = playRunning(seed, 'careful', { days: 9 }), way = walkWay(run.park)!
       expect(way, `seed ${seed}`).not.toBeNull()
-      expect(broken(way.cells)).toBe(0)
+      way.cells.slice(1).forEach((c, i) => { const b = way.cells[i]!; expect(Math.abs(xOf(c) - xOf(b)) + Math.abs(yOf(c) - yOf(b))).toBe(1) })
       expect(new Set(way.cells).size).toBe(way.cells.length)
       expect(way.cells.length).toBeLessThanOrEqual(24)
       expect(way.past.length).toBeGreaterThanOrEqual(2)

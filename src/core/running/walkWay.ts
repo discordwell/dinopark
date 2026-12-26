@@ -3,7 +3,7 @@
  * without going over a square twice, and no longer than can be watched. It ends nearer the gate than it began, where the town stands. A pen's
  * platform is across the middle of the square before it, so a square with one is passed on its far side (game/running/walkLine.ts).
  */
-import { KIND, N, W, cellOf, isPath, penEnds, xOf, yOf, inParcel, type FbPark } from '../frontback/park.ts'
+import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, inParcel, type FbPark } from '../frontback/park.ts'
 import { gateOf, stepsTo } from './sights.ts'
 
 export interface WalkWay {
@@ -12,8 +12,8 @@ export interface WalkWay {
   /** The pens whose rail it goes past, in that order. */
   readonly past: readonly number[]
 }
-/** Squares it is long at the most, and at the least where his paths are longer. */
-const MOST = 22, LEAST = 9
+/** Squares it is long at the most, and at the least: a tent stands at each end, and they have to be seen between the two. */
+const MOST = 22, LEAST = 7
 /** What a rail is worth against a square more of walking. */
 const RAIL = 12
 
@@ -31,8 +31,8 @@ export function walkWay(park: FbPark): WalkWay | null {
 
 function findWay(park: FbPark): WalkWay | null {
   const on = (c: number): boolean => isPath(park.kind[c]!), gate = gateOf(park), home = stepsTo(park, gate, true)
-  const fronts = new Map<number, number>()
-  for (const p of park.pens) { const { front } = penEnds(p); if (front >= 0 && on(front) && home[front]! >= 0) fronts.set(front, p.id) }
+  const fronts = new Map<number, number[]>()
+  for (const p of park.pens) { const { front } = penEnds(p); if (front >= 0 && on(front) && home[front]! >= 0) fronts.set(front, [...(fronts.get(front) ?? []), p.id]) }
   // From and to: a rail, the gate, or where a path ends.
   const ends = [...new Set([gate, ...fronts.keys(), ...[...home.keys()].filter((c) => home[c]! >= 0 && beside(c).filter(on).length === 1)])]
   const from = new Int32Array(N), seen = new Uint8Array(N), queue = new Int32Array(N)
@@ -83,9 +83,6 @@ function findWay(park: FbPark): WalkWay | null {
     }
     if (end) cells.reverse()
   }
-  if (cells.length < Math.min(LEAST, 3)) return null
+  if (cells.length < LEAST) return null
   return { cells, past: cells.flatMap((c) => fronts.get(c) ?? []) }
 }
-
-/** Squares from one to the next of it that are not side by side: none, or it is no way (a check of the tests). */
-export const broken = (cells: readonly number[]): number => cells.filter((c, i) => i > 0 && Math.abs(xOf(c) - xOf(cells[i - 1]!)) + Math.abs(((c / W) | 0) - ((cells[i - 1]! / W) | 0)) !== 1).length

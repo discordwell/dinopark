@@ -24,7 +24,7 @@ export interface WalkLine {
   /** Metres from a place to the middle of the way; Infinity where that is far. */
   off(x: number, z: number): number
 }
-export const STEP = 1.5
+const STEP = 1.5
 /** Half the way's width, in metres. */
 export const HALF = 6.4
 /** How far out it swings before a platform (3.5 m to either side of the square's middle), and how far to either side of it. */
