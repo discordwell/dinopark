@@ -464,7 +464,7 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
  */
 export const ASK = {
   /** So many are here with a good beginner, by the day he is on: with no more, the letter is LETTERS' own, with its days. Who has this share more is ahead in full. */
-  beginner: { from: 80, aDay: 6.5, ahead: 0.3 },
+  beginner: { from: 80, aDay: 6.5, ahead: 0.2 },
   /** But never fewer than so many times those who are here: a letter is not met by itself on its first morning. */
   least: 1.1,
   /** Of one who is ahead: so many times those who are here, more while the island is new, in so many days. */
