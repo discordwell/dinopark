@@ -7,7 +7,7 @@
  * made them for herself, "third time that the good place lies on my garden" (day-5, 2026-12-26).
  */
 import { FB_SPECIES, STARS } from '../data/frontBack.ts'
-import { KIND, N, TURNS, isLane, isPath, penEnds, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
+import { KIND, N, isLane, isPath, penEnds, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
 import { cellsRound, lookoutOf, lookoutWith, wouldSee, worksInView, type Lookout } from './inView.ts'
 import { keeperSteps } from './rules.ts'
 import { plantedOn } from './pieces.ts'
@@ -23,8 +23,7 @@ const HIS = { shyM: 4, dearerM: 4 } as const
 
 /** What stands once the click is done: what is in hand among it. `was`: the ground before it as it was looked over, and the squares on which something was laid since. */
 export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[]; readonly was?: Before; /** The pen in hand, and where to put down how many steps from food each lane would have it: its kind matters to the lane only by these. */ readonly inHand?: { readonly pen: FbPen; readonly steps: number[] } }
-/** `sees`: whether works are seen from a front on that ground, by the front and the way it faces, as far as anybody has asked. */
-export interface Before { readonly from: Lookout; readonly sees: Map<number, boolean>; readonly laid: readonly number[]; /** The least a lane to each square cost there. */ readonly leastM: Float64Array }
+export interface Before { readonly from: Lookout; readonly laid: readonly number[]; /** The least a lane to each square cost there. */ readonly leastM: Float64Array }
 
 const withLane = (kind: Uint8Array, cells: readonly number[]): Uint8Array => {
   const out = kind.slice()
@@ -135,14 +134,8 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   }
   const plain = round()
   if (!by(plain.cells, STARS.unspoiltCells)) return plain
-  const { was } = standing, from = was ? lookoutWith(was.from, over(kind), was.laid) : lookoutOf(over(kind)), sees = new Map<number, boolean>()
-  /** Whether no works are seen from a front as it is: what it was before, where nothing was laid near it since. */
-  const clear = (f: Front): boolean => {
-    const { front, turn } = f, key = front * TURNS.length + TURNS.indexOf(turn), before = was && !isBy(f, was.laid, STARS.unspoiltCells + 1) ? was : null, known = before ? before.sees : sees
-    let out = known.get(key)
-    if (out === undefined) known.set(key, (out = worksInView(before ? before.from : from, front, turn).length > 0))
-    return !out
-  }
+  const { was } = standing, from = was ? lookoutWith(was.from, over(kind), was.laid) : lookoutOf(over(kind))
+  const clear = (f: Front): boolean => !worksInView(from, f.front, f.turn).length
   /** How many of those see some once a lane lies on these squares. Further off than a square past what is looked at from a front it changes nothing there. */
   const lost = (cells: readonly number[]): number => {
     const near = fronts.filter((f) => isBy(f, cells, STARS.unspoiltCells + 1) && clear(f))

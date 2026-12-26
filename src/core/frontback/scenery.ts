@@ -83,7 +83,7 @@ function reachable(p: FbPiece): readonly number[] {
 const ALL_WALK = new Uint8Array(N).fill(KIND.path)
 
 /** From where each thing worth seeing is seen, as somebody asked first in a garden: in a park with something else somewhere it is so but for what stands near to that (D217). */
-interface Views { readonly of: FbPark; readonly trimmed: ReadonlyMap<number, { readonly mark: number }>; readonly seen: Map<FbPiece, readonly number[]> }
+interface Views { readonly of: Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'mapSeed'>; readonly trimmed: ReadonlyMap<number, { readonly mark: number }>; readonly seen: Map<FbPiece, readonly number[]> }
 const viewsKept = new WeakMap<readonly FbPiece[], Views>()
 function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
   const { whole, trimmed } = gardenOf(park), same = (v: Views): boolean => v.of.terrain === park.terrain && v.of.mapSeed === park.mapSeed
@@ -95,7 +95,7 @@ function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
     for (let c = 0; c < N; c++) if (kind[c] !== hadKind[c] || owner[c] !== hadOwner[c]) changed.push(c)
     for (const [a, b] of [[trimmed, views.trimmed], [views.trimmed, trimmed]] as const) for (const [c, { mark }] of a) if (b.get(c)?.mark !== mark) changed.push(c)
   }
-  if (!views || !same(views) || changed.length > 80) { viewsKept.set(whole!, (views = { of: park, trimmed, seen: new Map() })); changed.length = 0 }
+  if (!views || !same(views) || changed.length > 80) { viewsKept.set(whole!, (views = { of: { kind: park.kind.slice(), owner: park.owner.slice(), terrain: park.terrain, mapSeed: park.mapSeed }, trimmed, seen: new Map() })); changed.length = 0 }
   const { seen } = views
   return (p) => {
     const at = middleOf(p), middle = cellOf(Math.floor(at.x / M), Math.floor(at.z / M))

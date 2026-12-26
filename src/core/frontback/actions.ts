@@ -204,7 +204,7 @@ function workedOf(park: FbPark): Worked {
   return out
 }
 export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[mode] ??= fieldOf(park, mode))
-const viewsOf = (park: FbPark): Omit<Before, 'laid'> => (workedOf(park).views ??= { from: lookoutOf(park), sees: new Map(), leastM: leastField(park, 'lane').dist })
+const viewsOf = (park: FbPark): Omit<Before, 'laid'> => (workedOf(park).views ??= { from: lookoutOf(park), leastM: leastField(park, 'lane').dist })
 /** The least a way costs to each square, his gardens gone through, which a way goes round at a price. */
 const leastField = (park: FbPark, mode: Mode): Field =>
   (park.decor?.length ? (workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...park, decor: undefined }, mode)) : cachedField(park, mode))

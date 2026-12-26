@@ -65,31 +65,38 @@ function isWorks(from: Lookout, cell: number): boolean {
   return house >= HOUSES.length && FB_BUILDING[HOUSES[house % HOUSES.length]!].works
 }
 
-/** A ground as it is looked over: what stands on each square, as somebody asks; -1 where nobody has. One for all the platforms of it. */
-export interface Lookout { readonly park: Seen & Pick<FbPark, 'sightlines'>; readonly kind: Uint8Array; readonly terrain: FbPark['terrain']; readonly stood: Float64Array; readonly garden: Garden }
-export const lookoutOf = (park: Lookout['park']): Lookout => ({ park, kind: park.kind, terrain: park.terrain, stood: new Float64Array(W * H).fill(-1), garden: gardenOf(park) })
+/** A ground as it is looked over: what stands on each square, as somebody asks, -1 where nobody has; and the works in view from its platforms, likewise. */
+export interface Lookout {
+  readonly park: Seen & Pick<FbPark, 'sightlines'>
+  readonly kind: Uint8Array
+  readonly terrain: FbPark['terrain']
+  readonly stood: Float64Array
+  readonly garden: Garden
+  readonly inView: Map<number, readonly number[]>
+  /** What was in view on the ground this one was made of, and the squares on which it is not as that was: from a platform that is near to none of them it is so still. */
+  readonly before: { readonly inView: Map<number, readonly number[]>; readonly laid: readonly number[] } | null
+}
+export const lookoutOf = (park: Lookout['park']): Lookout => ({ park, kind: park.kind, terrain: park.terrain, stood: new Float64Array(W * H).fill(-1), garden: gardenOf(park), inView: new Map(), before: null })
 /** The same once something was laid on these squares, which makes `park` of it: there it is asked again, and beside them, where a lane under a walk may go on now. */
-export function lookoutWith(was: Lookout, park: Lookout['park'], laid: readonly number[]): Lookout {
+export function lookoutWith(was: Pick<Lookout, 'stood' | 'garden' | 'inView'>, park: Lookout['park'], laid: readonly number[], garden = was.garden): Lookout {
   const stood = was.stood.slice()
   for (const c of laid) { stood[c] = -1; for (const [i, j] of ARMS) { const n = cellOf(xOf(c) + i, yOf(c) + j); if (n >= 0) stood[n] = -1 } }
-  return { park, kind: park.kind, terrain: was.terrain, stood, garden: was.garden }
+  return { park, kind: park.kind, terrain: park.terrain, stood, garden, inView: new Map(), before: { inView: was.inView, laid } }
 }
-interface LookoutKept { readonly park: Lookout['park']; readonly was: Lookout; readonly laid: readonly number[]; /** Worked out when somebody looks. */ out: Lookout | null }
+/** `was`: without the park it was of, which nobody is to be kept from forgetting. */
+interface LookoutKept { readonly park: Lookout['park']; was: Pick<Lookout, 'stood' | 'garden' | 'inView'> | null; readonly laid: readonly number[]; /** Worked out when somebody looks. */ out: Lookout | null }
 const lookouts = new WeakMap<Uint8Array, LookoutKept>()
-/** The lookout of a park that is done, kept with its ground; `laid`: worked out from that of the park it was before, where only these squares are laid anew and some of his garden may have gone. */
-export function keepLookout(park: Lookout['park'], was: Lookout, laid: readonly number[]): void { lookouts.set(park.kind, { park, was, laid, out: null }) }
-function lookoutSince({ park, was, laid }: Pick<LookoutKept, 'park' | 'was' | 'laid'>): Lookout {
-  const garden = gardenOf(park)
-  if (garden.whole !== was.garden.whole) return lookoutOf(park)
-  const { stood } = lookoutWith(was, park, laid)
-  for (const c of garden.trimmed.keys()) stood[c] = -1
-  for (const c of was.garden.trimmed.keys()) stood[c] = -1
-  return { park, kind: park.kind, terrain: park.terrain, stood, garden }
+/** The lookout of a park that is done, kept with its ground: worked out from that of the park it was before, where only these squares were laid anew and some of his garden may have gone. */
+export const keepLookout = (park: Lookout['park'], { stood, garden, inView }: Lookout, laid: readonly number[]): void => { lookouts.set(park.kind, { park, was: { stood, garden, inView }, laid, out: null }) }
+function lookoutSince(kept: LookoutKept): Lookout {
+  const { park, laid } = kept, was = kept.was!, garden = gardenOf(park)
+  kept.was = null
+  return (kept.out = garden.whole === was.garden.whole ? lookoutWith(was, park, [...laid, ...garden.trimmed.keys(), ...was.garden.trimmed.keys()], garden) : lookoutOf(park))
 }
 /** That one, or one nobody has looked from yet. */
 export function lookoutFor(park: Lookout['park']): Lookout {
   const had = lookouts.get(park.kind), as = had?.park
-  return had && as && as.owner === park.owner && as.terrain === park.terrain && as.decor === park.decor && as.lines === park.lines && as.coasters === park.coasters && as.mapSeed === park.mapSeed && as.sightlines === park.sightlines ? (had.out ??= lookoutSince(had)) : lookoutOf(park)
+  return had && as && as.owner === park.owner && as.terrain === park.terrain && as.decor === park.decor && as.lines === park.lines && as.coasters === park.coasters && as.mapSeed === park.mapSeed && as.sightlines === park.sightlines ? had.out ?? lookoutSince(had) : lookoutOf(park)
 }
 /** What stands on some squares, as numbers that differ where it does. */
 export function standsOver(from: Lookout, cells: ArrayLike<number>): Float64Array {
@@ -151,10 +158,22 @@ function looksFrom(spot: number): Looks {
  * house or a wood that stands between hides them (hides.ts). In a park without `sightlines` all of them count, as they always did.
  * `among`: only of the squares marked there.
  */
-export function worksInView(from: Lookout, spot: number, turn?: Turn, among?: Uint8Array): number[] {
-  const out: number[] = []
-  if (spot < 0) return out
-  const { cells, looks } = looksFrom(spot), facing = turn ? TURNS.indexOf(turn) + 1 : 0, open = !from.park.sightlines
+export function worksInView(from: Lookout, spot: number, turn?: Turn, among?: Uint8Array): readonly number[] {
+  if (spot < 0) return []
+  const facing = turn ? TURNS.indexOf(turn) + 1 : 0
+  if (among) return lookedOver(from, spot, facing, among)
+  const key = spot * (TURNS.length + 1) + facing, { before } = from
+  let out = from.inView.get(key)
+  if (!out) {
+    const as = before && !before.laid.some((c) => Math.abs(xOf(c) - xOf(spot)) <= R + 1 && Math.abs(yOf(c) - yOf(spot)) <= R + 1) ? before.inView : null
+    out = as?.get(key) ?? lookedOver(from, spot, facing)
+    from.inView.set(key, out)
+    as?.set(key, out)
+  }
+  return out
+}
+function lookedOver(from: Lookout, spot: number, facing: number, among?: Uint8Array): readonly number[] {
+  const out: number[] = [], { cells, looks } = looksFrom(spot), open = !from.park.sightlines
   let memory: Memory | null = null
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i]!
