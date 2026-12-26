@@ -22,7 +22,9 @@ export async function plan(h: See): Promise<void> {
   await h.shot('along')
   h.log('with it', JSON.stringify(await now()))
   await h.js((run) => { document.querySelector<HTMLElement>('.ar .card .x')?.click(); run.speed(2) })
-  h.log('grown after', await till(900, UP), JSON.stringify(await now()), await h.says('.own-moment'))
+  const up = await till(900, UP)
+  h.log('grown after', up, JSON.stringify(await now()), await h.says('.own-moment'))
+  if (up < 0) return
   await h.step(1.2)
   await h.shot('grown')
   await h.click('.own-moment .go')

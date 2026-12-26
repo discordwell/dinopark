@@ -72,9 +72,8 @@ export function youngCard(a: AreaReading, key: number, close: string, picture: s
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
-    (y.grown && places ? `<div class="r">${places}</div>` : '') +
     // Nothing is asked of a small one, and no price stands under it (day-5, D231: "beneath the baby: Sell +$5.0M"); under the one he drew it stands last, by itself.
-    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}" title="To stand here, or in another area by road">In a new pen</button>${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
+    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}" title="To stand here, or in another area by road">In a new pen</button>${places ? `</div><div class="r">${places}</div><div class="r">` : ''}${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
 }
 
 /** Over the yard: who is in it and how many come; in red while they hide. With nobody in it and nothing on the lamp, when the eggs come, or what keeps them. */

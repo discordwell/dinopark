@@ -82,6 +82,8 @@ export type AreaAct =
   | { readonly do: 'sellCrate'; readonly crate: number }
   /** The dealer asked for one of a kind that shows a thing it has by nature (MARKET.askM); he looks for one at a time. */
   | { readonly do: 'ask'; readonly species: SpeciesId; readonly what: Asked }
+  /** An order told no: its letter comes off the board, and whoever wrote does not write again for a good while. */
+  | { readonly do: 'noOrder'; readonly order: number }
   /** An animal sent away to whoever asked for one like it (orders.ts): out of its pen, its crate or the yard, for good. */
   | { readonly do: 'send'; readonly order: number; readonly from: Owned['at'] }
   /** The laboratory (R293): a copy from the drawer written into an egg on a lamp; a trait of a pair's next clutch nudged; a twin of an animal in a pen. */
@@ -227,6 +229,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
   }
   if (a.do === 'send') return send(isle, a, pay)
+  if (a.do === 'noOrder') return isle.bred.orders.some((o) => o.key === a.order) ? pay({ ...isle, bred: { ...isle.bred, orders: isle.bred.orders.filter((o) => o.key !== a.order) } }, 0) : no({ code: 'unknown', id: a.order })
   if (a.do === 'ask') {
     if (!ofItsKind(a.species, a.what[0]).includes(a.what[1]) || a.what[0] === 'coat') return no({ code: 'not-for-sale' })
     const { asked } = isle.bred
@@ -382,13 +385,13 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!y) return no({ code: 'unknown', id: a.key })
       if (typeof a.to === 'object') {
         const to = a.to
-        if ('name' in to) { const name = goodName(to.name); return name ? pay({ ...withArea(isle, withYoung(area, y.key, (q) => ({ ...q, name }))!), bred: renamed(isle.bred, y.who, name) }, 0) : no({ code: 'name' }) }
+        if ('name' in to) { const name = goodName(to.name); return name ? pay({ ...withArea(isle, withYoung(area, y.key, (q) => ({ ...q, name, named: true as const }))!), bred: renamed(isle.bred, y.who, name) }, 0) : no({ code: 'name' }) }
         return to.coat === (y.coat ?? '') ? no({ code: 'same' }) : done(withYoung(area, y.key, (q) => ({ ...q, coat: to.coat }))!, 0)
       }
       if (!isGrown(y)) return no({ code: 'young' })
       const brood = area.brood!, left = { ...brood, young: brood.young.filter((q) => q !== y) }
       if (a.to === 'sell') return done({ ...area, brood: { ...left, sold: [...brood.sold, { species: y.species, days: 0 }] } }, -youngPriceM(brood, y.species, y.genes))
-      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), genes: y.genes, who: y.who, at: area.id, raised: true as const }
+      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), genes: y.genes, who: y.who, at: area.id, raised: true as const, ...(y.named ? { care: { named: 1, painted: 0, moved: 0, looked: 0, tower: 0 } } : {}) }
       return pay({ ...withArea(isle, { ...area, brood: left }), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, 0)
     }
     case 'nursery': return nursery(area, a, done)

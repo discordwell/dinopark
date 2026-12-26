@@ -1203,7 +1203,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const house = t.kind === 'building' ? t.what : 'building' in p.part ? (areaOf(r.isle, active)!.site.buildings.find((b) => b.id === p.ignore)?.kind === 'station' ? 'station' : 'yard') : undefined
     // Not where he has drawn a ride (day-2, 2026-12-24: the gold for Tumble lay under his coaster).
     const drawn = lines.has(active) || areaOf(r.isle, active)?.site.chalk ? lines.now().drawnOn() : undefined
-    return { part: p.part, ignore: p.ignore, drawn, ...(house ? { kind: house } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
+    const who = t.kind === 'crate' ? r.isle.crates.find((x) => x.key === t.key)?.who : t.kind === 'move' ? areaOf(r.isle, t.from)?.site.pens.find((x) => x.id === t.id)?.who : undefined
+    return { part: p.part, ignore: p.ignore, drawn, who, ...(house ? { kind: house } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
   }
   /** The same for one of those somebody has written about: only the places where he would have it, and what one click would make them (day-4, D152: nine places tried for one beside another, "only the keepers' reach in the way every time"). */
   const toAsked = (t: Tool, held: InHand): InHand | null => {

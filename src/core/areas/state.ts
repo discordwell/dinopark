@@ -71,7 +71,7 @@ export interface Clutch {
   readonly needs: number
 }
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number }
+export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true }
 /** What lies and grows in a hatchery or a nursery, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]

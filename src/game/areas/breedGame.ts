@@ -12,6 +12,7 @@ import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
 import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
+import { isHis } from '../../core/areas/dear.ts'
 import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { isWhom, mayGo, forHis } from '../../core/areas/orders.ts'
@@ -194,6 +195,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         if (who && on.act({ do: 'send', order: Number(d.order), from })) { on.sound('island.coin'); on.say(null, SAY_ORDER.sent(who.name), 6); tellJars() }
         break
       }
+      case 'noOrder': if (on.act({ do: 'noOrder', order: Number(d.order) })) on.sound('ui.click'); break
       case 'wantThis': {
         // What somebody asks for is a thing to breed: the page opens with it drawn.
         const o = bred().orders.find((x) => x.key === Number(d.order))
@@ -488,7 +490,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
       spare(a) {
         const wanted = new Set(bred().orders.flatMap((o) => mayGo(isle(), o).flatMap(({ who }) => (who.at.kind === 'young' && who.at.area === a.area.id ? [who.at.key] : []))))
-        return a.brood!.young.filter(({ grown, young: y }) => grown && !wanted.has(y.key) && !towards(bred().want, y.species, y.genes)?.has && !breedOf(bred(), y.species, y.genes)).map((y) => y.young.key)
+        return a.brood!.young.filter(({ grown, young: y }) => grown && !wanted.has(y.key) && !isHis(isle(), { ...y, coat: y.coat, at: { kind: 'young', area: a.area.id, key: y.key, grown } }) && !towards(bred().want, y.species, y.genes)?.has && !breedOf(bred(), y.species, y.genes)).map((y) => y.young.key)
       },
     },
     shows(species, genes) {

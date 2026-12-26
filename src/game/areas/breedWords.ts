@@ -314,6 +314,8 @@ export const SAY_ORDER = {
   fits: (name: string, from: string): string => `${name} is grown, and just what ${from.charAt(0).toLowerCase()}${from.slice(1)} wrote for. The letter is on the board.`,
   none: 'Nobody here shows that yet.',
   over: (m: string): string => `${m} over its price`,
+  /** Under every order (day-5, D233: "The card does not say how to say no"). */
+  no: 'No, thank you',
   empty: 'Nobody has written today. There is post in the morning.',
 } as const
 export const SAY_LAB = {
