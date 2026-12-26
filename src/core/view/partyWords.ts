@@ -3,7 +3,8 @@
  * it, in plain figures, by nobody in particular. `a` and `b` are his own animals by name.
  */
 import { lastDayOf } from '../areas/parties.ts'
-import type { Party } from '../areas/state.ts'
+import type { Friend, Party } from '../areas/state.ts'
+import type { SeenHow } from '../data/areas.ts'
 
 interface About { readonly a: string; readonly b: string; readonly day: number; readonly to: number; readonly most: number }
 interface Voice {
@@ -15,7 +16,7 @@ interface Voice {
   readonly there?: readonly ((a: string) => string)[]
 }
 
-const SEES: Readonly<Record<NonNullable<Party['how']>, readonly Voice[]>> = {
+const SEES: Readonly<Record<SeenHow, readonly Voice[]>> = {
   water: [
     { from: 'A painter', says: ({ a }) => `I get up for nobody. Give me one window with ${a} in it, and water, and I paint from my bed.`, thanks: ({ a }) => `${a} has kept still for me all morning, and I am still in my nightshirt.` },
     { from: 'A man who writes books', says: ({ a }) => `My last chapter is late. I can only write with water before me and ${a} beside it. One window would do.`, thanks: ({ a }) => `It is finished. ${a} is in it.` },
@@ -48,12 +49,51 @@ const QUIET: readonly Voice[] = [
   { from: 'Somebody whose face you know', says: ({ most, day, to }) => `I have not been alone on a beach in eleven years. No more than ${most} people on days ${day} and ${to}, and none of them with a camera.`, thanks: () => 'Nobody asked me for anything. I shall tell no one where I was.' },
   { from: 'Thirty bad sleepers', says: ({ most, day, to }) => `We have not slept since spring, and we hear that your island has no traffic. No more than ${most} others with us on days ${day} and ${to}.`, thanks: () => 'We are told that we slept through lunch. Both of them.' },
 ]
-function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how'>): Voice {
+/**
+ * Those he met in the zoo's last year (runWords.ts OFFER_SAYS) and who have turned up here since (givenWords.ts), about the animal they came for: its rail for a day, and what
+ * they want to see (data/areas.ts FRIEND_SEES). By who asked first of his kind, and who after.
+ */
+interface Friends { readonly from: string; readonly rail: Omit<Voice, 'from'>; readonly sees: Partial<Readonly<Record<SeenHow, Omit<Voice, 'from'>>>> }
+const FRIENDS: Partial<Readonly<Record<Friend['kind'], readonly Friends[]>>> = {
+  sign: [{
+    from: 'The two from the engagement',
+    rail: { says: ({ a, day }) => `We said yes at ${a}’s rail, and on day ${day} it is a year. We would like to stand there again, and nobody looking on but ${a}.`, thanks: ({ a }) => `We said it all over again. ${a} was sick on the flowers. It was perfect.`, there: [(a) => `Do you still, with ${a} looking?`, () => 'I do. Still.'] },
+    sees: {
+      water: { says: ({ a }) => `Our room looks out on a wall. One with ${a} in its window, and water, and we stay a second week.`, thanks: ({ a }) => `We have not been to breakfast yet. ${a} has.` },
+      window: { says: ({ a, b }) => `I would like to wake up to ${a}. He would like to wake up to ${b}. We are newly married, and ask for one window.`, thanks: () => 'We take turns with the side of the bed.' },
+    },
+  }],
+  film: [
+    { from: 'The film crew', rail: { says: ({ a, day }) => `The second part is written, and ${a} has the lead again. We need the rail to ourselves, all of day ${day}.`, thanks: ({ a }) => `${a} did it in one take. The actors needed nine.`, there: [(a) => `Quiet, please! ${a} is working.`, () => 'And again, with teeth.'] }, sees: { rail: { says: ({ a, b }) => `There is a love scene: ${a} and ${b}. We have to have both from one rail.`, thanks: ({ a }) => `${a} walked off halfway. We kept it. It is truer.` } } },
+    { from: 'The band with the record', rail: { says: ({ a, day }) => `We want ${a} on the next cover too. The whole rail, all of day ${day}.`, thanks: ({ a }) => `${a} is in front this time. We stand behind.`, there: [(a) => `Nobody move. ${a} is looking at the singer.`, () => 'One more for the cover!'] }, sees: { loop: { says: ({ a }) => `For the film of the song we ride past ${a}, all four of us, playing. Does the loop go by there?`, thanks: () => 'The drummer fell off twice. It is in the film.' } } },
+  ],
+  museum: [{ from: 'The town museum', rail: { says: ({ a, day }) => `Our sculptor cast ${a} in gold and has never seen it move. May he have the rail to himself, all of day ${day}?`, thanks: ({ a }) => `He says that he got the tail of ${a} wrong, and he is very happy.`, there: [(a) => `The tail, ${a}. Would you lift the tail?`, () => 'So that is how it goes.'] }, sees: {} }],
+  class: [
+    { from: 'Class 3b', rail: { says: ({ a, day }) => `We have told everybody at home about ${a}, and our parents have collected. All twenty-six of us at the rail on day ${day}, and nobody tall in front.`, thanks: ({ a }) => `Twenty-six new drawings of ${a}. One of them is for you.`, there: [(a) => `Miss! ${a} knows me!`, () => 'I need more green.'] }, sees: {
+      rail: { says: ({ a, b }) => `Half of us draw ${a} and half of us draw ${b} now, and Miss cannot be in two places. Both from one rail, please.`, thanks: ({ a, b }) => `Now we have all drawn both. ${b} is harder than ${a}.` },
+      loop: { says: ({ a }) => `We have drawn ${a} from the front every Friday for a year. Miss says that we may do it from a saddle. Does the loop go past?`, thanks: ({ a }) => `${a} looks quite different from up there. The drawings are a bit shaky.` },
+    } },
+    { from: 'The old couple with their chairs', rail: { says: ({ a, day }) => `We are sixty years married on day ${day}. We would like to spend it with ${a}, the two of us, and nobody else at the rail.`, thanks: ({ a }) => `We said nothing all day, and neither did ${a}. That is how one gets to sixty.`, there: [(a) => `Good morning, ${a}. It is only us.`, () => 'Have you got the sandwiches?'] }, sees: {
+      water: { says: ({ a }) => `The walk to ${a} is longer than it was. If we had ${a} in the window, and a bit of water, we would not have to go out at all.`, thanks: ({ a }) => `We put our chairs by the window. ${a} came over to look.` },
+      window: { says: ({ a, b }) => `She wants to sit with ${a} and I have grown fond of ${b}. After sixty years we would rather not sit in two places.`, thanks: () => 'One window, two chairs. You are very kind.' },
+    } },
+  ],
+  camp: [
+    { from: 'The forty with their tents', rail: { says: ({ a, day }) => `We have a new song for ${a}. It wants forty voices, and nobody talking. The rail, all of day ${day}?`, thanks: ({ a }) => `${a} came in on the last verse. Nobody had taught it that.`, there: [(a) => `It knows our song! ${a} knows it!`, () => 'All together now.'] }, sees: {
+      loop: { says: ({ a }) => `We have sung to ${a} standing, and sitting. We should like to do it riding by. Would your loop pass there?`, thanks: () => 'Forty riders, one song, and nobody in time. We loved it.' },
+      rail: { says: ({ a, b }) => `${a} likes to be sung to. We think that ${b} would as well. Could one rail do for both of them?`, thanks: ({ b }) => `${b} prefers the slow ones.` },
+    } },
+    { from: 'The choir', rail: { says: ({ a, day }) => `Nobody listens as ${a} does. We make our record on day ${day}, at that rail, and nobody may cough.`, thanks: ({ a }) => `You can hear ${a} breathe between the verses. We left it in.`, there: [(a) => `Shall we, for ${a}?`, () => 'Sopranos, not so near the fence.'] }, sees: { water: { says: ({ a }) => `We practise in bed. A window with ${a} in it, and water, does more for the voice than honey.`, thanks: ({ a }) => `${a} came to the window at every high note.` } } },
+  ],
+}
+function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): Voice {
+  const met = p.friend && FRIENDS[p.friend.kind], one = met && met[Math.min(p.friend!.nth, met.length - 1)]!, said = one && (p.kind === 'rail' ? one.rail : p.how && one.sees[p.how])
+  if (one && said) return { from: one.from, ...said }
   const all = p.kind === 'sees' ? SEES[p.how!] : p.kind === 'rail' ? RAIL : QUIET
   return all[p.nth % all.length]!
 }
 const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '', b: names[1] ?? '', day: p.by, to: lastDayOf(p), most: p.most ?? 0 })
-export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how'>): string => voiceOf(p).from
+export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): string => voiceOf(p).from
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
 export const PARTY_THERE = (p: Party): readonly ((a: string) => string)[] => voiceOf(p).there ?? []

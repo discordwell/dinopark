@@ -35,7 +35,7 @@ export const without = (read: IsleReading, row: { readonly area: AreaReading; re
 export const lastDayOf = (p: Pick<Party, 'kind' | 'by'>): number => p.by + (p.kind === 'quiet' ? PARTY.quiet.days - 1 : 0)
 function over(isle: Isle, p: Party, how: 'met' | 'missed' | 'no', said: 'met' | 'missed' | 'no' | 'not' = how): Passed {
   const { party: _, ...rest } = isle, happened: Happened[] = [{ kind: 'party', party: p, how: said }]
-  return { isle: { ...rest, cashM: isle.cashM + (how === 'met' ? p.paysM : 0), parties: [...(isle.parties ?? []), { kind: p.kind, day: isle.day + 1, how, who: p.who }] }, happened }
+  return { isle: { ...rest, cashM: isle.cashM + (how === 'met' ? p.paysM : 0), parties: [...(isle.parties ?? []), { kind: p.kind, day: isle.day + 1, how, who: p.who, ...(p.friend ? { friend: p.friend } : {}) }] }, happened }
 }
 
 /** He says yes or no to one who asks for a day; null where nobody does, or he has said so. */

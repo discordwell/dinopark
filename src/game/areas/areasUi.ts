@@ -99,7 +99,7 @@ export interface UiModel {
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
   readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
-  readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; readonly x: number; readonly z: number } | null
+  readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; /** Which setting down it is, and of what. */ readonly key: string; readonly name: string } | null
   /** Seconds men need by road to an area without a station of its own. */
   readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
@@ -241,7 +241,7 @@ const CSS = `
 .ar .wish{transition:opacity .18s}.ar .wish.aside{opacity:0;pointer-events:none}
 .ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}
 .ar .chip.empty{border-style:dashed}
-.ar .chip.just{transform:translate(-50%,6px);padding:3px;cursor:default}.ar .chip.just button{padding:2px 8px;font-size:13px;min-height:0}.ar .chip.just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
+.ar .just{left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
@@ -272,8 +272,6 @@ const CSS = `
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
 /** A quiet island: the moon. */
 const QUIET = `<svg viewBox="0 0 32 32"><path d="M20 5a11 11 0 1 0 7 17A12 12 0 0 1 20 5Z" fill="#ffe08a" stroke="#123849" stroke-width="2"/></svg>`
-/** Half as wide as the chip under a thing just set down, with a little air. */
-const JUST_WIDE = 152
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
 const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#ffe2ad" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="27" r="3" fill="#ed4034"/><circle cx="14" cy="27" r="3" fill="#2ec4c7"/></svg>`
 const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
@@ -325,7 +323,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
-  const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip')
+  const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip'), just = panel('p just')
+  /** The thing set down that is offered now, and the one he has turned away from since. */
+  let setNow: string | null = null, leftAlone: string | null = null
+  const turnsAway = (e: PointerEvent): void => { if (!(e.target instanceof Node && just.contains(e.target))) leftAlone = setNow }
+  window.addEventListener('pointerdown', turnsAway, { capture: true })
   // What somebody says lies over an animal's card where the two meet: the end of the nurse's sentence was under it (breeds-3).
   const saying = Object.assign(document.createElement('div'), { className: 'ar' })
   saying.style.zIndex = '5'
@@ -503,6 +505,19 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
   }
 
+  /**
+   * What was just set down, and can be turned or taken back whole, under the list it came from. It hung over the ground beside the thing: over the next pen, and a click that was
+   * meant for who lives there sold the other back (day-3, D99). So it lies over nothing that is clicked, and goes with the first press on anything else.
+   */
+  const drawJust = (m: UiModel): void => {
+    const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
+    setNow = s?.key ?? null
+    hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
+    if (just.hidden || !s) return
+    just.style.top = px(tools.getBoundingClientRect().bottom + 8)
+    set(just, `<small>${esc(s.name)}</small>${justSetRow(m)!}`)
+  }
+
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
@@ -536,7 +551,6 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
-    if (m.justSet && !m.tool && !m.whole && !m.looking && !(m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === m.justSet.id)) pin(`set:${m.justSet.id}`, 'chip just', justSetRow(m)!, ((at) => ({ ...at, x: Math.min(at.x, (host.querySelector('.wantstrip:not([hidden])')?.getBoundingClientRect().left ?? innerWidth) - JUST_WIDE * words()) }))(m.toScreen(m.justSet.x, m.justSet.z, 0)))
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
@@ -705,7 +719,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     el, panels: [home, tools, wish, card, acct, say],
     draw(m) {
       cashNow = m.isle.cashM
-      drawHome(m); drawTools(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
+      drawHome(m); drawTools(m); drawJust(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
       hidden(tip, m.tip === null)
       if (m.tip) {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
@@ -718,7 +732,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
-    dispose() { el.remove(); saying.remove() },
+    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); el.remove(); saying.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

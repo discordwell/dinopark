@@ -611,10 +611,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const i = setNow()
     if (i < 0) return null
     if (backKept?.of === done && backKept.i === i) return backKept.is
-    const { clicks } = done!, s = setBy(clicks[i]!)!, back = takenBack(clicks, i), o = areaSpec(s.area)
-    const at = [...areaOf(r.isle, s.area)!.site.owner].flatMap((owner, c) => (owner === s.id ? [mid(c)] : []))
-    const x = at.reduce((n, p) => n + p.x, 0) / Math.max(1, at.length), z = Math.max(0, ...at.map((p) => p.z))
-    backKept = { of: done, i, is: back && at.length ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, turns: turnedRound(clicks, i) !== null, x: o.x + x, z: o.z + z } : null }
+    const { clicks, tick } = done!, s = setBy(clicks[i]!)!, back = takenBack(clicks, i), area = areaOf(r.isle, s.area)!
+    const name = area.site.pens.find((p) => p.id === s.id)?.name ?? THING(area, s.id)
+    backKept = { of: done, i, is: back ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, turns: turnedRound(clicks, i) !== null, key: `${tick}:${clicks.length}:${s.id}`, name: `${name.charAt(0).toUpperCase()}${name.slice(1)}, just set down` } : null }
     return backKept.is
   }
   /** Turned where it stands, or taken back whole, as if it had been so from the first. */

@@ -8,7 +8,7 @@
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
@@ -219,7 +219,9 @@ export interface Party {
   readonly paysM: number
   readonly who: readonly number[]
   /** 'sees': one window that looks out on it and on water, or on the two of them; both from one rail; or it from the saddle, as the riding loop goes by. */
-  readonly how?: 'water' | 'window' | 'rail' | 'loop'
+  readonly how?: SeenHow
+  /** It is somebody he met in the zoo, who has turned up here (given.ts). */
+  readonly friend?: Friend
   /** What the cheapest way to do it was, as it was asked: one of the animals moved, a resort moved, or a new one. */
   readonly way?: 'animal' | 'resort' | 'built'
   /** What the cheapest way to do it cost as it was asked, or what stays away for it, $M; and guests fewer. */
@@ -230,7 +232,9 @@ export interface Party {
   /** He has said yes, and the day is still to come or is on. */
   readonly yes?: true
 }
-export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[] }
+export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[]; readonly friend?: Friend }
+/** Who of those he said yes to in the zoo: by what they asked for there, and how many had before them. */
+export type Friend = Pick<Given, 'kind' | 'nth'>
 /** A day gone by: who slept here that night, and the day's money. */
 export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
 

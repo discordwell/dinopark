@@ -492,6 +492,15 @@ export const PARTY = {
   quiet: { share: 0.75, days: 2, letter: 0.5 },
 } as const
 export type PartyKind = 'sees' | 'rail' | 'quiet'
+/** How somebody wants to see what is his: it and water out of one window, two out of one, two from one rail, or it from the saddle. */
+export type SeenHow = 'water' | 'window' | 'rail' | 'loop'
+/**
+ * Whoever he said yes to in the zoo's last year and who has turned up here (given.ts) may be the one who writes, once, about the same animal: any of them for its rail, and
+ * these for something to be seen, by who asked first of his kind and who after. What moved day-3 most were not asks at all but people who came back (2026-12-26).
+ */
+export const FRIEND_SEES = {
+  sign: [['water', 'window']], film: [['rail'], ['loop']], museum: [[]], class: [['rail', 'loop'], ['water', 'window']], camp: [['loop', 'rail'], ['water']],
+} as const satisfies Readonly<Record<string, readonly (readonly SeenHow[])[]>>
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
 export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
 /** A letter's date missed: more days once, and less money when it is met; of one that asks more than its own number (ASK) only where no more than `near` of it is wanting. [zoo] */
