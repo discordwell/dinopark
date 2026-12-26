@@ -113,6 +113,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
   // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
+  // What E was held for is done, and it is down yet: nothing else begins by it (far-7, 2026-12-26: his arm bound, "the hand went over to the SIREN by itself
+  // and began to wind: I had not decided to").
+  if (b.useDone === true) {
+    if (input.use) input = { ...input, use: false }
+    else { const { useDone: _let, ...free } = b; b = free }
+  }
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   b = pressedOpen(b, input)
@@ -402,7 +408,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), b.hands === undefined ? mindedNow(b) : knowsOfOne(b))
   b = mended.state
   events.push(...mended.events)
+  const bled = b.hurt !== undefined
   b = stepArm(stepBinding(b, events), input.use && usableOf(level, b)?.kind === 'arm', events)
+  if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn

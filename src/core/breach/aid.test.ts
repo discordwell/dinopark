@@ -64,6 +64,30 @@ describe('R333: the huts of the one night', () => {
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
 
+  // far-7, 2026-12-26 (933), beside the siren in a hall: "the hand went over to the SIREN by itself and began to wind: I had not decided to."
+  it('his arm bound, E still held begins nothing else until it is let go', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, loose = begun.level.loose!, lying = loose.at(-1)!, from = { x: lying.at.x + 0.8, z: lying.at.z }
+    let act: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...b.hands!, roll: true, taken: loose.slice(0, -1).map((r) => r.id) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const })) } }
+    const events: string[] = []
+    const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+      const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+      act = r.state
+      events.push(...r.events.map((e) => e.kind))
+    } }
+    for (let s = 0; s < 40 && breachView(act, []).hands!.reach?.grip !== 'arm'; s++) step({}, TICK_HZ)
+    step({ use: true }, (BINDING.own.seconds + 1) * TICK_HZ)
+    expect([act.breach.hurt, events.includes('mended')]).toEqual([undefined, true])
+    // Set down beside rounds with E down yet: the hand stays where it is; let go and pressed, it takes them.
+    act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: from, yaw: Math.PI / 2, pitch: 0 } } }
+    events.length = 0
+    step({ use: true }, TICK_HZ)
+    expect(events).not.toContain('roundsTaken')
+    step({})
+    step({ use: true })
+    expect(events).toContain('roundsTaken')
+  })
+
   // Playtest far-4, 4749 to 4774: "a first-aid case on her chest, and I am bleeding ... the case cannot be taken though I tried six ways": the cross said what no rule knew.
   it('lets him have the dressing of a dead keeper whose pack has the cross on it, once, and there is no cross on any other', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, spot = b.player.at
