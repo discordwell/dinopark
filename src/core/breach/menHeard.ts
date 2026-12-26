@@ -9,6 +9,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { RoomsEvent } from '../../contract/room.ts'
 import { MEN_HEARD as M } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { KNOCKER } from '../data/unasked.ts'
 import { distance } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { heartUp } from './aid.ts'
@@ -37,5 +38,13 @@ export function stepMenHeard(b: BreachState, seed: number, events: GameEvent[]):
   return hasSpoken(b, by)
 }
 
+/** The man at the other end of the pipe (knocker.ts) says that he is there, once his knocks have come back; he is heard of by that. */
+export function pipeAnswers(b: BreachState, events: GameEvent[]): BreachState {
+  const k = b.rooms?.knocked
+  if (k === undefined || k.by === null || b.tick - k.at !== Math.round(KNOCKER.says * TICK_HZ) || !b.withYou.some((m) => (m as number) === k.by)) return b
+  events.push({ kind: 'manHeard', by: k.by })
+  return hasSpoken(b, k.by)
+}
+
 /** One of them has been heard of: he is not again, and the time to the next is counted from here. */
-export const hasSpoken = (b: BreachState, by: number): BreachState => ({ ...b, men: { since: b.tick, calm: b.tick, heard: [...(b.men?.heard ?? []).filter((m) => m !== by), by] } })
+const hasSpoken = (b: BreachState, by: number): BreachState => ({ ...b, men: { since: b.tick, calm: b.tick, heard: [...(b.men?.heard ?? []).filter((m) => m !== by), by] } })
