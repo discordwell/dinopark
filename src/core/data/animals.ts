@@ -267,6 +267,8 @@ export const BIG_ONE_NIGHT = {
   hunts: { ahead: [50, 120], hearsMetres: 80, gateMetres: 40, standSeconds: 3, shortMetres: 14, farMetres: 70, lookSeconds: 6, passes: 5 },
   /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
   pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
+  /** R389: he waits at its own pen: nearer than `walks` to its place there it walks to it; else it is set down so far beyond it (`from`), no nearer to him than `unseen`. It stands and looks at him so long, and leaves off once he is nearer to it than `nearest`. */
+  home: { walks: 70, unseen: 44, from: [26, 30, 22, 36], nearest: 16, stands: 11 },
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
   passingSightMetres: 14,
   /**

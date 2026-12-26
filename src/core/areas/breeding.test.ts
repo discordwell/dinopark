@@ -7,7 +7,6 @@ import { cellOf, penById, sideOf } from '../frontback/park.ts'
 import { likelies } from '../running/escapes.ts'
 import { areaAct, landIsle, sentM, tryAct, type AreaAct } from './acts.ts'
 import { breedToName, forSale, ownedOf } from './bred.ts'
-import { broods } from './broods.ts'
 import { nextOut } from './escapes.ts'
 import { daysLeft, nextStep, towards } from './goal.ts'
 import { eggPriceM, mayPair } from './hatchery.ts'
@@ -18,16 +17,8 @@ import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { newArea } from './site.ts'
 import { areaOf, type Isle, type Want } from './state.ts'
 import { startIsle } from './run.ts'
+import { DAY, clutches, done, flat, landing, pairOn, settled, stepped, until } from '../testing/nursery.ts'
 
-const flat = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
-const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${JSON.stringify(out.refusal)}`); return { ...out.isle, cashM: 900 } }
-/** Two of a kind out of their crates on the landing, in sight of each other and fed, with these at birth, and a nursery by them. */
-function pairOn(species: SpeciesId, a: Genes, b: Genes, seed = 1): Isle {
-  let isle = flat({ ...landIsle(seed, { cashM: 0, crates: [{ species, name: 'Ada', genes: a }, { species, name: 'Bea', genes: b }] }), cashM: 900 })
-  isle = done(isle, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(9, 6), turn: 'south' })
-  isle = done(isle, { do: 'uncrate', area: 'landing', crate: 2, corner: cellOf(16, 6), turn: 'south' })
-  return done(isle, { do: 'nursery', area: 'landing', corner: cellOf(13, 13), turn: 'south' })
-}
 /** A crate's animal out on the landing at the first place from which every pen of its kind there is seen. */
 function outBeside(isle: Isle, crate: number, fed = false): Isle {
   for (let corner = 0; corner < 600; corner++) {
@@ -39,13 +30,7 @@ function outBeside(isle: Isle, crate: number, fed = false): Isle {
   }
   throw new Error('no place')
 }
-const landing = (isle: Isle) => areaOf(isle, 'landing')!
-const steps = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n; i++) { const p = broods(isle); isle = { ...p.isle, cashM: 900 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
-const DAY = HATCHERY.hours.length
-const until = (isle: Isle, want: (i: Isle) => boolean, most = 12 * DAY): Isle => { for (let i = 0; i < most && !want(isle); i++) isle = steps(isle, 1); if (!want(isle)) throw new Error('it never came'); return isle }
-const clutches = (isle: Isle) => landing(isle).brood!.clutches
-/** An island past its first clutches, so that none is composed for showing. */
-const settled = (isle: Isle): Isle => ({ ...isle, bred: { ...isle.bred, clutches: 20, met: ['size', 'marking', 'crown', 'coat', 'temper', 'voice', 'brood', 'build'] } })
+const steps = (isle: Isle, n: number, seen: string[] = []): Isle => stepped(isle, n, (h) => seen.push(h.kind))
 
 describe('a nursery', () => {
   it('stands in any area but the hatchery, one to each, and is taken down only empty', () => {

@@ -20,7 +20,7 @@ import { offLook } from './usable.ts'
 /** Whether a place lies within `degrees` of the middle of your look. */
 const ahead = (b: BreachState, at: Vec2, degrees: number): boolean => offLook(b.player.at, b.player.yaw, at) <= (degrees * Math.PI) / 180
 
-function now(level: BreachLevel, b: BreachState): FirstTime | null {
+function now(level: BreachLevel, b: BreachState): Exclude<FirstTime, 'eye' | 'men'> | null {
   const F = FIRST_TIMES
   const said = b.rooms!.first ?? []
   const fresh = (what: FirstTime): boolean => !said.includes(what)

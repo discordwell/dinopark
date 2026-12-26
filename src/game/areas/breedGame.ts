@@ -16,7 +16,7 @@ import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { isWhom, mayGo, forHis } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
-import { firstHatched, freePair, type Brought, type Thing } from '../../core/areas/pace.ts'
+import { freePair, justHatched, type Brought, type Thing } from '../../core/areas/pace.ts'
 import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } from '../../core/areas/state.ts'
 import { penById, sideOf } from '../../core/frontback/park.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
@@ -56,6 +56,8 @@ export interface BreedHost {
   /** An animal's own voice, bent as it was born with; `small`: a young one's, or one in its shell. */
   readonly hear: (species: SpeciesId, genes: Genes, small: boolean) => void
   readonly portraits: Portraits
+  /** The laboratory has written the last of what he drew into an egg: what he calls it. */
+  readonly written: (name: string) => void
   /** The view goes to an animal of his, wherever it is. */
   readonly find: (at: Owned['at']) => void
 }
@@ -93,7 +95,8 @@ export interface BreedGame {
   /** The nurse has asked for a nursery, and none stands: where it is bought is lit. */
   wants(): boolean
   open(page: Page | null): void
-  isOpen(): boolean
+  /** Whether a page is open; with a clutch, that one's lamp. */
+  isOpen(clutch?: number): boolean
   readonly panels: readonly HTMLElement[]
   dispose(): void
 }
@@ -209,7 +212,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         if (!jar || !egg || !on.act({ do: 'write', ...egg, what: jar })) break
         on.sound('ui.pick')
         const e = areaOf(isle(), egg.area)?.brood?.clutches.find((c) => c.key === egg!.clutch), x = e?.eggs[egg.egg]
-        if (e && x?.extra) on.say(NURSE, SAY_LAB.extra(shown(x.genes, x.extra).map((v) => copySays(e.species, v.copy, v.n)).join(' and ')), 9)
+        const { want } = bred()
+        if (e && x && want && towards(want, e.species, x.genes)?.it) on.written(want.name)
+        else if (e && x?.extra) on.say(NURSE, SAY_LAB.extra(shown(x.genes, x.extra).map((v) => copySays(e.species, v.copy, v.n)).join(' and ')), 9)
         wrote = egg
         jar = null
         egg = null
@@ -416,13 +421,15 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         }
         case 'grown': {
           on.float(h.area, `${h.name} is grown`, true)
+          // Of the one he drew nothing is said but on its own card (hisOwn.ts): neither how a grown one is housed, nor who would buy it.
+          if (bred().got.some((g) => g.who === areaOf(i, h.area)?.brood?.young.find((y) => y.key === h.key)?.who)) return true
           if (on.once('grown', NURSE, SAY_BROOD.grown(h.name), 9)) return true
           // Somebody asked for one like it: said once for each letter.
           const o = bred().orders.map((x) => ({ x, go: mayGo(i, x).find((g) => g.who.name === h.name && g.who.at.kind === 'young') })).filter((q) => q.go && (q.go.share === 1 || q.x.wants.length > 1)).sort((p, q) => sentM(q.x, q.go!.who, q.go!.share) - sentM(p.x, p.go!.who, p.go!.share))[0]
           if (o) on.once(`fits:${o.x.key}`, null, SAY_ORDER.fits(h.name, ORDER_FROM[o.x.id]!.from), 8)
           return true
         }
-        case 'got': { const g = bred().got.at(-1); on.sound('verdict.met'); on.say(NURSE, SAY_BREED.got(h.name, g?.want.name ?? h.name), 12); draft = null; return true }
+        case 'got': draft = null; return true
         case 'jar': tellJar(h.jar); return true
         case 'order': {
           const o = bred().orders.find((x) => x.key === h.key)
@@ -520,14 +527,14 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       switch (thing) {
         // What the hall of the hatchery has besides nests; the animal he would make, once one of his own is out of its shell; a family that has earned a name.
         case 'laboratory': return !labSeen && on.once('lab', NURSE, SAY_LAB.open, 12)
-        case 'want': return on.once('want', NURSE, () => (bred().want ? null : SAY_BREED.want(firstHatched(isle())!)), 13)
+        case 'want': return on.once('want', NURSE, () => (bred().want ? null : SAY_BREED.want(justHatched(isle()))), 13)
         case 'family': { const kin = breedToName(i, HATCHERY.growDays); return kin !== null && on.once(`family:${kin.species}:${kin.shows.map((s) => s[1]).join()}`, NURSE, SAY_BREEDS.ready(kin.who.map((o) => o.name)), 10) }
         case 'nursery': { const pair = freePair(i, on.active()); return pair ? ask('nursery', SAY_BREED.nursery(...pair), 11, () => isle().areas.some((x) => x.brood)) : on.once('nursery', NURSE, SAY_BREED.noPair, 11) }
         default: return false
       }
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
-    open, isOpen: () => page !== null,
+    open, isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
     panels: [sheet, strip],
     dispose() { overlay.removeEventListener('click', onClick); for (const el of [style, sheet, strip]) el.remove(); on.portraits.dispose() },
   }
