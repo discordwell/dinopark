@@ -22,7 +22,7 @@ const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.co
 
 /** Each gate, its leaves shut, and the fence of the ground behind it. */
 export const shutEntrances = (road: RoadLevel): EntityView[] => (road.shut ?? []).flatMap((g, i) => [
-  entity(`road:shut:${i}`, 'gate.containment', v3(g.at.x, 0, g.at.z), { facing: facingOf(g.yaw), clip: 'closed', variant: placeVariant(GATE_NAMES[g.area]) }),
+  entity(`road:shut:${i}`, 'gate.containment', v3(g.at.x, 0, g.at.z), { facing: facingOf(g.yaw), clip: 'closed', variant: placeVariant(GATE_NAMES[g.area], { dark: true }) }),
   ...fenceOf(g).map(([a, b], k) => entity(`road:shut:${i}:fence:${k}`, 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: distance(a, b) })),
 ])
 /** Its letters over it, their tubes dead. */

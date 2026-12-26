@@ -13,8 +13,13 @@ import { wetGLSL } from './wetSkin.ts'
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
 const DRAWN = NIGHT_PRINT.far * 0.9
 /** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
-// R381 (playtest day-3, 252: a minute on a bald hill by the turning, the map's arrow on the cliffs' entrance, and its letters dim and far off at last): from 330 m, where they were seen from 230.
-const N = { foot: 8.5, high: 2.3, wide: 17, from: 330, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+// R381 (playtest day-3, 252: a minute on a bald hill by the turning, the map's arrow on the cliffs' entrance, and its letters dim and far off at last): from 400 m, where they were seen from 230.
+const N = { foot: 8.5, high: 2.3, wide: 17, from: 400, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+/**
+ * And from afar no lower on the sky than this, radians over the eye's level: the banks by the road, a few metres off, hid them from its fork on (at 300 m they stood a degree and a half up). From under
+ * 180 m they stand where they stand. Nor are they smaller to the eye than from `as` metres, till `most` times as large as they are: farther off they were a row of the picture high and nobody saw them.
+ */
+const UP = 0.047, FAR = { as: 95, most: 3.4 } as const
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
@@ -73,7 +78,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
           vec3 c=of<.5 ? vec3(.02,.026,.03) : tube*(.12+.88*on);
           // The farther, the more of the night's air is before it; the iron is gone first.
-          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .74);
+          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .26);
           if (of<.5 && far>${N.whole.toFixed(1)}) discard;
           gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
         }`,
@@ -91,11 +96,11 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
       object.visible = !under
       clock.value = seconds
       for (const { mesh, at, far, foot, size, from } of each) {
-        const [dx, dy, dz] = [at.x - eye.x, at.y + foot - eye.y, at.z - eye.z], away = Math.hypot(dx, dz) || 1, k = Math.min(1, DRAWN / away)
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        mesh.scale.setScalar(k * size)
+        mesh.scale.setScalar(k * size * (size === 1 && from === N.from ? Math.max(1, Math.min(FAR.most, away / FAR.as)) : 1))
       }
     },
     dispose() {

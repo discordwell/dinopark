@@ -1,5 +1,5 @@
 import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
-import { GATE_LEAF, placeName } from '../../../../core/view/placeName.ts'
+import { GATE_LEAF, placeSign } from '../../../../core/view/placeName.ts'
 import { PLACE_SIGNS, TOWN_GATE } from '../../../../core/data/mapNight.ts'
 import { steel, zinc } from '../works.ts'
 
@@ -65,7 +65,9 @@ function survey(m: Cut, open: boolean) {
  * rows tall and a stroke more than one (look-shots r1/097: at the cast weight made heavier, GATE read BATE).
  */
 const NAME = { y: 6.85, tall: 1.5, back: 1.2, front: 2.05, inner: 1.7, outer: 6, cap: 1.1, step: 0.92, stroke: 0.22, glow: '#fff1c6' } as const
-function nameBoards(m: Cut, name: string) {
+/** R381: over an entrance that is shut tonight nothing burns: its letters are tin, and are read by whoever brings a light. */
+const DEAD = { letters: '#cfc6a8', signal: '#3a2c16' } as const
+function nameBoards(m: Cut, name: string, dark: boolean) {
   const words = name.split(' ')
   const halves = words.length > 1 ? [words[0]!, words.slice(1).join(' ')] : [name]
   const wide = NAME.outer - NAME.inner
@@ -75,8 +77,8 @@ function nameBoards(m: Cut, name: string) {
     const deep = NAME.front - NAME.back
     m.box(gold, x, NAME.y, NAME.back + (deep - 0.05) / 2, wide + 0.12, NAME.tall + 0.12, deep - 0.05)
     m.box(ink, x, NAME.y, NAME.back + deep / 2, wide, NAME.tall, deep)
-    m.surface = tile.interlock
-    lettering(m, word, x, NAME.y, NAME.front + 0.05, Math.min(wide * 0.94, NAME.step * word.length), NAME.cap / 0.8, NAME.glow, NAME.stroke)
+    if (!dark) m.surface = tile.interlock
+    lettering(m, word, x, NAME.y, NAME.front + 0.05, Math.min(wide * 0.94, NAME.step * word.length), NAME.cap / 0.8, dark ? DEAD.letters : NAME.glow, NAME.stroke)
     m.surface = tile.enamel
   })
 }
@@ -91,16 +93,16 @@ function nameBoards(m: Cut, name: string) {
  * [mine] From 26 m out a letter stands about seven print rows tall.
  */
 const END = { y: 6, tall: 3, wide: 2.9, deep: 0.08, cap: 1.0, pitch: 1.4, stroke: 0.2, glow: NAME.glow } as const
-function endPlate(m: Cut, name: string) {
+function endPlate(m: Cut, name: string, dark: boolean) {
   const words = name.split(' ')
   const lines = words.length > 1 ? [words[0]!, words.slice(1).join(' ')] : [name]
   const face = PLACE_SIGNS.gateEnd.out - 0.05
   m.box(gold, 0, END.y, face - END.deep / 2, END.wide + 0.12, END.tall + 0.12, END.deep - 0.02)
   m.box(ink, 0, END.y, face - END.deep / 2 + 0.01, END.wide, END.tall, END.deep)
-  m.surface = tile.interlock
+  if (!dark) m.surface = tile.interlock
   lines.forEach((line, i) => {
     const y = END.y + ((lines.length - 1) / 2 - i) * END.pitch
-    lettering(m, line, 0, y, face + 0.05, 2 * PLACE_SIGNS.gateEnd.halfWide, END.cap / 0.8, END.glow, END.stroke)
+    lettering(m, line, 0, y, face + 0.05, 2 * PLACE_SIGNS.gateEnd.halfWide, END.cap / 0.8, dark ? DEAD.letters : END.glow, END.stroke)
   })
   m.surface = tile.enamel
 }
@@ -155,16 +157,17 @@ export default define('gate.containment', (press, variant) =>
     m.box(gold, 0, 7.45, 0, 10.52, 0.104, 2.42)
     // One signal glass, solid amber bar or clear turquoise. No light pool.
     m.box(black, 0, 6.91, 1.27, 3.23, 1.12, 0.32)
-    if (m.night) m.surface = tile.interlock
-    m.panel(open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+    const sign = m.night ? placeSign(variant) : null, dark = sign?.dark === true
+    if (m.night && !dark) m.surface = tile.interlock
+    m.panel(dark ? DEAD.signal : open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
     m.surface = tile.enamel
-    const name = m.night ? placeName(variant) : null
-    if (name !== null) nameBoards(m, name)
+    const name = sign?.name ?? null
+    if (name !== null) nameBoards(m, name, dark)
     // Map night round three (the coordinating session's ruling J, R203: PLACE_SIGNS.gateNameBack): the name on the lintel's
     // back too, so it reads from the visitor center's side (night-step-33 circled the gate from behind for four minutes).
-    if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name))
+    if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name, dark))
     // Map night round four (R208): and on each end wall's outer face, facing out along the gate.
-    if (name !== null && PLACE_SIGNS.gateNameEnds) for (const s of [-1, 1]) m.at([0, 0, 0], (s * PI) / 2, () => endPlate(m, name))
+    if (name !== null && PLACE_SIGNS.gateNameEnds) for (const s of [-1, 1]) m.at([0, 0, 0], (s * PI) / 2, () => endPlate(m, name, dark))
     // R214 (TOWN_GATE.open): the same signal glass on each end wall's outer face, under its name (the map's night's gate alone), so the gate reads locked
     // or open from its ends too (from an end the lintel's glass is edge-on).
     if (name !== null && TOWN_GATE.open.endSignal) {
@@ -172,8 +175,8 @@ export default define('gate.containment', (press, variant) =>
         m.at([0, 0, 0], (s * PI) / 2, () => {
           const face = 12
           m.box(black, 0, TOWN_GATE.open.endSignal, face - 0.06, 3.23, 1.12, 0.14)
-          if (m.night) m.surface = tile.interlock
-          m.panel(open ? '#56fbd3' : '#ffb229', 0, TOWN_GATE.open.endSignal, face + 0.02, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+          if (m.night && !dark) m.surface = tile.interlock
+          m.panel(dark ? DEAD.signal : open ? '#56fbd3' : '#ffb229', 0, TOWN_GATE.open.endSignal, face + 0.02, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
           m.surface = tile.enamel
         })
       }
