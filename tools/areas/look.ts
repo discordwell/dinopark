@@ -19,10 +19,11 @@ import { createRng } from '../../src/core/rng.ts'
 import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import type { RunHooks } from '../../src/game/running/runGame.ts'
 import type { ControlHooks } from '../../src/game/control/controlScreen.ts'
 import { driveBuild } from '../drive.ts'
 
-declare global { interface Window { __areas?: AreasHooks; __control?: ControlHooks } }
+declare global { interface Window { __areas?: AreasHooks; __run?: RunHooks; __control?: ControlHooks } }
 const out = process.env.OUT ?? 'shots', things = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 
@@ -117,6 +118,18 @@ await driveBuild(3000, async (page, url) => {
     }
   }
 
+  if (things.includes('thought')) {
+    // In the zoo: what a small picture over a head means, said over that head the first time (R380).
+    await page.goto(url('index.html?day=run&played=follower&days=2&seed=5&headless=1')); await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
+    const said = new Set<string>()
+    for (let i = 0; i < 700 && said.size < 6; i++) {
+      await page.evaluate(() => { for (let k = 0; k < 5; k++) window.__run!.step(0.1) })
+      const now = await words('.run-said:not([hidden])')
+      if (!now || said.has(now)) continue
+      said.add(now); console.log('said', now)
+      if (said.size < 5) await shot(`thought${said.size}`)
+    }
+  }
   if (things.includes('young')) {
     await open('areas=1&days=13&seed=3&breeds=goal')
     await page.keyboard.press('Space')
