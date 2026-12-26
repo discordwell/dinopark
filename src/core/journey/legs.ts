@@ -21,6 +21,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { sirenOf } from '../data/sirens.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { metOnRoad } from '../breach/dear.ts'
 import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
@@ -29,6 +30,7 @@ import { gone, roadFrom, startJourney } from './areas.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
+import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
 
@@ -47,14 +49,15 @@ export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
-  const { level } = act, was = act.journey!, j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
+  const { level } = act, met = metOnRoad(level, act.breach), before = act.journey!, was: Journey = met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
+  const j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
   if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
   return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
 }
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
-export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
+export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, j: Journey, to: Goal | 'road'): Journey {
   const { through: _t, ...rest } = j
   if (to === 'road') return { ...rest, leg: { kind: 'road', road: roadFrom(isle, j) } }
   const area = to as HeartId
@@ -73,7 +76,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   // The men and the books are the night's: those of its first area's cut.
   const first = cutArea(isle, j.areas[0]!)
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
-  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: withPassing(road.level, passingOf(isle, j)), journey: j } }
+  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how = layingOf(isle, j)
   if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)
@@ -134,7 +137,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
-  const { took: _k, ...held } = hands ?? ({} as Partial<HandsState>)
+  const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
   const him = {
     player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
@@ -173,7 +176,7 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
 }
 
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
-export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, act: BreachAct, to: Goal | 'road'): Journey {
+export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
   const j = remembering(act), { leg } = j
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
 }

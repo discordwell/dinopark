@@ -3,7 +3,7 @@
  * loading one at a time that can be stopped, the sights as the sight, the hand that never lies, and every other night left as it was.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, Seed, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -260,6 +260,42 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     expect(took.act.breach.hands!.loose).toBe(lying.rounds)
     expect(kinds(run(took.act, {}, 2).events, 'roundsTaken')).toHaveLength(0)
     expect(breachView(took.act, []).hands!.reach).toBeNull()
+  })
+})
+
+// Playtest day-3, 2026-12-26 (257): two cartridges from a flare lay half a night in his coat; the revolver clicked six times in two fights.
+describe('rounds taken up go into an empty revolver by themselves', () => {
+  // The opening's large one has gone from the guard post by then.
+  const lying = out.level.loose![0]!, near = stood(run(out, {}, ticks(4)).act, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)
+  const spent = Array(6).fill('spent') as 'spent'[]
+  const slung = withHands(near, { chambers: spent }, { rounds: 4, mapNight: { ...near.breach.mapNight!, gun: 'rifle', holstered: { gun: 'pistol', rounds: 0 } } })
+  const taken = (act: BreachAct): BreachAct => run(act, { use: true }, 4).act
+  /** What is in the revolver, in the coat, in the hand and in the gun in the hand. */
+  const has = ({ breach: b }: BreachAct) => ({ in: b.hands!.chambers.filter((c) => c === 'live').length, coat: b.hands!.loose, gun: b.mapNight!.gun, rounds: b.rounds, open: b.hands!.open })
+  const filled = { in: lying.rounds, coat: 0, gun: 'rifle', rounds: 4, open: 0 }
+
+  it('with the long gun in hand: the revolver comes out, is opened, filled and shut, and the long gun is back', () => {
+    const { act, events } = run(taken(slung), {}, ticks(12))
+    expect(has(act)).toEqual(filled)
+    expect(kinds(events, 'hands', 'drawn').map((e) => (e.kind === 'hands' ? e.did : e.kind === 'drawn' ? e.gun : ''))).toEqual(['pistol', 'open', 'cases', ...Array(lying.rounds).fill('round'), 'shut', 'rifle'])
+    expect(run(act, {}, ticks(5)).events.filter((e) => e.kind === 'hands' || e.kind === 'drawn')).toEqual([])
+  })
+  it('a dry long gun is not taken back up', () => {
+    expect(has(run(taken({ ...slung, breach: { ...slung.breach, rounds: 0 } }), {}, ticks(12)).act)).toEqual({ ...filled, gun: 'pistol', rounds: lying.rounds })
+  })
+  it('one that has a round in it is his own business, and so is the coat he had before', () => {
+    const one = withHands(near, { chambers: ['live', 'spent', 'spent', 'spent', 'spent', 'spent'] }, { rounds: 1 })
+    expect(has(run(taken(one), {}, ticks(12)).act)).toMatchObject({ in: 1, coat: lying.rounds })
+  })
+  it('not with one of them near; and whatever he wants comes first, till he wants nothing', () => {
+    const pack = slung.breach.actors.find((a) => a.pack !== null)!, by: BreachAct = { ...slung, breach: { ...slung.breach, actors: slung.breach.actors.map((a): Actor => (a.id === pack.id ? { ...a, mode: 'stalk', at: { x: slung.breach.player.at.x + 8, z: slung.breach.player.at.z }, prowl: { ...a.prowl!, does: 'walks' } } : a)) } }
+    expect(taken(by).breach.hands!.fills).toBeUndefined()
+    const opened = run(taken(slung), {}, ticks(12), (a) => a.breach.hands!.open === 1).act
+    const aims = run(opened, { aim: true }, ticks(3)).act
+    expect(has(aims)).toMatchObject({ in: 0, coat: lying.rounds, gun: 'rifle', open: 0 })
+    expect(has(run(aims, {}, ticks(12)).act)).toEqual(filled)
+    // Asked for by its key either gun is his again.
+    expect(has(run(run(opened, { swap: true }, 2).act, {}, ticks(12)).act)).toMatchObject({ in: 0, coat: lying.rounds })
   })
 })
 

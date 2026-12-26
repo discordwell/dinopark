@@ -1,4 +1,5 @@
 import { Cut, define, instance, PI, random, tile } from '../kit.ts'
+import { cutLamp } from '../ownhands/lamp.ts'
 
 // A guard's belt pouch burst on the ground and the .44 rounds out of it, one to six (the variant), or 7: a small carton on
 // its side with a few spilled. The rounds are drawn half as large again as they are, so that they can be counted from where
@@ -22,7 +23,10 @@ export default define('prop.rounds', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.leaflet
   const dice = random(41 + variant * 17)
-  if (variant === 8) {
+  if (variant === 9) {
+    // R381: a keepers' hand lamp standing on the floor, out; as much larger than it is as the rounds are, so that it can be told from where one stands over it.
+    m.at([0, 0, 0], 0, () => cutLamp(m, false), 1.6)
+  } else if (variant === 8) {
     // R372: a roll of dressing standing on its end by its torn paper, as a first-aid box has them.
     m.at([-0.03, 0.001, 0.02], 0.4, () => m.panel('#b9b29a', 0, 0, 0, 0.17, 0.12), 1, -PI / 2)
     m.at([0.02, 0.047, -0.01], 0.2, () => {

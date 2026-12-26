@@ -23,6 +23,7 @@ import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 import { isStair, onStair } from '../land/stair.ts'
 import { withKiosks } from './kiosks.ts'
+import { lampsNow } from './handLamp.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
 function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
@@ -128,9 +129,9 @@ const LOWEST_FLOOR = 1.3
 const LEFT_BY = 900
 
 /** What lies loose now: the night's own, and beside each man who has fallen for you here what was in his hand. */
-export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'>): readonly LooseRounds[] {
-  const laid = level.loose ?? []
-  if (level.loose === undefined) return laid
+export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'> & Partial<Pick<BreachState, 'hands'>>): readonly LooseRounds[] {
+  if (level.loose === undefined) return []
+  const lamps = lampsNow(level, b), laid = lamps.length === 0 ? level.loose : [...level.loose, ...lamps]
   const left = b.hits.flatMap((h): LooseRounds[] => {
     if (h.takenBy === 'player' || !h.died || h.fell === undefined || (h.tick as number) < 0 || (h.downAt ?? h.tick) > b.tick) return []
     const { at, yaw } = h.fell

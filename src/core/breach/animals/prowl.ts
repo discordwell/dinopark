@@ -4,6 +4,7 @@
  * eyes and ears; `prowlOn` moves one animal while its pair is not coming at you. A pair that is sure of you is the night's own
  * hunter (step.ts: it stalks, shows itself, growls and leaps) until it has lost you, and then it searches.
  */
+import { shoneOn } from './beam.ts'
 import type { Actor, ActorAttention, AnimalTickInput, BreachEvent, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { GameEvent } from '../../../contract/game.ts'
 import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
@@ -189,7 +190,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     // tick, half the one and half the other: scripted nights, 2026-12-23).
     if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
     const other = pair.length === 1 && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
-    const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight, eyes, events, sounds, loud, called: called.get(m.pack), felled, last, other })
+    // R381: to those his lamp shines on he stands in light, and to the others in the dark he is in.
+    const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
+    const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
     return now
   })

@@ -139,6 +139,10 @@ export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly numb
 /** Where the words lie on the board over a door (keeper.door), out from the middle of its sill, metres. */
 const DOOR_SIGN = { x: 0.5, y: 3.8, z: 0.14, wide: 2.1, high: 0.86 } as const
 
+/** Where the kit has the plate of a kind (keeper.ts plateOf) over a door, on a tunnel's sign, at a corner, at the foot of a ladder and on the board: there hangs the pen's own animal (R381). Out from the piece's middle, up, off its face, and its side, metres. */
+const PLATE = {
+  door: [-1.08, 3.8, 0.17, 0.88], tag: [0, 0.24, 0.23, 0.46], corner: [0, 1.64, -1.44, 0.56], sign: [1.47, 1.66, -1.436, 0.78], foot: [0, 1.52, -ROOM_ART.foot.past + 0.06, 1], ladder: [-0.88, 1.78, -1.43, 0.66],
+} as const
 /** Every such place of every room of the night, for the plates the pens' gates wear (src/game/horror/namePlates.ts): a pen has one name, above and below and on the map. */
 export function nameSpots(level: BreachLevel): NameSpot[] {
   return (level.rooms ?? []).flatMap((room) => {
@@ -150,14 +154,32 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
     const pens = new Map(room.hatches.map((h) => [h.pen as number, h]))
+    /** The animal whose door it is: a stall's own, not the one that sleeps in it tonight. */
+    const beast = (pen: number, e: EntityView, [x, y, z, side]: (typeof PLATE)[keyof typeof PLATE], turn = 0, lit = true): void => {
+      hang(pens.get(pen)!.whose?.pen ?? pen, e.at, e.facing, turn === Math.PI ? x : e.asset === ART.tunnel ? -x : x, y, z, side, side, turn)
+      spots.push({ ...spots.pop()!, animal: { lit } })
+    }
     for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0)]) {
       const pen = Math.floor((e.variant ?? 0) / 100) - (e.asset === ART.board ? 10 : 0)
       if (!pens.has(pen)) continue
-      if (e.asset === ART.door) hang(pen, e.at, e.facing, DOOR_SIGN.x, DOOR_SIGN.y, DOOR_SIGN.z, DOOR_SIGN.wide, DOOR_SIGN.high, 0, { ...doorWords(level, pens.get(pen)!), home: atHome(pens.get(pen)!) })
-      else if (e.asset === ART.shaft) { if ((e.variant ?? 0) % 10 === 1) hang(pen, e.at, e.facing, 0, 2.16, -ROOM_ART.foot.past + 0.06, 1.7, 0.5); else hang(pen, e.at, e.facing, 0.88, 1.78, -1.45, 0.92, 0.28) }
-      else if (e.asset === ART.corner) hang(pen, e.at, e.facing, 0, 2.1, -1.44, 1.1, 0.27, -Math.PI / 2)
-      else if (e.asset === ART.tunnel && (e.variant ?? 0) % 10 === 2) for (const [turn, x] of [[0, -0.2], [Math.PI, 0.2]] as const) hang(pen, e.at, e.facing, x, 1.66, -1.45, 1.5, 0.44, turn)
-      else if (e.asset === ART.board && e.key.includes(':tag:')) hang(pen, e.at, e.facing, 0, -0.16, 0.215, 0.52, 0.15)
+      if (e.asset === ART.door) {
+        const home = atHome(pens.get(pen)!)
+        hang(pen, e.at, e.facing, DOOR_SIGN.x, DOOR_SIGN.y, DOOR_SIGN.z, DOOR_SIGN.wide, DOOR_SIGN.high, 0, { ...doorWords(level, pens.get(pen)!), home })
+        beast(pen, e, PLATE.door, 0, home)
+      } else if (e.asset === ART.shaft) {
+        const free = (e.variant ?? 0) % 10 === 1
+        if (free) hang(pen, e.at, e.facing, 0, 2.16, -ROOM_ART.foot.past + 0.06, 1.7, 0.5); else hang(pen, e.at, e.facing, 0.88, 1.78, -1.45, 0.92, 0.28)
+        beast(pen, e, free ? PLATE.foot : PLATE.ladder)
+      } else if (e.asset === ART.corner) {
+        hang(pen, e.at, e.facing, 0, 2.1, -1.44, 1.1, 0.27, -Math.PI / 2)
+        beast(pen, e, PLATE.corner, -Math.PI / 2)
+      } else if (e.asset === ART.tunnel && (e.variant ?? 0) % 10 === 2) for (const [turn, x] of [[0, -0.2], [Math.PI, 0.2]] as const) {
+        hang(pen, e.at, e.facing, x, 1.66, -1.45, 1.5, 0.44, turn)
+        beast(pen, e, PLATE.sign, turn)
+      } else if (e.asset === ART.board && e.key.includes(':tag:')) {
+        hang(pen, e.at, e.facing, 0, -0.16, 0.215, 0.52, 0.15)
+        beast(pen, e, PLATE.tag)
+      }
     }
     return spots
   })

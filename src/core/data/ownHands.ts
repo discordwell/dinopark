@@ -73,6 +73,13 @@ export const LOOK_IN = {
 } as const
 
 /**
+ * R381 (playtest day-3, 2026-12-26: two cartridges lay half a night in his coat and the revolver clicked six times in two fights, "no word ever told me"): rounds taken up
+ * with nothing near him go straight into a revolver that is empty, by his own hands. Whatever he wants his hands or his legs for comes first, and so does what comes near; they
+ * go back to it after so many seconds of neither, as long as it is empty. Undo: `againSeconds` Infinity and `on` false.
+ */
+export const FILLS = { on: true as boolean, againSeconds: 1.5 } as const
+
+/**
  * R271: at the guard post the gun lies on the counter with its cylinder out and its six rounds beside it, and taking it up is seen once, in
  * your own hands: brought up open, a round into each chamber, shut, the sights to the eye and down again. So a player has seen that it opens,
  * that it holds six and that it can be raised, and nothing is written. Quicker than you load it afterwards (LOOK_IN.roundSeconds): there
@@ -163,7 +170,14 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string): number => (what === 'roll' ? 1.8 : 1)
+export const tookFor = (what: string): number => (what === 'roll' || what === 'lamp' ? 1.8 : 1)
+
+/**
+ * R381: the hand lamp (breach/handLamp.ts): `asks`: from its being in his coat its key stands on the picture so long, or till he presses it; `hand`: his left hand is at it as he does, and it
+ * lights or dies at the press. `beam`: over the light every eye carries (src/game/horror/storm.ts), its strength in the middle, how quickly that falls off to the side, and where it begins to fail
+ * and is gone, metres.
+ */
+export const LAMP = { asks: { after: 1.9, seconds: 12 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
 
 /**
  * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let
@@ -178,3 +192,6 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
   own: { seconds: 6, /** His look comes down to it, radians and how quickly, and turns so much less. */ pitch: -0.5, comes: 0.07, turns: 0.3, /** On its feet and so near, one of them is heard. */ hearsMetres: 14 },
   /** While he bleeds a drop lies at every so many metres of his way; so many metres of it are kept, and drawn so near. */
   drops: { every: 2, points: 96, seenMetres: 26 } } as const
+
+/** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
+export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`
