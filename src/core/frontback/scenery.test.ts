@@ -13,8 +13,7 @@ import { morningAfter } from './morning.ts'
 import { nightOf, parkStateOf } from './night.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { screenFor } from './screen.ts'
-import { worksInView } from './inView.ts'
-import { worksMask } from './rules.ts'
+import { lookoutOf, worksInView } from './inView.ts'
 
 const done = (park: FbPark, a: Action): FbPark => {
   const out = act(park, a)
@@ -36,7 +35,7 @@ function zoo(): { park: FbPark; pen: number; front: number } {
   return { park: { ...park, kind, laneParent }, pen: pen.id, front }
 }
 /** The cells of that lane the guests at the platform see. */
-const seen = (park: FbPark, front: number): number[] => worksInView(park, worksMask(park), front, 'south').filter((c) => isLane(park.kind[c]!) && yOf(c) === yOf(front) + 2)
+const seen = (park: FbPark, front: number): number[] => worksInView(lookoutOf(park), front, 'south').filter((c) => isLane(park.kind[c]!) && yOf(c) === yOf(front) + 2)
 
 describe('hiding the works', () => {
   test('a hedge right across the view gives the star back, and the same hedge behind the lane gives nothing', () => {

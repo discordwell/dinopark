@@ -7,9 +7,9 @@
  * made them for herself, "third time that the good place lies on my garden" (day-5, 2026-12-26).
  */
 import { FB_SPECIES, STARS } from '../data/frontBack.ts'
-import { KIND, N, TURNS, cheb, isLane, isPath, penEnds, type Draft, type FbBuilding, type FbPark, type FbPen } from './park.ts'
-import { spoilersOf, stoodOn, worksInView } from './inView.ts'
-import { keeperSteps, worksMask } from './rules.ts'
+import { KIND, N, TURNS, cheb, isPath, penEnds, type Draft, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { cellsRound, lookoutOf, lookoutWith, worksInView, type Lookout } from './inView.ts'
+import { keeperSteps } from './rules.ts'
 import { plantedOn } from './pieces.ts'
 import { wayTo, type Way } from './ways.ts'
 
@@ -21,8 +21,8 @@ const SHY_M = [2, 0.4] as const
 const HIS = { shyM: 4, dearerM: 4 } as const
 
 
-/** What stands once the click is done: what is in hand among it. */
-export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[] }
+/** What stands once the click is done: what is in hand among it. `was`: the ground before it as it was looked over, and the squares on which something was laid since. */
+export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[]; readonly was?: { readonly from: Lookout; readonly laid: readonly number[] } }
 
 const withLane = (kind: Uint8Array, cells: readonly number[]): Uint8Array => {
   const out = kind.slice()
@@ -42,8 +42,8 @@ const seen = new WeakMap<FbPark, ReadonlyMap<number, readonly number[]>>()
 export function worksBy(park: FbPark): ReadonlyMap<number, readonly number[]> {
   let out = seen.get(park)
   if (!out) {
-    const works = worksMask(park), stood = stoodOn()
-    seen.set(park, (out = new Map(park.pens.map((p) => [p.id, worksInView(park, works, penEnds(p).front, p.turn, stood)]))))
+    const from = lookoutOf(park)
+    seen.set(park, (out = new Map(park.pens.map((p) => [p.id, worksInView(from, penEnds(p).front, p.turn)]))))
   }
   return out
 }
@@ -71,30 +71,33 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   }
   const plain = round()
   if (!by(plain.cells, STARS.unspoiltCells)) return plain
-  const works = worksMask(park), stood = stoodOn(), sees = new Map<number, boolean>()
+  const from = standing.was ? lookoutWith(standing.was.from, park, standing.was.laid) : lookoutOf(park), sees = new Map<number, boolean>()
   /** Whether no works are seen from a front as it is. */
   const clear = ({ front, turn }: (typeof fronts)[number]): boolean => {
     const key = front * TURNS.length + TURNS.indexOf(turn)
     let out = sees.get(key)
-    if (out === undefined) sees.set(key, (out = worksInView(park, works, front, turn, stood).length > 0))
+    if (out === undefined) sees.set(key, (out = worksInView(from, front, turn).length > 0))
     return !out
   }
   /** How many of those see some once a lane lies on these squares. Further off than a square past what is looked at from a front it changes nothing there. */
   const lost = (cells: readonly number[]): number => {
-    const now = { ...park, kind: withLane(park.kind, cells) }, mask = works.slice(), then = stoodOn(stood, cells)
-    for (const c of cells) if (isLane(now.kind[c]!)) mask[c] = 1
-    return fronts.filter((f) => cells.some((c) => cheb(c, f.front) <= STARS.unspoiltCells + 1) && clear(f) && worksInView(now, mask, f.front, f.turn, then).length).length
+    const near = fronts.filter((f) => cells.some((c) => cheb(c, f.front) <= STARS.unspoiltCells + 1) && clear(f))
+    if (!near.length) return 0
+    const then = lookoutWith(from, { ...park, kind: withLane(park.kind, cells) }, cells)
+    return near.filter((f) => worksInView(then, f.front, f.turn).length).length
   }
   const plainLost = lost(plain.cells)
   if (!plainLost) return plain
-  const near = fronts.filter(clear).map((f) => ({ ...f, cells: spoilersOf(ALL, f.front).filter((c) => !isLane(park.kind[c]!) && (park.kind[c] === KIND.free || isPath(park.kind[c]!))) }))
-  const lanes = near.flatMap((f) => f.cells), all = { ...park, kind: withLane(park.kind, lanes) }, then = stoodOn(stood, lanes), shy = new Uint8Array(N)
-  for (const f of near) { const mask = new Uint8Array(N); for (const c of f.cells) mask[c] = 1; for (const c of worksInView(all, mask, f.front, f.turn, then)) shy[c] = 1 }
+  // Whoever sees the lane where it ends sees it whichever way it comes: a square more of it hides nothing. Only under a walk it is seen by where it goes on.
+  const must = park.kind[target] === KIND.free ? lost([target]) : 0
+  if (must >= plainLost) return plain
+  const near = fronts.filter(clear).map((f) => ({ ...f, cells: cellsRound(f.front).filter((c) => park.kind[c] === KIND.free || park.kind[c] === KIND.path) }))
+  const lanes = near.flatMap((f) => f.cells), all = lookoutWith(from, { ...park, kind: withLane(park.kind, lanes) }, lanes), shy = new Uint8Array(N)
+  for (const f of near) { const mask = new Uint8Array(N); for (const c of f.cells) mask[c] = 1; for (const c of worksInView(all, f.front, f.turn, mask)) shy[c] = 1 }
   const plainFed = fed(plain.cells), most = Math.max(plain.priceM * DEARER.share, plain.priceM + DEARER.m)
   let best = plain, least = plainLost
   for (const m of SHY_M) {
-    // None is lost by the way that was found.
-    if (!least) break
+    if (least <= must) break
     const route = wayTo(draft, 'lane', target, { cells: shy, m })
     if (!route || route.priceM > most + 1e-9) continue
     const n = lost(route.cells)
@@ -102,4 +105,3 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   }
   return best
 }
-const ALL = new Uint8Array(N).fill(1)

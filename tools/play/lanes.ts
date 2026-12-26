@@ -11,8 +11,7 @@
  */
 import { act } from '../../src/core/frontback/actions.ts'
 import { isLane, penEnds, type FbPark } from '../../src/core/frontback/park.ts'
-import { worksInView } from '../../src/core/frontback/inView.ts'
-import { worksMask } from '../../src/core/frontback/rules.ts'
+import { lookoutOf, worksInView } from '../../src/core/frontback/inView.ts'
 import { PLAYER, newMemo } from '../../src/core/frontback/players.ts'
 import { STAR_ROUND } from '../../src/core/frontback/rules.ts'
 import { drawsOf } from '../../src/core/running/sights.ts'
@@ -25,8 +24,8 @@ import { enter, runs, startRun, tickRun } from '../../src/core/running/step.ts'
 const [, , n = '24', from = '101'] = process.argv
 /** The pens whose guests see a keepers' lane from their platform. */
 const seesLanes = (park: FbPark): Set<number> => {
-  const works = worksMask(park)
-  return new Set(park.pens.filter((p) => worksInView(park, works, penEnds(p).front, p.turn).some((c) => isLane(park.kind[c]!))).map((p) => p.id))
+  const from = lookoutOf(park)
+  return new Set(park.pens.filter((p) => worksInView(from, penEnds(p).front, p.turn).some((c) => isLane(park.kind[c]!))).map((p) => p.id))
 }
 const lanes = (park: FbPark): number => park.kind.reduce((k, c) => k + (isLane(c) ? 1 : 0), 0)
 
@@ -56,7 +55,7 @@ for (const player of ['careful', 'follower', 'careless'] as Builder[]) {
       if (lost.length) sum.own++
       // The new pen's own view, spoiled by the lane that came along with it.
       const id = action.type === 'pen' ? was.nextId : action.type === 'move' ? action.id : -1
-      if (after.has(id)) { const out = act(was, action); if (out.ok && out.laid.lane.length && worksInView(now, worksMask(now), penEnds(now.pens.find((p) => p.id === id)!).front, now.pens.find((p) => p.id === id)!.turn).some((c) => out.laid.lane.includes(c))) sum.ownNew++ }
+      if (after.has(id)) { const out = act(was, action); if (out.ok && out.laid.lane.length && worksInView(lookoutOf(now), penEnds(now.pens.find((p) => p.id === id)!).front, now.pens.find((p) => p.id === id)!.turn).some((c) => out.laid.lane.includes(c))) sum.ownNew++ }
       const gone = (was.decor ?? []).filter((p) => !now.decor?.some((q) => q.id === p.id)).length
       sum.cut += gone
       if (gone) sum.cutBy++
@@ -81,7 +80,7 @@ for (const player of ['careful', 'follower', 'careless'] as Builder[]) {
       const out = action && act(park, action)
       if (out?.ok && enter(run, { tick: run.tick, kind: 'act', action: action! })) laidM += out.laid.pathM + out.laid.laneM
     }
-    const { park } = run, works = worksMask(park), sees = park.pens.map((p) => worksInView(park, works, penEnds(p).front, p.turn))
+    const { park } = run, from = lookoutOf(park), sees = park.pens.map((p) => worksInView(from, penEnds(p).front, p.turn))
     sum.zoos++; sum.pens += park.pens.length; sum.spoilt += sees.filter((s) => s.length).length; sum.byLane += sees.filter((s) => s.some((c) => isLane(park.kind[c]!))).length; sum.spentM += laidM; sum.draws += drawsOf(park); sum.day += park.day + 1
   }
   console.log(`on the gold squares, ${sum.zoos} zoos: when clear views are first asked for (day ${(sum.day / sum.zoos).toFixed(1)}) ${sum.spoilt} of ${sum.pens} pens see works, ${sum.byLane} of them a lane; $${(sum.spentM / sum.zoos).toFixed(1)}M a zoo gone into ways by his clicks, ${Math.round(sum.draws / sum.zoos)} guests a day drawn`)
