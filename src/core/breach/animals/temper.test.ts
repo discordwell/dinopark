@@ -7,7 +7,7 @@ import { IDLE_INPUT } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
 import type { PackId } from '../../../contract/ids.ts'
 import type { RoadSpec } from '../../../contract/journey.ts'
-import { FODDER } from '../../data/animals.ts'
+import { YOU_HURT } from '../../data/breach.ts'
 import { TEMPERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -27,7 +27,7 @@ const roads = [1, 2, 3, 4, 5, 6].map((n) => roadNight({ seed: n * 16 + 2, from: 
 function bitten(act: BreachAct, pack: PackId): BreachAct {
   const { level, breach: b } = act, on = pointAlong(level.road!.lines[0]!, 150), you: Vec2 = { x: on.at.x - on.along.z * 5, z: on.at.z + on.along.x * 5 }
   let k = 0
-  const actors = b.actors.map((a) => { if (a.pack !== pack) return { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } }; const p = openNear(level, 'small', { x: you.x + 3, z: you.z + 1.6 * k++, y: groundAt(level, you) }, 5)!; return { ...a, at: { x: p.x, z: p.z }, feet: p.y, standoff: -FODDER.standoffCooldownSeconds } })
+  const actors = b.actors.map((a) => { if (a.pack !== pack) return { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } }; const p = openNear(level, 'small', { x: you.x + 3, z: you.z + 1.6 * k++, y: groundAt(level, you) }, 5)!; return { ...a, at: { x: p.x, z: p.z }, feet: p.y, standoff: -YOU_HURT.packLetsBeSeconds } })
   return { ...act, breach: { ...b, tick: 4000 as typeof b.tick, actors, opening: null, armed: true, hurt: { at: 3999, by: 0 } as NonNullable<typeof b.hurt>, trail: [], prowl: b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: 3900 as typeof m.since, sure: 1, sensed: { ...you, y: groundAt(level, you) }, hadYou: 3999 as typeof m.since } : m)), player: { ...b.player, at: you, feet: groundAt(level, you), stance: 'crouch', stoop: 1, underground: null, inside: null } } }
 }
 
@@ -49,10 +49,10 @@ function seen(act: BreachAct, pack: PackId, seconds: number) {
 }
 
 describe('what a pair does once it has bitten', () => {
-  const of = (way: AfterBite) => roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p).bite === way).map((pack) => ({ act, pack }))).slice(0, 3)
+  const of = (way: AfterBite) => roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p)!.bite === way).map((pack) => ({ act, pack }))).slice(0, 3)
 
   it('one kind goes round and round him in the dark, calling, and bites nobody meanwhile', () => {
-    const all = of('circles').map(({ act, pack }) => seen(bitten(act, pack), pack, FODDER.standoffCooldownSeconds - 1))
+    const all = of('circles').map(({ act, pack }) => seen(bitten(act, pack), pack, YOU_HURT.packLetsBeSeconds - 1))
     expect(all.length).toBeGreaterThan(0)
     for (const s of all) expect(s.bites).toBe(0)
     expect(Math.max(...all.map((s) => s.round))).toBeGreaterThan(Math.PI)
@@ -63,18 +63,27 @@ describe('what a pair does once it has bitten', () => {
     const all = of('returns').map(({ act, pack }) => seen(bitten(act, pack), pack, 55))
     expect(all.length).toBeGreaterThan(0)
     expect(Math.min(...all.map((s) => s.back))).toBeLessThan(10)
-    for (const s of all) expect(s.first ?? Infinity).toBeGreaterThan(FODDER.standoffCooldownSeconds - 1)
+    for (const s of all) expect(s.first ?? Infinity).toBeGreaterThan(YOU_HURT.packLetsBeSeconds - 1)
   }, 120_000)
 
-  it('one kind goes home, as all of them did', () => {
-    const all = of('leaves').map(({ act, pack }) => seen(bitten(act, pack), pack, FODDER.standoffCooldownSeconds - 1))
+  it('one kind is gone: off, and off again, one call from there, and not near him while it lets him be', () => {
+    const all = of('leaves').map(({ act, pack }) => seen(bitten(act, pack), pack, 20))
     expect(all.length).toBeGreaterThan(0)
-    for (const s of all) { expect(s.bites).toBe(0); expect(s.called).toBeLessThan(3) }
+    for (const s of all) { expect(s.bites).toBe(0); expect(s.called).toBeLessThan(3); expect(s.far).toBeGreaterThan(24); expect(s.back).toBeGreaterThan(12) }
+  }, 120_000)
+
+  // It was reckoned from the wrong seconds and came at 19 s: half of them were on their round by then, minding nothing, and walked past him two metres off ("the fights that all go the same way").
+  it('each goes its own way within seconds of its bite, and is not on its round again before', () => {
+    for (const { act, pack } of roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].map((pack) => ({ act, pack }))).slice(0, 8)) {
+      let now: BreachAct = bitten(act, pack), at = Infinity
+      for (let k = 0; k < 8 * TICK_HZ && at === Infinity; k++) { const n = advanceBreach(now, { ...IDLE_INPUT, crouch: true }); if (!n.ok || n.state.act !== 'breach') break; now = n.state; const m = now.breach.prowl!.find((q) => q.pack === pack)!; expect(m.knows).not.toBe('unaware'); if (m.knows === 'ending') at = k / TICK_HZ }
+      expect(at).toBeLessThan(6)
+    }
   }, 120_000)
 })
 
 it('one whose other has fallen, of the kind that runs, is far off in seconds and does not stroll home past him', () => {
-  const all = roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p).fall === 'runs').map((pack) => ({ act, pack }))).slice(0, 3)
+  const all = roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p)!.fall === 'runs').map((pack) => ({ act, pack }))).slice(0, 3)
   expect(all.length).toBeGreaterThan(0)
   for (const { act, pack } of all) {
     const at = bitten(act, pack), b = at.breach, two = b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')
@@ -94,9 +103,9 @@ it('one whose other has fallen, of the kind that runs, is far off in seconds and
 
 it('a pair keeps its way for as long as it lives, they are not all of one, and in a zoo’s own night all are as they ever were', () => {
   const ways = roads.flatMap(({ level, breach }) => breach.actors.flatMap((a) => (a.pack === null ? [] : [temperOf(level, a.pack)])))
-  expect(new Set(ways.map((w) => w.bite)).size).toBe(Object.keys(TEMPERS.bite).length)
-  expect(new Set(ways.map((w) => w.fall)).size).toBe(Object.keys(TEMPERS.fall).length)
+  expect(new Set(ways.map((w) => w!.bite)).size).toBe(Object.keys(TEMPERS.bite).length)
+  expect(new Set(ways.map((w) => w!.fall)).size).toBe(Object.keys(TEMPERS.fall).length)
   const { level } = roads[0]!, pack = roads[0]!.breach.actors.find((a) => a.pack !== null)!.pack!
   expect(temperOf(level, pack)).toEqual(temperOf({ ...level }, pack))
-  expect(temperOf(from.level, pack)).toEqual({ bite: 'leaves', fall: 'shy' })
+  expect(temperOf(from.level, pack)).toBeNull()
 })

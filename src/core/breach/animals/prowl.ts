@@ -302,8 +302,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // R386: once it has run off, a pair goes its own way (temper.ts); it bites nobody till those seconds are over all the same.
   if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
   if (letBe && m.knows === 'givingUp' && pen === null && m.gun === undefined) {
-    const since = FODDER.standoffCooldownSeconds + Math.min(...pair.map((a) => a.standoff ?? 0)), own = since >= P.hunt.offSeconds && since < P.hunt.offSeconds + 0.2 ? temperOf(level, m.pack).bite : 'leaves'
-    const goes = own === 'leaves' ? null : ownWay(level, { ...calmed(m), sensed: m.sensed ?? here }, endNow(undefined), own)
+    // In the moment its run off is over (`offNow`). Counted from the seconds it lets him be, which are other ones after a bite, it came fifteen seconds late: half of them were on their round by then, and strolled past him.
+    const into = (tick as number) - (m.since as number) - ticks(P.hunt.offSeconds), own = into >= 0 && into < 6 ? (temperOf(level, m.pack)?.bite ?? null) : null
+    const goes = own === null ? null : ownWay(level, { ...calmed(m), sensed: m.sensed ?? here }, endNow(undefined), own)
     if (goes !== null) return goes
   }
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
@@ -364,7 +365,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     const D = P.learns.ducks, rushes = input.wary === true && coming && !beyond && ((tick as number) + (pair[0]!.id as number)) % 2 === 0 && distance(pair[0]!.at, player.at) <= D.rushMetres && walksStraight(netOf(level), HUNTER(pair[0]!.kind), spotOf(level, pair[0]!), here)
     if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) {
       // R386: what is left of a pair has a way of its own too: back to the one that lies there, or off for good.
-      const own = now.felled.pack === m.pack && pair.length === 1 && pen === null ? temperOf(level, m.pack).fall : 'shy', gun = spot(now.loud.at)
+      const own = now.felled.pack === m.pack && pair.length === 1 && pen === null ? (temperOf(level, m.pack)?.fall ?? 'shy') : 'shy', gun = spot(now.loud.at)
       if (own === 'stays') { const back = goesBackTo(level, calmed(m), endNow(pair[0]!.id), now.felled.at, gun); if (back !== null) return back }
       if (own === 'runs') { const off = fleesFrom(level, calmed(m), endNow(pair[0]!.id), gun); if (off !== null) return off }
       if (own === 'runs') { const { until: _u, ...off } = goesShy(tick, m, gun); return { ...off, knows: 'givingUp', sure: 0 } }
