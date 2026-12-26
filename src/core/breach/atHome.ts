@@ -93,12 +93,13 @@ export function whereIs(level: BreachLevel, b: Pick<BreachState, 'actors' | 'hea
 export function standsBy(level: BreachLevel, b: Pick<BreachState, 'player' | 'opening' | 'leaving'>): LovedPen | null {
   const { player } = b
   if (level.loved === undefined || b.opening !== null || b.leaving !== undefined || player.underground !== null || player.jeep !== undefined || player.up !== undefined || player.inside !== null) return null
+  const up = aloft(level, player), by = up ? H.above : H.by
   let best: LovedPen | null = null, near = Infinity
   for (const l of level.loved) for (const ground of [squareOf(level, l.pen), hatchOf(level, l.pen)?.stall ?? null]) {
     if (ground === null) continue
     const off = offGround(player.at, ground)
     // In its pen he is its guest, and it is as it ever is; over it on a deck he is by it.
-    if (off > H.by || off >= near || (off === 0 && !aloft(level, player))) continue
+    if (off > by || off >= near || (off === 0 && !up)) continue
     best = l; near = off
   }
   return best

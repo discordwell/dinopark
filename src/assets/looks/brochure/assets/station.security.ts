@@ -267,9 +267,8 @@ function aidBox(m: Cut, full: boolean) {
       m.panel('#141c1e', 0, 0, .06, .68, .56)
       // The lid, back on its hinge against the wall; a strip of what was wound off it.
       m.at([-.37, 0, .2], 2.6, () => {
+        // Its cross is on the side that hangs to the wall: seen from the door it promised a dressing (day-4, 6957, 336: "Swore").
         m.box('#89928c', .35, 0, 0, .7, .6, .03)
-        m.panel(CROSS, .35, 0, -.02, .34, .1)
-        m.panel(CROSS, .35, 0, -.02, .1, .34)
       }, 1, .06)
       m.box('#b9b3a2', .12, -.255, .13, .2, .05, .1)
     }

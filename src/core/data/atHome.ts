@@ -6,6 +6,8 @@
 export const AT_HOME = {
   /** He stands by it: on his feet, no farther than this from its fence, outside it. */
   by: 7.5,
+  /** Or over the ground, on the feeding deck before it (breach/decks.ts), no farther than this. */
+  above: 13,
   /** Slower than this he stands; so long of it and it is heard, so long and it comes. A step takes nothing away; a run, or something after him, takes all. */
   still: { pace: 0.7, hears: 4.5, comes: 6.5 },
   /** He is gone from it, so far from its fence: what came goes. So long after that it may come again, one that is at home. */

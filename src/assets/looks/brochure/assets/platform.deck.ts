@@ -17,7 +17,6 @@ import {
   rail,
   spill,
   light,
-  cap,
   lettering,
   stripe,
 } from '../kit.ts'
@@ -90,7 +89,8 @@ export default define(
         }
       })
     }
-    if (!m.night) m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))
+    // 348, 2026-12-26: at night too, where the park's old relay cabinet stood open to the sky: one walks about up here now (core/breach/decks.ts).
+    m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))
     // R227 (the coordinating session's, 2026-12-22): none by a place's sign, whose word it crossed.
     if (m.night && variant !== FEED_DECK.noBoom) derrick(m)
     rail(m, -5.26, 2.69, 0, 5.14, 4, PI / 2)
@@ -101,8 +101,6 @@ export default define(
       rail(m, 4.24, 2.69, 2.56, 2.09, 2)
       m.at([0.51, 1.59, 2.71], 0, () => rail(m, 0, 0, 0, 5.22, 5), 1, 0.46)
       spill(m, 1.6, 0.041, 1.86, 1.94, 1.37)
-      cap(m, 1.71, 0.058, 2.5, 0.64)
-      cap(m, -2.94, 0.046, 2.55, -0.81)
       m.at(
         [-1.3, 0.402, 1.74],
         0.42,
