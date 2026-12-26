@@ -40,7 +40,7 @@ export const phraseOf = (count: number): { readonly phrase: Phrase; readonly ful
 
 /** Seconds a beat takes where nothing says otherwise; and its sounds: hertz of its G, levels and seconds. Every one a guess of the ear's. */
 export const EVENING_TUNE = {
-  beat: 0.6, level: 0.074, hz: 196,
+  beat: 0.6, level: 0.112, hz: 196,
   box: { peak: 1, seconds: 1.7 },
   pluck: { peak: 0.36, seconds: 0.85, lowpassHz: 1500 },
   bass: { peak: 0.62, lowpassHz: 420 },

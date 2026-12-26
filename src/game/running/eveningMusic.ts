@@ -18,16 +18,19 @@ export interface Playing {
 }
 type Step = readonly [Phrase, Fullness]
 
-/** The walk's phrases, of which there are as many as it is long: it opens with the box alone, fills as they go by, and is alone again as the last of them comes to its stand. */
+/** The walk's phrases, of which there are as many as it is long: it opens with a few bells, fills as they go by, and is alone again as the last of them comes to its stand. */
 function walks(n: number): readonly Step[] {
   const round: readonly Phrase[] = ['a1', 'a2', 'b1', 'b2', 'a1', 'a3', 'b1', 'b2']
   return Array.from({ length: n }, (_, k): Step => {
-    if (k === 0) return ['opens', 0]
+    if (k === 0) return ['opens', 1]
     if (k === n - 1) return ['a3', 1]
     return [round[(k - 1) % round.length]!, k < 3 ? 1 : k % 4 === 0 || k < n - 4 ? 2 : k < n - 2 ? 3 : 2]
   })
 }
 const AFTER: Record<'sky' | 'ride', readonly Step[]> = { sky: [['b1', 2], ['b2', 2]], ride: [['a1', 3], ['a2', 3], ['b1', 3], ['b2', 3]] }
+
+/** While the photograph is held up and the town goes home: the box alone, to its last note, by the page's own seconds. */
+export const GOODNIGHT = { count: countOf('a3', 0), beat: 0.68 } as const
 
 /** What plays now; `speed`: how many times as fast as at the first speed the evening goes; `picture`: seconds into its last part at which the photograph is taken. */
 export function musicOf({ part, at, from, to }: Where, speed: number, picture: number): Playing {

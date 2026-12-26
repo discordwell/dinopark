@@ -76,7 +76,7 @@ import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../cor
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createWalkShow, type WalkerAt } from './walkShow.ts'
 import { EVENING, eveningPace, lightHour, pictureAt, ridesTick, whereNow } from './walkTime.ts'
-import { musicOf } from './eveningMusic.ts'
+import { GOODNIGHT, musicOf } from './eveningMusic.ts'
 import { beatsOf, phraseOf } from '../../core/data/eveningTune.ts'
 import { lastTrain as lastOfTrains, runFor } from '../../core/frontback/coaster.ts'
 import { HALF } from './walkLine.ts'
@@ -619,6 +619,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let keepsake: Keepsake | null = options.keepsake ?? null
   /** The phrase of the evening's waltz that plays, and when it is over, by the page's clock. */
   let phrase = '', phraseTo = 0
+  /** Where the view that goes with the last ride is. */
+  let rideView: { readonly x: number; readonly z: number; readonly half: number } | null = null
   /** What the rides are heard at: all of it, or by the evening. */
   let ridesAt = 1
   /** The town on the last train of all, waving. */
@@ -1229,7 +1231,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     walkers = goes?.walkers ?? []
     // The last ride of all: the view goes with it.
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
-    walkPage.frame(slow && !run.escape ? walkers : [], by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds)
+    // A hand that holds a camera is slower than a train: it stops in its station at once, and the view comes to rest.
+    rideView = goes?.part === 'ride' && by ? (rideView ? { ...by, x: rideView.x + (by.x - rideView.x) * (1 - Math.exp(-4 * seconds)), z: rideView.z + (by.z - rideView.z) * (1 - Math.exp(-4 * seconds)) } : by) : null
+    walkPage.frame(slow && !run.escape ? walkers : [], rideView ?? by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds)
     ridesAt = !slow ? 1 : goes?.part === 'ride' ? 0.9 : FAR_OFF
     const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]
     // Before the people: whoever rides sits where his cabin is now.
@@ -1254,6 +1258,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (plays.into < 0.4 && clock > phraseTo - 0.2) { sound?.play('evening.phrase', 1, plays); phraseTo = clock + beatsOf(phraseOf(plays.count).phrase) * plays.beat }
       phrase = plays.key
     }
+    if (!slow && phrase && phrase !== 'night' && goes && t >= EVENING.over) { if (walkPage.shows() && clock > phraseTo - 1.5) sound?.play('evening.phrase', 0.9, GOODNIGHT); if (clock > phraseTo - 1.5) phrase = 'night' }
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (!goes?.moved.has(`pen:${c.pen}:animal`) && screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)

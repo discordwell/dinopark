@@ -42,7 +42,7 @@ const GLOW = '#6e4218'
 /** Seconds in which the last of them turns to the town. */
 const TURNS_IN = 5
 /** How the view draws off at the end, that the sky is in it: half its height in metres, how far up the picture it goes for that, and between which seconds. */
-const OFF_TO = { half: 47, up: 27, from: 2.5, takes: 5.5 } as const
+const OFF_TO = { half: 43, up: 22, from: 2.5, takes: 5.5 } as const
 
 /** Where one of them is now, for the page: the name it is told by, and whether it is out of the tent, on its way or stands. */
 export interface WalkerAt { readonly pen: number; readonly name: string; readonly last: boolean; readonly is: 'waits' | 'goes' | 'stands' | 'in'; readonly x: number; readonly z: number }
@@ -206,7 +206,7 @@ export function createWalkShow(scene: Scene): WalkShow {
       const on = Math.max(0, (t - EVENING.stands) / (EVENING.over - EVENING.stands)) * 130
       // The platforms by the way are down for the evening: what goes by goes where they stand.
       if (t >= EVENING.fetched) for (const id of lay.past) { const p = penById(run.park, id)!; moved.set(`pen:${id}:view:${TURNS.indexOf(p.turn)}`, null) }
-      if (cheers.length && cheers[0]! <= time) { cheers.shift(); cheer = 0.8 }
+      if (cheers.length && cheers[0]! <= time) { cheers.shift(); cheer = 1.2 }
       let lit = 0
       const finale = finaleAt(run.park, day, t)
       of.forEach((w, i) => {
@@ -231,7 +231,7 @@ export function createWalkShow(scene: Scene): WalkShow {
         // The last of them turns to the town once it stands.
         const turns = !stands ? 0 : finale ? Math.min(1, finale.at / TURNS_IN) : 1, to = Math.PI / 4 + 0.95, by = Math.atan2(Math.sin(to - p.facing), Math.cos(to - p.facing)), facing = p.facing + (w.deck ? 0 : by * eased(turns))
         // Its steps by the ground it goes over, at the size it is drawn; and it steps round as it turns.
-        if (seconds > 0 && !steps.has(pen.id) && s < 40) cheer = i === 0 || last ? 0.6 : 0.3
+        if (seconds > 0 && !steps.has(pen.id) && s < 40) cheer = i === 0 || last ? 1 : 0.6
         const was = steps.get(pen.id), went = was && Math.abs(s - was.s) < 12 ? Math.max(0, s - was.s) : 0, swung = was ? Math.abs(Math.atan2(Math.sin(facing - was.facing), Math.cos(facing - was.facing))) * w.long * 0.2 : 0
         const step = { s, facing, walk: (was?.walk ?? i * 1.3) + (went + (stands && !w.deck ? swung : 0)) / (w.size * size * WALKS_AT[w.species]), trot: (was?.trot ?? i * 0.3) + went / (keeperSize(half) * TROTS) }, goes = !stands || (turns < 1 && !w.deck), trots = went > 0 ? step.trot : null
         steps.set(pen.id, step)

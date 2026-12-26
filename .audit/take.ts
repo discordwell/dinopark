@@ -99,8 +99,20 @@ mark('last-card')
 await post(wait(120), shot('last-card'), click('.mv .go', 22), wait(10))
 await post({ do: 'js', js: `async () => { await new Promise((r) => { const f = () => (window.__areas ? r() : setTimeout(f, 100)); f() }) }` }, wait(20))
 mark('island')
-await post(wait(150), shot('island'))
-console.log(await ask(`window.__areas.view?.()`))
+await post(wait(230), shot('island'))
+// In to the hotel, and its photograph held up. Where it is on the page is found by asking with events of our own, which are not in the take.
+const HOTEL = (process.env.HOTEL ?? '529,205').split(',').map(Number) as [number, number]
+await post({ do: 'move', x: HOTEL[0], y: HOTEL[1], ticks: 24 })
+for (let i = 0; i < 5; i++) await post({ do: 'wheel', dy: -120, ticks: 1 }, wait(9))
+await post(wait(40), shot('island-near'))
+const found = await ask<[number, number] | null>(`(() => {
+  const c = document.querySelector('canvas'), up = () => document.querySelector('.isle-keepsake')?.hidden === false, fire = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, button: 0, buttons: t === 'pointerdown' ? 1 : 0, pointerId: 1, isPrimary: true }))
+  const hits = []
+  for (let y = 60; y < 680; y += 26) for (let x = 60; x < 1220; x += 26) { fire('pointermove', x, y); fire('pointerdown', x, y); fire('pointerup', x, y); c.dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true })); if (up()) { hits.push([x, y]); document.querySelector('.isle-keepsake').hidden = true } }
+  return hits.length ? [hits.reduce((n, h) => n + h[0], 0) / hits.length, hits.reduce((n, h) => n + h[1], 0) / hits.length] : null
+})()`)
+console.log('the photograph is at', found)
+if (found) await post({ do: 'click', x: Math.round(found[0]), y: Math.round(found[1]), ticks: 22 }, wait(150), shot('held-up'))
 mark('island-seen')
 await post({ do: 'close' }).catch(() => {})
 process.exit(0)
