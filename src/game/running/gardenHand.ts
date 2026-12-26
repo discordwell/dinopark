@@ -140,6 +140,8 @@ const CSS = `
 .gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .gd-pick button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
 .run-piece .gd-plate{font:600 13px Georgia,serif;padding:5px 8px;border:1.5px solid var(--ink);border-radius:5px;background:#fffdf4;color:var(--ink);width:100%;box-sizing:border-box}
+/* So wide that the words on a plate are read whole: they looked cut off, and he wrote others (day-4, 2026-12-26). */
+.run-piece:has(.gd-plate){width:352px;max-width:352px}
 .gd-plates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
