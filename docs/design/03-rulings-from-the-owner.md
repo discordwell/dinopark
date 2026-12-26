@@ -768,6 +768,11 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R380. It says so, and in time.** The coordinating session's (2026-12-26, `home/plain`), reversible; for the owner's "I would like them to really want to continue". A player with a short temper was near closing the
+zoo twice, for orders refused with a noise and no word. Every press by day that is refused says why beside what was pressed and what would do instead; a button that can do nothing now says so before; what has no ground says so on its row
+with what would make some; a ride's own check asks all that the rules ask; nothing on a card moves under the pointer, and the map only from under a card, never with something in the hand; what other cabins do to who comes is said before
+they are paid for; and no letter asks him to undo what he has made his own: [`round-15/plain.md`](round-15/plain.md). Undo: there.
+
 **R378. An ask he can miss, and asks that want something else than guests.** The coordinating session's (2026-12-26, `home/asks`), reversible; for the owner's "I would like them to really want to continue". Of 389 letters
 on the island none was ever missed, and a fresh player had met each on the day it came ("they do not move me at all"). A letter that counts guests now asks, as it is opened, for more than are here, never less than it did (`ASK`,
 `src/core/areas/ask.ts`), in five days, and pays as much more; one missed by more than a tenth costs its money and a sentence. The good builder and the rich one miss about one in four, a first-timer one in ten. Beside it, one at a
