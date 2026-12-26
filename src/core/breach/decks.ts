@@ -1,0 +1,72 @@
+/**
+ * 348 (playtest far-8, 552 to 575, the worst of its sitting: "I wanted to climb it and look over the pens: the rail pushed me along and under it instead, three tries"): the feeding deck by every pen is what it is drawn
+ * as: its stair is climbed, one walks about on it, and from up there one sees over the fence. Its planks, treads, rails and legs are the art's own (platform.deck), measured in its own frame: +Z looks to the pen.
+ * Until 2026-12-26 its stair was a box and its floor a roof.
+ */
+import type { BreachLevel } from '../../contract/level.ts'
+import type { OwnFloor } from '../../contract/ownPark.ts'
+import type { ParkState } from '../../contract/park.ts'
+import type { Collider } from '../geom/shapes.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
+import { groundAt } from '../ground/world.ts'
+import { onRectangle } from '../land/bodies.ts'
+import { breachScenery } from '../view/firstPersonView.ts'
+
+type At = readonly [x: number, z: number]
+export const DECK = {
+  /** Its planks' top over its foot, and how thick it is with its beams. */
+  high: 2.69, thick: 0.45,
+  /** Its planks: pieces from one end of their middle line to the other, so wide to each side. */
+  planks: [{ a: [-5.42, 0], b: [1.08, 0], half: 2.73 }, { a: [1.06, 1.12], b: [5.42, 1.12], half: 1.61 }] as readonly { readonly a: At; readonly b: At; readonly half: number }[],
+  stair: { foot: [5.97, -1.56] as At, head: [1.06, -1.56] as At, half: 0.97, /** The body under it, in so many lengths. */ lengths: 7 },
+  /** Its rails, from end to end; the one before the pen hangs down between its two ends, and there one stands at the open edge. */
+  rails: [[[-5.26, -2.57], [-5.26, 2.57]], [[5.26, -0.3], [5.26, 2.57]], [[-5.25, -2.54], [-0.07, -2.54]], [[-5.29, 2.56], [-3.01, 2.56]], [[3.2, 2.56], [5.29, 2.56]]] as readonly (readonly [At, At])[],
+  rail: 1.08,
+  /** And those of the stair, at both its sides. */
+  stairRails: [-2.5, -0.61],
+  /** The ground at the stair's foot no farther than this under or over the deck's own foot: its lowest tread meets it. */
+  meets: 1.3,
+} as const
+
+interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2; /** A piece of it, square in its own frame, as shapes on the ground. */ readonly square: (r: readonly [x0: number, x1: number, z0: number, z1: number]) => readonly Collider['shape'][] }
+function decksOf(level: BreachLevel, park: ParkState): readonly Deck[] {
+  return breachScenery(level, park).entities.filter((e) => e.asset === 'platform.deck').map((e) => {
+    const c = exact.cos(e.facing), s = exact.sin(e.facing)
+    return { key: e.key, y: groundAt(level, e.at), to: ([x, z]) => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c }), square: (r) => onRectangle(r, e.at, e.facing, 1) }
+  })
+}
+
+const strip = (a: Vec2, b: Vec2, half: number, y0: number, y1: number): OwnFloor => {
+  const by = half + 0.3
+  return { box: { min: { x: Math.min(a.x, b.x) - by, z: Math.min(a.z, b.z) - by }, max: { x: Math.max(a.x, b.x) + by, z: Math.max(a.z, b.z) + by } }, axis: null, y0, y1, strip: { a, b, half } }
+}
+
+/** The level with every feeding deck to be climbed: after its heights (heights.ts), whose bodies of it these take the place of. */
+export function withDecks(level: BreachLevel, park: ParkState): BreachLevel {
+  const decks = decksOf(level, park)
+  if (decks.length === 0) return level
+  const D = DECK, floors: OwnFloor[] = [], bodies: Collider[] = [], stands = new Set<string>()
+  for (const { key, y, to, square } of decks) {
+    stands.add(key)
+    const top = y + D.high, wall = (id: string, a: Vec2, b: Vec2, thickness: number, from: number, up: number): void => void bodies.push({ id: `${key}:${id}`, shape: { kind: 'wall', a, b, thickness }, blocksMove: true, blocksSight: false, band: { from, to: up } })
+    const block = (id: string, r: readonly [number, number, number, number], from: number, up: number): void => square(r).forEach((shape, i) => void bodies.push({ id: `${key}:${id}${i === 0 ? '' : `:${i}`}`, shape, blocksMove: true, blocksSight: false, band: { from, to: up } }))
+    const meets = groundAt(level, to(D.stair.foot)), foot = Math.max(y - D.meets, Math.min(y + D.meets, meets)), S = D.stair, on = (t: number): At => [S.foot[0] + (S.head[0] - S.foot[0]) * t, S.foot[1]]
+    floors.push(...D.planks.map((p) => strip(to(p.a), to(p.b), p.half, top, top)), strip(to(S.foot), to(S.head), S.half, foot, top))
+    // Under the planks one walks bent or not at all, as under any floor.
+    D.planks.forEach((p, i) => block(`floor:${i}`, [p.a[0], p.b[0], p.a[1] - p.half, p.a[1] + p.half], top - D.thick, top - 0.02))
+    D.rails.forEach(([a, b], i) => wall(`rail:${i}`, to(a), to(b), 0.14, top - 0.1, top + D.rail))
+    for (let k = 0; k < S.lengths; k++) {
+      const [t0, t1] = [k / S.lengths, (k + 1) / S.lengths], low = foot + (top - foot) * t0, high = foot + (top - foot) * t1
+      // Not over the tread: whoever goes up it steps on it.
+      if (low - foot > 0.4) block(`stairs:${k}`, [on(t1)[0], on(t0)[0], S.foot[1] - S.half + 0.1, S.foot[1] + S.half - 0.1], foot - 1, low - 0.05)
+      D.stairRails.forEach((z, i) => wall(`rail:s${i}:${k}`, to([on(t0)[0], z]), to([on(t1)[0], z]), 0.12, low - 0.6, high + D.rail))
+    }
+  }
+  const its = (id: string): string | undefined => /^seen:(view:\d+)(#|:over:)/.exec(id)?.[1]
+  const colliders = level.geometry.colliders.filter((c) => !stands.has(its(c.id) ?? '')).map((c): Collider => {
+    const leg = /^(view:\d+):leg:/.exec(c.id)?.[1], d = leg === undefined ? undefined : decks.find((x) => x.key === leg)
+    return d === undefined ? c : { ...c, band: { from: d.y - 1, to: d.y + D.high - D.thick } }
+  })
+  return { ...level, decks: floors, geometry: { ...level.geometry, colliders: [...colliders, ...bodies] } }
+}
