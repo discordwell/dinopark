@@ -1,0 +1,7 @@
+[
+{"f":"tools/play/homes.ts","a":"import { bodyStands } from '../../src/core/ground/ways.ts'\n","b":""},
+{"f":"tools/play/homes.ts","a":"import { groundAt } from '../../src/core/ground/world.ts'","b":"import { fitsAt, groundAt, worldOf } from '../../src/core/ground/world.ts'"},
+{"f":"tools/play/homes.ts","a":"import { TICK_HZ } from '../../src/core/data/scale.ts'","b":"import { PLAYER } from '../../src/core/data/breach.ts'\nimport { HEIGHTS } from '../../src/core/data/ground.ts'\nimport { TICK_HZ } from '../../src/core/data/scale.ts'"},
+{"f":"tools/play/homes.ts","a":"bodyStands(level, { ...p, y: groundAt(level, p) })","b":"fitsAt(worldOf(level), p, groundAt(level, p), PLAYER.radius, HEIGHTS.you.stand)"},
+{"f":"tools/play/homes.ts","a":"if (import.meta.main) {","b":"if (process.argv[1]?.endsWith('homes.ts')) {"}
+]

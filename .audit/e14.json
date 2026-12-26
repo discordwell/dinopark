@@ -1,0 +1,8 @@
+[
+{"f":"src/contract/level.ts","a":"  /** R389: the animals of this area he has done something for by day","b":"  /** 348: the planks and stairs of its feeding decks, as floors one stands on (breach/decks.ts). Absent: a road, or no such night. */\n  readonly decks?: readonly OwnFloor[]\n  /** R389: the animals of this area he has done something for by day"},
+{"f":"src/contract/level.ts","a":"import type { OwnLevel } from './ownPark.ts'","b":"import type { OwnFloor, OwnLevel } from './ownPark.ts'"},
+{"f":"src/core/ground/world.ts","a":"...(level.own?.floors ?? []),","b":"...(level.own?.floors ?? []), ...(level.decks ?? []),"},
+{"f":"src/core/breach/oneNight.ts","a":"import { withFinds } from '../journey/finds.ts'\n","b":"import { withDecks } from './decks.ts'\nimport { withFinds } from '../journey/finds.ts'\n"},
+{"f":"src/core/breach/oneNight.ts","a":"ownOpened(clearWalks(withHeights(","b":"ownOpened(clearWalks(withDecks(withHeights("},
+{"f":"src/core/breach/oneNight.ts","a":"res)]), act.park), act.park), act.park, act.risk, frame)))","b":"res)]), act.park), act.park), act.park, act.risk, frame), act.park))"}
+]

@@ -1,0 +1,13 @@
+[
+{"f":"src/core/acts/breach.ts","a":"  // R389: and whoever of his has its pen where he stands.\n  if (level.loved !== undefined) homes = stepHomes(level, { ...b, actors: animals.actors, headline: animals.headline, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }, before.at, shotFrom !== null, events)\n","b":""},
+{"f":"src/core/acts/breach.ts","a":"shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }\n","b":"shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }\n  // R389: whoever of his has its pen where he stands.\n  b = stepHomes(level, b, before.at, shotFrom !== null, events)\n"},
+{"f":"src/core/acts/breach.ts","a":"    ...(trains === undefined ? {} : { trains }),\n","b":"    ...(trains === undefined ? {} : { trains }),\n    ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),\n"},
+{"f":"src/core/data/animals.ts","a":"  pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },\n","b":"  pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },\n  /** R389: he waits at its own pen: nearer than `walks` to its place there it walks to it; else it is set down so far beyond it (`from`), no nearer to him than `unseen`. It stands and looks at him so long, and leaves off once he is nearer to it than `nearest`. */\n  home: { walks: 45, unseen: 54, from: [26, 20, 33], nearest: 16, stands: 11 },\n"},
+{"f":"src/core/journey/legs.ts","a":"  return cut === null ? null : { act: { ...cut.act, level: awayFrom(cut.act), journey }, built: cut.park }","b":"  return cut === null ? null : { act: { ...cut.act, level: { ...awayFrom(cut.act), loved: lovedIn(isle, journey.areas[0]!) }, journey }, built: cut.park }"},
+{"f":"src/core/data/atHome.ts","a":"  big: { from: [30, 34, 38, 42], stands: 11 },","b":"  big: { from: [30, 34, 38, 42] },"},
+{"f":"src/core/data/atHome.ts","a":"so far from him it comes, and stands so long. */","b":"so far from him it comes (BIG_ONE_NIGHT.home has the rest). */"},
+{"f":"src/core/breach/atHome.ts","a":"walks = to === null ? null : homeward(level, b, to, H.big.stands)","b":"walks = to === null ? null : homeward(level, b, to)"},
+{"f":"src/core/breach/atHome.ts","a":"export type { Actor }\nexport const since = (b: Pick<BreachState, 'tick'>, t: number): number => (b.tick - t) / TICK_HZ\nexport { tickOf }\n","b":""},
+{"f":"src/core/breach/atHome.ts","a":"import type { Actor, BreachState }","b":"import type { BreachState }"},
+{"f":"src/core/breach/atHome.ts","a":"import { tickOf } from '../ids.ts'\n","b":""}
+]

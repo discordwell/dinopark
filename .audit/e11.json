@@ -1,0 +1,4 @@
+[
+{"f":"src/core/breach/atHome.test.ts","a":"/** Him there, on his feet; `alone`: every pack but this one's far out of the way. */\nconst there = (l: LovedPen, at: Vec2 = by(l)): BreachAct => {\n  const b = act.breach\n  return { ...act, breach: { ...b,","b":"/** Him there, on his feet; `alone`: with every hunter that goes in a pack dead. */\nconst there = (l: LovedPen, at: Vec2 = by(l), alone = false): BreachAct => {\n  const b = act.breach\n  return { ...act, breach: { ...b, actors: alone ? b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) : b.actors,"},
+{"f":"src/core/breach/atHome.test.ts","a":"const came = stands(there(l, at), 55)","b":"const came = stands(there(l, at, true), 55)"}
+]

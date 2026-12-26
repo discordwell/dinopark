@@ -1,0 +1,8 @@
+[
+{"f":"src/core/breach/atHome.ts","a":"  let best: LovedPen | null = null, near = Infinity\n","b":"  const up = aloft(level, player), by = up ? H.above : H.by\n  let best: LovedPen | null = null, near = Infinity\n"},
+{"f":"src/core/breach/atHome.ts","a":"    if (off > H.by || off >= near || (off === 0 && !aloft(level, player))) continue\n","b":"    if (off > by || off >= near || (off === 0 && !up)) continue\n"},
+{"f":"src/core/data/atHome.ts","a":"  by: 7.5,\n","b":"  by: 7.5,\n  /** Or over the ground, on the feeding deck before it (breach/decks.ts), no farther than this. */\n  above: 13,\n"},
+{"f":"src/assets/looks/brochure/assets/platform.deck.ts","a":"    if (!m.night) m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))\n","b":"    // 348, 2026-12-26: at night too, where the park's old relay cabinet stood open to the sky: one walks about up here now (core/breach/decks.ts).\n    m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))\n"},
+{"f":"src/assets/looks/brochure/assets/platform.deck.ts","a":"      cap(m, 1.71, 0.058, 2.5, 0.64)\n      cap(m, -2.94, 0.046, 2.55, -0.81)\n","b":""},
+{"f":"src/assets/looks/brochure/assets/station.security.ts","a":"        m.box('#89928c', .35, 0, 0, .7, .6, .03)\n        m.panel(CROSS, .35, 0, -.02, .34, .1)\n        m.panel(CROSS, .35, 0, -.02, .1, .34)\n","b":"        // Its cross is on the side that hangs to the wall: seen from the door it promised a dressing (day-4, 6957, 336: \"Swore\").\n        m.box('#89928c', .35, 0, 0, .7, .6, .03)\n"}
+]

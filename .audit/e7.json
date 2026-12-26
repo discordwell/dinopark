@@ -1,0 +1,5 @@
+[
+{"f":"src/core/data/animals.ts","a":"  home: { walks: 45, unseen: 54, from: [26, 20, 33], nearest: 16, stands: 11 },","b":"  home: { walks: 70, unseen: 44, from: [26, 30, 22, 36], nearest: 16, stands: 11 },"},
+{"f":"src/core/breach/atHome.ts","a":"      const d = distance(where.at, b.player.at), prowl = b.tick % ASKS !== 0 ? null : comesHome(level, b, where.pack.id, d < H.pair.off ? where.at : add(b.player.at, scale(sub(where.at, b.player.at), H.pair.off / d)), H.pair.hurries)\n","b":"      // One place near him an ask, first on the side they are, for not every one has a way to it.\n      const { at } = b.player, turn = PLACES[Math.floor(b.tick / ASKS) % PLACES.length]!, way = exact.atan2(where.at.z - at.z, where.at.x - at.x) + turn\n      const prowl = b.tick % ASKS !== 0 ? null : comesHome(level, b, where.pack.id, { x: at.x + exact.cos(way) * H.pair.off, z: at.z + exact.sin(way) * H.pair.off }, H.pair.hurries)\n"},
+{"f":"src/core/breach/atHome.ts","a":"const ASKS = 15\n","b":"const ASKS = 15\nconst PLACES = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]\n"}
+]
