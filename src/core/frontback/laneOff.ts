@@ -14,11 +14,11 @@ import { plantedOn } from './pieces.ts'
 import { BESIDE, enterCosts, wayTo, type Way } from './ways.ts'
 
 /** How dear a lane may be to keep out of a view: half as much again, or a few squares more where it is short, $M. */
-const DEARER = { share: 1.5, m: 0.5 } as const
+export const DEARER = { share: 1.5, m: 0.5 } as const
 /** What a square in sight counts for beside its price, $M: far round it, and where that is too far, a little. */
-const SHY_M = [2, 0.4] as const
+export const SHY_M = [2, 0.4] as const
 /** What a square of his planting counts for beside its price, and how much dearer the way round it may be, $M: as far round as there is a way that still feeds everybody. */
-const HIS = { shyM: 4, dearerM: 4 } as const
+export const HIS = { shyM: 4, dearerM: 4 } as const
 
 
 /** What stands once the click is done: what is in hand among it. `was`: the ground before it as it was looked over, and the squares on which something was laid since. */
