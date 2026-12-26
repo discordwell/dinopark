@@ -1,0 +1,76 @@
+// Usage: node tools/look/unasked-frames.ts OUT --at="SEED/AREA/WHEN/FAR[/SIDE[/UP]];..." [--size=800x500] [--states]
+// R389: the one thing of an area he can do for an animal, unasked (src/core/breach/unasked.ts), on the built page. AREA `road`: the road out of the night's first area; `bag`: the treats on the stables' counter;
+// `palm`: a treat held out to one at its fence in the night's first area. WHEN: `h0.5` held so far; or seconds since it was done, played through natively. He stands FAR metres before it, SIDE to his right, looking at
+// its hand's place, UP over it. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { deserialize } from 'node:v8'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
+import type { BreachAct } from '../../src/contract/game.ts'
+import { advanceBreach } from '../../src/core/acts/breach.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { mouthBy } from '../../src/core/breach/treats.ts'
+import { whereIs } from '../../src/core/breach/atHome.ts'
+import { ahead } from '../../src/core/breach/unaskedAt.ts'
+import { UNASKED } from '../../src/core/data/unasked.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { SPECIES } from '../../src/core/data/species.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
+import { tickOf } from '../../src/core/ids.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
+import { driveBuild, root } from '../drive.ts'
+import { besideThePen } from '../play/homes.ts'
+
+const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
+const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'unasked-frames'), served = join(root, 'dist', 'look-states')
+const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput> = {}): BreachAct => { let s = act; for (let t = 0; t < Math.round(seconds * TICK_HZ); t++) { const n = advanceBreach(s, { ...IDLE_INPUT, ...input }); if (n.state.act === 'breach') s = n.state } return s }
+
+async function stood(spec: string): Promise<BreachAct> {
+  const [seed, area, when, far = '1', side = '0', up = '0'] = spec.split('/') as [string, string, string, string?, string?, string?]
+  const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle), name = area === 'bag' ? 'stables' : area === 'palm' ? j.areas[0]! : area, k = name === 'road' ? 0 : j.areas.indexOf(name as never)
+  if (k < 0) throw new Error(`${spec}: the night has no ${name}`)
+  const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, name === 'road' ? 1 : k), leg: { kind: 'area', area: j.areas[k]! } } as typeof j, act = layLeg(isle, name === 'road' ? legAfter(isle, at, 'road') : at), { level, breach: b } = act
+  const him = (p: { x: number; z: number }, to: { x: number; z: number }, high: number, below?: BreachState['player']['underground']): BreachAct => {
+    const eye = (below == null ? groundAt(level, p) : 0) + 1.62
+    return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, at: p, ...(below == null ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch: Math.atan2(high - eye, Math.hypot(to.x - p.x, to.z - p.z)), underground: below ?? null, inside: null, stance: 'walk' } } as BreachState }
+  }
+  if (area === 'bag') { const r = level.loose!.find((x) => x.what === 'treats')!; return goes(him({ x: r.at.x + Number(side), z: r.at.z + Number(far) }, r.at, r.on! + 0.05), 0.5) }
+  if (area === 'palm') {
+    const l = level.loved!.find((x) => { const w = whereIs(level, b, x); return w.is === 'kept' && w.pack === null && SPECIES[x.species].breach.role.kind !== 'flock' })!, p = besideThePen(act, l)!
+    const came = goes(him(p, p, 1.6), 45), fed = { ...came, breach: { ...came.breach, hands: { ...came.breach.hands!, treats: 3 } } }, m = mouthBy(level, fed.breach)
+    if (m === null) throw new Error(`${spec}: ${l.name} is out of his reach`)
+    const turned = { ...fed, breach: { ...fed.breach, player: { ...fed.breach.player, yaw: Math.atan2(-(m.at.x - p.x), -(m.at.z - p.z)), pitch: -0.12 } } }
+    return goes(turned, Number(when), { use: true })
+  }
+  const u = level.unasked!, front = ahead(u.facing), right = { x: front.z, z: -front.x }, below = u.zone === undefined ? undefined : level.rooms![u.zone]!.hatches[0]!.pen
+  const p = { x: u.at.x + front.x * Number(far) + right.x * Number(side), z: u.at.z + front.z * Number(far) + right.z * Number(side) }, s = him(p, u.at, (below === undefined ? groundAt(level, u.at) : 0) + u.high + Number(up), below)
+  if (when.startsWith('h')) { const held = { ...s, breach: { ...s.breach, unasked: { share: Number(when.slice(1)) } } }; return Number(when.slice(1)) > 0 ? goes(held, 0.1, { use: true }) : held }
+  const seconds = Number(when), done = { ...s, breach: { ...s.breach, unasked: { share: 1, done: tickOf(s.breach.tick as number) } } }
+  return goes(done, seconds)
+}
+
+const specs = flags.get('at')!.split(';'), states: (BreachAct | null)[] = []
+for (const spec of specs) { try { states.push(await stood(spec)) } catch (e) { console.log(String(e)); states.push(null) } }
+console.log(`held: ${JSON.stringify(UNASKED.seconds)}`)
+await mkdir(served, { recursive: true })
+if (flags.has('states')) for (const [i, s] of states.entries()) await writeFile(join(served, `unasked-${i}.json`), JSON.stringify(s))
+else {
+  await mkdir(out, { recursive: true })
+  const [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
+  await driveBuild(3600, async (page, url) => {
+    await page.setViewportSize({ width, height })
+    page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+    for (const [i, s] of states.entries()) {
+      if (s === null) continue
+      await writeFile(join(served, `unasked-${i}.json`), JSON.stringify(s))
+      await page.goto('about:blank')
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/unasked-${i}.json`))
+      await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
+      await page.waitForTimeout(1500)
+      await page.evaluate(() => { for (let k = 0; k < 4; k++) window.__dino!.step(1 / 30); window.__dino!.step(0) })
+      await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}-${specs[i]!.replaceAll('/', '-')}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
+    }
+  })
+}

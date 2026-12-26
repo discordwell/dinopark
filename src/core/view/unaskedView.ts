@@ -38,6 +38,17 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
 
 const smooth = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
 
+/** Where the one from under the net is, `t` seconds after it was freed: on its feet, then up over his head, once round over the gorge and out; null: gone. */
+function flight(u: Unasked, t: number | null): { readonly at: { readonly x: number; readonly z: number }; readonly up: number; readonly facing: number } | null {
+  const N = U.net, front = ahead(u.facing), foot = add(u.at, scale(front, -N.hand.out)), s = t === null ? 0 : t - N.leaps
+  if (s <= 0) return { at: foot, up: 0, facing: u.facing }
+  if (t! > N.gone) return null
+  // Forward over him first, and into the round from there.
+  const on = Math.min(s, 1.6), ahead_ = add(foot, scale(front, 1.2 * on * on + 1.4 * on)), a = Math.max(0, s - 1.6) * N.turns, round = Math.min(a, 2 * Math.PI), left = { x: front.z, z: -front.x }
+  const p = add(ahead_, add(scale(front, N.round * Math.sin(round)), scale(left, N.round * (1 - Math.cos(round))))), away = Math.max(0, a - 2 * Math.PI) / N.turns
+  return { at: add(p, scale(front, away * 11)), up: N.climbs * s, facing: u.facing + round }
+}
+
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
 export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const u = level.unasked
@@ -55,6 +66,23 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
     // It looks out, this way and that; and down it comes, in one leap that is too big for it.
     const leaps = smooth((t - H.down) / 0.45), up = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - H.down) / 0.45))) * 0.22, from = -0.22 + 0.2 * smooth((t - H.looks) / 0.5), at = add(back, scale(out, from + (H.hand.out + H.foot - from) * leaps))
     return [...all, entity('unasked:chick', 'animal.gallimimus', v3(at.x, foot + (H.hand.high - 0.33) * (1 - leaps) + up, at.z), { facing: u.facing + (leaps > 0 ? 0 : 0.7 * Math.sin((t - H.looks) * 3.1)), scale: U.chick.scale, clip: 'idle', clipTime: seconds })]
+  }
+  const front = ahead(u.facing)
+  if (u.what === 'net') {
+    const at = add(u.at, scale(front, -U.net.hand.out))
+    const net = entity('unasked:net', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 1, ...(t === null ? { clip: 'hold' as const, clipTime: n.share } : { clip: 'on' as const, clipTime: t }) })
+    const its = flight(u, t)
+    return its === null ? [net] : [net, entity('unasked:flyer', 'prop.unasked', v3(its.at.x, foot + its.up, its.at.z), { facing: its.facing, variant: 2, ...(t === null ? { clip: 'hold' as const, clipTime: seconds } : { clip: 'on' as const, clipTime: t }) })]
+  }
+  if (u.what === 'crate') {
+    const C = U.crate, at = add(u.at, scale(front, -C.hand.out)), it = n.small
+    // Something moves in it now and then, and it stirs.
+    const crate = entity('unasked:crate', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 3, ...(t === null ? { clip: 'hold' as const, clipTime: n.share } : { clip: 'on' as const, clipTime: t }) })
+    if (t === null || t < C.steps || it?.gone !== undefined) return [crate]
+    if (it !== undefined) return [crate, entity('unasked:runner', 'animal.gallimimus', v3(it.at.x, groundAt(level, it.at), it.at.z), { facing: it.facing, scale: C.scale, clip: it.walks ? 'run' : 'idle', clipTime: seconds })]
+    // Out of its door, a step at a time, and there it stands and looks at him.
+    const out = smooth((t - C.steps) / 1.7), p = add(at, scale(front, C.hand.out * out + 0.1)), you = b.player.at, turns = smooth((t - C.steps - 1.7) / 0.6), to = Math.atan2(you.x - p.x, you.z - p.z), off = Math.atan2(Math.sin(to - u.facing), Math.cos(to - u.facing))
+    return [crate, entity('unasked:runner', 'animal.gallimimus', v3(p.x, groundAt(level, p) + 0.12 * (1 - out), p.z), { facing: u.facing + off * turns, scale: C.scale, clip: out < 1 ? 'walk' : 'idle', clipTime: seconds })]
   }
   return []
 }
@@ -94,6 +122,26 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     // Left behind, or at the foot of the ladder he goes up, it calls for him.
     if (n.small !== undefined && (distance(n.small.at, b.player.at) > U.chick.lost || b.rooms?.move?.kind === 'up')) every('calls', U.hollow.goes, U.chick.calls, 'hall.peep', it, 1)
     else every('talks', U.hollow.goes + 2, 9, 'hall.peep', it, 0.35)
+  }
+  const seconds = b.tick / TICK_HZ, now = (name: string, period: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { const k = Math.floor(seconds / period); if (seconds - k * period < 0.4) say(`${name}:${k}`, sound, hand, volume, more) }
+  if (u.what === 'net') {
+    const its = flight(u, t), it = its === null ? null : v3(its.at.x, foot + its.up + 1, its.at.z)
+    // A wing that cannot open beats on the stones, heard over the floor of the gorge before it is seen.
+    if (t === null) { if (n.share === 0) now('beats', 7.3, 'hall.wing', 1); else say(`cords:${Math.floor(n.share * 7)}`, 'hall.give', hand, 0.6); return out }
+    if (it === null) return out
+    once('shakes', 0.2, 'hall.wing', it, 0.9)
+    once('leaps', U.net.leaps, 'over.wings', it, 1)
+    once('cries', U.net.leaps + 2.4, 'over.answer', it, 1)
+    if (t < U.net.gone) every('wings', U.net.leaps + 0.6, 1.7, 'hall.wing', it, 0.8)
+  }
+  if (u.what === 'crate') {
+    const it = n.small === undefined ? hand : v3(n.small.at.x, foot + 0.8, n.small.at.z), young = { by: 'gallimimus', cents: 500 } as const
+    if (t === null) { if (n.share === 0) now('scratches', 4.7, 'gate.claws', 0.5); else say(`bar:${Math.floor(n.share * 3)}`, 'hall.give', hand, 0.8); return out }
+    once('falls', 0.1, 'gate.falls', hand, 0.6)
+    once('chirps', U.crate.steps + 2.2, 'animal.call', it, 0.6, young)
+    // Where it waits it looks back at him, and says so once in a while.
+    if (n.small !== undefined && n.small.gone === undefined && !n.small.walks) every('waits', U.crate.goes, 4.3, 'animal.call', it, 0.4, young)
+    if (n.small?.gone !== undefined && b.tick - n.small.gone < 0.4 * TICK_HZ) say('far', 'animal.call', it, 0.8, young)
   }
   return out
 }

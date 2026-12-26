@@ -34,6 +34,17 @@ export const UNASKED = {
    * down and goes with him, a step or two behind, through the hall and the tunnel to the ladder, and stands there and looks up as he climbs.
    */
   hollow: { at: { x: 0.35, z: -3.42 }, hand: { high: 1.05, out: 0.2 }, foot: 0.7, looks: 0.9, down: 2.8, goes: 4.2 },
+  /**
+   * `net`, the cliffs: on the gorge's floor, by one of the folds of the net that came down, a pteranodon stands with the net over its wing. Picked off it cord by cord, it lies still under his hands; then it looks at him,
+   * and goes up over his head, once round over the gorge, and out. Its place in the gorge's own plan (data/houses/hearts/cliffs.ts), and the way it looks there; how it goes, seconds after.
+   */
+  net: { at: { x: 134.4, z: 33.4 }, turn: -Math.PI / 2, hand: { high: 0.95, out: 1.15 }, looks: 0.8, leaps: 3.6, climbs: 3.3, round: 9, turns: 0.62, gone: 21, body: 0.55 },
+  /**
+   * `crate`, the road: a transport crate that fell off somebody's lorry stands by the road before it parts, its bar across, and something in it scratches. Lifted off, a young runner steps out, looks at him, and goes on
+   * along the road before him: it waits at the edge of what he sees till he has come up, looks back, and goes on, so many times; and then off the road and away. From a shot, a jeep, or what hunts him it is off at once.
+   * How far off the road's middle the crate stands, tried in this order; how much ground it wants free.
+   */
+  crate: { from: 38, share: 0.5, every: 3, off: [5.6, -5.6, 6.6, -6.6, 7.8, -7.8, 9.2, -9.2, 11, -11], room: 1.75, level: 0.55, clear: 7, half: { x: 0.95, z: 1.25 }, high: 1.9, hand: { high: 1.15, out: 1.4 }, steps: 1.1, goes: 4.6, pace: 5.4, ahead: 13, waits: 7, times: 6, aside: 26, scale: 0.52 },
   /** It keeps so far behind him, at this pace at most, by the way he went, a place every so often; and farther from him than this it stands and calls for him, once every so often. */
   chick: { behind: 1.5, pace: 3.6, every: 0.6, most: 48, lost: 12, calls: 3.1, scale: 0.17 },
 } as const

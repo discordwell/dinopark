@@ -231,7 +231,7 @@ export interface Unasked { readonly what: UnaskedWhat; readonly at: Vec2; readon
 export interface UnaskedNight {
   readonly share: number
   readonly done?: Tick
-  readonly small?: { readonly at: Vec2; readonly facing: number; readonly path: readonly Vec2[]; readonly walks: boolean }
+  readonly small?: { readonly at: Vec2; readonly facing: number; readonly path: readonly Vec2[]; readonly walks: boolean; /** The road's: it has gone off. */ readonly gone?: Tick; /** And is going: from the road, for good. */ readonly off?: true }
 }
 /** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }

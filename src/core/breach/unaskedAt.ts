@@ -9,15 +9,56 @@ import { UNASKED as U } from '../data/unasked.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear, yourEye } from '../ground/sight.ts'
-import { groundAt } from '../ground/world.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { footingOf } from '../ground/ways.ts'
+import { groundAt, isEdge, worldOf } from '../ground/world.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
+import { onRectangle } from '../land/bodies.ts'
+import { placed } from '../../level/built.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { hallFacing, hallPoint, hatchOfPen, inTheRoom } from './roomPlace.ts'
 
 /** A step the way an entity's facing looks. */
 export const ahead = (facing: number): Vec2 => ({ x: exact.sin(facing), z: exact.cos(facing) })
 
+/** A place by the road before it parts, on open level ground with nothing near it, about half way along that; null: none. */
+function byTheRoad(level: BreachLevel): Unasked | null {
+  const C = U.crate, road = level.road!, line = road.lines[0]!, whole = metresOf(line), end = road.fork === null ? whole * 0.8 : offLine(line, road.fork).along - 16, w = worldOf(level), mid = C.from + (end - C.from) * C.share
+  const taken = [...road.jeeps.map((j) => j.at), ...road.posts.map((p) => p.at), ...(level.finds ?? []).map((f) => f.at), ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres))]
+  const steps = Array.from({ length: Math.max(0, Math.floor((end - C.from) / C.every) + 1) }, (_, i) => C.from + i * C.every).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))
+  for (const s of steps) for (const off of C.off) {
+    const q = pointAlong(line, s), side = { x: -q.along.z, z: q.along.x }, at = add(q.at, scale(side, off)), y = groundAt(level, at), facing = exact.atan2(-side.x * Math.sign(off), -side.z * Math.sign(off))
+    if (taken.some((t) => distance(t, at) < C.clear) || footingOf(level, at, y) === 'water') continue
+    // The ground it stands on, and that before its door.
+    const round = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => add(at, { x: exact.cos((k * Math.PI) / 4) * C.room, z: exact.sin((k * Math.PI) / 4) * C.room })), door = add(at, scale(ahead(facing), 2.6))
+    if (round.some((p) => Math.abs(groundAt(level, p) - y) > C.level) || collidersIn(w.set, { min: { x: at.x - 3, z: at.z - 3 }, max: { x: at.x + 3, z: at.z + 3 } }, (c) => !isEdge(c)).some((c) => signedDistance(c.shape, at).distance < C.room || signedDistance(c.shape, door).distance < 0.8)) continue
+    return { what: 'crate', at: add(at, scale(ahead(facing), C.hand.out)), high: C.hand.high, facing }
+  }
+  return null
+}
+
+/** The body of what stands there by itself, for the level that has it. */
+export function withUnasked(level: BreachLevel): BreachLevel {
+  const unasked = unaskedIn(level)
+  if (unasked === undefined) return level
+  if (unasked.what !== 'crate') return { ...level, unasked }
+  const C = U.crate, at = add(unasked.at, scale(ahead(unasked.facing), -C.hand.out)), y = groundAt(level, at)
+  const bodies = onRectangle([-C.half.x, C.half.x, -C.half.z, C.half.z], at, unasked.facing, 1).map((shape, i): Collider => ({ id: `unasked:crate:${i}`, shape, blocksMove: true, blocksSight: true, band: { from: y - 0.5, to: y + C.high } }))
+  return { ...level, unasked, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, ...bodies] } }
+}
+
 /** The area's own, laid once with it; undefined: it has none of this kind. */
 export function unaskedIn(level: BreachLevel): Unasked | undefined {
+  // Once in a night: on its second road, or on the only one between two areas.
+  if (level.road !== undefined) { const { late, to } = level.road.spec; return late === 1 && to[0] !== 'town' ? (byTheRoad(level) ?? undefined) : late === 0 && to.length === 1 && to[0] !== 'town' ? (byTheRoad(level) ?? undefined) : undefined }
+  const gorge = level.houses?.houses.find((h) => h.plan === 'gorge')
+  if (gorge !== undefined) {
+    const { at, turn, hand } = U.net, facing = turn - (gorge.turn * Math.PI) / 2
+    return { what: 'net', at: add(placed(gorge, at), scale(ahead(facing), hand.out)), high: hand.high, facing }
+  }
   for (const [zone, room] of (level.rooms ?? []).entries()) {
     if (room.hall === 'landing') {
       const bay = furnitureOf(room).find((f) => f.kind === 'bay')

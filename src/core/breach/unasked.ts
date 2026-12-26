@@ -10,6 +10,8 @@ import { UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
+import { nothingAfterHim } from './mapNight.ts'
 import { hatchOfPen } from './roomPlace.ts'
 import { ahead } from './unaskedAt.ts'
 import { usableOf } from './usable.ts'
@@ -17,13 +19,42 @@ import { usableOf } from './usable.ts'
 /** An entity's facing that looks along a step. */
 const along = (v: Vec2): number => exact.atan2(v.x, v.z)
 
+/** The young runner of the road, out of its crate: on along the road before him, waiting for him at each of its places; then off the road and away. */
+function leads(level: BreachLevel, u: Unasked, n: UnaskedNight, b: BreachState, shot: boolean): UnaskedNight {
+  const C = U.crate, t = (b.tick - n.done!) / TICK_HZ
+  if (n.small?.gone !== undefined || t < C.goes) return n
+  const you = b.player.at
+  let it = n.small
+  if (it === undefined) {
+    const line = level.road!.lines[0]!, from = offLine(line, u.at).along, end = level.road!.fork === null ? metresOf(line) - 20 : offLine(line, level.road!.fork).along - 6
+    // The way he goes: from the gate he came out of, on.
+    const path = Array.from({ length: C.times }, (_, k) => from + C.ahead * (k + 1)).filter((s) => s < end).map((s) => pointAlong(line, s).at)
+    it = { at: u.at, facing: u.facing, path, walks: true }
+  }
+  const flees = shot || b.player.jeep !== undefined || !nothingAfterHim(b)
+  if (it.off !== true && (flees || it.path.length === 0)) {
+    const line = level.road!.lines[0]!, q = offLine(line, it.at), side = pointAlong(line, q.along).along, away = Math.sign((you.x - it.at.x) * -side.z + (you.z - it.at.z) * side.x) === 1 ? -1 : 1
+    it = { ...it, path: [add(it.at, add(scale({ x: -side.z, z: side.x }, C.aside * away), scale(side, 8)))], walks: true, off: true }
+  }
+  const to = it.path[0]!, left = distance(it.at, to)
+  if (left < 0.3) {
+    if (it.off === true) return { ...n, small: { ...it, walks: false, gone: b.tick } }
+    // Here it waits for him, its head back to him.
+    if (distance(it.at, you) < C.waits) return { ...n, small: { ...it, path: it.path.slice(1), walks: true } }
+    const facing = along(sub(you, it.at))
+    return !it.walks && Math.abs(facing - it.facing) < 0.02 ? (n.small === it ? n : { ...n, small: it }) : { ...n, small: { ...it, walks: false, facing } }
+  }
+  const way = sub(to, it.at)
+  return { ...n, small: { ...it, at: add(it.at, scale(way, Math.min(left, C.pace * TICK_SECONDS) / left)), facing: along(way), walks: true } }
+}
+
 /** One tick of it, `use` held or not; and of who goes with him since. */
-export function stepUnasked(level: BreachLevel, b: BreachState, use: boolean, events: GameEvent[]): BreachState {
+export function stepUnasked(level: BreachLevel, b: BreachState, use: boolean, shot: boolean, events: GameEvent[]): BreachState {
   const u = level.unasked
   if (u === undefined) return b
   const n: UnaskedNight = b.unasked ?? { share: 0 }
   if (n.done !== undefined) {
-    const now = u.what === 'hollow' ? followed(u, n, b) : n
+    const now = u.what === 'hollow' ? followed(u, n, b) : u.what === 'crate' ? leads(level, u, n, b, shot) : n
     return now === n ? b : { ...b, unasked: now }
   }
   if (!use || usableOf(level, b)?.kind !== 'unasked') return n.share === 0 ? b : { ...b, unasked: { ...n, share: Math.max(0, n.share - (TICK_SECONDS / U.seconds[u.what]) * U.falls) } }

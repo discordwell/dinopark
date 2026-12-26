@@ -42,7 +42,7 @@ function asked(act: BreachAct, e: EntityView): boolean | null {
   if (typeof shows === 'object') {
     const foot = turn(...shows.foot), ahead = { x: shows.up[0] * Math.cos(e.facing) + shows.up[1] * Math.sin(e.facing), z: -shows.up[0] * Math.sin(e.facing) + shows.up[1] * Math.cos(e.facing) }
     let p = him(foot, Math.atan2(-ahead.x, -ahead.z)).player, top = 0
-    const from = groundAt(level, foot)
+    const from = groundAt(level, e.at)
     if (!stands(foot)) return null
     for (let t = 0; t < 5 / TICK_SECONDS; t++) { p = movePlayer(level, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player; top = Math.max(top, (p.feet ?? 0) - from) }
     return top >= shows.high - 0.4
@@ -54,7 +54,7 @@ function asked(act: BreachAct, e: EntityView): boolean | null {
     const a = (i * Math.PI) / 12, hx = (wide * k) / 2, hz = (deep * k) / 2, r = Math.min(hx / Math.max(1e-6, Math.abs(Math.cos(a))), hz / Math.max(1e-6, Math.abs(Math.sin(a)))), edge = turn(Math.cos(a) * r, Math.sin(a) * r), p = turn(Math.cos(a) * (r + off), Math.sin(a) * (r + off))
     if (!stands(p)) continue
     reached = true
-    if (usableOf(level, him(p, Math.atan2(-(edge.x - p.x), -(edge.z - p.z)))) !== null) return true
+    for (const to of [edge, e.at]) if (usableOf(level, him(p, Math.atan2(-(to.x - p.x), -(to.z - p.z)))) !== null) return true
   }
   return reached ? false : null
 }
