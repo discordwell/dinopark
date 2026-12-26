@@ -81,9 +81,9 @@ export function seenCells(park: FbPark): Int16Array {
 
 /** True where a cell is works (04 3.5): a lane, a keeper yard, a station or armoury, the control room. */
 export function worksMask(park: FbPark): Uint8Array {
-  const m = new Uint8Array(W * H)
+  const m = new Uint8Array(W * H), { kind } = park
   for (let c = 0; c < W * H; c++) {
-    const k = park.kind[c]!
+    const k = kind[c]!
     if (isLane(k)) m[c] = 1
     else if (k === KIND.building) {
       const b = park.buildings.find((x) => x.id === park.owner[c])

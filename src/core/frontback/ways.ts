@@ -21,7 +21,7 @@ const heapI = new Int32Array(N * 4)
 const enterM = new Float64Array(N)
 
 /** What entering each cell costs a route of `mode`, Infinity where it cannot go. One array for whoever asks last. */
-function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Float64Array {
+export function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Float64Array {
   const { kind, terrain } = park, maxX = maxXOf(park), prices = LAY[mode], own = mode === 'path' ? KIND.path : KIND.lane
   for (let c = 0, x = 0; c < N; c++, x = x === W - 1 ? 0 : x + 1) {
     const k = kind[c]!, t = terrain[c]
@@ -77,8 +77,8 @@ function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist,
   // The nearest first, in a heap. Of two as near the heap says which comes first, and so by which of two ways as cheap a route goes: it is written out here, for the
   // assistant looks for hundreds of ways for one word (D217), and is not to be put in another order.
   let n = 0
-  const own = mode === 'path' ? KIND.path : KIND.lane
-  for (let i = 0; i < N; i++) if (park.kind[i] === own || park.kind[i] === KIND.under) { rank[i] = dist[i] = 0; heapD[n] = 0; heapI[n++] = i }
+  const own = mode === 'path' ? KIND.path : KIND.lane, { kind } = park
+  for (let i = 0; i < N; i++) if (kind[i] === own || kind[i] === KIND.under) { rank[i] = dist[i] = 0; heapD[n] = 0; heapI[n++] = i }
   while (n > 0) {
     const d = heapD[0]!, i = heapI[0]!
     n--
@@ -119,7 +119,7 @@ function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist,
   }
 }
 /** The cells beside each: to the east, the west, the south and the north, -1 where the site ends. */
-const BESIDE = Int16Array.from({ length: 4 * N }, (_, s) => {
+export const BESIDE = Int16Array.from({ length: 4 * N }, (_, s) => {
   const x = xOf(s >> 2), y = yOf(s >> 2), side = s & 3
   return side === 0 ? (x + 1 < W ? (s >> 2) + 1 : -1) : side === 1 ? (x > 0 ? (s >> 2) - 1 : -1) : side === 2 ? (y + 1 < H ? (s >> 2) + W : -1) : y > 0 ? (s >> 2) - W : -1
 })
@@ -129,10 +129,10 @@ export interface Way { readonly cells: number[]; readonly root: number; readonly
 /** The route to `target`; null when none can reach it. */
 export function routeTo(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, field: Field, target: number): Way | null {
   if (target < 0 || field.dist[target] === Infinity) return null
-  const own = mode === 'path' ? isPath : isLane
+  const own = mode === 'path' ? isPath : isLane, { kind } = park, { prev } = field
   const cells: number[] = []
   let c = target
-  for (; c >= 0 && !own(park.kind[c]!); c = field.prev[c]!) cells.push(c)
+  for (; c >= 0 && !own(kind[c]!); c = prev[c]!) cells.push(c)
   return { cells, root: c, priceM: field.dist[target]! }
 }
 
@@ -190,15 +190,15 @@ export function prune(draft: Draft): void {
 
 const queue = new Int16Array(N)
 /** Steps over the cells `walkable` allows from `sources` (breadth first, four neighbours); -1 unreached. */
-export function stepsFrom(park: Pick<FbPark, 'kind'>, sources: readonly number[], walkable: (k: number) => boolean): Int16Array {
+export function stepsFrom({ kind }: Pick<FbPark, 'kind'>, sources: readonly number[], walkable: (k: number) => boolean): Int16Array {
   const steps = new Int16Array(N).fill(-1)
   let head = 0, tail = 0
-  for (const s of sources) if (s >= 0 && steps[s]! < 0 && walkable(park.kind[s]!)) { steps[s] = 0; queue[tail++] = s }
+  for (const s of sources) if (s >= 0 && steps[s]! < 0 && walkable(kind[s]!)) { steps[s] = 0; queue[tail++] = s }
   while (head < tail) {
     const i = queue[head++]!, next = steps[i]! + 1
     for (let s = 4 * i, end = s + 4; s < end; s++) {
       const j = BESIDE[s]!
-      if (j < 0 || steps[j]! >= 0 || !walkable(park.kind[j]!)) continue
+      if (j < 0 || steps[j]! >= 0 || !walkable(kind[j]!)) continue
       steps[j] = next
       queue[tail++] = j
     }

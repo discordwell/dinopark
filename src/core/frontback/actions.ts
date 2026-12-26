@@ -9,7 +9,7 @@ import {
 } from '../data/frontBack.ts'
 import type { Genes } from '../data/genes.ts'
 import {
-  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
+  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
   type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
@@ -18,7 +18,8 @@ import { coasterById } from './coasterRead.ts'
 import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './coasterAct.ts'
 import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
-import { laneOff, type Standing } from './laneOff.ts'
+import { lookoutOf } from './inView.ts'
+import { laneOff, type Before, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, wayTo, type Field, type Mode } from './ways.ts'
 import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
@@ -185,12 +186,14 @@ interface Worked {
   readonly of: FbPark
   path?: Field
   lane?: Field
-  /** The least a way costs to each square, his gardens gone through. */
+  /** For `leastField`. */
   leastPath?: Field
   leastLane?: Field
   /** What all his scenery would bring back, $M, and whether every piece of it has its ground. */
   backM?: number
   fits?: boolean
+  /** What is seen of it from its platforms. */
+  views?: Omit<Before, 'laid'>
   /** Pens tried on it, by their side, their reach, their corner and their turn. */
   readonly pens: Map<number, PenStood | Refusal>
 }
@@ -201,6 +204,10 @@ function workedOf(park: FbPark): Worked {
   return out
 }
 export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[mode] ??= fieldOf(park, mode))
+const viewsOf = (park: FbPark): Omit<Before, 'laid'> => (workedOf(park).views ??= { from: lookoutOf(park), sees: new Map(), leastM: leastField(park, 'lane').dist })
+/** The least a way costs to each square, his gardens gone through, which a way goes round at a price. */
+const leastField = (park: FbPark, mode: Mode): Field =>
+  (park.decor?.length ? (workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...park, decor: undefined }, mode)) : cachedField(park, mode))
 /** Whether every piece of his scenery has its ground, as it has in a park that an act has left. */
 const allFits = (park: FbPark): boolean => (workedOf(park).fits ??= settled(park).decor === park.decor)
 
@@ -217,10 +224,8 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
   const hasM = park.cashM + (workedOf(park).backM ??= (park.decor ?? []).reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0)) + 1e-5
   const ownM = action.type === 'pen' ? animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM : action.type === 'building' ? FB_BUILDING[action.kind].priceM : MOVE.priceM
   if (ownM > hasM) return true
-  // With what is moved taken up; and through his gardens, which a way goes round at a price.
-  const from = action.type === 'move' ? lifted(park, action.id) : park
-  const leastM = (mode: Mode, cell: number): number =>
-    cell < 0 ? 0 : (from.decor?.length ? (workedOf(from)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...from, decor: undefined }, mode)) : cachedField(from, mode)).dist[cell]!
+  // With what is moved taken up.
+  const from = action.type === 'move' ? lifted(park, action.id) : park, leastM = (mode: Mode, cell: number): number => (cell < 0 ? 0 : leastField(from, mode).dist[cell]!)
   const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn)
   if (!pen) return ownM + leastM('lane', front) > hasM
   const pathM = leastM('path', front)
@@ -230,15 +235,15 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
 /** The cells a footprint covers, or the first reason it cannot stand there. */
 function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
-  const cells = squareCells(corner, side)
+  const cells = squareCells(corner, side), { kind, terrain, owner } = park, maxX = maxXOf(park)
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
-    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
-    if (!groundTakes(park.terrain[c]!, isPen)) return { code: 'ground', cell: c }
-    if (park.kind[c] !== KIND.free && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'occupied', cell: c }
+    if (xOf(c) > maxX) return { code: 'parcel-closed', cell: c }
+    if (!groundTakes(terrain[c]!, isPen)) return { code: 'ground', cell: c }
+    if (kind[c] !== KIND.free && !(ignore >= 0 && owner[c] === ignore)) return { code: 'occupied', cell: c }
   }
   if (isPen) {
-    for (const c of ringOf(corner, side)) if (park.kind[c] === KIND.pen && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'touches-pen', cell: c }
+    for (const c of ringOf(corner, side)) if (kind[c] === KIND.pen && !(ignore >= 0 && owner[c] === ignore)) return { code: 'touches-pen', cell: c }
   }
   return cells
 }
@@ -313,7 +318,7 @@ function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly
   if (!path) return { code: 'no-path', cell: front }
   let lane: { cells: number[]; priceM: number } | null = { cells: [], priceM: 0 }
   if (lanes) {
-    lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings })
+    lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings, ...(base ? { was: { ...viewsOf(base), laid: [...cells, ...path.cells] } } : {}) })
     if (!lane) return { code: 'no-lane', cell: back }
   }
   return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells, pathM: path.priceM, laneM: lane.priceM } }
@@ -341,7 +346,7 @@ function standBuilding(draft: Draft, base: FbPark | null, b: FbBuilding, cells: 
   const door = doorOf(b)
   occupy(draft, cells, KIND.building, b.id)
   // Every works joins the lane, which is one tree from the lab's door; a yard feeds by lane steps from its door.
-  const lane = lay(draft, base, 'lane', door, cells, { pens: draft.pens, buildings: [...draft.buildings, b] })
+  const lane = lay(draft, base, 'lane', door, cells, { pens: draft.pens, buildings: [...draft.buildings, b], ...(base ? { was: { ...viewsOf(base), laid: cells } } : {}) })
   if (!lane) return { code: 'no-lane', cell: door }
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }

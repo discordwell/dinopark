@@ -91,7 +91,8 @@ function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
   const changed: number[] = []
   if (views && same(views)) {
     const { of } = views
-    for (let c = 0; c < N; c++) if (park.kind[c] !== of.kind[c] || park.owner[c] !== of.owner[c]) changed.push(c)
+    const { kind, owner } = park, { kind: hadKind, owner: hadOwner } = of
+    for (let c = 0; c < N; c++) if (kind[c] !== hadKind[c] || owner[c] !== hadOwner[c]) changed.push(c)
     for (const [a, b] of [[trimmed, views.trimmed], [views.trimmed, trimmed]] as const) for (const [c, { mark }] of a) if (b.get(c)?.mark !== mark) changed.push(c)
   }
   if (!views || !same(views) || changed.length > 80) { viewsKept.set(whole!, (views = { of: park, trimmed, seen: new Map() })); changed.length = 0 }
@@ -107,16 +108,16 @@ function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
 
 /** What stands along the park's walks. */
 export function alongOf(park: FbPark): Along {
-  const { decor } = park
+  const { decor, kind } = park
   if (!decor?.length) return BARE
   const kept = alongKept.get(decor)
-  if (kept?.kind === park.kind) return kept.along
+  if (kept?.kind === kind) return kept.along
   const worth = new Uint8Array(N), rest = new Uint8Array(N), stall = new Uint8Array(N), lamp = new Uint8Array(N), beds = new Uint16Array(N)
-  const from = viewsIn(park), walk = (p: FbPiece): readonly number[] => reachable(p).filter((c) => isPath(park.kind[c]!))
+  const from = viewsIn(park), walk = (p: FbPiece): readonly number[] => reachable(p).filter((c) => isPath(kind[c]!))
   for (const p of decor) {
     if (isWorth(p.kind)) for (const c of from(p)) worth[c]! |= bitOf(p.kind)
     if (isAtHand(p)) for (const c of reachable(p)) {
-      if (!isPath(park.kind[c]!)) continue
+      if (!isPath(kind[c]!)) continue
       if (p.kind === 'lamp') lamp[c] = 1
       else if (p.kind === 'flowers') beds[c]!++
       else { rest[c] = 1; if (p.kind === 'stall') stall[c] = 1 }
@@ -125,7 +126,7 @@ export function alongOf(park: FbPark): Along {
   for (let c = 0; c < N; c++) if (beds[c]! >= SCENERY_DOES.gardenBeds) { worth[c]! |= bitOf('garden'); rest[c] = 1 }
   let by: ReadonlyMap<number, Beside> | null = null
   const along: Along = { worth, rest, stall, lamp, get by() { return (by ??= besides(decor, from, walk)) } }
-  alongKept.set(decor, { kind: park.kind, along })
+  alongKept.set(decor, { kind, along })
   return along
 }
 function besides(decor: readonly FbPiece[], from: (p: FbPiece) => readonly number[], walk: (p: FbPiece) => readonly number[]): ReadonlyMap<number, Beside> {

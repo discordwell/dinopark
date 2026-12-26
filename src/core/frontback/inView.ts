@@ -28,7 +28,7 @@ interface Memory { readonly round: Map<number, Whole[]>; readonly squares: Map<n
 const newMemory = (): Memory => ({ round: new Map(), squares: new Map() })
 const byGarden = new WeakMap<readonly FbPiece[], Memory>(), bare = newMemory()
 /** Ways that the ground is remembered, and squares whose ground is, before it is all forgotten. */
-const WAYS = { round: 16, square: 8 } as const, MOST = 20_000
+const WAYS = { round: 24, square: 32 } as const, MOST = 20_000
 function memoryOf({ whole }: Garden): Memory {
   let of = whole ? byGarden.get(whole) : bare
   if (!of) byGarden.set(whole!, (of = newMemory()))
@@ -40,16 +40,16 @@ const ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 const HOUSES = Object.keys(STANDS_M.building) as readonly BuildingKind[]
 type Garden = ReturnType<typeof gardenOf>
 /** What stands on a square, as a number: everything that `hides` and `lookedAt` read of it, by its kind first. */
-function standsOn(park: Seen, cell: number, gone: Garden['trimmed']): number {
-  const k = park.kind[cell]!, ridge = park.terrain[cell] === 'ridge'
+function standsOn({ park, kind, terrain, garden: { trimmed: gone } }: Lookout, cell: number): number {
+  const k = kind[cell]!, land = terrain[cell], ridge = land === 'ridge'
   let more = 0
   if (k === KIND.building) more = houseOn(park, park.owner[cell]!)
   else if (k === KIND.under) {
     // A lane under a walk is looked at where it comes out, on the sides on which a lane goes on.
     if (ridge) more = 16
-    ARMS.forEach(([i, j], n) => { const c = cellOf(xOf(cell) + i, yOf(cell) + j); if (c >= 0 && isLane(park.kind[c]!)) more += 1 << n })
+    ARMS.forEach(([i, j], n) => { const c = cellOf(xOf(cell) + i, yOf(cell) + j); if (c >= 0 && isLane(kind[c]!)) more += 1 << n })
   } else if (ridge) more = 1
-  else if (k === KIND.free && park.terrain[cell] === 'forest') more = 2
+  else if (k === KIND.free && land === 'forest') more = 2
   return k + 8 * more + (gone.size ? 2 ** 20 * (gone.get(cell)?.mark ?? 0) : 0)
 }
 /** A house by its kind and its corner; what a ride stands on is looked through. */
@@ -65,15 +65,15 @@ function isWorks(stands: number): boolean {
 }
 
 /** A ground as it is looked over: what stands on each square, as somebody asks; -1 where nobody has. One for all the platforms of it. */
-export interface Lookout { readonly park: Seen & Pick<FbPark, 'sightlines'>; readonly stood: Float64Array; readonly garden: Garden }
-export const lookoutOf = (park: Lookout['park']): Lookout => ({ park, stood: new Float64Array(W * H).fill(-1), garden: gardenOf(park) })
+export interface Lookout { readonly park: Seen & Pick<FbPark, 'sightlines'>; readonly kind: Uint8Array; readonly terrain: FbPark['terrain']; readonly stood: Float64Array; readonly garden: Garden }
+export const lookoutOf = (park: Lookout['park']): Lookout => ({ park, kind: park.kind, terrain: park.terrain, stood: new Float64Array(W * H).fill(-1), garden: gardenOf(park) })
 /** The same once something was laid on these squares, which makes `park` of it: there it is asked again, and beside them, where a lane under a walk may go on now. */
 export function lookoutWith(was: Lookout, park: Lookout['park'], laid: readonly number[]): Lookout {
   const stood = was.stood.slice()
   for (const c of laid) { stood[c] = -1; for (const [i, j] of ARMS) { const n = cellOf(xOf(c) + i, yOf(c) + j); if (n >= 0) stood[n] = -1 } }
-  return { park, stood, garden: was.garden }
+  return { park, kind: park.kind, terrain: was.terrain, stood, garden: was.garden }
 }
-const standing = ({ park, stood, garden }: Lookout, cell: number): number => (stood[cell] === -1 ? (stood[cell] = standsOn(park, cell, garden.trimmed)) : stood[cell]!)
+const standing = (from: Lookout, cell: number): number => { const { stood } = from, had = stood[cell]!; return had === -1 ? (stood[cell] = standsOn(from, cell)) : had }
 
 const now = new Float64Array(ROUND.length)
 /** What is known of the ground round a platform as it stands. */
@@ -92,24 +92,36 @@ function wholeAt(from: Lookout, memory: Memory, spot: number, facing: number): W
   ways.push(whole)
   return whole
 }
-/** Whether a square is seen from a platform whose ground was read: traced where nobody has yet with the same between them. */
-function isSeen({ park, stood }: Lookout, memory: Memory, spot: number, facing: number, look: number): boolean {
+/** Whether a square is seen from a platform whose ground was read: traced where nobody has yet with the same between them. `as`: the park as it is looked at, where that is not the one that was read. */
+function isSeen({ park, stood }: Lookout, memory: Memory, spot: number, facing: number, look: number, as?: () => Seen): boolean {
   const { between, on } = ROUND[look]!, key = (spot * ROUND.length + look) * (TURNS.length + 1) + facing
   let ways = memory.squares.get(key)
   if (!ways) memory.squares.set(key, (ways = []))
-  for (const as of ways) {
-    let i = as.seed === park.mapSeed ? 0 : -1
-    while (i >= 0 && i < between.length && as.stood[i] === stood[spot + between[i]!]) i++
-    if (i === between.length) return as.seen
+  for (const was of ways) {
+    let i = was.seed === park.mapSeed ? 0 : -1
+    while (i >= 0 && i < between.length && was.stood[i] === stood[spot + between[i]!]) i++
+    if (i === between.length) return was.seen
   }
   if (ways.length >= WAYS.square) ways.shift()
-  const seen = worksSeen(park, eyesAt(spot, facing ? TURNS[facing - 1] : undefined), spot + on) > LOOKS.glimpse
+  const seen = worksSeen(as?.() ?? park, eyesAt(spot, facing ? TURNS[facing - 1] : undefined), spot + on) > LOOKS.glimpse
   ways.push({ seed: park.mapSeed, stood: Float64Array.from(between, (b) => stood[spot + b]!), seen })
+  return seen
+}
+/** Whether a platform would see a lane that lay on this one free square within the unspoilt distance of it, and on no other that is free now. */
+export function wouldSee(from: Lookout, spot: number, turn: Turn, cell: number): boolean {
+  const look = ROUND.findIndex(({ on, x }) => spot + on === cell && xOf(spot) + x === xOf(cell)), { park, stood, garden } = from
+  if (look < 0) return false
+  for (const b of ROUND[look]!.between) standing(from, spot + b)
+  const was = stood[cell]!
+  stood[cell] = KIND.lane + (garden.trimmed.size ? 2 ** 20 * (garden.trimmed.get(cell)?.mark ?? 0) : 0)
+  const seen = isSeen(from, memoryOf(garden), spot, TURNS.indexOf(turn) + 1, look, () => { const kind = park.kind.slice(); kind[cell] = KIND.lane; return { ...park, kind } })
+  stood[cell] = was
   return seen
 }
 
 /** The cells within the unspoilt distance of `spot`, nearest first. */
-export const cellsRound = (spot: number): number[] => ROUND.map(({ x, y }) => cellOf(xOf(spot) + x, yOf(spot) + y)).filter((c) => c >= 0)
+export const cellsRound = (spot: number): readonly number[] => (cellsOf[spot] ??= ROUND.map(({ x, y }) => cellOf(xOf(spot) + x, yOf(spot) + y)).filter((c) => c >= 0))
+const cellsOf: (readonly number[])[] = []
 
 /**
  * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a

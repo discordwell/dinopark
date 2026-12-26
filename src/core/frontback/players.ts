@@ -480,8 +480,9 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
   // R128 (1): the ground the player marked out for the mammoths is kept (planGround).
   const kept = keep ? planGround(base) : null
-  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
-  const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && !kept?.[c] && park.terrain[c] !== 'ridge' && !isSolid(park.kind[c]!)
+  const { kind, terrain, owner } = park
+  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && groundTakes(terrain[c]!, isPen) && (kind[c] === KIND.free || (ignore >= 0 && owner[c] === ignore))
+  const endOk = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && terrain[c] !== 'ridge' && !isSolid(kind[c]!)
   const r = STARS.unspoiltCells
   const out: Spot[] = []
   for (let y = 0; y + side <= H; y++) {
@@ -490,7 +491,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
       let ok = true
       for (let dy = 0; dy < side && ok; dy++) for (let dx = 0; dx < side && ok; dx++) if (!free(corner + dy * W + dx)) ok = false
       if (!ok) continue
-      if (isPen && ringOf(corner, side).some((c) => park.kind[c] === KIND.pen && !(ignore >= 0 && park.owner[c] === ignore))) continue
+      if (isPen && ringOf(corner, side).some((c) => kind[c] === KIND.pen && !(ignore >= 0 && owner[c] === ignore))) continue
       for (const turn of TURNS) {
         const { front, back } = endsOf(corner, side, turn)
         if (!endOk(front)) continue
@@ -502,7 +503,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
         if (laneM === Infinity) continue
         let n = 0, c = back
         const route: number[] = []
-        while (c >= 0 && !isLane(park.kind[c]!)) { route.push(c); n++; c = laneF.prev[c]! }
+        while (c >= 0 && !isLane(kind[c]!)) { route.push(c); n++; c = laneF.prev[c]! }
         const steps = c >= 0 && keeper[c]! >= 0 ? keeper[c]! + n : -1
         let clear = works !== null && !route.some((z) => cheb(z, front) <= r)
         for (let yy = yOf(front) - r; yy <= yOf(front) + r && clear; yy++) {

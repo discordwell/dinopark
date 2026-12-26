@@ -77,55 +77,60 @@ const ALL = 0xffff
 export const across = (turn: Turn): Turn => TURNS[(TURNS.indexOf(turn) + 2) % 4]!
 
 interface Ways {
+  readonly known: Uint8Array
   /** Spots of each cell taken by its paving, its lane, a platform or a gate, a bit each. */
   readonly taken: Uint16Array
   /** Spots of each cell that are a walk's own paving, clear of platforms and lanes: what an arch goes over. */
   readonly walk: Uint16Array
 }
-const waysKept = new WeakMap<Uint8Array, Ways>()
-/** The spots of the cells ways run over that are theirs, worked out once for as long as the ground stays as it is. */
-function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters'>): Ways {
-  let out = waysKept.get(park.kind)
-  if (out) return out
-  const taken = new Uint16Array(W * H), walk = new Uint16Array(W * H)
-  const hall = park.buildings.find((b) => b.kind === 'visitorCenter')?.id
-  const doors = new Map(park.buildings.map((b) => [doorOf(b), b]))
-  const stations: { readonly turn: Turn; readonly door: number }[] = [...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p] : []))), ...(park.coasters ?? []).map((c) => c.station)]
-  for (let c = 0; c < W * H; c++) {
-    const k = park.kind[c]!
-    if (!isPath(k) && !isLane(k)) continue
-    let path = 0, lane = 0
+type Paved = Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters'>
+/** The spots of a cell ways run over that are theirs: a pen tried in a garden asks it of the few squares beside it, and not of the whole site (D217). */
+function waysOn(park: Paved, c: number): { readonly taken: number; readonly walk: number } {
+  const { kind } = park, k = kind[c]!
+  let path = 0, lane = 0
+  if (isPath(k) || isLane(k)) {
     if (isPath(k)) path = MIDDLE
     if (isLane(k)) lane = MIDDLE
     for (const side of TURNS) {
       const n = beside(c, side)
       if (n < 0) continue
-      if (isPath(k) && isPath(park.kind[n]!)) path |= ARM[side]
-      if (isLane(k) && isLane(park.kind[n]!)) lane |= ARM[side]
+      if (isPath(k) && isPath(kind[n]!)) path |= ARM[side]
+      if (isLane(k) && isLane(kind[n]!)) lane |= ARM[side]
     }
-    const door = doors.get(c)
-    if (door) { if (door.id === hall) path |= ARM[across(door.turn)]; else lane |= ARM[across(door.turn)] }
-    for (const p of stations) if (p.door === c) path |= ARM[across(p.turn)]
-    taken[c] = path | lane
-    walk[c] = isLane(k) ? 0 : path
+    // Of two doors on one square, the last one's.
+    const door = park.buildings.findLast((b) => doorOf(b) === c)
+    if (door) { if (door === park.buildings.find((b) => b.kind === 'visitorCenter')) path |= ARM[across(door.turn)]; else lane |= ARM[across(door.turn)] }
+    for (const l of park.lines ?? []) for (const p of l.posts) if (p.what === 'station' && p.door === c) path |= ARM[across(p.turn)]
+    for (const { station } of park.coasters ?? []) if (station.door === c) path |= ARM[across(station.turn)]
   }
+  let taken = path | lane, walk = isLane(k) ? 0 : path
   // A platform lies right across its cell; behind it is what people look at, and the gates have their own ground.
   const gate = (front: number, back: number, turn: Turn | null): void => {
-    if (front >= 0) { taken[front]! |= turn ? ALL & ~WHOLE_SIDE[turn] : ALL; walk[front] = 0 }
-    if (back >= 0) taken[back]! |= turn ? ALL & ~WHOLE_SIDE[across(turn)] : ALL
+    if (front === c) { taken |= turn ? ALL & ~WHOLE_SIDE[turn] : ALL; walk = 0 }
+    if (back === c) taken |= turn ? ALL & ~WHOLE_SIDE[across(turn)] : ALL
   }
   for (const p of park.pens) { const { front, back } = penEnds(p); gate(front, back, p.turn) }
   if (park.herd) gate(park.herd.front, park.herd.back, null)
   for (const g of park.grounds) gate(g.front, g.back, g.empty?.pen.turn ?? null)
-  out = { taken, walk }
-  waysKept.set(park.kind, out)
+  return { taken, walk }
+}
+const waysKept = new WeakMap<Uint8Array, Ways>()
+/** All of them, square by square as they are asked for, for as long as the ground stays as it is. */
+function waysOf(park: Paved): Ways {
+  let out = waysKept.get(park.kind)
+  if (!out) waysKept.set(park.kind, (out = { known: new Uint8Array(W * H), taken: new Uint16Array(W * H), walk: new Uint16Array(W * H) }))
   return out
+}
+function waysAt(park: Paved, c: number): Ways {
+  const ways = waysOf(park)
+  if (!ways.known[c]) { const { taken, walk } = waysOn(park, c); ways.known[c] = 1; ways.taken[c] = taken; ways.walk[c] = walk }
+  return ways
 }
 const spotBit = (spot: number): number => bit(sxOf(spot) % SPOT.aCell, syOf(spot) % SPOT.aCell)
 
 /** Which way a walk runs under a spot of its paving, for an arch over it: the side one leaves by, or null at a bend or a crossing. */
-export function walkRuns(park: Parameters<typeof waysOf>[0], cell: number): 'north' | 'east' | null {
-  const w = waysOf(park).walk[cell]!
+export function walkRuns(park: Paved, cell: number): 'north' | 'east' | null {
+  const w = waysAt(park, cell).walk[cell]!
   if (!w) return null
   const ns = (w & (ARM.north | ARM.south)) !== 0, ew = (w & (ARM.east | ARM.west)) !== 0
   return ns === ew ? null : ns ? 'north' : 'east'
@@ -157,7 +162,6 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
   const spots = spotsOf(p)
   if (!spots) return { code: 'off-site' }
   const { place } = SCENERY[p.kind]
-  const ways = waysOf(park)
   if (place === 'pen') {
     const pen = penAround(park, p.spot)
     if (!pen || spots.some((s) => park.owner[cellOfSpot(s)] !== pen.id || park.kind[cellOfSpot(s)] !== KIND.pen)) return { code: 'wants', what: 'pen' }
@@ -187,14 +191,14 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
       continue
     }
     if (place === 'walk') {
-      if (!(ways.walk[cell]! & spotBit(s)) || (walkRuns(park, cell) === 'north') !== !lengthwise(p.turn) || walkRuns(park, cell) === null) return { code: 'wants', what: 'walk' }
+      if (!(waysAt(park, cell).walk[cell]! & spotBit(s)) || (walkRuns(park, cell) === 'north') !== !lengthwise(p.turn) || walkRuns(park, cell) === null) return { code: 'wants', what: 'walk' }
       continue
     }
     if (t === 'water' || t === 'ridge') return { code: 'ground', cell }
     // A gondola's tower has the middle of its square; what is laid round its foot stays there.
     if (k === KIND.building && !(spotBit(s) & MIDDLE) && park.lines?.some((l) => l.posts.some((q) => q.what === 'mast' && q.cell === cell))) continue
     if (k === KIND.pen || k === KIND.building || k === KIND.plot) return { code: 'occupied', cell }
-    if (ways.taken[cell]! & spotBit(s)) return { code: 'way', cell }
+    if (waysAt(park, cell).taken[cell]! & spotBit(s)) return { code: 'way', cell }
   }
   return null
 }
@@ -246,7 +250,8 @@ type Settling = Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>
 export function settledSince(park: Settling, was: Ground & Pick<FbPark, 'decor'>): Settled {
   const near = new Uint8Array(W * H), there = park.decor === was.decor ? null : new Set(was.decor)
   const mark = (c: number): void => { if (c >= 0) { near[c] = 1; for (const side of TURNS) { const n = beside(c, side); if (n >= 0) near[n] = 1 } } }
-  for (let c = 0; c < W * H; c++) if (park.kind[c] !== was.kind[c] || park.owner[c] !== was.owner[c]) mark(c)
+  const { kind, owner } = park, { kind: hadKind, owner: hadOwner } = was
+  for (let c = 0; c < W * H; c++) if (kind[c] !== hadKind[c] || owner[c] !== hadOwner[c]) mark(c)
   // A platform and a gate keep the ground round them, on ways that lay there before too; and so does a door.
   for (const [a, b] of [[park, was], [was, park]] as const) {
     for (const p of a.pens) if (!b.pens.includes(p)) { const { front, back } = penEnds(p); mark(front); mark(back) }
