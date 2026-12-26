@@ -54,7 +54,7 @@ function inFrame(b: BreachState, at: { x: number; z: number }): boolean {
 
 export function nightWakings(place: ReferenceParkName, who: BreachProfile, seed: number, wound = false): Waking[] {
   const out: Waking[] = []
-  const wake = Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
+  const wake = Math.round((WAKE.holdSeconds + WAKE.darkSeconds + WAKE.redSeconds) * TICK_HZ)
   let watching: { from: number; nearest: number | null; inView: boolean; minding: boolean } | null = null
   playNight(wound ? withFight(doorNight(place, seed), 'wound') : doorNight(place, seed), who, (k) => {
     if (k.after.act !== 'breach') return

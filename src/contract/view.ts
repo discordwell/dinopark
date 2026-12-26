@@ -62,6 +62,36 @@ export interface EntityView {
   readonly variant?: number
   /** What an animal's genes show of it (genes.ts `lookOf`): how its body is cut. Absent: its kind's own. */
   readonly traits?: Traits
+  /** R385: over him who lies there: where it holds its head, or puts its foot. Absent: as its clip has it. */
+  readonly over?: OverView
+}
+
+/** R385: how the one that took him bends over him (src/core/view/takenView.ts). World metres; `nose` and `crown` the way its nose and the top of its head point, a unit long. */
+export interface OverView {
+  /** Where the eye it looks with is: its left (1) or its right (-1), or the middle between both (0). */
+  readonly eye: Vec3
+  readonly side: -1 | 0 | 1
+  readonly nose: Vec3
+  readonly crown: Vec3
+  readonly gape: number
+  /** 0 standing upright to 1 bent down on him. */
+  readonly bend: number
+  /** A great one's: the foot that comes down, where, and how far it is still up, 0 to 1. */
+  readonly foot?: { readonly at: Vec3; readonly up: number }
+}
+
+/** R385: he is taken: by whom, and where the blow throws him (src/core/breach/taken.ts). World metres. */
+export interface TakenView {
+  /** Its entity's key in the frames before. */
+  readonly by: string
+  readonly way: 'pack' | 'frill' | 'great'
+  /** Where his head comes to lie, on the ground there; the way from it to his feet, over which it stands, as a facing (EntityView.facing). */
+  readonly head: Vec3
+  readonly toFeet: number
+  /** How high the ground is where it stands over him. */
+  readonly stands: number
+  /** In the seat of a jeep: he goes no farther down than on to it. */
+  readonly seat?: true
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
@@ -262,6 +292,8 @@ export interface CameraView {
   readonly walked: number
   /** Seconds since a hit to shake for, or null. */
   readonly hitSecondsAgo: number | null
+  /** R385: how far his head is laid over to its left, radians: only as he falls. Absent: upright. */
+  readonly roll?: number
 }
 
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
@@ -574,6 +606,8 @@ export interface FirstPersonView {
   readonly foldedMap?: true
   /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
   readonly again?: true
+  /** R385: in the frame of his death, who took him and where he lies: the screen shows it before the night begins again (src/game/fp/death.ts). Absent otherwise. */
+  readonly taken?: TakenView
   /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two

@@ -182,6 +182,9 @@ const ITS_OWN = /^(idle|walk|eat|run)$/
 /** It has seen you standing this near, metres, and keeps an eye on you. */
 const EYES_YOU = 13
 
+/** R385: how high a forefoot goes up over him, metres. */
+const STAMP = 1.35
+
 const v = Array.from({ length: 24 }, () => new T.Vector3())
 const q = Array.from({ length: 10 }, () => new T.Quaternion())
 const m = new T.Matrix4()
@@ -404,6 +407,12 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
 
   // ---- the legs, from the hip to where each foot is
   held.hooves.forEach((ft, i) => {
+    // R385: this one comes down on him.
+    if (i === 3 && e.over?.foot !== undefined) {
+      const { at: on, up: high } = e.over.foot
+      ft.at.set(on.x, on.y + STAMP * high, on.z)
+      Object.assign(ft, { yaw, swinging: false, t: 1, lift: 0 })
+    }
     const leg = i < 2 ? build.rear : build.front
     const { a, b, sole } = lengths(leg)
     const bone = B.legs + 3 * i

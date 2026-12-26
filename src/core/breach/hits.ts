@@ -80,7 +80,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   if (member === undefined) {
     // R129 (2): hurt, with nobody with you: it lands on you; the caller begins the night again.
     const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
-    return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
+    return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw, ...(b.player.jeep === undefined ? {} : { jeep: b.player.jeep.id }) } }] }
   }
   // Hurt, with a man: his scene, and you are well again; with hands of your own you are as hurt as you were (R372).
   const large = landing.large
