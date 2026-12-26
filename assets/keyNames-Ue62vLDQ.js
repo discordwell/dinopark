@@ -1,0 +1,1 @@
+var e={turn:`R`,away:`Esc`,undo:`Z`,trackUp:`E`,trackDown:`Q`,glass:`G`,map:`M`,lamp:`L`,ahead:`W`,back:`S`,use:`E`};export{e as t};

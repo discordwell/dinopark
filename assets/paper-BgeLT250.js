@@ -1,0 +1,5 @@
+import{a as e,l as t,r as n,s as r,u as i}from"./letters-LXR-v7a7.js";/* empty css              */var a={founders:[`Lab founders`,`Open a pen to guests.`,`90`,`200`,3],welfare:[`Animal Welfare Board`,`Keep every animal fed.`,`540`,`800`,6],investors:[`Investors`,`Give guests an unspoilt view.`,`680`,`950`,10],ministry:[`Ministry`,`Operate from a control room.`,`850`,`1,200`,14],tourism:[`Tourist Board`,`Complete a scene.`,`1,350`,`1,800`,19],underwriters:[`Underwriters`,`Fill the park for the float.`,`1,670`,`2,400`,24]};function o(r,o){let[s,c,l,u,d]=a[r];return`<article class="${o?`strip`:`letter`}">${i(r,o)}
+    <div class="seal">${t(r)}</div><strong>${s}</strong>
+    <div class="demand">${c}</div>
+    <div class="guests">${e}<span>${l} /</span> ${u}</div>
+    <div class="date">${n(r)}<b>BY DAY</b><span>${d}</span></div></article>`}function s(){document.body.innerHTML=`<div class="paper">`+r.map(e=>o(e,!1)).join(``)+`</div><div class="bar">`+r.map(e=>o(e,!0)).join(``)+`</div>`;for(let e of document.querySelectorAll(`article>*`))if(e.scrollWidth>e.clientWidth+1)throw Error(`Print overflow `+e.outerHTML);return{calls:0,triangles:0}}export{s as letters};

@@ -1,0 +1,1 @@
+import{a as e}from"./frontBack-9e6iT1Oo.js";var t=Object.keys(e),n=n=>n?t.reduce((t,r)=>t+n[r]*e[r],0):0;function r(e){return e.pens.map(t=>({pen:t.id,weight:n(e.attention[t.id])})).sort((e,t)=>t.weight-e.weight||e.pen-t.pen)}function i(e){let t=r(e)[0];return t&&t.weight>0?t.pen:null}export{r as n,i as r,n as t};

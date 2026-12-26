@@ -1,0 +1,1 @@
+function e(e){if(!e)return{body:null,back:null};let t=e.indexOf(`+`);return t<0?{body:e,back:e}:{body:e.slice(0,t)||null,back:e.slice(t+1)||null}}var t=({body:e,back:t})=>e===t?e??void 0:`${e??``}+${t??``}`,n=t=>{let n=e(t);return n.body!==n.back},r=(r,i)=>n(r)?t({body:i,back:e(r).back}):i;export{r as i,e as n,n as r,t};

@@ -1,0 +1,56 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./gamesPage-BhGuYMPA.js","./next-DRJvAamL.js","./panels-Du6CBPdK.js","./words-UU_iBmrg.js","./settings-Clm8U_mw.js","./detail-DtDwDzJi.js","./print-DXjAQjMF.js","./ago-CZ6lKIst.js","./stopped-qXPusHks.js","./titleWords-BIno1yJ8.js"])))=>i.map(i=>d[i]);
+import{r as e}from"./panels-Du6CBPdK.js";import{a as t,f as n,i as r,n as i,r as a,t as o}from"./settings-Clm8U_mw.js";import{a as s,c,i as l,n as u,o as d,t as f}from"./keys-BPlr8FjT.js";import{t as p}from"./next-DRJvAamL.js";import{r as m}from"./stopped-qXPusHks.js";import{t as h}from"./preload-helper-R788qrqa.js";var g={title:`Settings`,close:`Done`,sound:`Sound`,loud:{all:`Everything`,voices:`Voices`,animals:`Animals`,music:`Music`,rest:`All other sounds`},muted:`No sound at all`,ears:`I am wearing headphones`,earsDo:`Sounds are put round your head.`,soundMarks:`Show sounds`,soundMarksDo:`A mark at the edge of the picture, on the side an animal is heard from.`,written:`Written lines`,writtenDo:`What is said is written at the foot of the picture.`,reading:`Reading`,words:`Size of the words`,picture:`Picture`,shake:`Shaking`,shakes:[[1,`As it is`],[.4,`Less`],[0,`None`]],flash:`Flashes`,flashes:[[1,`As they are`],[.3,`Fewer and weaker`]],lean:`Less to draw`,leanDoes:`For a slow machine: a coarser picture and simpler shadows.`,full:`Full screen`,look:`Looking round`,lookSpeed:`Speed`,upTurned:`Up and down the other way round`,sideTurned:`Left and right the other way round`,keysAre:`Keys`,byDay:`In the park`,byNight:`On foot`,press:`Press a key`,changedPlaces:(e,t,n)=>`${e} was “${t}”. That is ${n} now.`,tookSpare:(e,t,n)=>`${e} was also “${t}”. That is still ${n}.`,games:`Your games`,reset:`As the game came`,wasReset:`Everything is as the game came.`,keys:{"day.up":`View up`,"day.down":`View down`,"day.left":`View left`,"day.right":`View right`,"day.nearer":`Nearer`,"day.farther":`Farther`,"day.whole":`All of it, and back`,"day.pause":`Stop the clock, start it`,"day.speed1":`Slow`,"day.speed2":`Fast`,"day.speed3":`Fastest`,"day.turn":`Turn what is in your hand`,"day.putDown":`Put it down`,"day.undo":`Take back the last piece of the garden`,"day.trackUp":`Coaster: next piece climbs`,"day.trackDown":`Coaster: next piece falls`,"day.glass":`A ride: right through, in glass`,"night.forward":`Forward`,"night.back":`Back`,"night.left":`Left`,"night.right":`Right`,"night.run":`Run`,"night.low":`Get down, and up again`,"night.use":`Use what your hand goes to`,"night.map":`The map`,"night.fire":`Fire`,"night.aim":`Raise the gun`,"night.open":`Open the gun, and load it`,"night.other":`The other gun`,"night.lamp":`The hand lamp`}},_=`
+.set-back{position:absolute;inset:0;background:rgb(6 40 48 / .5);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;z-index:60;pointer-events:auto}
+.set{--ink:#123849;--sea:#136372;--gold:#ffb928;--dim:#45616a;display:flex;flex-direction:column;width:min(780px,100%);max-height:100%;box-sizing:border-box;background:#fff5d5;color:var(--ink);border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 6px 0 rgb(3 38 51 / .4);font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+.set header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--sea);color:#fff5d5;border-bottom:2.5px solid var(--ink)}
+.set h1{flex:1;margin:0;font:700 24px Georgia,serif}
+.set .in{overflow:auto;padding:6px 18px 18px;overscroll-behavior:contain}
+.set h2{margin:16px 0 6px;font:700 18px Georgia,serif;border-bottom:1.5px solid rgb(18 56 73 / .18);padding-bottom:4px}
+.set h3{margin:12px 0 4px;font:700 14px system-ui,sans-serif;color:var(--sea)}
+.set button{font:700 14px system-ui,sans-serif;color:var(--ink);background:#fffaea;border:2px solid rgb(18 56 73 / .3);border-radius:8px;padding:5px 12px;cursor:pointer}
+.set button:hover{border-color:var(--ink)}
+.set button.on{background:var(--gold);border-color:var(--ink)}
+.set header button,.set button.go{background:var(--gold);border-color:var(--ink)}
+.set :is(button,input):focus-visible{outline:3px solid #0a7b8c;outline-offset:2px}
+.set .row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 52px;align-items:center;gap:4px 14px;min-height:34px}
+.set .row small{grid-column:2/4;color:var(--dim);font-size:13px;margin-top:-4px}
+.set .row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.set .row .pick{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px}
+.set input[type=range]{width:100%;margin:0;accent-color:#e08a00;height:24px}
+.set label.tick{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}
+.set label.tick input{width:18px;height:18px;margin:0;accent-color:#e08a00;flex:none}
+.set label.tick small{color:var(--dim);font-size:13px}
+.set .aa{font-family:Georgia,serif;line-height:1;min-width:52px;min-height:40px}
+.set .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 22px}
+.set .key{display:flex;align-items:center;gap:10px;min-height:34px}
+.set .key span{flex:1}
+.set .key button{min-width:62px;text-align:center}
+.set .key button.asks{background:var(--gold);border-color:var(--ink);border-style:dashed}
+.set .said{min-height:22px;margin:6px 0 0;font-weight:700;color:#a4370f}
+.set footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.set footer i{flex:1}
+.set.dark{background:#1b2627;color:#e9e2cb;--dim:#a9b3ab;--sea:#22383b;border-color:#05090a}
+.set.dark h3{color:#9fc4bf}.set.dark h2{border-color:rgb(233 226 203 / .2)}
+.set.dark .said{color:#ffb07a}
+@container page (max-width:560px){.set .row{grid-template-columns:1fr 46px}.set .row>span:first-child{grid-column:1/3}.set .row .pick,.set .row small{grid-column:1/3}}
+`,v=null;function y(y={}){if(v)return;let b=m(),x=Object.assign(document.createElement(`div`),{className:`overlay`});x.style.zIndex=`60`;let S=Object.assign(document.createElement(`style`),{textContent:_}),C=Object.assign(document.createElement(`div`),{className:`set-back`}),w=Object.assign(document.createElement(`section`),{className:y.dark?`set dark`:`set`});w.setAttribute(`role`,`dialog`),w.setAttribute(`aria-label`,g.title),C.append(w),x.append(S,C),document.body.append(x);let T=null,E=``,D=0,O=(t,n,r,i,a=0,o=1,s=.05)=>`<div class="row"><span id="set-${t}">${e(i)}</span><input type="range" data-s="${t}" min="${a}" max="${o}" step="${s}" value="${n}" aria-labelledby="set-${t}"><output>${r}</output></div>`,k=(t,n,r,i=``)=>`<label class="tick"><input type="checkbox" data-t="${t}"${n?` checked`:``}><span>${e(r)}${i?` <small>${e(i)}</small>`:``}</span></label>`,A=(t,n,r,i=``)=>`<div class="row"><span>${e(n)}</span><div class="pick" role="group" aria-label="${e(n)}">${r.map(([n,r,i,a])=>`<button data-p="${t}" data-v="${n}" class="${i?`on`:``}${a?` aa`:``}" aria-pressed="${i}"${a?` style="${a}"`:``}>${e(r)}</button>`).join(``)}</div>${i?`<small>${e(i)}</small>`:``}</div>`,j=e=>`${Math.round(e*100)}%`,M=()=>{let a=n(),o=r(`night`),c=n=>f.filter(e=>{let i=d(e);return i.half===n&&(!i.from||(i.from===`lamp`?t():r(i.from)))}).map(t=>`<div class="key"><span>${e(g.keys[t])}</span><button data-k="${t}"${T===t?` class="asks"`:``}>${e(T===t?g.press:l(s(t)))}</button></div>`).join(``),u=w.querySelector(`.in`)?.scrollTop??0;w.innerHTML=`<header><h1>${g.title}</h1><button data-a="close">${g.close}</button></header><div class="in">
+      <h2>${g.sound}</h2>
+      ${O(`all`,a.all,j(a.all),g.loud.all)}
+      ${[`voices`,`animals`,`music`,`rest`].map(e=>O(`loud.${e}`,a.loud[e],j(a.loud[e]),g.loud[e])).join(``)}
+      ${k(`muted`,a.muted,g.muted)}
+      ${k(`ears`,a.ears===`headphones`,g.ears,g.earsDo)}
+      ${o?k(`soundMarks`,a.soundMarks,g.soundMarks,g.soundMarksDo)+k(`written`,a.written,g.written,g.writtenDo):``}
+      <h2>${g.reading}</h2>
+      ${A(`words`,g.words,i.map(e=>[String(e),`Aa`,a.words===e,`font-size:${Math.round(16*e)}px`]))}
+      <h2>${g.picture}</h2>
+      ${A(`shake`,g.shake,g.shakes.map(([e,t])=>[String(e),t,a.shake===e]))}
+      ${A(`flash`,g.flash,g.flashes.map(([e,t])=>[String(e),t,a.flash===e]))}
+      ${k(`lean`,a.lean,g.lean,g.leanDoes)}
+      ${document.fullscreenEnabled?k(`full`,document.fullscreenElement!==null,g.full):``}
+      ${o?`<h2>${g.look}</h2>${O(`look`,a.look,`${a.look.toFixed(2)}×`,g.lookSpeed,.25,3,.05)}${k(`upTurned`,a.upTurned,g.upTurned)}${k(`sideTurned`,a.sideTurned,g.sideTurned)}`:``}
+      <h2>${g.keysAre}</h2>
+      <p class="said" role="status">${e(E)}</p>
+      ${o?`<h3>${g.byDay}</h3>`:``}<div class="keys">${c(`day`)}</div>
+      ${o?`<h3>${g.byNight}</h3><div class="keys">${c(`night`)}</div>`:``}
+      <footer>${p.games?`<button data-a="games">${g.games}</button><i></i>`:``}<button data-a="reset">${g.reset}</button><button class="go" data-a="close">${g.close}</button></footer>
+    </div>`,w.querySelector(`.in`).scrollTop=u},N=(e,t)=>{if(e===`look`)return a({look:t});a(e===`all`?{all:t}:{loud:{...n().loud,[e.slice(5)]:t}}),performance.now()-D<260||(D=performance.now(),y.sample?.(e===`all`?`all`:e.slice(5)))};w.addEventListener(`input`,e=>{let t=e.target;if(t.dataset.s){N(t.dataset.s,Number(t.value));let e=t.parentElement.querySelector(`output`);e.textContent=t.dataset.s===`look`?`${Number(t.value).toFixed(2)}×`:j(Number(t.value))}}),w.addEventListener(`change`,e=>{let t=e.target,n=t.checked;switch(t.dataset.t){case void 0:return;case`ears`:a({ears:n?`headphones`:`speakers`});break;case`full`:(n?document.documentElement.requestFullscreen():document.exitFullscreen()).catch(()=>{});return;default:a({[t.dataset.t]:n})}}),w.addEventListener(`click`,e=>{let t=e.target.closest(`button`);if(t){if(t.dataset.a===`close`)return z();if(t.dataset.a===`games`)return void h(async()=>{let{openGamesPage:e}=await import(`./gamesPage-BhGuYMPA.js`);return{openGamesPage:e}},__vite__mapDeps([0,1,2,3,4,5,6,7,8,9]),import.meta.url).then(({openGamesPage:e})=>{e(p.games,p.games.lastPlace),z()});t.dataset.a===`reset`&&(T=null,E=g.wasReset,a({...o,muted:n().muted})),t.dataset.p&&a({[t.dataset.p]:Number(t.dataset.v)}),t.dataset.k&&(T=T===t.dataset.k?null:t.dataset.k,E=``),M()}});let P=e=>{let{keys:t,other:r,spare:i}=u(T,e,n().keys);T=null,a({keys:t}),E=r===null?``:i?g.tookSpare(l(e),g.keys[r],l(s(r))):g.changedPlaces(l(e),g.keys[r],l(s(r))),M()},F=e=>{if(T)return e.preventDefault(),e.stopImmediatePropagation(),e.code===`Escape`&&T!==`day.putDown`?(T=null,M()):P(e.code);e.stopImmediatePropagation(),e.code===`Escape`&&(e.preventDefault(),z())},I=e=>{T&&(d(T).codes[0].startsWith(`Mouse`)||e.button!==0)&&(e.target.closest?.(`[data-k]`)&&e.button===0||(e.preventDefault(),e.stopImmediatePropagation(),P(`Mouse${e.button}`)))},L=e=>e.preventDefault(),R=()=>M();c(!0),window.addEventListener(`keydown`,F,{capture:!0}),window.addEventListener(`mousedown`,I,{capture:!0}),x.addEventListener(`contextmenu`,L),document.addEventListener(`fullscreenchange`,R),C.addEventListener(`click`,e=>{e.target===C&&!T&&z()});let z=()=>{c(!1),window.removeEventListener(`keydown`,F,{capture:!0}),window.removeEventListener(`mousedown`,I,{capture:!0}),document.removeEventListener(`fullscreenchange`,R),x.remove(),v=null,b(),y.closed?.()};v=z,M(),w.querySelector(`header button`).focus({preventScroll:!0})}export{y as openSettings};

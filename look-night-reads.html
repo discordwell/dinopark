@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Night reads · Caldera</title>
+  <style>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;color:#e6e7db;--dim:#abb9b3;--line:#394342;--copper:#ffbc7e;--mint:#a6ddc9;background:#101515;font:15px/1.45 system-ui,sans-serif}*{box-sizing:border-box}body{max-width:1360px;margin:0 auto;padding:24px clamp(12px,2vw,20px) 64px}header,nav,.bar,.line{flex-wrap:wrap;align-items:center;gap:10px;display:flex}header,.line{justify-content:space-between}header{border-bottom:1px solid var(--line);margin-bottom:15px;padding-bottom:13px}h1,h2,p,figure{margin:0}h1,.meta,h3,output,figcaption,summary{font:13px/1.4 ui-monospace,monospace}h1,h3,summary{text-transform:uppercase;letter-spacing:.1em}h1,output{color:var(--copper)}h2{margin:26px 0 18px;font:clamp(25px,3vw,38px)/1.2 Georgia,serif}h3{margin:24px 0 10px}button,select{font:inherit;color:inherit;border:1px solid var(--line);cursor:pointer;background:#182020;border-radius:3px;padding:6px 12px}button:hover,select:hover{border-color:var(--mint)}button[aria-pressed=true]{color:#0e1a18;background:var(--mint);border-color:var(--mint)}nav button{background:0 0}nav span{margin-right:8px;font-size:.8em}.bar{gap:6px;margin:6px 0}.meta,p,figcaption,small{color:var(--dim)}#answer{color:var(--mint);margin:10px 0 16px}.grid{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),320px));gap:12px;display:grid}#focus{justify-content:center;max-width:984px;margin:0 auto 12px}.photo{aspect-ratio:16/9;width:100%;image-rendering:pixelated;background:#000 no-repeat}figcaption{justify-content:space-between;padding:6px 0 0;display:flex}#focus figcaption{font-size:12px}strong{color:var(--mint);font-weight:400}#steps{justify-content:center;margin:12px 0 20px}#steps output{text-align:center;min-width:6ch}details{border-top:1px solid var(--line);margin-top:20px}summary{color:var(--copper);cursor:pointer;padding:17px 0 12px}#contact{margin-top:12px}#contact .photo{cursor:pointer}#contact .active{outline:1px solid var(--copper);outline-offset:2px}@media (width<=680px){.grid{justify-content:center}header{gap:4px}nav{gap:5px}}</style>
+  <script type="module" crossorigin src="./assets/night-reads-D1GOGYYx.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/views-DjcgJqtV.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+</head>
+<body>
+<header><h1>Caldera &nbsp; / &nbsp; Night reads</h1><span class="meta">320 × 180 &nbsp; · &nbsp; 52° &nbsp; · &nbsp; Eye 1.65 m &nbsp; · &nbsp; Breach</span></header>
+<nav id="studies" aria-label="Studies"></nav>
+<main>
+  <h2 id="prompt"></h2>
+  <div class="line">
+    <div class="bar">
+      <select id="case" aria-label="Case"></select>
+      <div class="bar" id="ranges" role="group" aria-label="Distance"></div>
+      <button id="next">Next case →</button>
+    </div>
+    <div class="bar">
+      <button id="first">First pass</button>
+      <button id="final">Second pass</button>
+      <button id="key">Show answers</button>
+    </div>
+  </div>
+  <p id="answer"></p>
+  <div class="grid" id="focus"></div>
+  <div class="bar" id="steps">
+    <button id="prev" aria-label="Previous sample">←</button><output id="number"></output>
+    <button id="advance" aria-label="Next sample">→</button><button id="play">Play samples</button>
+    <button id="glimpse">One second · random pair</button>
+  </div>
+  <details open>
+    <summary>Contact sheets</summary>
+    <p id="note"></p>
+    <div id="contact"></div>
+  </details>
+</main>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The second shot · Caldera Reserve</title>
+  <style>*{box-sizing:border-box}body{color:#fff5d5;background:#0b151a;max-width:1360px;margin:0 auto;padding:16px 3vw 40px;font:15px system-ui,sans-serif}header,nav,section{flex-wrap:wrap;align-items:center;gap:10px;display:flex}h1{letter-spacing:.02em;margin:0 auto 0 0;font-size:20px}strong{letter-spacing:.19em;color:#ffb928;font-size:11px}button,select{font:inherit;color:inherit;cursor:pointer;background:#143541;border:1px solid #35616a;border-radius:4px;padding:7px 13px}button:hover,select:hover{border-color:#fff5d5}button[aria-pressed=true],#play{color:#101b21;background:#ffb928;border-color:#ffb928}main{background:#030709;border-block:1px solid #25434e;justify-content:center;margin:15px auto;display:flex}main canvas{aspect-ratio:1.6;width:min(100%,85vh)!important;height:auto!important}input{cursor:pointer;accent-color:#2ec4c7;flex:1;min-width:70px}output{min-width:7ch;font:16px monospace}h2{margin-right:auto;font-size:16px}a,small{color:#91cfc6}[hidden]{display:none}img{width:100%;image-rendering:pixelated;cursor:pointer;display:block}#rest{max-width:900px;margin:12px auto}footer{padding-top:12px;line-height:1.6}</style>
+  <script type="module" crossorigin src="./assets/stun-SVBO_Mgt.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/three.core-D_9Zd7Es.js">
+  <link rel="modulepreload" crossorigin href="./assets/three.module-BW4lxGG6.js">
+  <link rel="modulepreload" crossorigin href="./assets/asset-names-dtdJ_yQX.js">
+  <link rel="modulepreload" crossorigin href="./assets/scale-BBZrlAFU.js">
+  <link rel="modulepreload" crossorigin href="./assets/ids-BTcbeeoO.js">
+  <link rel="modulepreload" crossorigin href="./assets/coatMix-Bt8ToQYm.js">
+  <link rel="modulepreload" crossorigin href="./assets/look-rm7SyXDJ.js">
+  <link rel="modulepreload" crossorigin href="./assets/press-CdhfEC5D.js">
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-P3Pd_6ND.js">
+  <link rel="modulepreload" crossorigin href="./assets/frontBack-9e6iT1Oo.js">
+  <link rel="modulepreload" crossorigin href="./assets/species-Cj3_CM7h.js">
+  <link rel="modulepreload" crossorigin href="./assets/breach-CVh5aj49.js">
+  <link rel="modulepreload" crossorigin href="./assets/person.detail-B3GT1MQo.js">
+  <link rel="modulepreload" crossorigin href="./assets/exactMath-D2hPp7Sk.js">
+  <link rel="modulepreload" crossorigin href="./assets/vec2-DDNK4QGh.js">
+  <link rel="modulepreload" crossorigin href="./assets/built-D1mdmUmY.js">
+  <link rel="modulepreload" crossorigin href="./assets/gondola-D0fMCcO9.js">
+  <link rel="modulepreload" crossorigin href="./assets/genes-B4CzBvZs.js">
+  <link rel="modulepreload" crossorigin href="./assets/park-CxuYpcy6.js">
+  <link rel="modulepreload" crossorigin href="./assets/parts-BelZ14MU.js">
+  <link rel="modulepreload" crossorigin href="./assets/pieces-C7qdr7Ag.js">
+  <link rel="modulepreload" crossorigin href="./assets/level-Dancu2Sr.js">
+  <link rel="modulepreload" crossorigin href="./assets/walkLife-BnR7lyIJ.js">
+  <link rel="modulepreload" crossorigin href="./assets/print-DXjAQjMF.js">
+  <link rel="modulepreload" crossorigin href="./assets/room-B-qs9gpY.js">
+  <link rel="modulepreload" crossorigin href="./assets/journey-CXqzi8UN.js">
+  <link rel="modulepreload" crossorigin href="./assets/ownNight-vlnoI5fs.js">
+  <link rel="modulepreload" crossorigin href="./assets/detail-DtDwDzJi.js">
+  <link rel="modulepreload" crossorigin href="./assets/stoodBack--5G0VU_M.js">
+  <link rel="modulepreload" crossorigin href="./assets/momentWords-DncNm-4V.js">
+  <link rel="modulepreload" crossorigin href="./assets/registry-Ytiil15I.js">
+  <link rel="modulepreload" crossorigin href="./assets/compiled-5vFn6-QR.js">
+  <link rel="modulepreload" crossorigin href="./assets/print-C_TSClL_.js">
+  <link rel="modulepreload" crossorigin href="./assets/held-FNq3f4ki.js">
+  <link rel="modulepreload" crossorigin href="./assets/signals-BKfOx0z3.js">
+  <link rel="modulepreload" crossorigin href="./assets/marks-D3yj9-7U.js">
+</head>
+<body>
+  <header>
+    <strong>CALDERA RESERVE</strong>
+    <h1>The second shot</h1>
+    <select aria-label="Animal or hands" id="case"></select>
+    <button id="play">Play</button>
+    <button id="slow" aria-pressed="false">¼ speed</button>
+  </header>
+  <main></main>
+  <nav aria-label="Playback">
+    <small id="action"></small>
+    <output></output>
+    <input type="range" step=".001" min="-.5" aria-label="Study time in seconds">
+    <button id="near">3 m</button>
+    <button id="far">20 m</button>
+  </nav>
+  <section>
+    <h2>Contact sheet</h2>
+    <button id="pass" aria-pressed="false">First pass</button>
+    <a id="full">Full size</a>
+  </section>
+  <p><small id="caption"></small></p>
+  <img id="strip" alt="Twelve frames through the same eye">
+  <img id="rest" alt="Head at three metres and a dead raptor at twenty metres">
+  <footer><small>Choose a frame to inspect the current animation. Tap a distance again to return to the approach. Space plays or pauses. Step with ← and →. In a rescue the clock reads zero at the first shot. Silent study at 1.65 m eye height.</small></footer>
+</body>
+</html>

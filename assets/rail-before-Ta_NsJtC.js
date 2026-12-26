@@ -1,0 +1,1 @@
+var e=new URL(`rail-before-BVxqG4gP.png`,import.meta.url).href;export{e as default};

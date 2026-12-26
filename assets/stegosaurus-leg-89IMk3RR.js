@@ -1,0 +1,1 @@
+var e=new URL(`stegosaurus-leg-Zu3FAdOp.png`,import.meta.url).href;export{e as default};

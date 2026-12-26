@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dinopark: the test door</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14161a; color: #e8e6e0; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 6px; color: #ffd166; }
+  p { margin: 4px 0 12px; max-width: 80ch; color: #c9c6bd; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #2a2d33; }
+  th { color: #8f8c84; font-weight: 600; font-size: 14px; }
+  a { color: #7fd1c7; }
+  /* A link in the parks' table is its whole cell, on one line (stranger L: "The morning" wrapped, and a click on its lower line did nothing). */
+  td a { display: block; white-space: nowrap; }
+  code, kbd { font: 14px/1.4 ui-monospace, monospace; }
+  kbd { background: #2a2d33; border-radius: 4px; padding: 1px 6px; }
+  .muted { color: #8f8c84; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The test door</h1>
+<p>Ways straight into any part of the game, for testing it without playing up to there. The game does not link to this page, and a plain visit to the game shows none of it. Every link opens the game in this tab; the browser's back button comes back here.</p>
+
+<!-- Round twenty-four, step 5: the whole game in its next form, under a plain label that tells a cold player nothing of what comes. -->
+<h2>Play the game</h2>
+<!-- The owner, 2026-12-22: "The days should happen kinda like roller coaster tycoon until they're interrupted". -->
+<p><a href="../" title="the plain address"><b>Play from the first screen</b></a>: the whole game, as anybody finds it. The days run by themselves: <kbd>Space</kbd> pauses, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set the speed, and you can build at any time. <b>Garden</b> comes with your first animal, with something new in it each morning, and <b>Rides</b> (the gondola) with the second letter. A letter waits until you open it. It keeps one save in this browser, whatever part of it you are in, and a reload offers to go on from there.</p>
+<!-- The owner, 2026-12-22: "the island is much larger ... basically the precon zone + built zoo per area". -->
+<p><a href="../?areas=1" title="?areas=1"><b>Play the new island</b></a>: nine areas joined by roads, five of them with their middle ready built (the landing, the stables, the open range, the cliffs, the hatchery), and bare ground for sale once those are yours; build your own zoo around each. Breed your animals from the first morning, draw the one you want, and write it into an egg in the laboratory. A gondola, hedges and a statue of one of yours go up in any of them. It is where the zoo above moves to; here it opens with a zoo already built. Or see one <a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">sixteen days on</a>, or <a href="../?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal" title="?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal">one where animals have been bred for two weeks</a>.</p>
+
+<!-- The owner, 2026-12-22: "you're going to be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get into the keeper area". -->
+<h2>The night on a prebuilt park</h2>
+<p>The night the game cuts to, on three parks each built by one of the core's scripted players and kept at the moment of its cut. Sound on. It opens paused: click the view to start.</p>
+<table>
+  <tr><th>Park</th><th>From the beginning, about 14 seconds of scene</th><th>From the first steps outside</th><th>By day, then B</th><th>The morning after</th></tr>
+  <tr><td><b>compact</b><br><span class="muted">The optimiser's park on seed 4: ten animals, every one kept; about the shortest night's tour any park gives.</span></td>
+    <td><a href="../?park=compact&amp;attack=1" title="?park=compact&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=compact&amp;attack=door" title="?park=compact&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=compact" title="?park=compact">On the clock</a></td>
+    <td><a href="../?park=compact&amp;morning=1" title="?park=compact&amp;morning=1">The morning</a></td></tr>
+  <tr><td><b>sprawling</b><br><span class="muted">The careful player's park on seed 33: twelve animals, an 87-cell path and an 88-cell lane; the longest tour.</span></td>
+    <td><a href="../?park=sprawling&amp;attack=1" title="?park=sprawling&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=sprawling&amp;attack=door" title="?park=sprawling&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=sprawling" title="?park=sprawling">On the clock</a></td>
+    <td><a href="../?park=sprawling&amp;morning=1" title="?park=sprawling&amp;morning=1">The morning</a></td></tr>
+  <tr><td><b>exposed</b><br><span class="muted">The optimiser's park on seed 16: twelve animals, two of them out of any keeper's reach, hungry.</span></td>
+    <td><a href="../?park=exposed&amp;attack=1" title="?park=exposed&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=exposed&amp;attack=door" title="?park=exposed&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=exposed" title="?park=exposed">On the clock</a></td>
+    <td><a href="../?park=exposed&amp;morning=1" title="?park=exposed&amp;morning=1">The morning</a></td></tr>
+</table>
+<p class="keys"><b>Keys the door adds</b> (nothing of the door shows on the game's screen): <b>by day</b>, <kbd>B</kbd> starts the night on the park as it stands (<kbd>Shift</kbd>+<kbd>B</kbd>: at the door). <b>In a night</b>, <kbd>N</kbd> ends it here, escaped by the helicopter, with one of the detail who waited at one of your stations lost; its card's button goes on to the morning after, on the same clock.</p>
+<p><b>On the clock</b>, the park is in its last round, the moment before its cut, and its days run: the next part of Mammoth ground staked is the cut (exposed was cut at the bell, so there only <kbd>B</kbd> brings the night). <b>The morning</b> opens it as if its night had ended the way <kbd>N</kbd> ends it: broken pens with their broken signs, the lost named at their stations.</p>
+<p class="muted">What each park's night adds, as its rules ask and the park lacks, not paid for: compact <span data-supplied="compact">6 stations</span>, sprawling <span data-supplied="sprawling">7 stations</span>, exposed <span data-supplied="exposed">6 stations</span>.</p>
+<p>The night is made from the park by the core's conversion (<code>nightOf</code>): the path and lane become the walk, each pen's front its viewing point, and a park with no control room or shelter gets each on the free ground nearest the gate. What the night still lacks (the stations its regulation asks for) is added, not paid for, and the browser's console (its developer tools) says what was added.</p>
+
+<h2>The night on a prebuilt island</h2>
+<p>Three islands of an older form of the island, each played by one of the core's island players and kept at the month it cuts to the night: the 2 by 2 block of zones round its landing. There is no morning: the ending card's button loads the page again, and so does <kbd>N</kbd>'s.</p>
+<table>
+  <tr><th>Island</th><th>From the beginning</th><th>From the first steps outside</th></tr>
+  <tr><td><b>thin</b><br><span class="muted">The neglecter's island on seed 10, cut in month 15: $120M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen.</span></td>
+    <td><a href="../?islandcut=thin&amp;attack=1" title="?islandcut=thin&amp;attack=1">From the cut</a></td>
+    <td><a href="../?islandcut=thin&amp;attack=door" title="?islandcut=thin&amp;attack=door">At the door</a></td></tr>
+  <tr><td><b>rich</b><br><span class="muted">The follower's island on seed 7, cut in month 14: $133M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens.</span></td>
+    <td><a href="../?islandcut=rich&amp;attack=1" title="?islandcut=rich&amp;attack=1">From the cut</a></td>
+    <td><a href="../?islandcut=rich&amp;attack=door" title="?islandcut=rich&amp;attack=door">At the door</a></td></tr>
+  <tr><td><b>fenced</b><br><span class="muted">The careful player's island on seed 3, cut in month 15: its eight pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; five of its pens hold at night.</span></td>
+    <td><a href="../?islandcut=fenced&amp;attack=1" title="?islandcut=fenced&amp;attack=1">From the cut</a></td>
+    <td><a href="../?islandcut=fenced&amp;attack=door" title="?islandcut=fenced&amp;attack=door">At the door</a></td></tr>
+</table>
+<p class="muted">What each island's night adds, not paid for: thin <span data-supplied="thin">4 stations</span>, rich <span data-supplied="rich">5 stations</span>, fenced <span data-supplied="fenced">4 stations</span>.</p>
+
+<h2>The night on your own island</h2>
+<p>With an island of your own in this browser, the night on it as it stands: <a href="../?areas=1&amp;cut=landing" title="?areas=1&amp;cut=landing">from the control room</a>, or <a href="../?areas=1&amp;cut=landing&amp;attack=door" title="?areas=1&amp;cut=landing&amp;attack=door">from the first steps outside</a>. <code>cut=</code> names any area you own; with no island saved it is the land as it is sold. Your save is read and never written.</p>
+
+<h2>Parts of the game</h2>
+<table>
+  <tr><th>Link</th><th>What it does</th></tr>
+  <tr><td><a href="../?day=run&amp;seed=3&amp;at=move" title="?day=run&amp;seed=3&amp;at=move">The move's last card, and the island after it</a></td><td>A scripted builder's zoo on the day it leaves, its animals named and painted; saved nowhere. <code>seed=</code> picks another.</td></tr>
+  <tr><td><a href="../?day=run&amp;seed=5&amp;played=careful&amp;days=9&amp;lines=good&amp;gardens=full&amp;cut=door" title="?day=run&amp;seed=5&amp;played=careful&amp;days=9&amp;lines=good&amp;gardens=full&amp;cut=door">A zoo with a garden and a gondola, at its night</a></td><td>A scripted builder's zoo cut at once, saved nowhere; you begin at the guard's post. <code>seed=</code> picks another, <code>played=optimiser</code> or <code>follower</code> another builder, <code>cut=room</code> begins in the control room; without <code>gardens=full</code> it is the builder's own garden.</td></tr>
+  <tr><td><a href="../?park=compact&amp;escape=hunter" title="?park=compact&amp;escape=hunter">One kind of escape</a></td><td>compact, <code>sprawling</code> or <code>exposed</code> with one escape after another of the kind named: <code>first</code>, <code>hunter</code>, <code>runner</code>, <code>pair</code>, <code>rain</code>, <code>large</code> or <code>two</code>.</td></tr>
+</table>
+
+<h2>The island of areas</h2>
+<p>The larger island (docs/design/10 section 7): nine areas joined by roads, five of them with what stands at their middle ready built and three sold bare after them. An hour at the first speed is 33 days. The days are the zoo's: space stops them, 1 to 3 set their pace; planes bring the guests, who walk to what they came for, and an animal that gets out is answered on the control screen. Wheel out for the whole island and in on an area; build in each with the zoo's hands, fence open range, draw the stables' riding loop.</p>
+<table>
+  <tr><th>Link</th><th>What it does</th></tr>
+  <tr><td><a href="../?areas=1" title="?areas=1">The island of areas, from the landing</a></td><td>Saved in this browser apart from every other run; a reload offers to continue it. <code>seed=</code> opens a new one on that land.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">Sixteen days on, five hearts</a>, <a href="../?areas=1&amp;seed=2&amp;days=36" title="?areas=1&amp;seed=2&amp;days=36">thirty-six, all eight areas</a></td><td>The island as a scripted player builds it, saved nowhere. <code>days=</code> says how far.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;big=1" title="?areas=1&amp;seed=5&amp;days=16&amp;big=1">The same, on the evening it all goes</a></td><td>The day runs to dusk, a minute and a half at the first speed.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;cut=stables" title="?areas=1&amp;seed=5&amp;days=16&amp;cut=stables">The night on its stables</a></td><td>The night on one area as it was built. <code>cut=</code> is <code>landing</code>, <code>stables</code>, <code>safari</code>, <code>aviary</code>, <code>hatchery</code>, <code>high</code>, <code>woods</code> or <code>townroad</code>.</td></tr>
+</table>
+
+<h2>Other pages</h2>
+<p><a href="../test/sounds.html" title="test/sounds.html">The sounds</a>: every night sound, a button, its measured line and its picture.</p>
+
+<h2>Your saved run is safe</h2>
+<p>None of these links writes over the game saved in this browser. A reference park is never saved: a reload starts it again as it was.</p>
+
+<h2>The keys of the night</h2>
+<table>
+  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrows</td><td>walk</td></tr>
+  <tr><td>the mouse</td><td>look (click the view first so it holds the mouse; <kbd>Esc</kbd> lets go, pauses and shows the keys)</td></tr>
+  <tr><td><kbd>Shift</kbd></td><td>run</td></tr>
+  <tr><td><kbd>C</kbd></td><td>get down; again, up</td></tr>
+  <tr><td><kbd>E</kbd></td><td>use what your hand goes to</td></tr>
+  <tr><td><kbd>M</kbd></td><td>the map: a press raises it and the next lowers it</td></tr>
+  <tr><td>left button, right button</td><td>fire; raise the gun</td></tr>
+  <tr><td><kbd>R</kbd></td><td>open the gun; hold to load it</td></tr>
+  <tr><td><kbd>Q</kbd></td><td>the other gun</td></tr>
+  <tr><td><kbd>N</kbd></td><td>(only from this page) end the night now, and go on to the morning</td></tr>
+</table>
+</main>
+<script>
+  // Opened as /test without its slash, "../" would leave the site: resolve the links from /test/.
+  if (!location.pathname.endsWith('/')) {
+    const base = new URL(location.pathname + '/', location.href)
+    for (const a of document.querySelectorAll('a[href^="../"]')) a.href = new URL(a.getAttribute('href'), base).href
+  }
+</script>
+</body>
+</html>

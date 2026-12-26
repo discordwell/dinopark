@@ -1,0 +1,1 @@
+var e={tyrannosaurus:0,velociraptor:1,triceratops:2,stegosaurus:3};function t(t,n,r,i,a=()=>!0){let o=e[n];if(o===void 0)return[];let s=o===2?0:o===0?2.4:3.3,c={x:r.x+s*Math.sin(i),y:r.y+.021,z:r.z+s*Math.cos(i)};return a(c,o===0?3:3.6)?[{asset:`prop.spoor`,key:`spoor:`+t,at:c,facing:i,variant:o,length:null,scale:1,clip:null,clipTime:0,tint:`none`}]:[]}export{t};

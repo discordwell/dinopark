@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night turns · Caldera Reserve</title>
+  <style>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--gold:#ffc053;--paper:#fff5d5;--mint:#9ccfc3;--rule:#2d4846;--panel:#122e30}*{box-sizing:border-box}body{max-width:1116px;color:var(--paper);background:#081a1c;margin:auto;padding:28px clamp(14px,4vw,52px);font:15px/1.45 system-ui,sans-serif}header,nav,.line,footer,.buttons{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;display:flex}header{border-bottom:2px solid var(--gold);padding-bottom:18px}h1{letter-spacing:-.025em;margin:5px 0 0;font:clamp(36px,4vw,54px)/1.1 Georgia,serif}h2,b{text-transform:uppercase;letter-spacing:.17em;color:var(--gold);margin:0;font-size:11px;font-weight:750}nav{gap:5px;margin:15px 0}button{border:1px solid var(--rule);cursor:pointer;color:inherit;font:inherit;background:0 0;border-radius:3px;padding:9px 12px}button:hover{border-color:var(--mint);color:#fff}button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#122528;font-weight:650}button[aria-current=true]{border-color:var(--gold);color:var(--gold)}nav button{background:var(--panel);white-space:nowrap;flex:1}#desk{background:var(--panel);grid-template-columns:minmax(0,640px) minmax(356px,1fr);align-items:stretch;display:grid}figure{align-self:center;margin:0}#picture,#detail,.sample{image-rendering:pixelated;background-color:#000;background-repeat:no-repeat;display:block}#picture{aspect-ratio:16/9}figcaption{color:var(--mint);background:#0e2526;padding:11px 13px}output,.sample+span,figcaption,a,footer{font:13px/1.35 ui-monospace,monospace}aside{flex-direction:column;justify-content:center;gap:14px;padding:18px;display:flex}#detail{aspect-ratio:16/9;align-self:center;width:min(100%,320px)}p{color:var(--paper);margin:0}.buttons{justify-content:flex-start;gap:5px}#play{min-width:72px}.line{border-top:1px solid var(--rule);margin:21px 0 8px;padding-top:10px}a,footer{color:var(--mint);text-underline-offset:.25em}.strip{grid-template-columns:repeat(8,1fr);gap:5px;display:grid}.strip button{padding:0;overflow:hidden}.sample{aspect-ratio:16/9}.sample+span{padding:6px 0;font-size:12px;display:block}#filters{gap:12px;margin-bottom:14px}#filters button{padding:7px 11px;font-size:14px}#caption{min-height:4.4em}#detailLabel{text-align:center}#details{flex-direction:column;gap:8px;display:flex}#blind,.strip button:hover{border-color:var(--mint)}.pair:nth-child(odd){border-radius:3px 0 0 3px;margin-right:-5px}.pair:nth-child(2n){border-radius:0 3px 3px 0}footer{border-top:1px solid var(--rule);margin:24px 0;padding-top:15px}[hidden]{display:none!important}@media (width<=850px){body{padding-top:18px}#desk{grid-template-columns:1fr}aside{grid-template-columns:320px minmax(0,1fr);align-items:center;gap:16px;display:grid}#details{min-width:0}.strip{grid-template-columns:repeat(4,1fr)}nav button{flex:43%}}@media (width<=580px){aside{align-items:stretch;padding:14px 4px;display:flex}#details{width:100%}#details+div{padding-inline:10px}.buttons button,nav button{padding:8px 9px;font-size:13px}.sample+span{font-size:10px}}</style>
+  <script type="module" crossorigin src="./assets/night-turns-CkBHw0WZ.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/views-CLz7qdhG.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+</head>
+<body>
+  <header>
+    <div><b>Caldera Reserve &nbsp; / &nbsp; On foot</b><h1>Night turns</h1></div>
+    <div class="buttons"><button id="first">First pass</button><button id="final">Revision</button><button id="blind">Show captions</button></div>
+  </header>
+  <nav aria-label="Studies" id="studies"></nav>
+  <main>
+    <section class="buttons" id="filters" aria-label="Print settings">
+      <div class="buttons" id="species"></div>
+      <div class="buttons" id="actions"></div>
+      <div class="buttons" id="distances"></div>
+    </section>
+    <section id="desk" aria-label="Selected print">
+      <figure>
+        <div id="picture" role="img" aria-label="Full night print"></div>
+        <figcaption class="buttons">
+          <button id="prev" aria-label="Previous sample">←</button>
+          <button id="next" aria-label="Next sample">→</button>
+          <button id="play">Play</button>
+          <button id="slow">¼ speed</button>
+          <output style="margin-left:auto"></output>
+        </figcaption>
+      </figure>
+      <aside>
+        <div id="details">
+          <h2 id="detailLabel"></h2>
+          <div id="detail" role="img" aria-labelledby="detailLabel"></div>
+        </div>
+        <div>
+          <h2 id="question"></h2>
+          <p id="caption"></p>
+        </div>
+      </aside>
+    </section>
+    <section id="strips" aria-label="Contact sheets"></section>
+  </main>
+  <footer>320 × 180 &nbsp; / &nbsp; 52° vertical &nbsp; / &nbsp; 1.65 m eye<span>Arrow keys to step · Eight prints per strip</span></footer>
+</body>
+</html>

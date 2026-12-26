@@ -1,0 +1,1 @@
+var e=new URL(`gate-before-C5jykkId.png`,import.meta.url).href;export{e as default};

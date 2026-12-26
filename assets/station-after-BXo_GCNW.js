@@ -1,0 +1,1 @@
+var e=new URL(`station-after-MfFWDJIq.png`,import.meta.url).href;export{e as default};

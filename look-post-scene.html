@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Caldera Reserve · At the post</title>
+  <link rel="icon" href="data:,">
+  <style>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;color:#f6f1d6;--gold:#ffc054;--rule:#354749;background:#0d171a;font:15px/1.5 system-ui,sans-serif}body{max-width:1320px;margin:0 auto;padding:24px clamp(16px,4vw,60px) 48px}header,nav,.bar{flex-wrap:wrap;align-items:center;gap:10px 16px;display:flex}header{border-top:4px solid var(--gold);justify-content:space-between;padding:20px 0}h1{margin:5px 0;font:700 clamp(28px,4vw,45px)/1.12 Georgia,serif}small,.pass{text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font:700 12px/1.4 monospace}header p{color:#abc3bb;margin:0;font:13px monospace}nav{border-block:1px solid var(--rule);padding:12px 0}button,select,a{font:inherit;cursor:pointer;color:inherit}button,select{background:#1b2b2e;border:1px solid #415557;border-radius:3px;padding:8px 12px}button:hover,select:hover,button:focus-visible,select:focus-visible{border-color:var(--gold)}button[aria-pressed=true]{background:var(--gold);color:#141e20;border-color:var(--gold)}a{color:#9cddd2;text-underline-offset:4px}main{grid-template-columns:minmax(0,2fr) minmax(265px,1fr);align-items:center;gap:24px;margin:24px 0;display:grid}canvas,img{image-rendering:pixelated;display:block}canvas{background:#000;width:100%;height:auto}h2{margin:8px 0;font-size:1.1rem;font-weight:600}.bar{gap:6px;margin:18px 0}input{width:100%;accent-color:var(--gold);cursor:pointer;margin:8px 0}output{color:#f6f1d6;font:15px monospace}aside p{color:#abc3bb;max-width:42ch;font-size:14px}#strip{margin:12px 0;overflow:auto}#sheet{cursor:crosshair;width:auto;max-width:100%;margin:auto}#strip.native #sheet{max-width:none}#rows{max-width:100%;margin-right:auto}@media (width<=760px){main{grid-template-columns:auto;gap:14px}header{padding:12px 0}nav{gap:8px}aside p{display:none}.bar{margin:8px 0}}</style>
+  <script type="module" crossorigin src="./assets/post-scene-DUQjNHr_.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+</head>
+<body>
+  <header>
+    <div><small>Caldera Reserve &nbsp; / &nbsp; Night studies</small><h1>At the post</h1></div>
+    <p>320 × 180 &nbsp; · &nbsp; 52° &nbsp; · &nbsp; 1.65 m</p>
+  </header>
+  <nav aria-label="Photographs">
+    <select id="view" aria-label="Study"></select>
+    <select id="rows" aria-label="Row"></select>
+    <button id="first">First pass</button><button id="final">Second pass</button>
+  </nav>
+  <main>
+    <canvas id="frame" width="320" height="180" aria-label="Selected photograph"></canvas>
+    <aside>
+      <small id="pass"></small>
+      <h2 id="subject"></h2>
+      <output id="time"></output>
+      <input id="seek" aria-label="Frame" type="range" min="0" step="1">
+      <div class="bar">
+        <button id="prev" aria-label="Previous frame">←</button>
+        <button id="next" aria-label="Next frame">→</button>
+        <button id="play">Play</button>
+        <button id="loop">Loop contact</button>
+      </div>
+      <p id="note"></p>
+      <p>Use the arrows to step or change row. B flips between passes. Space plays the photographs.</p>
+    </aside>
+  </main>
+  <nav aria-label="Contact sheet">
+    <small>Contact sheet</small>
+    <button id="scale" aria-pressed="false">Native size</button>
+    <a id="print">Original PNG</a>
+    <a id="cost">Frame costs</a>
+    <a href="./docs/art/looks/brochure/post-scene/review.md">Review</a>
+  </nav>
+  <div id="strip"><img id="sheet" alt="Select a frame from the contact sheet"></div>
+</body>
+</html>

@@ -1,0 +1,1 @@
+var e=0,t=0,n=()=>e>0,r=()=>e>0&&t===0;function i(n=!1){e++,n||t++;let r=!0;return()=>{r&&(r=!1,e--,n||t--)}}export{n,i as r,r as t};

@@ -1,0 +1,1 @@
+import{R as e}from"./state-5DV2svFI.js";import{n as t}from"./escape-BdZqbiuH.js";function n(n){if(!n.evacuated)return null;let r=t(n.park,n.case,n.orders.filter(e=>e.order.kind!==`evacuate`));return{billM:n.paidOut*e.sentHome,spared:Math.max(0,r.guestsHurt-n.guestsHurt)}}export{n as t};

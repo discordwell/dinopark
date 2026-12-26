@@ -1,0 +1,1 @@
+function e(e){let t=window.__handClock;t?.unseen&&t.look?t.look(e):e()}export{e as t};

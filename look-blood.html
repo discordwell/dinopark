@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night study · Caldera Reserve</title>
+  <link rel="icon" href="data:,">
+  <style>*{box-sizing:border-box}:root{--paper:#fff5d5;--gold:#ffb928;--aqua:#7fd8d4;--line:#2b484e;--ink:#0a1419;color:var(--paper);font:15px/1.4 system-ui,sans-serif}body{margin:0}body:has(main){background:var(--ink)}main{width:min(100% - 32px,984px);margin:auto;padding:26px 0 50px}header,nav,.row{flex-wrap:wrap;align-items:center;gap:8px;display:flex}header{border-bottom:2px solid var(--gold);margin-bottom:18px;padding:0 0 15px}header>div,.row>:first-child{margin-right:auto}strong,small,.heading,output{text-transform:uppercase;letter-spacing:.1em;font:700 12px/1.5 ui-monospace,monospace}strong{color:var(--gold)}h1,h2,p{margin:0}h1{letter-spacing:-.04em;font-size:30px}h2{letter-spacing:-.02em;font-size:20px}a,small,output{color:var(--aqua)}label,p{color:#c2d1cb;font-size:14px}button,select{color:inherit;cursor:pointer;background:#12272d;border:1px solid #486366;border-radius:3px;padding:7px 12px;font:600 14px/1.3 system-ui,sans-serif}button:hover,select:hover{border-color:var(--aqua)}button[aria-pressed=true],button.primary{background:var(--gold);border-color:var(--gold);color:#121a1c}:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}input{accent-color:var(--gold);vertical-align:middle}#desk{grid-template-columns:minmax(0,640px) 1fr;align-items:start;gap:20px;display:grid}canvas,img,.picture{width:100%;image-rendering:pixelated;display:block}aside{gap:12px;display:grid}select,input[type=range]{width:100%;margin:0}#play{min-width:100px}.row.section{border-top:1px solid var(--line);margin:30px 0 14px;padding-top:16px}.heading,#pictures{grid-template-columns:repeat(3,1fr);gap:12px;display:grid}.heading{color:var(--gold);margin:16px 0 0}#pictures{row-gap:6px}#pictures a{grid-column:1/-1;width:fit-content;margin-top:10px;font-size:14px;text-decoration:none}#pictures a:hover{text-decoration:underline}.picture{aspect-ratio:16/9;background-size:300% 400%;border:0;border-radius:0;padding:0}.picture:hover{outline:2px solid var(--aqua)}.strip{grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 18px;display:grid}.strip button{background-size:800% 100%}#last{max-width:320px}footer{align-items:center;gap:22px;display:flex}footer p{max-width:35em;margin-top:8px}dialog{background:var(--ink);width:min(960px,100vw);color:inherit;text-align:center;border:0;padding:0}dialog::backdrop{background:var(--ink)}dialog p{margin:1em auto}#sample{aspect-ratio:16/9;background:#000}#sample canvas{visibility:hidden}@media (width<=870px){#desk{grid-template-columns:1fr}#desk canvas{max-width:640px}aside{grid-template-columns:1fr 1fr;align-items:center}footer{flex-wrap:wrap}}@media (width<=600px){aside{grid-template-columns:1fr}strong{font-size:10px}.heading,#pictures{gap:4px}.heading{font-size:10px}.strip{grid-template-columns:repeat(2,1fr)}button{padding:7px}}</style>
+  <script type="module" crossorigin src="./assets/blood-OO-avqw9.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/blood-DaqCPIGo.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+</head>
+<body>
+  <main hidden>
+    <header>
+      <div>
+        <strong>Caldera Reserve &nbsp; / &nbsp; Night print &nbsp; <span style="white-space:nowrap">320 × 180</span></strong>
+        <h1>Bloodshot</h1>
+      </div>
+      <button id="glance">250 ms glance</button>
+      <a id="review">Review</a>
+    </header>
+    <section id="desk" aria-label="Live print">
+      <canvas width="320" height="180" id="live" aria-label="Selected night frame"></canvas>
+      <aside>
+        <select id="scene" aria-label="Night view"></select>
+        <nav id="poses" aria-label="Rim">
+          <button>Unhurt</button><button>Today</button><button>Hurt</button><button>Last hit</button>
+        </nav>
+        <div class="row">
+          <button class="primary" id="play">Play hit</button>
+          <output id="time"></output>
+        </div>
+        <input id="seek" type="range" aria-label="Seconds after impact" min="-.3" max="3.6" step=".001">
+        <label><input type="checkbox" id="still"> Reduced motion</label>
+        <p>One hit leaves you hurt. The next kills. Play holds the wound for 2.6 seconds, then shows one second of recovery.</p>
+        <p>Use ← and → to change view. Step time with the slider or play with Space.</p>
+      </aside>
+    </section>
+    <div class="row section">
+      <h2>Six exposures</h2>
+      <label><input type="checkbox" id="first"> Show first pass in column three and strips</label>
+    </div>
+    <nav id="filters" aria-label="Vision"></nav>
+    <div class="heading"><span>Unhurt</span><span>Today's rim</span><span id="version">Bloodshot</span></div>
+    <section id="pictures" aria-label="Matching night prints"></section>
+    <div class="row section">
+      <h2>At the hit</h2>
+      <small>−33 ms to +200 ms &nbsp; / &nbsp; 30 fps</small>
+    </div>
+    <p>Frame one is clear. The hit lands in frame two. The wet reflections settle over the following six frames.</p>
+    <section class="strip" id="arrival" aria-label="Arrival"></section>
+    <div class="row section">
+      <h2>As you mend</h2>
+      <small>0 to 1 second &nbsp; / &nbsp; seven equal intervals</small>
+    </div>
+    <section class="strip" id="leaving" aria-label="Recovery"></section>
+    <footer>
+      <img width="320" height="180" id="last" alt="The second hit through the same eye">
+      <div>
+        <h2>Last hit</h2>
+        <p>The corners close over the same view. Hold the animal in the opening until the night takes over.</p>
+        <p>Open a scene title for the full sheet. Its rows show colour, grey, protanopia and deuteranopia. The strips and last hit keep their original colour.</p>
+      </div>
+    </footer>
+  </main>
+  <dialog aria-label="Quarter-second study">
+    <div id="sample"><canvas width="320" height="180"></canvas></div>
+    <p id="prompt">Watch the frame for a quarter of a second.</p>
+    <button id="show" class="primary">Show frame</button>
+    <button id="close">Close</button>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Caldera Reserve · Fields and headlands</title>
+  <style>*{box-sizing:border-box}body{color:#fff4cf;background:#0e3541;margin:0;font:16px system-ui,sans-serif}canvas{width:100vw;height:100vh;image-rendering:pixelated;display:block}main{max-width:1500px;margin:auto;padding:16px 24px}main[hidden]{display:none}header,nav,footer,.choices{flex-wrap:wrap;align-items:center;gap:8px;display:flex}header,footer{justify-content:space-between}h1{letter-spacing:.04em;margin:0;font-size:18px;line-height:2}h1 span{color:#6bdecf;font-weight:400}button,select,a{color:inherit;font:inherit;cursor:pointer;background:#164c57;border:1px solid #4e8787;border-radius:7px;padding:7px 12px}button:hover,select:hover,a:hover{border-color:#ffdf73}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #fff}button[aria-pressed=true]{color:#123849;background:#ffde78;font-weight:700}figure{aspect-ratio:1.6;border-radius:6px;width:min(100%,160vh - 227.2px);margin:14px auto;position:relative;overflow:hidden}img{width:100%;height:100%;display:block}#new{position:absolute;inset:0}input{cursor:ew-resize;opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0}figure:focus-within{outline:2px solid #fff4cf}#divider{pointer-events:none;background:#fff4cf;width:2px;position:absolute;inset:0 auto 0 50%}#divider:after{content:"↔";text-align:center;color:#123849;background:#fff4cf;border-radius:50%;width:38px;font-size:22px;line-height:36px;position:absolute;top:48%;left:-18px}footer{font-size:14px}a{text-decoration:none}@media (width<=850px){main{padding:12px}figure{width:100%}button,select{padding:6px;font-size:14px}}</style>
+  <script type="module" crossorigin src="./assets/ground-Ci4J2g9h.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+
+  <body>
+    <main hidden>
+      <header>
+        <h1>CALDERA <span> / Fields and headlands</span></h1>
+        <nav aria-label="Photographs">
+          <button id="prev" aria-label="Previous">←</button>
+          <select aria-label="View"></select>
+          <button id="next" aria-label="Next">→</button>
+        </nav>
+        <div class="choices">
+          <button id="before">Before</button>
+          <button id="split">Split</button>
+          <button id="after">After</button>
+        </div>
+      </header>
+      <figure>
+        <img id="old" alt="" />
+        <img id="new" alt="" />
+        <div id="divider"></div>
+        <input type="range" min="0" max="100" aria-label="Before and after divider" />
+      </figure>
+      <footer>
+        <span>← → change view &nbsp; · &nbsp; B flips the print &nbsp; · &nbsp; Drag to compare</span>
+        <div class="choices">
+          <a id="full" target="_blank" rel="noopener">Original size ↗</a>
+          <a id="live" target="_blank" rel="noopener">Render still ↗</a>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

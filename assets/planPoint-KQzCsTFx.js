@@ -1,0 +1,1 @@
+import{c as e,i as t,l as n,t as r}from"./vec2-DDNK4QGh.js";function i(i,a){let o=n(t(i.opening.outward),-1),s=e(i.opening.outward+Math.PI);return r(i.opening.door,r(n(o,a.v),n(s,a.u)))}export{i as t};

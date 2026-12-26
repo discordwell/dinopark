@@ -1,0 +1,1 @@
+var e=(e,t)=>({i:Math.floor((t.x-e.origin.x)/e.cellSize),j:Math.floor((t.z-e.origin.z)/e.cellSize)}),t=(e,t)=>({x:e.origin.x+(t.i+.5)*e.cellSize,z:e.origin.z+(t.j+.5)*e.cellSize});export{e as n,t};

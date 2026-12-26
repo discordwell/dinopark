@@ -1,0 +1,1 @@
+export{t as FONT}from"./faces-DE9NQYEb.js";

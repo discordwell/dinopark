@@ -1,0 +1,1 @@
+var e={seconds:0,stage:`quiet`,breaks:0};function t(e,t){let n=new Set(e.detail.scattered.map(e=>e.member));return{withYou:t.flatMap(e=>e.members.filter(e=>!n.has(e))),waiting:t.map(e=>({...e,members:e.members.filter(e=>n.has(e))}))}}export{t as n,e as t};
