@@ -153,12 +153,12 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
 function happensOn(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyNight, events: GameEvent[]): BreachState {
   const w = t.happens
   const before = w === undefined ? 0 : w.what === 'sacks' ? 26 : w.what === 'steam' || w.what === 'phone' ? T.happens[w.what].before : 0
-  // The telephone stops as he goes by it, or as he comes to stand before it.
-  if (w?.what === 'phone' && w.since !== undefined && w.over === undefined && (w.metres - t.metres) * t.way < 1.5) return put(b, { ...t, happens: { ...w, over: b.tick } })
   if (w === undefined || w.since !== undefined || (t.metres - w.metres) * t.way < -before || t.pace < 2.5) return b
   const below = b.rooms!.below ?? { met: [], stood: [], things: [] }
   const begun = put({ ...b, rooms: { ...b.rooms!, below: { ...below, rode: [...(below.rode ?? []), w.what], ...(w.what === 'steam' || w.what === 'phone' ? { met: [...below.met, w.what] } : {}) } } }, { ...t, happens: { ...w, since: b.tick } })
   events.push({ kind: 'trolley', what: 'happens', of: w.what, at: railAt(h, t.metres).at, hard: 0 })
+  // 392: a telephone he drives by rings on, on the wall as on foot, till he comes back and answers it.
+  if (w.what === 'phone') { const zone = hatchOfPen(level, h.pen)!.zone, now = begun.rooms!.below!; return { ...begun, rooms: { ...begun.rooms!, below: { ...now, things: [...now.things, { hatch: level.rooms![zone]!.hatches.findIndex((x) => x.pen === h.pen), what: 'phone', metres: w.metres, out: true, since: b.tick }] } } } }
   return w.what === 'ahead' ? sentAhead(level, begun, h, t) : begun
 }
 

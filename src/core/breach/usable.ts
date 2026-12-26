@@ -29,6 +29,7 @@ import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
 import { pipeAt } from './knocker.ts'
+import { phoneAt } from './phone.ts'
 import { mouthBy } from './treats.ts'
 import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
@@ -53,6 +54,8 @@ export type Usable =
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   /** R389, 357: the pipe the knocks came from (knocker.ts). */
   | { readonly kind: 'pipe'; readonly at: Vec3 }
+  /** R389, 392: a telephone that rings (phone.ts). */
+  | { readonly kind: 'phone'; readonly at: Vec3 }
   /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
   | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
   /** R389: what nobody asks of him here (unasked.ts). */
@@ -265,6 +268,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
   if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off }) }
+  const phone = phoneAt(level, b)
+  if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
   // R389: his open palm, to one of his at its fence.
   const mouth = mouthBy(level, b)
   if (mouth !== null) { const off = (b.hands.offers ?? 0) > 0 && b.useHeld ? -1 : offLook(at, yaw, mouth.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'palm', pen: mouth.pen, at: mouth.at }, off }) }

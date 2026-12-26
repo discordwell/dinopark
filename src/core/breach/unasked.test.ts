@@ -15,7 +15,8 @@ import { atTheDoor } from '../testing/cut.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { pipeMoments, slingNow, unaskedEntities, unaskedMoments } from '../view/unaskedView.ts'
-import { pipeIn } from './knocker.ts'
+import { spoken } from '../view/speech.ts'
+import { pipeAt, pipeIn, withHallPipe } from './knocker.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { withOneNight } from './oneNight.ts'
 import { clearBelow } from './roomPlace.ts'
@@ -23,11 +24,13 @@ import { unaskedAt, unaskedIn } from './unaskedAt.ts'
 import { usableOf } from './usable.ts'
 
 const nights = new Map<HeartId, BreachAct>()
+/** The compact park as the area `hall` of a journey, as it is laid. */
+const hallOf = (hall: HeartId): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }
 /** The compact park as the area `hall` of a journey, he below ground at its thing, his face to it and every hunter dead. */
 function at(hall: HeartId): BreachAct {
   let act = nights.get(hall)
   if (act === undefined) {
-    const found = referencePark('compact'), laid = withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } })
+    const laid = hallOf(hall)
     const unasked = unaskedIn(laid.level)!, room = laid.level.rooms![unasked.zone!]!, out = { x: Math.sin(unasked.facing), z: Math.cos(unasked.facing) }, you = { x: unasked.at.x + out.x * 0.75, z: unasked.at.z + out.z * 0.75 }
     expect(clearBelow(room, you), `${hall}: one can stand before it`).toBe(true)
     const b = laid.breach
@@ -83,6 +86,8 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
   }
   expect([...heard]).toContain('unasked:pipe:answers')
   expect(said).toEqual(lives ? [3] : [])
+  // Out loud, from there: what he said at the roll call.
+  if (lives) expect(spoken({ ...a, breach: a.breach }, [{ kind: 'manHeard', by: 3, there: true }], []).map((c) => c.line)).toEqual(['there.3'])
   expect(heard.has('unasked:pipe:sniffs')).toBe(!lives)
   expect(usableOf(level, a.breach)?.kind).not.toBe('pipe')
 })
@@ -97,6 +102,23 @@ it.each([['high', 'diplodocus', 'unasked:grate'], ['safari', 'compy', 'unasked:t
   }
   expect([...heard]).toContain(by)
   expect([...seen]).toContain(key)
+})
+
+it('where nobody has knocked back, the knocks come again in the hall of a later area, from a pipe he can stand before', () => {
+  for (const area of ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad'] as const) {
+    const { level: bare, breach: b0 } = hallOf(area), level = withHallPipe(bare, 1), p = level.hallPipe
+    expect(withHallPipe(bare, 0).hallPipe, `${area}, the night's first`).toBeUndefined()
+    expect(p, area).toBeDefined()
+    const room = level.rooms![p!.zone]!, you = { x: p!.at.x + p!.front.x * 1, z: p!.at.z + p!.front.z * 1 }
+    expect(clearBelow(room, you), `${area}: one can stand before it`).toBe(true)
+    const after = (seconds: number, more: Partial<BreachState> = {}): BreachState => ({ ...b0, tick: (3000 + seconds * TICK_HZ) as Tick, withYou: [3, 1] as unknown as BreachState['withYou'], ...more, rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p!.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: you, yaw: Math.atan2(p!.front.x, p!.front.z), underground: room.hatches[0]!.pen } })
+    const knocks = [...Array(20 * TICK_HZ).keys()].flatMap((t) => pipeMoments(level, after(t / TICK_HZ)).map((m) => m.key))
+    expect(new Set(knocks).size, `${area}: knocks`).toBe(3)
+    expect(pipeAt(level, after(7 + 8.3)), area).not.toBeNull()
+    expect(pipeAt(level, after(3)), area).toBeNull()
+    // Found on a leg before, nobody knocks here, and no pipe is his.
+    expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
+  }
 })
 
 it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {

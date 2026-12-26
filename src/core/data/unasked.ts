@@ -17,7 +17,19 @@ export const TREATS = {
  * R389, 357: the pipe the last knocks come from (breach/knocker.ts): so far behind the place where he met them (view/belowView.ts `knock`), so far off the tunnel's middle. It is there for his hand once they have been
  * heard to the end, so many seconds on; the lamp of whoever stood there burns by it from the last of them (`lamp`). He knocks; so long after it comes back, and so long after that a man says who he is; where none of his lives, something else is at the other end, and it has found his.
  */
-export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, reach: 1.7, lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, breathes: 5.2, comes: 7.4 } as const
+export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, reach: 1.7, lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, breathes: 5.2, comes: 7.4,
+  /** In the hall of a later area: so many seconds after he has come into it, all three from the one pipe; off the wall, and how far from a tunnel's door, the siren and what else he can do there; the best distance from the siren. */
+  hall: { after: 7, off: 0.12, door: 1.9, siren: 2.6, other: 2.6, best: 6 },
+} as const
+
+/**
+ * R389, 392: a telephone that rings, answered (breach/phone.ts). Seconds after he has it off its hook: the hum of the line, whoever has rung, or the place it is rung from and who is there; and it is put down. Farther than
+ * `away` from it he hears no more of it. What each area sounds like down a line.
+ */
+export const CALL = {
+  reach: 1.9, away: 2.8, hum: 0.5, place: 1.7, says: 2.6, goes: 3.9, ends: 6.4,
+  from: { landing: 'room.monitor', hatchery: 'hall.warm', stables: 'hall.grain', high: 'hall.wind', safari: 'hall.cold', aviary: 'hall.sea', woods: 'hall.smoke', townroad: 'hall.bell', town: 'room.drip' },
+} as const
 
 /**
  * R389 (playtest day-4, of the lamp over the crying young one: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and

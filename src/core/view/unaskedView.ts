@@ -9,7 +9,7 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
-import { KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
+import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
@@ -47,18 +47,41 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
 export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, floorUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
 /** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
 export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
-  const p = pipeIn(level, b)
-  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
+  const p = pipeIn(level, b), man = b.pipe === undefined ? manNear(level, b) : b.pipe.away === true ? undefined : (b.pipe.by ?? undefined)
+  // His lamp is by it from the last of the knocks on in a tunnel, where he was behind him; in a hall, from the first.
+  const lamp = p !== null && man !== undefined && (p.hall || (p.since !== null && p.since >= K.lamp))
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: lamp ? 5 : 4, clip: 'hold', clipTime: 0 })]
 }
 export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
-  const k = b.rooms?.knocked, p = k === undefined ? null : pipeIn(level, b)
-  if (k === undefined || p === null || b.rooms!.below!.at !== k.where) return []
+  const k = b.pipe, p = pipeIn(level, b)
+  if (p === null) return []
+  // A hall's: the three knocks themselves.
+  if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), volume: 1 } }] : []))
+  if (k.away === true || distance(p.at, b.player.at) > 20) return []
   const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume, ...more } }) }
   once('he', 0.05, 'way.knock', 0.8)
   once('answers', K.answers, 'way.knock', 0.9)
   // Nobody of his is left to say who it is. It has its nose to the pipe.
   if (k.by === null) { once('sniffs', K.says, 'animal.sniff', 0.9); once('breathes', K.breathes, 'animal.breath', 0.8, { by: 'velociraptor' }); once('claws', K.comes, 'gate.claws', 0.7) }
+  return out
+}
+
+/** R389, 392: what he hears with the piece of a telephone at his ear (breach/phone.ts); the man's own line is the rules' (`manHeard`). */
+export function callMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  const c = b.call
+  if (c === undefined || distance(c.place, b.player.at) > C.away) return []
+  const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at, volume, ...more } }) }
+  once('lifted', 0, 'lamp.on', 0.8)
+  once('hum', C.hum, 'still.telephone', 0.4)
+  if (c.who === null) {
+    once('place', C.place, C.from[c.from ?? 'town'], 0.7)
+    // Somebody stands there and goes away from it; and where none of them is left, it is not somebody.
+    if (c.left) once('goes', C.goes, 'way.paces', 0.5)
+    else once('breathes', C.goes, 'animal.breath', 0.7, { by: 'velociraptor' })
+  }
+  once('down', C.ends, 'station.dead', 0.5)
   return out
 }
 

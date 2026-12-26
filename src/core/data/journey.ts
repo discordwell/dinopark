@@ -56,8 +56,6 @@ function still(n: number): Readonly<Record<StillKind, number>> { return { bicycl
  * what bears the lamp, tried in this order, with so much room about it. And how often each is heard, and from how far off (view/findsView.ts): the first of them is what leads him there.
  */
 export const AT_LIGHTS = {
-  /** Which of them stop as he comes up. 388 (playtest far-8: the tap, the easel and the kite all stopped, "the third was foreseen, I smiled"): what would by itself; the wind and the water go on beside him. */
-  stops: ['telephone', 'gramophone', 'swing'] as readonly StillKind[],
   stills: 5, others: ['brood', 'rounds', 'brood'] as readonly (FindKind | 'rounds')[], off: [1.7, 2.3, 3, 3.8, 1.2], room: 1.4,
   heard: {
     bicycle: { every: 1.5, metres: 26 }, kettle: { every: 2.2, metres: 38 }, swing: { every: 2.7, metres: 40 }, telephone: { every: 2, metres: 30 }, raincoat: { every: 1.9, metres: 16 }, telescope: { every: 7.5, metres: 24 },

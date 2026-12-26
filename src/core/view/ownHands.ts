@@ -79,7 +79,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'unasked':
         return unaskedReach(level, b)
       case 'pipe':
-        return { grip: 'press', at: pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
+      case 'phone':
+        return { grip: 'press', at: b.player.underground === null ? u.at : pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
       case 'palm':
         return { grip: 'offer', at: u.at, done: b.useHeld ? Math.min(1, (b.hands?.offers ?? 0) / (TREATS.takes * TICK_HZ)) : null, strain: 0 }
       case 'rungs':

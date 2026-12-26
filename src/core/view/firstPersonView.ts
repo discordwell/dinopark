@@ -57,7 +57,7 @@ import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
 import { homeCoats, homeEntities, homeMoments } from './homeView.ts'
-import { pipeEntities, pipeMoments, unaskedEntities, unaskedMoments } from './unaskedView.ts'
+import { callMoments, pipeEntities, pipeMoments, unaskedEntities, unaskedMoments } from './unaskedView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
@@ -1678,7 +1678,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, unasked: true, fed: true, pipeKnocked: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -2389,7 +2389,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(seesOver(level, b), airOf(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),

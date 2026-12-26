@@ -247,6 +247,12 @@ export interface UnaskedNight {
 /** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
+/**
+ * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
+ * lives; and the area it is rung from, null: the town.
+ */
+export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null; readonly left: boolean; readonly from: HeartId | null }
+
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {
   /** The gate's middle, on the road. */

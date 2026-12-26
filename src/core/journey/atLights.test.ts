@@ -39,10 +39,10 @@ describe.each([spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hat
     expect(new Set(stills).size).toBe(stills.length)
   })
 
-  // 388: three that stopped one after another were foreseen; what the wind or the water moves goes on beside him.
-  it.each([['telephone', true], ['tap', false], ['kite', false]] as const)('%s goes on till he comes; it stops when he is there, and stays so: %s', (kind, stops) => {
+  // 388, 392: five that stopped one after another were foreseen; the first of a night does, and a telephone is answered.
+  it.each([['tap', true, undefined], ['tap', false, -1], ['kite', false, -1], ['telephone', false, undefined]] as const)('%s goes on till he comes; it stops when he is there, and stays so: %s', (kind, stops, before) => {
     const i = finds.findIndex((x) => x.kind !== 'brood'), f = { ...finds[i]!, kind }, level = { ...act.level, finds: finds.map((x, k) => (k === i ? f : x)) }, at = (d: number): Vec2 => ({ x: f.at.x + d * Math.sin(f.facing), z: f.at.z + d * Math.cos(f.facing) })
-    const put = (a: BreachAct, p: Vec2): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })), player: { ...a.breach.player, at: p, feet: groundAt(level, p), underground: null, inside: null } } })
+    const put = (a: BreachAct, p: Vec2): BreachAct => ({ ...a, level, breach: { ...a.breach, ...(before === undefined ? {} : { stopped: before }), actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })), player: { ...a.breach.player, at: p, feet: groundAt(level, p), underground: null, inside: null } } })
     const run = (a: BreachAct, seconds: number): { readonly act: BreachAct; readonly heard: ReadonlySet<string> } => {
       const heard = new Set<string>()
       for (let k = 0; k < seconds * TICK_HZ; k++) { const n = advanceBreach(a, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); a = n.state; for (const m of findMoments(level, a.breach, a.breach.tick / TICK_HZ)) if (m.key.startsWith(`find:${i}:`)) heard.add(m.cue.sound) }

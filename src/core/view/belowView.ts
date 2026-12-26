@@ -19,7 +19,7 @@ const PIECE = { steam: 0, speaker: 1, phone: 2 } as const
 const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 
 /** What stands in the tunnel he is in or looks down, `floor` its floor. */
-export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
+export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick' | 'call'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
   const hatch = b.rooms?.below?.at
   if (hatch === undefined) return []
   const h = room.hatches[hatch]!
@@ -34,7 +34,7 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
     }
     if (t.what !== 'steam' && t.what !== 'speaker' && t.what !== 'phone') return []
     const { at, dir } = alongTunnel(h, t.metres), done = t.over !== undefined || (t.for !== null && t.for > HAPPENS.over[t.what])
-    return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor, at.z), { facing: spanAlong(dir) + (t.out ? 0 : Math.PI), variant: PIECE[t.what], ...(t.for === null || (done && t.what !== 'steam') ? { clip: 'idle' as const, clipTime: t.over !== undefined && (b.tick - t.over) / TICK_HZ < HAPPENS.glows ? 1 : 0 } : { clip: 'on' as const, clipTime: t.for }) })]
+    return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor, at.z), { facing: spanAlong(dir) + (t.out ? 0 : Math.PI), variant: PIECE[t.what], ...(t.for === null || (done && t.what !== 'steam') ? { clip: 'idle' as const, clipTime: t.what === 'phone' && b.call?.find === -1 ? 1 : t.over !== undefined && (b.tick - t.over) / TICK_HZ < HAPPENS.glows ? 0.75 : 0 } : { clip: 'on' as const, clipTime: t.for }) })]
   })
 }
 
@@ -60,7 +60,7 @@ export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom
   if (here === null) return []
   const h: RoomHatch = room.hatches[here.hatch]!, out: OpeningMoment[] = [], p = b.player.at
   thingsIn(b, here.hatch).forEach((t, i) => {
-    if (t.for === null || (still && t.what !== 'goes')) return
+    if (t.for === null || (still && t.what !== 'goes' && t.what !== 'phone')) return
     const sign = t.out ? 1 : -1, since = t.for
     const place = (metres: number): Vec2 => alongTunnel(h as ZoneRoom['hatches'][number], metres).at
     /** Once, `when` seconds after he came to it. */

@@ -81,7 +81,8 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         out.push(say(({ low: 'you.low', hatch: 'you.hatch', room: 'you.room' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : SPEECH.seenAfter))
         break
       case 'manHeard':
-        out.push(say(`still.${e.by}`, 0))
+        // Down the pipe he stands at, out loud; else by the radio, or the piece at his ear.
+        out.push(e.there === true ? say(`there.${e.by}`, 0, { x: act.breach.player.at.x, y: 1.4, z: act.breach.player.at.z }) : say(`still.${e.by}`, 0))
         break
       case 'townName':
         // R355: nobody says why there is a silence. He says the name into the end of it.

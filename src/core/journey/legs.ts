@@ -35,6 +35,7 @@ import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
 import { lovedIn } from './loved.ts'
 import { withUnasked } from '../breach/unaskedAt.ts'
+import { withHallPipe } from '../breach/knocker.ts'
 import { withTreats } from '../breach/treats.ts'
 
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
@@ -70,7 +71,7 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = { ...plain, level: { ...withTreats(withUnasked(plain.level)), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area) }) } }
+  const act = { ...plain, level: { ...withTreats(withHallPipe(withUnasked(plain.level), j.done.length)), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area) }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act
@@ -150,6 +151,8 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     // 387: how long he has heard of nobody goes on.
     ...(was.men === undefined ? {} : { men: moved(was.men, ['since', 'calm'], by) }),
+    // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
+    ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
     ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),

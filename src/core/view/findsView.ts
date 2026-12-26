@@ -11,7 +11,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { metFor } from '../journey/finds.ts'
+import { canStop, metFor } from '../journey/finds.ts'
 import { rested } from '../land/rests.ts'
 import { FIND_PLACES } from '../journey/findPlaces.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -37,20 +37,22 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 2 } as const
 const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
 const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
-/** Whether it has stopped, he having come to it `met` seconds ago. */
-const stopped = (k: StillKind, met: number | null): met is number => met !== null && met >= FINDS.over[k] && AT_LIGHTS.stops.includes(k)
+/** Seconds since he came to it, for what comes to an end by that; null: he has not, or it goes on beside him, for one thing of a night stops as he comes and no more (journey/finds.ts `stopped`). A telephone's is since he lifted it, and it has been put down. */
+const endsBy = (b: BreachState, i: number, k: FindKind): number | null =>
+  k === 'telephone' ? (b.call?.find === i ? Math.max(0, (b.tick - b.call.at) / TICK_HZ) : null) : canStop(k) && b.stopped !== i ? null : metFor(b, i)
+const over = (k: FindKind): number => (k === 'telephone' ? 0 : FINDS.over[k])
 
 /** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
 const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], starts: 0.09, pace: 6.4, gone: 3.2 } as const
 
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {
-    const met = metFor(b, i), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
+    const met = endsBy(b, i, f.kind), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
     if (isStill(f.kind)) {
-      const over = stopped(f.kind, met)
-      return [leftLamp(i, level, f), entity(`find:${i}:still`, 'prop.still', v3(f.at.x, groundAt(level, f.at), f.at.z), { facing: f.facing, variant: 2 * STILL_KINDS.indexOf(f.kind) + (over ? 1 : 0), clip: over ? 'dead' : 'on', clipTime: over ? met - FINDS.over[f.kind] : seconds })]
+      const done = met !== null && met >= over(f.kind)
+      return [leftLamp(i, level, f), entity(`find:${i}:still`, 'prop.still', v3(f.at.x, groundAt(level, f.at), f.at.z), { facing: f.facing, variant: 2 * STILL_KINDS.indexOf(f.kind) + (done ? 1 : 0), clip: done ? 'dead' : 'on', clipTime: done ? met - over(f.kind) : seconds })]
     }
     if (f.kind === 'brood') return [leftLamp(i, level, f), ...BROOD.lie.flatMap(([x, z], k): EntityView[] => {
       const ran = met === null ? 0 : Math.max(0, met - k * BROOD.starts), way = k % 2 === 0 ? -1 : 1
@@ -72,7 +74,7 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
 
 export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (level.finds ?? []).flatMap((f, i): LampView[] => {
-    const k = burns(f.kind, metFor(b, i), b.tick), on = k > 0
+    const k = burns(f.kind, endsBy(b, i, f.kind), b.tick), on = k > 0
     const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'flare', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
     // Its glass, and what it throws along the ground.
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
@@ -89,13 +91,13 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
 export function findMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   if (level.finds === undefined || b.player.underground !== null) return []
   return level.finds.flatMap((f, i): OpeningMoment[] => {
-    const d = distance(f.at, b.player.at), met = metFor(b, i), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
+    const d = distance(f.at, b.player.at), met = endsBy(b, i, f.kind), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
     const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
     if (isStill(f.kind)) {
-      // It goes on till he is there; then some of them stop, and nothing else is heard.
-      const { every, metres } = AT_LIGHTS.heard[f.kind], over = FINDS.over[f.kind]
-      return stopped(f.kind, met) ? once(over, 'still.stops', 0.8) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
+      // It goes on, whether he is there or not; the one that stops says so, and nothing else is heard. A telephone he has answered is put down (view/unaskedView.ts).
+      const { every, metres } = AT_LIGHTS.heard[f.kind]
+      return met !== null && met >= over(f.kind) ? (f.kind === 'telephone' ? [] : once(over(f.kind), 'still.stops', 0.8)) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
     }
     switch (f.kind) {
       case 'brood': return once(0, 'stir.small', 0.9)

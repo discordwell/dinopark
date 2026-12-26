@@ -347,6 +347,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'unasked':
     case 'fed':
     case 'pipeKnocked':
+    case 'phoneLifted':
       return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':

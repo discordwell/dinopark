@@ -8,6 +8,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter, stepInto } from '../journey/legs.ts'
 import { lineHeard, secondsOf } from '../data/speech.ts'
+import { MEN_HEARD } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { spoken } from '../view/speech.ts'
@@ -70,7 +71,8 @@ it('the time goes on over a whole night of legs, and on the roads they are heard
     a = stepInto({ ...a, journey: { ...here, ...(area === null ? {} : { done: [...here.done, area] }) } }, layLeg(isle, legAfter(isle, { ...here, ...(area === null ? {} : { done: [...here.done, area] }) }, to)))
   }
   expect(legs, 'area, road, area, road, area').toBe(5)
-  expect(heard.map((h) => h.s)).toEqual([150, 361, 632].filter((s) => s < night).map((s) => expect.closeTo(s, -1)))
+  const due = MEN_HEARD.after.map((_, i) => MEN_HEARD.after.slice(0, i + 1).reduce((a, b) => a + b, 0)).filter((s) => s < night - 5)
+  expect(heard.map((h) => h.s)).toEqual(due.map((s) => expect.closeTo(s, -1)))
   expect(heard.length).toBeGreaterThan(1)
   expect(new Set(heard.map((h) => h.by)).size).toBe(heard.length)
   expect(heard.some((h) => h.road)).toBe(true)

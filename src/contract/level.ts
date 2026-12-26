@@ -360,6 +360,8 @@ export interface BreachLevel {
   readonly stiles?: readonly Stile[]
   /** 348: the planks and stairs of its feeding decks, as floors one stands on (breach/decks.ts). Absent: a road, or no such night. */
   readonly decks?: readonly OwnFloor[]
+  /** R389, 357: where the pipe stands on the wall of a later area's hall that somebody knocks on (breach/knocker.ts). Absent: none. */
+  readonly hallPipe?: { readonly at: Vec2; readonly front: Vec2; readonly zone: number }
   /** R389: the one thing here he can do for an animal and nobody asks of him (breach/unasked.ts). Absent: none. */
   readonly unasked?: Unasked
   /** R389: the animals of this area he has done something for by day, by their pens (core/journey/loved.ts). Absent: a road, or no island's night. */

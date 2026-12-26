@@ -42,7 +42,8 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
-import { pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
@@ -382,7 +383,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   // R389: what nobody asks of him; and whoever of his has its pen where he stands.
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'pipe') b = knocks(b, manNear(level, b), events)
-  b = pipeAnswers(b, events)
+  if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, act.journey, events)
+  b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
