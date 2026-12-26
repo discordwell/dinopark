@@ -42,7 +42,7 @@ interface Stands { readonly x: number; readonly z: number; readonly facing: numb
 interface Places { readonly stands: readonly Stands[]; readonly walk: readonly { readonly x: number; readonly z: number }[]; readonly long: number; readonly walkers: number }
 
 /** Whether somebody can stand there: on grass or a walk, and on nothing that was planted. */
-function open(park: FbPark, x: number, z: number): boolean {
+export function standsOpen(park: FbPark, x: number, z: number): boolean {
   const cell = cellOf(Math.floor(x / M), Math.floor(z / M)), k = cell < 0 ? -1 : park.kind[cell]!
   if (cell < 0 || !(k === KIND.free || (isPath(k) && k !== KIND.under)) || park.terrain[cell] === 'water' || park.terrain[cell] === 'ridge') return false
   return !(park.decor ?? []).some((p) => { if (SCENERY[p.kind].place !== 'open') return false; const m = middleOf(p); return Math.abs(m.x - x) < 3.4 && Math.abs(m.z - z) < 3.4 })
@@ -57,7 +57,7 @@ function placesOf(park: FbPark, e: Evening): Places {
   for (const to of [{ x: 0, z: -1 }, { x: 0, z: 1 }, { x: 1, z: 0 }, { x: -1, z: 0 }]) ROWS.forEach((out, row) => {
     for (let u = 1.6 - half + (row % 2) * (APART / 2); u < half - 1.4; u += APART) {
       const x = mid.x - to.x * (half + out) - to.z * u, z = mid.z - to.z * (half + out) + to.x * u, off = Math.sqrt((x - f.x) * (x - f.x) + (z - f.z) * (z - f.z))
-      if (off > PLATFORM && open(park, x, z)) rail.push({ x, z, facing: Math.atan2(to.x, to.z), off: off + row * 3 })
+      if (off > PLATFORM && standsOpen(park, x, z)) rail.push({ x, z, facing: Math.atan2(to.x, to.z), off: off + row * 3 })
     }
   })
   rail.sort((a, b) => a.off - b.off)
