@@ -201,7 +201,7 @@ function leave(run: Run, c: Closing, mind: Mind, put: (e: Entry) => boolean): 'd
     if (c.sale === 'crate' && cash > run.park.sale.priceM + 3 && put({ tick, kind: 'act', action: { type: 'ahead' } })) return 'did'
     if (c.sale === 'pen' && cash > 12) { const park = { ...run.park, cashM: cash }, a = penOptions(park, [run.park.sale.species], () => 'wire', 40, false, false).find((x) => act(park, x).ok); if (a && put({ tick, kind: 'act', action: a })) return 'did' }
   }
-  if (run.offer) {
+  if (run.offer && run.offer.taken === undefined) {
     const k = run.offer.kind, take = c.offers === 'all' || (c.offers === 'sensible' ? k !== 'buyer' && k !== 'company' : c.offers !== 'none' && c.offers.includes(k))
     if (put({ tick, kind: 'offer', take }) || put({ tick, kind: 'offer', take: false })) return 'did'
   }

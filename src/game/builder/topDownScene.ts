@@ -16,6 +16,7 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
@@ -477,6 +478,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   let staying: { pen: string; since: number } | null = null
   /** What the view goes along with, and how near: until his own wheel says otherwise. */
   let along: { readonly x: number; readonly z: number; step: number | null } | null = null
+  /** How it does; null as it sets out, or once he has turned his wheel. */
+  let way: Follow | null = null
 
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
@@ -547,13 +550,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
           place({ target: { x: now.target.x + (to.x - now.target.x) * k, z: now.target.z + (to.z - now.target.z) * k }, step: now.step })
         }
       }
-      if (along && !gliding) {
-        const now = pointer.view(), k = 1 - Math.exp(-2.2 * seconds)
-        if (placed && now.step !== placed.step) along.step = null
-        if (placed && (now.target.x !== placed.target.x || now.target.z !== placed.target.z) && now.step === placed.step) along = null
-        else place({ target: { x: now.target.x + (along.x - now.target.x) * k, z: now.target.z + (along.z - now.target.z) * k }, step: along.step === null ? now.step : now.step + (along.step - now.step) * (1 - Math.exp(-1.3 * seconds)) })
+      if (along) {
+        const now = pointer.view(), his = way !== null && placed !== null && (now.target.x !== placed.target.x || now.target.z !== placed.target.z || now.step !== placed.step)
+        if (his && now.step === placed!.step) along = way = null
+        else {
+          if (his) { along.step = null; way = null }
+          way = follow(way, now, { target: { x: along.x, z: along.z }, step: along.step ?? now.step }, seconds)
+          place(viewOf(way))
+        }
       }
-      pointer.frame(seconds)
+      // A mouse laid aside at the window's edge does not take the view away from what it goes along with.
+      pointer.frame(seconds, along === null)
       {
         const rect = stage.renderer.domElement.getBoundingClientRect()
         const v = pointer.view()
@@ -641,7 +648,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     },
     staysWith: () => staying?.pen ?? null,
     goAlong(at, step) {
-      if (at && !along) glideTo({ target: at, step }, 1.3)
+      if (!at || !along) { way = null; gliding = null }
       along = at && { x: at.x, z: at.z, step: along && along.step === null ? null : step }
     },
     goesAlong: () => along !== null,

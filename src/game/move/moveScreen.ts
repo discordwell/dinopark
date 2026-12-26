@@ -47,6 +47,14 @@ const CSS = `
 .mv button.back:hover{background:none;color:#123849}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
+.mv .told{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* Where there is room beside it the photograph is as large as what is said: under it, on a small screen, it was the size of a stamp (filmed 2026-12-26). */
+@media (min-width:1000px){
+.mv .card.pair{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:center;left:50%;width:min(1040px,calc(100% - 56px));padding:20px 20px 16px 24px}
+.mv .card.pair .photo{padding:12px 12px 34px}
+.mv .card.pair .photo img{max-width:none}
+.mv .card.pair .foot{margin:0;padding:8px 0 0;bottom:0}
+}
 /* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg)}to{transform:rotate(-1.6deg)}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
@@ -88,11 +96,11 @@ export function openMove(root: HTMLElement,
     const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
     return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
-  const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
-    ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
+  const last = `<div class="card ${photo ? 'pair' : ''}" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
+    <div class="told">${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), council)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
-    <div class="foot">${back}<button class="go">${esc(T.toIsland)}</button></div></div>`
+    <div class="foot">${back}<button class="go">${esc(T.toIsland)}</button></div></div></div>`
   root.append(el)
   const sound = createMoveSound(headless, at.park)
   const cards = [...news, last]
@@ -107,6 +115,8 @@ export function openMove(root: HTMLElement,
     if (!card || !img) return
     // Each time the card gets a size: as it is written it may have none yet.
     const fit = (): void => {
+      // Beside what is said it takes no room from it.
+      if (getComputedStyle(card).display === 'grid') { img.style.maxWidth = ''; return }
       const over = card.scrollHeight - card.clientHeight, tall = img.offsetHeight
       if (over > 0 && tall > PHOTO_LEAST) img.style.maxWidth = `${Math.round(Math.max(PHOTO_LEAST, tall - over - 2) * 1.6)}px`
     }

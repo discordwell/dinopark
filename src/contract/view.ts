@@ -194,8 +194,9 @@ export type SoundName =
   // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
   // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
-  // R382: a rocket opens over the zoo on the town's last evening.
-  | 'sky.rocket'
+  // R382: a rocket goes up over the zoo on the town's last evening, and opens; that evening's waltz, a phrase at a time (count: which and how full,
+  // core/data/eveningTune.ts; beat: how fast); and the camera that takes its photograph.
+  | 'sky.rises' | 'sky.rocket' | 'evening.phrase' | 'evening.camera'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).
@@ -267,6 +268,8 @@ export interface SoundCue {
    * Absent: one.
    */
   readonly count?: number
+  /** R382: seconds a beat takes, where a phrase of music is fitted to what is seen (evening.phrase). */
+  readonly beat?: number
   /**
    * Round six: seconds after the frame it is started in that it is heard, where the order is the sound's
    * and not the rules' tick: a horn's blast after the lever's clunk, a called pack's answer after the blast.

@@ -1,7 +1,27 @@
 /** R85: a drag with the walk tool lays a line of cells the way the pointer went. */
-import { describe, expect, it } from 'vitest'
+import { Scene } from 'three'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { drawTo, panBy } from './isoPointer.ts'
+import { createIsoCamera } from '../../gfx/rigs/iso.ts'
+import { createIsoPointer, drawTo, panBy } from './isoPointer.ts'
+
+// While the view goes along with somebody (the town's last evening) a mouse put out of the way, at the window's edge, took it off them for good.
+describe('a mouse at the window\'s edge', () => {
+  afterEach(() => void vi.unstubAllGlobals())
+  it('moves the view, but not while the view goes along with something', () => {
+    const heard = new Map<string, (e: unknown) => void>(), on = { addEventListener: (type: string, f: (e: unknown) => void) => heard.set(type, f), removeEventListener: () => {} }
+    vi.stubGlobal('window', { ...on, innerWidth: 1280, innerHeight: 720 })
+    vi.stubGlobal('document', on)
+    const canvas = { addEventListener: () => {}, removeEventListener: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), style: {} } as unknown as HTMLCanvasElement
+    const p = createIsoPointer({ canvas, camera: createIsoCamera(), scene: new Scene(), grid: { cellSize: 24, origin: { x: 0, z: 0 }, width: 30, height: 20 } as never, bounds: { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }, view: { target: { x: 300, z: 200 }, step: 3 } })
+    heard.get('pointermove')!({ clientX: 1279, clientY: 400, pointerType: 'mouse' })
+    const was = p.view()
+    p.frame(0.1, false)
+    expect(p.view()).toEqual(was)
+    p.frame(0.1)
+    expect(p.view().target.x).toBeGreaterThan(was.target.x)
+  })
+})
 
 describe('the pan keys', () => {
   const far = (v: { x: number; z: number }) => Math.hypot(v.x, v.z)

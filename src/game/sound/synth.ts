@@ -21,6 +21,8 @@ export interface Strike {
   readonly stir?: 'found' | 'roused'
   /** Round four: how many (SoundCue.count): the packs a horn calls, the rounds a rack gives. */
   readonly count?: number
+  /** R382: seconds a beat takes (SoundCue.beat). */
+  readonly beat?: number
   /** Round four: how near, 1 within the near law's reach to 0 at its far end (the big one's call). */
   readonly near?: number
   /** Sound nine: a large animal stunned once walking home to rest, hurt (HeardAnimal.limping): its steps drag. */

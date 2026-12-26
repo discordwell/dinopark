@@ -16,6 +16,12 @@ const sizes: Record<Resident, [near: number, map: number, long: number, wide: nu
   compy: [14, 24, 0.56, 0.14],
 }
 
+/**
+ * Metres a second a kind's walk goes over the ground at life size: read off its feet (day-pen.test.ts), which stand still on the ground while they
+ * bear it. One that is moved over the ground has to take its steps by it, or its feet slide.
+ */
+export const WALKS_AT: Record<Exclude<Resident, 'compy'>, number> = { gallimimus: 2.2, stegosaurus: 2.2, triceratops: 2.2, diplodocus: 2.2, dilophosaurus: 3.15, velociraptor: 1.96, tyrannosaurus: 1.95 }
+
 type Point = { x: number; z: number }
 
 /** Metres one of a kind takes as the plan draws it: ahead of its middle close in, and to each side from afar. Nearer to its fence than that it is drawn smaller. */

@@ -7,13 +7,15 @@
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_BED, DAY_VOICES as D, ISLAND_VOICES as I } from '../../core/data/sound.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
+import { EVENING_TUNE } from '../../core/data/eveningTune.ts'
 import { LINE_SOUND, ROCKET_SOUND } from '../../core/data/lineSound.ts'
 import { COASTER_SOUND } from '../../core/data/coasterSound.ts'
 import { chainPulls, divesDown, pieceLaid, ridersScream, trainRushes } from './coasterVoices.ts'
 import { GLASS_SOUND } from '../../core/data/glassSound.ts'
 import { clawsOver, paneThuds, spitLands } from './glassVoices.ts'
 import { lineOpens, lineTune, sightCounts, sightSpoils, towerSet } from './lineVoices.ts'
-import { rocketOpens } from './rocketVoice.ts'
+import { cameraTakes, eveningPhrase } from './eveningVoice.ts'
+import { rocketOpens, rocketRises } from './rocketVoice.ts'
 import { cry, plunge } from './skyVoices.ts'
 import { between, envelope, filter, formantVoice, gain, noise, osc, shaper, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
@@ -637,7 +639,7 @@ const scratch = (s: Strike): void => {
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `line.${string}` | `coaster.${string}` | `ride.${string}` | `glass.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `evening.${string}` | `line.${string}` | `coaster.${string}` | `ride.${string}` | `glass.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -699,7 +701,10 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'line.spoil': (s) => sightSpoils(into(s, LINE_SOUND.spoil.level)),
   'line.open': (s) => lineOpens(into(s, LINE_SOUND.open.level)),
   'line.tune': (s) => lineTune(into(s, LINE_SOUND.tune.level)),
+  'sky.rises': (s) => rocketRises(into(s, ROCKET_SOUND.rises.level)),
   'sky.rocket': (s) => rocketOpens(into(s, ROCKET_SOUND.level)),
+  'evening.phrase': (s) => eveningPhrase(into(s, EVENING_TUNE.level)),
+  'evening.camera': (s) => cameraTakes(into(s, 0.16)),
   'coaster.piece': (s) => pieceLaid(into(s, COASTER_SOUND.piece.level)),
   'coaster.chain': (s) => chainPulls(into(s, COASTER_SOUND.chain.level)),
   'coaster.rush': (s) => trainRushes(into(s, COASTER_SOUND.rush.level)),

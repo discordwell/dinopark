@@ -38,7 +38,8 @@ export function monitorOn(stage: Stage, before: Before, photo: Photo | null, cho
   let last = performance.now(), t = 0, raf = 0
   stage.setPrint({ fit: (w, h) => { stage.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); stage.renderer.setSize(w, h); turn.fit(w, h) }, render: () => turn.sit(stage.renderer, 1 - leaning, t) })
   const frame = (now: number): void => {
-    const seconds = Math.min(0.1, (now - last) / 1000)
+    // Never back, as in runGame.ts: a frame can bear the time from before a long opening.
+    const seconds = Math.max(0, Math.min(0.1, (now - last) / 1000))
     last = now
     t += seconds
     if (on) leaning = Math.min(1, leaning + seconds / LEANS)

@@ -23,13 +23,15 @@ export interface RunHeard {
   readonly inside: number
   readonly open: boolean
   readonly paused: boolean
+  /** The town's last evening (R382), which has a music of its own: the zoo's tune is silent, and the till. */
+  readonly evening?: boolean
   readonly screenAt: (cell: number) => { x: number; y: number } | null
 }
 
 export interface RunSound {
   frame(now: RunHeard): void
   /** One sound of the page's own (a refusal, a button). */
-  play(sound: SoundName, volume?: number, more?: Pick<SoundCue, 'count'> & { readonly at?: { x: number; z: number } }): void
+  play(sound: SoundName, volume?: number, more?: Pick<SoundCue, 'count' | 'beat'> & { readonly at?: { x: number; z: number } }): void
   /** An animal calls to the people at its rail, from where it is. */
   call(species: SpeciesId, x: number, z: number): void
   /** One cries out at a train, louder: a roar, or its call. */
@@ -85,7 +87,7 @@ export function createRunSound(headless: boolean): RunSound | null {
         else if (e.kind === 'morning') cues.push(cue('park.chime', 0.7))
         else if (e.kind === 'out') cues.push(cue('park.siren'), cue('park.gasp'))
         else if (e.kind === 'spend') cues.push(cue('island.coin', 0.35))
-        else if (e.kind === 'pay' && now - tillAt > TILL_SECONDS) {
+        else if (e.kind === 'pay' && !n.evening && now - tillAt > TILL_SECONDS) {
           tillAt = now
           cues.push(cue('ui.cash', 0.3))
         }
@@ -93,9 +95,9 @@ export function createRunSound(headless: boolean): RunSound | null {
       while (later.length && later[0]!.due <= now) cues.push(later.shift()!.cue)
       last = { park: n.park, hand: n.hand }
       const scene = fbSceneOf({ park: n.park, dayShare: n.open ? 1 : null, card: false, morning: false, framed })
-      player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
+      player.play(cues, null, { ...scene, ...(n.evening ? { tune: false } : {}), guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
     },
-    play: (sound, volume = 1, more) => void asked.push({ ...cue(sound, volume), ...(more?.count === undefined ? {} : { count: more.count }), ...(more?.at ? { at: { x: more.at.x, y: 4, z: more.at.z } } : {}) }),
+    play: (sound, volume = 1, more) => void asked.push({ ...cue(sound, volume), ...(more?.count === undefined ? {} : { count: more.count }), ...(more?.beat === undefined ? {} : { beat: more.beat }), ...(more?.at ? { at: { x: more.at.x, y: 4, z: more.at.z } } : {}) }),
     call(by, x, z) {
       const now = performance.now() / 1000
       if (now - calledAt < CALL_SECONDS) return

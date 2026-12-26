@@ -15,8 +15,8 @@ export interface Hover {
 }
 
 export interface IsoPointer {
-  /** Pans for held keys and the window's edges over `seconds`, then places the camera and the highlight. */
-  frame(seconds: number): void
+  /** Pans for held keys and, unless `atEdges` is false, the window's edges over `seconds`, then places the camera and the highlight. */
+  frame(seconds: number, atEdges?: boolean): void
   view(): IsoView
   /** How often he has slid the view himself: by pulling the ground, with a key, at the window's edge. */
   slid(): number
@@ -273,7 +273,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   let slid = 0
   place()
   return {
-    frame(seconds) {
+    frame(seconds, atEdges = true) {
       let across = 0
       let up = 0
       for (const code of new Set([...held, ...tapped])) {
@@ -285,7 +285,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       const tap = [...tapped].some((c) => !held.has(c))
       tapped.clear()
       // At the window's edges, as the city builders pan; a line being drawn goes on with the view.
-      if (mouse && (!press || press.line)) {
+      if (mouse && atEdges && (!press || press.line)) {
         const edge = PLAN_LOOK.edgePanPixels
         if (mouse.x <= edge) across -= 1
         if (mouse.x >= window.innerWidth - 1 - edge) across += 1
