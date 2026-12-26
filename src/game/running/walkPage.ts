@@ -76,7 +76,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       if (set && on !== null && !host.goesAlong()) on = null
       const one = typeof on === 'number' ? walkers.find((w) => w.pen === on) : undefined, at = one ?? (on === 'line' ? focus : null)
       if (at) { host.along(at, stepFor(one ? ONE : focus!.half)); set = true }
-      panel.set(`<b>${esc(T.title)}</b><button data-action="line" class="${on === 'line' ? 'on' : ''}">${esc(T.along)}</button>`
+      panel.set(`<b>${esc(T.walks)}</b><button data-action="line" class="${on === 'line' ? 'on' : ''}">${esc(T.along)}</button>`
         + walkers.map((w, i) => `<button data-action="one" data-id="${w.pen}" class="name ${w.pen === on ? 'on' : ''} ${w.is === 'in' ? 'in' : ''} ${w.last && i > 1 ? 'last' : ''}">${esc(w.name)}</button>`).join('')
         + `<button data-action="pause" class="ghost" aria-label="${esc(paused ? T.goOn : T.pause)}">${paused ? '&#9654;' : '&#10073;&#10073;'}</button><button data-action="back" class="ghost">${esc(T.panels)}</button>`)
     },

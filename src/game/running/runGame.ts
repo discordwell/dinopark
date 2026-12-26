@@ -78,8 +78,10 @@ import { createWalkShow, type WalkerAt } from './walkShow.ts'
 import { EVENING, eveningPace, lightHour, ridesTick } from './walkTime.ts'
 import { HALF } from './walkLine.ts'
 import { createWalkPage } from './walkPage.ts'
-import { LAST_DAY_SAYS } from '../../core/view/lastDayView.ts'
-import { lastDayNow } from '../../core/running/lastDay.ts'
+import type { Keepsake } from '../app/gameSave.ts'
+import { LAST_DAY_SAYS, LAST_DAY_WORDS, lastDayLine, lastDayPrint, lastDayView } from '../../core/view/lastDayView.ts'
+import { createLastDayCard } from './lastDayCard.ts'
+import { lastDayAhead, lastDayNow } from '../../core/running/lastDay.ts'
 import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
@@ -116,8 +118,8 @@ export interface RunGameOptions {
   /** Two small pictures of it, each morning and as a pen is built: what the title and the list of games show it by. */
   readonly onPicture?: (photo: ZooPhoto) => void
   /** The photograph of the town's last day at its best minute (R382): the one there is already, and one as it is taken. */
-  readonly keepsake?: string | null
-  readonly onKeepsake?: (url: string) => void
+  readonly keepsake?: Keepsake | null
+  readonly onKeepsake?: (kept: Keepsake) => void
   /** The cut has come (04 8.3): the night is ahead on this park. */
   readonly onCut?: (run: Run) => void
   /** The player has left the zoo, or the year ran out: the island is next. */
@@ -152,7 +154,7 @@ export interface RunHooks {
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
   /** The photograph of the town's last day; null while there is none. */
-  keepsake(): string | null
+  keepsake(): Keepsake | null
 }
 
 /** Two pictures of the zoo, as data addresses. */
@@ -503,6 +505,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     tab(t) {
       pack.close()
       evening.close()
+      lastDay.close()
       if (tab === 'garden' && t !== 'garden') garden.left()
       tab = t
       garden.putDown()
@@ -608,7 +611,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
   let walkers: readonly WalkerAt[] = []
-  let keepsake: string | null = options.keepsake ?? null
+  let keepsake: Keepsake | null = options.keepsake ?? null
   /** The town on the last train of all, waving. */
   const lastRiders = (ride: number, train: number | null): Walker[] => (train === null ? [] : Array.from({ length: 14 }, (_, k) => rides.seat(ride, train, k)).flatMap((p, k) => (p ? [{ x: p.x, y: p.y, z: p.z, facing: p.facing, variant: k * 5, clip: k % 4 ? ('wave' as const) : ('idle' as const) }] : [])))
   /** Where the last ride is, as last drawn, while it goes. */
@@ -640,6 +643,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The clock may go on: not over posters that were made and never hung, before that has been said once. */
   const mayRun = (): boolean => {
     if (evening.holds()) { sound?.play('ui.refuse'); return false }
+    lastDay.close()
     composing = null
     return true
   }
@@ -711,6 +715,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound?.play(up ? 'move.good' : 'ui.refuse')
     return up
   }, () => sound?.play('ui.click', 0.6))
+  /** The town's last day: who goes round, the sky, the last ride and the month. */
+  const lastDay = createLastDayCard(overlay, (asked) => {
+    const told = take({ tick: run.tick, kind: 'lastDay', ...asked })
+    sound?.play(told ? 'move.lease' : 'ui.refuse')
+    return told
+  }, () => { const off = take({ tick: run.tick, kind: 'noLastDay' }); sound?.play(off ? 'ui.cash' : 'ui.refuse'); return off }, () => sound?.play('ui.click', 0.6))
   /** What gives light on such a night besides the zoo's own lamps: round the star's pen, and at the ride's stairs. */
   let lamplit: { readonly key: string; readonly lights: readonly Light[] } = { key: '', lights: [] }
   const lampsNow = (): readonly Light[] => {
@@ -780,8 +790,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       garden.putDown()
       pack.close()
+      lastDay.close()
       evening.toggle()
-      if (evening.isOpen()) { composing = { paused }; paused = true }
+      if (evening.isOpen() && !composing) { composing = { paused }; paused = true }
       sound?.play('ui.card', 0.7)
     },
     // Asked once, with what stays behind (D80); the clock stands meanwhile.
@@ -793,15 +804,26 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes ? 'ui.cash' : 'ui.click')
       else no.say(NO_NOW)
     },
-    goodbye() {
-      if (take({ tick: run.tick, kind: 'goodbye' })) sound?.play('move.lease')
+    lastDay() {
+      if (!building()) return
+      held = null
+      inspecting = null
+      naming = null
+      rides.putDown()
+      rides.close()
+      garden.putDown()
+      pack.close()
+      evening.close()
+      lastDay.toggle()
+      if (lastDay.isOpen() && !composing) { composing = { paused }; paused = true }
+      sound?.play('ui.card', 0.7)
     },
   })
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
     if (e.code === 'Escape' && walkPage.puts()) return
-    if (e.code === 'Escape') { pack.close(); evening.close() }
+    if (e.code === 'Escape') { pack.close(); evening.close(); lastDay.close() }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
@@ -1041,6 +1063,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
 
   let both: { readonly own: readonly Light[]; readonly more: readonly Light[]; readonly all: readonly Light[] } | null = null
+  /** What comes of the town's last day if he leaves before it, for the page that asks him. */
+  const unheld = (): string | null => {
+    const d = lastDayAhead(run)
+    return !d ? null : d.on > run.park.day ? LAST_DAY_WORDS.leavesSo(d) : d.walk.length && ofDay(run.tick) < EVENING.sets ? LAST_DAY_WORDS.leavesToday(d) : null
+  }
   /** The zoo's lights and the night's, one list while neither changes. */
   const litWith = (more: readonly Light[]): readonly Light[] => {
     const own = lightsOf(run.park)
@@ -1143,7 +1170,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
-    if (composing && !evening.isOpen()) { paused = composing.paused; composing = null }
+    if (composing && !evening.isOpen() && !lastDay.isOpen()) { paused = composing.paused; composing = null }
     if (goingAt && !leaving.isOpen()) { paused = goingAt.paused; goingAt = null }
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
@@ -1231,7 +1258,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, set ? Number(set.key.split(':')[1]) : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: goes, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: goes, marks: free ? [...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1269,11 +1296,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, evening: closing && eveningLine(), offer: closing && !held && !evening.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
+      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !held && !evening.isOpen() && !lastDay.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
-    leaving.frame(closing?.canMove && free ? closing : null, closing ? landsWith(closing.early) : '')
+    leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
     evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
+    lastDay.frame(closing && free && !held && inspecting === null ? (picked) => lastDayView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
 
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
@@ -1308,7 +1336,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The best minute of the town's last day: the last of them in the light, everybody round it, and all the rockets.
     if (goes && goes.since > PICTURE_AT && !saidOnce.has('keepsake')) {
       saidOnce.add('keepsake')
-      keepsake = photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 15, z: goes.focus.z, half: goes.focus.half + 5 }, box, true), KEEPSAKE)
+      keepsake = { url: photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 15, z: goes.focus.z, half: goes.focus.half + 5 }, box, true), KEEPSAKE), says: lastDayPrint(lastDayNow(run)!, run.today.guests) }
       options.onKeepsake?.(keepsake)
     }
     const window_ = control ? null : card.window()
@@ -1339,6 +1367,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     inspecting = null
     rides.close()
     evening.close()
+    lastDay.close()
     pack.close()
   }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
@@ -1422,6 +1451,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const star = eveningView(run, {})
       if (star) once('evening', EVENING_SAYS.could(star.who.find((w) => w.pen === star.asked.pen)!.name), FB_VIEW.reactSeconds * 2.5, () => !run.evenings)
     }
+    // From month 4 on the town asks for one last day; he is told once, when nothing else is being said, and it is his to have or leave.
+    if (closingShown && run.stage === 'closing' && !saidOnce.has('last day') && !run.lastDay && run.goodbye === null && ofDay(run.tick) > OPEN_TICKS / 6 && silent() && lastDayView(run, {}) !== null) once('last day', LAST_DAY_SAYS.asks, FB_VIEW.reactSeconds * 3, () => !run.lastDay)
     const lit = eveningShines(run)
     if (lit && !saidOnce.has(`lamps:${lit.on}`)) { saidOnce.add(`lamps:${lit.on}`); sound?.play('line.open'); chat.unshift({ text: EVENING_SAYS.dusk(lit), holds: () => eveningShines(run) !== null }) }
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
@@ -1531,6 +1562,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       sold.dispose()
       no.dispose()
       evening.dispose()
+      lastDay.dispose()
       screen.dispose()
       overlay.remove()
     },

@@ -17,6 +17,7 @@ import { ofDay, tickAt } from './clock.ts'
 import { ridesOpen } from './evening.ts'
 import { setPark, settled } from './rounds.ts'
 import { cashOf, type LastDay, type Run } from './state.ts'
+import { walkWay } from './walkWay.ts'
 
 /** What he asks for: who goes round, the first first; over which pens and rides rockets go up; the ride that goes last, or none, and whose picture is on its front; and in how many months from this one. */
 export interface LastDayAsked {
@@ -49,7 +50,7 @@ export const lastDayOpen = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): boolea
 export const drawsMore = (paidM: number, ahead: number): number => (paidM > 0 ? paidM * LAST_DAY.perM + LAST_DAY.told[Math.min(ahead, LAST_DAY.told.length - 1)]! : 0)
 export const lastDayPull = (run: Pick<Run, 'lastDay' | 'park'>): number => { const d = lastDayNow(run); return d ? drawsMore(d.paidM, d.on - d.hung) : 0 }
 
-export type LastDayRefused = 'closed' | 'early' | 'held' | 'late' | 'months' | 'evening' | 'who' | 'ride' | 'many' | 'cash'
+export type LastDayRefused = 'closed' | 'early' | 'held' | 'late' | 'months' | 'evening' | 'nobody' | 'way' | 'who' | 'ride' | 'many' | 'cash'
 /** Why it cannot be so; null where it can. What an earlier plan had cost is his again first. */
 export function lastDayRefused(run: Run, a: LastDayAsked): LastDayRefused | null {
   if (run.stage !== 'closing' || !run.move) return 'closed'
@@ -58,6 +59,9 @@ export function lastDayRefused(run: Run, a: LastDayAsked): LastDayRefused | null
   if (a.ahead === 0 && ofDay(run.tick) >= tickAt(LAST_DAY.till)) return 'late'
   if (a.ahead < 0 || a.ahead >= LAST_DAY.told.length || run.move.month + a.ahead >= MOVE_CLOCK.months) return 'months'
   if (isBig(a) && run.evenings?.some((e) => e.on === run.park.day + a.ahead)) return 'evening'
+  // The walk is what the rest goes with.
+  if (isBig(a) && !a.walk.length) return 'nobody'
+  if (a.walk.length && !walkWay(run.park)) return 'way'
   const { park } = run, stands = (id: number): boolean => penById(park, id) !== undefined || rideById(park, id) !== undefined
   if (a.walk.length > LAST_DAY.walkers || a.sky.length > LAST_DAY.skies || new Set(a.walk.map((w) => w.pen)).size < a.walk.length || new Set(a.sky).size < a.sky.length) return 'many'
   if (a.walk.some((w) => !penById(park, w.pen)) || (a.face !== null && !penById(park, a.face)) || a.sky.some((id) => !stands(id))) return 'who'
@@ -103,8 +107,8 @@ export function lastDayDawn(run: Run, counted: number): LastDay | null {
   const d = lastDayAhead(run), { park } = run
   if (!d || d.on > park.day) return null
   if (d.on < park.day) return (run.lastDay = { ...d, guests: counted })
-  const walk = d.walk.flatMap((w) => { const p = penById(park, w.pen); return p && p.species === w.species ? [{ ...w, name: p.name }] : [] }), sky = d.sky.filter((id) => penById(park, id) !== undefined || rideById(park, id) !== undefined)
-  const ride = ridesOpen(park).find((r) => r.id === d.ride) ?? null, now = { walk, sky, ride: ride?.id ?? null }, paidM = lastDayM(park, now)
+  const walk = !walkWay(park) ? [] : d.walk.flatMap((w) => { const p = penById(park, w.pen); return p && p.species === w.species ? [{ ...w, name: p.name }] : [] }), sky = !walk.length ? [] : d.sky.filter((id) => penById(park, id) !== undefined || rideById(park, id) !== undefined)
+  const ride = (walk.length ? ridesOpen(park).find((r) => r.id === d.ride) : null) ?? null, now = { walk, sky, ride: ride?.id ?? null }, paidM = lastDayM(park, now)
   pays(run, paidM - d.paidM)
   run.lastDay = { ...d, ...now, rideName: ride?.name ?? null, face: ride && d.face !== null && penById(park, d.face) ? d.face : null, paidM }
   return null
