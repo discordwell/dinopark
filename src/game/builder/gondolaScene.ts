@@ -38,6 +38,8 @@ export interface GondolaModel {
   /** Lines that stand, but for one whose post is in hand (it is drawn as `drawn`). */
   readonly lines: readonly FbLine[]
   readonly drawn: DrawnLine | null
+  /** The line that wears one kind's picture on this day, whoever is on its own posters (rideHand.ts). */
+  readonly face?: { readonly ride: number; readonly species: SpeciesId } | null
   /** Lines not open yet: their cable is empty. */
   readonly resting?: ReadonlySet<number>
   /** Ticks the cables have run. */
@@ -162,7 +164,7 @@ export function createGondolaScene(): GondolaScene {
       model = m
       const { park } = m
       // What stands: one mesh a line, laid again when the line changes; its cable apart, for it thickens as the view widens.
-      const posters = new Map(m.lines.map((l) => [l.id, postersOf(park, l)] as const))
+      const posters = new Map(m.lines.map((l) => [l.id, m.face?.ride === l.id ? [m.face.species] : postersOf(park, l)] as const))
       const key = m.lines.map((l) => `${posters.get(l.id)!.join()}:${l.id}:${JSON.stringify(l.posts)}${l.ring}${Object.values(l.ink).join()}${l.glass ? blindsDown(park, l) : ''}`).join('|')
       if (key !== stoodKey) {
         stoodKey = key

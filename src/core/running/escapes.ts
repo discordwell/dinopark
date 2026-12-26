@@ -20,6 +20,7 @@ import { reading } from '../frontback/hand.ts'
 import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { scatter, sendHome } from './guests.ts'
+import { lastDayNow } from './lastDay.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run, type Talk } from './state.ts'
 
@@ -50,7 +51,7 @@ export function likelies(park: FbPark): readonly Likely[] {
   return out
 }
 
-type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'firstEscapeOn' | 'holds'>
+type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'firstEscapeOn' | 'holds' | 'lastDay'>
 /** A strong fence held before anybody was out: the first is still to come, and soon. */
 export const heldFirst = (run: Pick<Run, 'met' | 'holds'>): boolean => run.met.length === 0 && (run.holds?.length ?? 0) > 0
 /**
@@ -60,6 +61,8 @@ export const heldFirst = (run: Pick<Run, 'met' | 'holds'>): boolean => run.met.l
  * soonest, and one who never hurries meets no two within four minutes of his own.
  */
 function rested(run: Resting, quiet: number): number {
+  // On the day he has given the town none of them goes for its fence (R382): all the keepers are about, and the day is theirs.
+  if ((lastDayNow(run)?.paidM ?? 0) > 0) return 0
   if (run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return 0
   const next = heldFirst(run), rest = next ? RUN_ESCAPE.nextSeconds : run.holds?.at(-1)?.tick === run.lastOver ? RUN_ESCAPE.heldSeconds : RUN_ESCAPE.restSeconds
   const own = quiet / (next || run.met.length ? rest : RUN_ESCAPE.firstSeconds)

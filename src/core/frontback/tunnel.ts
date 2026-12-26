@@ -15,7 +15,7 @@ import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
 import { cableOver, lowOver } from './overhead.ts'
-import { KIND, N, cellOf, isLane, isPath, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
+import { KIND, N, cellOf, herdName, isLane, isPath, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
 // ------------------------------------------------------------------ what one goes through
 
@@ -40,7 +40,7 @@ export function placesOf(park: FbPark): ReadonlyMap<number, Place> {
   const at = new Map<number, Place>(), put = (p: Place): void => { for (const c of p.cells) at.set(c, p) }
   for (const p of park.pens) put({ key: `pen:${p.id}`, kind: 'pen', id: p.id, name: p.name, lives: p.species, cells: new Set(squareCells(p.corner, sideOf(p)) ?? []) })
   if (park.herd) put({ key: `herd:${park.herd.id}`, kind: 'herd', id: park.herd.id, name: 'the mammoths', lives: 'herd', cells: new Set(park.herd.cells) })
-  for (const h of park.about?.herds ?? []) put({ key: `herd:${h.id}`, kind: 'herd', id: h.id, name: 'the herd', lives: 'herd', cells: new Set(h.cells) })
+  for (const h of park.about?.herds ?? []) put({ key: `herd:${h.id}`, kind: 'herd', id: h.id, name: herdName(h, h.herd ? 'herd' : 'pack'), lives: 'herd', cells: new Set(h.cells) })
   // A pen whose animal has gone keeps its fence, and what goes through it.
   for (const g of park.grounds) if (g.empty) put({ key: `pen:${g.empty.pen.id}`, kind: 'pen', id: g.id, name: g.name, lives: null, cells: new Set(g.cells) })
   const net = park.about?.net, over = new Set(net?.cells)

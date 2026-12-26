@@ -80,7 +80,13 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
 export const doorPathM = (park: FbPark, p: LinePost): number => (p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
 
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */
-export const reaches = (a: LinePost, b: LinePost): boolean => spanOf(a, b) <= LINE.reach + 1e-9
+export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>): boolean {
+  const long = spanOf(a, b)
+  if (long <= LINE.reach + 1e-9) return true
+  if (long > LINE.overHerd + 1e-9 || !park?.about?.herds.length || a.what !== 'mast' || b.what !== 'mast' || !a.high || !b.high) return false
+  const p = postAt(a), q = postAt(b), middle = cellOf(Math.floor((p.x + q.x) / 2), Math.floor((p.y + q.y) / 2))
+  return park.about.herds.some((g) => g.cells.includes(middle))
+}
 
 /** The first house a span's cabins would strike, or on the island what no cable passes over, or null. */
 export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
@@ -113,7 +119,7 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
     const a = posts[i]!, b = posts[(i + 1) % posts.length]!
     if (stands(a, b)) continue
-    if (!reaches(a, b)) return { code: 'span', cell: postCells(b)[0]! }
+    if (!reaches(a, b, park)) return { code: 'span', cell: postCells(b)[0]! }
     const fault = cableFault(park, a, b)
     if (fault) return fault
   }
@@ -449,12 +455,12 @@ export function stationBy(park: FbPark, pen: number): StationSpot | null {
 
 /** Every square a tower could stand on in reach of `from`, for the hand to light before the click. */
 export function squaresInReach(park: FbPark, from: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): number[] {
-  const out: number[] = [], f = postAt(from)
-  for (let y = Math.max(0, Math.floor(f.y - LINE.reach - 1)); y <= f.y + LINE.reach + 1; y++) for (let x = Math.max(0, Math.floor(f.x - LINE.reach - 1)); x <= f.x + LINE.reach + 1; x++) {
+  const out: number[] = [], f = postAt(from), r = (park.about?.herds.length ? LINE.overHerd : LINE.reach) + 1
+  for (let y = Math.max(0, Math.floor(f.y - r)); y <= f.y + r; y++) for (let x = Math.max(0, Math.floor(f.x - r)); x <= f.x + r; x++) {
     const cell = cellOf(x, y)
     if (cell < 0) continue
     const post: LinePost = { what: 'mast', cell, high }
-    if (reaches(from, post) && !postFault(park, post, own, already) && !cableFault(park, from, post)) out.push(cell)
+    if (reaches(from, post, park) && !postFault(park, post, own, already) && !cableFault(park, from, post)) out.push(cell)
   }
   return out
 }

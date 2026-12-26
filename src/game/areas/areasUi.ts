@@ -57,7 +57,8 @@ export function tabsOf(isle: Isle, a: AreaReading): Tab[] {
   const { site, id } = a.area, pens = site.pens.length
   return [
     'animals', 'build', 'range', ...(HEART[id].ride ? ['loop' as const] : []), ...(a.sky ? ['net' as const] : []), ...(a.brood ? ['young' as const] : []), ...(pens ? ['garden' as const] : []),
-    ...(pens > (a.sky ? 0 : 2) || isle.drawings?.length || site.lines?.length || site.coasters?.length ? ['rides' as const] : []),
+    // A herd is as good to look down on as three pens are (R383).
+    ...(pens > (a.sky ? 0 : 2) || a.ranges.some((r) => r.range.prey || r.range.pack) || isle.drawings?.length || site.lines?.length || site.coasters?.length ? ['rides' as const] : []),
   ]
 }
 /** What a thing in hand is on its shelf. */

@@ -24,7 +24,7 @@ import { sxOf, syOf } from '../../core/frontback/pieces.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
-import { animalKey } from './loose.ts'
+import { animalKey, inWalk } from './loose.ts'
 import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
@@ -144,11 +144,15 @@ export interface TopDownScene {
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
-  closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
+  /** `signs`: the boards with it, as in a photograph of the whole. */
+  closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, signs?: boolean): void
   /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
   stayWith(pen: string | null, atOnce?: boolean): void
   /** The pen whose animal the view stays with. */
   staysWith(): string | null
+  /** The view goes along with a place of the ground that moves, `step` near as it sets out, until the player moves it himself or this is given null; whether it still does. */
+  goAlong(at: { readonly x: number; readonly z: number } | null, step: number): void
+  goesAlong(): boolean
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
   /**
@@ -404,6 +408,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) {
+        if (inWalk(e.key)) {
+          const [, tall, long] = assetSpec(e.asset).size
+          animals.set(animalKey(e.key), { x: e.at.x, z: e.at.z, long: long * e.scale, tall: tall * e.scale })
+          return e
+        }
         // Out of its pen it is still as large as the plan draws it (loose.ts).
         const home = byKey.get(animalKey(e.key))
         if (!home) return e
@@ -463,6 +472,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // The window onto one animal: the same scene through a lens of its own.
   const lens = createIsoCamera()
   let staying: { pen: string; since: number } | null = null
+  /** What the view goes along with, and how near: until his own wheel says otherwise. */
+  let along: { readonly x: number; readonly z: number; step: number | null } | null = null
 
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
@@ -533,6 +544,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
           place({ target: { x: now.target.x + (to.x - now.target.x) * k, z: now.target.z + (to.z - now.target.z) * k }, step: now.step })
         }
       }
+      if (along && !gliding) {
+        const now = pointer.view(), k = 1 - Math.exp(-2.2 * seconds)
+        if (placed && now.step !== placed.step) along.step = null
+        if (placed && (now.target.x !== placed.target.x || now.target.z !== placed.target.z) && now.step === placed.step) along = null
+        else place({ target: { x: now.target.x + (along.x - now.target.x) * k, z: now.target.z + (along.z - now.target.z) * k }, step: along.step === null ? now.step : now.step + (along.step - now.step) * (1 - Math.exp(-1.3 * seconds)) })
+      }
       pointer.frame(seconds)
       {
         const rect = stage.renderer.domElement.getBoundingClientRect()
@@ -599,11 +616,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return fedAt.get(pen.animal) ?? roam(pen, time)
     },
     boards: () => boardsOnPage(drawn, stage, camera),
-    closeUp(pen, box) {
+    closeUp(pen, box, signs = false) {
       const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return
       watched = typeof pen === 'string' ? pen : null
-      const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
+      const hidden = [...(signs ? [] : [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
@@ -620,6 +637,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       glideTo(viewOfBody(a, 2.6), 0.9)
     },
     staysWith: () => staying?.pen ?? null,
+    goAlong(at, step) {
+      if (at && !along) glideTo({ target: at, step }, 1.3)
+      along = at && { x: at.x, z: at.z, step: along && along.step === null ? null : step }
+    },
+    goesAlong: () => along !== null,
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
     },

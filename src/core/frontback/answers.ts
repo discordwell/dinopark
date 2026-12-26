@@ -8,14 +8,14 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { TrackPoint } from './coaster.ts'
-import { cellOf, penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
+import { cellOf, herdName, penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
 import { middleOf } from './pieces.ts'
 import { STAR_ROUND, keeperSteps } from './rules.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, specOf, turnsBack, type Bearing, type Place } from './tunnel.ts'
 
 export interface Answer {
-  /** Its pen, or for one under the cliffs' net IN_THE_NET less its number. */
+  /** Its pen, or for one under the cliffs' net IN_THE_NET less its number, or for a range's herd or pack herdKey. */
   readonly pen: number
   readonly name: string
   readonly species: SpeciesId | 'pteranodon' | 'herd'
@@ -40,6 +40,8 @@ export interface Answers { readonly answers: readonly Answer[]; readonly quiet: 
 
 /** What stands for a pen where a pteranodon answers: this, less its place among those of its net. */
 export const IN_THE_NET = -100
+/** What stands for a pen where a herd or a pack answers: for each range one of each, far under any pen's id. */
+export const herdKey = (range: number, of: 'herd' | 'pack'): number => (of === 'herd' ? -1000 : -100000) - range
 export const answerOf = (species: SpeciesId | 'pteranodon' | 'herd'): AnswerSpec => (species === 'herd' ? COASTER_ANSWERS.other : COASTER_ANSWERS[species] ?? COASTER_ANSWERS.other)
 
 const hungry = new WeakMap<FbPark, ReadonlySet<number>>()
@@ -59,10 +61,21 @@ const gapTo = (p: TrackPoint, x: number, y: number, side: number): number => {
   return Math.sqrt(dx * dx + dy * dy)
 }
 /** Whoever might answer: a pen's animal, or one under the cliffs' net, with the squares it has. */
-interface Neighbour { readonly pen: number; readonly name: string; readonly species: SpeciesId | 'pteranodon'; readonly gap: (p: TrackPoint) => number }
+interface Neighbour { readonly pen: number; readonly name: string; readonly species: SpeciesId | 'pteranodon'; readonly gap: (p: TrackPoint) => number; /** How many times what one of them is. */ readonly times?: number; /** The one whose home stands for its own: the glass keeps both busy. */ readonly home?: number }
+/** Squares from a point to the nearest of a range's: looked for within what matters to an answer. */
+function gapToRange(cells: ReadonlySet<number>, p: TrackPoint): number {
+  const r = Math.ceil(COASTER_ANSWER.far), x = Math.floor(p.x), y = Math.floor(p.y)
+  let best = Infinity
+  for (let cy = y - r; cy <= y + r; cy++) for (let cx = x - r; cx <= x + r; cx++) { const c = cellOf(cx, cy); if (c >= 0 && cells.has(c)) best = Math.min(best, gapTo(p, cx, cy, 1)) }
+  return best
+}
 const neighbours = (park: FbPark): Neighbour[] => [
   ...park.pens.map((p): Neighbour => { const side = sideOf(p), x = xOf(p.corner), y = yOf(p.corner); return { pen: p.id, name: p.name, species: p.species, gap: (q) => gapTo(q, x, y, side) } }),
   ...(park.about?.net?.flyers ?? []).map((name, i): Neighbour => ({ pen: IN_THE_NET - i, name, species: 'pteranodon', gap: (q) => park.about!.net!.cells.reduce((d, c) => Math.min(d, gapTo(q, xOf(c), yOf(c), 1)), Infinity) })),
+  ...(park.about?.herds ?? []).flatMap((life) => {
+    const cells = new Set(life.cells), gap = (q: TrackPoint): number => gapToRange(cells, q)
+    return (['herd', 'pack'] as const).flatMap((of): Neighbour[] => { const h = life[of]; return h ? [{ pen: herdKey(life.id, of), name: herdName(life, of), species: h.species, gap, times: 1 + (COASTER_ANSWER.herd - 1) * Math.min(1, (h.n - 1) / (COASTER_ANSWER.full - 1)), home: herdKey(life.id, 'herd') }] : [] })
+  }),
 ]
 
 /** What of a kind's best is left at a speed. */
@@ -72,7 +85,7 @@ export function paceAt(spec: Pick<AnswerSpec, 'slow' | 'fast'>, v: number): numb
 
 const FRESH: Bearing = { worn: () => 0, blinds: false }
 /** Whom it stands for: a pen, the first of a net's flock, or a herd by less than any of these. */
-const idOf = (p: Place): number => (p.kind === 'net' ? IN_THE_NET : p.kind === 'herd' ? -1000 - p.id : p.id)
+const idOf = (p: Place): number => (p.kind === 'net' ? IN_THE_NET : p.kind === 'herd' ? herdKey(p.id, 'herd') : p.id)
 /** Who comes to the glass as somebody goes by in it, and who does not and why; each place once. */
 export function atTheGlass(park: FbPark, points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'v' | 'glass'>[], { worn, blinds }: Bearing = FRESH): Answers & { readonly homes: ReadonlySet<number> } {
   const answers: Answer[] = [], quiet: Quiet[] = [], homes = new Set<number>(), by = new Map<Place, { from: number; to: number; v: number; n: number }>(), none = hungryIn(park)
@@ -103,7 +116,7 @@ export function answersTo(park: FbPark, points: readonly TrackPoint[], bearing?:
   const found: Omit<Answer, 'nth'>[] = [...(inside?.answers ?? [])], quiet: Quiet[] = [...(inside?.quiet ?? [])], none = hungryIn(park), A = COASTER_ANSWER
   for (const pen of neighbours(park)) {
     // One whose home it goes through has its hands full with the glass.
-    if (inside?.homes.has(pen.pen)) continue
+    if (inside?.homes.has(pen.home ?? pen.pen)) continue
     const spec = answerOf(pen.species)
     const own = furnitureOf(park, pen.pen).map((f) => { const m = middleOf(f); return { x: m.x / CELL_WORLD_METRES, y: m.z / CELL_WORLD_METRES } })
     /** The stretches it keeps up over. */
@@ -132,7 +145,7 @@ export function answersTo(park: FbPark, points: readonly TrackPoint[], bearing?:
     }
     let top: Omit<Answer, 'nth'> | null = null
     for (const q of stretches) {
-      const worth = (spec.worth + spec.aSquare * Math.min(spec.squares, q.ds)) * q.pace
+      const worth = (spec.worth + spec.aSquare * Math.min(spec.squares, q.ds)) * q.pace * (pen.times ?? 1)
       if (!top || worth > top.worth) top = { pen: pen.pen, name: pen.name, species: pen.species, does: spec.does, from: q.from, to: q.to, at: spec.aSquare ? (q.from + q.to) / 2 : q.best.s, pace: q.pace, worth }
     }
     if (top) found.push(top)

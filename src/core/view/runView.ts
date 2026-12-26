@@ -29,6 +29,7 @@ import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { eveningNow } from '../running/evening.ts'
+import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { caseNow, hasHeld, heldFirst, restlessAll, threatNow, untried } from '../running/escapes.ts'
@@ -168,7 +169,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
       stamp: r ? { party: ROUNDS[r.round]!.partyId, met: r.met } : null,
       due: ask !== null && day === run.park.deadline ? ROUNDS[run.park.round]!.partyId : null,
       opens: run.sealed && day === run.sealed.opensOn ? ROUNDS[run.sealed.round]!.partyId : null,
-      lamps: run.evenings?.find((e) => e.on + 1 === day)?.name,
+      lamps: run.lastDay && run.lastDay.walk.length && run.lastDay.on + 1 === day ? LAST_DAY_WORDS.walks : run.evenings?.find((e) => e.on + 1 === day)?.name,
     })
   }
   return out
@@ -335,7 +336,7 @@ export function guestSays(run: Run, p: Party): Says {
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
 function overNow(run: Run, line: FbLine, p: Party): string {
   const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
-  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && m.thing.pen !== null && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
+  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && (m.thing.pen !== null || m.thing.heads !== undefined) && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
   return near ? sightName(run.park, near) : ''
 }
 
@@ -445,8 +446,6 @@ export interface ClosingView {
   readonly ships: readonly { readonly id: number; readonly name: string; readonly priceM: number; readonly affordable: boolean; readonly paid: boolean }[]
   /** The other gondolas that stand open, by name: the cabins of one come along, and these stay (lineAct.ts crateOf). */
   readonly hang: readonly string[]
-  /** The town can be told goodbye. */
-  readonly canSayGoodbye: boolean
   readonly monthsLeft: number
   readonly lobby: { readonly priceM: number; readonly affordable: boolean } | null
   readonly canMove: boolean
@@ -472,7 +471,6 @@ export function closingView(run: Run): ClosingView | null {
     sale: run.park.sale ? { ...run.park.sale, affordable: cashOf(run) >= run.park.sale.priceM } : null,
     ships: (run.park.coasters ?? []).filter((c) => c.open !== undefined).map((c) => ({ id: c.id, name: c.name, priceM: shipM(c), affordable: cashOf(run) >= shipM(c), paid: isShipped(run.park, c) })),
     hang: ((all) => { const one = all.reduce<(typeof all)[number] | null>((a, b) => (!a || b.best > a.best ? b : a), null); return all.filter((l) => l !== one).map((l) => l.name) })((run.park.lines ?? []).filter((l) => l.open)),
-    canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
     canMove: mayLeave(run.move),

@@ -1,6 +1,8 @@
 /**
  * What moves in an area besides its pens and its people: the herds on its ranges, the jeeps among them and the riders round
- * the loop. Drawn only: where each stands is the screen's, how many there are is the rules'.
+ * the loop. Drawn only: where each stands is the screen's, how many there are is the rules'. A herd and a pack run with the train that goes by
+ * them (R383: the card had said so, and nobody stirred), and now and then the pack goes after the herd across the range, which is the chase a cabin
+ * sees from above. Nobody is caught by day.
  */
 import { Group, type Object3D } from 'three'
 import { batchCopies, setCoat } from '../../assets/looks/brochure/index.ts'
@@ -21,7 +23,12 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import { bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { W, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
+import type { AnswerKind } from '../../core/data/coaster.ts'
+import { HUNTER, PREY } from '../../core/data/island.ts'
+import { herdKey } from '../../core/frontback/answers.ts'
+import { pointAt } from '../../core/frontback/coaster.ts'
 import type { Body } from '../builder/lived.ts'
+import type { TrainNow } from '../running/coasterHand.ts'
 import { mid } from './areaEntities.ts'
 
 /** Heads drawn of a herd at most: past it the range's sign carries the count. */
@@ -29,14 +36,26 @@ const MOST = 26
 
 interface Mover { readonly asset: AssetInstance; readonly batch: string; x: number; z: number; facing: number; tx: number; tz: number; rest: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep'; /** Null for a jeep. */ readonly species: SpeciesId | null }
 
-interface Flock { readonly key: string; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; focus: number; until: number }
+interface Flock { readonly key: string; readonly range: number; readonly hunts: boolean; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; /** Who goes along with the train that is by, the nearest first, and which train. */ called: { readonly key: string; readonly order: ReadonlyMap<Mover, number> } | null; focus: number; until: number; /** Until when the pack is after one of the herd, which, and when it next is. */ chase: number; next: number; quarry: Mover | null }
+
+/**
+ * A chase: how long it goes on, seconds, how long to the next one, and how many times its walk each of them runs. The pack comes after one of the
+ * herd in a string, `behind` metres and `apart` from each other, and never has it; whoever is within `near` metres of it runs too, the rest look up.
+ */
+const CHASE = { seconds: 8, every: [15, 20], prey: 6.5, hunter: 5.6, behind: 9, apart: 6, near: 42 } as const
+/** A train that goes by: squares before the first of them is reached at which they set off, how many go along, how far apart they run (squares of track), and metres a second. */
+const TRAIN = { sooner: 7, after: 0.8, along: 10, apart: 0.32, hurries: 58 } as const
+const RUNS: ReadonlySet<AnswerKind> = new Set(['races', 'runs', 'charges', 'flies'])
 
 export interface Herds {
   /**
    * Moves everything on by `seconds` and draws it, the jeeps and the riders home when it is not `open`, animals `grow` times life size and one that carries somebody of
    * the size it has in its pen at `half` (half the view's height, metres); true when who is drawn changed. `loose`: the pens whose animals have got out, which carry nobody.
+   * `trains`: those on their way, with who answers each.
    */
-  draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[]): boolean
+  draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[], trains?: readonly TrainNow[]): boolean
+  /** Whether a pack is after its herd now. */
+  chasing(): boolean
   /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
   riding(): ReadonlyMap<number, Body>
   readonly root: Object3D
@@ -109,7 +128,7 @@ export function createHerds(parent: Object3D): Herds {
       if (was?.key === key) { next.push(was); continue }
       changed = true
       const cells = r.ground.cells.filter((c) => a.area.site.terrain[c] !== 'water')
-      const f: Flock = { key, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
+      const f: Flock = { key, range: r.range.id, hunts: !!r.range.prey && !!r.range.pack && (HUNTER[r.range.pack.kind].eats === 'large') === PREY[r.range.prey.kind].large, chase: was?.chase ?? 0, next: was?.next ?? clock + 6, quarry: null, called: null, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
       const want: [Mover['kind'], SpeciesId | null, string, number, () => AssetInstance, number][] = [
         ['prey', r.range.prey?.kind ?? null, `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
         ['hunter', r.range.pack?.kind ?? null, `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],
@@ -147,33 +166,92 @@ export function createHerds(parent: Object3D): Herds {
     }
     return changed
   }
+  /** A place in the range by a point of the track, the `i`th of them a little further in than the one before. */
+  const byTrack = (f: Flock, p: { readonly x: number; readonly y: number }, i: number): { x: number; z: number } => {
+    let best = f.cells[0]!, d = Infinity
+    for (const c of f.cells) { const dx = xOf(c) + 0.5 - p.x, dy = yOf(c) + 0.5 - p.y, q = dx * dx + dy * dy; if (q < d) { d = q; best = c } }
+    const x = Math.max(xOf(best) + 0.15, Math.min(xOf(best) + 0.85, p.x)), y = Math.max(yOf(best) + 0.15, Math.min(yOf(best) + 0.85, p.y))
+    const mid_ = f.cells[f.cells.length >> 1]!, ix = xOf(mid_) + 0.5 - x, iy = yOf(mid_) + 0.5 - y, l = Math.hypot(ix, iy) || 1, by = (i % 3) * 0.32
+    const at = { x: (x + (ix / l) * by) * M, z: (y + (iy / l) * by) * M }
+    return f.cells.includes(cellOfPoint(at.x, at.z)) ? at : { x: x * M, z: y * M }
+  }
+  /** Moved along by the train that goes by, the `i`th of its kind; false where none does. */
+  const withTrain = (f: Flock, m: Mover, trains: readonly TrainNow[], seconds: number, s: number): boolean => {
+    if (m.kind === 'jeep') return false
+    const key = herdKey(f.range, m.kind === 'prey' ? 'herd' : 'pack')
+    for (const t of trains) {
+      const a = t.answers.find((q) => q.pen === key || (q.glass !== undefined && q.pen === herdKey(f.range, 'herd')))
+      if (!a || t.s < a.from - TRAIN.sooner || t.s > a.to + TRAIN.after) continue
+      const call = `${t.key}:${Math.round(a.from)}`
+      if (f.called?.key !== call) {
+        const p = byTrack(f, pointAt(t.run, a.from), 0), off = (q: Mover): number => Math.hypot(q.x - p.x, q.z - p.z)
+        f.called = { key: call, order: new Map((['prey', 'hunter'] as const).flatMap((k) => f.movers.filter((q) => q.kind === k).sort((q, w) => off(q) - off(w)).map((q, n) => [q, n] as const))) }
+      }
+      const i = f.called.order.get(m) ?? TRAIN.along
+      if (i >= TRAIN.along) return false
+      const runs = RUNS.has(a.does), now = pointAt(t.run, Math.max(0, Math.min(t.run.long, t.s)))
+      const at = byTrack(f, pointAt(t.run, runs ? Math.max(a.from, Math.min(a.to, t.s - i * TRAIN.apart)) : Math.max(a.from, Math.min(a.to, a.at + ((i % 5) - 2) * 0.5))), i)
+      const dx = at.x - m.x, dz = at.z - m.z, d = Math.hypot(dx, dz), step = Math.min(d, TRAIN.hurries * seconds), going = d > 2
+      if (d > 0.01) { m.x += (dx / d) * step; m.z += (dz / d) * step }
+      const want = going ? Math.atan2(dx, dz) : Math.atan2(now.x * M - m.x, now.y * M - m.z), turn = Math.atan2(Math.sin(want - m.facing), Math.cos(want - m.facing))
+      m.facing += Math.max(-9 * seconds, Math.min(9 * seconds, turn))
+      m.rest = 1 + (i % 4) * 0.4
+      m.asset.root.position.set(m.x, 0.05, m.z)
+      m.asset.root.rotation.y = m.facing
+      m.asset.root.scale.setScalar(s)
+      m.asset.setPose(going ? 'run' : m.asset.clips.includes('warn') ? 'warn' : 'idle', clock * (going ? 0.8 : 0.7) + m.phase)
+      place(f, m)
+      return true
+    }
+    return false
+  }
   return {
     root,
     riding: () => riding,
-    draw(a, seconds, grow, half, open, loose = []) {
+    chasing: () => flocks.some((f) => clock < f.chase),
+    draw(a, seconds, grow, half, open, loose = [], trains = []) {
       const changed = sync(a)
       clock += seconds
       for (const f of flocks) {
+        // The pack goes after the herd, to the far end of the range.
+        if (f.hunts && clock > f.next) {
+          const hunters = f.movers.filter((m) => m.kind === 'hunter'), hx = hunters.reduce((n, m) => n + m.x, 0) / hunters.length, hz = hunters.reduce((n, m) => n + m.z, 0) / hunters.length
+          const far = (c: number): number => Math.hypot(mid(c).x - hx, mid(c).z - hz)
+          f.focus = Array.from({ length: 8 }, () => f.cells[f.rng.int(f.cells.length)]!).reduce((p, c) => (far(c) > far(p) ? c : p))
+          f.chase = f.until = clock + CHASE.seconds
+          f.next = f.chase + CHASE.every[0] + f.rng.next() * CHASE.every[1]
+          const herd = f.movers.filter((m) => m.kind === 'prey'), off = (m: Mover): number => Math.hypot(m.x - hx, m.z - hz)
+          f.quarry = herd.reduce((p, m) => (off(m) < off(p) ? m : p))
+          for (const m of herd) if (Math.hypot(m.x - f.quarry.x, m.z - f.quarry.z) < CHASE.near) { m.rest = 0; place(f, m) } else m.rest = CHASE.seconds
+        }
+        const chase = clock < f.chase, after = chase ? f.quarry : null
+        if (after) {
+          // Where each of the pack runs to: behind the one it is after, in a string.
+          const bx = Math.sin(after.facing), bz = Math.cos(after.facing)
+          f.movers.filter((m) => m.kind === 'hunter').forEach((m, i) => { const by = CHASE.behind + i * CHASE.apart, side = (i % 2 ? 1 : -1) * 2.5; m.tx = after.x - bx * by + bz * side; m.tz = after.z - bz * by - bx * side; m.rest = 0 })
+        }
         if (clock > f.until) { f.until = clock + 9 + f.rng.next() * 10; f.focus = f.cells[f.rng.int(f.cells.length)]! }
         for (const m of f.movers) {
           const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz)
-          const [, , long] = assetSpec(m.species ? SPECIES[m.species].asset : 'prop.jeep').size
+          const [, , long] = assetSpec(m.species ? SPECIES[m.species].asset : 'prop.jeep').size, runs = chase && m.kind !== 'jeep', hunts = runs && m.kind === 'hunter'
+          if (trains.length && withTrain(f, m, trains, seconds, grow * (long > 8 ? 0.75 : 1))) continue
           let walking = false
           if (m.rest > 0) m.rest -= seconds
-          else if (d < 1.5) { m.rest = m.kind === 'jeep' ? 4 : 1 + f.rng.next() * 6; place(f, m) }
+          else if (d < 1.5) { if (!hunts) { m.rest = m.kind === 'jeep' ? 4 : runs ? 0 : 1 + f.rng.next() * 6; if (m === f.quarry && runs) f.focus = f.cells[f.rng.int(f.cells.length)]!; place(f, m) } }
           else {
-            const step = Math.min(d, m.speed * seconds * (grow > 1.6 ? 1.5 : 1)), want = Math.atan2(dx, dz)
+            const step = Math.min(d, m.speed * seconds * (grow > 1.6 ? 1.5 : 1) * (runs ? CHASE[m.kind as 'prey' | 'hunter'] : 1)), want = Math.atan2(dx, dz)
             const turn = Math.atan2(Math.sin(want - m.facing), Math.cos(want - m.facing))
-            m.facing += Math.max(-2.4 * seconds, Math.min(2.4 * seconds, turn))
+            const turns = (runs ? 7 : 2.4) * seconds
+            m.facing += Math.max(-turns, Math.min(turns, turn))
             const nx = m.x + (dx / d) * step, nz = m.z + (dz / d) * step
             // Round water, not over it.
-            if (f.cells.includes(cellOfPoint(nx, nz))) { m.x = nx; m.z = nz; walking = true } else place(f, m)
+            if (f.cells.includes(cellOfPoint(nx, nz))) { m.x = nx; m.z = nz; walking = true } else if (!hunts) place(f, m)
           }
           const s = m.kind === 'jeep' ? (open ? 0.21 * Math.max(1.2, grow) : 0) : grow * (long > 8 ? 0.75 : 1)
           m.asset.root.position.set(m.x, 0.05, m.z)
           m.asset.root.rotation.y = m.facing
           m.asset.root.scale.setScalar(s)
-          if (m.kind !== 'jeep') m.asset.setPose(walking ? 'walk' : m.rest > 3 && m.asset.clips.includes('eat') ? 'eat' : 'idle', clock * (walking ? 1 : 0.7) + m.phase)
+          if (m.kind !== 'jeep') m.asset.setPose(walking ? (runs ? 'run' : 'walk') : m.rest > 3 && !chase && m.asset.clips.includes('eat') ? 'eat' : runs && m.asset.clips.includes('warn') ? 'warn' : 'idle', clock * (walking ? 1 : 0.7) + m.phase)
         }
       }
       const line = a.area.ride

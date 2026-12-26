@@ -7,6 +7,7 @@ import { Group, type Object3D } from 'three'
 import { LINE_TUNES, type LineTune } from '../../core/data/gondola.ts'
 import { LINE_SOUND } from '../../core/data/lineSound.ts'
 import type { Action } from '../../core/frontback/actions.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
@@ -49,6 +50,8 @@ export interface RideHost {
   coasters(): boolean
   /** People in a cabin or a train now; and a camera's flash at a place, metres. */
   riders?(ride: number, car: number): number
+  /** On the town's last day: the ride that goes last, and whose picture is on its front (R382); the park has it on a coaster's train already. */
+  face?(): { readonly ride: number; readonly species: SpeciesId } | null
   flash?(x: number, z: number): void
   /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what an act would do. */
   readonly per?: number

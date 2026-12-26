@@ -114,6 +114,8 @@ export interface RunningPart {
   readonly tab?: PaletteTab
   /** What another module lays on the plan itself (the gondolas), and the squares it lights. */
   readonly also?: PlanFrame['also']
+  /** On the town's last day: what of the plan's own is elsewhere now, by its key, or not to be seen (null); and who goes with it (running/walkShow.ts). */
+  readonly walking?: { readonly moved: ReadonlyMap<string, Partial<EntityView> | null>; readonly more: readonly EntityView[]; /** What stands about on a walk and is out of the way that day. */ readonly aside: (e: EntityView) => boolean } | null
   readonly marks?: readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
 }
 
@@ -157,7 +159,7 @@ export interface FbScreen {
   /** The same, off the window too. */
   pageOf(x: number, z: number): { x: number; y: number }
   /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
-  closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
+  closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect, signs?: boolean): void
   /** Half the view's height in metres, and the metres a CSS pixel spans. */
   half(): number
   metresPerPixel(): number
@@ -167,6 +169,9 @@ export interface FbScreen {
   /** `atOnce`: back out with the press itself: something has been taken in hand, and the ground is not to slide under it. */
   stayWith(pen: number | null, atOnce?: boolean): void
   staysWith(): number | null
+  /** The view goes along with a place that moves, until he moves it himself (topDownScene.ts). */
+  goAlong(at: { readonly x: number; readonly z: number } | null, step: number): void
+  goesAlong(): boolean
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
   /** Glides it, at its zoom, so that the ground goes so many pixels right and down. */
@@ -1259,7 +1264,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
-      const base = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes))
+      const own = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes)), goes = m.running.walking
+      const base = goes ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? (goes.aside(e) ? [] : [e]) : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
@@ -1379,12 +1385,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
     pageOf: (x, z) => scene.pageAt(x, z),
-    closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
+    closeUp: (pen, box, signs) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box, signs),
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),
     stayWith: (pen, atOnce) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`, atOnce),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
+    goAlong: (at, step) => scene.goAlong(at, step),
+    goesAlong: () => scene.goesAlong(),
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
     shift(dx, dy) {
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return

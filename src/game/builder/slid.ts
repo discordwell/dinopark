@@ -7,7 +7,7 @@
 export const LOSES: ReadonlySet<string> = new Set([
   'sell', 'unfence', 'down', 'out', 'take', 'crate', 'ship', 'tear',
   'sellYoung', 'sellSpare', 'sellCrate', 'sellFlyer', 'guardsGo', 'pullDown', 'clear', 'unmast', 'give', 'crateYoung', 'send',
-  'move', 'yes', 'goodbye', 'gone',
+  'move', 'yes', 'lastDay', 'gone',
 ])
 /** Pixels within which a pointer has not moved to another place: a hand that clicks quickly is never quite still. */
 const SPOT = 14

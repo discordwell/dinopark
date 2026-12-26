@@ -192,6 +192,8 @@ export type SoundName =
   // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
   // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
+  // R382: a rocket opens over the zoo on the town's last evening.
+  | 'sky.rocket'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).

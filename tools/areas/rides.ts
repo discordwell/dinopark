@@ -1,5 +1,5 @@
 // What a ride is worth on the island (R358), against the best animals still to be had there for the same money:
-//   node tools/areas/rides.ts [seeds 1-24] [days 0.4,6] [rows.json]     one island a seed, on each day, at the landing and at the cliffs
+//   node tools/areas/rides.ts [seeds 1-24] [days 0.4,6] [rows.json] [--areas=landing,safari|all]     one island a seed, on each day; the landing and the cliffs where none is named
 //   node tools/areas/rides.ts --sum rows.json rows2.json ...            the table of them
 // The coaster and the gondola are a good scripted builder's (running/coasterBuilders.ts, lineBuilders.ts); "his own" is the coaster that came over
 // from the zoo in pieces, set down where it brings most of some sixty places tried, its gaps joined up as the hand joins them.
@@ -10,9 +10,10 @@ import { moreToSee } from '../../src/core/areas/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import { HEART, HEARTS, OURS, WILDS, type HeartId } from '../../src/core/data/areas.ts'
 import { setDown, stood } from '../../src/core/frontback/coasterAct.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
+import { cellOf } from '../../src/core/frontback/park.ts'
 import { homeward, wayHome, wholeOf } from '../../src/core/frontback/coasterWay.ts'
 import { readLines } from '../../src/core/frontback/line.ts'
 import { stationSpots } from '../../src/core/frontback/lineAct.ts'
@@ -22,7 +23,27 @@ import { goodLine } from '../../src/core/running/lineBuilders.ts'
 
 interface Row { readonly seed: number; readonly day: number; readonly area: HeartId; readonly pens: number; readonly what: string; readonly priceM: number; readonly wanted: number; readonly netM: number; readonly thrill?: number; readonly view?: number }
 type Ok = Extract<Tried, { ok: true }>
-const AREAS: readonly HeartId[] = ['landing', 'aviary'], BUILDERS = ['follower', 'careful', 'optimiser'] as const
+const named = process.argv.find((a) => a.startsWith('--areas='))?.slice(8)
+const AREAS: readonly HeartId[] = !named ? ['landing', 'aviary'] : named === 'all' ? OURS : (named.split(',') as HeartId[]), BUILDERS = ['follower', 'careful', 'optimiser'] as const
+
+/** An area as somebody has it who has just bought it and wants a ride there: the range with two lots of gallimimus and one of raptors before the jeeps' gate, elsewhere three more animals. */
+function begun(isle: Isle, area: HeartId, seed: number): Isle {
+  const doing = (act: AreaAct): void => { const out = areaAct(isle, act); if (out.ok) isle = out.isle }
+  if (!areaOf(isle, area)) {
+    // Bare ground is sold to whoever has every heart.
+    if (WILDS.some((w) => w === area)) for (const h of HEARTS) if (!areaOf(isle, h)) { isle = { ...isle, cashM: 900 }; doing({ do: 'buy', area: h }) }
+    isle = { ...isle, cashM: 300 }
+    doing({ do: 'buy', area })
+    if (!areaOf(isle, area)) return isle
+    if (!HEART[area].jeepGate) for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }
+  }
+  if (HEART[area].jeepGate) {
+    if (!areaOf(isle, area)!.ranges.length) doing({ do: 'range', area, range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
+    const range = areaOf(isle, area)!.ranges[0]
+    for (const kind of ['gallimimus', 'gallimimus', 'velociraptor'] as const) if (range && !(kind === 'velociraptor' ? range.pack : range.prey && range.prey.n >= 20)) doing({ do: 'lot', area, range: range.id, kind })
+  }
+  return isle
+}
 
 /** The best animals one after another for `money`, each with the yard it needs. */
 function animals(isle: Isle, area: HeartId, money: number, rng: Rng): { priceM: number; wanted: number; netM: number } | null {
@@ -70,14 +91,8 @@ if (process.argv[2] === '--sum') {
     for (const day of days) {
       const played = playIsle(seed, { ...zoo, drawings: (zoo.drawings ?? []).map((d) => ({ ...d, shipped: true as const })) }, 'sensible', day).isle
       for (const area of AREAS) {
-        let isle: Isle = { ...played, cashM: 300 }
-        // The cliffs with three of the animals still in their crates, as somebody has them who has just bought them for a coaster.
-        if (!areaOf(isle, area)) {
-          const buy = areaAct(isle, { do: 'buy', area })
-          if (!buy.ok) continue
-          isle = buy.isle
-          for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }
-        }
+        const isle = begun({ ...played, cashM: 300 }, area, seed)
+        if (!areaOf(isle, area)) continue
         const rng = createRng(seed).fork(`rides:${day}:${area}`), site = lent(areaOf(isle, area)!, isle.day), pens = site.pens.length
         const put = (what: string, t: { priceM: number; wanted: number; netM: number } | null, more: { thrill: number; view: number } | null = null): void => { if (t) rows.push({ seed, day, area, pens, what, priceM: t.priceM, wanted: t.wanted, netM: t.netM, ...(more ? { thrill: more.thrill, view: more.view } : {}) }) }
         const did = (act: AreaAct | null): Ok | null => { const t = act && tryAct(isle, act); return t && t.ok ? t : null }
@@ -88,7 +103,7 @@ if (process.argv[2] === '--sum') {
         const own = carried(isle, area, rng.fork('own'))
         put('his own coaster', own, newest(own))
         if (own) put('animals for as much as his own', animals(isle, area, own.priceM, rng.fork('animals3')))
-        const l = goodLine(site, rng.fork('line'), 16), line = did(l && { do: 'site', area, action: l }), ls = line && areaOf(line.isle, area)!.site
+        const l = goodLine(site, rng.fork('line'), 16, named ? 0 : undefined), line = did(l && { do: 'site', area, action: l }), ls = line && areaOf(line.isle, area)!.site
         put('gondola', line, ls && ls.lines?.length ? readLines(ls).get(ls.lines.at(-1)!.id)! : null)
         if (line) put('animals for as much as a gondola', animals(isle, area, line.priceM, rng.fork('animals2')))
       }

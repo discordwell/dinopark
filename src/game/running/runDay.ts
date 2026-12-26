@@ -58,14 +58,15 @@ export function endZoo(game: RunGame): void {
 
 /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over a picture of it. */
 export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame, back: ((left: ZooAsLeft) => void) | null = null): Promise<void> {
-  const [{ openMove }, { playIsleDay }, { leftOf }, { eveningsTold }, { COUNCIL_SAYS }, { councilOf }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/eveningView.ts'), import('../../core/view/councilView.ts'), import('../../core/running/council.ts')])
-  const photo = zoo.hooks.photo(), { entries } = zoo.hooks.log(), stay = { tick: run.tick, kind: 'stay' } as const
+  const [{ openMove }, { playIsleDay }, { leftOf }, { eveningsTold }, { COUNCIL_SAYS }, { councilOf }, { lastDayTold }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/eveningView.ts'), import('../../core/view/councilView.ts'), import('../../core/running/council.ts'), import('../../core/view/lastDayView.ts')])
+  const photo = zoo.hooks.photo(), keepsake = zoo.hooks.keepsake(), { entries } = zoo.hooks.log(), stay = { tick: run.tick, kind: 'stay' } as const
   endZoo(zoo)
   openMove(document.body, {
-    at: run.move!, headless, photo, evenings: eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null)), council: COUNCIL_SAYS.paidFor(councilOf(run)),
+    // The photograph he is given as he leaves is that of the town's last day, where there was one (R382).
+    at: run.move!, headless, photo: photo && keepsake ? { seen: photo.seen, whole: keepsake.url } : photo, evenings: [lastDayTold(run.lastDay), eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null))].filter(Boolean).join(' '), council: COUNCIL_SAYS.paidFor(councilOf(run)),
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
     onBack: back && stayed(run.move!) ? () => { if (enter(run, stay)) back({ run, entries: [...entries, stay] }) } : null,
-    onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: leftOf(run), keep, towerTold: run.park.nearSpot !== null }),
+    onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: leftOf(run), keep, keepsake, towerTold: run.park.nearSpot !== null }),
   })
 }
 
@@ -94,6 +95,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       // A zoo with nothing done in it is not worth a question on the next visit.
       onKeep: (z) => { if (z.entries?.length !== 0) save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run)) },
       onPicture: save ? (photo) => save.picture(photo) : undefined,
+      keepsake: save?.keepsake ?? null, onKeepsake: save ? (kept) => save.keeps(kept) : undefined,
       onMoved: (run) => void toIsland(stage, run, start.headless, save ? keeperIn(save) : undefined, game, (z) => {
         // The zoo once more, as it stood: kept as that at once, or the next visit would open on the farewell again.
         save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run))
@@ -111,7 +113,10 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
     if (games.spoilt) await refusedRun()
   }
   const free = games && (next === 'begin' ? games.lastPlace : SLOTS.find((_, i) => games.all()[i] === null) ?? games.lastPlace)
-  zooIn(free ? games.play(free) : null)({ seed: start.seed, endsAt: ZOO_ENDS_AT })
+  const fresh = free ? games.play(free) : null
+  // Nothing of the game that was in this place before.
+  fresh?.keeps(null)
+  zooIn(fresh)({ seed: start.seed, endsAt: ZOO_ENDS_AT })
   if (!start.headless) nameOver()
   if (games?.older && !games.all().some((g) => g)) start.tell(OLDER)
 }
@@ -135,8 +140,8 @@ async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game
   const [{ openIsle, playIsleDay, workAheadLeft }, { SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
   const left = openIsle(stands.isle)
   if (!left) { early?.plate.away(); return false }
-  const keep = keeperIn(games.play(last.n)), says = stands.at === 'night' ? SAYS_NIGHT(left.run) : SAYS_ISLE(left.run)
-  const open = (): void => playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
+  const mine = games.play(last.n), keep = keeperIn(mine), says = stands.at === 'night' ? SAYS_NIGHT(left.run) : SAYS_ISLE(left.run)
+  const open = (): void => playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, keepsake: mine.keepsake, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
   if (straight) { open(); said(left.gone) } else {
     if (stands.at === 'night' && !start.headless) workAheadLeft(left, stands.night)
     await under(stage, games, last, before(says), room, open, () => said(left.gone), early)

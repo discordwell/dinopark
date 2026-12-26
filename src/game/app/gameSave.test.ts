@@ -52,6 +52,23 @@ describe('three games in one browser', () => {
     expect(other.putIn(2, file)).toBe(true)
     expect(other.all()[1]).toMatchObject({ n: 2, says: { where: 'The zoo, day 1' }, photo: { seen: jpeg, whole: jpeg } })
   })
+  it('keeps the photograph of the town\'s last day with its game, in its file too, and none of it for the next game in that place', () => {
+    const kept = { url: jpeg, says: 'Our last day with the town, month 6.' }, games = openGames(() => {}), save = games.play(1)
+    save.put(zoo(5))
+    expect(save.keepsake).toBeNull()
+    save.keeps(kept)
+    expect(openGames(() => {}).play(1).keepsake).toEqual(kept)
+    expect(games.putIn(3, games.file(1)!)).toBe(true)
+    expect(games.play(3).keepsake).toEqual(kept)
+    save.keeps(null)
+    expect(games.play(1).keepsake).toBeNull()
+    games.clear(3)
+    expect(shelf.getItem('dinopark.keepsake.3')).toBeNull()
+    // One that finds no room is no reason to say that nothing is saved.
+    shelf.room = 40
+    save.keeps(kept)
+    expect(save.works).toBe(true)
+  })
   it('refuses what is no game, and leaves what is there', () => {
     const games = openGames(() => {})
     games.play(1).put(zoo(5))

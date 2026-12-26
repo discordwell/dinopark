@@ -120,13 +120,28 @@ export interface FbPiece {
 }
 
 /** On the island, what the zoo's rules do not know of an area (areas/site.ts `lent`). It is lent for an act or a reading, and no site keeps it. */
+export interface Heads { readonly species: SpeciesId; readonly n: number }
+/** A range and who lives on it: its plant-eaters, its hunters, or both. */
+export interface RangeLife {
+  readonly id: number
+  readonly cells: readonly number[]
+  readonly herd: Heads | null
+  readonly pack: Heads | null
+  /** The one eats the other. */
+  readonly hunts: boolean
+}
+/** Whoever looks at a range thinks of its hunters as a pack, but for one alone. */
+export const herdName = (life: Pick<RangeLife, 'herd' | 'pack'>, of: 'herd' | 'pack'): string => (of === 'herd' ? 'the herd' : life.pack!.n === 1 ? `the ${life.pack!.species}` : 'the pack')
 export interface About {
   /** Cells no post of a gondola may stand on: the riding loop and the gates. */
   readonly kept: ReadonlySet<number>
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
   readonly tall: ReadonlySet<number>
-  /** What lives on the ranges, to be seen from a cabin. */
-  readonly herds: readonly { readonly id: number; readonly species: string; readonly cells: readonly number[] }[]
+  /** What lives on the ranges. */
+  readonly herds: readonly RangeLife[]
+  /** The nursery's yard with its young, and the riding loop with those under saddle: what a ride shows of them (R383). */
+  readonly young?: { readonly cells: readonly number[]; readonly n: number }
+  readonly loop?: { readonly cells: readonly number[]; readonly n: number }
   /** The cliffs' net: the squares under it, and who flies in it, by name. */
   readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
   /** How many of the zoo's guests one here stands for: a ride's seats take so many times as many of them (R358). */
