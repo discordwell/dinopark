@@ -253,7 +253,8 @@ describe('the jeep that runs', () => {
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
       // One that barks at his window is thrown off by the wheel turned into it (jeepWindow.ts).
-      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.sill?.hand ?? hand })
+      // Held over for longer it would come round (R396): he keeps it to its side as one does, by a push and a push.
+      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.sill?.hand ?? (Math.round(seconds * TICK_HZ) % 14 < 11 ? hand : 0) })
       const { at, feet } = act.breach.player
       under = Math.max(under, topAt(act.level, at) - feet!)
       over = Math.max(over, feet! - groundAt(act.level, at))

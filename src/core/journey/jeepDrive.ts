@@ -72,8 +72,8 @@ export function signals(road: RoadLevel, n: JeepNight): -1 | 0 | 1 | null {
 const BODY = [-1.25, 0, 1.25] as const, FLANK = J.half.wide - 0.05
 
 /** Where it stands who would go to `to` with its nose at `yaw`: on the road or its banks, on level ground by a fork, and in nothing that stands there. */
-function keptTo(level: BreachLevel, road: RoadLevel, from: Vec2, to: Vec2, yaw: number): Vec2 {
-  let at = to
+function keptTo(level: BreachLevel, road: RoadLevel, from: Vec2, to: Vec2, yaw: number): { readonly at: Vec2; readonly push: Vec2 } {
+  let at = to, against = { x: 0, z: 0 }
   const nearFork = road.fork !== null && distance(at, road.fork) < T.late && topAt(level, at) - topAt(level, road.fork) < T.bank
   if (!nearFork) {
     // Its nose across the road its middle keeps nearer to the road's own.
@@ -93,8 +93,16 @@ function keptTo(level: BreachLevel, road: RoadLevel, from: Vec2, to: Vec2, yaw: 
     }
     if (deep < 1e-3) break
     at = add(at, push)
+    against = add(against, push)
   }
-  return at
+  return { at, push: against }
+}
+/** The same, and round what stands right before its nose, by the side it is nearer to: a post is no wall. */
+function goneTo(level: BreachLevel, road: RoadLevel, from: Vec2, yaw: number, step: number): Vec2 {
+  const nose = scale(ahead(yaw), Math.sign(step)), first = keptTo(level, road, from, add(from, scale(ahead(yaw), step)), yaw), d = exact.hypot2(first.push.x, first.push.z)
+  if (d < 1e-3 || distance(first.at, from) > Math.abs(step) * 0.5) return first.at
+  const by = right(scale(first.push, 1 / d)), side = nose.x * by.x + nose.z * by.z >= 0 ? by : scale(by, -1)
+  return keptTo(level, road, from, add(from, scale(side, Math.abs(step) * 0.8)), yaw).at
 }
 
 /** Whether a bridge's rails or what lies on both sides leave it no room to come round. */
@@ -142,7 +150,7 @@ export function rolls(level: BreachLevel, road: RoadLevel, n: JeepNight, input: 
   // ---- coming round, or over to another arm
   if (r.goes !== undefined && pace >= 0) {
     const g = r.goes, to = yawTo(n.at, aimOf(road, g, n.at)), left = round(n.yaw, to, g.hand), over = left > 2 * Math.PI - 1.2, off = over ? left - 2 * Math.PI : left
-    const yaw = wrapAngle(n.yaw - g.hand * Math.max(-curve, Math.min(curve, off))), at = keptTo(level, road, n.at, add(n.at, scale(ahead(yaw), pace * TICK_SECONDS)), yaw)
+    const yaw = wrapAngle(n.yaw - g.hand * Math.max(-curve, Math.min(curve, off))), at = goneTo(level, road, n.at, yaw, pace * TICK_SECONDS)
     const o = offLine(road.lines[g.arm]!, at), on = o.d <= T.lands && Math.abs(wrapAngle(yaw - yawOn(road, g, o.along))) < T.settles
     // Caught between two things it gives that up after a moment, and goes back to the road by itself.
     const stands = pace > 1 && distance(at, n.at) < pace * TICK_SECONDS * 0.3 && Math.abs(wrapAngle(yaw - n.yaw)) < 0.01, caught = stands ? (r.caught ?? 0) + TICK_SECONDS : 0, { caught: _c, ...free } = r
@@ -152,7 +160,7 @@ export function rolls(level: BreachLevel, road: RoadLevel, n: JeepNight, input: 
   }
   // ---- backing with the wheel over, as any car does: its nose goes the other way
   if (pace < 0 && (Math.abs(lean) > 0.2 || r.goes !== undefined || across(road, n) > T.next || Math.abs(r.off) > T.lands + 0.4)) {
-    const yaw = wrapAngle(n.yaw - lean * curve), at = keptTo(level, road, n.at, add(n.at, scale(ahead(yaw), pace * TICK_SECONDS)), yaw)
+    const yaw = wrapAngle(n.yaw - lean * curve), at = goneTo(level, road, n.at, yaw, pace * TICK_SECONDS)
     const w = wayAhead(road, r, at, yaw), { goes: _g, back: _b, to: _t, ...rest } = r
     return { at, yaw, turn: wrapAngle(yaw - n.yaw), road: { ...rest, ...where(road, w, at), arm: w.arm, ...(w.back === true ? { back: true as const } : {}), pace } }
   }
