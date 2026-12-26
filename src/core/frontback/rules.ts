@@ -13,7 +13,7 @@ import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { SceneryKind } from '../data/scenery.ts'
-import { worksInView } from './inView.ts'
+import { stoodOn, worksInView } from './inView.ts'
 import { closeKinds, drawShare, walkOf, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
@@ -240,12 +240,12 @@ function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' 
 export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
 function readPens(park: FbPark, kept = false): PensRead {
   const { steps, seenSet, works } = waysOver(park, kept)
-  const base = park.pens.map((pen) => {
+  const stood = stoodOn(), base = park.pens.map((pen) => {
     const { front, back } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
     const ks = steps && back >= 0 ? steps[back]! : -1
     const kept = seen && ks >= 0 && ks <= FB_SPECIES[pen.species].reach
-    const spoiledBy = works ? worksInView(park, works, front, pen.turn) : []
+    const spoiledBy = works ? worksInView(park, works, front, pen.turn, stood) : []
     const unspoilt = kept && works !== null && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3

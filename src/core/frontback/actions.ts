@@ -20,7 +20,7 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { laneOff, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
-import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
+import { fieldOf, layRoute, prune, routeTo, wayTo, type Field, type Mode } from './ways.ts'
 import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
@@ -255,15 +255,11 @@ function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
  * new footprint; none (a move): the way is looked for on the draft as it is. A lane keeps out of the views of what is `standing`.
  */
 export function lay(draft: Draft, base: FbPark | null, mode: Mode, target: number, fresh: readonly number[], standing: Standing | null = null): { cells: number[]; priceM: number } | null {
-  let field = base ? cachedField(base, mode) : fieldOf(draft, mode, null, target)
-  let route = routeTo(draft, mode, field, target)
-  if (base && (!route || route.cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c]))) {
-    field = fieldOf(draft, mode, null, target)
-    route = routeTo(draft, mode, field, target)
-  }
+  let route = base && routeTo(draft, mode, cachedField(base, mode), target)
+  if (!base || !route || route.cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c])) route = wayTo(draft, mode, target)
   if (!route) return null
-  const way = mode === 'lane' && standing ? laneOff(draft, standing, target, { field, ...route }) : { field, ...route }
-  layRoute(draft, mode, way.field, way.cells)
+  const way = mode === 'lane' && standing ? laneOff(draft, standing, target, route) : route
+  layRoute(draft, mode, way)
   return way
 }
 
@@ -689,11 +685,10 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
     const k = draft.kind[back]!
     if (isSolid(k) || isLane(k)) continue
-    const field = fieldOf(draft, 'lane', null, back)
-    const route = routeTo(draft, 'lane', field, back)
+    const route = wayTo(draft, 'lane', back)
     if (!route) continue
-    const way = laneOff(draft, draft, back, { field, ...route })
-    layRoute(draft, 'lane', way.field, way.cells)
+    const way = laneOff(draft, draft, back, route)
+    layRoute(draft, 'lane', way)
     draft.cashM -= way.priceM
   }
   const left = settled(draft)

@@ -51,15 +51,28 @@ function gardened(decor: FbPark['decor']): Uint8Array | null {
   return out
 }
 
-/**
- * Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). `shy`: squares it goes round as if each cost `m` more (laneOff.ts).
- * `only`: the one cell that is asked about; it stops there, and says nothing of what is further off.
- */
-export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode, shy: { readonly cells: Uint8Array; readonly m: number } | null = null, only = -1): Field {
-  const dist = new Float64Array(N).fill(Infinity)
-  const prev = new Int32Array(N).fill(-1)
+type Laying = Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf
+/** Squares a route goes round as if each cost `m` more (laneOff.ts). */
+export interface Shy { readonly cells: Uint8Array; readonly m: number }
+/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
+export function fieldOf(park: Laying, mode: Mode): Field {
+  const field = { dist: new Float64Array(N), prev: new Int32Array(N) }
+  search(park, mode, null, -1, field, new Float64Array(N))
+  return field
+}
+const scratch = { dist: new Float64Array(N), prev: new Int32Array(N) }, scratchRank = new Float64Array(N)
+/** The cheapest route to one cell: the one `fieldOf` has there, looked for no further than that. */
+export function wayTo(park: Laying, mode: Mode, target: number, shy: Shy | null = null): Way | null {
+  if (target < 0) return null
+  search(park, mode, shy, target, scratch, scratchRank)
+  return routeTo(park, mode, scratch, target)
+}
+/** Fills a field; with `only`, as far as that one cell. */
+function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array): void {
+  dist.fill(Infinity)
+  prev.fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
-  const garden = gardened(park.decor), rank = garden || shy ? new Float64Array(N).fill(Infinity) : dist
+  const garden = gardened(park.decor), rank = garden || shy ? ranks.fill(Infinity) : dist
   const costs = enterCosts(park, mode), roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
   let n = 0
   const push = (d: number, i: number): void => {
@@ -104,26 +117,28 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & Parce
       if (nd < rank[j]! - 1e-9) { rank[j] = nd; dist[j] = dist[i]! + cost; prev[j] = i; push(nd, j) }
     }
   }
-  return { dist, prev }
 }
 
-/** The new cells a route to `target` would lay, target first, and their price; null when none can reach it. */
-export function routeTo(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, field: Field, target: number): { cells: number[]; priceM: number } | null {
+/** The new cells a route would lay, its target first; the cell of the set it comes from, and the price. */
+export interface Way { readonly cells: number[]; readonly root: number; readonly priceM: number }
+/** The route to `target`; null when none can reach it. */
+export function routeTo(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, field: Field, target: number): Way | null {
   if (target < 0 || field.dist[target] === Infinity) return null
   const own = mode === 'path' ? isPath : isLane
   const cells: number[] = []
-  for (let c = target; c >= 0 && !own(park.kind[c]!); c = field.prev[c]!) cells.push(c)
-  return { cells, priceM: field.dist[target]! }
+  let c = target
+  for (; c >= 0 && !own(park.kind[c]!); c = field.prev[c]!) cells.push(c)
+  return { cells, root: c, priceM: field.dist[target]! }
 }
 
 /** Lays a route on the draft: each new cell joins the set with the cell it came from as its parent. */
-export function layRoute(draft: Draft, mode: Mode, field: Field, cells: readonly number[]): void {
+export function layRoute(draft: Draft, mode: Mode, { cells, root }: Pick<Way, 'cells' | 'root'>): void {
   const parent = mode === 'path' ? draft.pathParent : draft.laneParent
-  for (const c of cells) {
+  cells.forEach((c, i) => {
     const k = draft.kind[c]!
     draft.kind[c] = k === KIND.free ? (mode === 'path' ? KIND.path : KIND.lane) : KIND.under
-    parent[c] = field.prev[c]!
-  }
+    parent[c] = cells[i + 1] ?? root
+  })
 }
 
 /**

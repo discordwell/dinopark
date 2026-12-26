@@ -9,17 +9,18 @@ import { eyesAt, gardenOf, worksSeen, type Seen } from './hides.ts'
 import { H, KIND, TURNS, W, cellOf, isLane, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
 
 const R = STARS.unspoiltCells, SIDE = 2 * R + 1
-/** A square that is looked at, from the platform: its place in the square of squares round it, and the places of all that lies between the two, both among them. */
+/** A square that is looked at, from the platform: its place in the square of squares round it, and how many squares of the site on from the platform's all those lie that are between the two, both among them. */
 interface Look { readonly x: number; readonly y: number; readonly at: number; readonly between: readonly number[] }
 const far = (l: Pick<Look, 'x' | 'y'>): number => Math.max(Math.abs(l.x), Math.abs(l.y))
 /** Nearest first, then as the site counts them. */
 const ROUND: readonly Look[] = Array.from({ length: SIDE * SIDE }, (_, at): Look => {
-  const x = (at % SIDE) - R, y = Math.floor(at / SIDE) - R, in_ = (v: number, to: number): boolean => v >= Math.min(0, to) && v <= Math.max(0, to)
-  return { x, y, at, between: Array.from({ length: SIDE * SIDE }, (_, i) => i).filter((i) => in_((i % SIDE) - R, x) && in_(Math.floor(i / SIDE) - R, y)) }
+  const x = (at % SIDE) - R, y = Math.floor(at / SIDE) - R, between: number[] = []
+  for (let j = Math.min(0, y); j <= Math.max(0, y); j++) for (let i = Math.min(0, x); i <= Math.max(0, x); i++) between.push(j * W + i)
+  return { x, y, at, between }
 }).sort((a, b) => far(a) - far(b) || a.at - b.at)
 
 /** What stood between, and whether the square was seen past it. */
-interface Kept { readonly seed: number; readonly stood: readonly number[]; readonly seen: boolean }
+interface Kept { readonly seed: number; readonly stood: Float64Array; readonly seen: boolean }
 /** By what the player had laid out; and by the platform, the way it faces and the square. */
 type Memory = Map<number, Kept[]>
 const byDecor = new WeakMap<readonly FbPiece[], Memory>()
@@ -62,12 +63,20 @@ export function spoilersOf(works: Uint8Array, spot: number): number[] {
   return out
 }
 
-const stands = new Float64Array(SIDE * SIDE)
+/** What stands on each square of a ground, as somebody asks (standsOn); -1 where nobody has. For whoever asks from many platforms of one ground. */
+export type Stood = Float64Array
+/** None asked yet; or as it was before a lane was laid on these squares: there it is asked again, and beside them, where a lane under a walk may go on now. */
+export function stoodOn(was?: Stood, laid: readonly number[] = []): Stood {
+  const out = was?.slice() ?? new Float64Array(W * H).fill(-1)
+  for (const c of laid) { out[c] = -1; for (const [i, j] of ARMS) { const n = cellOf(xOf(c) + i, yOf(c) + j); if (n >= 0) out[n] = -1 } }
+  return out
+}
+
 /**
  * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
  * house or a wood that stands between hides them (hides.ts). In a park without `sightlines` all of them count, as they always did.
  */
-export function worksInView(park: Seen & Pick<FbPark, 'sightlines'>, works: Uint8Array, spot: number, turn?: Turn): number[] {
+export function worksInView(park: Seen & Pick<FbPark, 'sightlines'>, works: Uint8Array, spot: number, turn?: Turn, stood: Stood = stoodOn()): number[] {
   if (!park.sightlines) return spoilersOf(works, spot)
   const out: number[] = []
   if (spot < 0) return out
@@ -76,15 +85,21 @@ export function worksInView(park: Seen & Pick<FbPark, 'sightlines'>, works: Uint
   for (const { x, y, at, between } of ROUND) {
     const c = cellOf(x0 + x, y0 + y)
     if (c < 0 || !works[c]) continue
-    if (!memory || !garden) { garden = gardenOf(park); memory = memoryOf(garden); stands.fill(-1) }
-    for (const i of between) if (stands[i] === -1) stands[i] = standsOn(park, cellOf(x0 + (i % SIDE) - R, y0 + Math.floor(i / SIDE) - R), garden.trimmed)
+    if (!memory || !garden) { garden = gardenOf(park); memory = memoryOf(garden) }
+    for (let i = 0; i < between.length; i++) { const b = spot + between[i]!; if (stood[b] === -1) stood[b] = standsOn(park, b, garden.trimmed) }
     const key = ((spot * SIDE * SIDE + at) * (TURNS.length + 1)) + (turn ? TURNS.indexOf(turn) + 1 : 0)
     let ways = memory.get(key)
     if (!ways) memory.set(key, (ways = []))
-    let kept = ways.find((w) => w.seed === park.mapSeed && w.stood.every((s, i) => s === stands[between[i]!]))
+    let kept: Kept | null = null
+    for (let w = 0; w < ways.length && !kept; w++) {
+      const as = ways[w]!
+      let i = as.seed === park.mapSeed ? 0 : -1
+      while (i >= 0 && i < between.length && as.stood[i] === stood[spot + between[i]!]) i++
+      if (i === between.length) kept = as
+    }
     if (!kept) {
       if (ways.length >= WAYS) ways.shift()
-      ways.push((kept = { seed: park.mapSeed, stood: between.map((i) => stands[i]!), seen: worksSeen(park, eyesAt(spot, turn), c) > LOOKS.glimpse }))
+      ways.push((kept = { seed: park.mapSeed, stood: Float64Array.from(between, (b) => stood[spot + b]!), seen: worksSeen(park, eyesAt(spot, turn), c) > LOOKS.glimpse }))
     }
     if (kept.seen) out.push(c)
   }
