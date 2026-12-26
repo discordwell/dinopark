@@ -221,15 +221,15 @@ export function createWalkShow(scene: Scene): WalkShow {
       const dark = Math.min(1, lampsAt(lightHour(run, frac)) * 1.15), finale = finaleAt(run.park, day, t)
       for (const p of [pools, spot]) { p.count = lit; p.visible = lit > 0 && dark > 0; p.instanceMatrix.needsUpdate = true }
       sand.opacity = dark * 0.6
-      hide.opacity = dark * (finale ? 0.42 : 0.3)
+      hide.opacity = dark * (finale ? (finale.part === 'all' && day.sky.length ? 0.22 : 0.4) : 0.3)
 
       // The rockets: over each place in turn; by the train as it goes its last round; and over the last of them all at once.
       const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand)
       if (finale && places.length && seconds > 0 && !run.escape && (nextRocket -= seconds) <= 0 && finale.part !== 'stands' && finale.at < finale.of.all[1] - 1) {
         const n = rockets++, a = n * 2.1, { part } = finale, next = places[n % places.length]!
-        const p = part === 'sky' ? next : part === 'ride' ? train ?? next : n % 3 ? { x: end.x + Math.cos(a) * 26 - 6, z: end.z + Math.sin(a) * 26 - 6 } : next
+        const p = part === 'sky' ? next : part === 'ride' ? train ?? next : n % 3 ? { x: end.x + Math.cos(a) * 30 - 20, z: end.z + Math.sin(a) * 30 - 20 } : next
         sky.launch(p.x, p.z)
-        nextRocket = part === 'sky' ? 0.62 : part === 'ride' ? 1.5 : 0.24
+        nextRocket = part === 'sky' ? 0.62 : part === 'ride' ? 1.5 : 0.3
       }
 
       // Before anybody has come out they look to where they will.

@@ -98,11 +98,11 @@ export function createSkyShow(scene: Scene): SkyShow {
           const heart = i % 3 === 0, m = ball * (heart ? 0.5 : 1), s = Math.sin(r.twist), o = Math.cos(r.twist)
           // Some twinkle out before the rest.
           const on = u < 0.55 || (i * 7 + Math.floor(r.t * 14)) % 4 !== 0 ? bright : bright * 0.25
-          put(r.x + (dx * o - dz * s) * m, high + dy * m - falls, r.z + (dx * s + dz * o) * m, heart ? c.set('#fff3cf') : r.ink, on)
+          put(r.x + (dx * o - dz * s) * m, high + dy * m - falls, r.z + (dx * s + dz * o) * m, heart ? c.set('#ffe9b0') : r.ink, on * (heart ? 0.6 : 0.95))
           // And where it was a moment ago: a streak from afar.
           if (!heart && u < 0.6) put(r.x + (dx * o - dz * s) * m * 0.86, high + dy * m * 0.86 - falls * 0.7, r.z + (dx * s + dz * o) * m * 0.86, r.ink, on * 0.45)
         })
-        if (!calm && u < 0.5) { const b = (1 - u / 0.5) ** 2; glareAt.setXYZ(shine, r.x, high, r.z); c.copy(r.ink).lerp(new Color('#fff3cf'), 0.4); glareInk.setXYZ(shine++, c.r * b, c.g * b, c.b * b) }
+        if (!calm && u < 0.5) { const b = (1 - u / 0.5) ** 2; glareAt.setXYZ(shine, r.x, high, r.z); c.copy(r.ink).lerp(new Color('#fff3cf'), 0.4); glareInk.setXYZ(shine++, c.r * b * 0.6, c.g * b * 0.6, c.b * b * 0.6) }
         if (!calm && u < 0.7) { ground.setMatrixAt(pools, matrix.makeScale(ball * 2.1 + 8, 1, ball * 2.1 + 8).setPosition(r.x, 0.8, r.z)); ground.setColorAt(pools++, c.copy(r.ink).multiplyScalar(1 - u / 0.7)) }
       }
       hearts.visible = shine > 0
@@ -110,7 +110,7 @@ export function createSkyShow(scene: Scene): SkyShow {
       points.visible = n > 0
       ground.visible = pools > 0
       ground.count = pools
-      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(7, Math.min(13, 460 / half)) }
+      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(6, Math.min(10, 380 / half)) }
       if (pools) { ground.instanceMatrix.needsUpdate = true; if (ground.instanceColor) ground.instanceColor.needsUpdate = true }
     },
     dispose() {

@@ -47,6 +47,8 @@ const CSS = `
 .mv button.back:hover{background:none;color:#123849}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
+/* Beside what is told of his evenings it gives way: the buttons lay over the sum (day-4, 1226). */
+.mv .card .photo img.small{max-width:min(400px,calc((100cqh - 485px)*1.6))}
 /* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg)}to{transform:rotate(-1.6deg)}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
@@ -86,7 +88,7 @@ export function openMove(root: HTMLElement,
     const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
     return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
-  const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
+  const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""${evenings ? ' class="small"' : ''}></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), council)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>

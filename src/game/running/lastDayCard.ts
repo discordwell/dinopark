@@ -13,24 +13,24 @@ import { createPanel, esc, money } from '../builder/panels.ts'
 import { LAMPS } from './eveningCard.ts'
 
 const CSS = `
-.run-last{left:50%;transform:translateX(-50%);width:min(700px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4;overflow:auto}
+.run-last{left:50%;transform:translateX(-50%);width:min(724px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4;overflow:auto}
 .run-last[hidden]{display:none!important}
 .run-last .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif;margin-bottom:8px}
 .run-last .head span{flex:1}
 .run-last .head button{padding:0 8px;height:26px}
-.run-last .two{display:grid;grid-template-columns:270px 1fr;gap:14px}
-.run-last .poster{align-self:start;position:relative;box-sizing:border-box;min-height:330px;padding:16px 12px 12px;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 38%,#a8607c 0,#5b3f6e 48%,#1c2c4c 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355}
+.run-last .two{display:grid;grid-template-columns:300px 1fr;gap:14px}
+.run-last .poster{align-self:start;position:relative;box-sizing:border-box;min-height:236px;padding:14px 11px 10px;margin-bottom:9px;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 38%,#a8607c 0,#5b3f6e 48%,#1c2c4c 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355}
 .run-last .poster .lamps{position:absolute;left:0;top:0;width:100%;height:30px}
 .run-last .poster>small{font:700 12px system-ui,sans-serif;letter-spacing:.12em;margin-top:18px;color:#ffcf5a}
-.run-last .poster .beast{height:78px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a99)}
-.run-last .poster .beast svg{width:104px;height:78px}
-.run-last .poster .line{display:flex;flex-direction:column;gap:3px;max-height:218px;overflow:auto}
-.run-last .poster .row{display:grid;grid-template-columns:22px 1fr auto auto;gap:5px;align-items:center;text-align:left}
-.run-last .poster .row b{font:800 15px/1.05 Georgia,serif;text-transform:uppercase;overflow-wrap:anywhere}
+.run-last .poster .beast{height:62px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a99)}
+.run-last .poster .beast svg{width:84px;height:62px}
+.run-last .poster .line{display:flex;flex-direction:column;gap:3px;max-height:232px;overflow:auto}
+.run-last .poster .row{display:grid;grid-template-columns:12px minmax(0,1fr) auto 26px;gap:5px;align-items:center;text-align:left}
+.run-last .poster .row b{font:800 14.5px/1.05 Georgia,serif;text-transform:uppercase;white-space:nowrap}
 .run-last .poster .row i{font:italic 600 11px/1 Georgia,serif;color:#ffcf5a;display:block;text-transform:none}
-.run-last .poster .row.last b{font-size:20px}
-.run-last .poster .row button{padding:2px 6px;min-height:24px;font-size:11.5px;white-space:nowrap}
-.run-last .poster .row .up{min-width:26px}
+.run-last .poster .row.last b{font-size:16.5px}
+.run-last .poster .row button{padding:2px 5px;min-height:24px;font-size:11px;white-space:nowrap}
+.run-last .poster .row .up{padding:2px 0}
 .run-last .poster .none{font:italic 600 14px/1.3 Georgia,serif;padding:20px 6px}
 .run-last .poster em{margin-top:auto;font:600 12px/1.35 system-ui,sans-serif;color:#f3dbe2}
 .run-last h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
@@ -59,11 +59,11 @@ export function lastDayHtml(v: LastDayView): string {
   const picks = `<h4>${esc(T.who)}</h4><div class="pick" data-scrolls="who">${v.who.map((w) => (w.at === null && full ? `<button ${cannot(LAST_DAY_NO.many)}>${esc(w.name)}</button>` : chip('who', String(w.pen), w.at !== null, w.name))).join('')}</div>${inLine.length ? `<div class="say">${esc(T.how(v.past))}</div>` : ''}`
     + (inLine.length ? `<h4>${esc(T.sky)}<small>${esc(T.each(money(LAST_DAY.skyM)))}</small></h4><div class="pick" data-scrolls="sky">${v.sky.map((s) => (!s.on && sky ? `<button ${cannot(LAST_DAY_NO.many)}>${esc(s.name)}</button>` : chip('sky', String(s.id), s.on, s.name))).join('')}</div>` : '')
     + (inLine.length && v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(LAST_DAY.rideM))}</small></h4><div class="pick">${chip('ride', '', v.asked.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${ride ? `<label>${esc(T.face)} <select data-action="face">${v.who.map((w) => `<option value="${w.pen}"${w.pen === v.asked.face ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label>` : ''}</div>` : '')
-    + `<h4>${esc(T.when)}</h4><div class="pick">${v.months.map((m) => chip('month', String(m.ahead), m.ahead === v.asked.ahead, T.in(m.ahead, m.month), T.more(m.more))).join('')}</div><div class="say">${esc(T.council)}${v.named ? ` ${esc(T.till)}` : ''}</div>`
+  const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.months.map((m) => chip('month', String(m.ahead), m.ahead === v.asked.ahead, T.in(m.ahead, m.month), T.more(m.more))).join('')}</div><div class="say">${esc(T.council)}${v.named ? ` ${esc(T.till)}` : ''}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(LAST_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM) : v.costM > 0 ? T.give(money(v.costM)) : T.free)}</button>`
   const off = v.named ? `<button class="ghost off" data-action="off">${esc(T.off(v.named.paidM > 0 ? money(v.named.paidM) : ''))}</button>` : v.asked.walk.length ? `<button class="ghost off" data-action="none">${esc(T.free)}</button>` : ''
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}</div><div>${picks}${go}${off}</div></div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${when}</div><div>${picks}${go}${off}</div></div>`
 }
 
 /** What a click makes of what is picked. */
