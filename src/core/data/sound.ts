@@ -754,6 +754,8 @@ export const HURT = {
    * held pulse can follow. Over the quiet stretch's ease (HURT.ease) it softens; the quiet mend's exhale carries its last
    * beat (HURT.quiet.beats: [seconds, gain]), and then it is gone; a lit station's mend has one (HURT.station.beat).
    */
+  /** R377 (far-6, 227): hurt for so long, the breath and the heart go down so far where nothing is near him. */
+  long: { after: 120, softer: 0.42 },
   heart: { level: 0.3, startSeconds: 0.35, bpm: 104, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
 } as const
 

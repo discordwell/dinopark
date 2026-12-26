@@ -14,7 +14,9 @@ import { createRng } from '../rng.ts'
 import { bigOneWalks, crossesOver, huntsTheNight } from './animals/bigOneNight.ts'
 import { shownFrom } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
+import { HAPPENS } from '../data/tunnelHappens.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { goesOver } from './tunnelHappens.ts'
 
 const secondsSince = (b: Pick<BreachState, 'tick'>, t: number): number => ((b.tick as number) - t) / TICK_HZ
 
@@ -68,7 +70,13 @@ export const feltFor = (b: Pick<BreachState, 'felt' | 'tick'>, way: FeltWay): nu
 export const hushes = (b: Pick<BreachState, 'felt' | 'tick'>): boolean => { const t = feltFor(b, 'hush'); return t !== null && t < FELT.hush.seconds }
 
 /** How far down the ground has him now for a tread of it, 0 to 1. */
-export function trembles(b: Pick<BreachState, 'felt' | 'tick'>): number {
+export function trembles(b: Pick<BreachState, 'felt' | 'tick' | 'rooms'>): number {
+  // R377: all of them go over him.
+  const over = goesOver(b)
+  if (over !== null) {
+    const last = HAPPENS.goes.shakes.findLast(([at]) => over >= at), into = last === undefined ? 1 : (over - last[0]) / FELT.treads.dipSeconds
+    return into >= 1 ? 0 : last![1] * exact.sin(3 * Math.PI * into) * (1 - into) * (1 - into)
+  }
   const t = feltFor(b, 'treads'), T = FELT.treads
   if (t === null) return 0
   const i = T.at.findLastIndex((at) => t >= at), into = i < 0 ? 1 : (t - T.at[i]!) / T.dipSeconds
