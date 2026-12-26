@@ -768,6 +768,13 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
+animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
+tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in
+their tracks: claws, all one way, thicker toward the gate; beside it a bay of wire pressed flat. Before the gate one of them stands with its face to where the others went. It minds what it hears and sees as any does: he creeps by
+behind it, or waits three quarters of a minute, and it calls once, long, and goes after them. On the road lie a runner half eaten and the park's toy; a hundred metres before the town's gate the tracks leave the road by the side,
+and he hears no more of them. What is on that road, and at its end, is as it was. Undo: `withTide` and `tideOnRoad` (`src/core/journey/tide.ts`) giving the level back.
+
 **R374. What the night has is met, and not only written.** The coordinating session's (2026-12-25, `home/small-hours`), reversible. The tyrannosaurus of an area he comes to by road goes by before him where the
 night has it do so (one area of up to three; in the others it is felt or heard): once, whole, black against the sky, 20 to 40 m off, heard some seconds before, never hunting. It stands before him on his way, set down there
 out of his sight and hearing, and sets out when he would see it from where he is and as he looks, standing or walking on: over a road, behind a hedge or a fence, on a bank, at a walk's end

@@ -107,7 +107,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `town.shutter` | There are people down there | townWindow, the first five | the town past its gate | 3 | 1.90 | -7.5 | -24.6 | -20.2 | -16.8 | -19.7 | 250 | 223 | 541 | `hall.damper` 2.4 + 6.6 | [png](night/town.shutter.png) |
 | `town.door` | Somebody opens to you | townDoor, where nobody is left | the town past its gate | 3 | 1.90 | -10.1 | -25.7 | -23.3 | -18.5 | -29.3 | 125 | 116 | 967 | `hatch.open` 4.0 + 6.4 | [png](night/town.door.png) |
 | `gate.scrapes` | They are still there | now and then, once the first dark is over | 44 m down the way | 3 | 3.25 | -14.3 | -34.8 | -29.0 | -25.6 | -25.8 | 2000 | 1724 | 205 | `member.die` 3.6 + 6.6 | [png](night/gate.scrapes.png) |
-| `gate.leans` | It is still there | now and then, once the first dark is over | 44 m down the way | 3 | 2.92 | -11.5 | -30.4 | -27.1 | -23.7 | -24.8 | 500 | 315 | 536 | `train.wind` 3.5 + 3.0 | [png](night/gate.leans.png) |
+| `gate.leans` | It is still there | now and then, once the first dark is over | 44 m down the way | 3 | 2.92 | -11.5 | -30.4 | -27.1 | -23.7 | -24.8 | 500 | 315 | 536 | `far.call` 2.2 + 2.3 | [png](night/gate.leans.png) |
 | `find.tune` | Somebody left it playing | every 4.1 s till he comes to it | 62 m | 4 | 4.38 | -11.8 | -26.5 | -22.9 | -18.5 | -18.5 | 500 | 639 | 1032 | `way.speaker` 1.0 + 3.9 | [png](night/find.tune.png) |
 | `find.dies` | And now it stops | once, as he comes | at it | 3 | 6.61 | -12.7 | -27.3 | -24.5 | -20.1 | -20.1 | 500 | 572 | 276 | `find.tune` 3.1 + 3.3 | [png](night/find.dies.png) |
 | `find.flare` | Somebody was here a moment ago | every 1.1 s | 34 m | 5 | 2.08 | -10.6 | -28.8 | -21.3 | -19.7 | -20.5 | 4000 | 3789 | 210 | `pack.chitter@20m` 4.9 + 5.4 | [png](night/find.flare.png) |
@@ -130,6 +130,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `hall.dims` | The siren is taking the light | the second siren, as he begins to wind | the hall | 4 | 4.73 | -9.3 | -20.5 | -19.1 | -16.5 | -25.8 | 63 | 92 | 476 | `hall.cold` 2.3 + 2.6 | [png](night/hall.dims.png) |
 | `hall.lit` | And gives it back | the second siren, once it holds | the hall | 3 | 2.76 | -5.4 | -22.0 | -19.2 | -17.3 | -18.9 | 250 | 239 | 5 | `job:letGo` 3.1 + 4.4 | [png](night/hall.lit.png) |
 | `over.answer` | It was heard | the third siren, once it holds | all over the island | 4 | 3.45 | -0.6 | -14.0 | -10.6 | -8.1 | -9.6 | 125 | 257 | 401 | `big.call:tyrannosaurus:20s` 1.4 + 5.0 | [png](night/over.answer.png) |
+| `far.call` | They are all over there, and going | after the last siren | all over the last area and the last road | 4 | 2.90 | -7.4 | -22.1 | -18.2 | -15.1 | -16.3 | 500 | 357 | 391 | `gate.leans` 2.2 + 2.3 | [png](night/far.call.png) |
 | `over.roof` | And it is here | the last of the answers | right over him | 5 | 6.02 | 0.0 | -15.7 | -13.8 | -10.7 | -12.0 | 63 | 189 | 5 | `way.out@120m` 3.9 + 5.1 | [png](night/over.roof.png) |
 | `hall.smoke` | It draws: that goes up everywhere | the flue opened | at his hand | 3 | 7.35 | -8.4 | -29.0 | -26.3 | -21.0 | -23.2 | 250 | 306 | 812 | `train.brakes` 3.4 + 6.4 | [png](night/hall.smoke.png) |
 | `hall.bell` | All of them heard that | the bell rung | at his hand | 4 | 3.85 | -13.2 | -26.8 | -22.7 | -20.0 | -20.0 | 1000 | 737 | 541 | `find.tune` 2.7 + 5.5 | [png](night/hall.bell.png) |
@@ -166,7 +167,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `jeep.stops` | It goes no farther | jeep stops | you, in it | 2 | 1.96 | -3.6 | -18.7 | -18.0 | -15.3 | -18.8 | 63 | 227 | 296 | `animal.near:tyrannosaurus` 2.9 + 6.8 | [png](night/jeep.stops.png) |
 | `jeep.cools` | It is dead, and hot | every 1.7 s for half a minute | near it | 5 | 1.99 | -12.1 | -32.9 | -25.5 | -21.3 | -21.7 | 4000 | 3380 | 246 | `pack.chitter:leap` 1.8 + 9.0 | [png](night/jeep.cools.png) |
 | `jeep.struck` | They are at it | jeep struck | 60 m | 2 | 1.61 | -3.2 | -20.3 | -17.1 | -13.2 | -18.7 | 125 | 135 | 5 | `jeep.coughs` 2.4 + 4.0 | [png](night/jeep.struck.png) |
-| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter` 3.2 + 5.6 | [png](night/jeep.glass.png) |
+| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter:leap` 3.2 + 5.6 | [png](night/jeep.glass.png) |
 | `cable.horn` | The gondola is about to move, and everything near knows it | cable horn (the lever is home) | 80 m, to an animal | 2 | 2.53 | -8.0 | -19.6 | -15.1 | -14.0 | -14.3 | 250 | 448 | 65 | `jeep.starter` 4.7 + 3.4 | [png](night/cable.horn.png) |
 | `cable.starts` | The motor runs | cable starts, wakes | 45 m, to an animal | 3 | 2.75 | -7.5 | -19.1 | -21.4 | -19.2 | -26.8 | 63 | 104 | 5 | `jeep.idles` 0.5 + 4.9 | [png](night/cable.starts.png) |
 | `cable.stops` | The motor has stopped | cable stops | the deck | 4 | 2.39 | -11.1 | -22.0 | -23.9 | -21.2 | -29.3 | 63 | 103 | 120 | `jeep.idles` 0.4 + 4.6 | [png](night/cable.stops.png) |
@@ -259,7 +260,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `bed:insects` | The night's insects | outside at night | everywhere | 5 | 39.92 | -25.7 | -47.5 | -40.8 | -35.8 | -36.5 | 4000 | 4426 | 1288 |  | [png](night/bed_insects.png) |
 | `bed:calls` | The night's calls | outside at night | everywhere | 5 | 22.49 | -17.8 | -42.6 | -31.9 | -28.2 | -28.8 | 500 | 360 | 20226 |  | [png](night/bed_calls.png) |
 
-### Pairs a person could confuse (78)
+### Pairs a person could confuse (80)
 
 Two rows whose third-octave profiles differ by less than 4 dB on average (colour) and whose loudness every 20 ms from their starts differs by less than 5 dB on average (shape) over the 20 ms steps where either is within 20 dB of its loudest (the sound, not the night's reverb after it), both floored at -30 dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss; held rows that tell the same thing, as one sound at two distances) are not compared.
 
@@ -273,6 +274,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `cable.hum` and `cable.motor`: colour 1.7 dB, shape 1.8 dB apart
 - `room.hum` and `hall.cold`: colour 3.2 dB, shape 0.6 dB apart
 - `save:saveSide:velociraptor` and `save:large:triceratops`: colour 2.3 dB, shape 1.8 dB apart
+- `gate.leans` and `far.call`: colour 2.2 dB, shape 2.3 dB apart
 - `save:saveAhead:velociraptor` and `save:large:triceratops`: colour 2.3 dB, shape 2.3 dB apart
 - `hall.cold` and `hall.hoist`: colour 3.2 dB, shape 1.6 dB apart
 - `find.tune` and `way.speaker`: colour 1.0 dB, shape 3.9 dB apart
@@ -323,6 +325,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `gate.slam` and `jeep.coughs`: colour 3.7 dB, shape 3.7 dB apart
 - `hall.lit` and `job:letGo`: colour 3.1 dB, shape 4.4 dB apart
 - `animal.step:triceratops:limp` and `jeep.struck`: colour 3.7 dB, shape 3.7 dB apart
+- `far.call` and `animal.slur:triceratops`: colour 2.9 dB, shape 4.6 dB apart
 - `step.bump.gate` and `step.bump.metal`: colour 3.7 dB, shape 3.9 dB apart
 - `job.horn` and `hall.hooks`: colour 3.3 dB, shape 4.3 dB apart
 - `gate.slam` and `gate.hit`: colour 3.0 dB, shape 4.7 dB apart
@@ -342,7 +345,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `gate.claws` and `rifle.shot`: colour 3.9 dB, shape 5.0 dB apart
 - `animal.step:triceratops` and `jeep.door`: colour 3.9 dB, shape 5.0 dB apart
 
-### Louder than they deserve (164)
+### Louder than they deserve (165)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
@@ -427,14 +430,15 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `hall.damper` is 15.5 LU over `hall.give` (and 83 more)
 - `hall.hoist` is 9.2 LU over `hall.give` (and 20 more)
 - `hall.beam` is 8.2 LU over `hall.give` (and 5 more)
-- `felt.tread` is 19.4 LU over `hall.give` (and 185 more)
+- `felt.tread` is 19.4 LU over `hall.give` (and 186 more)
 - `felt.breath` is 14.2 LU over `hall.give` (and 122 more)
 - `animal.shoulders` is 16.7 LU over `hall.give` (and 153 more)
 - `hall.bolts` is 20.1 LU over `hall.give` (and 122 more)
 - `hall.dims` is 13.9 LU over `hall.give` (and 60 more)
 - `hall.lit` is 13.1 LU over `hall.give` (and 18 more)
 - `over.answer` is 22.3 LU over `hall.give` (and 134 more)
-- `over.roof` is 19.7 LU over `hall.give` (and 185 more)
+- `far.call` is 15.2 LU over `hall.give` (and 82 more)
+- `over.roof` is 19.7 LU over `hall.give` (and 186 more)
 - `hall.smoke` is 9.4 LU over `hall.give` (and 7 more)
 - `hall.bell` is 10.3 LU over `hall.give` (and 28 more)
 - `crank.torn` is 12.7 LU over `hall.give` (and 49 more)
