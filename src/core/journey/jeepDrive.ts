@@ -135,7 +135,7 @@ function wayBy(road: RoadLevel, r: OnRoad, at: Vec2, yaw: number, hand: 1 | -1):
 }
 /** The way its nose points to most. */
 function wayAhead(road: RoadLevel, r: OnRoad, at: Vec2, yaw: number): JeepWay {
-  return waysHere(road, r, at).map((w) => ({ w, a: Math.abs(wrapAngle(yawTo(at, aimOf(road, w, at)) - yaw)) + (w.arm === r.arm ? 0 : 0.2) + 0.08 * offLine(road.lines[w.arm]!, at).d })).sort((a, b) => a.a - b.a || a.w.arm - b.w.arm)[0]!.w
+  return waysHere(road, r, at).map((w) => ({ w, a: Math.abs(wrapAngle(yawTo(at, aimOf(road, w, at)) - yaw)) + (w.arm === r.arm ? 0 : 0.1) + 0.04 * offLine(road.lines[w.arm]!, at).d })).sort((a, b) => a.a - b.a || a.w.arm - b.w.arm)[0]!.w
 }
 
 export interface Rolled { readonly at: Vec2; readonly yaw: number; readonly turn: number; readonly road: OnRoad }
@@ -178,7 +178,7 @@ export function rolls(level: BreachLevel, road: RoadLevel, n: JeepNight, input: 
 /** Where a place lies on the way it goes. */
 function where(road: RoadLevel, w: JeepWay, at: Vec2): { readonly along: number; readonly off: number } { const o = offLine(road.lines[w.arm]!, at); return { along: o.along, off: o.d * o.hand } }
 /** It has come round: the hand that brought it there does no more till he lets go of the wheel. */
-function landed(r: OnRoad, w: JeepWay): OnRoad { const { goes: _g, back: _b, to: _t, ...rest } = r; return { ...rest, arm: w.arm, ...(w.back === true ? { back: true as const } : {}), done: true } }
+function landed(r: OnRoad, w: JeepWay): OnRoad { const { goes: g, back: _b, to: _t, ...rest } = r; return { ...rest, arm: w.arm, ...(w.back === true ? { back: true as const } : { to: way(w.arm) }), ...(g?.by === undefined ? {} : { done: true as const }) } }
 
 /** What his hand on the wheel asks for this tick (`answered`: held since before the fork, it has said which way there and does no more), before it rolls: which way at the fork ahead, to come round, or over to another arm. */
 export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input: Pick<FirstPersonInput, 'moveX' | 'moveZ'>): OnRoad {
@@ -203,14 +203,19 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
     // A touch the other way is a correction: a car would straighten by it, and not come all the way round again.
     if (hand === r.goes.by || (hand !== undefined && held >= T.lastSeconds && hand === r.goes.hand)) return kept
     if (hand !== undefined && held >= T.lastSeconds) return { ...kept, goes: { ...wayBy(road, r, n.at, n.yaw, hand), hand, by: hand } }
-    // Most of the way round it goes on to where he turned it; else to where its nose points now.
-    if (r.goes.by !== undefined) return { ...kept, goes: towards(road, r, n, round(n.yaw, yawTo(n.at, aimOf(road, r.goes, n.at)), r.goes.hand) < T.most ? way(r.goes.arm, r.goes.back) : wayAhead(road, r, n.at, n.yaw)) }
+    // Most of the way round in the road it goes on to where he turned it; else, and by a fork, to where its nose points now.
+    if (r.goes.by !== undefined) return { ...kept, goes: towards(road, r, n, (road.fork === null || distance(n.at, road.fork) > T.late) && round(n.yaw, yawTo(n.at, aimOf(road, r.goes, n.at)), r.goes.hand) < T.most ? way(r.goes.arm, r.goes.back) : wayAhead(road, r, n.at, n.yaw)) }
     return kept
   }
   if (input.moveZ < 0 || (input.moveZ === 0 && r.pace <= 0.2)) return kept
   // At the fork itself, back up an arm and on to another one: no rail goes round that.
   if (r.back === true && to > 0 && to < T.cuts && next === undefined && comes) next = waysAt(road, r.arm, true)[byItself(road, r, waysAt(road, r.arm, true))]!
-  if (r.back === true && next !== undefined && next.back !== true && to < T.cuts) return { ...kept, goes: towards(road, r, n, next) }
+  if (r.back === true && next !== undefined && to < T.cuts) {
+    // With his hand over it goes round to that side for as long as he holds it there, and then on where its nose points: so he has the arm he means, of two on that hand.
+    const ways = waysAt(road, r.arm, true), last = ways[hand === 1 ? ways.length - 1 : 0]!
+    if (hand !== undefined && last.back !== true && n.sill === undefined) return { ...kept, goes: { ...last, hand, by: hand } }
+    if (next.back !== true) return { ...kept, goes: towards(road, r, n, next) }
+  }
   // Past the fork, a little late: over to the arm on that hand. On the open road, held: round. By a fork that is still ahead the hand has said which way, and does no more.
   if (hand !== undefined && r.pace >= 0 && done !== true && kept.answered !== true && n.sill === undefined) {
     // Over to an arm: from where it will be once it goes slowly enough for that.
@@ -218,7 +223,7 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
     if (over ? held >= T.lateSeconds : Math.abs(r.pace) <= T.free && held >= (slow ? T.holds : T.slows) && !tight(level, road, r)) return { ...kept, goes: { ...to_, hand, by: hand } }
   }
   // Its nose across the road, from backing: he presses ahead, and it comes round to where it points.
-  if (r.pace >= 0 && r.comes !== true && (across(road, n) > T.next || Math.abs(r.off) > T.lands + 0.4)) return { ...kept, goes: towards(road, r, n, wayAhead(road, r, n.at, n.yaw)) }
+  if (r.pace >= 0 && r.comes !== true && (across(road, n) > T.next || Math.abs(r.off) > T.lands + 0.4)) return { ...kept, goes: towards(road, r, n, comes && next !== undefined && next.back === r.back ? next : wayAhead(road, r, n.at, n.yaw)) }
   return kept
 }
 const towards = (road: RoadLevel, r: OnRoad, n: Pick<JeepNight, 'at' | 'yaw'>, w: JeepWay): NonNullable<OnRoad['goes']> => { void r; return { ...w, hand: wrapAngle(yawTo(n.at, aimOf(road, w, n.at)) - n.yaw) > 0 ? -1 : 1 } }
@@ -232,10 +237,12 @@ export function paceFor(road: RoadLevel, r: OnRoad, n: JeepNight, sprint: boolea
   return sprint ? J.pace.hurries : J.pace.drives
 }
 
-/** The arm it goes on by, from just before the fork: as the key said, or its side. */
-export function byArm(road: RoadLevel, r: OnRoad): OnRoad {
+/** The arm it goes on by, from just before the fork: as the key said, or its side. The arms part a little before that: from where it is, and not a metre and a half beside it at a stroke. */
+export function byArm(road: RoadLevel, r: OnRoad, at: Vec2): OnRoad {
   const fork = forkOf(road)
   if (road.fork === null || r.goes !== undefined || r.back === true || r.along > fork || r.along <= fork - J.fork.choose) return r
   const ways = waysAt(road, r.arm, undefined)
-  return { ...r, arm: (r.to ?? ways[byItself(road, r, ways)]!).arm }
+  // Said once: where the arms part his side is another on each of them.
+  const to = r.to ?? ways[byItself(road, r, ways)]!
+  return { ...r, to, arm: to.arm, ...(to.arm === r.arm ? {} : where(road, way(to.arm), at)) }
 }

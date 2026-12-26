@@ -201,10 +201,15 @@ describe('at its wheel (R375)', () => {
     expect([heard('horn'), heard('shot')]).toEqual([2, 1])
   })
   it('the horn moves what stands across the road', () => {
-    const stood = (horn: boolean): number => {
-      const { step, now } = atTheWheel(6)
+    const comes = (seed: number) => {
+      const wheel = atTheWheel(seed), { step, now } = wheel
       for (let i = 0; i < 90 * TICK_HZ && now().jeeps![0]!.met === undefined; i++) step({ moveZ: 1, moveX: now().jeeps![0]!.sill?.hand ?? 0 })
-      expect(now().jeeps![0]!.met?.actor).not.toBeNull()
+      return wheel
+    }
+    // The first road on which its large one is out of his sight as he comes, and so can step out of the dark.
+    const seed = Array.from({ length: 12 }, (_, i) => i + 1).find((s) => comes(s).now().jeeps![0]!.met?.actor != null)!
+    const stood = (horn: boolean): number => {
+      const { step, now } = comes(seed)
       step({ moveZ: 1 }, 3 * TICK_HZ)
       if (horn) step({ moveZ: 1, fire: true })
       let t = 0

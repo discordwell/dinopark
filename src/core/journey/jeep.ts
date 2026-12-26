@@ -263,7 +263,7 @@ export function armsByHand(road: RoadLevel): readonly number[] {
   return road.lines.map((_, i) => i).sort((a, b) => off[b]! - off[a]! || a - b)
 }
 function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, input: FirstPersonInput, say: (id: number, what: JeepEvent['what'], at?: Vec2) => void, set: (id: number, to: JeepNight) => void, now: () => BreachState): BreachState {
-  const P = J.pace, n = b.jeeps![id]!, was = byArm(road, steers(level, road, n, input)), arm = was.arm, on = was.back !== true && was.goes === undefined
+  const P = J.pace, n = b.jeeps![id]!, was = byArm(road, steers(level, road, n, input), n.at), arm = was.arm, on = was.back !== true && was.goes === undefined
   const line = road.lines[arm]!, block = road.blocks[arm]!
   // How fast it may go: slowly by the fork and round a bend; no farther than what stops it, nor than what stands across.
   const cruise = paceFor(road, was, n, input.sprint)

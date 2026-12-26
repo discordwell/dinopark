@@ -52,6 +52,7 @@ function turning(act0: BreachAct, seed: number, nth: number, from: 'road' | 'arm
     if (begun === null && (from === 'arm' || r.along >= fork - 30)) begun = t
     if (there && distance(n.at, road.fork!) > 9) return row(t)
     if (n.dead !== undefined || act.breach.player.jeep === undefined) return row(null)
+    if (process.env.EACH !== undefined && process.env.TRACE === `${from}:${arm}:${late}` && t >= Number(process.env.EACH) * TICK_HZ && t < (Number(process.env.EACH) + 1) * TICK_HZ) console.log('EACH', JSON.stringify(r), JSON.stringify(keys))
     if (t % STEP === 0) {
       if (process.env.TRACE === `${from}:${arm}:${late}`) console.log(`${(t / TICK_HZ).toFixed(1)}s at ${n.at.x.toFixed(1)},${n.at.z.toFixed(1)} nose ${((n.yaw * 180) / Math.PI).toFixed(0)} ${JSON.stringify({ ...r, along: Math.round(r.along - fork), off: Math.round(r.off * 10) / 10, pace: Math.round(r.pace * 10) / 10 })} keys ${JSON.stringify(keys)}`)
       // Far down another arm he looks to the road that brings him back to the fork; by the fork to the arm he wants, ten metres on.
@@ -61,7 +62,7 @@ function turning(act0: BreachAct, seed: number, nth: number, from: 'road' | 'arm
       // He backs till it lies before him again, or for six seconds, and longer each time.
       else if (backs > 0) { backs = Math.abs(rel) < 0.9 ? 0 : backs - STEP; since = t; keys = { moveZ: -1, moveX: learned ? side : -side } }
       else {
-        if (Math.abs(rel) < best - 0.25) { best = Math.abs(rel); since = t }
+        if (Math.abs(rel) < best - 0.25 || Math.abs(rel) <= 1.75) { best = Math.abs(rel); since = t }
         // It does not come round, or it lies behind him: after two seconds and a half he brakes and backs, as far-8 did; the second time that did not help he tries the wheel the other way.
         if (Math.abs(rel) > 1.75 && t - since > 2.4 * TICK_HZ) { tries++; backs = (3 + 3 * Math.min(3, tries)) * TICK_HZ; best = Infinity; learned = tries >= 2 && tries % 2 === 0; keys = { moveZ: -1, moveX: learned ? side : -side } }
         else keys = { moveZ: 1, moveX: Math.abs(rel) < 0.35 ? 0 : side }
