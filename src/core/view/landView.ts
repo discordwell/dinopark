@@ -5,6 +5,7 @@
  */
 import { gutters } from '../breach/stirs.ts'
 import { darkKiosks } from '../breach/kiosks.ts'
+import { lampPassed } from '../journey/passing.ts'
 import { lampGives } from '../breach/felt.ts'
 import { shakenTrees } from './feltView.ts'
 import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
@@ -294,7 +295,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i) && !lampGives(b, l.at), lead: i, ...tinted(l, worn, level.own) })),
+    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !(gutters(b, i) || lampPassed(level, b, i)) && !lampGives(b, l.at), lead: i, ...tinted(l, worn, level.own) })),
     ...land.stands.flatMap((s): LampView[] => {
       const name = s.lamp === true ? lampedAs(s) : null
       if (name === null) return []
@@ -308,7 +309,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) && !lampGives(b, l.at) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !(gutters(b, i) || lampPassed(level, b, i)) && !lampGives(b, l.at) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
   return {
     ...flat,
     entities: [...entities, ...posts, ...shakenTrees(level, b, (id) => plantedOn(land).get(id))],

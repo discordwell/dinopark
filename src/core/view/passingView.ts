@@ -1,0 +1,29 @@
+/** R377: what is heard of the one thing that goes on at an empty place of his way (journey/passing.ts); the lamp it puts out is landView's. */
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { OpeningMoment, SoundCue } from '../../contract/view.ts'
+import { nothingAfterHim } from '../breach/mapNight.ts'
+import { PASSING } from '../data/passing.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { passingNow } from '../journey/passing.ts'
+import { v3 } from './parkPlan.ts'
+
+export function passingMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  if (level.passing === undefined || b.passed === undefined || b.player.underground !== null || !nothingAfterHim(b)) return []
+  const now = passingNow(level, b)
+  if (now === null) return []
+  const { it, seconds, i } = now, way = now.back ? -1 : 1, out: OpeningMoment[] = []
+  const put = (key: string, sound: SoundCue['sound'], from: Vec2, ahead: number, aside: number, volume: number): void => {
+    const at = { x: from.x + it.on.x * way * ahead - it.on.z * it.hand * aside, z: from.z + it.on.z * way * ahead + it.on.x * it.hand * aside }
+    out.push({ key: `passing:${i}:${key}`, cue: { sound, at: v3(at.x, groundAt(level, at) + 0.8, at.z), volume } })
+  }
+  if (it.what === 'paces') {
+    // A step for each of his, a little after it; as he stands it has stopped.
+    const P = PASSING.paces, stride = 1.6, walked = b.player.walkedMetres - now.from, n = Math.floor(walked / stride)
+    if (seconds < P.seconds && n > 0 && walked - n * stride > 0.35 && walked - n * stride < 0.95) put(`step:${n}`, 'animal.step', b.player.at, -P.behind, P.aside, 0.85)
+    return out
+  }
+  PASSING.beats[it.what].forEach(([when, sound, ahead, aside, loud], k) => { if (loud > 0 && seconds >= when && seconds < when + 0.5) put(`${k}`, sound, it.at, ahead, aside, loud) })
+  return out
+}

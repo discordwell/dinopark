@@ -41,6 +41,7 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
+import { stepPassing } from '../journey/passing.ts'
 import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
@@ -419,6 +420,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
   b = stepFinds(level, b, events)
+  b = stepPassing(level, b)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   // R377: after the last siren none of it is here any more.
   b = stepTide(level, b, events)

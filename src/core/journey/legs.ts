@@ -30,6 +30,7 @@ import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
 import { findsOf } from './finds.ts'
+import { passingOf, withPassing } from './passing.ts'
 
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
@@ -41,7 +42,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying {
   const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length)
-  return { halls: 1, hall, finds: findsOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}) }
+  return { halls: 1, hall, finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}) }
 }
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
@@ -72,7 +73,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   // The men and the books are the night's: those of its first area's cut.
   const first = cutArea(isle, j.areas[0]!)
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
-  if (leg.kind === 'road') return { ...roadNight(leg.road, first.act), journey: j }
+  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: withPassing(road.level, passingOf(isle, j)), journey: j } }
   const how = layingOf(isle, j)
   if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)

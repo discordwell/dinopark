@@ -9,6 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
+import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
@@ -74,6 +75,8 @@ export interface Laying {
   readonly siren?: SirenPlace
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
+  /** R377: the small things of its emptiest places (src/core/journey/passing.ts). Absent: none. */
+  readonly passing?: readonly PassingKind[]
 }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
@@ -84,6 +87,16 @@ export interface Find {
   /** As an entity's: 0 leaves its front at +Z. */
   readonly facing: number
 }
+
+/** R377: one small thing at an empty place of his way (src/core/journey/passing.ts): what, where, which way his way goes there, and to which side of it. */
+export interface Passing {
+  readonly what: PassingKind
+  readonly at: Vec2
+  readonly on: Vec2
+  readonly hand: 1 | -1
+}
+/** He came to it: when, how far he had walked by then, and whether from the other side. */
+export interface Passed { readonly since: Tick; readonly from: number; readonly back: boolean }
 
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
 export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>

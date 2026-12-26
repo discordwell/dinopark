@@ -9,7 +9,7 @@ import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, TideNight } from './journey.ts'
+import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, Passed, TideNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -627,6 +627,8 @@ export interface BreachState extends BreachSnapshot {
   readonly jeeps?: readonly JeepNight[]
   /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */
   readonly finds?: readonly (Tick | null)[]
+  /** R377: as he came to each of `BreachLevel.passing`; null: not yet. Absent: to none. */
+  readonly passed?: readonly (Passed | null)[]
   readonly part?: JeepWant
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
