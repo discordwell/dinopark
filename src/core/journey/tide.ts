@@ -54,7 +54,7 @@ function trails(level: BreachLevel, kinds: readonly Kind[], at: Vec2, on: Vec2, 
 }
 
 /** The way a person walks from `from` to `to`, a point every few metres; empty where there is none. */
-function walked(level: BreachLevel, from: Vec2, to: Vec2): Vec2[] {
+export function walked(level: BreachLevel, from: Vec2, to: Vec2): Vec2[] {
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
   const out: Vec2[] = [], goal = spot(to)
   for (let p = spot(from), k = 0; k < 260; k++) {
