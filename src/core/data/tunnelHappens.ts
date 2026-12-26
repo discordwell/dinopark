@@ -42,7 +42,7 @@ export const HAPPENS = {
    * ground at `shakes` [seconds, how hard]. It is so far down the tunnel he goes out by, as a share of it, and no nearer the door than `from`.
    */
   goes: {
-    share: 0.3, from: 9, least: 20,
+    share: 0.3, from: 9, /** Shorter than this he would have the lid up before they were all over him. */ least: 60,
     over: [[0, -40, 'pack', 0.8], [1.5, -31, 'herd', 0.8], [2.7, -24, 'pack', 1], [3.7, -17, 'herd', 1], [4.9, -10, 'pack', 1], [5.8, -4, 'herd', 1.15], [7, 1, 'looks', 1.1], [7.6, 5, 'pack', 1], [8.8, 9, 'herd', 1.15], [10.1, 17, 'pack', 1], [11.3, 25, 'herd', 1], [13, 34, 'pack', 0.9], [14.6, 44, 'herd', 0.8]] as readonly (readonly [at: number, ahead: number, who: 'pack' | 'herd' | 'looks', loud: number])[],
     lamps: [[5.9, 6.05], [7.02, 7.3], [8.3, 8.42], [9.7, 9.86]] as readonly (readonly [number, number])[], lampMetres: 22,
     shakes: [[5.8, 0.4], [7, 0.85], [8.3, 0.7], [9.4, 0.55], [10.6, 0.35]] as readonly (readonly [number, number])[],
