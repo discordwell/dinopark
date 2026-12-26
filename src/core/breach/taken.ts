@@ -12,6 +12,7 @@ import { collidersIn } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
 import { floorAt, moveBody, topAt, worldOf, type World } from '../ground/world.ts'
 import { actorAsset, headlineAsset } from '../guardScene.ts'
 
@@ -30,13 +31,22 @@ const LEAVES = 0.6
 const inLeaves = (w: World, p: Vec2): boolean =>
   collidersIn(w.set, { min: { x: p.x - LEAVES, z: p.z - LEAVES }, max: { x: p.x + LEAVES, z: p.z + LEAVES } }, (c) => c.soft !== undefined && signedDistance(c.shape, p).distance < LEAVES).length > 0
 
+/** How high the ground as it is drawn comes about a head that lies at `p`: at the foot of a bank more than what he stands on there. */
+function banked(level: BreachLevel, p: Vec2): number {
+  if (level.land === undefined) return -Infinity
+  const g = groundOf(level.land)
+  let high = -Infinity
+  for (const r of [0, 0.2, 0.45]) for (let k = 0; k < (r === 0 ? 1 : 8); k++) high = Math.max(high, surfaceAt(g, p.x + r * exact.sin((k * Math.PI) / 4), p.z + r * exact.cos((k * Math.PI) / 4)))
+  return high
+}
+
 /** The best place for his head within `far` of where he stood: straight away from the blow, the more so the better, with room, and in no leaves. */
-function thrown(from: Vec2, away: Vec2, far: number, go: (dir: Vec2) => { readonly at: Vec2; readonly leaves: boolean }): Vec2 {
+function thrown(from: Vec2, away: Vec2, far: number, go: (dir: Vec2) => { readonly at: Vec2; readonly hidden: boolean }): Vec2 {
   let best = from, most = -Infinity
   for (const k of ROUND) {
     const [s, c] = [exact.sin((k * Math.PI) / 6), exact.cos((k * Math.PI) / 6)], dir = { x: away.x * c + away.z * s, z: away.z * c - away.x * s }
     const to = go(dir), gone = distance(from, to.at) / far
-    const worth = gone - 0.055 * Math.abs(k) - (to.leaves ? 0.7 : 0)
+    const worth = gone - 0.055 * Math.abs(k) - (to.hidden ? 0.7 : 0)
     if (worth > most + 1e-9) [best, most] = [to.at, worth]
   }
   return best
@@ -72,9 +82,10 @@ export function takenOf(level: BreachLevel, b: Pick<BreachState, 'actors'>, e: D
       ;[at, y] = [next.at, next.feet]
     }
     high.set(at, y)
-    return { at, leaves: inLeaves(w, at) }
+    return { at, hidden: inLeaves(w, at) || banked(level, at) > y + 0.3 }
   })
-  const y = high.get(head) ?? feet, back = distance(head, you.at) < L.least ? scale(away, -1) : scale(sub(you.at, head), 1 / distance(head, you.at))
+  // On a slope his head lies on it.
+  const y = Math.max(high.get(head) ?? feet, Math.min(banked(level, head) - 0.08, (high.get(head) ?? feet) + 0.6)), back = distance(head, you.at) < L.least ? scale(away, -1) : scale(sub(you.at, head), 1 / distance(head, you.at))
   // Over him it stands on the side it came from where he has gone down along a wall.
   const over = distance(head, you.at) < L.least ? back : toward(back, sub(e.at, head))
   const under = add(head, scale(over, 1.2))
