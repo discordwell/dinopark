@@ -1,0 +1,101 @@
+/**
+ * Looks at one thing of the island on its page, played with the mouse as somebody plays it, and says what stood there:
+ *   OUT=shots node tools/areas/look.ts [thing ...]        range  the range with its herd and pack: a gondola drawn over them, its card, the chase, a train
+ * `DRIVE_NO_BUILD=1` where dist/ is built. On a machine with a build (dinopark's worker), never beside another one.
+ */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import type { AreaAct } from '../../src/core/areas/acts.ts'
+import { lent } from '../../src/core/areas/site.ts'
+import type { Area } from '../../src/core/areas/state.ts'
+import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
+import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
+import { cellOf } from '../../src/core/frontback/park.ts'
+import { createRng } from '../../src/core/rng.ts'
+import { lineClock } from '../../src/core/running/clock.ts'
+import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
+import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import { driveBuild } from '../drive.ts'
+
+declare global { interface Window { __areas?: AreasHooks } }
+const out = process.env.OUT ?? 'shots', things = process.argv.slice(2)
+mkdirSync(out, { recursive: true })
+
+await driveBuild(3000, async (page, url) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001;) { const d = Math.min(left, left > 1 ? 0.1 : 0.05); window.__areas!.step(d); left -= d } }, s)
+  const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 1200), q)
+  const click = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 7, y - 3); await page.mouse.move(x, y); await step(0.25); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.35) }
+  const press = async (q: string, has = ''): Promise<boolean> => {
+    const p = await page.evaluate(([s, h]) => { const e = [...document.querySelectorAll<HTMLElement>(s!)].find((b) => b.getBoundingClientRect().width > 0 && (b.textContent ?? '').includes(h!)); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }, [q, has])
+    if (!p) { console.log('nothing to press', q, has); return false }
+    await click(p.x, p.y)
+    return true
+  }
+  const shot = async (n: string): Promise<void> => { await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); console.log('shot', n) }
+  const open = async (query: string): Promise<void> => { await page.goto(url(`index.html?${query}&headless=1`)); await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 180_000 }); await step(0.8) }
+  const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => window.__areas!.act(x), a)
+  /** Where a place of an area, in its squares, is on the page. */
+  const at = (id: HeartId, x: number, y: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [areaSpec(id).x + x * 24, areaSpec(id).z + y * 24])
+  const look = async (id: HeartId, x: number, y: number, half: number): Promise<void> => { await page.evaluate(([i, v]) => { window.__areas!.enter(i as never); window.__areas!.look(v as never) }, [id, { x: areaSpec(id).x + x * 24, z: areaSpec(id).z + y * 24, half }] as const); await step(0.2) }
+  /** The area as it stands on the page. */
+  const areaNow = async (id: HeartId): Promise<Area> => JSON.parse(await page.evaluate((i) => JSON.stringify(window.__areas!.isle().areas.find((a) => a.id === i), (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v)), id), (k, v) => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)) as Area
+
+  if (things.includes('range')) {
+    await open('areas=1&days=1&seed=1&cash=600')
+    await page.keyboard.press('Space')
+    await act({ do: 'buy', area: 'safari' })
+    await act({ do: 'range', area: 'safari', range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
+    const range = (await areaNow('safari')).ranges[0]!.id
+    for (const kind of ['gallimimus', 'gallimimus', 'velociraptor', 'velociraptor'] as const) await act({ do: 'lot', area: 'safari', range, kind })
+    await look('safari', 13, 9.5, 190)
+    await step(1)
+    await press('.ar .tools [data-a="tab"][data-v="rides"]')
+    console.log('tiles', await words('.ar .tools .tile'))
+    await press('.ar .tools .tile', 'Gondola')
+    const go = async (x: number, y: number): Promise<void> => { const p = await at('safari', x, y); await click(p.x, p.y) }
+    await go(17, 4)
+    console.log('station', await words('.run-hand'))
+    await press('button[data-next="high"]')
+    await go(16.5, 5.5)
+    const far = await at('safari', 14.5, 15.5)
+    await page.mouse.move(far.x - 5, far.y); await page.mouse.move(far.x, far.y); await step(0.5)
+    console.log('over them', await words('.run-hand'))
+    await shot('range-hand')
+    await click(far.x, far.y)
+    await go(18.5, 6)
+    const home = await at('safari', 17, 3.5)
+    await page.mouse.move(home.x - 5, home.y); await page.mouse.move(home.x, home.y); await step(0.5)
+    console.log('home', await words('.run-hand'))
+    await shot('range-home')
+    await click(home.x, home.y)
+    await step(1)
+    console.log('card', await words('.run-ride'))
+    await shot('range-card')
+    // Built, and the chase from above.
+    const posts = (await areaNow('safari')).site.lines?.at(-1)
+    console.log('stands', JSON.stringify(posts?.posts))
+    await press('button', 'Build it')
+    await step(2)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Space')
+    await page.evaluate(() => window.__areas!.skip(420))
+    await look('safari', 11, 10, 95)
+    for (let i = 0; i < 400 && !(await page.evaluate(() => window.__areas!.chasing())); i++) await step(0.2)
+    await step(2.2)
+    await shot('range-chase')
+    // A train along their fence.
+    const site = { ...lent(await areaNow('safari')), cashM: 900 }, laid = goodCoaster(site, createRng(5), 60, 90)
+    if (!laid || !(await act({ do: 'site', area: 'safari', action: laid }))) return void console.log('no coaster')
+    const park = lent(await areaNow('safari')), c = park.coasters!.at(-1)!, r = readCoasters(park).get(c.id)!
+    const a = r.answers.reduce((p, q) => (q.worth > p.worth ? q : p)), m = pointAt(r.run, (a.from + a.to) / 2)
+    console.log(`Thrill ${r.thrill}, ${r.answers.map((x) => `${x.name} ${x.does} ${x.from.toFixed(1)} to ${x.to.toFixed(1)} +${x.worth}`).join('; ')}`)
+    const tick = await page.evaluate(() => window.__areas!.run().tick)
+    let k = 0
+    while (k < 5000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from - 3.2 && t.s < a.from - 2.4) break; k++ }
+    await page.evaluate((n) => { window.__areas!.skip(n); window.__areas!.answer() }, k)
+    await look('safari', m.x, m.y, 80)
+    for (let i = 0; i < 3; i++) { await step(0.7); await shot(`range-train${i}`) }
+  }
+})

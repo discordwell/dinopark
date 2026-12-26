@@ -80,6 +80,8 @@ export interface AreaStage {
   rides(pen: number): boolean
   /** All who are, by their pens, and where each is, in the site's metres. */
   riding(): ReadonlyMap<number, Body>
+  /** A pack is after its herd on one of its ranges now. */
+  chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
   watch(pen: number): void
   /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
@@ -288,6 +290,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     },
     rides: (pen) => herds.riding().has(pen),
     riding: () => herds.riding(),
+    chasing: () => herds.chasing(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,
