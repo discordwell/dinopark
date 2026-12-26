@@ -236,10 +236,37 @@ export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind ==
 export const isDear = (p: Pick<FbPiece, 'plate' | 'of'>): boolean => p.plate !== undefined || p.of?.moment !== undefined
 
 /** The scenery that still has its ground, and what the pieces something was built over bring back; a kept one goes into a crate and brings back nothing. */
-export function settled(park: Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number } {
+export const settled = (park: Settling): Settled => settledBy(park, (p) => unfit(park, p) === null)
+export interface Settled { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number }
+type Settling = Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>
+/**
+ * The same for a park made of another in which every piece had its ground: only those are looked at again that are new, or that stand on or beside a square on which
+ * something else stands now. A garden of hundreds was gone through for every place a pen was tried in (D217).
+ */
+export function settledSince(park: Settling, was: Ground & Pick<FbPark, 'decor'>): Settled {
+  const near = new Uint8Array(W * H), there = park.decor === was.decor ? null : new Set(was.decor)
+  const mark = (c: number): void => { if (c >= 0) { near[c] = 1; for (const side of TURNS) { const n = beside(c, side); if (n >= 0) near[n] = 1 } } }
+  for (let c = 0; c < W * H; c++) if (park.kind[c] !== was.kind[c] || park.owner[c] !== was.owner[c]) mark(c)
+  // A platform and a gate keep the ground round them, on ways that lay there before too; and so does a door.
+  for (const [a, b] of [[park, was], [was, park]] as const) {
+    for (const p of a.pens) if (!b.pens.includes(p)) { const { front, back } = penEnds(p); mark(front); mark(back) }
+    for (const x of a.buildings) if (!b.buildings.includes(x)) mark(doorOf(x))
+  }
+  // What stands in a pen may be in the way of a ride's glass.
+  const rides = !!park.lines?.length || !!park.coasters?.length
+  return settledBy(park, (p) => (!(there && !there.has(p)) && !(rides && SCENERY[p.kind].place === 'pen') && !cellsUnder(p).some((c) => near[c])) || unfit(park, p) === null)
+}
+const under = new WeakMap<FbPiece, readonly number[]>()
+/** The squares a piece stands on. */
+function cellsUnder(p: FbPiece): readonly number[] {
+  let out = under.get(p)
+  if (!out) under.set(p, (out = [...new Set((spotsOf(p) ?? []).map(cellOfSpot))]))
+  return out
+}
+function settledBy(park: Settling, stands: (p: FbPiece) => boolean): Settled {
   const { crated } = park
   if (!park.decor?.length) return { decor: park.decor, crated, backM: 0 }
-  const stay = park.decor.filter((p) => unfit(park, p) === null)
+  const stay = park.decor.filter(stands)
   if (stay.length === park.decor.length) return { decor: park.decor, crated, backM: 0 }
   const gone = park.decor.filter((p) => !stay.includes(p)), kept = gone.filter(isKept)
   return { decor: stay, crated: kept.length ? [...(crated ?? []), ...kept] : crated, backM: gone.reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0) }

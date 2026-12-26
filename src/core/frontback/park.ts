@@ -633,12 +633,16 @@ export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c)
  * no square of `ADVISOR.fullSide` free cells fits (taken, or too hemmed in for a pen).
  */
 export function parcelFull(park: Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought' | 'terrain' | 'kind'>): number {
-  const side = ADVISOR.fullSide
-  const ground = (c: number): boolean => inParcel(park, c) && groundTakes(park.terrain[c]!, true)
-  const room = new Uint8Array(N)
-  for (let c = 0; c < N; c++) {
-    const sq = squareCells(c, side)
-    if (sq && sq.every((q) => ground(q) && park.kind[q] === KIND.free)) for (const q of sq) room[q] = 1
+  const side = ADVISOR.fullSide, maxX = maxXOf(park), room = new Uint8Array(N)
+  const ground = (c: number): boolean => xOf(c) <= maxX && groundTakes(park.terrain[c]!, true)
+  // How many free squares end at each, along its row: a square of them stands where so many rows below each other have as many (every act asks this, D217).
+  const run = new Uint8Array(N)
+  for (let y = 0; y < H; y++) for (let x = 0, n = 0; x < W; x++) {
+    const c = y * W + x
+    run[c] = n = park.kind[c] === KIND.free && ground(c) ? n + 1 : 0
+    let rows = 0
+    while (rows < side && y - rows >= 0 && run[c - rows * W]! >= side) rows++
+    if (rows === side) for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) room[c - j * W - i] = 1
   }
   let all = 0
   let full = 0
@@ -680,7 +684,11 @@ export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen
 /** What an animal costs in this park now, its fence, path and lane aside. */
 export const animalPriceM = (park: Pick<FbPark, 'sale'>, species: SpeciesId): number => (park.sale?.species === species ? park.sale.priceM : FB_SPECIES[species].priceM)
 
-export function draftOf(park: FbPark): Draft {
+/** What stands on each square, and whose it is and where its ways come from. */
+export type Ground = Pick<FbPark, 'kind' | 'owner' | 'pathParent' | 'laneParent'>
+/** `on`: a ground that is laid already, which the draft takes as it is and must not write to; else it has a copy of the park's own. */
+export function draftOf(park: FbPark, on?: Ground): Draft {
+  const { kind, owner, pathParent, laneParent } = on ?? { kind: park.kind.slice(), owner: park.owner.slice(), pathParent: park.pathParent.slice(), laneParent: park.laneParent.slice() }
   return {
     ...park,
     pens: park.pens.slice(),
@@ -689,10 +697,7 @@ export function draftOf(park: FbPark): Draft {
     breakouts: park.breakouts.slice(),
     plots: park.plots.slice(),
     grounds: park.grounds.slice(),
-    kind: park.kind.slice(),
-    owner: park.owner.slice(),
-    pathParent: park.pathParent.slice(),
-    laneParent: park.laneParent.slice(),
+    kind, owner, pathParent, laneParent,
   }
 }
 
