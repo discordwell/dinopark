@@ -15,7 +15,7 @@ export async function plan(h: See): Promise<void> {
   h.log('waters', JSON.stringify(water))
   await h.js((run) => run.ownDay?.())
   await h.click('.own-day [data-action="points"][data-id="water"]')
-  const sweep = async (most: number): Promise<void> => { let was = await h.says('.own-day .go'), n = 0; for (let y = 200; y < 720 && n < most; y += 40) for (let x = 440; x < 960 && n < most; x += 48) { await h.page.mouse.click(x, y); await h.js((run) => run.step(0.02)); const now = await h.says('.own-day .go'); if (now !== was) { n++; was = now; h.log('answered at', x, y, now) } } }
+  const sweep = async (most: number): Promise<void> => { let was = await h.says('.own-day .go'), n = 0; for (let y = 240; y < 720 && n < most; y += 90) for (let x = 460; x < 960 && n < most; x += 48) { await h.page.mouse.click(x, y); await h.js((run) => run.step(0.02)); const now = await h.says('.own-day .go'); if (now !== was) { n++; was = now; h.log('answered at', x, y, now) } } }
   await sweep(2)
   await h.step(7)
   await h.shot('lanterns')
@@ -42,7 +42,7 @@ export async function plan(h: See): Promise<void> {
   let last = ''
   for (let i = 0; i < 60; i++) {
     await h.js((run) => { for (let k = 0; k < 10; k++) run.step(0.3) })
-    const t = await h.js((run) => run.run().tick % 1080), said = await h.says('.run-says, .run-say')
+    const t = await h.js((run) => run.run().tick % 1080), said = await h.says('.run-said')
     if (said && said !== last) { last = said; h.log('tick', t, 'says', said) }
     if ([6, 13, 20, 26, 30, 34, 38].includes(i)) await h.shot(`evening-${t}`)
     if (await h.says('.run-print')) { h.log('print', await h.says('.run-print')); await h.shot('print'); break }

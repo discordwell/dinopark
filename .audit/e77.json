@@ -1,0 +1,6 @@
+[
+{"f":"src/game/running/walkPage.ts","a":"'.ar .tip'] as const","b":"'.ar .tip', '.run-animal', '.run-ride', '.run-piece', '.breed'] as const"},
+{"f":"src/game/areas/partyView.ts","a":"  const p = isle.party\n  if (!p || day < p.by || day > lastDayOf(p)) return undefined\n","b":"  const p = isle.party, own = isle.ownDays?.find((d) => d.on + 1 === day)\n  // A day of his own (R388) has its pennant too, by its name.\n  if (own && (!p?.yes || day < p.by || day > lastDayOf(p))) return { says: own.name, given: true }\n  if (!p || day < p.by || day > lastDayOf(p)) return undefined\n"},
+{"f":".audit/plan-eve.ts","a":"await h.says('.run-says, .run-say')","b":"await h.says('.run-said')"},
+{"f":".audit/plan-eve.ts","a":"for (let y = 200; y < 720 && n < most; y += 40) for (let x = 440;","b":"for (let y = 240; y < 720 && n < most; y += 90) for (let x = 460;"}
+]
