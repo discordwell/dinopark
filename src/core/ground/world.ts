@@ -32,7 +32,7 @@ export function worldOf(level: BreachLevel): World {
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
   const land = level.land === undefined ? null : groundOf(level.land)
-  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
+  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.decks ?? []), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
   const over = surfaces.length === 0 ? null : {
     min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
     max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },
