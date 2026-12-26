@@ -13,7 +13,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { lastOut, runFor, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
-import { DAY_TICKS, OPEN_TICKS, RIDES_TILL, daysAt, ofDay, rideTickOf, tickAt } from '../../core/running/clock.ts'
+import { DAY_TICKS, OPEN_TICKS, RIDES_TILL, daysAt, hourAt, ofDay, rideTickOf, tickAt } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { LastDay, Run, Walks } from '../../core/running/state.ts'
 import { walkWay } from '../../core/running/walkWay.ts'
@@ -137,6 +137,20 @@ export function eveningPace(run: Run): number | null {
   const now = eveningOf(run)
   if (!now) return null
   return ofDay(run.tick) < EVENING.stands ? (EVENING.stands - EVENING.sets) / walkSeconds(now.lay, lineUp(run.park, now.day)) : (EVENING.over - EVENING.stands) / finaleOf(run.park, now.day).seconds
+}
+
+/**
+ * The hour by whose light the evening is drawn: the walk goes from gold to rose, and what comes after stays in the last violet of it, for his
+ * animals have colours of their own and by night there are none. Then the night comes down in a moment.
+ */
+export function lightHour(run: Run, frac: number): number {
+  const t = ofDay(run.tick) + frac, hour = hourAt(run.tick + frac), day = run.stage === 'closing' ? lastDayNow(run) : null
+  if (!day?.walk.length || t < EVENING.sets) return hour
+  const { setsOut } = LAST_DAY, late = 20.35, last = 20.75
+  if (t < EVENING.stands) return setsOut + ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * (late - setsOut)
+  if (t < EVENING.over) return late + ((t - EVENING.stands) / (EVENING.over - EVENING.stands)) * (last - late)
+  const down = (t - EVENING.over) / 16, now = hour < 12 ? hour + 24 : hour
+  return (last + (now - last) * Math.min(1, down)) % 24
 }
 
 /** Ticks a second the trains run meanwhile: a little slower than by day, so that a day of theirs is enough for the whole evening. */

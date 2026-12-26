@@ -16,7 +16,7 @@ import { LAST_DAY } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { TURNS, penById, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
-import { DAY_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
+import { DAY_TICKS, ofDay } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -25,7 +25,7 @@ import { lampsAt, type Light } from './dusk.ts'
 import { createSkyShow } from './skyShow.ts'
 import { createTownCrowd, type Passing } from './townCrowd.ts'
 import { HALF, type WalkLine } from './walkLine.ts'
-import { EVENING, MOUTH, finaleAt, layOf, lineUp, noseAt, type InLine, type Laid, type Part } from './walkTime.ts'
+import { EVENING, MOUTH, finaleAt, layOf, lightHour, lineUp, noseAt, type InLine, type Laid, type Part } from './walkTime.ts'
 
 /** Metres a second a walk's clip goes at life size. */
 const STRIDE = 2.7
@@ -193,7 +193,7 @@ export function createWalkShow(scene: Scene): WalkShow {
         const size = k * share(s + w.fore - MOUTH) * (last && goesIn === 0 ? 1 : share(line.long - MOUTH + w.aft - s)), ux = Math.sin(p.facing), uz = Math.cos(p.facing)
         const ahead = (m: number, side = 0): Spot => ({ x: p.x + ux * m * size - uz * side * size, z: p.z + uz * m * size + ux * side * size })
         // The last of them turns to the town once it stands.
-        const turns = stands ? Math.min(1, (t - EVENING.stands) / 3.5) : 0, to = Math.PI / 4 + 0.35, by = Math.atan2(Math.sin(to - p.facing), Math.cos(to - p.facing)), facing = p.facing + (w.deck ? 0 : by * turns * turns * (3 - 2 * turns)), goes = !stands
+        const turns = stands ? Math.min(1, (t - EVENING.stands) / 3.5) : 0, to = Math.PI / 4 + 0.95, by = Math.atan2(Math.sin(to - p.facing), Math.cos(to - p.facing)), facing = p.facing + (w.deck ? 0 : by * turns * turns * (3 - 2 * turns)), goes = !stands
         // Now and then one calls to them; the last as it has turned.
         const key = `${pen.id}:${stands ? `stands${Math.floor((t - EVENING.stands) / 11)}` : Math.floor((s + i * 31) / 95)}`
         if (s > 12 && !calls.has(key) && (!stands || turns >= 1)) { calls.set(key, time); calling.push({ pen: pen.id, x: p.x, z: p.z }) }
@@ -214,20 +214,20 @@ export function createWalkShow(scene: Scene): WalkShow {
         if (!w.deck) for (const side of [-1, 1]) more.push(person(`walk:${pen.id}:board${side}`, ahead(w.long / 2 + 6, side * 1.9), p.facing, goes, half, i + side), person(`walk:${pen.id}:by${side}`, ahead(w.long * 0.12, side * (w.wide / 2 + 2.2)), p.facing, goes, half, i + side + 1))
         else more.push(person(`walk:${pen.id}:after`, ahead(-w.deck.long / 2 - 4), p.facing, goes, half, i))
         passing.push({ x: p.x, z: p.z, near: stands ? 60 : 20 + w.long * 0.6 })
-        const wide = w.long * 0.62 + (stands ? 14 : 9), over = w.long * (stands ? 0.75 : 0.5) + 6
+        const wide = w.long * 0.62 + (stands ? 22 : 9), over = w.long * (stands ? 0.95 : 0.5) + 6
         pools.setMatrixAt(lit, matrix.makeScale(wide, 1, wide).setPosition(p.x, 0.7, p.z))
         spot.setMatrixAt(lit++, matrix.makeScale(over, 1, over).setPosition(p.x, w.long * 0.12 + (w.deck ? 3 : 0), p.z))
       })
-      const dark = lampsAt(hourAt(run.tick + frac)), finale = finaleAt(run.park, day, t)
+      const dark = Math.min(1, lampsAt(lightHour(run, frac)) * 1.15), finale = finaleAt(run.park, day, t)
       for (const p of [pools, spot]) { p.count = lit; p.visible = lit > 0 && dark > 0; p.instanceMatrix.needsUpdate = true }
-      sand.opacity = dark * 0.55
-      hide.opacity = dark * 0.3
+      sand.opacity = dark * 0.6
+      hide.opacity = dark * (finale ? 0.42 : 0.3)
 
       // The rockets: over each place in turn; by the train as it goes its last round; and over the last of them all at once.
       const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand)
       if (finale && places.length && seconds > 0 && !run.escape && (nextRocket -= seconds) <= 0 && finale.part !== 'stands' && finale.at < finale.of.all[1] - 1) {
         const n = rockets++, a = n * 2.1, { part } = finale, next = places[n % places.length]!
-        const p = part === 'sky' ? next : part === 'ride' ? train ?? next : n % 3 ? { x: end.x + Math.cos(a) * 30 - 16, z: end.z + Math.sin(a) * 30 - 16 } : next
+        const p = part === 'sky' ? next : part === 'ride' ? train ?? next : n % 3 ? { x: end.x + Math.cos(a) * 26 - 6, z: end.z + Math.sin(a) * 26 - 6 } : next
         sky.launch(p.x, p.z)
         nextRocket = part === 'sky' ? 0.62 : part === 'ride' ? 1.5 : 0.24
       }

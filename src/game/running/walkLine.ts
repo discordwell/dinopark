@@ -104,7 +104,7 @@ export function walkLine(park: FbPark, way: WalkWay): WalkLine {
 /** Somebody of the town by the way: where, and how far along it. */
 export interface Stood extends At { readonly s: number; readonly row: number }
 /** Metres from one to the next in a row, from the way's edge to the first row, and from row to row; and round where the last of them stands. */
-const APART = 2.3, FIRST = 2.2, ROW = 2.5, ROUND = 7
+const APART = 1.9, FIRST = 2.2, ROW = 2.3, ROUND = 10
 /** People in the way of nobody: not on a platform, not on another stretch of the way, and not two on one spot. */
 export function townAlong(park: FbPark, line: WalkLine, stands: number, most: number): readonly Stood[] {
   const decks = park.pens.map((p) => { const { front } = penEnds(p), c = cellCentre(Math.max(0, front)), to = toPen(p, front); return { x: c.x, z: c.z, w: to.x ? 4.6 : 12.6, d: to.x ? 12.6 : 4.6 } })
@@ -112,7 +112,7 @@ export function townAlong(park: FbPark, line: WalkLine, stands: number, most: nu
   const put = (x0: number, z0: number, s: number, row: number): void => {
     // Nobody stands in ranks.
     const n = out.length * 12.9 + row, x = x0 + (Math.sin(n * 78.2) * 43758.5) % 0.62, z = z0 + (Math.sin(n * 37.7) * 24634.6) % 0.62
-    const key = `${Math.round(x / 1.75)},${Math.round(z / 1.75)}`
+    const key = `${Math.round(x / 1.5)},${Math.round(z / 1.5)}`
     if (taken.has(key) || line.off(x, z) < HALF + 1.4 || !standsOpen(park, x, z) || decks.some((d) => Math.abs(x - d.x) < d.w && Math.abs(z - d.z) < d.d)) return
     taken.add(key)
     out.push({ x, z, s, row })

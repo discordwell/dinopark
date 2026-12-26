@@ -75,7 +75,7 @@ import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createWalkShow, type WalkerAt } from './walkShow.ts'
-import { EVENING, eveningPace, ridesTick } from './walkTime.ts'
+import { EVENING, eveningPace, lightHour, ridesTick } from './walkTime.ts'
 import { HALF } from './walkLine.ts'
 import { createWalkPage } from './walkPage.ts'
 import { LAST_DAY_SAYS } from '../../core/view/lastDayView.ts'
@@ -189,7 +189,7 @@ const FAR_PEOPLE = 8
 const CHAT_SECONDS = 7
 
 /** Seconds after all the rockets went up at once at which the photograph is taken, and its size in pixels of the page. */
-const PICTURE_AT = 2.6, KEEPSAKE = { width: 720, height: 450 }
+const PICTURE_AT = 3.4, KEEPSAKE = { width: 720, height: 450 }
 
 /** What goes along when the zoo is left, as it stands: read from the packing list, as the crates are (R329). */
 const closingLine = (park: FbPark): string => { const { gondola, drawings, shipped } = packingOf(park); return CLOSING_LINE(gondola, drawings, shipped) }
@@ -1292,7 +1292,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
     const lamps = lampsNow()
-    dusk.frame(hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
+    dusk.frame(goes ? lightHour(run, frac) : hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
@@ -1308,7 +1308,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The best minute of the town's last day: the last of them in the light, everybody round it, and all the rockets.
     if (goes && goes.since > PICTURE_AT && !saidOnce.has('keepsake')) {
       saidOnce.add('keepsake')
-      keepsake = photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 9, z: goes.focus.z, half: goes.focus.half + 4 }, box, true), KEEPSAKE)
+      keepsake = photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 15, z: goes.focus.z, half: goes.focus.half + 5 }, box, true), KEEPSAKE)
       options.onKeepsake?.(keepsake)
     }
     const window_ = control ? null : card.window()

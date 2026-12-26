@@ -19,9 +19,9 @@ export interface SkyShow {
 }
 
 /** At once in the sky, sparks of each, and points of its tail. */
-const MOST = 16, SPARKS = 72, TAIL = 5, EACH = SPARKS + TAIL
+const MOST = 18, SPARKS = 96, TAIL = 6, EACH = SPARKS * 2 + TAIL
 /** Seconds up, open, and in all; metres to where it opens, and of its ball close in. */
-const RISES = 0.85, OPEN = 1.9, UP = 44, BALL = 15
+const RISES = 0.8, OPEN = 2.1, UP = 34, BALL = 19
 const INKS = ['#ffb928', '#ff6fa3', '#35d0d6', '#a7e25a', '#ff793a', '#b592ef'] as const
 
 interface Rocket { readonly x: number; readonly z: number; readonly ink: Color; readonly high: number; readonly ball: number; readonly twist: number; t: number }
@@ -55,8 +55,14 @@ export function createSkyShow(scene: Scene): SkyShow {
   const ink = new PointsMaterial({ map: dot, size: 8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, toneMapped: false })
   const points = new Points(geometry, ink), lit = new MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, toneMapped: false, opacity: 0.6 }), disc = new CircleGeometry(1, 20).rotateX(-Math.PI / 2)
   const ground = new InstancedMesh(disc, lit, MOST), matrix = new Matrix4(), c = new Color()
-  for (const o of [points, ground]) { o.frustumCulled = false; o.visible = false; scene.add(o) }
+  // The glare in the middle of each as it opens.
+  const glares = new BufferGeometry(), glareAt = new BufferAttribute(new Float32Array(MOST * 3), 3), glareInk = new BufferAttribute(new Float32Array(MOST * 3), 3)
+  glares.setAttribute('position', glareAt)
+  glares.setAttribute('color', glareInk)
+  const glare = new PointsMaterial({ map: pool, size: 150, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, toneMapped: false }), hearts = new Points(glares, glare)
+  for (const o of [points, ground, hearts]) { o.frustumCulled = false; o.visible = false; scene.add(o) }
   ground.renderOrder = 9001
+  hearts.renderOrder = 9002
   points.renderOrder = 9003
   const up: Rocket[] = []
   let sent = 0, opened = { n: 0, x: 0, z: 0 }
@@ -73,7 +79,7 @@ export function createSkyShow(scene: Scene): SkyShow {
     frame(seconds, half) {
       opened = { n: 0, x: 0, z: 0 }
       const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(2.6, Math.max(1, half / 42)), calm = COMFORT.flash < 1
-      let n = 0, pools = 0
+      let n = 0, pools = 0, shine = 0
       for (let k = up.length - 1; k >= 0; k--) {
         const r = up[k]!, was = r.t
         r.t += seconds * (calm ? 0.6 : 1)
@@ -93,20 +99,26 @@ export function createSkyShow(scene: Scene): SkyShow {
           // Some twinkle out before the rest.
           const on = u < 0.55 || (i * 7 + Math.floor(r.t * 14)) % 4 !== 0 ? bright : bright * 0.25
           put(r.x + (dx * o - dz * s) * m, high + dy * m - falls, r.z + (dx * s + dz * o) * m, heart ? c.set('#fff3cf') : r.ink, on)
+          // And where it was a moment ago: a streak from afar.
+          if (!heart && u < 0.6) put(r.x + (dx * o - dz * s) * m * 0.86, high + dy * m * 0.86 - falls * 0.7, r.z + (dx * s + dz * o) * m * 0.86, r.ink, on * 0.45)
         })
-        if (!calm && u < 0.7) { ground.setMatrixAt(pools, matrix.makeScale(ball * 2.1 + 8, 1, ball * 2.1 + 8).setPosition(r.x, 0.8, r.z)); ground.setColorAt(pools++, c.copy(r.ink).multiplyScalar((1 - u / 0.7) * 0.75)) }
+        if (!calm && u < 0.5) { const b = (1 - u / 0.5) ** 2; glareAt.setXYZ(shine, r.x, high, r.z); c.copy(r.ink).lerp(new Color('#fff3cf'), 0.4); glareInk.setXYZ(shine++, c.r * b, c.g * b, c.b * b) }
+        if (!calm && u < 0.7) { ground.setMatrixAt(pools, matrix.makeScale(ball * 2.1 + 8, 1, ball * 2.1 + 8).setPosition(r.x, 0.8, r.z)); ground.setColorAt(pools++, c.copy(r.ink).multiplyScalar(1 - u / 0.7)) }
       }
+      hearts.visible = shine > 0
+      if (shine) { glares.setDrawRange(0, shine); glareAt.needsUpdate = glareInk.needsUpdate = true; glare.size = Math.max(70, Math.min(190, 6000 / half)) }
       points.visible = n > 0
       ground.visible = pools > 0
       ground.count = pools
-      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(5, Math.min(10, 330 / half)) }
+      if (n) { geometry.setDrawRange(0, n); place.needsUpdate = colour.needsUpdate = true; ink.size = Math.max(7, Math.min(13, 460 / half)) }
       if (pools) { ground.instanceMatrix.needsUpdate = true; if (ground.instanceColor) ground.instanceColor.needsUpdate = true }
     },
     dispose() {
       points.removeFromParent()
       ground.removeFromParent()
+      hearts.removeFromParent()
       ground.dispose()
-      for (const x of [geometry, disc, ink, lit, dot, pool]) x.dispose()
+      for (const x of [geometry, glares, glare, disc, ink, lit, dot, pool]) x.dispose()
     },
   }
 }
