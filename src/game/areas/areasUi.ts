@@ -513,9 +513,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
-    if (just.hidden || !s) return
-    just.style.top = px(tools.getBoundingClientRect().bottom + 8)
+    if (just.hidden || !s) { if (tools.style.maxHeight) tools.style.maxHeight = ''; return }
     set(just, `<small>${esc(s.name)}</small>${justSetRow(m)!}`)
+    // A long list gives it the room: it scrolls.
+    const from = tools.getBoundingClientRect().top, most = px(innerHeight - 18 - just.offsetHeight * words() - from)
+    if (tools.style.maxHeight !== most) tools.style.maxHeight = most
+    just.style.top = px(tools.getBoundingClientRect().bottom + 8)
   }
 
   const drawSay = (m: UiModel): void => {
