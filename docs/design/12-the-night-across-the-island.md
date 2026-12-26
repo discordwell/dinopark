@@ -202,7 +202,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
   seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
 - **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and has never heard his
-  gun, comes up to him when it finds him, looks at him, and lets him be from then on; not where he runs from it. `tools/play/hidden.ts` measures what such a night gives.
+  gun, comes up to him when it finds him, looks at him, and lets him be from then on; not where he runs from it. While he carries a gun he has not fired all night, the island knows him as it would know the gun
+  (`needs`): twice by it in the first area, once in the second, and from the third on every second pair needs nothing more. `tools/play/hidden.ts` measures what such a night gives: over 24 nights 6.0 bites became
+  4.0, as many as one has who shoots.
 - **His own great grazers** (`LETS_BE`; `src/core/breach/animals/step.ts`): in its pen one puts him aside twice, then stands off from his way to the gate and looks at him, until he is out.
 - **A dead jeep** lets him in, and ducked in any jeep its steel is between him and all eyes but of what has its head in at the window (`JEEP.ducked`).
 - **The dark between two legs** has his own steps in it, whatever he holds (`LEG_GATE.steps`).
