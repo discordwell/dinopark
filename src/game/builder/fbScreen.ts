@@ -115,7 +115,7 @@ export interface RunningPart {
   /** What another module lays on the plan itself (the gondolas), and the squares it lights. */
   readonly also?: PlanFrame['also']
   /** On the town's last day: what of the plan's own is elsewhere now, by its key, or not to be seen (null); and who goes with it (running/walkShow.ts). */
-  readonly walking?: { readonly moved: ReadonlyMap<string, Partial<EntityView> | null>; readonly more: readonly EntityView[] } | null
+  readonly walking?: { readonly moved: ReadonlyMap<string, Partial<EntityView> | null>; readonly more: readonly EntityView[]; /** What stands about on a walk and is out of the way that day. */ readonly aside: (e: EntityView) => boolean } | null
   readonly marks?: readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
 }
 
@@ -1261,7 +1261,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
       const own = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes)), goes = m.running.walking
-      const base = goes?.moved.size ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? [e] : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
+      const base = goes ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? (goes.aside(e) ? [] : [e]) : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).

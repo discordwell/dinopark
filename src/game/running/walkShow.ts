@@ -21,12 +21,15 @@ import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { AnimalPose } from '../builder/roam.ts'
+import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { lampsAt, type Light } from './dusk.ts'
 import { createSkyShow } from './skyShow.ts'
 import { createTownCrowd, type Passing } from './townCrowd.ts'
 import { HALF, type WalkLine } from './walkLine.ts'
 import { EVENING, MOUTH, finaleAt, layOf, lightHour, lineUp, noseAt, type InLine, type Laid, type Part } from './walkTime.ts'
 
+/** What the plan strews on a walk by itself. */
+const ABOUT: ReadonlySet<string> = new Set(WALK_LIFE_INSTANCED)
 /** Off the site, where nobody sees it. */
 const OFF = { x: -500, z: -500 } as const
 /** Metres a second a walk's clip goes at life size. */
@@ -39,6 +42,8 @@ export interface WalkNow {
   /** The plan's own things that are elsewhere now, by their key: what is other about them, or null for one that is not to be seen. */
   readonly moved: ReadonlyMap<string, Partial<EntityView> | null>
   readonly more: readonly EntityView[]
+  /** Parasols, bins and stalls that stand on the way: they are put aside for the day. */
+  readonly aside: (e: EntityView) => boolean
   /** What gives light on the ground this evening, the zoo's own among it but for those on the way. */
   readonly lit: (own: readonly Light[]) => readonly Light[]
   readonly walkers: readonly WalkerAt[]
@@ -245,7 +250,7 @@ export function createWalkShow(scene: Scene): WalkShow {
 
       const v = Math.min(1, Math.max(0, (u - 0.18) / 0.62)), near = of[0]!.behind + (of.at(-1)!.behind - of[0]!.behind) * v * v * (3 - 2 * v)
       const focus = finale?.part === 'sky' ? wideOn([...places, end]) : finale ? { x: end.x, z: end.z, half: 30 + of.at(-1)!.long * 0.12 } : { ...line.at(Math.min(stand, Math.max(MOUTH + 9, nose - near))), half: 47 }
-      return { moved, more, lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }
+      return { moved, more, aside: (e) => ABOUT.has(e.asset) && line.off(e.at.x, e.at.z) < HALF + 1, lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }
     },
     dispose() {
       strike()

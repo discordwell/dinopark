@@ -12,7 +12,7 @@ import { cellCentre } from '../builder/fbScene.ts'
 import { standsOpen } from './eveningCrowd.ts'
 import { lastDayHtml } from './lastDayCard.ts'
 import { HALF } from './walkLine.ts'
-import { EVENING, eveningPace, finaleAt, layOf, lightHour, lineUp, noseAt, ridesTick } from './walkTime.ts'
+import { EVENING, eveningPace, finaleAt, isSeen, layOf, lightHour, lineUp, noseAt, ridesTick } from './walkTime.ts'
 
 let run: Run
 beforeAll(() => {
@@ -34,6 +34,14 @@ describe('its way', () => {
       expect(standsOpen(run.park as FbPark, p.x, p.z)).toBe(true)
     }
   })
+  // Seen on the page, 2026-12-26: a zoo's best minute was behind the roof of a gondola's station.
+  it('has the last of them stop where nothing high stands before it', () => {
+    for (const seed of [11, 7]) {
+      const { park } = playRunning(seed, 'optimiser', { days: 11, coasters: 'good', lines: 'good' }).run, lay = layOf(park, { on: 1000 + seed })!
+      const could = lay.line.dots.some((d, i) => i * 1.5 > lay.line.long * 0.35 && i * 1.5 < lay.line.long - 40 && isSeen(park, lay.line, d))
+      expect([seed, isSeen(park, lay.line, lay.line.at(lay.stand))]).toEqual([seed, could])
+    }
+  }, 120_000)
   it('has them one behind the other with room between, and the last of them alone', () => {
     const line = lineUp(run.park, run.lastDay!)
     line.slice(1).forEach((w, i) => { const before = line[i]!; expect(w.behind - w.fore - (before.behind + before.aft)).toBeGreaterThanOrEqual(i === line.length - 2 ? 30 : 12) })

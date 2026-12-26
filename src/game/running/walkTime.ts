@@ -5,14 +5,15 @@
  * looking in all at the first speed.
  */
 import { animalRoom, planScale } from '../../assets/looks/brochure/day-pen.ts'
-import { FLOAT } from '../../assets/looks/brochure/lastday/index.ts'
+import { FLOAT, TENT } from '../../assets/looks/brochure/lastday/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { drawnScale } from '../../core/data/genes.ts'
 import { LAST_DAY, RUN_CLOCK } from '../../core/data/running.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { lastOut, runFor, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
-import { penById, type FbPark } from '../../core/frontback/park.ts'
+import { KIND, cellOf, penById, type FbPark } from '../../core/frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, RIDES_TILL, daysAt, hourAt, ofDay, rideTickOf, tickAt } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { LastDay, Run, Walks } from '../../core/running/state.ts'
@@ -84,12 +85,26 @@ export function layOf(park: FbPark, day: Pick<LastDay, 'on'>): Laid | null {
   const line = walkLine(park, way), stand = standOf(park, line)
   return (laid = { park, on: day.on, line, stand, past: way.past, town: townAlong(park, line, stand, TOWN), lamps: lampsAlong(park, line, LAMPS) })
 }
-/** The last of them stops where most people have room about it, on the side the plan is seen from above all, in the last part of the way. */
+/**
+ * Whether a place of the ground is seen from where the plan is looked at (from the south-east, thirty degrees down): what is so high hides the ground
+ * for near twice its height behind it, a house or a ride's station some forty metres, and the tent at the way's end no less.
+ */
+export function isSeen(park: FbPark, line: WalkLine, p: { readonly x: number; readonly z: number }): boolean {
+  const end = line.at(line.long - MOUTH)
+  for (const across of [-9, 0, 9]) for (let d = 9; d <= 42; d += 6) {
+    const x = p.x + (d + across) * Math.SQRT1_2, z = p.z + (d - across) * Math.SQRT1_2, c = cellOf(Math.floor(x / CELL_WORLD_METRES), Math.floor(z / CELL_WORLD_METRES))
+    if (c >= 0 && park.kind[c] === KIND.building) return false
+    const on = (x - end.x) * end.ux + (z - end.z) * end.uz, off = Math.abs(-(x - end.x) * end.uz + (z - end.z) * end.ux)
+    if (d < 30 && on > -2 && on < TENT.long + 2 && off < TENT.half + 2) return false
+  }
+  return true
+}
+/** The last of them stops where it is seen and most people have room about it, on the side the plan is seen from above all, in the last part of the way. */
 function standOf(park: FbPark, line: WalkLine): number {
   let best = line.long - MOUTH - STOPS, most = -Infinity
-  for (let s = best, back = 0; s > line.long * 0.45; s -= 4, back++) {
+  for (let s = best, back = 0; s > line.long * 0.3; s -= 4, back++) {
     const p = line.at(s)
-    let room = -back * 1.2
+    let room = -back * 1.2 - (isSeen(park, line, p) ? 0 : 90)
     for (let r = 15; r <= 39; r += 6) for (let a = 0; a < 16; a++) { const x = Math.cos((a * Math.PI) / 8), z = Math.sin((a * Math.PI) / 8); if (standsOpen(park, p.x + x * r, p.z + z * r)) room += x + z > 0.2 ? 2 : 1 }
     if (room > most) { most = room; best = s }
   }
