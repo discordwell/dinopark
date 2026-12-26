@@ -5,7 +5,7 @@
  */
 import { LAY } from '../data/frontBack.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
-import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, isSolid, penEnds, xOf, yOf, type Draft, type FbPark, type ParcelOf } from './park.ts'
+import { H, KIND, N, W, doorOf, isLane, isPath, isSolid, maxXOf, penEnds, xOf, yOf, type Draft, type FbPark, type FbPiece, type ParcelOf } from './park.ts'
 
 export type Mode = 'path' | 'lane'
 
@@ -18,18 +18,19 @@ export interface Field {
 
 const heapD = new Float64Array(N * 4)
 const heapI = new Int32Array(N * 4)
+const enterM = new Float64Array(N)
 
-/** What entering a cell costs a route of `mode`, Infinity where it cannot go. */
-export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, c: number): number {
-  if (!inParcel(park, c)) return Infinity
-  const t = park.terrain[c], k = park.kind[c]!
-  if (t === 'ridge') return Infinity
-  if (isSolid(k)) return Infinity
-  const own = mode === 'path' ? isPath(k) : isLane(k)
-  if (own) return 0
-  if (k !== KIND.free) return LAY.underpass
-  const prices = mode === 'path' ? LAY.path : LAY.lane
-  return t === 'water' ? prices.water : t === 'forest' ? prices.forest : prices.open
+/** What entering each cell costs a route of `mode`, Infinity where it cannot go. One array for whoever asks last. */
+function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Float64Array {
+  const { kind, terrain } = park, maxX = maxXOf(park), prices = LAY[mode], own = mode === 'path' ? KIND.path : KIND.lane
+  for (let c = 0, x = 0; c < N; c++, x = x === W - 1 ? 0 : x + 1) {
+    const k = kind[c]!, t = terrain[c]
+    enterM[c] = x > maxX || t === 'ridge' || isSolid(k) ? Infinity
+      : k === own || k === KIND.under ? 0
+      : k !== KIND.free ? LAY.underpass
+      : t === 'water' ? prices.water : t === 'forest' ? prices.forest : prices.open
+  }
+  return enterM
 }
 
 /**
@@ -38,19 +39,28 @@ export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mod
  * nobody's click; the walk to a new pen cut a hedge in two, 2026-12-24.)
  */
 const GOES_ROUND_M = { path: 1, lane: 0.6 } as const
+const gardens = new WeakMap<readonly FbPiece[], Uint8Array>()
 function gardened(decor: FbPark['decor']): Uint8Array | null {
   if (!decor?.length) return null
-  const out = new Uint8Array(N)
-  for (const spot of laidOn(decor).keys()) out[cellOfSpot(spot)] = 1
+  let out = gardens.get(decor)
+  if (!out) {
+    out = new Uint8Array(N)
+    for (const spot of laidOn(decor).keys()) out[cellOfSpot(spot)] = 1
+    gardens.set(decor, out)
+  }
   return out
 }
 
-/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). `shy`: squares it goes round as if each cost `m` more (laneOff.ts). */
-export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode, shy: { readonly cells: Uint8Array; readonly m: number } | null = null): Field {
+/**
+ * Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). `shy`: squares it goes round as if each cost `m` more (laneOff.ts).
+ * `only`: the one cell that is asked about; it stops there, and says nothing of what is further off.
+ */
+export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode, shy: { readonly cells: Uint8Array; readonly m: number } | null = null, only = -1): Field {
   const dist = new Float64Array(N).fill(Infinity)
   const prev = new Int32Array(N).fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
   const garden = gardened(park.decor), rank = garden || shy ? new Float64Array(N).fill(Infinity) : dist
+  const costs = enterCosts(park, mode), roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
   let n = 0
   const push = (d: number, i: number): void => {
     let k = n++
@@ -80,15 +90,17 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & Parce
       k = c
     }
     if (d > rank[i]!) continue
+    // Nothing further off changes the way to a cell that has been come to.
+    if (i === only) break
     const x = xOf(i), y = yOf(i)
     for (let s = 0; s < 4; s++) {
       const nx = s === 0 ? x + 1 : s === 1 ? x - 1 : x
       const ny = s === 2 ? y + 1 : s === 3 ? y - 1 : y
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
       const j = ny * W + nx
-      const cost = enterCost(park, mode, j)
+      const cost = costs[j]!
       if (cost === Infinity) continue
-      const nd = d + cost + (garden?.[j] ? GOES_ROUND_M[mode] : 0) + (shy?.cells[j] ? shy.m : 0)
+      const nd = d + cost + (garden !== null && garden[j] ? roundM : 0) + (shyCells !== undefined && shyCells[j] ? shyM : 0)
       if (nd < rank[j]! - 1e-9) { rank[j] = nd; dist[j] = dist[i]! + cost; prev[j] = i; push(nd, j) }
     }
   }

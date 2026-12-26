@@ -13,7 +13,8 @@ import { morningAfter } from './morning.ts'
 import { nightOf, parkStateOf } from './night.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { screenFor } from './screen.ts'
-import { worksInView, worksMask } from './rules.ts'
+import { worksInView } from './inView.ts'
+import { worksMask } from './rules.ts'
 
 const done = (park: FbPark, a: Action): FbPark => {
   const out = act(park, a)

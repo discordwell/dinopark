@@ -4,16 +4,16 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STARS, STAR_SHARE, TAGS, TOWER,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
+import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
-import { LOOKS, type SceneryKind } from '../data/scenery.ts'
-import { eyesAt, worksSeen, type Seen } from './hides.ts'
+import type { SceneryKind } from '../data/scenery.ts'
+import { worksInView } from './inView.ts'
 import { closeKinds, drawShare, walkOf, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
@@ -93,30 +93,6 @@ export function worksMask(park: FbPark): Uint8Array {
   return m
 }
 
-/**
- * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
- * house or a wood that stands between hides them (hides.ts). In a park without `sightlines` all of them count, as they always did.
- */
-export function worksInView(park: Seen & Pick<FbPark, 'sightlines'>, works: Uint8Array, spot: number, turn?: Turn): number[] {
-  const near = spoilersOf(works, spot)
-  if (!near.length || !park.sightlines) return near
-  const eyes = eyesAt(spot, turn)
-  return near.filter((c) => worksSeen(park, eyes, c) > LOOKS.glimpse)
-}
-
-/** The works cells within the unspoilt distance of `spot`, nearest first, whatever stands between. */
-export function spoilersOf(works: Uint8Array, spot: number): number[] {
-  if (spot < 0) return []
-  const r = STARS.unspoiltCells, out: number[] = []
-  const x0 = xOf(spot), y0 = yOf(spot)
-  for (let y = y0 - r; y <= y0 + r; y++) {
-    for (let x = x0 - r; x <= x0 + r; x++) {
-      if (x < 0 || y < 0 || x >= W || y >= H) continue
-      if (works[y * W + x]) out.push(y * W + x)
-    }
-  }
-  return out.sort((a, b) => cheb(a, spot) - cheb(b, spot) || a - b)
-}
 
 /** R148: a themed tower as the park stands, read from its platform's pen. */
 export interface TowerReading {

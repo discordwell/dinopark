@@ -11,7 +11,8 @@
  */
 import { act } from '../../src/core/frontback/actions.ts'
 import { isLane, penEnds, type FbPark } from '../../src/core/frontback/park.ts'
-import { worksInView, worksMask } from '../../src/core/frontback/rules.ts'
+import { worksInView } from '../../src/core/frontback/inView.ts'
+import { worksMask } from '../../src/core/frontback/rules.ts'
 import { PLAYER, newMemo } from '../../src/core/frontback/players.ts'
 import { STAR_ROUND } from '../../src/core/frontback/rules.ts'
 import { drawsOf } from '../../src/core/running/sights.ts'

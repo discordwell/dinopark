@@ -245,7 +245,7 @@ export function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fres
   let field = cached
   const clash = (cells: readonly number[]): boolean => cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c])
   if (!route || clash(route.cells)) {
-    field = fieldOf(draft, mode)
+    field = fieldOf(draft, mode, null, target)
     route = routeTo(draft, mode, field, target)
   }
   if (!route) return null
@@ -650,7 +650,7 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
     const k = draft.kind[back]!
     if (isSolid(k) || isLane(k)) continue
-    const field = fieldOf(draft, 'lane')
+    const field = fieldOf(draft, 'lane', null, back)
     const route = routeTo(draft, 'lane', field, back)
     if (!route) continue
     const way = laneOff(draft, draft, back, { field, ...route })
