@@ -35,6 +35,7 @@ import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
 import { heartUp } from '../breach/aid.ts'
 import { feltMoments } from './feltView.ts'
+import { passingMoments } from './passingView.ts'
 import { tideEntities, tideMoments } from './tideView.ts'
 import { SIREN } from '../data/sirens.ts'
 import { FENCES } from '../data/parts.ts'
@@ -823,7 +824,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
   return a.mode === 'stalk' && distance(a.at, shadowSpot(level, a, attention, player)) <= WARY.stoppedMetres
 }
 
-function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, mind?: PairMind): EntityView {
+function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, treads: boolean, mind?: PairMind): EntityView {
   const asset = actorAsset(a)
   let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
@@ -873,7 +874,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
-  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
+  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, treads)
   // R351: at the glass of his tunnel, or in at a gap of it.
   const pane = panePose(level, asset, a, seconds, clipOf)
   const drawn = pane !== null ? { facing: facingOfYaw(a.facing), ...pane } : prowling ?? { facing, clip, clipTime }
@@ -895,8 +896,17 @@ export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'fa
   return free >= NOSE.ahead ? a.at : { x: a.at.x - way.x * (NOSE.ahead - free), z: a.at.z - way.z * (NOSE.ahead - free) }
 }
 
+/** R377 (a player behind whose wall one went along, 7032 to 7038: "then it sounds like a machine stuck"): whether it gets on, by where it stood a quarter of a second ago. One that means to walk and is held by something treads no
+ *  ground: it stands, and breathes. */
+const GETS_ON = 0.15
+function getsOn(b: Pick<BreachState, 'shotTrail'>, a: Actor): boolean {
+  const was = b.shotTrail?.at(-1)?.[a.id]
+  return was === undefined || b.shotTrail!.length < 4 || distance(was.at, a.at) > GETS_ON
+}
+const TREADS: ReadonlySet<string> = new Set(['walks', 'goes', 'runs'])
+
 /** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
-function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
+function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, treads: boolean): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
   const facing = facingOfYaw(a.facing)
   const since = (t: number): number => Math.max(0, seconds - t / TICK_HZ)
   if (mind.knows === 'coming') {
@@ -908,6 +918,7 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number):
   if (a.mode === 'dead') return null
   const p = a.prowl
   if (p === undefined) return { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
+  if (!treads && TREADS.has(p.does)) return { facing, clip: clipOf(asset, PROWL_LOOK.clips.listens) ?? clipOf(asset, 'idle'), clipTime: PROWL_LOOK.listensToSeconds }
   const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
   const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
   return { facing, clip, clipTime: own }
@@ -950,8 +961,10 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     }
     if (mind.knows === 'coming') {
       // At the wire with no way to him it walks from place to place, and stands: its breath is heard there, and no feet.
-      if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
-      else if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+      if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) || !getsOn(b, a) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
+      else if (a.mode === 'stalk' && metres <= S.goes + 8 && getsOn(b, a)) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+    } else if (TREADS.has(a.prowl?.does ?? '') && !getsOn(b, a)) {
+      if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
     } else if (a.prowl?.does === 'sleeps') {
       if (metres <= PROWL_LOOK.asleep.metres) beat(PROWL_LOOK.asleep.everySeconds + (a.id % 5) * 0.23, 'asleep', 'animal.asleep', V.asleep)
     } else if (a.prowl?.does === 'lies') {
@@ -1879,9 +1892,17 @@ function landing(b: BreachState): number {
   return deep * (t < LANDS.down ? t / LANDS.down : 1 - back * back * (3 - 2 * back))
 }
 
+/** The visitor center's round hall and its return arch keep the rain off (a player, 7097 to 7108: "it rains inside under the roof"): `building.visitor-center`'s own measures, metres from its middle. */
+const CENTER_ROOF = { hall: { z: -0.3, radius: 5.5 }, arch: { z: -11.7, deep: 1.2, wide: 9.9 } } as const
+function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): boolean {
+  if (level.road !== undefined || park.visitorCenter === null) return false
+  const c = cellsCentre(buildingCells('visitorCenter', park.visitorCenter), level.cellWorldMetres), x = p.x - c.x, z = p.z - c.z, { hall, arch } = CENTER_ROOF
+  return exact.hypot2(x, z - hall.z) <= hall.radius || (Math.abs(z - arch.z) <= arch.deep && Math.abs(x) <= arch.wide)
+}
+
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
 const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
-  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
   return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
 }
 
@@ -2313,6 +2334,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
+  const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
   const breathing = townBreath(level, b), rides = ridesIn(b)
   return {
     ...(rides === undefined ? {} : { rides }),
@@ -2323,11 +2345,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps: b.coasters === undefined ? lamps : lampsFromHigh(level, b, lamps),
     lighting: 'breachNight',
-    rain: !belowRoom(level, b) && !underRoof(level, b) && underGate(level, b) === null,
-    ...(!belowRoom(level, b) && (underRoof(level, b) || underGate(level, b) !== null) ? { roofed: true as const } : {}),
+    rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
+    ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(seesOver(level, b), airOf(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
