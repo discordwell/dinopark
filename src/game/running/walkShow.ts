@@ -26,7 +26,7 @@ import { lampsAt, type Light } from './dusk.ts'
 import { createSkyShow } from './skyShow.ts'
 import { createTownCrowd, type Passing } from './townCrowd.ts'
 import { HALF, type WalkLine } from './walkLine.ts'
-import { EVENING, MOUTH, finaleAt, layOf, lightHour, lineUp, noseAt, type InLine, type Laid, type Part } from './walkTime.ts'
+import { EVENING, MOUTH, finaleAt, layOf, lightHour, lineUp, noseAt, somebodyGoes, type InLine, type Laid, type Part } from './walkTime.ts'
 
 /** What the plan strews on a walk by itself. */
 const ABOUT: ReadonlySet<string> = new Set(WALK_LIFE_INSTANCED)
@@ -172,7 +172,7 @@ export function createWalkShow(scene: Scene): WalkShow {
     frame(run, frac, seconds, half, poses, train) {
       calling = []
       sky.frame(seconds, half)
-      const day = run.stage === 'closing' ? lastDayNow(run) : null, lay = day?.walk.length ? layOf(run.park, day) : null
+      const day = run.stage === 'closing' ? lastDayNow(run) : null, lay = day && somebodyGoes(run.park, day) ? layOf(run.park, day) : null
       if (!day || !lay) { strike(); from.clear(); calls.clear(); pools.visible = spot.visible = false; town.frame(null, seconds); return null }
       time += seconds
       if (stood?.of !== lay) raise(lay)

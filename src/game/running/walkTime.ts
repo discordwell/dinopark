@@ -141,10 +141,12 @@ export function finaleAt(park: FbPark, day: LastDay, t: number): { readonly at: 
   return { at, of, part: within(of.sky) ? 'sky' : within(of.ride) ? 'ride' : at >= of.all[0] ? 'all' : 'stands' }
 }
 
+/** There is anybody to go round: he may have sold them all since the morning. */
+export const somebodyGoes = (park: FbPark, day: Pick<LastDay, 'walk'>): boolean => day.walk.some((w) => penById(park, w.pen))
 /** Today's walk, when it has its hour: from when they set out until the clock goes on as ever; null at any other time. */
 export function eveningOf(run: Pick<Run, 'lastDay' | 'park' | 'tick' | 'stage'>): { readonly day: LastDay; readonly lay: Laid } | null {
   const day = run.stage === 'closing' ? lastDayNow(run) : null, t = ofDay(run.tick)
-  const lay = day?.walk.length && t >= EVENING.sets && t < EVENING.over ? layOf(run.park, day) : null
+  const lay = day && t >= EVENING.sets && t < EVENING.over && somebodyGoes(run.park, day) ? layOf(run.park, day) : null
   return day && lay ? { day, lay } : null
 }
 /** Ticks a second the clock goes at the first speed while they walk and until it is over; null at any other time. */
@@ -160,7 +162,7 @@ export function eveningPace(run: Run): number | null {
  */
 export function lightHour(run: Run, frac: number): number {
   const t = ofDay(run.tick) + frac, hour = hourAt(run.tick + frac), day = run.stage === 'closing' ? lastDayNow(run) : null
-  if (!day?.walk.length || t < EVENING.sets) return hour
+  if (!day || t < EVENING.sets || !somebodyGoes(run.park, day)) return hour
   const { setsOut } = LAST_DAY, late = 20.35, last = 20.75
   if (t < EVENING.stands) return setsOut + ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * (late - setsOut)
   if (t < EVENING.over) return late + ((t - EVENING.stands) / (EVENING.over - EVENING.stands)) * (last - late)

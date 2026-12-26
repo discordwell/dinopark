@@ -62,6 +62,12 @@ describe('its hours', () => {
     const parts = Array.from({ length: 60 }, (_, i) => finaleAt(run.park, run.lastDay!, EVENING.stands + ((i + 0.5) * (EVENING.over - EVENING.stands)) / 60)!.part)
     expect(parts.filter((p, i) => p !== parts[i - 1])).toEqual(['stands', 'sky', 'ride', 'all'])
   })
+  it('is an evening like any other where he has sold all of them since the morning', () => {
+    const sold: Run = { ...at(EVENING.sets + 20), park: { ...run.park, pens: run.park.pens.filter((p) => !run.lastDay!.walk.some((w) => w.pen === p.id)) } }
+    expect(lineUp(sold.park, run.lastDay!)).toEqual([])
+    expect(eveningPace(sold)).toBeNull()
+    expect(ridesTick(sold, 0)).toBe(sold.tick)
+  })
   it('has the trains run by a day of their own, forward, and the last of them home at the end', () => {
     let was = -Infinity
     for (let t = EVENING.sets; t < EVENING.over; t += 0.5) { const now = ridesTick(at(Math.floor(t)), t % 1); expect(now).toBeGreaterThanOrEqual(was); was = now; expect(ofDay(now)).toBeLessThan(DAY_TICKS) }
