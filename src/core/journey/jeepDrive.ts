@@ -180,6 +180,9 @@ function where(road: RoadLevel, w: JeepWay, at: Vec2): { readonly along: number;
 /** It has come round: the hand that brought it there does no more till he lets go of the wheel. */
 function landed(r: OnRoad, w: JeepWay): OnRoad { const { goes: g, back: _b, to: _t, ...rest } = r; return { ...rest, arm: w.arm, ...(w.back === true ? { back: true as const } : { to: way(w.arm) }), ...(g?.by === undefined ? {} : { done: true as const }) } }
 
+/** Whether the wheel is over at one that runs at his window (jeepWindow.ts), and for no turning. */
+const answersOne = (n: JeepNight, pace: number, held: number): boolean => n.sill !== undefined && pace > T.free && held < T.busy
+
 /** What his hand on the wheel asks for this tick (`answered`: held since before the fork, it has said which way there and does no more), before it rolls: which way at the fork ahead, to come round, or over to another arm. */
 export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input: Pick<FirstPersonInput, 'moveX' | 'moveZ'>): OnRoad {
   const { hand: was, held: _h, slow: slowly, done, answered, to: asked, ...rest } = n.road!, r = n.road!, hand = input.moveX > 0.5 ? 1 as const : input.moveX < -0.5 ? -1 as const : undefined
@@ -217,7 +220,7 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
     if (next.back !== true) return { ...kept, goes: towards(road, r, n, next) }
   }
   // Past the fork, a little late: over to the arm on that hand. On the open road, held: round. By a fork that is still ahead the hand has said which way, and does no more.
-  if (hand !== undefined && r.pace >= 0 && done !== true && kept.answered !== true && n.sill === undefined) {
+  if (hand !== undefined && r.pace >= 0 && done !== true && kept.answered !== true && !answersOne(n, r.pace, held)) {
     // Over to an arm: from where it will be once it goes slowly enough for that.
     const to_ = wayBy(road, r, n.at, n.yaw, hand), slows = Math.max(0, r.pace * r.pace - T.pace * T.pace) / (2 * J.pace.brakes), over = road.fork !== null && to <= 0 && distance(n.at, road.fork) + slows < T.late && to_.arm !== r.arm
     if (over ? held >= T.lateSeconds : Math.abs(r.pace) <= T.free && held >= (slow ? T.holds : T.slows) && !tight(level, road, r)) return { ...kept, goes: { ...to_, hand, by: hand } }
@@ -233,7 +236,7 @@ export function paceFor(road: RoadLevel, r: OnRoad, n: JeepNight, sprint: boolea
   if (r.goes !== undefined) return T.pace
   const to = toFork(road, r), comes = to > 0 && to <= asks(r)
   if ((to >= 0 && to < J.fork.metres) || (to < 0 && -to < J.fork.past)) return J.pace.fork
-  if (r.hand !== undefined && (r.held ?? 0) >= T.slows && !comes && r.done !== true && n.sill === undefined) return T.pace
+  if (r.hand !== undefined && (r.held ?? 0) >= T.slows && !comes && r.done !== true && !answersOne(n, r.pace, r.held ?? 0)) return T.pace
   return sprint ? J.pace.hurries : J.pace.drives
 }
 

@@ -230,7 +230,7 @@ export const JEEP = {
    * Past a fork: over to an arm up to `late` metres from it, after `lateSeconds`, over a bank no higher than `bank`; back up an arm it leaves it so near the fork (`cuts`). A key held that long before a fork
    * means the last arm on that hand. The arrow blinks so many seconds before the fork.
    */
-  turns: { radius: 3.2, grip: 6.5, pace: 3.6, free: 4.6, standing: 1.4, slows: 0.5, holds: 0.3, edge: 4.9, slides: 4, room: 1.4, aims: 7, lands: 1.9, settles: 0.35, next: 0.5, most: 1.3, late: 12, lateSeconds: 0.12, bank: 0.8, cuts: 10, lastSeconds: 0.7, arrowSeconds: 5.5, caught: 0.8 },
+  turns: { radius: 3.2, grip: 6.5, pace: 3.6, free: 4.6, standing: 1.4, slows: 0.5, holds: 0.3, edge: 4.9, slides: 4, room: 1.4, aims: 7, lands: 1.9, settles: 0.35, next: 0.5, most: 1.3, late: 12, lateSeconds: 0.12, bank: 0.8, cuts: 10, lastSeconds: 0.7, arrowSeconds: 5.5, caught: 0.8, /** With one at his window the wheel is his answer to that first, and turns the jeep round only where it goes slowly or is held over so long. */ busy: 1 },
   /** The wheel this far over at that pace, its tyres are heard to bite. */
   bites: { lean: 0.6, pace: 3 },
   /**
@@ -253,7 +253,7 @@ export const JEEP = {
    */
   /** R375: the first of a drive, that ran at him as the motor caught, has its teeth in him at any pace; a later one only where he goes slower than `fair`. At more it gallops at the window for `gallops`, throws
    *  itself at the door and is left behind. None barks there from `chooses` metres before a fork to the fork itself: the wheel is wanted for the way. */
-  sill: { fair: 6.5, gallops: 4, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
+  sill: { fair: 6.5, gallops: 4, /** Its jaws shut on the frame once, it falls behind a fair pace after so long. */ falls: 1.1, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
   /** It stands at what stops it this far short; its motor dies so long after. */
   stop: { short: 6.3, dies: 0.9 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */

@@ -309,29 +309,31 @@ describe('the jeep that runs', () => {
     expect(Math.max(...struck)).toBeGreaterThan(5)
   }, 60_000)
   // far-4, 88: "raptors run beside both windows for ten seconds and do nothing: danger never real; steering does almost nothing".
-  it('one that runs beside has its teeth in one who only drives on, once it has barked, and never his life; the wheel throws it off', () => {
+  it('the first at his window shuts its jaws on the frame; it has its teeth in one who goes slowly on, once it has barked again, and never his life; speed leaves it behind, and the wheel throws it off', () => {
     const spec = (a: BreachAct) => a.level.road!.jeeps[0]!
-    const rides = (seed: number, steers: boolean) => {
-      let act = roadNight({ ...specOf(2), seed, late: 0 }, from), barked: number | null = null, hurts = 0, dark = 0, died = false
+    const rides = (seed: number, steers: boolean, slowly = false) => {
+      let act = roadNight({ ...specOf(2), seed, late: 0 }, from), barked: number | null = null, hurts = 0, dark = 0, died = false, snaps = 0
       const n = act.breach.jeeps![0]!
       act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: spec(act).at, jeep: { id: 0, since: act.breach.tick, door: n.at } } } }
       const waits: number[] = [], sides: number[] = []
-      for (let t = 0; t < 100 * TICK_HZ && act.breach.jeeps![0]!.dead === undefined; t++) {
-        const w = act.breach.jeeps![0]!.sill, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1, moveX: steers && w !== undefined ? w.hand : 0 })
+      for (let t = 0; t < (slowly ? 40 : 100) * TICK_HZ && act.breach.jeeps![0]!.dead === undefined; t++) {
+        const w = act.breach.jeeps![0]!.sill, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: slowly && (act.breach.jeeps![0]!.road?.pace ?? 0) > 4 ? 0 : 1, moveX: steers && w !== undefined ? w.hand : 0 })
         if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
         if (w === undefined && r.state.breach.jeeps![0]!.sill !== undefined) { barked = t; sides.push(r.state.breach.jeeps![0]!.sill!.hand); expect(r.events.some((e) => e.kind === 'prowl' && e.what === 'bark')).toBe(true) }
+        if (w !== undefined && w.snapped !== true && r.state.breach.jeeps![0]!.sill?.snapped === true) { snaps++; barked = t; expect(r.events.some((e) => e.kind === 'jeep' && e.what === 'struck')).toBe(true) }
         const hurt = r.events.some((e) => e.kind === 'hurt')
         if (hurt) { hurts++; waits.push((t - barked!) / TICK_HZ) }
         dark += r.events.filter((e) => e.kind === 'jeep' && e.what === 'dark').length
         died ||= r.state.breach.reloads > act.breach.reloads || r.state.breach.dead.length > act.breach.dead.length
         act = r.state
       }
-      return { hurts, dark, died, waits, windows: sides.length }
+      return { hurts, dark, died, waits, snaps, windows: sides.length }
     }
-    const idle = [17, 5, 9].map((s) => rides(s, false)), steers = [17, 5, 9].map((s) => rides(s, true))
+    const idle = [17, 5, 9].map((s) => rides(s, false)), steers = [17, 5, 9].map((s) => rides(s, true)), slow = [17, 5, 9].map((s) => rides(s, false, true))
     expect(idle.reduce((n, r) => n + r.windows, 0)).toBeGreaterThan(2)
-    expect(idle.reduce((n, r) => n + r.hurts, 0)).toBeGreaterThan(0)
-    for (const r of idle) { expect(r.died).toBe(false); for (const s of r.waits) expect(s, 'seconds from its bark to its bite').toBeGreaterThan(1.4) }
+    expect(idle.reduce((n, r) => n + r.snaps, 0), 'he is shown that it can').toBeGreaterThan(0)
+    expect(slow.reduce((n, r) => n + r.hurts, 0)).toBeGreaterThan(0)
+    for (const r of [...idle, ...slow]) { expect(r.died).toBe(false); for (const s of r.waits) expect(s, 'seconds from its bark to its bite').toBeGreaterThan(1.4) }
     expect(steers.map((r) => r.hurts)).toEqual([0, 0, 0])
   }, 120_000)
   it('is no place to stay: who stands by it is found', () => {
