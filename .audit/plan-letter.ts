@@ -6,7 +6,9 @@ export async function plan(h: See): Promise<void> {
   for (let i = 0; i < 4 && !(await how()).startsWith('closing'); i++) { await h.js((run) => { if (run.run().sealed) run.enter({ kind: 'open' }) }); await h.skipTo(7.2) }
   await h.step(1)
   h.log(await how())
-  h.log('lobby', await h.js((run) => run.enter({ kind: 'lobby' })), await how())
+  // The scripted builder has paid them long ago: as if it had been this month.
+  await h.js((run) => { const r = run.run(); r.move = { ...r.move, paid: r.move.month, said: r.move.said.filter((x: string) => x !== 'noDice') } })
+  h.log(await how())
   for (let i = 0; i < 3; i++) {
     await h.click('.pass').catch(() => h.log('no pass'))
     for (let s = 0; s < 8; s++) {

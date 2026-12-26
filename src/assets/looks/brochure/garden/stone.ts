@@ -3,19 +3,21 @@ import { arc, type Cut, gold, green, ink, paper, sea, type V } from '../ink.ts'
 import { lettering } from '../lettering.ts'
 
 const STONE = '#e6d8b8', SHADE = '#b7a68a'
-// Look straight along the camera's projection in the YZ plane. Up the face is back into the park.
+// Match the camera in side view so the lines and uprights stay perpendicular on the map.
 const pitch = -Math.atan(Math.sqrt(2 / 3))
 const rise = Math.cos(pitch), run = -Math.sin(pitch)
 
 function join(m: Cut, colour: string, a: V[], b: V[]): void {
-  for (let i = 0; i < a.length; i++) {
+  for (const [i, point] of a.entries()) {
     const j = (i + 1) % a.length
-    m.quad(colour, a[i]!, a[j]!, b[j]!, b[i]!)
+    m.quad(colour, point, a[j]!, b[j]!, b[i]!)
   }
 }
 
 function fill(m: Cut, colour: string, rim: V[]): void {
-  for (let i = 2; i < rim.length; i++) m.tri(colour, rim[0]!, rim[i - 1]!, rim[i]!)
+  for (const [i, point] of rim.entries()) {
+    if (i >= 2) m.tri(colour, rim[0]!, rim[i - 1]!, point)
+  }
 }
 
 function block(m: Cut, foot: V, half: number, height: number): void {
@@ -27,7 +29,8 @@ function block(m: Cut, foot: V, half: number, height: number): void {
       p(w - 0.13, inset), p(w, inset + 0.13), p(w, h - 0.38),
       p(w * 0.955, h - 0.22), p(w * 0.86, h - 0.14), p(w * 0.5, h - 0.035),
     ]
-    return [...side, p(0, h), ...side.reverse().map(([x, y, z]): V => [-x, y, z])]
+    const other = side.map(([x, y, z]): V => [-x, y, z])
+    return [...side, p(0, h), ...other.reverse()]
   }
   const back = rim(0.05, -0.26)
   const course = (y: number, extra: number) => back.map(([x, , z]): V => [x * (1 + extra / half), y, z * (1 + extra)])
@@ -62,7 +65,7 @@ function flower(m: Cut, x: number, z: number, i: number): void {
   const y = 0.43 + 0.05 * Math.sin(2 * i), turn = 2.4 * i
   m.at([x, 0, z], turn, () => {
     m.lathe((_, k) => k ? green : '#0f5b47', [[0, 0.36, 0.32], [0.17, 0.39, 0.34], [y, 0.06, 0.06]], 7, false)
-    for (let k = 0; k < 7; k++) {
+    for (const k of [0, 1, 2, 3, 4, 5, 6]) {
       const [a, b] = arc(k, 7), tip: V = [a * 0.54, k % 2 ? 0.32 : 0.16, b * 0.54]
       const root: V = [0, 0.28, 0], fold: V = [a * 0.34, k % 2 ? 0.34 : 0.26, b * 0.34]
       for (const s of [-1, 1]) {
@@ -77,7 +80,7 @@ function flower(m: Cut, x: number, z: number, i: number): void {
       const [a, b] = arc(k + 0.38 * i, 5)
       return [r * a, h, r * b]
     }
-    for (let k = 0; k < 5; k++) {
+    for (const k of [0, 1, 2, 3, 4]) {
       const a = petal(k - 0.5, 0.16, 0.02), b = petal(k + 0.5, 0.16, 0.02), tip = petal(k, 0.29, 0.08)
       m.tri('#fff1d2', [0, 0, 0], a, b)
       m.tri(paper, a, petal(k - 0.3, 0.25, 0.055), tip)
@@ -94,10 +97,10 @@ export function stone(m: Cut, names: readonly string[]): void {
   const columns = rows === names.length ? [names] : [names.slice(0, rows), names.slice(rows)]
   const lengths = columns.map((col) => Math.max(2, ...col.map((name) => name.length)))
   const gap = columns.length === 2 ? 0.23 : 0
-  const letters = lengths[0]! + (lengths[1] ?? 0)
+  const letters = lengths[0]! + (lengths[1] ?? 0), room = (4.12 - gap) / letters
   // Keep every name in the same hand, even on the shorter side of an odd pair of columns.
-  const cap = Math.min([0, 0.98, 0.77, 0.6, 0.45][rows]!, 1.48 * (4.12 - gap) / letters)
-  const advance = Math.min(1.12 * cap, (4.12 - gap) / letters)
+  const cap = Math.min([0, 0.98, 0.77, 0.6, 0.45][rows] ?? 1.8 / rows, 1.5 * room)
+  const advance = Math.min(1.12 * cap, room)
   const width = advance * letters + gap, spacing = cap * 1.18
   const textHeight = cap + (rows - 1) * spacing, height = textHeight + 0.71
   const foot: V = [0, 0.63, height * run / 2 - 0.01]
