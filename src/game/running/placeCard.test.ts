@@ -1,0 +1,29 @@
+/** What is said where one of his has gone (R391), and of what stays and comes as the zoo is left (day-5, 2026-12-26: D211, D213). */
+import { describe, expect, it } from 'vitest'
+import { coatInk } from '../../assets/looks/brochure/coats.ts'
+import { GARDEN_SAYS } from '../../core/view/gardenWords.ts'
+import { FETCHED, LEAVE } from '../../core/view/runWords.ts'
+import { emptied } from '../../core/frontback/left.ts'
+import type { FbPen } from '../../core/frontback/park.ts'
+import { placeHtml } from './placeCard.ts'
+
+const pen: FbPen = { id: 4, species: 'triceratops', corner: 100, turn: 'south', fence: 'wire', name: 'Juniper', named: true, coat: 'moss' }
+describe('the place one of his has left', () => {
+  const g = emptied(pen, 9, { kind: 'company', nth: 0 })
+  it('says whose it is and where that one lives now, draws it as it was, and asks before it is taken up', () => {
+    const html = placeHtml(g, false)
+    for (const s of ['Juniper’s place', 'Juniper lives at the small zoo upstate now', coatInk.moss, 'Take the place up']) expect(html).toContain(s)
+    expect(placeHtml(g, true)).toContain('class="up sure"')
+    expect(html).not.toMatch(/undefined|null|NaN/)
+  })
+  it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo upstate\./) })
+})
+it('says what comes along and what stays so that both are true', () => {
+  expect(`${LEAVE.nothing} ${LEAVE.rest(true, false, false)}`).not.toMatch(/what you made|\btoo\b/i)
+  expect(LEAVE.rest(false, false, true)).toContain('stay here too')
+  expect(LEAVE.rest(true, true, false)).toBe('Your statues come along.')
+})
+it('says whose statue a walk has already', () => {
+  expect(GARDEN_SAYS.seenAlready('a statue', 'Juniper')).toContain('of Juniper')
+  expect(GARDEN_SAYS.seenAlready('an arch')).toBe('This walk has an arch already.')
+})

@@ -6,6 +6,9 @@
  * R375 (the driver who hides began again in 9 nights of 24, bleeding from a bite at full speed): the first of a drive has run at him as the motor caught, and bites at any pace ("the picture of
  * the night ... fair", far-6). After that a jeep at a fair pace is faster than they are: one gallops at the window, throws itself at the door and is left behind. Where he creeps, by a fork or by
  * his own doing, or stands with the motor running, it bites, and does it again. One tick at a time, pure.
+ *
+ * R396 (far-8: "half fair: did not know that one can be bitten in there, nor what I could have done"): the first of a drive shuts its jaws on the frame of the window beside his face, and barks again. From then
+ * on he knows it, and has as long again: at a fair pace it falls behind there, and by the wheel; its second is in him.
  */
 import type { AnimalTickResult, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -47,13 +50,17 @@ function windowNow(b: BreachState, motor: Motor | undefined, events: GameEvent[]
     if (!goes || a.mode === 'dead' || motor.left < JEEP.calls.last) return { state: set({ ...rest, sillAt: b.tick }), hits: [] }
     // His answer is the wheel, over far enough at any time since it barked.
     const lean = (n.lean ?? 0) * at.hand, turned = at.turned ?? (rolls && Math.abs(lean) >= W.leans && since > 0.15 ? (lean > 0 ? 'into' : 'away') : undefined)
-    const first = n.sillAt === undefined, bites = motor.pace < W.fair || (first && (at.since as number) - (b.player.jeep!.since as number) < W.early * TICK_HZ)
+    const first = n.sillAt === undefined && at.snapped !== true, bites = motor.pace < W.fair || (first && (at.since as number) - (b.player.jeep!.since as number) < W.early * TICK_HZ)
     // Thrown off by the wheel; or too slow for him, once it has done what it can.
-    if (turned === 'into' || (!bites && since >= W.gallops)) {
+    if (turned === 'into' || (!bites && since >= (at.snapped === true ? W.falls : W.gallops))) {
       events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
       return { state: leftBehind(set({ ...rest, sillAt: b.tick }), a.pack!, events), hits: [] }
     }
     if (!bites || since < (first ? W.warnsFirst : W.warns)) return { state: turned === at.turned ? b : set({ ...n, sill: { ...at, turned: 'away' } }), hits: [] }
+    if (first && turned === undefined) {
+      events.push({ kind: 'jeep', id, at: n.at, what: 'struck' }, { kind: 'prowl', pack: a.pack!, actor: a.id, at: a.at, what: 'bark' })
+      return { state: set({ ...n, sill: { actor: at.actor, hand: at.hand, since: b.tick, snapped: true } }), hits: [] }
+    }
     const done = set({ ...rest, sillAt: b.tick, bitten: (n.bitten ?? 0) + (turned === undefined ? 1 : 0) })
     if (turned !== undefined) return { state: done, hits: [] }
     events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })

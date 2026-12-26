@@ -14,6 +14,7 @@ import { fitCorners } from './fits.ts'
 import { lent } from './site.ts'
 import { oneRail, seenSo, standing, without, type Standing } from './parties.ts'
 import { lookedAt, readIsle, viewCells, type IsleReading } from './reading.ts'
+import { isFriend } from './given.ts'
 import { letterNow, type Area, type Crate, type Friend, type Isle, type Party } from './state.ts'
 
 export interface WayTo { readonly act: AreaAct; readonly priceM: number; readonly by: NonNullable<Party['way']> }
@@ -91,7 +92,7 @@ function known(isle: Isle): Standing[] {
 /** Those he said yes to in the zoo who have turned up here (given.ts) and not written yet, each with the animal it was about, where that is in its pen. */
 function friends(isle: Isle): { readonly at: Standing; readonly friend: Friend; readonly sees: readonly SeenHow[] }[] {
   const wrote = (g: Friend): boolean => isle.parties?.some((p) => p.friend?.kind === g.kind && p.friend.nth === g.nth) === true
-  return (isle.given ?? []).flatMap((g) => {
+  return (isle.given ?? []).filter(isFriend).flatMap((g) => {
     const by = g.kind in FRIEND_SEES ? FRIEND_SEES[g.kind as keyof typeof FRIEND_SEES] : null, at = g.came && g.who !== undefined && by && !wrote(g) ? standing(isle, g.who) : null
     return at && !at.area.site.broken.includes(at.pen.id) ? [{ at, friend: { kind: g.kind, nth: g.nth }, sees: by![Math.min(g.nth, by!.length - 1)]! }] : []
   })

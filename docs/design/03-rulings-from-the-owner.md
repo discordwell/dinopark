@@ -858,6 +858,12 @@ from the jeep before he has to choose. A light has something at it, or it is dar
 stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
 that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
 
+**R396. The jeep goes where he steers.** The coordinating session's (2026-12-26, `home/wild`), reversible; three of three playtesters who drove went by a turning they saw and could not get back to it: "back and forth
+twice like a driving test", then fifty seconds of it with a raptor at the door and the first death of that night, "fair as a death, not fair as a driving test" (far-8); "20 s of reversing like my dad on holiday" (day-4). It
+had been a rail with a wheel on it. So: from standing or at a walk it comes round within the road and its banks in one go; a turning taken a little late is still taken; the arrow blinks early enough for the pace he goes at;
+backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
+heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought
@@ -902,6 +908,12 @@ Watched and heard on 2026-12-26 (`home/evening`), when it had been seen on still
 where they are seen best, comes with the last of them to its stand and travels without a jolt (`lineFocus`, `gfx/rigs/follow.ts`); it is evening from the first step on, and light makes what it falls on brighter
 in its own colours in place of white (`LIT_UP`); the rockets of the end open in the picture; it has a waltz of its own that ends as the photograph is taken (`core/data/eveningTune.ts`), and the zoo's tune, the
 stations' and the till are silent for it; the photograph is held up through the night, and the panels and the next letter come with the morning.
+
+**R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
+by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
+a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
+after it, and nothing waits for that; two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
+hotel's hall and is not told again. One without a name or a statue is stock, and goes as stock does. In the zoo and on the island. Undo: leave `to` off the sales (`sell` in `runGame.ts`, `areasGame.ts`, `offers.ts`, `areas/acts.ts`).
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,
