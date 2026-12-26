@@ -14,6 +14,7 @@ import { breedToName, forSale, ownedOf, type Owned } from './bred.ts'
 import { nextStep } from './goal.ts'
 import { mayPair, nurseKeeps } from './hatchery.ts'
 import { hasJar, hasLab, mayNudge, writeM } from './laboratory.ts'
+import { calls } from './looksFor.ts'
 import { mayGo } from './orders.ts'
 import { readIsle } from './reading.ts'
 import type { Area, Isle } from './state.ts'
@@ -188,7 +189,8 @@ export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number, o
   if (how === 'none') return null
   const first = starts(isle, rng, tries)
   if (first) return first
-  for (const a of nurseryAreas(isle)) for (const c of a.brood!.clutches) if (!c.settled && c.days > 0) {
+  // Once he has told the nurse what he looks for he goes to the lamp when she calls, and not else (R393).
+  for (const a of nurseryAreas(isle)) for (const c of a.brood!.clutches) if (!c.settled && c.days > 0 && calls(isle, c)) {
     const left = c.eggs.map((_, i) => i).filter((i) => !c.kept.includes(i))
     // One toward a goal writes in the egg before he keeps it.
     const write = how === 'goal' && c.days < 0.5 ? helps(isle, rng, tries, ownM) : null

@@ -9,6 +9,7 @@ import { bigNow } from './bigOne.ts'
 import { dueOut } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import type { Breeds } from './breeders.ts'
+import type { LooksFor } from './looksFor.ts'
 import { nextClick, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
@@ -31,16 +32,19 @@ export interface PlayOptions {
   readonly night?: boolean
   /** How he breeds (breeders.ts); absent: not at all, but for the hatchery's own houses. */
   readonly breeds?: Breeds
+  /** From this day on he has told the nurse what he looks for (looksFor.ts). */
+  readonly tells?: { readonly day: number; readonly looks: LooksFor }
   /** Hears the island after every tick. */
   readonly onTick?: (r: IsleRun) => void
 }
 
-export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', onTick }: PlayOptions = {}): IsleGame {
+export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, onTick }: PlayOptions = {}): IsleGame {
   const r = startIsle(landIsle(seed, zoo))
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let quiet = 0, told = 0, cutAt: number | null = null
   let free = 0
   while (r.tick < days * DAY_TICKS) {
+    if (tells && r.isle.day >= tells.day && !r.isle.bred.looks) actOn(r, { do: 'looks', looks: tells.looks })
     if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
       const act = nextClick(r.isle, player, breeds)
       const out = act && actOn(r, act)

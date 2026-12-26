@@ -17,6 +17,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { LooksFor } from './looksFor.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
 export interface Resort {
@@ -62,6 +63,8 @@ export interface Clutch {
   readonly kept: readonly number[]
   /** The others are gone: what lies here hatches. */
   readonly settled: boolean
+  /** Eggs in it that show something nobody here had ever seen, as it was laid, and what (R393). */
+  readonly news?: readonly { readonly egg: number; readonly copy: Copy }[]
   /** He let it have the place in the yard that is kept for the animal he wants (R363). */
   readonly now?: true
   /** Days it has lain, and days until it hatches. */
@@ -97,6 +100,10 @@ export interface Jar { readonly trait: Trait; readonly copy: Copy; readonly of: 
 export interface Breed { readonly name: string; readonly species: SpeciesId; readonly shows: readonly Asked[] }
 /** What the player has of breeding over the whole island. */
 export interface Bred {
+  /** What he has told the nurse he looks for (looksFor.ts, R393): she calls him for that alone. Null: for every clutch, and she has asked; absent: she has not yet. */
+  readonly looks?: LooksFor | null
+  /** What eggs of each kind have shown all over, by kind, trait and copy, besides the kin. */
+  readonly seen?: readonly string[]
   /** Traits he has met, in the order he met them: only these are named on a card. */
   readonly met: readonly Trait[]
   /** Clutches laid so far. */
