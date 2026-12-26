@@ -8,7 +8,7 @@
  */
 import { FB_SPECIES, STARS } from '../data/frontBack.ts'
 import { KIND, N, isLane, isPath, penEnds, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
-import { cellsRound, lookoutOf, lookoutWith, wouldSee, worksInView, type Lookout } from './inView.ts'
+import { cellsRound, lookoutFor, lookoutOf, lookoutWith, wouldSee, worksInView, type Lookout } from './inView.ts'
 import { keeperSteps } from './rules.ts'
 import { plantedOn } from './pieces.ts'
 import { BESIDE, enterCosts, wayTo, type Way } from './ways.ts'
@@ -19,7 +19,6 @@ export const DEARER = { share: 1.5, m: 0.5 } as const
 export const SHY_M = [2, 0.4] as const
 /** What a square of his planting counts for beside its price, and how much dearer the way round it may be, $M: as far round as there is a way that still feeds everybody. */
 export const HIS = { shyM: 4, dearerM: 4 } as const
-
 
 /** What stands once the click is done: what is in hand among it. `was`: the ground before it as it was looked over, and the squares on which something was laid since. */
 export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[]; readonly was?: Before; /** The pen in hand, and where to put down how many steps from food each lane would have it: its kind matters to the lane only by these. */ readonly inHand?: { readonly pen: FbPen; readonly steps: number[] } }
@@ -43,7 +42,7 @@ const seen = new WeakMap<FbPark, ReadonlyMap<number, readonly number[]>>()
 export function worksBy(park: FbPark): ReadonlyMap<number, readonly number[]> {
   let out = seen.get(park)
   if (!out) {
-    const from = lookoutOf(park)
+    const from = lookoutFor(park)
     seen.set(park, (out = new Map(park.pens.map((p) => [p.id, worksInView(from, penEnds(p).front, p.turn)]))))
   }
   return out
@@ -60,7 +59,7 @@ const isBy = ({ x, y }: Front, cells: readonly number[], far: number): boolean =
 const LABELS = 240
 /** A label: a way that has come from the lane's end to a square, its price, who sees it so far, a bit each, how much of his planting it took, and the label before it on the same square. */
 const at = { cell: new Int16Array(LABELS + 8), m: new Float64Array(LABELS + 8), by: new Int32Array(LABELS + 8), cut: new Uint8Array(LABELS + 8), before: new Int16Array(LABELS + 8) }
-const lastAt = new Int16Array(N), seers = new Int32Array(N), open = new Int16Array(LABELS + 8)
+const lastAt = new Int16Array(N), seers = new Int32Array(N), waitingAt = new Int16Array(LABELS + 8)
 /**
  * Whether any way at all is better than the plain one: no dearer than `mostM`, through no more of his planting, and seen from fewer of these fronts, which see nothing now.
  * It goes from the lane's end towards the lanes there are, as far as the price lets it with the least it still has to pay (`leastM`), and counts only who sees a square of
@@ -93,12 +92,12 @@ function betterWay(from: Lookout, fronts: readonly Front[], draft: Draft, target
     for (let l = lastAt[c]!; l >= 0; l = at.before[l]!) if (at.m[l]! <= m && at.cut[l]! <= cut && (at.by[l]! & ~by) === 0) return
     at.cell[labels] = c; at.m[labels] = m; at.by[labels] = by; at.cut[labels] = cut; at.before[labels] = lastAt[c]!
     lastAt[c] = labels
-    open[waiting++] = labels++
+    waitingAt[waiting++] = labels++
   }
   go(target, 0, 0, 0)
   while (waiting > 0) {
     if (labels > LABELS) return true
-    const q = open[--waiting]!, c = 4 * at.cell[q]!, m = at.m[q]!, by = at.by[q]!, cut = at.cut[q]!
+    const q = waitingAt[--waiting]!, c = 4 * at.cell[q]!, m = at.m[q]!, by = at.by[q]!, cut = at.cut[q]!
     for (let s = c; s < c + 4; s++) { const n = BESIDE[s]!; if (n >= 0 && isLane(kind[n]!)) return true }
     // The nearest to a lane last, to go on from there.
     let near = -1
@@ -148,8 +147,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const open = fronts.filter(clear)
   if (!betterWay(from, open, draft, target, { mostM: most, cuts: cuts(plain.cells), lost: plainLost }, his, was?.leastM ?? FREE, costs)) return plain
   // Whoever sees the lane where it ends sees it whichever way it comes: a square more of it hides nothing. Only under a walk it is seen by where it goes on.
-  const must = kind[target] === KIND.free ? lost([target]) : 0
-  if (must >= plainLost) return plain
+  const must = kind[target] === KIND.free ? open.filter((f) => wouldSee(from, f.front, f.turn, target)).length : 0
   // Every square round them where a lane may come, as if one lay on all of them at once: what is seen of it is what the lane is shy of.
   const lanes: number[] = [], shy = new Uint8Array(N)
   mask.fill(0)

@@ -90,8 +90,7 @@ function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
   let views = viewsKept.get(whole!)
   const changed: number[] = []
   if (views && same(views)) {
-    const { of } = views
-    const { kind, owner } = park, { kind: hadKind, owner: hadOwner } = of
+    const { kind, owner } = park, { kind: hadKind, owner: hadOwner } = views.of
     for (let c = 0; c < N; c++) if (kind[c] !== hadKind[c] || owner[c] !== hadOwner[c]) changed.push(c)
     for (const [a, b] of [[trimmed, views.trimmed], [views.trimmed, trimmed]] as const) for (const [c, { mark }] of a) if (b.get(c)?.mark !== mark) changed.push(c)
   }
@@ -165,9 +164,7 @@ export function cellsTo(home: Int16Array, front: number): number[] {
   if (front >= 0 && home[front]! >= 0) for (let c = front; c >= 0; c = nextCell(home, c, 0)) way.push(c)
   return way.reverse()
 }
-/** The walk from the gate to a platform. `home`: path steps from the gate to every cell. */
-export const walkOf = (park: FbPark, home: Int16Array, front: number): Walk => walksOver(park, home)(front)
-/** The same for all the platforms of a park: they share most of their way, and each stretch is walked once (D217). */
+/** The walk from the gate to any platform of a park: they share most of their way, and each stretch is walked once (D217). `home`: path steps from the gate to every cell. */
 export function walksOver(park: FbPark, home: Int16Array): (front: number) => Walk {
   if (!park.decor?.length) return () => BARE_WALK
   const { worth, rest, lamp } = alongOf(park), known = new Uint8Array(N)

@@ -200,7 +200,7 @@ interface Worked {
 const worked = new WeakMap<Uint8Array, Worked>()
 function workedOf(park: FbPark): Worked {
   let out = worked.get(park.kind)
-  if (!out || out.of !== park && GROUND.some((k) => out!.of[k] !== park[k])) worked.set(park.kind, (out = { of: park, pens: new Map() }))
+  if (!out || (out.of !== park && GROUND.some((k) => out!.of[k] !== park[k]))) worked.set(park.kind, (out = { of: park, pens: new Map() }))
   return out
 }
 export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[mode] ??= fieldOf(park, mode))
@@ -231,17 +231,17 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
-function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
+function footprint(park: FbPark, corner: number, side: number, isPen: boolean): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
-  const cells = squareCells(corner, side), { kind, terrain, owner } = park, maxX = maxXOf(park)
+  const cells = squareCells(corner, side), { kind, terrain } = park, maxX = maxXOf(park)
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
     if (xOf(c) > maxX) return { code: 'parcel-closed', cell: c }
     if (!groundTakes(terrain[c]!, isPen)) return { code: 'ground', cell: c }
-    if (kind[c] !== KIND.free && !(ignore >= 0 && owner[c] === ignore)) return { code: 'occupied', cell: c }
+    if (kind[c] !== KIND.free) return { code: 'occupied', cell: c }
   }
   if (isPen) {
-    for (const c of ringOf(corner, side)) if (kind[c] === KIND.pen && !(ignore >= 0 && owner[c] === ignore)) return { code: 'touches-pen', cell: c }
+    for (const c of ringOf(corner, side)) if (kind[c] === KIND.pen) return { code: 'touches-pen', cell: c }
   }
   return cells
 }
@@ -295,7 +295,7 @@ function finish(draft: Draft, asksM: number, laid: Laid, ride: 'line' | 'coaster
 
 /** The squares a pen or a house would stand on, or why it cannot: asked before anything is laid for it. */
 function penCells(base: FbPark, pen: Pick<FbPen, 'species' | 'genes' | 'corner' | 'turn'>): number[] | Refusal {
-  const side = sideOf(pen), cells = footprint(base, pen.corner, side, true, -1)
+  const side = sideOf(pen), cells = footprint(base, pen.corner, side, true)
   if (!Array.isArray(cells)) return cells
   const { front, back } = endsOf(pen.corner, side, pen.turn)
   if (!endFree(base, front, cells)) return { code: 'front-blocked', cell: front }
@@ -303,12 +303,11 @@ function penCells(base: FbPark, pen: Pick<FbPen, 'species' | 'genes' | 'corner' 
   return endFree(base, back, cells) ? cells : { code: 'back-blocked', cell: back }
 }
 function houseCells(base: FbPark, b: Pick<FbBuilding, 'corner' | 'turn'>): number[] | Refusal {
-  const cells = footprint(base, b.corner, BUILDING_SIDE, false, -1), door = endsOf(b.corner, BUILDING_SIDE, b.turn).front
+  const cells = footprint(base, b.corner, BUILDING_SIDE, false), door = endsOf(b.corner, BUILDING_SIDE, b.turn).front
   return !Array.isArray(cells) || endFree(base, door, cells) ? cells : { code: 'door-blocked', cell: door }
 }
 
-/** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
-/** `steps`: how many steps from food its lane was asked about would have it, for whoever tries another kind there (Tried). */
+/** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. `steps`: filled with how far from food the lanes it chose between would have it (Tried). */
 function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[], steps: number[] = []): { priceM: number; laid: Laid } | Refusal {
   const { front, back } = penEnds(pen)
   const lanes = draft.round >= STAR_ROUND.kept

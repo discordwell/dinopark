@@ -212,7 +212,8 @@ function passesBy(samples: readonly Sample[], { boxes, kind }: Pick<Thing, 'boxe
         if (!by) beds.set(b, (by = along([b])))
         for (const q of by) if (!best[q.i] || q.gap < best[q.i]!.gap) best[q.i] = q
       }
-      out = best.filter(() => true)
+      // Without the samples it passes none from.
+      out = best.filter((q) => q !== undefined)
     } else out = along(boxes)
     if (pen < 0) of.rest.set(boxes, out)
     else of.pens.set(pen, out)
