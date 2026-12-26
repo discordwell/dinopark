@@ -11,11 +11,11 @@ import { clickOf, goneOn, setBy, takenBack, turnedRound, type Done } from './und
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
-/** The first place in reading order that takes it. */
-function put(done: Done[], isle: Isle, make: (corner: number, turn: (typeof TURNS)[number]) => AreaAct): Isle {
+/** The first place in reading order that takes it; `turns`: and takes it another way round as well. */
+function put(done: Done[], isle: Isle, make: (corner: number, turn: (typeof TURNS)[number]) => AreaAct, turns = false): Isle {
   for (let y = 0; y < 18; y++) for (let x = 0; x < 28; x++) for (const turn of TURNS) {
     const act = make(cellOf(x, y), turn), out = areaAct(isle, act)
-    if (out.ok) { done.push({ act, before: isle }); return out.isle }
+    if (out.ok && (!turns || TURNS.some((t) => t !== turn && areaAct(isle, make(cellOf(x, y), t)).ok))) { done.push({ act, before: isle }); return out.isle }
   }
   throw new Error('no place for it')
 }
@@ -42,7 +42,7 @@ it('a resort among other clicks goes and leaves the rest as they are, each under
 })
 
 it('turned where it stands it costs what it would have cost so from the first', () => {
-  const done: Done[] = [], isle = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn })), was = setBy(done[0]!)!
+  const done: Done[] = [], isle = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn }), true), was = setBy(done[0]!)!
   const out = turnedRound(done, 0)!, now = setBy(out.done[0]!)!, again = areaAct(start, out.done[0]!.act)
   expect(now.id).toBe(was.id)
   expect(now.turn).not.toBe(was.turn)
