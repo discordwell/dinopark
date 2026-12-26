@@ -22,7 +22,7 @@ export interface Council {
   /** $M they send. */
   readonly m: number
   readonly best: number
-  /** Who came the month the town was told goodbye, so far if it is this one; null while it has not been. */
+  /** Who came the month the town was told goodbye, so far if it is this one; null while it has not been, or is still to come. */
   readonly goodbye: number | null
   readonly liked: Liked | null
   readonly missed: Missed | null
@@ -32,7 +32,7 @@ export interface Council {
 function goodbyeOf(run: Run): number | null {
   if (run.goodbye === null || !run.move) return null
   const ago = run.move.month - run.goodbye
-  return ago <= 0 ? run.today.guests : run.past.at(-ago)?.guests ?? 0
+  return ago < 0 ? null : ago === 0 ? run.today.guests : run.past.at(-ago)?.guests ?? 0
 }
 
 const share = (n: number, from: number, to: number): number => Math.max(0, Math.min(1, (n - from) / (to - from)))

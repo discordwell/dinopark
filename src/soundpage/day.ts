@@ -113,6 +113,7 @@ const cueRows: readonly Row[] = [
   { id: 'line.spoil', sound: 'line.spoil', cue: one('line.spoil'), tells: 'It spoils the ride', event: 'the test cabin passes the keepers’ works', deserves: 2 },
   { id: 'line.open', sound: 'line.open', cue: one('line.open'), tells: 'The gondola opens', event: 'Open it', deserves: 3 },
   { id: 'line.tune', sound: 'line.tune', cue: { sound: 'line.tune', at: null, volume: 1, count: 1 }, tells: 'A station’s tune', event: 'the view is near a station', deserves: 1 },
+  { id: 'sky.rocket', sound: 'sky.rocket', cue: one('sky.rocket'), tells: 'A rocket opens', event: 'the evening of the town’s last day', deserves: 2 },
   { id: 'coaster.piece', sound: 'coaster.piece', cue: { sound: 'coaster.piece', at: null, volume: 1, count: 2 }, tells: 'A piece of track laid', event: 'a click with a coaster in hand', deserves: 1 },
   { id: 'coaster.chain', sound: 'coaster.chain', cue: one('coaster.chain'), tells: 'A chain takes the train up', event: 'a train in view on its chain', deserves: 2 },
   { id: 'coaster.rush', sound: 'coaster.rush', cue: { sound: 'coaster.rush', at: null, volume: 1, count: 4 }, tells: 'The train goes by', event: 'a train in view goes fast', deserves: 2 },

@@ -12,13 +12,13 @@ export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: n
 }
 /** The size of a ride's photograph, in pixels of the page. */
 const PRINT = { width: 324, height: 216 }
-export function photograph(stage: Stage, draw: (box: DOMRect) => void): string {
-  const box = new DOMRect(0, 0, PRINT.width, PRINT.height)
+export function photograph(stage: Stage, draw: (box: DOMRect) => void, print: { readonly width: number; readonly height: number } = PRINT): string {
+  const box = new DOMRect(0, 0, Math.min(print.width, innerWidth), (Math.min(print.width, innerWidth) * print.height) / print.width)
   let url = ''
   drawnWhole(() => {
     stage.render()
     draw(box)
-    url = pictureIn(stage, box)
+    url = pictureIn(stage, box, print === PRINT ? undefined : print.width)
     stage.render()
   })
   return url

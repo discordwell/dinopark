@@ -366,6 +366,8 @@ difference was not the length. It was whether something of his own was under way
   more come, so there is a month to look forward to; an animal that has had its night draws fewer to a second. It is $6M, which next
   month's brings back (`tools/play/evenings.ts`: 29% more people, 8 zoos). Its month has a string of lamps on the strip, the pen is lit at
   dusk with people at its rail, and the last card tells who came. It is a button and one line of the assistant's, no letter.
+- **One last day for the town** (R382, `src/core/running/lastDay.ts`): the goodbye, in a month he names, with on it what he pays for: his animals once round his own paths, the last of them alone; rockets; the
+  last ride. The way is found for him (`walkWay.ts`: past the most rails, over nothing twice), and the evening is `src/game/running/walkTime.ts`'s, drawn by `walkShow.ts`. It is one line of the assistant's and a button.
 - **What the zoo came to is what the island pays for** (R373, `src/core/running/council.ts`). The council's money was the same $24M for everybody, and one who
   knew every rule had no reason to build after the last ask. Now it goes by the zoo's best day, by who came to say goodbye, and by how it looked from every
   rail: a clean view, things to stop for on the way, a pen in a look of its own, a ride, a night by lamplight. The assistant says so in the second month, beside

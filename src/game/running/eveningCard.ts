@@ -38,7 +38,8 @@ const CSS = `
 .run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 
-const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q46 22 92 8T184 4" fill="none" stroke="#fff5d5" stroke-width="1.4"/>${[[14, 9], [36, 14], [58, 14], [80, 11], [104, 9], [128, 11], [150, 11], [171, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y! + 4}" r="3.4" fill="#ffcf5a"/>`).join('')}</svg>`
+/** A string of lamps across the head of a poster. */
+export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q46 22 92 8T184 4" fill="none" stroke="#fff5d5" stroke-width="1.4"/>${[[14, 9], [36, 14], [58, 14], [80, 11], [104, 9], [128, 11], [150, 11], [171, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y! + 4}" r="3.4" fill="#ffcf5a"/>`).join('')}</svg>`
 
 /** All that stands on the card. */
 export function eveningHtml(v: EveningView, notHung = false): string {

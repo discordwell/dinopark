@@ -51,13 +51,15 @@ export function eveningBrings(run: Run, asked: EveningAsked, pull: number): numb
   return Math.round(sights.reduce((n, s) => n + s.guests, 0) * share + (of(asked.pen) * RUN_EVENING.star + of(asked.ride) * RUN_EVENING.ride) * (pull + share))
 }
 
-export type EveningRefused = 'closed' | 'planned' | 'late' | 'months' | 'pen' | 'ride' | 'cash'
+export type EveningRefused = 'closed' | 'planned' | 'late' | 'months' | 'lastDay' | 'pen' | 'ride' | 'cash'
 /** Why it cannot be put on so; null where it can. */
 export function eveningRefused(run: Run, { pen, ride, ahead }: EveningAsked): EveningRefused | null {
   if (run.stage !== 'closing' || !run.move) return 'closed'
   if (eveningAhead(run)) return 'planned'
   if (ahead === 0 && ofDay(run.tick) >= tickAt(RUN_EVENING.till)) return 'late'
   if (ahead < 0 || ahead >= RUN_EVENING.posters.length || run.move.month + ahead >= MOVE_CLOCK.months) return 'months'
+  // One such evening at a time: the walk of the town's last day has its own (lastDay.ts). A goodbye with nothing on it goes with either.
+  if (run.lastDay && run.lastDay.paidM > 0 && run.lastDay.on === run.park.day + ahead) return 'lastDay'
   if (!penById(run.park, pen)) return 'pen'
   if (ride !== null && !ridesOpen(run.park).some((r) => r.id === ride)) return 'ride'
   return cashOf(run) < RUN_EVENING.priceM - 1e-9 ? 'cash' : null

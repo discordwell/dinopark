@@ -16,6 +16,7 @@ export const SLOTS: readonly Slot[] = [1, 2, 3]
 /** The first is where the one game was kept before there were three. */
 const keyOf = (n: Slot): string => (n === 1 ? 'dinopark.game' : `dinopark.game.${n}`)
 const picturesOf = (n: Slot): string => `dinopark.picture.${n}`
+const keepsakeOf = (n: Slot): string => `dinopark.keepsake.${n}`
 /** The game played last. */
 const LAST = 'dinopark.last'
 /** What was found and could not be opened lies here, the last of it, for a version that can. */
@@ -38,6 +39,8 @@ export type Left = Stands | { readonly at: 'zoo'; readonly log: RunLog; readonly
 export interface Says { readonly where: string; readonly guests?: string }
 /** Two photographs, as data addresses: as he saw it last, and the whole of it. */
 export interface Photo { readonly seen: string; readonly whole: string }
+/** The photograph of the town's last day (R382), as a data address, and what is written under it. It goes with the game from the zoo to the island. */
+export interface Keepsake { readonly url: string; readonly says: string }
 
 export type Found = { readonly ok: true; readonly stands: Left; readonly savedAt: number; readonly says?: Says } | { readonly ok: false }
 
@@ -55,6 +58,9 @@ export interface GameSave {
   readonly works: boolean
   put(stands: Stands, says?: Says): void
   picture(photo: Photo): void
+  /** The photograph he took along, or null; and one taken now, or none any more. */
+  readonly keepsake: Keepsake | null
+  keeps(k: Keepsake | null): void
 }
 export interface Games {
   /** In their places; null where there is none. Read afresh at each call. */
@@ -100,6 +106,10 @@ const photoOf = (text: string | null): Photo | null => {
   try { const p = JSON.parse(text ?? 'null') as Photo | null; return p && isPicture(p.seen) && isPicture(p.whole) ? { seen: p.seen, whole: p.whole } : null } catch { return null }
 }
 
+const keepsakeIn = (text: string | null): Keepsake | null => {
+  try { const k = JSON.parse(text ?? 'null') as Keepsake | null; return k && isPicture(k.url) && typeof k.says === 'string' ? { url: k.url, says: k.says } : null } catch { return null }
+}
+
 /** The island of the game played last in this browser, for the test page: read, and nothing written. */
 export function islandKept(): string | null {
   const last = openGames(() => {}).last()
@@ -138,7 +148,7 @@ export function openGames(onFail: () => void): Games {
     const text = read(keyOf(n))
     if (text === null) return
     // One too large to be had twice is let go before the new game is kept from being saved.
-    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
+    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.removeItem(keepsakeOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
   }
   // What is no save at all makes room at once.
   for (const n of SLOTS) if (read(keyOf(n)) !== null && game(n) === null) { spoilt = true; putAside(n) }
@@ -160,20 +170,22 @@ export function openGames(onFail: () => void): Games {
         put: (stands, says) => cleared.has(n) ? undefined : attempt((s) => s.setItem(keyOf(n), encodeGame(stands, Date.now(), says))),
         // A picture that finds no room is no reason to say that nothing is saved.
         picture: (photo) => { try { if (works && !cleared.has(n)) store?.setItem(picturesOf(n), JSON.stringify(photo)) } catch { /* the last one stays */ } },
+        get keepsake() { return keepsakeIn(read(keepsakeOf(n))) },
+        keeps: (k) => { try { if (k === null) store?.removeItem(keepsakeOf(n)); else if (works && !cleared.has(n)) store?.setItem(keepsakeOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
       }
     },
-    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)) }) },
+    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)); s.removeItem(keepsakeOf(n)) }) },
     putAside,
     file(n) {
       const text = read(keyOf(n))
-      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))) })
+      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))) })
     },
     putIn(n, text) {
       try {
-        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown }
+        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown }
         if (file.dinopark !== 1 || typeof file.game !== 'string' || !decodeGame(file.game).ok) return false
-        const photo = photoOf(JSON.stringify(file.picture ?? null))
-        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)) })
+        const photo = photoOf(JSON.stringify(file.picture ?? null)), kept = keepsakeIn(JSON.stringify(file.keepsake ?? null))
+        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)); if (kept) s.setItem(keepsakeOf(n), JSON.stringify(kept)); else s.removeItem(keepsakeOf(n)) })
         return works
       } catch {
         return false

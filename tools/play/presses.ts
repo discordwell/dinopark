@@ -127,7 +127,7 @@ async function one(page: Page, address: string, query: string, q: number): Promi
       }
     }
     if (await open('.fb-pal [data-tab="garden"]')) await look('the garden')
-    for (const b of ['[data-do="letter"]', '.run-ask .strip', '[data-do="evening"]', '[data-do="move"]']) if (await open(b)) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
+    for (const b of ['[data-do="letter"]', '.run-ask .strip', '[data-do="evening"]', '[data-do="lastDay"]', '[data-do="move"]']) if (await open(b)) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
   }
   const all = [...rows].sort(([a], [b]) => a.localeCompare(b)), silent = all.filter(([, r]) => r.why.has('NOTHING'))
   console.log(`\n== ${query}: ${cards} cards and lists looked at, ${all.length} grey buttons, ${silent.length} without a word`)
