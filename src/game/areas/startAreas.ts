@@ -56,7 +56,9 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
   // `&coasters=good`: the zoo left had a scripted player's coaster, whose drawing came along.
   const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
-  const zoo = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined)
+  // `&cash=123`: with so many millions in hand at the landing, whatever that zoo brought.
+  const left = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined), cash = params.get('cash')
+  const zoo = cash === null ? left : { ...left, cashM: Number(cash), councilM: 0 }
   let built: Isle | undefined = days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).

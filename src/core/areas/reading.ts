@@ -72,6 +72,8 @@ export interface ResortReading {
   readonly sings: number | null
   /** What its front looks on, each once: water, a herd, an animal of the zoo's, a ride (`ride:` and its name). */
   readonly views: readonly string[]
+  /** The animals its front looks on, by their pens. */
+  readonly sees: readonly number[]
   /** Rooms people take: its beds, or half of them where it is loud, or none with no path to its door. */
   readonly rooms: number
   readonly joined: boolean
@@ -209,29 +211,31 @@ function ridesOver(area: Area): ReadonlyMap<number, ReadonlySet<string>> {
   return out
 }
 
-function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, rides: ReturnType<typeof ridesOver>): ResortReading {
+/** What a window counts, square by square of the area: water, a herd, an animal by its kind and its pen, those that fly, a ride by its name. What stands in a garden is not among them. */
+export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = ridesOver(area)): (cell: number) => readonly { readonly view: string; readonly pen: number | null }[] {
+  const animals = new Map<number, { view: string; pen: number | null }>()
+  for (const p of area.site.pens) animals.set(p.id, { view: p.species, pen: p.id })
+  for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, { view: 'herd', pen: null })
+  const shade = area.sky?.flyers.length ? shadeOf(area) : null
+  return (n) => {
+    const a = animals.get(area.site.owner[n]!)
+    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
+  }
+}
+
+function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, looks: ReturnType<typeof lookedAt>): ResortReading {
   const cells = squareCells(r.corner, r.side) ?? []
   const hears = loud.guns && cells.some((c) => loud.guns![c]) ? 'guns' as const : loud.strip && cells.some((c) => loud.strip![c]) ? 'strip' as const : null
   const door = resortDoor(r)
-  const views = new Set<string>()
-  const animals = new Map<number, string>()
-  for (const p of area.site.pens) animals.set(p.id, p.species)
-  for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, 'herd')
-  const shade = area.sky?.flyers.length ? shadeOf(area) : null
-  for (const n of viewCells(r)) {
-    if (shade?.[n]) views.add('flyers')
-    if (area.site.terrain[n] === 'water') views.add('water')
-    const a = animals.get(area.site.owner[n]!)
-    if (a) views.add(a)
-    for (const name of rides.get(n) ?? []) views.add(`ride:${name}`)
-  }
+  const views = new Set<string>(), sees = new Set<number>()
+  for (const n of viewCells(r)) for (const { view, pen } of looks(n)) { views.add(view); if (pen !== null) sees.add(pen) }
   const joined = door >= 0 && isPath(area.site.kind[door]!)
   // A voice carries: a deep one empties rooms near it, a high one is a thing to wake up to (R290).
   const near = area.site.pens.map((p) => ({ p, v: along(p.genes, 'voice'), far: squareGap(p.corner, sideOf(p), r.corner, r.side) })).filter((x) => x.v !== 0 && x.far <= VOICE.cells)
   const bellows = near.filter((x) => x.v > 0).sort((x, y) => y.v - x.v)[0], sings = near.find((x) => x.v < 0)
   if (sings) views.add('voice')
   const rooms = joined ? Math.round(RESORT.beds * (hears ? LOUD.roomsLet : 1) * (bellows ? 1 - (VOICE.empties * bellows.v) / 2 : 1)) : 0
-  return { resort: r, beds: RESORT.beds, loud: hears, bellows: bellows?.p.id ?? null, sings: sings?.p.id ?? null, views: [...views].sort(), rooms, joined, roomM: RESORT.roomM + RESORT.viewM * Math.min(views.size, RESORT.viewsMost) }
+  return { resort: r, beds: RESORT.beds, loud: hears, bellows: bellows?.p.id ?? null, sings: sings?.p.id ?? null, views: [...views].sort(), sees: [...sees].sort((a, b) => a - b), rooms, joined, roomM: RESORT.roomM + RESORT.viewM * Math.min(views.size, RESORT.viewsMost) }
 }
 
 function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
@@ -326,7 +330,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     const born = stats.guests - (p.pen.fence === 'moat' ? stats.marking : 0)
     return { pen: p.pen.id, guests: (p.guests / PEN.per) * asOne * born * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, own, breed, stats }
   })
-  const over = ridesOver(area), resorts = area.resorts.map((x) => readResort(area, x, loud, over))
+  const looks = lookedAt(area), resorts = area.resorts.map((x) => readResort(area, x, loud, looks))
   const ranges = area.ranges.map((x) => readRange(area, x, steps))
   const ride = area.ride ? readRide(area, area.ride) : null
   const sky = readSky(area)

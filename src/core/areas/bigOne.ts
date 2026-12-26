@@ -1,6 +1,6 @@
 /**
  * When the big one comes (R274). The rules know it days ahead and say it nowhere: once the player has built areas enough,
- * has answered letters enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
+ * has answered letters or had guests enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
 import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
@@ -18,7 +18,7 @@ import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
-import { areaOf, withArea, type Area, type Isle, type Range } from './state.ts'
+import { areaOf, mostEver, withArea, type Area, type Isle, type Range } from './state.ts'
 
 /** Things of the player's own in an area. */
 export const builtIn = (a: Area): number =>
@@ -32,7 +32,8 @@ export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
 export function ripe(isle: Isle): boolean {
   const built = isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built)
   if (isle.day + 1 >= BIG_ONE.late && hunters(isle) >= BIG_ONE.hunters && built.some((a) => a.id === chairIn(isle))) return true
-  return built.length >= BIG_ONE.areas && isle.letter.open >= BIG_ONE.letters && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+  const grown = isle.letter.open >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
+  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
 }
 
 /** Days from the dawn it is ripe, more for the island's middling safety. */

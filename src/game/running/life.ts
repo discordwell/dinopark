@@ -181,7 +181,10 @@ export function createLife(): Life {
     const hour = hourAt(run.tick)
     if (hour < UP || hour > DOWN) return 'sleeps'
     if (time < a.fedTo) return 'eats'
-    if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
+    // Shut because somebody has its rail to himself, it is up and about for him; for any other reason it lies low.
+    const theirs = run.fame.get(p.id)
+    if (theirs && run.tick < theirs.from && run.shut.has(p.id)) { if (a.doing !== 'shows' || a.rng.next() < 0.5) return 'shows' }
+    else if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
     // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.

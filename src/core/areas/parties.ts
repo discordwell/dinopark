@@ -1,0 +1,75 @@
+/**
+ * Those who write and want something else than more guests (R378): that two of his are seen as they are not seen now, that one rail is theirs for a day, or that the island is
+ * quiet for two. Each is a thing of his given up for money, or a thing of his to be moved, and is said with what it costs him. Who writes and when is partyAsks.ts's; here is
+ * what comes of it. All functions of the island alone.
+ */
+import { PARTY, RIDE, type HeartId } from '../data/areas.ts'
+import { TOWER } from '../data/frontBack.ts'
+import { cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
+import { DAY_TICKS } from '../running/clock.ts'
+import type { Passed } from './day.ts'
+import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
+import type { Area, Happened, Isle, Party } from './state.ts'
+
+/** One of his in its pen, and the area it stands in. */
+export interface Standing { readonly area: Area; readonly pen: FbPen }
+export const standing = (isle: Isle, who: number): Standing | null => { for (const area of isle.areas) for (const pen of area.site.pens) if (pen.who === who) return { area, pen }; return null }
+
+/** From the rail of one the other is seen as well: their platforms are as near as an animal's card says they are ("you also see"). */
+export const oneRail = (a: FbPen, b: FbPen): boolean => { const p = penEnds(a).front, q = penEnds(b).front; return p >= 0 && q >= 0 && Math.max(Math.abs(xOf(p) - xOf(q)), Math.abs(yOf(p) - yOf(q))) <= TOWER.view[0] }
+
+/** Whether what they want to see stands so. */
+export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
+  const [a, b] = p.who.map((w) => standing(isle, w))
+  if (!a || (p.who.length > 1 && (!b || b.area !== a.area))) return false
+  if (p.how === 'rail') return oneRail(a.pen, b!.pen)
+  if (p.how === 'loop') { const line = a.area.ride; return !!line && squareCells(a.pen.corner, sideOf(a.pen))!.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) }
+  const read = readIsle(isle).areas.find((x) => x.area.id === a.area.id)!
+  return read.resorts.some((r) => r.joined && r.sees.includes(a.pen.id) && (p.how === 'water' ? r.views.includes('water') : r.sees.includes(b!.pen.id)))
+}
+
+/** Guests who would come with the rail of a pen shut for a day: fewer want to, and rooms and seats are as they are. */
+export const without = (read: IsleReading, row: { readonly area: AreaReading; readonly guests: number }): number => Math.min(read.wanted - row.guests * row.area.comfort * row.area.road, read.rooms, read.seats)
+
+/** Its last day: of a quiet time the second of the two. */
+export const lastDayOf = (p: Pick<Party, 'kind' | 'by'>): number => p.by + (p.kind === 'quiet' ? PARTY.quiet.days - 1 : 0)
+function over(isle: Isle, p: Party, how: 'met' | 'missed' | 'no', said: 'met' | 'missed' | 'no' | 'not' = how): Passed {
+  const { party: _, ...rest } = isle, happened: Happened[] = [{ kind: 'party', party: p, how: said }]
+  return { isle: { ...rest, cashM: isle.cashM + (how === 'met' ? p.paysM : 0), parties: [...(isle.parties ?? []), { kind: p.kind, day: isle.day + 1, how, who: p.who, ...(p.friend ? { friend: p.friend } : {}) }] }, happened }
+}
+
+/** He says yes or no to one who asks for a day; null where nobody does, or he has said so. */
+export function answered(isle: Isle, yes: boolean): Isle | null {
+  const p = isle.party
+  if (!p || p.kind === 'sees' || p.yes || p.by <= isle.day + 1) return null
+  return yes ? { ...isle, party: { ...p, yes: true } } : over(isle, p, 'no').isle
+}
+
+/** After every click, and as planes land: what they want to see stands so. */
+export const partySees = (isle: Isle): Passed => (isle.party?.kind === 'sees' && seenSo(isle, isle.party) ? over(isle, isle.party, 'met') : { isle, happened: [] })
+
+/** Nightfall: a day he gave is over and paid for, one nobody was told yes for is let go, and one that was to be seen by now is not. */
+export function partyDusk(isle: Isle): Passed {
+  const p = isle.party, day = isle.day + 1
+  if (!p) return { isle, happened: [] }
+  if (p.kind === 'sees') return day < p.by ? { isle, happened: [] } : over(isle, p, 'missed')
+  if (!p.yes) return day < p.by - 1 ? { isle, happened: [] } : over(isle, p, 'no')
+  if (p.kind === 'rail' && !standing(isle, p.who[0]!)) return over(isle, p, 'missed', 'not')
+  return day < lastDayOf(p) ? { isle, happened: [] } : over(isle, p, 'met')
+}
+
+/** Whether a day he gave is on. */
+export const partyOn = (isle: Isle): Party | null => { const p = isle.party, day = isle.day + 1; return p?.yes && day >= p.by && day <= lastDayOf(p) ? p : null }
+/** Those who come on such a day, of those who would. */
+export function comeOn(isle: Isle, read: IsleReading): number {
+  const p = partyOn(isle)
+  if (p?.kind === 'quiet') return Math.min(read.guests, p.most!)
+  const at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null, a = at && read.areas.find((x) => x.area.id === at.area.id), row = a?.pens.find((x) => x.pen === at!.pen.id)
+  return a && row ? Math.max(0, Math.min(read.guests, without(read, { area: a, guests: row.guests }))) : read.guests
+}
+/** Its dawn: the rail is shut to everybody else till night, or whoever is one too many has gone home with the night's plane. */
+export function partyDawn(isle: Isle): { readonly isle: Isle; readonly shut: { readonly area: HeartId; readonly pen: number; readonly until: number } | null } {
+  const p = partyOn(isle), at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null
+  const shut = at && { area: at.area.id, pen: at.pen.id, until: (isle.day + 1) * DAY_TICKS - 1 }
+  return { isle: p?.kind === 'quiet' ? { ...isle, guests: Math.min(isle.guests, p.most!) } : shut ? { ...isle, shut: [...isle.shut, shut] } : isle, shut }
+}

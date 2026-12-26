@@ -126,6 +126,7 @@ export const WAYS: Readonly<Record<string, How>> = {
   evening2: { ...WISE, closing: { evenings: 2 } },
   closingIdle: { ...WISE, closing: { builds: false } },
   ship: { ...WISE, closing: { ship: true } },
+  rich: { ...WISE, closing: { ship: true, sale: 'crate', lobby: false, stays: 1, evenings: 1, fine: true } },
   // The same months, once with not a click and once spent on the zoo (R373): `idle8` and `fine8` till the island is named by itself, `idle5` and `fine5` with the lobbyists paid.
   ...Object.fromEntries(([[5, true, 1], [8, false, 1], [12, false, 12]] as const).flatMap(([till, lobby, stays]) => [
     [`idle${till}`, { ...WISE, onlyAsk: true, post: 'last', closing: { lobby, stays, offers: 'none', sale: 'none', builds: false } } satisfies How],

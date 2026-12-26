@@ -27,7 +27,7 @@ import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
 import { unsell, withSold } from './sold.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
-import { carried, castIs, castOf, hasCome, isKept, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
+import { carried, castIs, castOf, hasCome, isDear, isKept, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -68,7 +68,7 @@ export type Action =
    * R299: the player's own scenery, all at once: pieces taken up by their ids, then pieces laid, each on the ground the
    * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
    */
-  | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[]; /** What is taken up goes into a crate again, for nothing: one stood up out of it by mistake (FbPark.crated). */ readonly crate?: true }
+  | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[]; /** What is taken up goes into a crate again, for nothing: one stood up out of it by mistake (FbPark.crated); `dear`: only what has his own words or a moment on it, and the rest is sold. */ readonly crate?: true | 'dear' }
   /** R301: a pen's own look. Free; no number changes. R350: `look.walk`, the walk to it as well, costs WALK.priceM once, and what is chosen for a piece of it nothing. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
   /** R362: his own words on a plate, on a piece that stands; none takes it off. Free. */
@@ -507,7 +507,7 @@ function rule(park: FbPark, action: Action): Outcome {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
         // Nor is one that came over and is no animal's here sold: it waits to be stood somewhere else.
-        if (isKept(p) && (action.crate || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
+        if (isKept(p) && (action.crate === true || (action.crate === 'dear' && isDear(p)) || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
         priceM -= worthM(park, p)
         if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }
