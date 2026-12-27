@@ -37,7 +37,9 @@ export function roadSpots(by: Goal): Readonly<Record<RoadKind, Vec2>> {
     const fits = (p: Vec2): boolean => LINES.every((l) => offLine(l, p).d > ROAD + half) && LANDMARKS.every((l) => distance(l, p) > (l.what === 'bridge' || l.what === 'gate' ? 16 : FOOT) + half) && distance(p, mid) > THEIRS + half
       && taken.every((t) => distance(t.at, p) > t.half + half + 0.5) && grounds.every((s) => p.x < s.x - half || p.x > s.x + 720 + half || p.z < s.z - half || p.z > s.z + 480 + half)
     // Nearest to where it would be first, and to the left on the page before the right.
-    const at = Array.from({ length: 24 * 14 }, (_, i) => { const a = ((i % 24) * Math.PI) / 12, d = off + Math.floor(i / 24); return { x: mid.x - d * Math.cos(a), z: mid.z + d * Math.sin(a) } }).find(fits)
+    // The lamp is as high as the roof and stands beside them or behind: before them on the page it stood in their faces (looked at, 2026-12-27).
+    const clear = (p: Vec2): boolean => kind !== 'lamp' || p.x - mid.x + (p.z - mid.z) < 0.4 * distance(p, mid)
+    const at = Array.from({ length: 24 * 14 }, (_, i) => { const a = ((i % 24) * Math.PI) / 12, d = off + Math.floor(i / 24); return { x: mid.x - d * Math.cos(a), z: mid.z + d * Math.sin(a) } }).find((p) => fits(p) && clear(p))
     if (at === undefined) throw new Error(`no spot for ${kind} before ${by}`)
     out[kind] = at
     taken.push({ at, half })

@@ -12,9 +12,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { CampKind } from '../../src/contract/journey.ts'
-import { campsNow, pictureComes, type CampOut } from '../../src/core/areas/campsOut.ts'
-import { roadSpots } from '../../src/core/areas/roadThings.ts'
+import type { CampKind, RoadKind } from '../../src/contract/journey.ts'
+import { campsAt, campsNow, pictureComes, type CampOut } from '../../src/core/areas/campsOut.ts'
+import { roadAfter, roadSpots } from '../../src/core/areas/roadThings.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -146,8 +146,10 @@ await driveBuild(3000, async (page, url) => {
     await look('built')
     const next = await evening(1)
     await look('after')
-    await byNight(nightsOf({ ...(await whole()), day: Math.max(8, (await whole()).day) }, 8))
     console.log(`for the ${next.kind} before ${next.by}`)
+    // The night is the kept island's, with the same things before every gate of it: the page's own island does not go through JSON.
+    const kept = keptIsle(save)
+    if (typeof kept !== 'string') await byNight(nightsOf(campsAt(kept).flatMap((c) => build.map((kind) => ({ do: 'byRoad', by: c.by, kind: kind as RoadKind, ink: 1 }) as const)).reduce((i, a) => roadAfter(i, a)!.isle, kept), 7.5))
     return
   }
   // The clock stands while a picture is taken: an evening is over in twenty seconds, and one takes a second or two here.

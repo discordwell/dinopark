@@ -39,6 +39,7 @@ describe('by day', () => {
         expect(Math.min(...ISLE_ROADS.map((l) => offLine(l.map(([x, z]) => ({ x, z })), p).d)), `${what}: metres off the road`).toBeGreaterThan(8 + half)
         for (const l of LANDMARKS) expect(distance(l, p), `${what}: metres off ${l.what}`).toBeGreaterThan(6 + half)
         for (const a of OURS) { const s = areaSpec(a); expect(p.x > s.x - half && p.x < s.x + 720 + half && p.z > s.z - half && p.z < s.z + 480 + half, `${what} on ${a}`).toBe(false) }
+        if (kind === 'lamp') expect((p.x - mid.x + p.z - mid.z) / Math.SQRT2, `${what}: metres before them on the page`).toBeLessThan(3)
         for (const other of ROAD_KINDS) if (other !== kind) expect(distance(spots[other], p), `${what}: metres to the ${other}`).toBeGreaterThan(half + 1)
       }
     }
