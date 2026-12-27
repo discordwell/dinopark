@@ -36,8 +36,8 @@ const STANDS_ABOUT: Partial<Record<LandThing['asset'], Reached['what']>> = { 'pr
 
 // ---------------------------------------------------------------- coming to them
 
-/** One that stays where it is. `side`: he has to be on that side of it. `after`: only once he has been in the hall. `size`: how far its body goes from its middle, metres. */
-interface Place extends Pick<Reached, 'what' | 'id' | 'at'> { readonly side?: Vec2; readonly after?: true; readonly size?: number }
+/** One that stays where it is. `side`: he has to be on that side of it. `after`: only once he has been in the hall. `size`: how far its body goes from its middle, metres. `between`: one of those that stand between the ones a night is told by. */
+interface Place extends Pick<Reached, 'what' | 'id' | 'at'> { readonly side?: Vec2; readonly after?: true; readonly size?: number; readonly between?: true }
 const memo = new WeakMap<BreachLevel, readonly Place[]>()
 function placesOf(level: BreachLevel): readonly Place[] {
   const had = memo.get(level)
@@ -48,7 +48,6 @@ function placesOf(level: BreachLevel): readonly Place[] {
     ...(level.finds ?? []).map((f, i): Place => ({ what: 'camp', id: `camp:${i}`, at: f.at })),
     ...(road?.fork == null ? [] : [{ what: 'fork' as const, id: 'fork', at: road.fork }]),
     ...(road?.shut ?? []).map((g, i): Place => ({ what: 'gate', id: `gate:${i}`, at: g.at })),
-    ...(road === undefined && level.way !== undefined ? [{ what: 'gate' as const, id: 'gate', at: level.way.town.gate.at }] : []),
     ...hatches.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
   ]
   const between: readonly Place[] = [
@@ -58,7 +57,7 @@ function placesOf(level: BreachLevel): readonly Place[] {
     ...(land?.stands ?? []).filter((s) => s.kind === 'mark' || s.kind === 'place').map((s): Place => ({ what: 'mark', id: `mark:${s.id}`, at: s.at, size: Math.max(s.radius, s.half ?? 0) + 0.5 })),
     ...(land?.lamps ?? []).flatMap((l, i): Place[] => (l.on ? [{ what: 'lamp', id: `lamp:${i}`, at: l.at, size: 0.5 }] : [])),
   ]
-  const places = [...first, ...between.filter((p) => first.every((q) => distance(p.at, q.at) >= R.apart))]
+  const places = [...first, ...between.filter((p) => first.every((q) => distance(p.at, q.at) >= R.apart)).map((p): Place => ({ ...p, between: true }))]
   memo.set(level, places)
   return places
 }
@@ -73,11 +72,13 @@ export function standYet(level: BreachLevel, jeeps: BreachState['jeeps'], was: r
 
 /** The thing he stands at now, the nearest for its kind; with nothing new for a while, one he sees a way off; null: at none. */
 function placeHere(level: BreachLevel, b: BreachState): Place | null {
-  const { at } = b.player, nearest = (times: number): Place | null => {
+  const { at } = b.player, last = b.reached?.at(-1)?.id, nearest = (times: number): Place | null => {
     let best: Place | null = null, least = times
     for (const p of [...placesOf(level), ...jeepsOf(b.jeeps)]) {
       const off = distance(p.at, at) / R.near[p.what]
-      if (off > least || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined) || (off > 1 && !sees(level, at, p))) continue
+      if (off > least || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
+      // A lamp on the other side of a wall he did not come to. (A hut's door he may stand beside, and a house he may be in.)
+      if ((off > 1 || (p.between === true && p.what !== 'house' && p.id !== last)) && !sees(level, at, p)) continue
       best = p
       least = off
     }
