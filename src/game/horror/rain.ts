@@ -21,6 +21,8 @@ export function squall(over: Earth) {
   const roof = { at: { value: new T.Vector4(0, 0, 0, 1) }, half: { value: new T.Vector3() } }
   /** The height of the ground under your feet: the rain falls to that. */
   const feet = { value: 0 }
+  /** R402: how far it thins about whoever is high over the land, 0 to 1. */
+  const thins = { value: 0 }
   const next = random(74531)
   const points: number[] = [],
     tips: number[] = []
@@ -35,14 +37,14 @@ export function squall(over: Earth) {
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { ...lookStock('breach').lightUniforms, roofAt: roof.at, roofHalf: roof.half, earthMap: over.map, earthFrame: over.frame, feet },
+    uniforms: { ...lookStock('breach').lightUniforms, roofAt: roof.at, roofHalf: roof.half, earthMap: over.map, earthFrame: over.frame, feet, thins },
     vertexShader: `
       uniform vec4 lamps[16], tint[16];
       uniform int lampCount;
       uniform float time;
       uniform vec4 roofAt;
       uniform vec3 roofHalf;
-      uniform float feet;
+      uniform float feet, thins;
       ${earthGLSL}
       attribute float tip;
       varying vec4 colour;
@@ -63,7 +65,7 @@ export function squall(over: Earth) {
           float power=max(0.,1.-dot(v,v)/33.);
           light+=tint[i].rgb*.95*power*power;
         }
-        float a= .34*smoothstep(.7,2.8,d)*(1.-smoothstep(6.,21.,d))*smoothstep(0.,.36,p.y-feet);
+        float a= .34*smoothstep(.7,2.8,d)*(1.-smoothstep(6.,21.,d))*smoothstep(0.,.36,p.y-feet)*(1.-.72*thins);
         vec2 in2=p.xz-roofAt.xy;
         vec2 under=abs(vec2(in2.x*roofAt.w-in2.y*roofAt.z,in2.x*roofAt.z+in2.y*roofAt.w));
         if(p.y<roofHalf.y && under.x<roofHalf.x && under.y<roofHalf.z) a=0.;
@@ -78,6 +80,7 @@ export function squall(over: Earth) {
   return {
     drops,
     feet,
+    thins,
     /** Each frame: no drop falls under this. */
     shelter(near: EntityView | null): void {
       if (near === null) return void roof.half.value.set(0, 0, 0)

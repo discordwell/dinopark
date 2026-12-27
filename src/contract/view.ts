@@ -223,6 +223,9 @@ export type SoundName =
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
   // R402: an area's own way down: heard as far as its gate, the barn's hoist, the small voices in the nest, the bells on the nets; and in it a claw on the boards, a gust in the net, a scream, wings that beat past, her tread.
   | 'way.hoist' | 'way.brood' | 'way.bells' | 'way.claw' | 'way.gust' | 'way.scream' | 'way.beats' | 'way.treads' | 'way.straw'
+  // The high land's, over it by cable: its wheel in the wind, heard as far as the gate; the cabin's own wheels as it runs (count: how fast, 1 to 5), its brake let go and biting, out of its way and hanging, a tooth of its crank, let down the
+  // shaft, at its foot; something under it against its floor; thunder, near.
+  | 'lift.wheel' | 'lift.runs' | 'lift.lets' | 'lift.bites' | 'lift.hangs' | 'lift.tooth' | 'lift.lowers' | 'lift.lands' | 'lift.knock' | 'lift.leans' | 'lift.thunder'
   | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
@@ -585,6 +588,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
+  /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */
+  readonly sky?: number
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */

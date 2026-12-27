@@ -191,7 +191,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       if (down) lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
-        n = { ...n, outs: (n.outs ?? 0) + 1 }
+        const { lift: _down, ...out } = n
+        n = { ...out, outs: (n.outs ?? 0) + 1 }
         go({ at: move.to, underground: null, inside: null })
         events.push({ kind: 'hatchUp', hatch: x.hatch, at: x.h.at })
         s = sprungOn(level, s, x, events)
@@ -287,10 +288,11 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     n = { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, bolted, swungIn(room, night, tick, s.player.underground, s.player.at), left) }
     if (left !== night.left) n = withZone(n, z, { left })
   }
-  const isIn = room !== undefined && inTheRoom(room, s.player.at)
+  // R402: let down its shaft he is in it once he has stepped off.
+  const isIn = room !== undefined && s.player.up === undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)
-    if (before.player.underground === null || !inTheRoom(room, before.player.at)) {
+    if (before.player.underground === null || before.player.up !== undefined || !inTheRoom(room, before.player.at)) {
       n = withZone(n, z, { enteredAt: tick })
       events.push({ kind: 'roomEntered' })
     }
@@ -459,7 +461,8 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
       { kind: 'allClear', zone: z, at: mast, gate: level.way?.town.gate.at ?? mast, done, needed },
       { kind: 'jobPulled', job: room.job, at: mast, packs, done, needed, zone: z },
     )
-    const bolted = boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted)
+    // R402: whoever was let down the shaft came by none of its doors.
+    const bolted = b.rooms?.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted)
     if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.hatches[hatch]!.mouth })
     s = { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
   })
@@ -522,7 +525,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),
     phase: 'crossing', holding: null, party: [], trail: [], noises: [],
-    ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
+    ...(b.cables === undefined ? {} : { cables: stoodStill(level, b.cables, b.tick) }),
     ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
