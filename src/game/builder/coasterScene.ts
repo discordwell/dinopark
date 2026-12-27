@@ -156,7 +156,8 @@ export function createCoasterScene(): CoasterScene {
     const x0 = (xOf(st.corner) + 1) * M, z0 = (yOf(st.corner) + 1) * M, c = Math.cos(YAW[st.turn]), s = Math.sin(YAW[st.turn])
     m.at([x0, 0, z0], YAW[st.turn], () => coaster.station(m, look, ink, (x, z, low, top) => !room?.strikes(x0 + x * c + z * s, z0 - x * s + z * c, 0.6, low, top)))
   }
-  const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)) }
+  /** What lies between the rails: the chains, and the brakes. */
+  const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) { if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)); if (q.to.brake) coaster.brake(m, spots.slice(q.a, q.b + 1)) } }
   const props = (m: Cut, park: FbPark, id: number, st: CoasterStation, points: readonly TrackPoint[], spots: readonly TrackSpot[], look: CoasterStyle, ink: CoasterInks): void => {
     for (const i of propsOf(park, id, st, points, look)) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
   }

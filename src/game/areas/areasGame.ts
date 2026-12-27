@@ -972,8 +972,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const h of fresh) tell(h)
     const word = fresh.some((h) => h.kind === 'dawn') && !askedAlready(r.isle, fresh) ? wordOfRanges(r.isle, (key) => said.has(key)) : null
     if (!word) return
-    const { key, text, who, as, area, range } = word
-    once(key, who, text, 10, as)
+    const { key, text, as, area, range } = word
+    once(key, null, text, 10, as)
     leads = { text, go: () => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } } }
   }
   /** What is in hand may be set down in another area: one of ours in its crate, or taken up with its pen. */

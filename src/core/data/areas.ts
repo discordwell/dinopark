@@ -29,6 +29,15 @@ export const MORE_NAMES: readonly string[] = [
   'Truffle', 'Turnip', 'Twig', 'Walnut', 'Willow', 'Yarrow', 'Bilberry', 'Pumpkin', 'Peanut', 'Domino',
   'Pudding', 'Noodle',
 ]
+/** And once those are worn too, or were: a name that was once his is not drawn again (D389). */
+export const LATE_NAMES: readonly string[] = [
+  'Alder', 'Aster', 'Bluebell', 'Bonnet', 'Borage', 'Briar', 'Bryony', 'Buckle', 'Button', 'Candle',
+  'Caraway', 'Carrot', 'Cedar', 'Celery', 'Cherry', 'Comet', 'Cotton', 'Crumble', 'Currant', 'Daisy',
+  'Damson', 'Dumpling', 'Fiddle', 'Finch', 'Foxglove', 'Gherkin', 'Harebell', 'Lavender', 'Magpie', 'Mallow',
+  'Marigold', 'Medlar', 'Mitten', 'Muffin', 'Myrtle', 'Otter', 'Paprika', 'Patch', 'Plover', 'Primrose',
+  'Quince', 'Ribbon', 'Rosehip', 'Shallot', 'Swallow', 'Thimble', 'Toffee', 'Tulip', 'Verbena', 'Violet',
+  'Waffle', 'Wicket', 'Woolly', 'Zinnia', 'Bobbin', 'Clove', 'Custard', 'Dormouse', 'Gorse', 'Sesame',
+]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
 export const AREAS_EDITION = 12

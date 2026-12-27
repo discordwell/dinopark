@@ -1210,6 +1210,16 @@ A house where people sleep has a name as well (2026-12-27, `home/thorns`; day-7,
 writes another on its card; it stands in large letters over the roof, is what the hotel manager, a refusal and a day of his own call it by, and by night it is on the printed map and on the board over its door. The hotel is the hotel until he names it.
 A range of his is called by who runs on it, never "the open range", which is an area (D365). `src/core/areas/resortNames.ts`; undo: `freeResortName` giving none.
 
+**R439. What the island's people say by day is so.** The coordinating session's (2026-12-27, `home/door`), reversible. day-7, of the airline's letter: "We have painted the tail of the plane to match: I went and looked, and the next plane has a
+green tail. It said a thing and it was so." And of the nurse: "'I have had it painted on the door.' Went to look for the door, could not find it." So a breed he has named stands over the nursery's door in its own colours, where no house hides it, and
+the nurse's sentence leads there (D390, `src/game/areas/breedBoard.ts`). A keeper names the animal he stands before and no other, unless the sentence is of both; `src/game/areas/whoseName.test.ts` goes over whole islands for it (D391). A range is
+opened for hunting where it is fenced and stocked, away from the names, and it says first that nobody with a name is shot (D395). What a herd grows to stands on its range's card, and nobody comes to say it. A young one
+without a name is spoken of once, not where somebody else has asked for him, and then waits on the card (D396, `src/game/areas/fromRanges.ts`). What it
+costs to take a thing back says why (D393). A name that was once his is not drawn again, from the zoo on (D389, `src/core/areas/names.ts`). No new sentences for the falconer, the corners or the eggs (D384, D398): R442, the same day.
+**The coaster (R324):** a curve taken too fast says there by how much, and one press sets a brake on it that holds the train to what the curve bears; B sets
+one on every such curve, of the track in hand as it is laid; it costs nothing, and speed is Thrill. The wheel is the view's while a track is laid, as everywhere: the height has E and Q, two buttons in the panel, and two arrows on a piece that is picked (D380, D381). Undo: `brakedAt`
+in `src/core/frontback/coaster.ts` and its two callers in `src/game/running/coasterHand.ts`.
+
 **R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
 
 **R426. The key that gets him down is named as his own voice first asks it of him.** The coordinating session's (2026-12-27, `home/low`), reversible. Every key of the night is named once where it is first wanted (the map's by the owner; the lamp's, the wound's, the door's, the trolley's after it), and this one had been forgotten. A player who had built for thirteen hours stood in the night for the first time, heard himself say "Get down. It hasn't seen me. Stay low.", did not know how, walked on and was bitten. "Press C to get down." stands there with the voice for seven seconds or until he is down, once, and never to one who has been down before. Undo: `LOW_ASKS` 0.
