@@ -8,6 +8,7 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { PenHold, ZoneHatch } from '../../contract/room.ts'
+import { BINDING } from '../data/ownHands.ts'
 import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -383,6 +384,23 @@ describe('the all-clear (R236)', () => {
     p = hold(p, 3.5, { use: true })
     expect(through(p), 'in, with E still down').toBe(true)
     expect(through(hold(p, 3, { use: true })), 'and not out again by the same').toBe(true)
+  })
+  // far-9, 2026-12-27: bitten, down a hatch whose lid stays ajar over him, a dressing in his pocket, E held for five seconds with his hand at his arm: nothing. The ladder at his back
+  // had taken the key on the tick after the press, and it did nothing with it either.
+  it('who comes down a hatch hurt binds his arm at the foot of its ladder, the lid ajar over him', () => {
+    const { h, z, i } = find(compact, 'out'), end = tunnelLegs(h).at(-1)!, on = scale(sub(end[1], end[0]), 1 / distance(end[0], end[1])), at = add(end[1], scale(on, -0.9))
+    let p = placed(night(compact), at, h)
+    const b = p.act.breach, rooms_ = b.rooms!, zones = rooms_.zones.map((q, k) => (k !== z ? q : { ...q, wheels: q.wheels.map((w, n) => (n === i ? ROOM.wheelSeconds : w)), hatches: q.hatches.map((x, n) => (n === i ? { ...x, state: 'ajar' as const } : x)) }))
+    p = { ...p, act: { ...p.act, breach: { ...b, tick: (b.tick + 400) as typeof b.tick, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...b.hands!, roll: true }, rooms: { ...rooms_, zones }, player: { ...b.player, underground: h.pen, yaw: Math.atan2(on.x, on.z) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const, at: { x: 5, z: 5 } })) } } }
+    const turned = Array.from({ length: 16 }, (_, k): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: (k * Math.PI) / 8 } } } }))
+    const away = turned.find((q) => usableOf(q.act.level, q.act.breach)?.kind === 'arm')
+    expect(away, 'some way he looks his hand is at his arm').toBeDefined()
+    // The key alone: `hold` would turn him to the ladder.
+    p = away!
+    for (let t = 0; t < BINDING.own.seconds * TICK_HZ; t++) p = tick(p, { ...IDLE_INPUT, use: true })
+    expect(p.act.breach.hurt, 'bound').toBeUndefined()
+    expect(p.act.breach.hands!.roll).toBeUndefined()
+    expect(p.act.breach.player.underground, 'and still below').toBe(h.pen)
   })
   // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
   it('a tunnel walked to its end has its ladder in reach', () => {
