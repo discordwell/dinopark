@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { EntityView, FirstPersonView, OverView } from '../../contract/view.ts'
 import { GRAZED_BODY, HOLDS } from '../../core/data/nightBodies.ts'
-import { AT_YOU, castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { AT_YOU, castsAbout, eyesYouFrom, headStirs, holdOf, leadsWith, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -168,9 +168,11 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const step = (x: number, z: number): number => (onGround ? clamp(lie(x, z) - under, -0.5, 0.5) : 0)
   const across = v[1]!.copy(held.velocity).setY(0)
   if (across.lengthSq() > 1e-6) across.normalize()
-  for (const [i, side] of [[0, 1], [1, -1]] as const) {
+  // 536: the foot that leads is asked first, and so sets off first: two of a pair walk half a step apart.
+  const leads = leadsWith(e.key)
+  for (const [i, side] of leads > 0 ? ([[0, 1], [1, -1]] as const) : ([[1, -1], [0, 1]] as const)) {
     const ft = held.feet[i]!
-    const standing = (1 - going) * k * (side > 0 ? 0.13 : -0.07)
+    const standing = (1 - going) * k * (side === leads ? 0.13 : -0.07)
     const rest = v[2]!.set(side * (build.hipX * (0.95 - 0.3 * running) + 0.015 * k), 0, H.lean * k + 0.05 * k + standing).applyMatrix4(root.matrixWorld)
     rest.y = root.position.y + step(rest.x, rest.z)
     if (fresh) {

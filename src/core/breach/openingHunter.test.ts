@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { OPENING_HUNT as H } from '../data/opening.ts'
+import { DOGS, OPENING_HUNT as H } from '../data/opening.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -164,6 +164,35 @@ describe('the raptor in the room sees what moves and goes past what is still', (
     expect(again.dead).toEqual([gone])
     expect(again.withYou).not.toContain(gone)
   })
+})
+
+// far-11, 2026-12-27, who mends lifts: "the wheel was not turned by me, hand only lay on it; I would have wanted to dog it" (531).
+test.each([true, false])('the wheel of the staff door goes round with his hand, to its end before the look is taken from it, E held after it is shut: %s', (held) => {
+  let act = cut, shutAt = 0, wound = 0
+  const turns: { readonly wheel: number; readonly hand: number | null | undefined; readonly yaw: number }[] = []
+  for (let i = 0; i < 40 * TICK_HZ && (act.breach.opening?.dogs ?? 0) < 1; i++) {
+    const shut = act.breach.opening?.doorShut === 1
+    act = stepNight(act, i < 4.8 * TICK_HZ ? IDLE_INPUT : shut ? { ...IDLE_INPUT, use: held } : out(act, { sprint: true })).act
+    const o = act.breach.opening!
+    if (o.doorShut === 1 && shutAt === 0) shutAt = i
+    if (o.beat !== 'door' && o.beat !== 'outside') continue
+    const v = breachView(act, [])
+    turns.push({ wheel: v.entities.find((e) => e.key === 'opening:wheel')!.roll! / (2 * Math.PI), hand: v.hands?.reach?.done, yaw: v.camera.yaw })
+    wound = (i - shutAt) / TICK_HZ
+  }
+  expect(wound).toBeCloseTo(held ? DOGS.seconds : DOGS.ownArmSeconds, 1)
+  const pulled = turns.filter((t) => t.wheel > 0)
+  expect(pulled.at(-1)!.wheel).toBeCloseTo(DOGS.pull + DOGS.turns, 5)
+  for (const [i, t] of pulled.entries()) {
+    expect(t.wheel).toBeGreaterThanOrEqual(pulled[i - 1]?.wheel ?? 0)
+    if (typeof t.hand === 'number') expect(t.hand).toBeCloseTo(t.wheel, 5)
+  }
+  expect(pulled.filter((t) => typeof t.hand === 'number').length).toBeGreaterThan(pulled.length * 0.9)
+  // Till then his face is to it, but for the shake of the slam; and then the look goes off.
+  const closed = pulled.filter((t) => t.wheel > DOGS.pull), faces = closed.at(-1)!.yaw, off = (yaw: number): number => Math.abs(Math.atan2(Math.sin(yaw - faces), Math.cos(yaw - faces)))
+  for (const t of closed) expect(off(t.yaw)).toBeLessThan(0.1)
+  for (let i = 0; i < 3 * TICK_HZ; i++) act = stepNight(act, IDLE_INPUT).act
+  expect(off(breachView(act, []).camera.yaw)).toBeGreaterThan(0.5)
 })
 
 test('nothing of it goes through the eye: drawn, it keeps off you as it goes round and as it comes', () => {

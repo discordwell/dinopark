@@ -222,7 +222,7 @@ export const PROWLERS = {
     /** 'returns': it walks this far off, stands there so long without a sound, and comes back to so near, at least so far round. */
     offMetres: 25, stillSeconds: 7, backMetres: 6, backDegrees: 75,
     /** 'calls': the other answers after so long, and stands so near it; one alone calls over a calm pair no farther off than this, and waits so long. */
-    answersSeconds: 0.9, besideMetres: 2.6, overMetres: 70, waitsSeconds: 20,
+    answersSeconds: 0.9, besideMetres: 2.6, behindMetres: 0.9, overMetres: 70, waitsSeconds: 20,
     /** 'lies': so long, from and to; its breath is heard this often, this near. */
     liesSeconds: [20, 30], breathSeconds: 5.5, breathMetres: 11,
     /** 'trails': along so much of his way, its nose down for so long every so many metres; his way is kept so many points of a metre long, and is lost in water, below and off the ground. */

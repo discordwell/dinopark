@@ -450,6 +450,9 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   course(m, ink, 0, .29, 6.85, 5.12, .52, 'top')
   m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
+  // 534 (far-11, 2026-12-27): whose hut it is stands on it outside. Within, the wall is its own bare metal.
+  m.surface = tile.enamel
+  m.panel(sea, 0, 1.69, -1.812, 5.56, 2.85)
   if (staffed) {
     for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08, rounds === 0)
     if (onWatch) profile(m, .95, -2.094, 1)
@@ -461,6 +464,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
       m.surface = tile.security
       m.box('#69767a', 0, 1.67, 0, 3.95, 2.82, .26)
       m.surface = tile.enamel
+      m.panel('#69767a', 0, 1.67, -.136, 3.7, 2.82)
       if (!waiting && !staffed) for (const side of [-1, 1]) {
         m.panel(ink, 0, .79, side * .14, 3.92, .94)
         for (const x of [-1.32, 0, 1.32]) {

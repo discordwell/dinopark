@@ -84,6 +84,8 @@ export const ROOM = {
 
 /** The keeper's gate in each pen's fence (09 rule 2). */
 export const KEEPER_GATE = {
+  /** 541 (2026-12-27, far-11: "pushed at it 2 s, it did not give at all though it hangs in a frame"): shut, its leaf gives so far to one who walks into it, radians, and shakes on its latch by so much at first. */
+  gives: { radians: 0.05, shakes: 0.028, reachMetres: 0.75 },
   /** [art] gate.wicket's man-sized leaf in its 8 m bay (art/rooms a0f70f61): the gap in the fence it shuts. Undo: any under the bay. */
   widthMetres: 1.6,
   /** [guess] E within this many metres of its middle, either side, puts you through it, a step past it. Undo: any. */
@@ -134,6 +136,10 @@ export const ROOM_LOOK = {
    */
   hatchLampMetres: 2.4,
   hatchLampBack: 1.05,
+  /** 542: and so far aside, at the corner of its block: behind the hinge it stood in the lid's way, which never came to its height for it. */
+  hatchLampAside: 1.5,
+  /** 547: the kettle on its glowing plate, where a room has one, sings a little: every so many seconds, so loud, heard so far, metres. */
+  kettle: { everySeconds: 2.15, volume: 0.22, metres: 9 },
   hatchLampPower: 4.6,
   hatchLitMetres: 3,
   lampColour: 0xf4f8ff,
@@ -252,6 +258,13 @@ export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sur
  * 2026-12-23: down was 1.6, half as long as the rungs are heard; it is over the rim and then down.
  */
 export const ROOM_MOVES = { gate: 0.8, down: 2.4, up: 0.7, peek: 1, back: 0.7 } as const
+
+/**
+ * 540 (2026-12-27, far-11: "TOO SHORT: I wanted to look down that shaft with wet palms, and was at the bottom before I had looked"): the first time in a night he goes down, one thing after the other, seconds: the
+ * `lid` over, over the `rim`, and down the `ladder` hand under hand, so many `rungs`, resting on each for the last share `rests` of it. His look is his own till the last `turns` of it, in which he comes round to
+ * the tunnel. Nothing can reach him from the first of it on. Undo: `on` false.
+ */
+export const FIRST_DOWN = { on: true, lid: 1.5, rim: 0.8, ladder: 3, rungs: 7, rests: 0.3, turns: 1.1 } as const
 
 /**
  * On a ladder you are in its shaft and nowhere else (2026-12-23: the way down cut slantwise through the shaft's wall, and a player saw it from
