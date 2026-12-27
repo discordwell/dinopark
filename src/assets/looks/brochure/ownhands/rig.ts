@@ -624,6 +624,8 @@ function onHisArm(r: Reach, right: Wrist | null, s: number): Wrist {
 
 /** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */
 const SEEN_DOWN = 0.38
+/** The same for the hand he leans on: its back is seen, and his weight on it. */
+const LEAN_DOWN = 0.6
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
 function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
@@ -651,6 +653,16 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       wrist = v(Math.max(-0.24, Math.min(0.02, at.x * 0.3 - 0.06)), working ? -0.2 : -0.27, working ? -0.5 : -0.36)
       pose = HAND.cup
       break
+    case 'lean': {
+      // 555: flat on the edge, its fingers over it, his weight behind it. Up against a thing its edge lies under the frame: the hand is then in the frame's foot, over where it lies.
+      along = v(dir.x * 0.3 + 0.2, 0.05, -1)
+      palm = v(0.05, -1, 0.05)
+      wrist = at.clone().add(v(-0.01, 0.03, 0.13))
+      wrist.z = Math.min(wrist.z, -0.34)
+      wrist.y = Math.max(wrist.y, LEAN_DOWN * wrist.z)
+      pose = HAND.hook
+      break
+    }
     case 'wheel': {
       // Its rim taken at two o'clock and brought round, a new hold every sixth of a turn.
       // By himself (445) he has it, draws it round as far as it comes, and slides off it down and toward him, his fingers opening.
@@ -689,7 +701,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   if (reach > most) wrist.multiplyScalar(most / reach)
   // R369: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
   // frame's lower edge, and is not itself below it.
-  if (!working && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
+  if (!working && r.grip !== 'lean' && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
   // Too near the eye it would fill the picture: a hand is never held against the face.
   if (far < 0.35) wrist.z = Math.min(wrist.z, -0.24)
   wrist.add(tremble)

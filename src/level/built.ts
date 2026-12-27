@@ -42,17 +42,19 @@ interface Solid {
   readonly to: number
   readonly move: boolean
   readonly sight: boolean
+  /** The wall under an opening he can get over (HEIGHTS.sill). */
+  readonly sill?: true
 }
 
 /** The solid pieces of a wall round its openings, as stretches of its length each with a height band; a filled opening's own piece with them. */
-export function wallPieces(length: number, from: number, to: number, open: readonly Opening[] = []): { readonly a: number; readonly b: number; readonly from: number; readonly to: number; readonly fill: 'wall' | Opening['fill'] }[] {
-  const out: { a: number; b: number; from: number; to: number; fill: 'wall' | Opening['fill'] }[] = []
+export function wallPieces(length: number, from: number, to: number, open: readonly Opening[] = []): { readonly a: number; readonly b: number; readonly from: number; readonly to: number; readonly fill: 'wall' | Opening['fill']; readonly sill?: true }[] {
+  const out: { a: number; b: number; from: number; to: number; fill: 'wall' | Opening['fill']; sill?: true }[] = []
   let at = 0
   for (const o of [...open].sort((p, q) => p.at - q.at)) {
     const a = Math.max(0, o.at - o.width / 2)
     const b = Math.min(length, o.at + o.width / 2)
     if (a > at) out.push({ a: at, b: a, from, to, fill: 'wall' })
-    if (o.from > 0) out.push({ a, b, from, to: from + o.from, fill: 'wall' })
+    if (o.from > 0) out.push({ a, b, from, to: from + o.from, fill: 'wall', ...((o.fill === 'open' || o.fill === 'broken') && o.to - o.from >= HEIGHTS.sill.low && b - a >= HEIGHTS.sill.wide ? { sill: true as const } : {}) })
     if (from + o.to < to) out.push({ a, b, from: from + o.to, to, fill: 'wall' })
     if (o.fill !== 'open') out.push({ a, b, from: from + o.from, to: Math.min(to, from + o.to), fill: o.fill })
     at = Math.max(at, b)
@@ -78,7 +80,7 @@ function solidsOf(part: Part): Solid[] {
         const b = add(part.a, scale(u, p.b))
         // Along an axis a piece is a box, square at its ends, so a doorway is as wide as it is drawn.
         const shape: Shape = along ? box({ x: Math.min(a.x, b.x) - (u.x === 0 ? h : 0), z: Math.min(a.z, b.z) - (u.z === 0 ? h : 0) }, { x: Math.max(a.x, b.x) + (u.x === 0 ? h : 0), z: Math.max(a.z, b.z) + (u.z === 0 ? h : 0) }) : { kind: 'wall', a, b, thickness: part.thick }
-        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' || p.fill === 'leaf' }]
+        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' || p.fill === 'leaf', ...(p.sill === undefined ? {} : { sill: p.sill }) }]
       })
     }
     case 'slab':
@@ -136,10 +138,10 @@ function placedShape(h: House, s: Shape): Shape {
   }
 }
 
-/** The colliders of the houses, each with its underside and top: ids `built:<house>:<part's kind>:<n>`. */
+/** The colliders of the houses, each with its underside and top: ids `built:<house>:<part's kind>:<n>`, the wall under a window without glass a `sill`. */
 export function builtColliders(houses: readonly House[]): Collider[] {
   return houses.flatMap((h) => planOf(h).parts.flatMap((part, i) => solidsOf(part).map((s, j): Collider => ({
-    id: `built:${h.key}:${part.k === 'prop' ? part.what : part.k}:${i}.${j}`,
+    id: `built:${h.key}:${part.k === 'prop' ? part.what : s.sill ? 'sill' : part.k}:${i}.${j}`,
     shape: placedShape(h, s.shape),
     blocksMove: s.move,
     blocksSight: s.sight,
