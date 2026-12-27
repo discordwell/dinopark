@@ -25,7 +25,7 @@ export async function plan(h: See): Promise<void> {
   for (let k = 0; k < 60 && !/hatch/.test(led); k++) { await h.js((run) => { if (run.run().escape) run.answer(); run.step(0.5) }); led = await h.says('.ar .say') }
   h.log('led', led)
   await h.shot('led')
-  for (const s of set) {
+  for (const s of set.slice(1)) {
     if (!s.at) { h.log(s.name, 'found no ground'); continue }
     let text = ''
     // On a day at a time, looked at from near each noon, till somebody stands there.
