@@ -51,7 +51,9 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
-export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.' } as const
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.',
+  /** Under a letter whose number is only passed by those who have come for a day of his own (D324; the coordinating session's words, 2026-12-27). */
+  homeTonight: 'They go home tonight. We count who sleeps here.' } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
   met: (paid) => `${paid}. More post in the morning.`,

@@ -136,6 +136,14 @@ const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): string => voiceOf(p).from
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
+/**
+ * What is only so once it is dark is said at nightfall, and in its place comes what is so now: nine million people had watched Wren go to sleep at a quarter past three, with the clock
+ * standing still (day-3b, D328). Its money comes at once.
+ */
+export const TILL_DUSK = (said: PartyOutcome['said']): string | null => (said === 'great:television' ? 'That will do. We go out live at dusk.' : null)
+/** At the nightfall of a day: who says it then, of those who were served on it. `day`: as the island counts them, from one. */
+export const DUSK_THANKS = (parties: readonly PartyOutcome[], day: number, name: (who: number) => string): readonly { readonly from: string; readonly text: string }[] =>
+  parties.filter((p) => p.how === 'met' && p.day === day && TILL_DUSK(p.said) !== null && p.who.length > 0).map((p) => { const v = saidBy(p.said as Said); return { from: v.from, text: v.thanks({ a: name(p.who[0]!), b: '', day, to: day, most: 0, ride: '' }) } })
 /** Of those who have a rail for a day, how many stand at it. */
 export const PARTY_STANDS = (p: Party): Heads => voiceOf(p).stand ?? { all: 6 }
 /** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */

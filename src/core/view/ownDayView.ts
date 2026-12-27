@@ -196,7 +196,8 @@ export const OWN_DAY_SAYS = {
   today: (d: OwnDay): string => `${d.name}. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.${d.words ? ` It says on every wall: “${d.words}”` : ''}`,
   /** Nobody is left to go round, or no way to go. */
   off: (d: OwnDay): string => `Nobody can go round today, so there is no ${d.name}. What was paid for it is yours again.`,
-  over: (d: OwnDay): string => `${people(d.guests ?? 0)} people were here for ${d.name}. The picture hangs in the hotel.`,
+  /** `picture`: one was taken; `wall`: it hangs on the nurse's wall too, where he comes by (D325: "looked for it in both hotels, not there"). The words are the coordinating session's, 2026-12-27. */
+  over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}.${picture ? ` The picture hangs in the hotel${wall ? ', and one on your wall' : ''}.` : ''}`,
 } as const
 /**
  * Those who have written to him and were given what they asked for: they are in the crowd, and as it goes by each says one thing. Whoever never wrote is not there, and nobody
@@ -221,8 +222,10 @@ export function writersThere(isle: Isle, most = 5): readonly { readonly from: st
   const given = inTheHall(isle).map((g) => WROTE[g.kind](calledNow(isle, g))), letters = isle.letter.decided.filter((l) => l.how === 'met').map((l) => ASKED[l.id]).reverse()
   return [...given, ...letters].slice(0, most).map(([from, says]) => ({ from, says }))
 }
+/** Which day a photograph is of: what is written under it begins with this. */
+export const ownDayIs = (d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, day ${d.on + 1}.`
 /** Under its photograph. */
-export const ownDayPrint = (d: OwnDay, guests: number): string => `${d.name}, day ${d.on + 1}. ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
+export const ownDayPrint = (d: OwnDay, guests: number): string => `${ownDayIs(d)} ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */
 export function ownDayLine(isle: Isle, tick: number): { readonly can: boolean; readonly says: string | null } | null {
   const d = ownDayAhead(isle)

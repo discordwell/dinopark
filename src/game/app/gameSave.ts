@@ -43,7 +43,7 @@ export interface Says { readonly where: string; readonly guests?: string }
 /** Two photographs, as data addresses: as he saw it last, and the whole of it. */
 export interface Photo { readonly seen: string; readonly whole: string }
 /** The photograph of the town's last day (R382), as a data address, and what is written under it. It goes with the game from the zoo to the island. */
-export interface Keepsake { readonly url: string; readonly says: string; /** Where on the island he has stood it, metres of an area (D295; which areas there are the island knows); absent: it hangs where it was hung first. */ readonly at?: { readonly area: string; readonly x: number; readonly z: number } }
+export interface Keepsake { readonly url: string; readonly says: string; /** Where on the island he has stood it, metres of an area (D295; which areas there are the island knows); absent: it hangs where it was hung first. */ readonly at?: { readonly area: string; readonly x: number; readonly z: number }; /** That of a day of his own: it has been hung on his wall as well (D325), and is not hung there again if he takes it down. */ readonly walled?: true }
 /** A picture he took of his island and hung on the nurse's wall (R400), as a data address; what he wrote under it, or nothing; and the island's day. */
 export interface Hung { readonly url: string; readonly says: string; readonly day: number }
 
@@ -119,7 +119,7 @@ const photoOf = (text: string | null): Photo | null => {
 }
 
 const keepsakeIn = (text: string | null): Keepsake | null => {
-  try { const k = JSON.parse(text ?? 'null') as Keepsake | null; return k && isPicture(k.url) && typeof k.says === 'string' ? { url: k.url, says: k.says, ...(isPlace(k.at) ? { at: { area: k.at.area, x: k.at.x, z: k.at.z } } : {}) } : null } catch { return null }
+  try { const k = JSON.parse(text ?? 'null') as Keepsake | null; return k && isPicture(k.url) && typeof k.says === 'string' ? { url: k.url, says: k.says, ...(isPlace(k.at) ? { at: { area: k.at.area, x: k.at.x, z: k.at.z } } : {}), ...(k.walled === true ? { walled: true as const } : {}) } : null } catch { return null }
 }
 const isPlace = (at: Keepsake['at']): at is NonNullable<Keepsake['at']> => typeof at === 'object' && at !== null && typeof at.area === 'string' && Number.isFinite(at.x) && Number.isFinite(at.z)
 

@@ -120,14 +120,16 @@ import { PRINT, createHisCamera } from './hisWall.ts'
 import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, type PhotoAt } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
 import { hasSeat } from '../../core/areas/frontSeat.ts'
+import { seatToTell } from '../../core/areas/seatTold.ts'
+import { SEAT_TOLD } from '../../core/view/seatTold.ts'
 import { createFrontSeat } from './frontSeat.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
-import { OWN_DAY_SAYS } from '../../core/view/ownDayView.ts'
-import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
+import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
+import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS, TILL_DUSK } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
@@ -549,10 +551,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         sound('park.chime', 0.7)
         morning = undefined
         pictured = true
+        wallsOwn()
         keep()
         if (r.isle.letter.from === r.isle.day) letterUp()
         break
-      case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
+      case 'dusk':
+        if (h.day === 1) once('night', null, SAY.night)
+        for (const { from, text } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) say(null, text, 9, undefined, undefined, from)
+        break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
       case 'mended': say(null, SAY.mended(nameOf(h.area, h.pen)), 5); break
       case 'out': {
@@ -603,7 +609,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         sound(h.how === 'met' ? 'verdict.met' : h.how === 'late' ? 'verdict.metLate' : h.how === 'more' ? 'verdict.bridge' : 'verdict.missed')
         break
       }
-      case 'ownDay': say(null, OWN_DAY_SAYS[h.day.guests !== null ? 'over' : h.day.walk.length ? 'today' : 'off'](h.day), 10); break
+      case 'ownDay': {
+        const { day: d } = h, picture = ownPhoto?.says.startsWith(ownDayIs(d)) === true
+        say(null, d.guests !== null ? OWN_DAY_SAYS.over(d, picture, picture && ownPhoto?.walled) : OWN_DAY_SAYS[d.walk.length ? 'today' : 'off'](d), 10)
+        break
+      }
       case 'party': {
         const { party: p } = h, names = partyNames(r.isle, p), from = PARTY_FROM(p)
         if (h.how === 'comes') {
@@ -616,7 +626,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (h.how === 'no') break
         if (h.how === 'met') { paid.push(PAID_BY(from, p.paysM)); sound('verdict.met') } else sound('verdict.missed', 0.6)
         // Whoever writes has a name of his own, over the assistant's face.
-        say(null, h.how === 'met' ? PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
+        say(null, h.how === 'met' ? (ofDay(r.tick) < OPEN_TICKS && TILL_DUSK(p.said)) || PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
         break
       }
       case 'seen': letters.push(h.key); break
@@ -1321,7 +1331,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A day of his own (R388): its card, its rehearsal and its evening. */
   const ownDay = createOwnDayPage(stage.scene, overlay, {
     run: () => r, active: () => (view.half > WHOLE_FROM || looking ? null : active), view: () => view, enter, glide: (to) => glideTo(to, 1.4), act: doAct, cue: (c) => void cues.push(c),
-    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept(k) { ownPhoto = k; rehang(); start.onOwnDay?.(k) }, pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
+    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept(k) { ownPhoto = k; rehang(); start.onOwnDay?.(k); wallsOwn() }, pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
     busy: () => tool !== null || garden.hand.holding() !== null || (lines.has(active) && lines.now().holding()) || breed.isOpen() || r.escape !== null || control !== null,
     seat: (ride, car, k) => lines.seat(active, ride, car, k),
   })
@@ -1751,6 +1761,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** What he has hung (R400): with nowhere to keep it, it hangs while the page is open. */
   let onWall: readonly Hung[] = start.wall ?? []
   const hangs = (all: readonly Hung[]): boolean => { if (start.onHang && !start.onHang(all)) return false; onWall = all; return true }
+  /** The photograph of a day of his own on his wall as well (D325), once he has a wall to look at: once for each, for he may take it down; and one an old game has kept. */
+  const wallsOwn = (): void => {
+    if (!ownPhoto || ownPhoto.walled || !breed.mayWall() || !hangs([...onWall, { url: ownPhoto.url, says: ownPhoto.says, day: (r.isle.ownDays?.findLast((d) => ownPhoto!.says.startsWith(ownDayIs(d)))?.on ?? r.isle.day) + 1 }])) return
+    ownPhoto = { ...ownPhoto, walled: true }
+    start.onOwnDay?.(ownPhoto)
+  }
+  wallsOwn()
   const camera = createHisCamera(overlay, {
     take(box) {
       let url = ''
@@ -2259,6 +2276,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       say(d.area, text, 10, undefined, undefined, 'The head keeper')
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
+    }
+    // Once, on a quiet morning after his night: one of them tells him of the seat in his own ride, and the line leads to its card (D326).
+    const tells = !led && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
+    if (tells) {
+      const text = SEAT_TOLD[tells.what]
+      say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')
+      leads = { text, go: () => goSmall({ ...tells, kind: 'ride', name: '' }) }
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldSeat' } })
     }
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)

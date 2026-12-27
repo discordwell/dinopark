@@ -88,6 +88,9 @@ describe('three games in one browser', () => {
     expect(openGames(() => {}).play(1).keepsake).toEqual(stood)
     save.keeps({ ...kept, at: { area: 'stables', x: Number.NaN, z: 96 } })
     expect(openGames(() => {}).play(1).keepsake).toEqual(kept)
+    // That it has been hung on his wall as well (D325): one he takes down there is not hung again.
+    save.keepsOwnDay({ ...own, walled: true })
+    expect(openGames(() => {}).play(1).ownDay).toEqual({ ...own, walled: true })
     save.keeps(null)
     expect(games.play(1).keepsake).toBeNull()
     games.clear(3)

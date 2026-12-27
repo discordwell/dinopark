@@ -27,6 +27,7 @@ import type { OwnDay } from './ownDay.ts'
 import type { Litter } from './litter.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
+import type { SeatTold } from './seatTold.ts'
 import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -355,6 +356,8 @@ export interface Isle {
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
   readonly sat?: number
+  /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
+  readonly seat?: SeatTold
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
   /** The names of animals sold or dead, the latest last: no newcomer is given one for a long while (names.ts). */

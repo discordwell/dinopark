@@ -102,6 +102,8 @@ export interface BreedGame {
   saleFoot(species: SpeciesId): string
   /** The nurse's wall is there, with its empty frame (R400). */
   hasWall(): boolean
+  /** The book it is a page of is there to be opened: a picture hung now would be found. */
+  mayWall(): boolean
   /** With nothing else said: whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
   /** Something new of breeding, when it is its turn (core/areas/pace.ts): true when it was said. */
@@ -454,6 +456,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
 
   return {
     hasWall,
+    mayWall: () => hasWall() || bred().want !== null || wantOpen(),
     tell(h) {
       const i = isle()
       switch (h.kind) {

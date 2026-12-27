@@ -2,14 +2,16 @@
 import { describe, expect, it } from 'vitest'
 import { playIsle } from '../../core/areas/play.ts'
 import { areaAct } from '../../core/areas/acts.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { readIsle } from '../../core/areas/reading.ts'
+import { areaOf, letterNow, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { OWN_DAY } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { KIND, N, cellOf, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { hiddenAt, hidesWay } from '../../core/running/walkWay.ts'
-import { ownDayPicks, ownDayView, type OwnDayView } from '../../core/view/ownDayView.ts'
+import { OWN_DAY_SAYS, ownDayIs, ownDayPicks, ownDayPrint, ownDayView, type OwnDayView } from '../../core/view/ownDayView.ts'
+import { askOf } from './isleView.ts'
 import { ownDayHtml } from './ownDayCard.ts'
 
 const PLAYED: Isle = { ...playIsle(5, landingZoo(5), 'sensible', 12).isle, cashM: 900, big: null }
@@ -40,6 +42,25 @@ describe('its two buttons', () => {
     const v = view(named())
     expect(footOf(ownDayHtml(v, 'who', false))).toMatch(/<span>Call it off, \$[\d.]+M back<\/span>/)
     expect(footOf(ownDayHtml(v, 'who', true))).toMatch(/<span>Sure\? Call it off, \$[\d.]+M back<\/span>/)
+  })
+})
+
+// day-3b, 2026-12-27: "609 of 500 the whole day, and the Book of Records did not count it" (D324); "looked for it in both hotels and on the wall, not there" (D325).
+describe('the day and what is said of it', () => {
+  it('says under a letter that is only passed by who goes home tonight who it counts, and at no other time', () => {
+    const isle = named(), sleep = Math.round(readIsle(isle).guests), letter: Isle['letter'] = { open: 7, by: 99, late: false, decided: [], ask: sleep + 40 }, today = { ...isle, day: isle.ownDays!.at(-1)!.on, letter }
+    const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests }).strip.says
+    expect(letterNow(today)).not.toBeNull()
+    expect(says(sleep + 90)).toBe('They go home tonight. We count who sleeps here.')
+    expect(says(sleep + 10)).not.toContain('sleeps here')
+    expect(says(sleep + 90, { ...today, day: isle.day })).not.toContain('sleeps here')
+  })
+  it('names the hotel and his wall only where a picture hangs there', () => {
+    const d = { ...named().ownDays!.at(-1)!, guests: 405 }
+    expect(OWN_DAY_SAYS.over(d, true, true)).toMatch(/^405 people were here for .+\. The picture hangs in the hotel, and one on your wall\.$/)
+    expect(OWN_DAY_SAYS.over(d, true, false)).toMatch(/The picture hangs in the hotel\.$/)
+    expect(OWN_DAY_SAYS.over(d, false, false)).not.toContain('picture')
+    expect(ownDayPrint(d, 405).startsWith(ownDayIs(d))).toBe(true)
   })
 })
 

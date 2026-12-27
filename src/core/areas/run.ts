@@ -35,6 +35,7 @@ import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
+import { seatDawn } from './seatTold.ts'
 import { stoneDawn } from './stone.ts'
 import { crewPosted, greeted, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
@@ -201,6 +202,7 @@ function dawn(r: IsleRun): void {
   r.inM = r.outM = 0
   if (r.isle.crew?.owes) { tell(r, { kind: 'greets' }); r.isle = greeted(r.isle) }
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
+  const { told } = r
   take(r, night(r.isle))
   const own = ownDayDawn(r.isle)
   r.isle = own.isle
@@ -240,6 +242,7 @@ function dawn(r: IsleRun): void {
     walk?.fame.set(morn.shut.pen, { share: PARTY.rail.fame, from: morn.shut.until })
   }
   take(r, partyComes(r.isle))
+  r.isle = seatDawn(r.isle, r.told === told && r.isle.letter.from !== r.isle.day && !(r.isle.stone && !r.isle.stone.yes))
   r.began = r.isle
 }
 
