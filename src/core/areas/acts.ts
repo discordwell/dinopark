@@ -22,6 +22,7 @@ import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
+import { hostTold, withPlanes, withSeats } from './host.ts'
 import { toldHunt } from './hunt.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
@@ -106,6 +107,8 @@ export type AreaAct =
   /** The animal he wants, drawn and named (R292); null: none. */
   | { readonly do: 'want'; readonly want: Want | null }
   | { readonly do: 'planes' }
+  /** The hotel manager's question, which the page puts, and what he is told (host.ts, R422). */
+  | { readonly do: 'host'; readonly says: Parameters<typeof hostTold>[1] }
   /** The town bought out. */
   | { readonly do: 'town' }
   | TownAct
@@ -256,8 +259,9 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
-    return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
+    return next ? pay(withPlanes(isle), next.priceM) : no({ code: 'most' })
   }
+  if (a.do === 'host') { const next = hostTold(isle, a.says); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'send') return send(isle, a, pay)
   if (a.do === 'noOrder') return isle.bred.orders.some((o) => o.key === a.order) ? pay({ ...isle, bred: { ...isle.bred, orders: isle.bred.orders.filter((o) => o.key !== a.order) } }, 0) : no({ code: 'unknown', id: a.order })
   if (a.do === 'ask') {
@@ -501,7 +505,13 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const c = { key: brood.next, species: p.species, parents: [p.name, p.name] as const, of: [p.who ?? 0, p.who ?? 0] as const, eggs: [{ genes: p.genes ?? {} }], keep: 1, kept: [0], settled: true, days: 0, needs: LAB.twinDays }
       return done({ ...area, brood: { ...brood, clutches: [...brood.clutches, c], next: brood.next + 1 } }, twinM(p.species))
     }
-    case 'resort': return resort(area, a, resortPriceM(isle), done)
+    case 'resort': {
+      const out = resort(area, a, resortPriceM(isle), done)
+      if (!out.ok || a.moving !== undefined) return out
+      // With the seats it needs in the same click, where the hotel manager sees to them (R422).
+      const seated = withSeats(out.isle)
+      return seated.priceM ? pay(seated.isle, out.priceM + seated.priceM, out.laid) : out
+    }
     case 'mast': return mast(area, a, done)
     case 'lookout': return lookout(area, a, done)
     case 'flyer': {

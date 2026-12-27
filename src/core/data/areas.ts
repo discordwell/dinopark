@@ -537,6 +537,12 @@ export const DEEDS = {
 /** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */
 export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3, wordDays: 4, kept: 6 } as const
 /**
+ * R422: once he has built so many resorts and bought larger planes so often, the hotel manager asks whether he shall see to the seats and the beds; told "later", again after `laterDays`.
+ * What he orders and what he offers brings its price back within `backDays`, and leaves the next of the day's bills in the purse and `keepsM` over it. A resort he offered that was not
+ * wanted is not offered again for `leftDays`. He speaks of one more once so large a share of its beds would be slept in, and looks at so many places in each area for it. [tools/areas/host.ts]
+ */
+export const HOST = { resorts: 3, planes: 2, laterDays: 3, backDays: 12, keepsM: 10, leftDays: 2, fills: 0.5, looks: 30 } as const
+/**
  * R408: the hours of an afternoon in which one of them stands at a stone or a wreath, and those of the evening for one who works alone; for so many days every day, after that every so many.
  * R412, `hunt`: ticks after an escape is over till the truck is back at their door, and with a road between.
  */

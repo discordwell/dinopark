@@ -28,6 +28,7 @@ import { carersMet } from './carers.ts'
 import { askable, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { givenComes } from './given.ts'
+import { hostDawn, hostPays } from './host.ts'
 import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -139,6 +140,7 @@ export function tickIsle(r: IsleRun): void {
   if (t === OPEN_TICKS) dusk(r)
   const due = PAYS.includes(t) ? 1 / PAYS.length : 0
   if (due) moves(r, -heldFor(r.isle) * due)
+  if (t === PAYS[0]) take(r, hostPays(r.isle))
   walked(r)
   const read = readIsle(r.isle)
   let m = 0
@@ -230,7 +232,7 @@ function dawn(r: IsleRun): void {
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
-  r.isle = litterDawn(crewPosted(stoneDawn(r.isle)))
+  r.isle = hostDawn(litterDawn(crewPosted(stoneDawn(r.isle))))
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {

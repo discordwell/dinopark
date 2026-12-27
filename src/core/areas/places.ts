@@ -127,7 +127,8 @@ function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): numbe
 /** Whether a place will do: for an animal, that it is fed there. */
 const does = (hand: InHand, p: Place | null): p is Place => p !== null && (!('pen' in hand.part) || p.way.fed > 0)
 
-function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null): Generator<void, Place | null> {
+/** The best of the `n` likeliest places in an area for what is in hand. */
+export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null): Generator<void, Place | null> {
   let top: Place | null = null
   const all = spots(isle, areaOf(isle, id)!, hand)
   yield
