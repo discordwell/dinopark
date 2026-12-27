@@ -549,9 +549,11 @@ export function createHands(press: Press): OwnHandsRig {
       lampWas = lamped || (lampWas && want === null && seen)
 
       // ---- the dressing itself, as far as it is wound
-      const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)
+      // 624: let go of before its last pull, it stays round his arm as far as it has come.
+      const goes = h.binding ?? (h.bound ? 1 : h.nearly ? BINDING.tightAt - BINDING.own.pullSeconds / BINDING.own.seconds : 0)
+      const wound = between(goes, BINDING.from, BINDING.to)
       wrap.strip.visible = right.mesh.visible && wound > 0
-      const pushed = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, 0, BINDING.from * 0.85)
+      const pushed = between(goes, 0, BINDING.from * 0.85)
       bare.visible = pushed > 0
       coat.position.y = PUSHED * pushed
       coat.scale.set(1 + 0.05 * pushed, 1, 1 + 0.05 * pushed)

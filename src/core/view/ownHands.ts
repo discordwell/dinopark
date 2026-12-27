@@ -190,6 +190,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,
+    ...(h.nearly === undefined ? {} : { nearly: true as const }),
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
