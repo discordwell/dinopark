@@ -3,18 +3,21 @@
  * evening, now here, now there, always the same people. Nobody speaks of them, nothing leads to them, they cost and bring nothing. On the evening of the big night all are out whom its roads will have; after it each is there
  * again some days later, one after another, where they were. Functions of the island alone; how they are drawn and what they say is game/areas/camps.ts's.
  */
-import type { Camp, CampKind, Goal } from '../../contract/journey.ts'
+import type { Camp, CampKind, Goal, RoadKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
 import { SITS } from '../data/landmarks.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
+import { thingsBy } from './roadThings.ts'
 import type { Isle } from './state.ts'
 
 /** The third at the kettle, one evening: one of the men who came home; `of`: whose mug it was, of those who fell. */
 export interface ThirdMug { readonly man: string; readonly of: string | null }
 /** One of them now: before whose gate, and how many evenings it has been out before this one, since the night where that has been. */
-export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number }
+export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number;
+  /** What he set for them, from the day after on; and what of it is new to them this evening, which one of them says. */
+  readonly has?: readonly RoadKind[]; readonly told?: RoadKind }
 
 /** Whether it is one of the evenings of a kind, by the island's own turns. */
 function turnOf(seed: number, day: number, kind: CampKind): boolean {
@@ -55,7 +58,8 @@ export function campsThis(isle: Isle): readonly CampOut[] {
   return campsAt(isle).filter((c) => outOn(isle, isle.day, c.kind)).map(({ kind, by }) => {
     const [x, z] = SITS[by], nth = evenings(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined
     // On the evening of the night the picture is as the night finds it, however few evenings the painter had.
-    return { kind, by, at: { x, z }, nth, after, ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
+    const set = thingsBy(isle, by).filter((t) => t.day < isle.day), told = set.filter((t) => !evenings(isle, kind).some((d) => d > t.day)).at(-1)
+    return { kind, by, at: { x, z }, nth, after, ...(set.length ? { has: set.map((t) => t.kind) } : {}), ...(told ? { told: told.kind } : {}), ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
   })
 }
 
@@ -63,7 +67,7 @@ let asked: { readonly of: readonly unknown[]; readonly out: readonly CampOut[] }
 /** Those who are out now. Asked every frame, and worked out again when something of the island has changed that it hangs on. */
 export function campsNow(isle: Isle, hour: number): readonly CampOut[] {
   if (hour < CAMPS.hours[0] || hour >= CAMPS.hours[1]) return []
-  const of = [isle.areas, isle.day, isle.big, isle.bred, isle.camps, isle.crew?.men]
+  const of = [isle.areas, isle.day, isle.big, isle.bred, isle.camps, isle.crew?.men, isle.byRoad]
   if (asked === null || of.some((o, i) => o !== asked!.of[i])) asked = { of, out: campsThis(isle) }
   return asked.out
 }

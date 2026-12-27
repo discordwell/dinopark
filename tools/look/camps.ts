@@ -5,13 +5,16 @@
  * leads to each, he on it with his lamp on what lies there, and what is over as he comes out of its gate. SAVE: the browser's items as JSON, between SAVE and END or bare, standing on the island. `DRIVE_NO_BUILD=1` where dist/ is built.
  *   node tools/look/camps.ts OUT --after=Reyes,Dana [--island='seed=5&days=16'] [--back=3,9] [--post]
  * The same people on so many evenings after a scripted island's big night, from which these men came home; `--post`: and the morning the finished picture comes with the post, and his wall.
+ *   node tools/look/camps.ts OUT --build=bench,lamp,roof,flowers [--island='seed=5&days=9'] [--only=kettle] [--press]
+ * With the garden's own hand he sets these for one of them on a scripted island (each in the hand, and then all of it); the next evening they are out; and the night, with what he set beside what they left.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { CampKind } from '../../src/contract/journey.ts'
-import { campsNow, pictureComes } from '../../src/core/areas/campsOut.ts'
+import { campsNow, pictureComes, type CampOut } from '../../src/core/areas/campsOut.ts'
+import { roadSpots } from '../../src/core/areas/roadThings.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -30,44 +33,54 @@ if (typeof isle === 'string') throw new Error(isle)
 mkdirSync(out, { recursive: true })
 mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
 
-/** He on the road before it, or as near as he can be seen to stand, with his lamp on it; everything that hunts is dead and out of the picture. */
-function stage(act: BreachAct, at: Vec2, facing: number): BreachAct {
+/** He on the road before it, or so far from it, with his lamp on it; everything that hunts is dead and out of the picture. */
+function stage(act: BreachAct, at: Vec2, facing: number, off = 4.6): BreachAct {
   const { level, breach: b } = act, line = level.road!.lines.map((l) => ({ l, o: offLine(l, at) })).sort((p, q) => p.o.d - q.o.d)[0]!, road = pointAlong(line.l, line.o.along).at
-  const far = Math.min(4.6, distance(road, at)), you = { x: at.x + Math.sin(facing) * far, z: at.z + Math.cos(facing) * far }
+  const far = off > 4.6 ? off : Math.min(off, distance(road, at)), you = { x: at.x + Math.sin(facing) * far, z: at.z + Math.cos(facing) * far }
   const breach = { ...b, opening: null, doorSince: null, armed: true, rounds: 6, phase: 'crossing', trail: [], actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: -900, z: -900 } })),
     player: { ...b.player, at: you, feet: groundAt(level, you), yaw: yawOf(you, at), pitch: -0.2, stance: 'walk', stoop: 0, underground: null, inside: null, cooldown: 0 }, hands: { ...b.hands!, raised: 0, lamp: { on: true, at: b.tick, told: true } } }
   return { ...act, journey: { ...act.journey!, before: 0 as never }, breach: breach as unknown as BreachState }
 }
 
-const nights = new Map<string, BreachAct>()
-if (flag('no-night') === undefined && isle) for (let act = firstLeg(isle)!, n = 0; n < 9; n++) {
-  const { leg } = act.journey!
-  if (leg.kind === 'road') for (const { kind, by, over } of leg.road.camps ?? []) {
-    const f = act.level.finds?.find((x) => x.kind === kind), name = `${kind}${over ? '-over' : ''}`
-    if (f === undefined) { console.log(`${kind}: NOT on the road from ${leg.road.from} to ${leg.road.to.join()}`); continue }
-    console.log(`${name}: on the road from ${leg.road.from} to ${leg.road.to.join()}, before ${by}`)
-    if (!nights.has(name) && (only === undefined || only.includes(kind))) nights.set(name, stage(act, f.at, f.facing))
+/** What the night of an island has of each camp, seen from so far off. */
+function nightsOf(isle: Isle, off?: number): ReadonlyMap<string, BreachAct> {
+  const nights = new Map<string, BreachAct>()
+  for (let act = firstLeg(isle)!, n = 0; n < 9; n++) {
+    const { leg } = act.journey!
+    if (leg.kind === 'road') for (const { kind, by, over } of leg.road.camps ?? []) {
+      const f = act.level.finds?.find((x) => x.kind === kind), name = `${kind}${over ? '-over' : ''}`
+      if (f === undefined) { console.log(`${kind}: NOT on the road from ${leg.road.from} to ${leg.road.to.join()}`); continue }
+      const his = act.level.road?.things?.filter((t) => t.by === by).map((t) => `${t.kind}${t.burns ? ' burning' : ''}`).join(', ')
+      console.log(`${name}: on the road from ${leg.road.from} to ${leg.road.to.join()}, before ${by}${his ? `, with his ${his}` : ''}`)
+      if (!nights.has(name) && (only === undefined || only.includes(kind)) && (off === undefined || his)) nights.set(name, stage(act, f.at, f.facing, off))
+    }
+    if (leg.kind === 'road' && leg.road.to.includes('town')) break
+    act = onToLeg(isle, act, 1)
   }
-  if (leg.kind === 'road' && leg.road.to.includes('town')) break
-  act = onToLeg(isle, act, 1)
+  return nights
 }
+const build = flag('build')?.split(',')
 
 await driveBuild(3000, async (page, url) => {
   page.setDefaultTimeout(600_000)
-  await page.setViewportSize({ width: 800, height: 500 })
-  for (const [name, state] of nights) {
-    writeFileSync(join(root, 'dist', 'look-states', 'camps.json'), JSON.stringify(state))
-    await page.goto('about:blank')
-    await page.goto(url(`index.html?headless=1&seed=1&state=look-states/camps.json&n=${name}`))
-    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-    await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
-    await page.evaluate(() => { for (let i = 0; i < 40; i++) window.__dino!.step(1 / 60) })
-    await page.screenshot({ path: join(out, `${name}-night.jpg`), type: 'jpeg', quality: 86 })
-    console.log('shot', name, 'by night')
+  const byNight = async (nights: ReadonlyMap<string, BreachAct>): Promise<void> => {
+    await page.setViewportSize({ width: 800, height: 500 })
+    for (const [name, state] of nights) {
+      writeFileSync(join(root, 'dist', 'look-states', 'camps.json'), JSON.stringify(state))
+      await page.goto('about:blank')
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/camps.json&n=${name}`))
+      await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
+      await page.evaluate(() => { for (let i = 0; i < 40; i++) window.__dino!.step(1 / 60) })
+      await page.screenshot({ path: join(out, `${name}-night.jpg`), type: 'jpeg', quality: 86 })
+      console.log('shot', name, 'by night')
+    }
   }
+  if (flag('no-night') === undefined && isle) await byNight(nightsOf(isle))
   if (flag('no-day') !== undefined) return
   await page.setViewportSize({ width: 1280, height: 800 })
-  if (after === undefined) {
+  if (build) await page.goto(url(`index.html?areas=1&headless=1&${flag('island') ?? 'seed=5&days=9'}`))
+  else if (after === undefined) {
     const items = JSON.parse(readFileSync(save, 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, '')) as Record<string, string>
     await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(url('blank'))
@@ -81,7 +94,7 @@ await driveBuild(3000, async (page, url) => {
   const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001; left -= 0.05) window.__areas!.step(0.05) }, s)
   const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 86 }); console.log('shot', name) }
   /** Those out now, of the island as the page has it. */
-  const isleNow = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => { const { isle } = window.__areas!.run(); return JSON.stringify({ areas: isle.areas, seed: isle.seed, day: isle.day, big: isle.big, bred: isle.bred, crew: isle.crew, camps: isle.camps, guests: isle.guests }) })) as Isle
+  const isleNow = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => { const { isle } = window.__areas!.run(); return JSON.stringify({ areas: isle.areas, seed: isle.seed, day: isle.day, big: isle.big, bred: isle.bred, crew: isle.crew, camps: isle.camps, byRoad: isle.byRoad, guests: isle.guests }) })) as Isle
   /** On to this hour of the day so many days from today. */
   const goTo = async (d: number, h: number): Promise<void> => {
     await page.evaluate(([d, h]) => { const a = window.__areas!, day = 1080, t = a.run().tick, at = Math.round((h! - 7) * 70); a.skip(d! * day + at - (t % day)) }, [d, h])
@@ -106,6 +119,37 @@ await driveBuild(3000, async (page, url) => {
     }
   }
   await step(1)
+  if (build) {
+    const whole = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify(window.__areas!.run().isle))) as Isle
+    /** On to the first evening from tomorrow on, or from today, that has whom he builds for. */
+    const evening = async (from: number): Promise<CampOut> => {
+      const i = await whole(), d = Array.from({ length: 12 }, (_, k) => from + k).find((k) => campsNow({ ...i, day: i.day + k }, hour).some((c) => only === undefined || only.includes(c.kind)))!
+      await goTo(d, hour)
+      return campsNow(await whole(), hour).find((c) => only === undefined || only.includes(c.kind))!
+    }
+    const c = await evening(0), spots = roadSpots(c.by), was = (await whole()).cashM
+    await page.locator('[data-a="tab"][data-v="garden"]').first().evaluate((e) => (e as HTMLElement).click())
+    await step(0.3)
+    await page.evaluate(({ at, half }) => window.__areas!.look({ x: at.x, z: at.z, half }), { at: c.at, half: 45 })
+    await step(0.3)
+    for (const kind of build) {
+      const on = await page.evaluate(({ x, z }) => window.__areas!.pageOf(x, z), c.at)
+      await page.locator(`[data-action="shelf"][data-id="${kind}"]`).first().evaluate((e) => (e as HTMLElement).click())
+      await step(0.2)
+      await page.mouse.move(on.x - 8, on.y - 5); await page.mouse.move(on.x, on.y); await step(0.4)
+      await shot(`${c.kind}-in-hand-${kind}`)
+      await page.mouse.down(); await page.mouse.up(); await step(0.4)
+      await page.keyboard.press('Escape'); await step(0.2)
+    }
+    const set = await whole()
+    console.log(`he set ${set.byRoad?.map((t) => t.kind).join(', ') ?? 'NOTHING'} before ${c.by}; $${((was - set.cashM) * 1e6).toFixed(0)}`, JSON.stringify(spots))
+    await look('built')
+    const next = await evening(1)
+    await look('after')
+    await byNight(nightsOf({ ...(await whole()), day: Math.max(8, (await whole()).day) }, 8))
+    console.log(`for the ${next.kind} before ${next.by}`)
+    return
+  }
   // The clock stands while a picture is taken: an evening is over in twenty seconds, and one takes a second or two here.
   if (after === undefined) { await page.keyboard.press('Space'); await goTo(days, hour); await look('day'); return }
   const came = (await isleNow()).big!.came!

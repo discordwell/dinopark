@@ -13,6 +13,7 @@ import type { CampOut } from '../../core/areas/campsOut.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { campSays, thirdSays } from '../../core/view/campWords.ts'
 import type { Light } from '../running/dusk.ts'
+import { seatOn } from './roadHand.ts'
 
 /** They face whoever looks at them, as what is on the page does. */
 const TO_VIEW = Math.PI / 4
@@ -23,7 +24,7 @@ const PICK = 24, TALL = 9, SAYS = 9, LIT = 13
 
 /** A place in a camp's own frame: metres to the right on the page, and toward whoever looks. */
 interface Spot { readonly x: number; readonly z: number; readonly turn?: number; readonly up?: number }
-interface Person extends Spot { readonly who: Camper | 'third'; readonly clip: ClipName; /** Seconds he is behind the others in what he does. */ readonly after?: number }
+interface Person extends Spot { readonly who: Camper | 'third'; readonly clip: ClipName; /** Seconds he is behind the others in what he does. */ readonly after?: number; /** He sits on the bench that was set for them, so far along it, and not in the camp's own frame. */ readonly bench?: number }
 interface Thing extends Spot { readonly key: string; readonly asset: AssetName; readonly variant: number }
 interface Scene { readonly people: readonly Person[]; readonly things: readonly Thing[] }
 
@@ -34,12 +35,15 @@ const LAMP: Thing = { key: 'lamp', asset: 'prop.handlamp', variant: 0, x: 1.95, 
 
 /** One turn of the two who dance round each other, seconds; how far each is from the middle. */
 const ROUND = 13, APART = 0.33
+/** On the bench he set for them (R432): this far along it from its middle, metres of the island. */
+const onBench = (bench: number): Pick<Person, 'x' | 'z' | 'clip' | 'bench'> => ({ x: 0, z: 0, clip: 'sit', bench })
 function sceneOf(camp: CampOut, time: number): Scene {
-  const { kind, after, third } = camp
+  // What he set for them they use: one of the two at the kettle and whoever holds the coat have the bench every evening, those who dance or paint on the first they have it, and on some after that.
+  const { kind, after, third, nth, has, told } = camp, bench = has?.includes('bench') === true, rests = bench && (told === 'bench' || nth % 3 === 2)
   switch (kind) {
     case 'kettle': return {
       // In the order of their lines (core/view/campWords.ts).
-      people: [{ who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }, { who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, ...(third ? [{ who: 'third', clip: 'sit', x: 0.1, z: -0.98, turn: 0.05, after: 3.1 } as const] : [])],
+      people: [{ who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }, { who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95, ...(bench ? { ...onBench(1.2), turn: 0.2 } : {}) }, ...(third ? [{ who: 'third', clip: 'sit', x: 0.1, z: -0.98, turn: 0.05, after: 3.1 } as const] : [])],
       things: [
         still('kettle'), day('stool:0', CAMP_DAY.stool, { x: -1.02, z: -0.14, turn: 0.95 }), day('stool:1', CAMP_DAY.stool, { x: 1.06, z: -0.18, turn: -0.95 }),
         ...(third ? [day('stool:2', CAMP_DAY.stool, { x: 0.1, z: -1.02, turn: 0.05 }), day('mug', CAMP_DAY.mug, { x: 0.4, z: -0.16, up: 0.312 })] : []),
@@ -48,16 +52,16 @@ function sceneOf(camp: CampOut, time: number): Scene {
     case 'gramophone': {
       const a = (time / ROUND) * 2 * Math.PI, x = 0.85, z = 0.1, [dx, dz] = [Math.sin(a) * APART, Math.cos(a) * APART]
       return {
-        people: [{ who: 'leads', clip: 'dance', x: x - dx, z: z - dz, turn: a }, { who: 'follows', clip: 'dance', x: x + dx, z: z + dz, turn: a + Math.PI }],
+        people: rests ? [{ who: 'leads', ...onBench(-1.1), turn: 0.3 }, { who: 'follows', ...onBench(1.1), turn: -0.3, after: 1.4 }] : [{ who: 'leads', clip: 'dance', x: x - dx, z: z - dz, turn: a }, { who: 'follows', clip: 'dance', x: x + dx, z: z + dz, turn: a + Math.PI }],
         things: [after ? day('still', CAMP_DAY.newRecord, { x: -0.75, z: -0.1 }) : still('gramophone', -0.75, -0.1)],
       }
     }
     case 'easel': {
       // He steps back now and then, and looks.
       const t = time % 17, back = t > 12
-      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + (camp.picture ?? 0), { x: 0.1, z: 0 })] }
+      return { people: [rests ? { who: 'painter', ...onBench(0) } : { who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + (camp.picture ?? 0), { x: 0.1, z: 0 })] }
     }
-    case 'kite': return { people: [{ who: 'child', clip: 'fly', x: 0, z: 0, turn: 1.1 }, { who: 'coat', clip: 'hold', x: -1.05, z: -0.2, turn: 0.9 }], things: [day('still', CAMP_DAY.kite, { x: 0.2, z: 0.1, up: 0.78 })] }
+    case 'kite': return { people: [{ who: 'child', clip: 'fly', x: 0, z: 0, turn: 1.1 }, { who: 'coat', clip: 'hold', x: -1.05, z: -0.2, turn: 0.9, ...(bench ? onBench(0.4) : {}) }], things: [day('still', CAMP_DAY.kite, { x: 0.2, z: 0.1, up: 0.78 })] }
   }
 }
 
@@ -82,7 +86,7 @@ export interface Camps {
 export function createCamps(sizeAt: (half: number) => number): Camps {
   let time = 0, before = 0, high = Infinity, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string; for: number } | null = null
   const [cos, sin] = [Math.cos(TO_VIEW), Math.sin(TO_VIEW)]
-  const placed = (c: CampOut, s: Spot): { readonly x: number; readonly z: number } => ({ x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
+  const placed = (c: CampOut, s: Spot & Pick<Person, 'bench'>): { readonly x: number; readonly z: number } => (s.bench !== undefined ? seatOn(c.by, s.bench) : { x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
   const entity = (key: string, asset: AssetName, c: CampOut, s: Spot, variant: number, clip: ClipName | null, clipTime: number): EntityView => {
     const p = placed(c, s)
     return { key, asset, variant, at: { x: p.x, y: 0.12 + (s.up ?? 0) * size, z: p.z }, facing: TO_VIEW + (s.turn ?? 0), clip, clipTime, scale: size, length: null, tint: 'none' }
@@ -116,8 +120,8 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       // Two who dance are one before the other: pressed again, it is the other who answers.
       const best = (hit.find((h) => h.one.key !== was) ?? hit[0])?.one ?? null
       if (best) {
-        const { third, kind, nth, after } = best.camp
-        talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : `“${campSays(kind, best.nth, nth, after)}”`, for: 0 }
+        const { third, kind, nth, after, told } = best.camp
+        talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : `“${campSays(kind, best.nth, nth, after, told)}”`, for: 0 }
       }
       return best !== null
     },

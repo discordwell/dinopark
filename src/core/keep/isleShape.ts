@@ -1,5 +1,5 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
-import type { Camp } from '../../contract/journey.ts'
+import type { Camp, RoadThing } from '../../contract/journey.ts'
 import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Home } from '../areas/homes.ts'
@@ -75,7 +75,9 @@ const hunt = thing<Hunt>({
   trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, hits: num, took: list(num), brought: list(num) })),
 })
 const crew = thing<Crew>({ hunt: maybe(hunt), theirs: maybe(list(thing<NonNullable<Crew['theirs']>[number]>({ animal: str, was: str }))), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag, passed: maybe(thing<Passed>({ animal: str, was: str, now: str })) })
-const camp = thing<Camp>({ kind: oneOf('kettle', 'gramophone', 'easel', 'kite'), by: oneOf<Camp['by']>(...(Object.keys(HEART) as HeartId[]), 'town') })
+const goal = oneOf<Camp['by']>(...(Object.keys(HEART) as HeartId[]), 'town')
+const camp = thing<Camp>({ kind: oneOf('kettle', 'gramophone', 'easel', 'kite'), by: goal })
+const roadThing = thing<RoadThing>({ by: goal, kind: oneOf('bench', 'lamp', 'roof', 'flowers'), ink: num, day: num })
 type Did<K extends DeedKind> = Extract<Deed, { readonly what: K }>
 const deed: Shape<Deed> = either<'what', Deed>('what', {
   lamp: thing<Did<'lamp'>>({ what: oneOf('lamp'), area: heart, day: num, young: species }), held: thing<Did<'held'>>({ what: oneOf('held'), area: heart, day: num, who: num, by: str }),
@@ -100,7 +102,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
     on: num, hung: num, name: str, words: str, area: heart, who: thing<OwnDay['who']>({ area: heart, pen: num, name: str, species, coat: maybe(str) }), walk: list(thing<Goer>({ area: heart, pen: num, name: str, species, float: bool })),
     past: whole(num), sky: whole(num), water: whole(num), ride: orNull(num), rideName: orNull(str), paidM: num, came: maybe(num), guests: orNull(num),
   }))),
-  host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), camps: maybe(list(camp)), crew: maybe(crew), heard: maybe(heard), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
+  host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), camps: maybe(list(camp)), byRoad: maybe(list(roadThing)), crew: maybe(crew), heard: maybe(heard), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num), back: maybe(list(num)),
   given: maybe(list(thing<Given>({ kind: givenKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),

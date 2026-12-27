@@ -81,7 +81,7 @@ function remembering(act: BreachAct): Journey {
 }
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
-export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, j: Journey, to: Goal | 'road'): Journey {
+export function legAfter(isle: Parameters<typeof roadFrom>[0], j: Journey, to: Goal | 'road'): Journey {
   const { through: _t, ...rest } = j
   if (to === 'road') return { ...rest, leg: { kind: 'road', road: roadFrom(isle, j) } }
   const area = to as HeartId
@@ -215,7 +215,7 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
 const withHad = (act: BreachAct, j: Journey): Journey => (j.hunters === undefined ? j : { ...j, hunters: hadAfter(j.hunters, act.level, act.breach, legNumber(j)) })
 
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
-export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
+export function journeyToward(isle: Parameters<typeof roadFrom>[0], act: BreachAct, to: Goal | 'road'): Journey {
   // R427: he is on the leg yet, and what it has had of his hunters by now is what the next can know of.
   const known = remembering(act), { leg } = known, j = known.through === undefined ? withHad(act, known) : known
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)

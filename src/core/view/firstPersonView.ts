@@ -113,7 +113,7 @@ import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
 import { atItsPlace } from '../breach/animals/atTheWire.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
-import { findEntities, findLamps, findMoments } from './findsView.ts'
+import { findEntities, findLamps, findMoments, hisByRoad, hisLampsByRoad } from './findsView.ts'
 import { lidAir, lidEntities, lidLamps, lidMoments, lidSky } from './lidView.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -2332,6 +2332,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (level.finds !== undefined && b.player.underground === null) {
     entities.push(...findEntities(level, b))
     lamps.push(...findLamps(level, b))
+    // R432: and what he had set there by day.
+    if (level.road?.things !== undefined) { entities.push(...hisByRoad(level)); lamps.push(...hisLampsByRoad(level)) }
   }
   // R418: what there is to see from under a lid.
   if (b.rooms?.lids !== undefined && !belowRoom(level, b)) { entities.push(...lidEntities(level, b)); lamps.push(...lidLamps(level, b)) }

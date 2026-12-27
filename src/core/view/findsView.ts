@@ -1,6 +1,7 @@
 /** What is set where a night's way is emptiest (src/core/journey/finds.ts), as it is seen and heard: from a long way off as it was left, and once he has come to it as its one thing happens. */
 import type { BreachState } from '../../contract/breach.ts'
-import { STILL_KINDS, type Find, type FindKind, type StillKind } from '../../contract/journey.ts'
+import { STILL_KINDS, type Find, type FindKind, type RoadKind, type StillKind } from '../../contract/journey.ts'
+import type { AssetName } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -12,6 +13,7 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { canStop, metFor } from '../journey/finds.ts'
+import { NIGHT_SIZE } from '../journey/roadThings.ts'
 import { rested } from '../land/rests.ts'
 import { FIND_PLACES } from '../journey/findPlaces.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -46,6 +48,20 @@ const over = (k: FindKind): number => (k === 'telephone' ? 0 : FINDS.over[k])
 
 /** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
 const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], starts: 0.09, pace: 6.4, gone: 3.2 } as const
+
+/** R432: what he set by day for those who sat here, drawn as the garden has it, a small roof for the garden's large one. */
+const HIS: Readonly<Record<RoadKind, AssetName>> = { bench: 'garden.bench', lamp: 'garden.lamp', flowers: 'garden.flowers', roof: 'camp.roof' }
+/** A piece's colour in its variant, as the garden reads it (looks/brochure/garden/index.ts `pieceVariant`). */
+const inkOf = (t: { readonly ink: number }): number => t.ink * 16
+/** By day too (game/areas/camps.ts): which asset it is, and which of its variants. */
+export const roadThingDrawn = (t: { readonly kind: RoadKind; readonly ink: number }): { readonly asset: AssetName; readonly variant: number } => ({ asset: HIS[t.kind], variant: t.kind === 'roof' ? 0 : inkOf(t) })
+export const hisByRoad = (level: BreachLevel): EntityView[] => (level.road?.things ?? []).map((t) => { const { asset, variant } = roadThingDrawn(t); return entity(`find:his:${t.by}:${t.kind}`, asset, v3(t.at.x, groundAt(level, t.at), t.at.z), { facing: t.facing, variant, scale: NIGHT_SIZE[t.kind], ...(t.kind === 'lamp' && t.burns !== true ? { clip: 'dead' as const } : {}) }) })
+/** His lamps there, with a light as the land's own have. */
+export const hisLampsByRoad = (level: BreachLevel): LampView[] => (level.road?.things ?? []).flatMap((t): LampView[] => {
+  if (t.kind !== 'lamp') return []
+  const y = groundAt(level, t.at)
+  return [{ key: `lamp:find:his:${t.by}`, at: v3(t.at.x, y + assetSpec('garden.lamp').size[1] * NIGHT_SIZE.lamp, t.at.z), lightY: y + LAND.lamp.head * NIGHT_SIZE.lamp, colour: 0xffd7a0, on: t.burns === true }]
+})
 
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {

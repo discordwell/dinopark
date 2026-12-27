@@ -162,6 +162,12 @@ export type CampKind = Extract<StillKind, 'kettle' | 'gramophone' | 'easel' | 'k
 export interface Camp { readonly kind: CampKind; readonly by: Goal }
 /** Theirs on a road of the night. `over`: he has come out of that gate again, and what went on there as he went in has come to its end. */
 export interface CampOnRoad extends Camp { readonly over?: true }
+/** What of the garden he may set for them by the road (core/areas/roadThings.ts), one of each at each place of theirs. */
+export type RoadKind = 'bench' | 'lamp' | 'roof' | 'flowers'
+/** `ink`: its colour, by its place in the garden's inks; `day`: isle.day it was set on. */
+export interface RoadThing { readonly by: Goal; readonly kind: RoadKind; readonly ink: number; readonly day: number }
+/** The same as it stands on a road of the night. `burns`: a lamp that has not gone out. */
+export interface RoadThingAt extends Pick<RoadThing, 'by' | 'kind' | 'ink'> { readonly at: Vec2; /** As an entity's. */ readonly facing: number; readonly burns?: true }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -243,6 +249,8 @@ export interface RoadSpec {
   readonly shut?: readonly ShutArea[]
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
+  /** R432: what he had set for them there. Absent: nothing. */
+  readonly things?: readonly RoadThing[]
 }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
@@ -363,6 +371,8 @@ export interface RoadLevel {
   readonly shut?: readonly ShutGate[]
   /** What lies past the town's gate, on the road that goes to it (R355). */
   readonly town?: TownEnd
+  /** R432: what he had set by day for those who sat here. Absent: nothing. */
+  readonly things?: readonly RoadThingAt[]
 }
 
 /** A house of the town (R355): what it is drawn as (its place in data/townEnd.ts TOWN_HOUSES), its foot, and its front's facing, as an entity's. */
