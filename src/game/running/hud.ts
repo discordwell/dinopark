@@ -44,6 +44,8 @@ const CSS = `
 .run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
 .run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:12px;top:3px;right:69px;padding:0 5px;border-width:2px;letter-spacing:.03em}
+/* Beside its party's question (R406). */
+.run-ask:has(button.open) .stamped.met{font-size:19px;right:80px;top:9px}
 .run-ask .sealed{left:444px;top:3px;width:65px;height:46px;animation:run-nod 3.2s ease-in-out infinite}
 .run-ask .sealed svg{width:100%;height:100%;display:block}
 .run-ask button.open{left:516px;top:11px;height:30px;padding:0 9px;font:800 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;cursor:pointer}
@@ -317,6 +319,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   // The stamp is on a sheet of its own: the strip is written again with every guest, and it fell anew each time.
   const words = document.createElement('div'), mark = document.createElement('div')
   words.className = mark.className = 'sheet'
+  mark.style.pointerEvents = 'none'
   strip.append(words, mark)
   const cal = document.createElement('div')
   const why = Object.assign(document.createElement('div'), { className: 'run-why' })

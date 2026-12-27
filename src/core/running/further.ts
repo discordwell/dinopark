@@ -74,7 +74,7 @@ export function furtherFor(run: Run): Further | null {
   const want = wishesOf(run)[0], terms = FURTHER.pays[spec.partyId]
   if (!want || !terms) return null
   const nowM = RUN_ROUNDS[park.round]!.grantM * park.grantShare
-  return { round: park.round, by: park.deadline, want, nowM, moreM: Math.round(nowM * terms.more), elseM: Math.round(nowM * terms.less), goes: false }
+  return { round: park.round, by: park.deadline, want, nowM, moreM: Math.round(nowM * (FURTHER.wish[want.kind] ?? terms.more)), elseM: Math.round(nowM * terms.less), goes: false }
 }
 
 /** He asks them to come, or takes the money after all: until the next post, which brings it. */

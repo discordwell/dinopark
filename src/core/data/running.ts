@@ -243,8 +243,10 @@ export const FURTHER = {
     welfare: { more: 1.4, less: 0.8 },
     investors: { more: 1.35, less: 0.75 },
   } as Readonly<Partial<Record<PartyId, { readonly more: number; readonly less: number }>>>,
+  /** A wish that costs him next to nothing but the waiting pays less more, whoever has it. */
+  wish: { close: 1.5 } as Readonly<Partial<Record<string, number>>>,
   /** The hour at which those who are still here are counted, and how many more than on his best evening. */
-  dusk: { at: 19, more: 100 },
+  dusk: { at: 19, more: 160 },
 } as const
 
 export const RUN_LETTERS = {
