@@ -106,7 +106,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   same ground again. Between two legs lies a gate, and he
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
   them. Once they are shut it grows dark as he goes on along the road, and not for looking about (a playtester of 2026-12-24 went out by both of its gates "by accident");
-  or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work. The town's gate shuts in the same way, and what comes after it is below.
+  or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work, and after eight at the most while he has the visitor center before his eyes, which stands past every area's gate (`LEG_GATE.looks`; 507). The town's gate shuts in the same way, and what comes after it is below.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
@@ -239,3 +239,47 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.
+
+## 10. The third time (R418, 2026-12-27)
+
+What a player has a second and a third time in one night, and what is another each time. `tools/play/thirds.ts` plays a night by the rules and says what of it was there twice.
+
+**The sirens** (`src/core/data/sirens.ts`, `src/core/breach/behindHim.ts`, `src/core/view/behindView.ts`). By its hall while he winds; by its place in the night (R371) once the note holds: the second as any, the third answered through the ground,
+the last by nobody. His hands stay on the crank wherever he looks.
+
+| Hall | While he winds | If he looks round |
+|---|---|---|
+| Landing | feet gather overhead | |
+| Stables | something steps on the great scale in the dark end: the hand of its small face beside the siren climbs, tooth by tooth | the great hand stands high, and sinks; nobody is there; one step off the steel, once. A man on the plate moves it a little, so whoever trod on it before knows what it is |
+| Hatchery | the mother over the roof; her young one warm, or a siren nothing gathers over: the eggs take the note for her and tap in their shells | they rock in the straw, and are still; one peeps |
+| Cliffs | the lamps sink, and a door goes up by itself behind him | |
+| High land | what leans over the shaft takes the light, and the rain that falls into the basin | the basin dark, a drop, a breath; it goes, and light and rain come back |
+| Range | something walks between the rows: the hooks chink, nearer | the bundles swing out from the way between them |
+| Old woods | something leans on the great tree: it groans, and the lantern on it swings | the lantern, swinging out |
+| Town road | it is the end of the shift, and the time clock strikes a card for each of the six who lives this night | it does not strike while he looks. For each who does not live a card lies on the floor before it, unstamped, from the first. Nobody says so |
+
+**The lids** (`src/core/data/lids.ts`, `src/core/breach/underLid.ts`, `src/core/view/lidView.ts`; `tools/play/underLids.ts` says what fits where, `tools/look/lid-frames.ts` photographs it). A second after his eyes are at the gap: where something lives in
+plain sight, that is it. Where nothing does, one of these, each once in a night, those first that few places have room for:
+
+| What he sees | Where |
+|---|---|
+| steam from the straw it lay in, under its lamp; it stops | a whole pen whose animal is away |
+| a large one goes by against the sky with its young one behind it, and stops till that is by it | over the rim |
+| a man's lamp, far off, goes along, stops, turns this way, and goes out | over the rim |
+| a ball rolls out of the dark up to the lid and touches it. Nobody comes, and whose it is is not said; it lies there from then on | level ground |
+| a small one, heard for two seconds before it is seen: it stops, comes on, puts its nose in, sneezes, and is gone | nearly anywhere |
+
+After the night's last siren none of those that live.
+
+**The cars** (`src/core/journey/carScenes.ts`, `CARS` in `src/core/data/journey.ts`; `tools/look/car-frames.ts`). By how many he has driven tonight, on whichever road:
+
+| | The key | On the way | Where it ends |
+|---|---|---|---|
+| first | coughs, and catches at the second turn | two before the bonnet, a head at the window, a large one that crosses | they strike its lamps out |
+| second | dies, once; with another battery at the first turn | one alone comes up to his window, looks in, and falls back | nobody; its lamps go down by themselves |
+| third | first turn | nobody | a large one feeds across the road and does not move. It looks round at the horn; a shot sets it free; a man who walks by is nothing to it. There is a way round it on either hand, and no more than some sixty metres to go |
+| fourth, and the third on the road to the town | first turn | nobody at all, and a wiper that stops half way | what lies across the road |
+
+As the motor of any but the first catches, what hunts by that road goes off it, but for whatever is at him already.
+
+**One alone** (`src/core/breach/animals/lonely.ts`): the first he comes by on one of the night's roads. It calls the other with the two short calls, waits, and goes on; it is as any other only to who walks into it or fires.
