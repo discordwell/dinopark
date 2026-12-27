@@ -7,7 +7,7 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { GATE_LEAVE, MAP_LIE } from '../data/mapNight.ts'
+import { GATE_LEAVE, GATE_WARNS, MAP_LIE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
@@ -133,7 +133,7 @@ describe("out through the town's gate (R222)", () => {
       if (between !== null && i > between && i < between + 4 * TICK_HZ) expect(distance(was, act.breach.player.at), `${i - between} ticks after, at ${JSON.stringify(gateFrame(way, act.breach.player.at))}`).toBeGreaterThan(0.01)
     }
     // Half their way for whoever is half way across.
-    expect(between! / TICK_HZ).toBeLessThan(MAP_LIE.gateOpenSeconds * (Math.abs(across) / 5.5) + 1.2)
+    expect(between! / TICK_HZ).toBeLessThan(GATE_WARNS.seconds + MAP_LIE.gateOpenSeconds * (Math.abs(across) / 5.5) + 1.2)
     // And it is his going out that counts, two steps past them.
     expect((passed! - between!) / TICK_HZ).toBeLessThan(1.4)
   }, 60_000)

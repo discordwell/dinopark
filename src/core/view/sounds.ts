@@ -1,7 +1,7 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import { HEIGHTS } from '../data/ground.ts'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
-import { MAP_LIE } from '../data/mapNight.ts'
+import { GATE_WARNS, MAP_LIE } from '../data/mapNight.ts'
 import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
@@ -476,11 +476,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('door.open', ground(event.at))]
     // R335: before your eyes, on its rails, and home in its piers.
     case 'gateOpens':
-      return hearing === null ? [cue('door.open', ground(event.at))] : [cue('gate.roll', ground(event.at)), { ...cue('gate.slam', ground(event.at), 0.5), after: MAP_LIE.gateOpenSeconds - 0.3 }]
+      return hearing === null ? [cue('door.open', ground(event.at))] : [{ ...cue('gate.roll', ground(event.at)), after: GATE_WARNS.seconds }, { ...cue('gate.slam', ground(event.at), 0.5), after: GATE_WARNS.seconds + MAP_LIE.gateOpenSeconds - 0.3 }]
     // R222 (GATE_LEAVE): out through it. Its leaves roll shut from where they stand and meet; then what was after you is at them,
     // and gives voice on the far side of the steel. Passing it makes no sound of its own: your steps go on.
     case 'gatePassed':
       return []
+    // 558: a bell before it moves, either way.
+    case 'gateWarns':
+      return [cue('gate.bell', ground(event.at))]
     case 'gateCloses':
       return [cue('gate.roll', ground(event.at))]
     case 'gateUnder':

@@ -29,7 +29,9 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
-  shutSeconds: 2.6,
+  shutSeconds: 4.2,
+  /** 558: they set off a warning later than he is through (GATE_WARNS.shuts), and meet at this. ("The closing too quick", far-11; until 2026-12-27 they came at once and in 2.1 seconds.) */
+  slams: 3.8,
   /** Whoever does not go on along the road stands so long outside the shut leaves before it begins by itself. */
   stays: 6,
   /** R418: and who looks at the visitor center out there, or walks up to it, so long, whatever he does: with it no farther than that, and the middle of his look on it, half as wide as it is. */
@@ -38,7 +40,7 @@ export const LEG_GATE = {
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
   /** What was close behind him is at them so long after he is through. */
-  hitSeconds: 3,
+  hitSeconds: 4.3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
   /** Between them it goes dark before his eyes from and to these seconds after that, and clears from and to these of the next leg. */

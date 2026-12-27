@@ -302,8 +302,16 @@ export const TOWN_GATE = {
    * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
    * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
    */
-  comes: { on: true as boolean, metres: 36, /** Hidden by something, not before he is this near. */ at: 12, /** He is out a step or two of his own past its line: "he went out by accident" (playtest far-3). */ past: 1.6, /** Its steel plates in the road, and the lintel over them, so far before and behind the line: there his boots ring and no rain falls on him. */ under: 1, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
+  comes: { on: true as boolean, metres: 44, /** Hidden by something, not before he is this near. */ at: 18, /** He is out a step or two of his own past its line: "he went out by accident" (playtest far-3). */ past: 1.6, /** Its steel plates in the road, and the lintel over them, so far before and behind the line: there his boots ring and no rain falls on him. */ under: 1, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
 } as const
+
+/**
+ * 558 (2026-12-27, far-11, who mends lifts, of an area's great gate: "rolls shut 2 m behind me by itself. A gate that size would crush a man: no lamp, no bell before it moves. A LIFT DOOR HAS MORE MANNERS"): before its
+ * leaves move, either way, the amber lamp on both faces of one pier turns and a bell strikes, at `strikes`: so many `seconds` before it opens to him, `shuts` before it closes behind him. The lamp turns on till they stand.
+ * `lamp`: its place on the pier in the gate's frame, metres, how long a turn takes, and its light. It opens to him so much sooner that nobody waits longer (TOWN_GATE.comes, 2026-12-27: 44 and 18 metres, till then 36 and
+ * 12). Undo: `seconds` and `shuts` 0, `strikes` none.
+ */
+export const GATE_WARNS = { seconds: 1.3, shuts: 0.9, strikes: [0, 0.55], lamp: { across: 6.25, out: 2.1, high: 3.2, turnsSeconds: 1.2, power: 11 } } as const
 
 /**
  * The coordinating session's ruling R222 (2026-12-22): the way out's last moment. night-step-52 wrote of the end: "A few

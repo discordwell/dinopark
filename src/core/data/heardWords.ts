@@ -146,6 +146,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'stir.bough': 'wood cracking, and something falling through leaves',
   'stir.lamp': 'a lamp buzzing and going out',
   'stir.small': 'a scurry of small feet, and a chirp',
+  'gate.bell': 'a bell struck twice, before something heavy moves',
   'gate.roll': 'heavy steel rolling on a rail',
   'gate.slam': 'two steel leaves slamming together',
   'gate.under': 'your boots on hollow steel, and rain drumming on iron over your head',
