@@ -10,8 +10,8 @@ import type { Run } from '../../core/running/state.ts'
 import { townKeeps } from '../../core/view/broughtWords.ts'
 import type { Walker } from '../builder/crowd.ts'
 
-/** Its size in pixels, and how finely it is kept: a tenth of what a game takes in the browser, and no more (day-7's at 480 and 0.72 was 50 thousand letters of 468). */
-export const LEFT_PRINT = { width: 400, height: 250, fine: 0.6 }
+/** Its size in pixels, and how finely it is kept: a tenth of what an island's game takes in the browser on its first day, and no more (day-7's, 238 thousand letters; at 480 and 0.72 the picture was 50 of them, at 400 and 0.6 it was 30). */
+export const LEFT_PRINT = { width: 384, height: 240, fine: 0.5 }
 /** It is a fine forenoon there, whenever he shut the gate. */
 export const LEFT_HOUR = 10
 
