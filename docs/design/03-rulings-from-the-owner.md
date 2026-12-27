@@ -1232,6 +1232,15 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R437. The road turns as the paper has it.** The coordinating session's (2026-12-27, `home/turns`), reversible; it goes on from R386 and changes R340's bends by chance. A playtester who reads plans for a living trusted the
+paper in the parks, and wrote of the island: "Bore left at the junction, as I thought south; the map puts me north of the gate. Second time that road does this to me. The paper lies about the island. Trust in it down." It did: a road's bends
+were dealt by chance, on one road with a fork in eight the arms lay the other way about, and where the paper has a junction the ground had one way only. Now a road is laid from its printed ways (`src/core/journey/asPrinted.ts`,
+`AS_PRINTED`): out of the gate to the hand the paper has it, where that turns a right angle a turn to the same hand of some fifty to eighty degrees, in its order and at about the same share of the way, and at the fork each arm to its own hand.
+The same two places have the same road every night; only small bends between are by the seed. (Where the paper has a junction whose other way leads nowhere he can go tonight the ground still has one way only: the roads that leave there and are shut are written, `roadStubs.ts`, and
+switched off, `AS_PRINTED.stubs.most`, until R445 is carried out on them.) The ring goes along the print corner by corner and turns its corners as he turns his. Counted over all 512 roads there can be, every ten metres: the ring out by more than 35 degrees at one step in ten before, at
+one in five hundred now; the arrow one in ten and one in two hundred; thirty metres off the road, by more than 60 degrees, one in thirteen and one in fifty. A road is as long as it was (540 m for 555). A night left on a road goes on on that
+road as it lay (`byChance.ts`); its next one is laid the new way. Undo: `byChance` on every road.
+
 **R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
 hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
 window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard

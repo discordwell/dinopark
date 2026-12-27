@@ -133,12 +133,12 @@ export const AS_PRINTED = {
    */
   river: { tries: 8, step: 5, offCorner: 26, leans: [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8], clear: 58, gates: 60 },
   /**
-   * The roads that leave it and are shut (roadStubs.ts): so many at the most; how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
+   * The roads that leave it and are shut (roadStubs.ts): so many at the most (0: switched off until an animal is seen to have shut them, and his pen strikes them out, R445); how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
    * behind. What it is clear of, from so far out to so far past its end: the ground's edge, every road, the river, the gates, another; and how far from a gate, along the road, and from the fork it leaves.
    * Water wants so much room past that. `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land; so far round its end the land ends by what
    * shuts it; the ground kept along it; how far before its end the mast and the lorry lie, and its lamp stands.
    */
-  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 29, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, leaves: 28, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
+  stubs: { most: 0, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 29, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, leaves: 28, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
 } as const
 
 /** A road between two areas: how it lies. */

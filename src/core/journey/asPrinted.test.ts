@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
 import type { HeartId } from '../data/areas.ts'
+import { AS_PRINTED } from '../data/journey.ts'
 import { ISLE_HALTS } from '../data/isleRoads.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -16,6 +17,8 @@ import { roadNight } from './road.ts'
 import { roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
+/** Whether the roads that leave it and are shut are switched on. */
+const SHUT = (AS_PRINTED.stubs.most as number) > 0
 const IDS = Object.keys(ISLE_HALTS) as HeartId[], DEG = 180 / Math.PI
 const setsFrom = (from: HeartId): Goal[][] => {
   const o = IDS.filter((i) => i !== from)
@@ -118,7 +121,7 @@ describe('a road of the night and the printed map', () => {
     expect(over(beside, 60), 'of those thirty metres off it, by more than 60').toBeLessThan(0.02)
   }, 60_000)
 
-  it('where the paper has a junction he cannot take tonight a road leaves to that hand, at the most two, those by the gates first', () => {
+  it.skipIf(!SHUT)('where the paper has a junction he cannot take tonight a road leaves to that hand, at the most two, those by the gates first', () => {
     let some = 0
     for (const { name, from, to, ways, lies } of laid) {
       const all = branchesOf(ways)
@@ -143,7 +146,7 @@ describe('a road of the night and the printed map', () => {
 
 describe('a road that is shut', () => {
   const from = oneNight('compact')
-  it.each([[1, 'hatchery', ['stables']], [2, 'landing', ['high', 'hatchery']], [3, 'stables', ['town']], [4, 'aviary', ['stables', 'hatchery', 'woods']], [5, 'townroad', ['safari', 'high']], [7, 'woods', ['stables']]] as const)('%i, %s to %s: is walked up to what shuts it and no farther, nor round it, and has its board', (seed, of, to) => {
+  it.skipIf(!SHUT).each([[1, 'hatchery', ['stables']], [2, 'landing', ['high', 'hatchery']], [3, 'stables', ['town']], [4, 'aviary', ['stables', 'hatchery', 'woods']], [5, 'townroad', ['safari', 'high']], [7, 'woods', ['stables']]] as const)('%i, %s to %s: is walked up to what shuts it and no farther, nor round it, and has its board', (seed, of, to) => {
     const { level } = roadNight(spec(seed, of, to), from), road = level.road!, spot = (p: Vec2) => ({ ...p, y: groundAt(level, p) }), land = reached(level, PERSON, spot(pointAlong(road.lines[0]!, 4).at)), gets = (p: Vec2): boolean => isReached(level, land, spot(p), 1.2)
     expect(road.stubs?.length ?? 0).toBeGreaterThan(0)
     road.stubs!.forEach((s, i) => {
