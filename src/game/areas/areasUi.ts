@@ -59,7 +59,7 @@ import { HOST_CSS, hostBill, hostSwitch, offerRow, roomsHtml } from './hostUi.ts
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_CSS, TOWN_WORDS } from './townPost.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, HUNT_SPARES,NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, inARow, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, HUNT_SPARES, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, inARow, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { hallSays } from '../../core/view/givenWords.ts'
