@@ -123,13 +123,16 @@ export function cross(ctx: Ctx, x: number, y: number, s: number, seed: number): 
   pen(ctx, [[x - s + by(), y - s * 0.86 + by()], [x - s * 0.2, y - s * 0.06], [x + s + by(), y + s * 0.9 + by()]], 3)
   pen(ctx, [[x + s * 0.94 + by(), y - s + by()], [x + s * 0.1, y + s * 0.02], [x - s * 0.9 + by(), y + s * 0.94 + by()]], 3)
 }
-/** A line from one place to another as a hand draws it that knows the way about. */
-export function line(ctx: Ctx, a: Point, b: Point, seed: number): void {
-  const next = scatter(seed), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], bow = (next() - 0.5) * 0.24 * d
-  const [from, to] = [24, d - 24]
-  if (to <= from) return
-  const n = Math.max(2, Math.round((to - from) / 9))
-  pen(ctx, Array.from({ length: n + 1 }, (_, i): Point => { const s = from + ((to - from) * i) / n, off = bow * Math.sin((Math.PI * s) / d) + (next() - 0.5) * 1.6; return [a[0] + ux * s - uy * off, a[1] + uy * s + ux * off] }), 2.4)
+/** The way he has come, along its corners, as a hand draws it that knows the way about: from a little off its first place to a little off its last. */
+export function trail(ctx: Ctx, way: readonly Point[], seed: number): void {
+  const next = scatter(seed), out: Point[] = [], ends = 23, long = way.reduce((n, p, i) => (i === 0 ? 0 : n + Math.hypot(p[0] - way[i - 1]![0], p[1] - way[i - 1]![1])), 0)
+  let gone = 0
+  for (let k = 1; k < way.length; k++) {
+    const [[x0, y0], [x1, y1]] = [way[k - 1]!, way[k]!], d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(d / 9))
+    for (let i = k === 1 ? 0 : 1; i <= n; i++) { const s = (d * i) / n; if (gone + s >= ends && gone + s <= long - ends) out.push([x0 + ((x1 - x0) * i) / n + (next() - 0.5) * 1.8, y0 + ((y1 - y0) * i) / n + (next() - 0.5) * 1.8]) }
+    gone += d
+  }
+  if (out.length > 1) pen(ctx, out, 2.4)
 }
 
 /** A hatch as he notes it: its lid, with the wheel on it. */
@@ -163,7 +166,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
       if (r.hall.way === undefined) lid(ctx, x, y, big, 11 + i * 7, share, 2.2)
       else { pen(ctx, loops(x, y, big + 2.5, 1.7, 11 + i * 7, upright), 2, share); if (share === 1) sketch(ctx, x, y, big * 0.66, r.hall.way, 5 + i, r.crossed) }
       mark(x, y, big + 3)
-    } else pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share)
+    } else { pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share); own.push({ x: x - reach(r), y: y - reach(r) / 2, w: 2 * reach(r), h: reach(r) }) }
     ctx.globalAlpha = 1
     if (c === 0) return
     const s = r.hall === undefined ? Math.min(reach(r) * 0.6, 30) : INKED.stair + 3
@@ -266,10 +269,10 @@ export function guessTakes(g: Guess): readonly Box[] {
 /** The guess with its pin leaned so that its head lies over none of `words`, nor over his own pointer; upright where that can be. */
 export function leaning(g: Guess, words: readonly Box[]): Guess {
   if (!isSure(g)) return g
-  const tip = lie(Math.cos(g.facing) * (g.r + 30), Math.sin(g.facing) * (g.r + 30)), head = INKED.pin.head + 1
+  const [ax, ay] = lie(Math.cos(g.facing), Math.sin(g.facing)), looks = Math.atan2(ax, -ay), head = INKED.pin.head + 1
   const cost = (lean: number): number => {
     const [x, y] = pinHead(lean), box = { x: g.x + x - head, y: g.y + y - head, w: 2 * head, h: 2 * head }
-    return Math.abs(lean) * 9 + words.reduce((n, w) => n + overlap(box, w), 0) + (Math.hypot(x - tip[0], y - tip[1]) < 17 ? 60 : 0)
+    return Math.abs(lean) * 9 + words.reduce((n, w) => n + overlap(box, w), 0) + (Math.cos(looks - lean) > 0.72 ? 60 : 0)
   }
   const lean = [0, 0.45, -0.45, 0.85, -0.85, 1.2, -1.2].reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a))
   return lean === 0 ? g : { ...g, lean }

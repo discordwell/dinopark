@@ -14,7 +14,7 @@ import { slanted } from '../../core/paper/slant.ts'
 import { compass, plaque } from './areaSheet.ts'
 import { INK, SHEET_FACES, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { wear } from './brochure/wear.ts'
-import { cross, line, ring, sketch, type Guess } from './ink.ts'
+import { cross, ring, sketch, trail, type Guess } from './ink.ts'
 import { FOLDS, lie, offSheet, onSheet, SIZE, type Box, type PrintedThing, type PrintedWord, type SheetDrawing, type SheetShape } from './sheet.ts'
 
 type Point = readonly [number, number]
@@ -139,7 +139,7 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
       if (!a || (!b && came[i] !== 'town')) continue
       // Out by the gate of the one, along the roads, in by the gate of the other, and not across what lies between.
       const way = [hallAt(sheet, a), ...gateToGate(sheet, a.id, b?.id ?? 'town').map((p) => at(p)), ...(b ? [hallAt(sheet, b)] : [])]
-      for (let k = 1; k < way.length; k++) line(ctx, way[k - 1]!, way[k]!, 39 + 7 * i + k)
+      trail(ctx, way, 39 + 7 * i)
       // In the town at last, all of it is struck out behind him (R374; far-6, 231).
       if (came.at(-1) === 'town') for (const [k, [x, y]] of strokesOn(way).entries()) cross(ctx, x, y, 7, 11 * i + k)
     }
