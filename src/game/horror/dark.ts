@@ -229,7 +229,7 @@ export const darkGLSL = `
         // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
         vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
         if(own.a<${((SAYS.gone + SAYS.far) / 2).toFixed(4)}) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp((${SAYS.gone.toFixed(2)}-own.a)*${(1 / (SAYS.gone - SAYS.shines)).toFixed(2)},0.,1.));
-        bool beyond=own.a<${((SAYS.far + SAYS.lives) / 2).toFixed(4)}, lives=!beyond && own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
+        bool beyond=own.a<${((SAYS.lost + SAYS.lives) / 2).toFixed(4)}, lives=!beyond && own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
         // Down in a keepers' lane its walls stand before the strip: there it stays as it was, under the sky it had.
         float feet=lie(origin.xz).r;
         // Under the horizon the land goes on, and is darker than the strip it ends at.
@@ -285,7 +285,7 @@ export const darkGLSL = `
         bounce=mix(bounce,bounce*vec3(1.6,.96,.52),.85*(1.-pool)*smoothstep(.40,.88,glowAt(h.ray))*smoothstep(9.,24.,r));
         // What is drawn ends ${NIGHT_PRINT.far} m before him, by a plane: a tree whose trunk stands past it had the near half of its crown in the sky and nothing under it. So all that stands goes over into the air
         // well before that, the slower the taller it may be; what only stands for a thing farther off (SAYS.far) does not.
-        float z=metresAt(h.uv)*34./far, ends=beyond ? 0. : smoothstep(h.ground || pool>0. ? 26. : 17.,33.6,z);
+        float z=metresAt(h.uv)*34./far, ends=beyond ? clamp((own.a-${SAYS.far.toFixed(3)})*${(1 / (SAYS.lost - SAYS.far)).toFixed(1)},0.,1.) : smoothstep(h.ground || pool>0. ? 26. : 17.,33.6,z);
         vec3 seen=max(base,laid((bounce*(1.-.68*drift-.31*farRain)+air)*open));
         seen=mix(seen,laid(end),ends);
         if(moonAt.z>0.) seen+=laid(moonOn(h,pool)*open*(1.-.5*farRain));

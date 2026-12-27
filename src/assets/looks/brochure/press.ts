@@ -6,7 +6,7 @@ import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS } from './illumination.ts'
-import { FAR_FRONT as front, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
+import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { HOLDS, tile, type V } from './ink.ts'
@@ -288,8 +288,10 @@ function printShop(night: boolean) {
         vec2 d=vec2(c*q.x+s*q.y,c*q.y-s*q.x);
         return .23*(1.-4.6*d.x*d.x)>abs(d.y) ? abs(d.y) : -1.;
       }
+      // How far the air has a thing that stands past the last of what is drawn (illumination.ts SAYS).
+      float inAir=0.;
       void outputInk(vec3 colour, float edge, float gradient) {
-        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1./gl_FragCoord.w>dp.fog.far+8.2 ? ${SAYS.far} : 1.);
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1./gl_FragCoord.w>dp.fog.far+8.2 ? mix(${SAYS.far},${SAYS.lost},inAir) : 1.);
         else {
           gl_FragColor=sRGBTransferEOTF(vec4(colour,1.));
           #include <colorspace_fragment>
@@ -456,6 +458,7 @@ function printShop(night: boolean) {
             // R279: a heart is known by its shape: what is left of a house in the fog is where the lit air stops.
             // It takes over from the house itself where that is all but black, and comes out of the black as the air comes between.
             if(distanceToEye<25.) discard;
+            inAir=gone;
             outputInk(haze,1.,gone);
             return;
           }
@@ -466,6 +469,7 @@ function printShop(night: boolean) {
             float sunward=.68+.32*max(0.,dot(n,normalize(dp.toward)));
             float sky=gate?.87:mix(.66,.47,smoothstep(15.,100.,distanceToEye));
             vec3 coat=kind==${tile.beaconWhite}?base:base*sunward*sky;
+            inAir=fade;
             outputInk(mix(coat,haze,fade),1.,fade);
             return;
           }
@@ -485,6 +489,7 @@ function printShop(night: boolean) {
             if(!gl_FrontFacing) discard;
             float fade=smoothstep(275.,320.,distanceToEye);
             vec3 face=signInk(printUV,ink.rgb);
+            inAir=fade;
             outputInk(mix(face,haze,fade+.08*fog*(1.-fade)),1.,fade);
             return;
           }
@@ -523,6 +528,7 @@ function printShop(night: boolean) {
             float range=smoothstep(70.,92.,distanceToEye);
             float wear=texture2D(patina,vec2(local.x+local.z,-world.y)/4.).r;
             vec3 glass=base*(.74+.29*wear)*(.64+.36*smoothstep(9.,36.,distanceToEye));
+            inAir=range;
             outputInk(mix(glass,haze,range),1.,range);
             return;
           }
@@ -538,6 +544,8 @@ function printShop(night: boolean) {
               vec3 toLamp=lamps[i].xyz-cameraPosition;
               haze+=vapour(i,toLamp,dot(toLamp,toLamp),eye,0.,dp.fog.far);
             }
+            // The land out there goes into it as it always did (farGround).
+            if(farland) inAir=.85*smoothstep(${FAR_GROUND.fromMetres.toFixed(1)},${FAR_GROUND.toMetres.toFixed(1)},distanceToEye);
             outputInk(haze,1.,1.); return;
           }
           vec3 axis=abs(n);
