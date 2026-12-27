@@ -13,7 +13,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { distance, lerp } from '../geom/vec2.ts'
-import { stepNight } from '../testing/oneNight.ts'
+import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { openingLine } from '../view/opening.ts'
@@ -165,6 +165,20 @@ describe('the man outside', () => {
     for (const k of [0.3, 0.45, 0.6, 0.75, 0.9]) { const p = lerp(you, out.mark, k); expect(solids.filter((c) => signedDistance(c.shape, p).distance <= 0).map((c) => c.id), `on the way ${k}`).toEqual([]) }
     expect(near(out.mark)).toBeGreaterThan(2.5)
     expect(near(out.stands)).toBeGreaterThan(0.6)
+  })
+})
+
+describe('a night that begins at the door', () => {
+  it('does not begin at the desk: he stands outside, the man is dead, and the guard post’s scene has him armed in a few seconds', () => {
+    let act = oneNight('compact'), i = 0
+    expect(act.breach.opening?.beat).toBe('map')
+    expect(planPoint(level, act.breach.player.at).v).toBeLessThan(0)
+    const kindsSeen = new Set<string>()
+    for (; i < 30 * TICK_HZ && act.breach.opening !== null; i++) { const step = stepNight(act); act = step.act; for (const e of step.events) kindsSeen.add(e.kind) }
+    expect(act.breach.opening).toBeNull()
+    expect(act.breach.armed).toBe(true)
+    expect(i / TICK_HZ).toBeLessThan(12)
+    expect(kindsSeen.has('eaten')).toBe(false)
   })
 })
 

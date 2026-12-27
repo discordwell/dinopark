@@ -20,6 +20,7 @@ import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
 import { biteStage } from './biteStage.ts'
 import { outOf } from './outPlace.ts'
+import { beginsAtTheDoor } from './outThere.ts'
 import { opensWithShutters, seated, startShutters } from './shutters.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
@@ -158,7 +159,7 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: cut } = roomed
   // R446: he sits at the desk, and the shutters are coming down.
-  const b: BreachState = cut.opening === null || !opensWithShutters(level) ? cut : { ...cut, opening: startShutters(), player: seated(level, cut.player), save: { ...cut.save, snapshot: { ...cut.save.snapshot, player: seated(level, cut.save.snapshot.player) } } }
+  const b: BreachState = cut.opening === null || !opensWithShutters(level) ? cut : cut.opening.beat === 'map' ? { ...cut, opening: beginsAtTheDoor(cut.opening.sinceCut) } : { ...cut, opening: startShutters(), player: seated(level, cut.player), save: { ...cut.save, snapshot: { ...cut.save.snapshot, player: seated(level, cut.save.snapshot.player) } } }
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick), glass = startGlass(level)
   let night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)
