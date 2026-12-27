@@ -37,7 +37,8 @@ function stage(act: BreachAct, lead: Actor): BreachAct {
     const actors = b.actors.map((a) => (a.id === lead.id ? stands(a, it, 0.5) : a.pack !== null && a.pack === lead.pack ? stands(a, other, 0.2) : { ...a, mode: 'dead' as const }))
     const breach = { ...b, opening: null, doorSince: null, armed: true, rounds: 6, phase: 'crossing', trail: [], actors, prowl: b.prowl!.map((m) => ({ ...m, knows: 'unaware' })),
       player: { ...b.player, at: you, feet: groundAt(level, you), yaw: yawOf(you, it), pitch: -0.05, stance: 'walk', stoop: 0, underground: null, inside: null, cooldown: 0 }, hands: { ...b.hands!, raised: 0, lamp: { on: true, at: b.tick, told: true } } }
-    return { ...act, breach: breach as unknown as BreachState }
+    // A leg begins in the dark (journey/clock.ts): this one is under way.
+    return { ...act, journey: { ...act.journey!, before: 0 as never }, breach: breach as unknown as BreachState }
   }
   throw new Error('no open ground by a lamp')
 }
@@ -80,8 +81,11 @@ await driveBuild(3700, async (page, url) => {
   await page.waitForFunction(() => window.__areas !== undefined)
   const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001; left -= 0.05) window.__areas!.step(0.05) }, s)
   await step(2)
+  await page.setViewportSize({ width: 1280, height: 800 })
   for (const name of nights.keys()) {
-    if (name === 'range') continue
+    const home = isle.areas.find((a) => a.site.pens.some((p) => p.name === name))?.id
+    if (home === undefined) continue
+    await page.evaluate((id) => window.__areas!.enter(id as never), home); await step(2)
     for (const [q, has] of [['.ar .crates .tile', name], ['.run-animal .glass', '']] as const) {
       const p = await page.evaluate(([s, h]) => { const e = [...document.querySelectorAll<HTMLElement>(s)].find((x) => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(h)); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }, [q, has] as const)
       if (!p) { console.log('NOTHING TO PRESS', q, has); break }
