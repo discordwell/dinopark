@@ -97,6 +97,8 @@ export interface RunningPart {
   readonly ask?: string | null
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
+  /** What the children of the garden have set going (R439). */
+  readonly play?: PlanFrame['play'] | undefined
   /** Seconds of the zoo's life this frame: none while it is paused. */
   readonly life: number
   /** Guests step off the shuttle: the gate is open. */
@@ -1398,7 +1400,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         still: m.running.still === true,
         arriving: m.running.arriving,
         guests: m.guests,
-        keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also,
+        keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also, play: m.running.play,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
         extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),

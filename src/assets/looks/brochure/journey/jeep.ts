@@ -3,6 +3,7 @@ import { title } from '../plates.ts'
 import type { JeepLook, JourneyHand } from './seam.ts'
 import { black, circle, dash, rubber, steel, track, wheel } from './cab.ts'
 import { smoke, bridge } from './smokeAndBridge.ts'
+import { pane } from './pane.ts'
 
 function tyre(m: Cut, spare = false) {
   const point = (i: number, r: number, z: number): V => {
@@ -43,7 +44,10 @@ function door(m: Cut, s: number, look: JeepLook) {
   const open = s > 0 && look.door === 1
   const torn = open && look.struck === 2
   const tilt = open ? (torn ? 1.58 : 1.407) : 0
-  m.at([s * .877, .876, .684], s * (PI / 2 - tilt), () => {
+  m.at([s * .877, .876, .684], s * (PI / 2 - tilt), () => leaf(m, s, open, torn, look.lamps > 0, open || look.apart === true), 1, s * (torn ? -.478 : 0))
+}
+
+function leaf(m: Cut, s: number, open: boolean, torn: boolean, lit: boolean, framed: boolean, glass: 0 | 1 | 2 | null = framed && !torn ? 0 : null) {
     m.surface = open ? tile.leaflet : tile.enamel
     m.box(open ? paper : blue, s * .642, 0, 0, 1.277, .493, .079)
     m.panel(red, s * .64, -.139, .042, 1.265, .125)
@@ -77,9 +81,9 @@ function door(m: Cut, s: number, look: JeepLook) {
     m.panel(cream, s * .962, .125, -.052, .164, .046)
     m.panel(steel, s * .631, .191, -.048, 1.215, .018)
     m.panel(black, s * .64, .255, -.058, 1.26, .028)
-    if (open) {
+    if (framed) {
       // Reflector facing back down the road and the outline of the raised frame.
-      m.surface = torn || !look.lamps ? tile.enamel : tile.lens
+      m.surface = torn || !lit ? tile.enamel : tile.lens
       m.panel(torn ? brick : '#d94820', s * 1.18, -.136, -.049, .103, .085)
       m.surface = tile.leaflet
       m.beam(ink, [s * .02, .231, 0], [s * .273, 1.038, 0], .046)
@@ -88,8 +92,9 @@ function door(m: Cut, s: number, look: JeepLook) {
       m.box(paper, s * .757, 1.051, 0, 1.046, .068, .066)
     }
     m.surface = tile.enamel
-  }, 1, s * (torn ? -.478 : 0))
+    if (glass !== null) pane(m, s, glass)
 }
+const doorLeaf = (m: Cut, glass: 0 | 1 | 2): void => leaf(m, 1, true, false, false, true, glass)
 
 function nose(m: Cut, l: JeepLook) {
   const hit = l.struck > 0, torn = l.struck === 2
@@ -266,7 +271,7 @@ function jeep(m: Cut, l: JeepLook) {
     })
     wings(m, s, -1.274, false)
     wings(m, s, 1.366, torn && s > 0)
-    door(m, s, l)
+    if (s < 0 || !l.apart) door(m, s, l)
     m.box(sea, s * .432, .787, -.104, .657, .225, .702)
     // Low back on the spare seat leaves both the window and rear quarter open.
     const back = s > 0 ? .684 : .484
@@ -285,4 +290,4 @@ function jeep(m: Cut, l: JeepLook) {
   dash(m, l.lamps > 0)
 }
 
-export const hand: JourneyHand = { jeep, wheel, smoke, bridge }
+export const hand: JourneyHand = { jeep, doorLeaf, wheel, smoke, bridge }

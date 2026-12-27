@@ -109,8 +109,8 @@ Built (2026-12-23), in the zoo and over the island's areas: [`round-13/coaster.m
 better than this section first said, the lines below say what is built.
 
 **Laying it, piece by piece.** A station stands by a path, as a gondola's does. From the end of the track the squares the next piece
-can end on are ringed: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, the wheel (and two keys) sets the
-height he wishes the track at, to which it climbs or falls as steeply as a train may, a click lays it, right click takes the last one back.
+can end on are ringed: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, two keys (E and Q) and two buttons set the
+height he wishes the track at (the wheel is the view's, as everywhere: R439), to which it climbs or falls as steeply as a train may, a click lays it, right click takes the last one back.
 Pressed and pulled, the track lays itself along behind the pointer. There is no list of parts to choose from. **Every piece
 answers at once**: a ghost of the train runs over what has just been laid at the speed it would have, and the chalk is coloured
 by that speed. Height becomes speed and friction eats it. Where the train would not get over a rise the hand puts a chain under
@@ -190,6 +190,8 @@ hides it from a high cabin. It is worked out from real lines of sight, not from 
 the same hedge hides one animal from another: a mother no hunter looks at lays (R310).
 
 **Resting.** A bench, a garden (four beds by one stretch of walk) or a stall gives legs back, so guests see one more pen before they go home.
+
+**Children** (R439). A swing, a see-saw and a sandpit do nothing for the numbers. Whoever comes past with a child stops there once, and one sees it from close by.
 
 **Being seen.** A fountain, an arch, a garden, a topiary beast and **a statue of one of his own animals**, by name, in its colours. Each
 kind counts once for a walk or a ride.
@@ -336,7 +338,7 @@ player opens it, and a morning without one is his own (R308); the zoo's rows are
 
 | When | What | Why then |
 |---|---|---|
-| the first animal stands | the Garden tab: flowers, hedges, trees, a bench; a pool, a shade tree, a post for the pen | the first day has quiet minutes too; nobody is told |
+| the first animal stands | the Garden tab: flowers, hedges, trees, a bench, a swing, a see-saw, a sandpit; a pool, a shade tree, a post for the pen | the first day has quiet minutes too; nobody is told |
 | each morning after | one kind more for the garden: lamps, a rack once there are keepers, a fountain, a stall, a wall, a roof once a gondola shows the works, a statue, an arch, topiary | there is a reason to see tomorrow |
 | the first time guests see the works | a hedge, by the assistant | it answers the complaint on the screen |
 | the second letter | the gondola | a second pen stands, and money comes in |

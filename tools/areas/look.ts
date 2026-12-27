@@ -180,7 +180,7 @@ await driveBuild(3000, async (page, url) => {
       const c = eggs.brood!.clutches.find((x) => !x.settled)!
       const g = c.eggs.map((e) => e.genes).sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0]!
       await act({ do: 'want', want: { species: c.species, name: 'Kevzilla', genes: g } } as never)
-      await press('.ar .tools [data-b="lamp"]'); await step(0.6)
+      await press(`.ar .tools [data-b="lamp"][data-id="${c.key}"]`); await step(0.6)
       console.log('lamp', await words('.breed.lampcard'), '|', await words('.breed.wantstrip')); await shot('lamp')
     }
   }

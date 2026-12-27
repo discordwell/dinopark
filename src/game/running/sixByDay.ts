@@ -173,6 +173,8 @@ export interface SixByDay {
   by(who: number): number | null
   /** He is pressed, and says that; or no longer. */
   speaks(who: number, says: Sentence | null): void
+  /** Somebody else is pressed. */
+  hush(): void
   says(): { readonly who: string; readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
   /** Where each is, for whoever plays the page by script. */
   where(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean }[]
@@ -292,6 +294,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
     },
     by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = placeBy(g.site, pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
     speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0, seen: 0 } : null },
+    hush() { talk = null },
     says() {
       const m = talk && men.get(talk.who)
       return m && talk ? { who: talk.says.who, text: `${talk.says.who}: ${quoted(talk.says.text)}`, at: { x: m.x, z: m.z, y: tall + 0.4 } } : null
