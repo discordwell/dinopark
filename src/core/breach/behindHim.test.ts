@@ -202,7 +202,8 @@ describe('the high land', () => {
       act = next.state
       told.push(...next.events.flatMap((e) => (e.kind === 'wires' && e.what !== 'feels' ? [e.what] : [])), ...breachView(act, next.events).sounds.flatMap((c) => (c.line === undefined ? [] : [c.line])))
     }
-    expect(told).toEqual(['in', 'stings', 'you.wet'])
+    // (What it is he says as he first comes into a hall.)
+    expect(told.filter((x) => x !== 'you.room')).toEqual(['in', 'stings', 'you.wet'])
     expect([act.breach.rooms!.arm, act.breach.rooms!.zones[0]!.thrownAt, act.breach.rooms!.zones[0]!.lever]).toEqual([undefined, undefined, 0])
     expect(goes(atSiren('high'), TERMINAL.seconds + 0.2, { use: true }).act.breach.rooms!.zones[0]!.thrownAt).toBeDefined()
   })
