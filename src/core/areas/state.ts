@@ -381,6 +381,8 @@ export type Happened =
   /** One went for its electric fence, and it held. */
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'big' }
+  /** One of the men who came home says good morning, whose night was before they were kept (crew.ts crewSince). */
+  | { readonly kind: 'greets' }
   /** Somebody has seen one of the lost; and those sent for one are back, with it or without (R331). */
   | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }
