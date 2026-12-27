@@ -10,15 +10,16 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { happenedTo, isleDay } from '../frontback/moments.ts'
-import { penById, type FbPen } from '../frontback/park.ts'
+import { penById } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
 import { walkWay } from '../running/walkWay.ts'
 import { readIsle } from './reading.ts'
+import { changed, livingBy, type Living } from './roamers.ts'
 import { areaOf, type Isle } from './state.ts'
 
-/** One of his animals, by the area and the pen it lives in. */
+/** One of his animals, by the area and the pen it lives in; one loose on a range by its number there (R425). */
 export interface Lives { readonly area: HeartId; readonly pen: number }
 export interface OwnDayAsked {
   readonly name: string
@@ -53,7 +54,7 @@ export interface OwnDay extends Omit<OwnDayAsked, 'ahead' | 'walk' | 'who'> {
 }
 
 const large = (s: SpeciesId): boolean => FB_SPECIES[s].side > 3
-export const livesAt = (isle: Pick<Isle, 'areas'>, at: Lives): FbPen | undefined => { const a = areaOf(isle, at.area); return a && penById(a.site, at.pen) }
+export const livesAt = (isle: Pick<Isle, 'areas'>, at: Lives): Living | undefined => { const a = areaOf(isle, at.area); return a && livingBy(a, at.pen) }
 
 /** The one that is named and not over, today's among them. */
 export const ownDayAhead = (isle: Pick<Isle, 'ownDays'>): OwnDay | null => { const d = isle.ownDays?.at(-1); return d?.guests === null ? d : null }
@@ -135,7 +136,12 @@ export function ownDayDawn(isle: Isle): { readonly isle: Isle; readonly told: Ow
   if (!d || d.on > isle.day) return { isle, told: null, backM: 0 }
   if (d.on < isle.day) {
     const over = { ...d, guests: d.came ?? isle.guests }, when = isleDay(d.on + 1)
-    const areas = isle.areas.map((a) => { const mine = d.walk.filter((w) => w.area === a.id); return mine.length ? { ...a, site: { ...a.site, pens: mine.reduce((all, w) => (all.find((p) => p.id === w.pen)?.species === w.species ? happenedTo(all, w.pen, { what: 'day', when, ride: d.name, on: a.id }) : all), a.site.pens) } } : a })
+    const areas = isle.areas.map((a) => {
+      const mine = d.walk.filter((w) => w.area === a.id && livingBy(a, w.pen)?.species === w.species), had = { what: 'day', when, ride: d.name, on: a.id } as const
+      if (!mine.length) return a
+      const next = { ...a, site: { ...a.site, pens: mine.reduce((all, w) => happenedTo(all, w.pen, had), a.site.pens) } }
+      return mine.reduce((all, w) => changed(all, w.pen, (l) => happenedTo([l], l.id, had)[0]!), next)
+    })
     return { isle: { ...isle, areas, guests: Math.min(isle.guests, Math.round(readIsle(isle).guests)), ownDays: [...others(isle), over] }, told: over, backM: 0 }
   }
   const site = areaOf(isle, d.area)?.site, walk = d.walk.filter((w) => livesAt(isle, w)?.species === w.species).map((w) => ({ ...w, name: livesAt(isle, w)!.name })), way = site && walk.length ? walkWay(site, d.past) : null

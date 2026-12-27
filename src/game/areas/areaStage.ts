@@ -39,7 +39,7 @@ import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
-import { createHerds } from './herds.ts'
+import { createHerds, type Roams } from './herds.ts'
 import type { Walking } from './ownDayShow.ts'
 
 /** What the lines that stand change with, before they are laid for this frame. */
@@ -95,6 +95,8 @@ export interface AreaStage {
   rides(pen: number): boolean
   /** All who are, by their pens, and where each is, in the site's metres. */
   riding(): ReadonlyMap<number, Body>
+  /** Those with a name on its ranges, by their numbers on the site: where each is, in the site's metres, and what it is about (R425). */
+  roaming(): ReadonlyMap<number, Roams>
   /** A pack is after its herd on one of its ranges now. */
   chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
@@ -289,7 +291,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open) || smallChanged
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open) || smallChanged
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -327,7 +329,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     rides: (pen) => herds.riding().has(pen),
     riding: () => herds.riding(),
     chasing: () => herds.chasing(),
-    animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? herds.roaming().get(pen) ?? null,
+    roaming: () => herds.roaming(),
     up,
     youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },

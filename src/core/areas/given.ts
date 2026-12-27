@@ -11,6 +11,7 @@ import type { Cast, FbPen } from '../frontback/park.ts'
 import type { Run } from '../running/state.ts'
 import { ownedOf } from './bred.ts'
 import type { Passed } from './day.ts'
+import { looseWho, withStatues } from './roamers.ts'
 import { withArea, type Friend, type Given, type Isle, type ZooLeft } from './state.ts'
 
 /** Whom he said yes to, and about whom: by the name it has as the gate shuts, or had as it went. */
@@ -54,13 +55,15 @@ export function givenComes(isle: Isle): Passed {
   const here = g.who === undefined ? undefined : ownedOf(isle, HATCHERY.growDays).find((o) => o.who === g.who)
   if (g.who !== undefined && !here) return { isle: { ...isle, given: isle.given!.filter((x) => x !== g) }, happened: [] }
   let next: Isle = { ...isle, given: isle.given!.map((x) => (x === g ? { ...g, came: true } : x)) }
-  if (g.kind === 'film' && g.nth === 0 && !isle.talk && here?.at.kind === 'pen') next = { ...next, talk: { share: GIVEN.film.share, from: isle.day * DAY_TICKS, ticks: GIVEN.film.days * DAY_TICKS, pen: here.at.pen, name: here.name } }
+  if (g.kind === 'film' && g.nth === 0 && !isle.talk && (here?.at.kind === 'pen' || here?.at.kind === 'range')) next = { ...next, talk: { share: GIVEN.film.share, from: isle.day * DAY_TICKS, ticks: GIVEN.film.days * DAY_TICKS, pen: here.at.pen, name: here.name } }
   if (g.kind === 'museum') next = castAgain(next, g.who!)
   return { isle: next, happened: [{ kind: 'given', given: g, name: calledNow(isle, g) }] }
 }
-/** One more cast of it, to wait in the Garden with those that came along: with its pen, or in its crate. */
+/** One more cast of it, to wait in the Garden with those that came along: with its pen, or in its crate; of one that runs loose in the Garden itself. */
 function castAgain(isle: Isle, who: number): Isle {
   const more = <T extends { readonly casts?: readonly Cast[] }>(x: T): T => ({ ...x, casts: [...(x.casts ?? []), GOLD] })
   const area = isle.areas.find((a) => a.site.pens.some((p) => p.who === who))
-  return area ? withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p) => (p.who === who ? more(p) : p)) } }) : { ...isle, crates: isle.crates.map((c) => (c.who === who ? more(c) : c)) }
+  if (area) return withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p) => (p.who === who ? more(p) : p)) } })
+  const loose = looseWho(isle, who)
+  return loose ? withArea(isle, withStatues(loose.area, loose.who, [GOLD], isle.day)) : { ...isle, crates: isle.crates.map((c) => (c.who === who ? more(c) : c)) }
 }
