@@ -240,6 +240,7 @@ export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: â˜
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 export const CARD_WORDS = {
   closer: 'Closer',
+  unpaint: 'Its own colours again',
   /** The card's two leaves: this and PEN_WORDS.open. */
   itself: 'The animal',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),

@@ -13,6 +13,7 @@ import { cornersOf } from '../frontback/corners.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
 import type { PartyKind } from '../data/areas.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { bornCoat } from '../data/genes.ts'
 import { FURNISHED_BY_HAND, SCENERY_SELLS } from '../data/scenery.ts'
 import { atItsRail, furnished } from '../frontback/furnish.ts'
 import { WALK } from '../data/corners.ts'
@@ -564,6 +565,8 @@ export interface AnimalView {
   readonly name: string
   readonly species: SpeciesId
   readonly coat: string | null
+  /** He has painted it: it can have its own colours again. */
+  readonly painted: boolean
   /** R301: its pen's own look; null as it came. */
   readonly look: PenLook | null
   /** R350: what it costs to have the walk to it wear the same, or what taking that back brings; null where no walk comes to it. */
@@ -675,7 +678,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // On the island who sees whom is said with the eggs that come of it.
   const kin = run.offers !== null ? [] : (kinOf(run.park).get(pen) ?? []).slice(0, 2).map((id) => nameOf(run.park, id))
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (other ? (doing.there ? KIN.calls : KIN.goes)(other.name) : (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what]) : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (other ? (doing.there ? KIN.calls : KIN.goes)(other.name) : (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what]) : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p),

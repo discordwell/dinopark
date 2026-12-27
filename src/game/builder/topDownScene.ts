@@ -136,6 +136,8 @@ export interface TopDownScene {
   pointer(): { readonly x: number; readonly z: number } | null
   /** Half the view's height in metres. */
   half(): number
+  /** The step of PLAN_LOOK.zoomSteps he can zoom in to. */
+  nearest(step: number): void
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
   /** The same for ground that is off the window too, so that a mark at its edge can point there. */
@@ -627,6 +629,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     },
     pointer: () => pointer.hover()?.point ?? null,
     half: () => halfHeight(pointer.view().step),
+    nearest: (step) => pointer.nearest(step),
     toScreen,
     pageAt,
     animalAt(pen) {

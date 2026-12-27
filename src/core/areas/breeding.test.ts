@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { BOARD, BREED, HATCHERY, LAB } from '../data/areas.ts'
-import { lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
+import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
 import { cellOf, penById, sideOf } from '../frontback/park.ts'
 import { likelies } from '../running/escapes.ts'
 import { areaAct, landIsle, sentM, tryAct, type AreaAct } from './acts.ts'
-import { breedToName, forSale, ownedOf } from './bred.ts'
+import { breedToName, forSale, isFamily, ownedOf } from './bred.ts'
 import { nextOut } from './escapes.ts'
 import { daysLeft, nextStep, towards } from './goal.ts'
 import { eggPriceM, mayPair } from './hatchery.ts'
@@ -256,6 +256,25 @@ describe('the board', () => {
     const plain = { ...pairOn('triceratops', {}, {}), bred: { ...isle.bred, orders: [{ key: 1, id: 'rust', whom: 'any' as const, wants: [['coat', 'rust']] as const }] } }
     const painted = done(plain, { do: 'site', area: 'landing', action: { type: 'paint', id: landing(plain).site.pens[0]!.id, coat: 'rust' } })
     expect(mayGo(painted, painted.bred.orders[0]!)).toEqual([])
+  })
+})
+
+describe('colours and kin', () => {
+  it('takes paint off again: one with colours of its own has those, one without has none (D289: yellow could never come off)', () => {
+    const born = pairOn('triceratops', { coat: ['slate', 'rust'] }, {}), [ada, bea] = landing(born).site.pens, own = ada!.coat, coatIn = (i: Isle, id: number) => landing(i).site.pens.find((p) => p.id === id)!.coat
+    const paint = (i: Isle, id: number, coat: string): Isle => done(i, { do: 'site', area: 'landing', action: { type: 'paint', id, coat } })
+    const yellow = paint(paint(born, ada!.id, 'gold'), bea!.id, 'gold')
+    expect([coatIn(yellow, ada!.id), coatIn(yellow, bea!.id)]).toEqual(['gold', 'gold'])
+    const again = paint(paint(yellow, ada!.id, ''), bea!.id, '')
+    expect(coatIn(again, ada!.id)).toBe(bornCoat(ada!.genes))
+    expect(coatIn(again, bea!.id)).toBe(bornCoat(bea!.genes))
+    expect(own === undefined || own === coatIn(again, ada!.id)).toBe(true)
+    expect(areaAct(again, { do: 'site', area: 'landing', action: { type: 'paint', id: ada!.id, coat: '' } }).ok).toBe(false)
+  })
+  it('knows a brother and a mother from a mate (D290: "Truffle and Elder are a pair", both of Sprout and Gravel)', () => {
+    const kin = (who: number, of: readonly [number, number] | null) => ({ who, name: String(who), species: 'velociraptor' as const, genes: {} as Genes, of, born: 0 }), bred = { kin: [kin(1, null), kin(2, null), kin(3, [1, 2]), kin(4, [1, 2]), kin(5, [1, 9]), kin(6, null)] } as unknown as Isle['bred']
+    expect([[3, 4], [3, 5], [1, 3], [4, 2]].map(([a, b]) => isFamily(bred, a, b))).toEqual([true, true, true, true])
+    expect([[1, 2], [3, 6], [3, 3], [undefined, 3]].map(([a, b]) => isFamily(bred, a, b))).toEqual([false, false, false, false])
   })
 })
 
