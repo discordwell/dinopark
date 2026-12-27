@@ -40,6 +40,7 @@ import { createYardMorning } from './yardMorning.ts'
 import { createCarerStands } from './carerStands.ts'
 import { PAGE_PRINT, createFrontPage } from './frontPage.ts'
 import { createPageBoard } from './pageBoard.ts'
+import { SCREEN_UP } from '../../gfx/rigs/iso.ts'
 import { pageAsks } from '../../core/running/firstPage.ts'
 import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
@@ -326,9 +327,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What was sold can be had back (D68): on a card that says so, and by the key that takes back what was last laid, whichever of the two was later.
     if (action.type === 'sell') { saleLast = true; const s = lastSold(run.park); if (s) sold.show(s) }
     else if (action.type === 'decor' && action.put.length) saleLast = false
-    // No van comes for one he made nothing of (fetchedNow): its keeper is at the gate all the same (R410). Had back, it is his again.
+    // No van comes for one he made nothing of (fetchedNow), and nothing of its pen is left: its keeper stands on that ground (R410). Had back, it is his again.
     const went = action.type === 'sell' ? penById(before, action.id) : undefined
-    if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'fetched', run.tick))
+    if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'fetched', run.tick), { x: (xOf(went.corner) + sideOf(went) / 2) * M, z: (yOf(went.corner) + sideOf(went) / 2) * M, facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) })
     if (action.type === 'unsell') for (const p of run.park.pens) if (!penById(before, p.id)) keeperStands.drop('zoo', p.id)
     // What the click earned, said once: a star more on a standing pen, or the first pen's.
     const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
@@ -714,7 +715,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What the assistant says of it: where they stand. */
   const keepersWord = (): string => CARERS.there(yardOf(run.park)?.kind === 'yard')
   /** To the six at their yard, near enough to tell them apart, and they ask once more. */
-  const toYard = (): void => { const p = yard.where(2); yard.again(); if (p) screen.look(p.x, p.z, YARD_STEP); sound?.play('ui.pick', 0.6) }
+  const toYard = (): void => { const a = yard.where(2), b = yard.where(3); yard.again(); if (a && b) screen.look((a.x + b.x) / 2, (a.z + b.z) / 2, YARD_STEP); sound?.play('ui.pick', 0.6) }
   /** The first page of the town's paper (R411): laid open, and as it hangs at the gate; and seconds its question has stood. */
   const pageAt = createPageBoard(stage.scene), paper = createFrontPage(overlay, {
     print: (pen, line) => take({ tick: run.tick, kind: 'page', pen, line }),
@@ -723,6 +724,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
   let paperStood = 0
   const paperWord = (): string => (run.page?.of ? PAGE.goes(run.page.of.name) : PAGE.asks)
+  const paperCalls = (): boolean => pageAsks(run) && !run.page!.of && !paper.isOpen() && paperStood < PAPER_CALLS
   const dusk = createDusk(stage.scene), walk = createWalkShow(stage.scene)
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
@@ -1413,7 +1415,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // The six want a word (R410): that stands till he has been near them, or for a while.
       if (yard.calls() && keepersWait()) return keepersWord()
       // And so does the town's paper (R411), till he has seen its page, or for as long.
-      if (pageAsks(run) && !run.page!.of && !paper.isOpen() && paperStood < PAPER_CALLS) return paperWord()
+      if (paperCalls()) return paperWord()
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? RUN_NEED.open! : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
       return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
@@ -1702,8 +1704,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (clock >= chatTo) saying = null
     // The town's paper is out (R411).
     if (run.page?.of && run.page.printed === run.park.day + 1 && !saidOnce.has('first page')) { saidOnce.add('first page'); chat.unshift({ text: PAGE.out(run.page.of.name) }) }
-    /** The six want a word (R410): what is only news waits behind that. */
-    const called = yard.calls() && keepersWait()
+    /** The six want a word (R410), or the town's paper (R411): what is only news waits behind that. */
+    const called = (yard.calls() && keepersWait()) || paperCalls()
     if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks() && !walkPage.shows() && !called) {
       chatTo = clock + CHAT_SECONDS
       const next = (saying = chat.shift()!)

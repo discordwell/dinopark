@@ -3,6 +3,8 @@ import type { See } from './see.ts'
 
 export async function plan(h: See): Promise<void> {
   await h.step(1)
+  // In the second zoo there is a yard of its own.
+  if (h.page.url().includes('seed=2')) h.log('yard', JSON.stringify(await h.js((run) => { for (const turn of [0, 1, 2, 3]) for (let c = 0; c < run.run().park.kind.length; c++) if (run.run().park.kind[c] === 0 && run.act({ type: 'building', kind: 'yard', corner: c, turn })) return [c, turn]; return null })))
   const met = await h.js((run) => { for (let i = 0; i < 9000 && !run.run().carers; i++) { const r = run.run(); if (r.sealed) run.enter({ kind: 'open' }); if (r.escape) void run.answer(); run.skip(5); if (i % 40 === 0) run.step(0.01) } run.step(0.2); const r = run.run(); return { day: r.park.day + 1, yards: r.park.buildings.filter((b: any) => b.kind === 'yard').length, pens: r.park.pens.map((p: any) => `${p.name} ${p.species}`) } })
   h.log('morning', JSON.stringify(met))
   for (let i = 0; i < 10 && (await h.says('.run-post button')); i++) { await h.click('.run-post button'); await h.step(0.6) }
@@ -40,21 +42,26 @@ export async function plan(h: See): Promise<void> {
   await h.step(0.3)
   await h.shot('faces')
   await h.page.keyboard.press('Escape')
-  // Sold: the van, and what its keeper says.
+  // Sold, one he made nothing of: its keeper on its ground. And one with a name of his own: the van, and what its keeper says as it is shut.
+  const parted = /bucket|goodbye|ramp|a word|left at|fingers/
   h.log('sold', pens[1].name, await h.js((run, id: number) => run.act({ type: 'sell', id, back: true, to: { kind: 'park', nth: 0 } }), pens[1].id))
-  await look(pens[1].corner + 31, 3)
-  for (let i = 0; i < 40 && !/bucket|goodbye|ramp|word|left at|fingers/.test(await h.says('.run-said')); i++) await h.step(1)
+  await look(pens[1].corner + 31, 4)
+  h.log('on its ground', await h.says('.run-said'))
+  await h.step(9)
+  await h.js((run, id: number) => { run.act({ type: 'rename', id, name: 'Olga' }); run.act({ type: 'sell', id, back: true, to: { kind: 'park', nth: 0 } }) }, pens[2].id)
+  await look(pens[2].corner + 62, 5)
+  for (let i = 0; i < 50 && !(parted.test(await h.says('.run-said')) && /Olga/.test(await h.says('.run-said'))); i++) await h.step(1)
   h.log('goodbye', await h.says('.run-said'))
   await h.shot('goodbye')
   // One is out, and comes home.
-  const out = await h.js((run) => { run.skip(20); run.enter({ kind: 'out', case: { kind: 'first', pens: [run.run().park.pens[1].id], rain: false, seed: 1 } }); return run.run().escape?.case ?? null })
+  const out = await h.js((run) => { run.skip(20); run.enter({ kind: 'out', case: { kind: 'first', pens: [run.run().park.pens[1].id], rain: false, seed: 1 } }); run.step(0.2); return run.run().escape?.case ?? null })
   h.log('out', JSON.stringify(out)?.slice(0, 200))
   if (!out) return
   await h.js((run) => run.answer())
   const back = await h.js((run, id: number) => { const p = run.run().park.pens.find((q: any) => q.id === id); return p && { corner: p.corner, name: p.name, carer: p.carer } }, (out as any).pens[0]) as any
   h.log('home', JSON.stringify(back))
   if (!back) return
-  await look(back.corner + 31, 3)
+  await look(back.corner + 62, 5)
   h.log('says', await h.says('.run-said'))
   await h.shot('home')
 }

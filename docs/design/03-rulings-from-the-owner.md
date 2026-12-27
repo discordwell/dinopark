@@ -1003,6 +1003,12 @@ not; who waits beside its crate on the island and looks after it there. What is 
 (`brochure/ui/detail.ts` `keeperFace`), by which a player is meant to know them again and is never told so. The morning after the night no animal is looked after by one who did not come back: it is somebody else's at once, and of one of them it is
 said ("Moss was Dana's. I have it now."); and "You two never met" is said no more. Undo: `carersMorning` and `carersEvening` do nothing.
 
+**R411. One of them is on the first page.** The coordinating session's (2026-12-27, `home/own-way`), reversible; for the second of those empty days. On the second morning without a letter the town's paper wants one of his animals on its first page
+tomorrow. The assistant says so and nothing opens by itself; a press on his words lays the page open as it will be printed, with a picture of the animal as it stands in its pen that moment. He says which, by its name or by a press on it on the
+map, and may write a line under it (44 letters, as a plate takes). It costs nothing, pays nothing and brings nobody. It can be changed till it is printed; left alone, the paper takes the one most people went to see the day before. From the next
+morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
+pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
