@@ -107,7 +107,8 @@ await driveBuild(3000, async (page, url) => {
     await look(halves[0]!)
     await step(1)
     let most = await playing()
-    for (let i = 0; i < 600 && most.on < 5; i++) { await step(0.3); most = await playing() }
+    // The night of this island comes that evening: what there is by three in the afternoon will do.
+    for (let i = 0; i < 90 && most.on < (i < 60 ? 4 : 2); i++) { await step(0.3); most = await playing() }
     console.log('children on them', most.on, 'families waiting', most.waits)
     for (const half of halves) { await look(half); await step(0.4); await shot(`day-${half}`) }
     for (let i = 0; i < frames; i++) { await step(0.3); await shot(`day-near-${i}`) }
