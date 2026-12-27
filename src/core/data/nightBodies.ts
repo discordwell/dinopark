@@ -54,7 +54,8 @@ export const HOLDS = {
   call: { h: 0.98, pitch: -0.1, up: 0.13, ahead: -0.04, lean: -0.02, gape: 0.42, still: 1, arm: 0, tail: -0.03 },
   guard: { h: 0.72, pitch: 0.34, up: 0, ahead: 0, lean: -0.05, gape: 0, still: 0.8, arm: 0, tail: 0.2 },
   // R423, a round in its tail or a foot: thrown round at whoever fired, its throat open at him; and let down on its folded legs, its head up, where it has dragged itself.
-  cry: { h: 0.84, pitch: 0.03, up: -0.12, ahead: 0.18, lean: 0.1, gape: 0.8, still: 0.3, arm: 0.6, tail: 0 },
+  // As high as his own eyes: lower, two metres before him, it screamed behind his gun and his hands.
+  cry: { h: 1, pitch: -0.2, up: 0.24, ahead: 0.12, lean: 0.06, gape: 0.8, still: 0.3, arm: 0.6, tail: -0.12 },
   down: { h: 0.4, pitch: 0.03, up: -0.16, ahead: 0.02, lean: -0.05, gape: 0.03, still: 0.2, arm: 0, tail: -0.02 },
 } as const satisfies Record<HoldName, Hold>
 

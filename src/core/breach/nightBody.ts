@@ -151,6 +151,8 @@ export interface Bar {
   readonly flat: number
   /** R423: what of the body it is; absent: its trunk, its neck or its head, a thigh. */
   readonly part?: Exclude<BodyPart, 'trunk'>
+  /** A thigh of a leg that goes, at one place of its swing: it counts as the trunk where the round meets nothing else of it (roundMeets). */
+  readonly thigh?: true
 }
 
 type Yz = readonly [y: number, z: number]
@@ -283,7 +285,7 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
       if (longOf(gap) > most) ankle = [socket[0] + (gap[0] * most) / longOf(gap), socket[1] + (gap[1] * most) / longOf(gap)]
       const knee = kneeOf(socket, ankle, thigh, shin)
       bars.push(
-        { a: [x, socket[0], socket[1]], b: [x, knee[0], knee[1]], ra: 1.15 * thick, rb: 0.5 * thick, flat: 0.6 },
+        { a: [x, socket[0], socket[1]], b: [x, knee[0], knee[1]], ra: 1.15 * thick, rb: 0.5 * thick, flat: 0.6, ...(feet.length > 1 ? { thigh: true as const } : {}) },
         { a: [x, knee[0], knee[1]], b: [x, ankle[0], ankle[1]], ra: 0.5 * thick, rb: 0.3 * thick, flat: 0.8, part },
         { a: [x, ankle[0], ankle[1]], b: [x, toe[0] + 0.1 * thick, toe[1]], ra: 0.25 * thick, rb: 0.22 * thick, flat: 1, part },
         { a: [x, toe[0] + 0.1 * thick, toe[1]], b: [x, toe[0] + 0.05 * thick, toe[1] + toes], ra: 0.25 * thick, rb: 0.1 * thick, flat: 1.8, part },
@@ -373,7 +375,8 @@ export interface Met { readonly metres: number; readonly part: BodyPart }
 
 /**
  * Where a round flown along `way`, a step of length 1, meets the body of `seen`; null where it passes it, or meets it no nearer than `reach`.
- * R423: its trunk before all else, whatever of it the round goes through on its way there: a tail before the hips it hangs from stops nothing.
+ * R423: its back, its neck or its head before all else, whatever of it the round goes through on its way there: a tail before the hips it hangs from stops nothing. A shin or a foot before a thigh: as one walks each leg
+ * is met anywhere in its swing, and a thigh that is not where it is drawn just now is no reason that a round under the knee he sees should kill.
  */
 export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): Met | null {
   const { at, yaw, scale, bars } = bodyOf(seen, eye)
@@ -382,7 +385,7 @@ export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): Met
   const own = (x: number, y: number, z: number): readonly [number, number, number] => [(x * cos - z * sin) / scale, y / scale, (x * sin + z * cos) / scale]
   const o = own(eye.x - at.x, eye.y - at.y, eye.z - at.z)
   const u = own(way.x, way.y, way.z)
-  let best: Met | null = null
+  let best: Met | null = null, first = 0
   for (const bar of bars) {
     // Across, the frame is drawn in until the bar is round; lines stay lines.
     const f = bar.flat
@@ -397,7 +400,8 @@ export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): Met
     const radius = bar.ra + (bar.rb - bar.ra) * t + SLACK / scale
     if (gap > radius) continue
     const metres = Math.max(0, s - Math.sqrt((radius * radius - gap * gap) / uu)), part = bar.part ?? 'trunk'
-    if (metres < reach && (best === null || (part === 'trunk') !== (best.part === 'trunk') ? best === null || part === 'trunk' : metres < best.metres)) best = { metres, part }
+    const rank = bar.thigh === true ? 0 : part === 'trunk' ? 2 : 1
+    if (metres < reach && (best === null || rank > first || (rank === first && metres < best.metres))) [best, first] = [{ metres, part }, rank]
   }
   return best
 }
