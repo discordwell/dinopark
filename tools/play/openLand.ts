@@ -3,7 +3,8 @@
 //   node tools/play/openLand.ts [--islands=1-12] [--jobs=3] [--bare] [--rows]        ISLES: a folder islands are kept in
 //
 // On every road of each island he walks from each of its gates to each gate it leads to, straight and round what stops him, at a walk, looking where he goes. Written down as he goes: whatever is new to him,
-// - seen: within `SEEN` metres, in his picture, nothing before it (what is no higher than a knee and has no light: within `LOW`);
+// - seen: within `SEEN` metres, in his picture, nothing before it: by its own light, or half of its height clear of the ground and the growth behind it, before the sky; else no sooner than from eight metres (looked at on the page: 13 m off
+//   before a bank a scarecrow is black on black);
 // - heard: within its own earshot and no farther than `HEARD`;
 // - sky: what stands up over the ground behind it, within `SKY`.
 // One of a kind is new once a walk. What grows or lies there by itself (a rock, a thicket, a tree, a ring of either, a pool) is never new, nor what the people of an area stacked or left lying in place of one (far-11 went by seven of
@@ -27,9 +28,10 @@ import { PERSON, netOf, walksStraight, wayBetween } from '../../src/core/ground/
 import { groundAt } from '../../src/core/ground/world.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { legsOfIsle } from './islandLegs.ts'
+import { seesIt, shownBy } from '../../src/core/journey/fieldPlaces.ts'
 import { metresOf, offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
 
-const SEEN = 25, LOW = 12, HEARD = 60, SKY = 60, CONE = Math.cos((46 * Math.PI) / 180), STEP = 1.5
+const SEEN = 25, HEARD = 60, SKY = 60, CONE = Math.cos((46 * Math.PI) / 180), STEP = 1.5
 
 /** Something one can come upon: what it is, where, how high, and from how far it is heard. `own`: its colliders, which hide nothing of it. */
 export interface Thing { readonly what: string; readonly at: Vec2; readonly high: number; readonly lit?: true; readonly heard?: number; readonly own?: string; readonly reach?: number }
@@ -83,7 +85,7 @@ export function walkOf(level: BreachLevel, things: readonly Thing[], from: strin
   const roads = land.ways.filter((w) => w.id.startsWith('road:') && !w.id.includes('past')).map((w) => w.at.map(([x, z]) => ({ x, z })))
   const end = places.at(-1)!, prints = level.road!.field?.prints ?? [], shapes = level.road!.field === undefined ? [] : land.mounds.filter((m) => m.rise < 0 || m.rise > 3.5)
   // The letters he walks to, over the gate: whether the ground hides them from him.
-  const letters = { x: end.x, z: end.z, y: groundAt(level, end) + 5.4 }, hides = (eye: Vec2 & { readonly y: number }): boolean => { const d = distance(eye, letters); for (let m = 2; m < d - 6; m += 2) { const t = m / d; if (groundAt(level, { x: eye.x + (letters.x - eye.x) * t, z: eye.z + (letters.z - eye.z) * t }) > eye.y + (letters.y - eye.y) * t) return true } return false }
+  const shown = shownBy(land), letters = { x: end.x, z: end.z, y: groundAt(level, end) + 5.4 }, hides = (eye: Vec2 & { readonly y: number }): boolean => { const d = distance(eye, letters); for (let m = 2; m < d - 6; m += 2) { const t = m / d; if (groundAt(level, { x: eye.x + (letters.x - eye.x) * t, z: eye.z + (letters.z - eye.z) * t }) > eye.y + (letters.y - eye.y) * t) return true } return false }
   let lost = false
   for (let i = 0; i < places.length; i++) {
     const p = places[i]!, s = (i * STEP) / PLAYER.walk, on = places[Math.min(places.length - 1, i + 8)]!, eye = { x: p.x, z: p.z, y: groundAt(level, p) + PLAYER.eyeHeight }
@@ -101,8 +103,8 @@ export function walkOf(level: BreachLevel, things: readonly Thing[], from: strin
       if (met.has(t.what) || d > SKY) continue
       // In his picture; what he all but stands at he has seen.
       if (d > 3 + (t.reach ?? 0) && ((t.at.x - p.x) * dx + (t.at.z - p.z) * dz) / d < CONE) continue
-      const top = groundAt(level, t.at) + t.high, near = d - (t.reach ?? 0) <= (t.high < 0.7 && t.lit !== true ? LOW : SEEN), sky = t.high >= 3 && top - eye.y > d * 0.035
-      if ((near || sky) && clear(level, eye, { x: t.at.x, z: t.at.z, y: groundAt(level, t.at) + t.high * 0.85 }, t.own)) said(s, t.what, near ? 'seen' : 'sky', p)
+      const off = d - (t.reach ?? 0), near = off <= SEEN
+      if ((near || t.high >= 3) && seesIt(shown(eye, t.at, t.high, Math.min(3, t.reach ?? 0)), off, t.lit === true) && clear(level, eye, { x: t.at.x, z: t.at.z, y: groundAt(level, t.at) + t.high * 0.85 }, t.own)) said(s, t.what, near ? 'seen' : 'sky', p)
     }
     if (distance(p, end) < SEEN) { moments.push({ s, what: 'the gate', how: 'seen' }); at.push(p); break }
   }

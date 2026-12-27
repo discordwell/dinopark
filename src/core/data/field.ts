@@ -69,6 +69,8 @@ export const FIELD = {
   again: 150, rounds: 3,
   /** Something shows from so far off, no farther aside of where he looks than this cosine; the tall against the sky from farther. */
   seen: 25, sky: 60, within: 0.695, tall: 3,
+  /** What has no light is seen where so much of its height stands before the sky, or from so near, by what light his own eyes have; and it is set where it does so at so many places three metres apart as he comes to it. */
+  clearOf: 0.5, lights: 8, reads: 3,
   /** The walks are found on a grid of so many metres and keep so far inside the land's end; a place for something is looked for at every so many metres of the longest gap. */
   grid: 4, inside: 3, every: 7, /** Of the emptiest walks so many are looked along each time. */ looks: 3,
   /** What it stands on is as level as this over its round; it keeps so far off the road, the river, a ditch, and what stands there. */
