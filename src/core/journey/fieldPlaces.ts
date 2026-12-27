@@ -6,7 +6,7 @@
 import type { FieldKind, FieldLevel, FieldThing, HisOutAt, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { FIELD_KINDS } from '../../contract/journey.ts'
 import type { LandLevel, LandStand } from '../../contract/land.ts'
-import { FIELD as F, FIELD_MAKES, type FieldBody } from '../data/field.ts'
+import { FIELD as F, FIELD_HOME, FIELD_MAKES, type FieldBody } from '../data/field.ts'
 import { AT_LIGHTS, ROAD_LIES } from '../data/journey.ts'
 import { WILD_PLACES } from '../data/wild.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -30,10 +30,11 @@ const STEP = 3
 const side = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 const shuffled = <T>(of: readonly T[], rng: Rng): T[] => { const out = [...of]; for (let i = out.length - 1; i > 0; i--) { const j = rng.int(i + 1); [out[i], out[j]] = [out[j]!, out[i]!] } return out }
 
-/** What a road has of the things, the first of them first: in an order of the night's own, those he has not come by yet before those he has, and none that he has had as often as one is met in a night. */
+const BELONGS: ReadonlySet<FieldKind> = new Set<FieldKind>([...Object.values(FIELD_HOME), 'bench'])
+/** What a road has of the things that somebody left, the first of them first: in an order of the night's own, those he has not come by yet before those he has, and none that he has had as often as one is met in a night. */
 export function fieldFor(spec: Pick<RoadSpec, 'seed' | 'field'>): readonly FieldKind[] {
   const had = (k: FieldKind): number => (spec.field?.had ?? []).filter((x) => x === k).length
-  return shuffled(FIELD_KINDS.filter((k) => k !== 'bench'), createRng(Math.floor(spec.seed / 16)).fork('field')).filter((k) => had(k) < F.often).sort((a, b) => had(a) - had(b))
+  return shuffled(FIELD_KINDS.filter((k) => !BELONGS.has(k)), createRng(Math.floor(spec.seed / 16)).fork('field')).filter((k) => had(k) < F.often).sort((a, b) => had(a) - had(b))
 }
 
 // ---------------------------------------------------------------- the straight walks
@@ -264,17 +265,34 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     if (spot !== undefined) { things.push({ kind: 'bench', at: spot, facing: exact.atan2(on.x, on.z) }); set.push({ at: spot, radius: make.radius }); take((v) => momentsOf(v, { at: spot, high: make.high, reach: 1 })) }
   }
 
-  // ---- the things, as the night deals them: each once, and another of a kind only far from the first and on no walk that goes by it
-  const deck = fieldFor(spec), most = F.each * walks.filter((w) => w.out).length + F.more, by = new Map<FieldKind, { readonly at: Vec2; readonly k: Known }[]>()
-  for (let round = 0; round < F.rounds; round++) for (const kind of deck) {
-    if (things.length >= most) break
-    const make = FIELD_MAKES[kind], had_ = by.get(kind) ?? []
-    const spot = placeFor(make.radius, make.aside, make.bodies, (p) => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) }), (p, w) => had_.some((q) => distance(q.at, p) < F.again || momentsOf(w, q.k).length > 0))
-    if (spot === null) continue
+  // ---- the things: before each gate what belongs there, then what was left, as the night deals it: each once, and another of a kind only far from the first and on no walk that goes by it
+  const put = (kind: FieldKind, no: (p: Vec2, w: Walk) => boolean): Known | null => {
+    const make = FIELD_MAKES[kind], spot = placeFor(make.radius, make.aside, make.bodies, (p) => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) }), no)
+    if (spot === null) return null
     things.push({ kind, at: spot.at, facing: spot.facing })
-    by.set(kind, [...had_, spot])
     set.push({ at: spot.at, radius: make.radius })
     take((v) => momentsOf(v, spot.k))
+    return spot.k
+  }
+  // It stands there whether the walk is empty there or not: of the places where it is seen well the one that does the most.
+  for (const e of lies.ends) {
+    const area = e.to ?? spec.from
+    if (area === 'town') continue
+    const kind = FIELD_HOME[area], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
+    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 2 === 0 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1] ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
+      .filter(({ p }) => ends.inside(p) > F.clear.end + 1).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k)) + 30 * weight(x.w) * walks.filter((v) => momentsOf(v, x.k).length > 0).length })).sort((a, b) => b.n - a.n)
+    const spot = all.find((x) => { const to = x.off === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return reads(x.w, x.s, x.k) && fits(x.p, exact.atan2(to.x, to.z), make.radius, make.bodies) })
+    if (spot === undefined) continue
+    const to = spot.off === 0 ? scale(spot.on, -1) : unit(add(scale(spot.on, -0.8), scale(side(spot.on), -Math.sign(spot.off))))
+    things.push({ kind, at: spot.p, facing: exact.atan2(to.x, to.z) })
+    set.push({ at: spot.p, radius: make.radius })
+    take((v) => momentsOf(v, spot.k))
+  }
+  const deck = fieldFor(spec), most = F.each * walks.filter((w) => w.out).length + F.more, by = new Map<FieldKind, Known[]>()
+  for (let round = 0; round < F.rounds; round++) for (const kind of deck) {
+    if (things.length >= most) break
+    const had_ = by.get(kind) ?? [], k = put(kind, (p, w) => had_.some((q) => distance(q.at, p) < F.again || momentsOf(w, q).length > 0))
+    if (k !== null) by.set(kind, [...had_, k])
   }
   return { land: { ...land, stands }, field: { things, his, prints } }
 }

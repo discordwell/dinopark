@@ -221,6 +221,9 @@ const cueRows: readonly Row[] = [
   { id: 'field.wire', sound: 'field.wire', cue: ahead('field.wire', 0.8, 12), seconds: 4, tells: 'The old wire', event: 'every 3.1 s', reach: '44 m', deserves: 3 },
   { id: 'field.doves', sound: 'field.doves', cue: ahead('field.doves', 0.8, 8), seconds: 2, tells: 'They are at home', event: 'every 4.9 s', reach: '22 m', deserves: 3 },
   { id: 'field.umbrella', sound: 'field.umbrella', cue: ahead('field.umbrella', 0.8, 8), seconds: 1, tells: 'Something rolls in the grass', event: 'every 2.7 s', reach: '26 m', deserves: 3 },
+  { id: 'field.cart', sound: 'field.cart', cue: ahead('field.cart', 0.8, 10), seconds: 3, tells: 'A wheel, and nobody', event: 'every 4.6 s', reach: '34 m', deserves: 2 },
+  { id: 'field.whirls', sound: 'field.whirls', cue: ahead('field.whirls', 0.7, 6), seconds: 1, tells: 'A child was here', event: 'every 1.4 s', reach: '24 m', deserves: 3 },
+  { id: 'field.cage', sound: 'field.cage', cue: ahead('field.cage', 0.8, 9), seconds: 2, tells: 'Something small is open', event: 'every 3.3 s', reach: '32 m', deserves: 3 },
   { id: 'field.gives', sound: 'field.gives', cue: ahead('field.gives', 0.8, 1.5), seconds: 1, tells: 'It lets me through', event: 'once, as he walks at it', reach: '40 m', deserves: 3 },
   { id: 'field.falls', sound: 'field.falls', cue: ahead('field.falls', 0.9, 3), seconds: 1, tells: 'And it has fallen to behind me', event: 'once, after him', reach: '40 m', deserves: 3 },
   // R354, the areas' own keepers' halls and what happens in the tunnels (docs/design/12-the-night-across-the-island.md).

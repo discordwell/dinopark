@@ -19,6 +19,10 @@ export const FIELD_MOTION: Partial<Readonly<Record<FieldKind, FieldMotion>>> = {
   rick: { pivot: [0, 2.35, 1.35], how: 'swings', axis: 'x', by: 0.3, beat: 1.9 },
   poles: { pivot: [0, 5.75, 0], how: 'swings', axis: 'x', by: 0.12, beat: 3.4 },
   umbrella: { pivot: [0, 0.05, 0], how: 'swings', axis: 'y', by: 0.55, beat: 4.8 },
+  // The near wheel, on its hub; the three windmills' sails, about the middle one's pin; the cage's door, on its hinge.
+  cart: { pivot: [0.86, 0.72, -0.3], how: 'swings', axis: 'x', by: 0.35, beat: 4.6 },
+  whirls: { pivot: [0, 1.05, 0.06], how: 'swings', axis: 'z', by: 2.4, beat: 2.8 },
+  cage: { pivot: [0.2, 1.72, 0.3], how: 'swings', axis: 'y', by: 0.9, beat: 3.3 },
 }
 /** The most triangles of what stands and of what moves. */
 export const FIELD_COST = { stands: 420, moves: 160 } as const

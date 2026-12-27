@@ -29,6 +29,12 @@ export const FIELD_SOUND = {
   doves: { level: 0.45, tones: [{ hz: [330, 392], at: 0, seconds: 0.3, level: 0.26, type: 'sine', beats: [21, 0.5] }, { hz: [392, 345], at: 0.38, seconds: 0.55, level: 0.3, type: 'sine', beats: [19, 0.6] }, { hz: [350, 330], at: 1.15, seconds: 0.3, level: 0.18, type: 'sine', beats: [22, 0.5] }] },
   // Eight ribs over wet grass.
   umbrella: { level: 0.5, airs: [{ hz: [2300, 1500], q: 1.2, at: 0, seconds: 0.8, level: 0.3 }], ticks: [{ at: [[0.2, 0.5], [0.31, 0.35], [0.46, 0.55], [0.66, 0.3]], hz: 2100, q: 4, long: 0.018 }] },
+  // A dry hub, a quarter turn and back.
+  cart: { level: 0.6, airs: [{ hz: [270, 390], q: 9, at: 0, seconds: 0.8, level: 0.8 }, { hz: [350, 240], q: 9, at: 1.5, seconds: 0.9, level: 0.6 }] },
+  // Paper that spins on a pin.
+  whirls: { level: 0.4, ticks: [{ at: [[0, 0.6], [0.06, 0.45], [0.12, 0.6], [0.18, 0.4], [0.24, 0.55], [0.31, 0.4], [0.39, 0.5], [0.48, 0.35], [0.6, 0.45], [0.75, 0.3], [0.95, 0.35]], hz: 2700, q: 1.4, long: 0.016 }], airs: [{ hz: [1900, 1300], q: 1, at: 0, seconds: 0.9, level: 0.1 }] },
+  // A small wire door on a wire hinge.
+  cage: { level: 0.5, airs: [{ hz: [1480, 1920], q: 16, at: 0, seconds: 0.35, level: 0.7 }, { hz: [1800, 1400], q: 16, at: 0.9, seconds: 0.4, level: 0.55 }], ticks: [{ at: [[1.34, 0.5]], hz: 2900, q: 9, long: 0.05 }] },
   // Its hinge, as it gives; and as it falls to: wood on wood, and the latch.
   gives: { level: 0.6, airs: [{ hz: [420, 700], q: 12, at: 0, seconds: 0.7, level: 0.7 }], ticks: [{ at: [[0, 0.7]], hz: 1500, q: 6, long: 0.04 }] },
   falls: { level: 0.75, ticks: [{ at: [[0, 1], [0.24, 0.5], [0.4, 0.25]], hz: 260, q: 1.4, long: 0.09 }, { at: [[0.02, 0.7], [0.25, 0.4]], hz: 1600, q: 7, long: 0.045 }] },

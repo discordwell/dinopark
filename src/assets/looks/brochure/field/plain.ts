@@ -60,7 +60,12 @@ const STANDS: Readonly<Record<FieldKind, (m: Cut) => void>> = {
   },
   umbrella: () => undefined,
   bench: (m) => { for (const x of [-0.62, 0.62]) { m.beam(IRON, [x, -0.1, 0.18], [x, 0.42, 0.18], 0.06); m.beam(IRON, [x, -0.1, -0.2], [x, 0.92, -0.26], 0.06) } for (const z of [-0.14, 0.02, 0.18]) m.box(WOOD, 0, 0.44, z, 1.5, 0.04, 0.13); for (const y of [0.64, 0.82]) m.box(WOOD, 0, y, -0.24, 1.5, 0.12, 0.04) },
+  cart: (m) => { m.at([0, 0.78, -0.3], 0, () => { m.box(WOOD, 0, 0, 0, 1.45, 0.1, 2.4); for (const s of [-1, 1]) { m.box(GREY, s * 0.72, 0.26, 0, 0.07, 0.42, 2.4); m.beam(WOOD, [s * 0.5, 0, 1.1], [s * 0.42, 0.1, 3], 0.1) } m.box(STRAW, 0, 0.16, -0.5, 1.2, 0.24, 1.2) }, 1, 0, -0.55); wheel(m, -0.86) },
+  whirls: (m) => { for (const x of [-0.7, 0, 0.7]) m.beam(PALE, [x, -0.1, 0], [x, 1.05, 0], 0.035) },
+  cage: (m) => { m.beam(WOOD, [0, -0.2, 0], [0, 1.3, 0], 0.13); m.post(IRON, 0, 1.33, 0, 0.36, 0.06, 0.36, 8); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, x = Math.sin(a) * 0.33, z = Math.cos(a) * 0.33; if (i !== 0) m.beam(IRON, [x, 1.35, z], [x, 2.05, z], 0.035); m.beam(IRON, [x, 2.05, z], [x * 0.2, 2.42, z * 0.2], 0.035) } m.beam(IRON, [-0.33, 1.7, 0], [0.33, 1.7, 0], 0.03) },
 }
+function wheel(m: Cut, x: number): void { for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5, b = a + Math.PI / 5, p = (t: number, r: number): V => [x, 0.72 + Math.cos(t) * r, -0.3 + Math.sin(t) * r]; m.beam(GREY, p(a, 0.7), p(b, 0.7), 0.09, 0.08); if (i % 2 === 0) m.beam(GREY, p(a, 0), p(a, 0.7), 0.06) } }
+const SAILS = [RED, PALE, YELLOW, BLUE] as const
 const MOVES: Partial<Readonly<Record<FieldKind, (m: Cut) => void>>> = {
   scarecrow: (m) => { cloth(m, YELLOW, [-0.4, -0.95, 0.16], [0.4, -0.95, 0.16], [0.26, 0.05, 0.1], [-0.26, 0.05, 0.1]); cloth(m, '#cf9d2f', [0.44, -0.9, -0.16], [-0.44, -0.9, -0.16], [-0.26, 0.05, -0.1], [0.26, 0.05, -0.1]); for (const s of [-1, 1]) { m.box(YELLOW, s * 0.5, -0.06, 0, 0.52, 0.17, 0.17); cloth(m, YELLOW, [s * 0.4, -0.93, 0.16], [s * 0.44, -0.9, -0.16], [s * 0.26, 0.05, -0.1], [s * 0.26, 0.05, 0.1]) } },
   washing: (m) => { for (const [x, w, h, c] of [[-2.1, 1.6, 1.25, PALE], [-0.35, 1.3, 1.05, '#f4f0e2'], [0.95, 0.5, 0.62, RED], [1.9, 1.1, 1.2, '#d8dfd2']] as const) cloth(m, c, [x - w / 2, -h, 0.1], [x + w / 2, -h, 0.16], [x + w / 2, 0, 0], [x - w / 2, 0, 0]) },
@@ -73,6 +78,9 @@ const MOVES: Partial<Readonly<Record<FieldKind, (m: Cut) => void>>> = {
   umbrella: (m) => {
     m.at([0, 0.42, 0], 0.5, () => { for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, b = a + Math.PI / 4, p = (t: number): V => [Math.sin(t) * 0.74, Math.cos(t) * 0.74, 0.02], top: V = [0, 0, -0.4], c = i % 2 === 0 ? RED : PALE; m.tri(c, p(b), p(a), top); m.tri(c, p(a), p(b), top) } m.beam(WOOD, [0, 0, -0.5], [0, 0, 0.72], 0.035) }, 1, 0, 0.42)
   },
+  cart: (m) => m.at([-0.86 + 0.86, -0.72, 0.3], 0, () => wheel(m, 0)),
+  whirls: (m) => { for (const x of [-0.7, 0, 0.7]) for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + x, b = a + 0.8, q = (t: number, r: number): V => [x + Math.sin(t) * r, Math.cos(t) * r, 0]; m.tri(SAILS[i]!, [x, 0, 0], q(b, 0.2), q(a, 0.24)); m.tri(SAILS[i]!, [x, 0, 0], q(a, 0.24), q(b, 0.2)) } },
+  cage: (m) => { for (const x of [-0.02, -0.2, -0.38]) m.beam(IRON, [x, -0.3, 0], [x, 0.3, 0], 0.03); for (const y of [-0.3, 0.3]) m.beam(IRON, [0, y, 0], [-0.4, y, 0], 0.03) },
 }
 
 export const plain: FieldHand = {

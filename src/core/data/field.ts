@@ -4,6 +4,7 @@
  * where a straight walk from gate to gate is emptiest. Metres and seconds; every number a [guess] until a tool or a player has tried it.
  */
 import type { FieldKind } from '../../contract/journey.ts'
+import type { HeartId } from './areas.ts'
 import type { SoundName } from '../../contract/view.ts'
 
 /** What of a thing stops a body, in its own frame (its front +Z): round, or a line; and how high. What is no higher than his waist he gets over. */
@@ -58,7 +59,19 @@ export const FIELD_MAKES: Readonly<Record<FieldKind, FieldMake>> = {
   umbrella: { radius: 1.3, high: 1.2, aside: [4, 5, 7], sound: { name: 'field.umbrella', every: 2.7, metres: 26, loud: 0.8 }, bodies: [] },
   // On the one rise a road has: a bench, turned to the fires.
   bench: { radius: 1.2, high: 0.95, aside: [2.6], bodies: [{ a: [-0.75, 0], b: [0.75, 0], thick: 0.5, high: 0.9 }], day: true },
+  // A two-wheeled hay cart let down on its tail, its shafts in the air, and one wheel that still gives a little.
+  cart: { radius: 2.2, high: 2.7, aside: [6, 8, 10, 5], sound: { name: 'field.cart', every: 4.6, metres: 34, loud: 0.8 }, bodies: [{ a: [-0.75, -0.3], b: [0.75, -0.3], thick: 1.9, high: 1.3 }] },
+  // Three paper windmills on sticks, in a row in the grass, as a child set them.
+  whirls: { radius: 1.2, high: 1.25, aside: [4, 5, 6], sound: { name: 'field.whirls', every: 1.4, metres: 24, loud: 0.7 }, bodies: [] },
+  // A bird's cage as tall as a man on a pole, its door open.
+  cage: { radius: 0.9, high: 2.5, aside: [5, 7, 9, 4], sound: { name: 'field.cage', every: 3.3, metres: 32, loud: 0.8 }, bodies: [post(0, 0, 2.4, 0.16)] },
 }
+
+/**
+ * What belongs to the land before an area's gate and to no other: it stands there by day and on every road of the night that leads to that gate or away from it, so he meets it as he comes and as he goes, and knows by it where he is. The
+ * rest somebody left, and it lies anywhere.
+ */
+export const FIELD_HOME: Readonly<Record<HeartId, FieldKind>> = { landing: 'poles', stables: 'trough', safari: 'gate', aviary: 'doves', hatchery: 'hives', high: 'vane', woods: 'rick', townroad: 'scarecrow' }
 
 export const FIELD = {
   /** Off: the roads of a night begun from then on are as they were before R434. */
@@ -66,7 +79,7 @@ export const FIELD = {
   /** Laid until no walk between two gates has a longer way between two things than this, or so many lie on a road for each walk there is from its first gate, and `more`. */
   gap: 52, each: 7, more: 9, /** One of a kind is met no oftener than this in a night. */ often: 2,
   /** One of a kind a road, and another only so far from it and on no walk that goes by it: so often it is gone through what a road has. */
-  again: 150, rounds: 3,
+  again: 150, rounds: 3, /** What belongs to an area's gate stands no nearer to it than this and no farther. */ home: [38, 165],
   /** Something shows from so far off, no farther aside of where he looks than this cosine; the tall against the sky from farther. */
   seen: 25, sky: 60, within: 0.695, tall: 3,
   /** What has no light is seen where so much of its height stands before the sky, or from so near, by what light his own eyes have; and it is set where it does so at so many places three metres apart as he comes to it. */

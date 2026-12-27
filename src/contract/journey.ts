@@ -241,9 +241,10 @@ export interface RoadSpec {
 
 /**
  * R434: what stands by itself in the open land between the roads (data/field.ts): hives, a scarecrow in a visitor's raincoat, a line of washing, a horse trough, a boat turned over, a field gate, a balloon caught on a fence, a hat put on a
- * post, a weathercock, a hay rick, two poles with a wire that sings, a dovecote, a visitor's umbrella that the wind turns over; and `bench`, on the one rise a road has.
+ * post, a weathercock, a hay rick, two poles with a wire that sings, a dovecote, a visitor's umbrella that the wind turns over; `bench`, on the one rise a road has; a hay
+ * cart on its shafts, a child's paper windmills in the grass, an empty cage on a pole.
  */
-export const FIELD_KINDS = ['hives', 'scarecrow', 'washing', 'trough', 'skiff', 'gate', 'balloon', 'hat', 'vane', 'rick', 'poles', 'doves', 'umbrella', 'bench'] as const
+export const FIELD_KINDS = ['hives', 'scarecrow', 'washing', 'trough', 'skiff', 'gate', 'balloon', 'hat', 'vane', 'rick', 'poles', 'doves', 'umbrella', 'bench', 'cart', 'whirls', 'cage'] as const
 export type FieldKind = (typeof FIELD_KINDS)[number]
 /** `facing` as an entity's: 0 leaves its front at +Z. */
 export interface FieldThing { readonly kind: FieldKind; readonly at: Vec2; readonly facing: number }
