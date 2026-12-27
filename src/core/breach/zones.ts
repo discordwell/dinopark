@@ -25,6 +25,7 @@ import { add, distance, forward, scale, sub, type Bounds, type Vec2 } from '../g
 import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
+import { builtColliders } from '../../level/built.ts'
 import { gateInside, levelColliders, levelNav } from '../../level/geometry.ts'
 import { relayBox } from '../../level/pads.ts'
 import { regionAt } from './bodies.ts'
@@ -33,6 +34,7 @@ import { penSquare, ringLength } from './roomPlace.ts'
 import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { besideGlass, ringBeside } from './tunnels.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { GLASS_STANDS } from '../data/ownNight.ts'
 
 const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
@@ -521,6 +523,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const bare: BreachLevel = { ...given, geometry: { ...given.geometry, colliders: noBoxes } }
   const nav = levelNav(bare)
   const door = regionAt(nav, doorAt)
+  // The heart's houses are stood only after the gates are chosen, so what of them is in a body's way is looked at here: a pen's keepers' gate opened into the wall of the house of nests (island 1088, 2026-12-27).
+  const inTheHouses = builtColliders(given.houses?.houses ?? []).filter((c) => c.band === undefined || (c.band.from < HEIGHTS.you.stand && c.band.to > HEIGHTS.step))
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses] } }
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
@@ -592,7 +597,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // Its hatch is the first after the pens'.
     const ownAt = () => (mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: group.length })
     // R354: a small hall has doors for the nearest of its pens; and on the journey a pen whose tunnel could only be dug through another, or back through the hall, has none, the farthest of them first.
-    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined).hatch), ...stalls.map((s) => s.hatch)]
+    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(solid, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined).hatch), ...stalls.map((s) => s.hatch)]
     if (hall !== undefined) {
       const least = Math.max(1, 2 - stalls.length)
       if (doors?.most !== undefined) group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, doors.most - stalls.length)).sort((a, b) => a - b)
@@ -614,7 +619,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const sq = squares[i]!
       const { animal } = c
       const role = SPECIES[animal.species].breach.role.kind
-      const { hatch, gate } = gateAndHatch(bare, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined)
+      const { hatch, gate } = gateAndHatch(solid, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined)
       const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
       const glass = park.own?.tunnels?.find((x) => x.pen === animal.pen)?.path
       // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
