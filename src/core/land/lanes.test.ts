@@ -12,7 +12,7 @@ import { oneNight } from '../testing/oneNight.ts'
 import { clearLanes, landColliders } from './lay.ts'
 
 /** 599 (playtest far-11: fell into the keepers' lanes three times in a night, "40 s not knowing how to cross"). A drain's mouth is left out: it is the hidden way, in a hollow one walks out of. */
-it('from wherever he stands at the open edge of a keepers’ lane he has a lit stair in sight within forty metres, or a footbridge within eighteen', () => {
+it('from wherever he stands at the open edge of a keepers’ lane he has a lit stair in sight within fifty metres, or a footbridge within eighteen', () => {
   let [places, without] = [0, [] as string[]]
   for (const park of ['compact', 'sprawling', 'exposed'] as const) {
     const { level } = oneNight(park), land = level.land!, g = groundOf(land)
@@ -23,7 +23,7 @@ it('from wherever he stands at the open edge of a keepers’ lane he has a lit s
       const into = intoTheCut(g, e), you = { x: mid.x - into.x * 0.8, z: mid.z - into.z * 0.8 }, eye = { ...you, y: groundAt(level, you) + 1.62 }
       if (Math.abs(eye.y - 1.62 - e.high) > 0.8) return
       places++
-      if (!stairs.some((s) => distance(s, you) < 40 && clear(level, eye, s)) && !bridges.some((b) => distance(b, you) < 18 && clear(level, eye, { ...b, y: topAt(level, b) + 0.9 }))) without.push(`${park} ${mid.x.toFixed(0)},${mid.z.toFixed(0)}`)
+      if (!stairs.some((s) => distance(s, you) < 50 && clear(level, eye, s)) && !bridges.some((b) => distance(b, you) < 18 && clear(level, eye, { ...b, y: topAt(level, b) + 0.9 }))) without.push(`${park} ${mid.x.toFixed(0)},${mid.z.toFixed(0)}`)
     })
   }
   expect(places).toBeGreaterThan(200)

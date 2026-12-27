@@ -98,8 +98,17 @@ function cutWall(c: Collider, ways: readonly GlassWay[]): Collider[] {
     else left.push([k, k])
   }
   if (left.length === 1 && left[0]![0] === 0 && left[0]![1] === n) return [c]
-  return left.filter(([p, q]) => ((q - p) * long) / n > 0.3).map(([p, q], i) => ({ ...c, id: `${c.id}:glass${i}`, shape: { ...shape, a: at(p), b: at(q) } }))
+  // 597's class (tools/play/gates.ts on day-6's night, 2026-12-27): where the glass meets the fence aslant the cut is wider than the gateway, and one walked out of a pen that stood whole between its pier and the fence's end.
+  // The fence goes on from there to the pier.
+  const piers = ways.flatMap((g) => [g.ribs[0]!, g.ribs.at(-1)!].flatMap((r) => [1, -1].map((s) => add(r.at, scale(r.right, s * S.pier.off)))))
+  const toPier = (from: Vec2, i: string): Collider[] => { const pier = piers.reduce((p, q) => (distance(q, from) < distance(p, from) ? q : p)), gap = distance(pier, from); return gap < 0.4 || gap > PIER_MOST ? [] : [{ ...c, id: `${c.id}:pier${i}`, shape: { ...shape, a: from, b: pier } }] }
+  return left.filter(([p, q]) => ((q - p) * long) / n > 0.3).flatMap(([p, q], i) => [
+    { ...c, id: `${c.id}:glass${i}`, shape: { ...shape, a: at(p), b: at(q) } },
+    ...(p > 0 ? toPier(at(p), `${i}a`) : []), ...(q < n ? toPier(at(q), `${i}b`) : []),
+  ])
 }
+/** No fence goes on to a pier farther off than this, metres: that end is another gateway's. */
+const PIER_MOST = 7
 
 /** One with its vault as high as its coaster's rails need it. */
 function raised(level: BreachLevel, g: GlassWay): GlassWay {

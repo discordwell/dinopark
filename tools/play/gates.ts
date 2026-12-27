@@ -11,6 +11,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { goesRound, roundPens, type GateAt, type Round } from '../../src/core/testing/roundGates.ts'
+import { walksOf } from '../../src/core/breach/wayThrough.ts'
+import { isReached } from '../../src/core/ground/ways.ts'
+import { spotOf } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
@@ -56,7 +59,10 @@ function kept(file: string): void {
   const { stands } = JSON.parse(game!) as { stands: { isle: string; night?: string } }
   if (stands.night === undefined) { console.log(`${file}: no night in it`); return }
   const { isle } = openIsle(stands.isle)!.run, j = journeyIn(stands.night, isle)!
-  leg(file.split('/').slice(-3).join('/'), openNight(stands.night, layLeg(isle, j))!)
+  const act = openNight(stands.night, layLeg(isle, j))!, { level, breach: b } = act, name = file.split('/').slice(-3).join('/'), below = b.player.underground !== null
+  const { seen, home } = walksOf(level), at = spotOf(level, b.player)
+  console.log(`night ${name}: ${j.leg.kind === 'area' ? j.leg.area : `the road from ${j.leg.road.from}`}${j.through === undefined ? '' : `, gone out to ${j.through.to}`}, he stands ${below ? 'below' : `at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}, ${isReached(level, seen, at, 1.5) ? 'come to' : 'NOT COME TO'} from the leg's beginning and ${isReached(level, home, at, 1.5) ? 'with a way back' : 'WITH NO WAY BACK'}`}`)
+  leg(name, act)
 }
 
 const only = said('areas', '').split(',').filter(Boolean), legs = said('legs', 'areas,roads')
