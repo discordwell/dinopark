@@ -27,17 +27,17 @@ const herdOn = (seed: number): Isle => {
 const herd = herdOn(4)
 const next = (i: Isle): { readonly isle: Isle; readonly fresh: readonly Happened[] } => { const out = night(i); return { isle: { ...out.isle, day: i.day + 1 }, fresh: out.happened } }
 
-it('says some days before a herd is full what comes then, by the keeper of the first with a name, once; and so it comes', () => {
+it('says some days before a herd is full what comes then, once; and so it comes', () => {
   const heads = fillsIn(range(herd), land(herd))!.heads, said = new Set<string>()
-  let i = herd, told: { readonly n: number; readonly as: string | undefined; readonly text: string } | null = null, days = 0
+  let i = herd, told: { readonly n: number; readonly text: string } | null = null, days = 0
   for (let d = 0; d < 40; d++) {
     i = next(i).isle
     const w = wordOfRanges(i, (key) => said.has(key))
     if (w) said.add(w.key)
-    if (w?.key.startsWith('full:')) { expect(told).toBeNull(); told = { n: range(i).prey!.n, as: w.as, text: w.text } }
+    if (w?.key.startsWith('full:')) { expect(told).toBeNull(); told = { n: range(i).prey!.n, text: w.text } }
     if (told && range(i).prey!.n < heads * 0.9) days++
   }
-  expect(told).toMatchObject({ as: 'Reyes', text: `I have told them that there is grass for ${heads}, and then no more young. They took it better than I did.` })
+  expect(told!.text).toBe(`There is grass here for ${heads}: then they stop having young.`)
   expect(days).toBeGreaterThanOrEqual(3)
   expect(told!.n).toBeLessThan(heads * 0.75)
   // Never more than its ground feeds, nobody hungry on the way there, and then nobody is born.

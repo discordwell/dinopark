@@ -23,8 +23,8 @@ describe('what an animal looks like, in words', () => {
 it('says by what the animal he wants takes longer, and nothing where nothing has happened', () => {
   const was: Reckoned = { days: 22, names: ['Bramble', 'Moss'], eggs: '1:4' }, now = (more: Partial<Reckoned>): Reckoned => ({ ...was, days: 24, ...more })
   const said = (n: Reckoned, waits: string | null = null): string => { const w = longerBy(was, n, waits); return w ? DAYS_LEFT(n.days, w) : '' }
-  expect(said(now({ names: ['Bramble'] }))).toBe('All of it: about 24 days, as we are going. It was 22 with Moss here.')
-  expect(said(now({}), 'Pippin')).toBe('All of it: about 24 days, as we are going. It was 22, but Pippin is nearer than anybody, and has to grow first.')
-  expect(said(now({ eggs: '2:4' }))).toBe('All of it: about 24 days, as we are going. It was 22: the last eggs were no nearer.')
+  expect(said(now({ names: ['Bramble'] }))).toBe('All of it: about 24 days, and it was 22 with Moss here.')
+  expect(said(now({}), 'Pippin')).toBe('All of it: about 24 days, for Pippin has to grow first.')
+  expect(said(now({ eggs: '2:4' }))).toBe('All of it: about 24 days, for the last eggs were no nearer.')
   expect(said(now({}))).toBe('')
 })

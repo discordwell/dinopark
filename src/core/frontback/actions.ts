@@ -370,14 +370,22 @@ function standBuilding(draft: Draft, base: FbPark | null, b: FbBuilding, cells: 
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }
 
+/** The list names are given from: today's, but while something is played again that was done under another (keep/zooKeep.ts openZooLog). */
+let given = ANIMAL_NAMES
+/** What `done` gives, with these names for whoever comes to stand in a park meanwhile. */
+export function namedFrom<T>(names: readonly string[], done: () => T): T {
+  const was = given
+  given = names
+  try { return done() } finally { given = was }
+}
 /** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24). */
 export function defaultName(park: FbPark): string {
   const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name))
-  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
-    const name = ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!
+  for (let i = 0; i < given.length; i++) {
+    const name = given[(park.nextId + i) % given.length]!
     if (!worn.has(name)) return name
   }
-  return ANIMAL_NAMES[park.nextId % ANIMAL_NAMES.length]!
+  return given[park.nextId % given.length]!
 }
 
 /** The park with one pen or building taken up and what only it used pruned: what a move starts from. */
