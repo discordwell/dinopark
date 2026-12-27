@@ -11,6 +11,7 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { LID_SIGHTS, LIDS, type LidSight } from '../data/lids.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg, stepInto } from '../journey/legs.ts'
 import type { Isle } from '../areas/state.ts'
@@ -80,6 +81,18 @@ describe('under a lid with nothing alive about', () => {
     expect(again.sky).toBe(0)
     const last = under(lay('nobody'), 0, gate)
     expect(looks({ ...last, breach: { ...last.breach, rooms: { ...last.breach.rooms!, zones: last.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: 4000 as Tick })) } } }).had).toEqual(['open'])
+  }, 240_000)
+
+  // 2026-12-27, its first pictures: the pens lie two metres sunk, the frame put that to each thing twice, and all of them were there under the floor, seen by nobody.
+  it('each stands on the ground as it is there', () => {
+    const stood = new Set<string>()
+    for (const what of LID_SIGHTS) for (const hatch of landing.level.rooms![0]!.hatches.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const h = landing.level.rooms![0]!.hatches[hatch]!
+      if (stood.has(what) || groundAt(landing.level, h.at) > -1) continue
+      const act = waits(under(landing, hatch, yaw, LID_SIGHTS.filter((x) => x !== what)), 5)
+      for (const e of breachView(act, []).entities.filter((x) => x.key.startsWith('lid:'))) { stood.add(what); expect(Math.abs(e.at.y - groundAt(landing.level, e.at)), e.key).toBeLessThan(0.12) }
+    }
+    expect([...stood]).toEqual(expect.arrayContaining(['nose', 'ball', 'warm']))
   }, 240_000)
 
   it('after the last siren nothing in it lives', () => {

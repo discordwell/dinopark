@@ -36,7 +36,7 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
   }
   if (on === null) return out
   const { now, t } = on
-  if (now.what === 'warm' && t < LIDS.warm.seconds) put(now, 'steam', 'prop.steam', now.off, 0, { clip: 'on', clipTime: t }, 0.08)
+  if (now.what === 'warm' && t < LIDS.warm.seconds) put(now, 'steam', 'prop.steam', now.off, 0, { facing: toward(outFrom(now, now.off, 0), now.from), clip: 'on', clipTime: t }, 0.08)
   if (now.what === 'nose') {
     const at = noseAt(t)
     if (at === null) return out

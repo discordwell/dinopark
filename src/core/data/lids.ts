@@ -45,5 +45,5 @@ export const LIDS = {
   warm: { metres: 17, aside: 0.6, high: 0.5, seconds: 9.4 },
   /** Lightning, as over the high land (data/chair.ts SKY.beats): how far the air opens for it; thunder and the call so long after it began, and how far off that is heard from at the most. */
   bolt: { /** The gate, or where the fence is down, no farther from the middle of his look than that, or, after `round.after`, wherever it is. */ aside: 1.1, opens: 1, thunder: 0.7, calls: 3.6, called: 34 },
-  lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 1.6, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
+  lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 4.5, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
 } as const
