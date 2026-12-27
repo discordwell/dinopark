@@ -34,6 +34,8 @@ if (state.act !== 'breach') throw new Error('left the breach')
 const b = state.breach, by = state.level.loose!.find((r) => r.what === 'rounds')!.at
 const act: BreachAct = { ...state, breach: {
   ...b, rounds: live, player: { ...b.player, at: { x: by.x + 0.6, z: by.z + 5 }, yaw: 0, pitch: Number(opt('pitch', '-0.1')) },
+  // He has had the map up before: nothing tells him of its key.
+  ...(b.map === null ? {} : { map: { ...b.map, heldOnce: true as const } }),
   // Nothing comes: it is his hands that are filmed.
   actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: a.at.x + 500, z: a.at.z } })),
   hands: { ...b.hands!, loose: Number(opt('loose', '6')), chambers: Array.from({ length: 6 }, (_, i): Chamber => (i < live ? 'live' : 'spent')) },
@@ -45,7 +47,8 @@ const run = (n: number): string => JSON.stringify({ b: 'run', looks: Array.from(
 const does: (readonly [number, object])[] = [[0, { hold: { open: true } }]]
 if (args.includes('--let')) does.push([ticks(opt('let', '0')), { hold: { open: false } }])
 if (args.includes('--fire')) does.push([ticks(opt('fire', '0')), { fire: true }])
-const take = [run(BEFORE)]
+// The page plays once its picture is clicked, as for a player; that click fires nothing.
+const take = [JSON.stringify({ b: 'at', path: [[900, 160]] }), JSON.stringify({ b: 'down' }), run(2), JSON.stringify({ b: 'up' }), run(BEFORE - 3)]
 does.forEach(([at, what], i) => take.push(hold(what), run((does[i + 1]?.[0] ?? all) - at)))
 writeFileSync(join(out, 'take.jsonl'), take.join('\n') + '\n')
 
