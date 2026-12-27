@@ -307,7 +307,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
       if (!after.length) return [row(null, COASTER_HAND.fits), does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
       const way = [...new Set(misfitsOf(park, aim.station, aim.laid).map((m) => m.what))]
-      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), ...(way.length ? [row(null, COASTER_HAND.because(way), true)] : []), row('money', COASTER_HAND.soFar(priceM))]
+      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length), way), true), row('money', COASTER_HAND.soFar(priceM))]
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1

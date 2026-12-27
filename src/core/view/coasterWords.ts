@@ -68,10 +68,12 @@ export const COASTER_HAND = {
   stuck: (why: string): string => `Nothing can follow the last piece: ${why}.`,
   wayBack: (n: number): string => (n === 0 ? 'Right click takes a piece back.' : n === 1 ? 'Click a ring: the last piece goes, and one that goes on comes instead.' : `Click a ring: the last ${n} pieces go, and one that goes on comes instead.`),
   instead: (n: number): string => (n === 1 ? 'In place of the last piece.' : `In place of the last ${n} pieces.`),
-  misfit: (n: number): string => (n === 1 ? 'One piece does not fit here. You lay it.' : `${n} pieces do not fit here. You lay those.`),
+  /** `what`: everything that is in the way of them, once each, as COASTER_WAY calls it. In one line with their number: of two, where room is short, the second was left out (looked at, 2026-12-27). */
+  misfit: (n: number, what: readonly string[]): string => {
+    const way = what.length ? ` In the way: ${what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0]}.` : ''
+    return n === 1 ? `One piece does not fit here.${way} You lay it.` : `${n} pieces do not fit here.${way} You lay those.`
+  },
   fits: 'All of it fits.',
-  /** Under the count of them: everything that is in the way, once each, as COASTER_WAY calls it. */
-  because: (what: readonly string[]): string => `In the way: ${what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0]}.`,
 } as const
 
 /** What is in the way of a piece of a drawing, as it is called in a row of them, and as the mark on that piece says it (D294). */
