@@ -10,7 +10,7 @@
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { LevelPack } from '../../contract/level.ts'
-import type { PackSpecies, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
+import type { PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
 import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
@@ -25,6 +25,7 @@ import { cutAt, type Cut } from '../testing/cut.ts'
 import { breedOf } from './bred.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { coveredBy } from './net.ts'
+import { looseIn } from './roamers.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
 
@@ -140,9 +141,11 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   const state = parkStateOf(park)
+  // Whoever has a name on one of its ranges (R425).
+  const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
   // 316: each hut looks the way it does by day, its door to the walk it was set by.
   const hutTurns = Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, ({ south: 0, east: 1, north: 2, west: 3 } as const)[b.turn]]))
-  return { heart, park, state: { ...state, hutTurns, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}) } }
+  return { heart, park, state: { ...state, hutTurns, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}) } }
 }
 
 /**

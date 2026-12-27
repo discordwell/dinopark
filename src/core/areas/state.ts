@@ -51,6 +51,8 @@ export interface Range {
   readonly keep: number | null
   /** Those of the island's own let loose among its plant-eaters, the last two: the whole herd takes after them (R290). */
   readonly founders?: readonly Genes[]
+  /** Those of his own that run on it, each as itself (R425, roamers.ts): `prey` and `pack` count them among their kind. Absent on an island from before 2026-12-27, where whoever was let loose had lost its name. */
+  readonly named?: readonly Roamer[]
   /** Guests shoot in it (a range at the jeep yard's gate). */
   readonly hunted: boolean
 }
@@ -201,6 +203,9 @@ export interface Crate {
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
   readonly fence?: FenceKind
 }
+
+/** One of his own loose on a range, as itself (R425): what its crate had of it, and its number among the site's things, by which a card, a statue or a day of his own finds it as they find a pen's animal. */
+export interface Roamer extends Omit<Crate, 'key' | 'at'> { readonly id: number }
 
 /**
  * One of the island's own that got away through a gate (R331). `animal` is who it is, as in a crate. Its pen stands empty
@@ -362,6 +367,8 @@ export interface Isle {
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
   readonly seat?: SeatTold
+  /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
+  readonly back?: readonly number[]
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
   /** The names of animals sold or dead, the latest last: no newcomer is given one for a long while (names.ts). */

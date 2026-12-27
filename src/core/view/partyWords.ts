@@ -225,6 +225,7 @@ export const PARTY_PAST = (from: string, a: string): string => `${from} would ha
 export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (id: HeartId) => string): string {
   switch (m.what) {
     case 'crate': return `${name(m.who)} is in no pen yet`
+    case 'loose': return `${name(m.who)} runs free: this wants it in a pen`
     case 'apart': return `${name(m.who)} is in ${area(m.area)}`
     case 'far': return `Their rails are ${m.squares} squares apart: ${m.most} at most`
     case 'window': return m.wants === 'water' ? `A window has ${name(m.has!)} in it, and no water` : m.has === null ? `No window has ${name(m.wants)} in it` : `A window has ${name(m.has)} in it, not ${name(m.wants)}`

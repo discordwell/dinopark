@@ -7,6 +7,7 @@ import { BREED, MARKET, type HeartId } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
 import { MEETS } from '../data/breeding.ts'
 import { bornWith, copiesOf, shown, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
+import { looseIn } from './roamers.ts'
 import type { Bred, Breed, Clutch, Isle, Kin } from './state.ts'
 
 export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], asked: null, bought: {} }
@@ -62,6 +63,8 @@ export interface Owned {
   readonly genes: Genes
   readonly coat: string | undefined
   readonly at: { readonly kind: 'pen'; readonly area: HeartId; readonly pen: number } | { readonly kind: 'young'; readonly area: HeartId; readonly key: number; readonly grown: boolean } | { readonly kind: 'crate'; readonly key: number }
+    /** Loose on a range (R425): `pen` is its number on the site, as a pen's animal has one. */
+    | { readonly kind: 'range'; readonly area: HeartId; readonly pen: number }
 }
 const kept = new WeakMap<Isle['areas'], { readonly crates: Isle['crates']; readonly grow: number; readonly all: readonly Owned[] }>()
 /** Every animal of the player's that somebody could breed from, `grow` being the days a young one takes. */
@@ -71,6 +74,7 @@ export function ownedOf(isle: Isle, grow: number): readonly Owned[] {
   const all: Owned[] = [
     ...isle.areas.flatMap((a) => [
       ...a.site.pens.map((p): Owned => ({ species: p.species, name: p.name, who: p.who, genes: p.genes ?? {}, coat: p.coat, at: { kind: 'pen', area: a.id, pen: p.id } })),
+      ...looseIn(a).map(({ who: l }): Owned => ({ species: l.species, name: l.name, who: l.who, genes: l.genes ?? {}, coat: l.coat, at: { kind: 'range', area: a.id, pen: l.id } })),
       ...(a.brood?.young ?? []).map((y): Owned => ({ species: y.species, name: y.name, who: y.who, genes: y.genes, coat: y.coat, at: { kind: 'young', area: a.id, key: y.key, grown: y.days >= grow } })),
     ]),
     ...isle.crates.map((c): Owned => ({ species: c.species, name: c.name, who: c.who, genes: c.genes ?? {}, coat: c.coat, at: { kind: 'crate', key: c.key } })),
