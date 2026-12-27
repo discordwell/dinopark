@@ -1304,6 +1304,27 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R430. In a car that will not start one can pull the door shut and sit still.** The coordinating session's (2026-12-27, `home/still`), reversible; it goes on from R375 and R418. Two players came to the same dead jeep in one afternoon. One
+got out laughing ("of course: door open and lamps on all night, battery flat"). The other saw two heads come in at the door: "I took my hands off everything and sat still. It pulled me out. Fair? Half: I had no way to know what to do in a
+dead car. But it is exactly the scene of the film, and here I sit in it." The open door killed the battery and lets them in. As soon as something comes his hand goes to it, and E pulls it to: held, it clicks; let go of on the way, it bangs.
+Behind it, whoever sits still is looked for and not found, by whatever lives there: a nose goes along the window, one stands on the bonnet, an eye is at the glass, claws try the door, the car rocks; after twelve to twenty-five seconds they
+have had enough, one after the other, and the last looks back. A small start and they stop and stare; the key held on, his gun, a quick turn of the head, or a door shut before a nose three metres off, and they have him: the glass cracks, goes,
+the head is in, and there is still the other door, or his gun. With the door open it is as it was, a bite and time to be out. In one that stopped for good it holds as well, before anybody comes too, and once for each pair. The groan of its
+starter is heard as any sound is, and once in a night whoever lives within 120 m of it comes to look, some fifteen seconds after the lamps are out: he has to have understood the joke first. What they leave on the glass the rain takes. No word
+is said about any of it. A car that starts stays as it is. The numbers are in `src/core/data/shutCar.ts`, the rest in `12-the-night-across-the-island.md`, section 11. Undo: `goesNoMore` false in `src/core/journey/shutCar.ts`;
+`SHUT_CAR.calls.metres` at 0 and nobody is sent. With it, of the same afternoon: one lamp in a land dies before his eyes and not three; E held for a dressing he has not got has his hand come out of his coat empty.
+
+**R435. Somebody can bring her dinner.** The coordinating session's (2026-12-27, `home/cabin`), reversible; it goes on from R389. A playtester (day-6), under the pen of its own tyrannosaur that was out: "a trolley with a leg and a row of ribs:
+Dimple's dinner, which nobody had brought her. (Tried to take it, no.)" By day a keeper goes round with the feed at eight and at two, to be seen on the lanes (`RUN_KEEPERS.rounds`). By night he can take it to her. The trolley stands in the tunnel
+to her pen; his hand goes to it from wherever he stands by it, E has him round at its bar, W pushes, E or his gun lets go. It is heavy, and one wheel squeaks: whoever hunts over him may go along with that. In the ladder's room stands its lift; the
+lever there, held, sends it up through a trap beside the hatch. She has the smell of it wherever she is and comes, her tread over him, and on the hall's board her pen is in; for a minute and a half she stands in it and eats, and whoever goes out by
+another way goes out unhunted by her. Fed, she stands and looks at him six seconds longer before she makes up her mind, for the rest of that night, on the last road too. Nothing points to it, nobody asks for it, and it is counted nowhere. It is so
+for any tyrannosaur of his that is out and has a hall under its pen. In the morning whoever looks after her says one sentence, once: "Somebody had seen to her dinner." (R399, R410, R417). `src/core/data/dinner.ts` has every number,
+`src/core/breach/dinner.ts` its rules, the leg `dines` in `animals/bigOneNight.ts` what she does. Undo: `DINNER.least` Infinity.
+And of the cabin that takes him there (R402), the same player: it is seen to hang (its floor a hand over the deck, swinging), its door's side has a striped sill he steps over and its other sides hold him; in the station it has one thing to do, the
+brake, to which his hand goes wherever he looks and his feet with E; the crank is folded and strapped till it hangs. A line that is not his on the high land wears his colours and cabins and no name, there is no lever on decks where nothing starts by
+one, the map's key says "Door number" for the numbers of two of a kind, and no stretch of his coaster is without a post or a girder under it.
+
 **R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
 hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
 window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard
@@ -1327,6 +1348,15 @@ what whoever knows him since the night does (R389, R429). No count, no pay, no w
 `src/core/data/bottles.ts`, `src/core/view/bottleView.ts`, `src/core/journey/yard.ts`; `tools/look/bottle.ts` has the pictures.
 And the same player's trolley ("22 s and four tries to get hold; a second E took me off again"): from wherever he stands within some two metres of it and looks at any of it, his hand goes to its bar, and E has him go round it to his place by himself;
 for the first two seconds on it a further E does not let go (`TROLLEY.reach`, `round`, `holds`).
+
+**R439. A swing.** The coordinating session's (2026-12-27, `home/swing`), reversible, and cut to R441 to R443 on the same day. day-6, who had built for eighteen hours, followed a creak along a road by night: "a child's swing by a
+brook, a lamp ... I built resorts for families by the hundred beds and never thought of one child. That is the first thing I will put up when it is day, by a brook, with a lamp." It could not: no shelf had one. Now a swing, a see-saw
+and a sandpit with a wooden beast in it to climb on stand in the Garden beside the bench, in the zoo from its first animal on and on the island, each on one spot, turned with R, in six colours or in those of the corner they stand in.
+Whoever comes past with a child stops there once: the children run over the open grass to it, not over water, and wait their turn; on the swing a child goes higher the longer it is on it; the see-saw goes with two, and one alone sits at its low end till
+another comes; one rides the wooden beast and others sit in the sand. Whoever came with them sits on a bench within 20 metres, two families to a bench, with the coats over its back, or stands by his child. From close by a rope and a small
+laugh are heard, very low. Parties of three and more are drawn with their children wherever they go. It is found by looking: no line, no card, no letter, no number, and nothing is earned by it. By night the player's own swing stands where he set it and goes to and
+fro in the gusts, without a sound; the one by the road is untouched. Undo: the three out of `SHED.first` and `SCENERY`; `plays` in `running/guests.ts` giving false. `src/core/running/playground.ts` (`PLAY` in `src/core/data/scenery.ts`),
+`src/assets/looks/brochure/garden/play.ts`, `src/game/running/children.ts`, `src/game/builder/playParts.ts`; `tools/look/play-pieces.ts` has the pieces in seconds, `tools/look/children.ts` the page.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

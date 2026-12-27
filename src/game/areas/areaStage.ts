@@ -23,7 +23,8 @@ import { createCrowd, type Walker } from '../builder/crowd.ts'
 import type { DayGround } from '../builder/dayGround.ts'
 import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
-import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
+import { createGardenLayer, heldFromAfar, isGarden } from '../builder/gardenLayer.ts'
+import type { PlayNow } from '../builder/playParts.ts'
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
@@ -67,6 +68,7 @@ export interface About {
   readonly keepers: readonly GuestView[]
   readonly poses: ReadonlyMap<string, AnimalPose>
   readonly trains?: readonly TrainNow[]
+  readonly play?: PlayNow
   readonly out: readonly number[]
   /** What goes about besides: one that is being fetched, and its van (builder/fetched.ts). */
   readonly more?: readonly EntityView[]
@@ -293,11 +295,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       const planted = all.filter(isGarden)
-      garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half)
+      garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       movers.sync(banks ? moving.map(onGround) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
-      heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
+      heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
       heldPieces(held?.pieces ?? [])
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)

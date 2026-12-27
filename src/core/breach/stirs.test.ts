@@ -44,6 +44,8 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     expect(longest / TICK_HZ).toBeLessThan(55)
     const used = act.breach.stirs!.used
     expect(new Set(used).size).toBe(used.length)
+    // 605 (playtest far-11: "the lamp that dies as I come: three times this sitting, too often").
+    expect(used.filter((id) => id.startsWith('lamp:')).length).toBeLessThanOrEqual(1)
     // The same kind twice running only where nothing else had been by for as long as that.
     for (const [i, m] of met.slice(1).entries()) if (m.e.what === met[i]!.e.what) expect((m.at - met[i]!.at) / TICK_HZ).toBeGreaterThanOrEqual(STIRS.longestSeconds)
     expect(met.every((m) => m.metres > 5)).toBe(true)

@@ -64,6 +64,9 @@ const cueRows: readonly Row[] = [
   { id: 'park.chime', sound: 'park.chime', cue: one('park.chime'), tells: 'The park opens', event: 'a day run', deserves: 3 },
   { id: 'park.crowd', sound: 'park.crowd', cue: one('park.crowd', 0.5), tells: 'They are coming in', event: 'a day run', deserves: 4 },
   { id: 'ui.cash', sound: 'ui.cash', cue: one('ui.cash', 0.8), tells: "The day's takings", event: "a day's end", deserves: 3 },
+  // R439: at a swing, from close by
+  { id: 'play.rope', sound: 'play.rope', cue: one('play.rope', 0.3), tells: 'A swing goes', event: 'a child on a swing, close by', deserves: 4 },
+  { id: 'play.laugh', sound: 'play.laugh', cue: one('play.laugh', 0.34), tells: 'Somebody likes it', event: 'children at play, close by', deserves: 4 },
   // A breakout: a park's bad afternoon
   { id: 'park.siren', sound: 'park.siren', cue: one('park.siren'), tells: 'Something is out', event: 'a breakout stops the day', deserves: 2 },
   { id: 'park.gasp', sound: 'park.gasp', cue: one('park.gasp'), tells: 'The crowd saw it', event: 'a breakout stops the day', deserves: 2 },
