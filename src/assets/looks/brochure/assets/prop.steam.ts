@@ -1,26 +1,49 @@
 import { Group } from 'three'
 import { Cut, define, instance, PI, tile, type V } from '../kit.ts'
 
-/** So many wisps, each up in so long, so high; and it goes thin between these seconds. */
-const WISPS = 7, RISES = 3.4, HIGH = 1.5, THINS = [6.4, 9.2] as const
+const RISES = 4.2, THINS = [6.4, 9.2] as const
+// Across the hollow, depth, height of the curl, share of a rise already gone.
+const places = [
+  [-.91, -.14, .66, .56], [-.61, .36, .93, .11], [-.4, -.23, .8, .79],
+  [-.15, .09, .98, .37], [.23, .34, .69, .91], [.46, -.18, .9, .23], [.77, .14, .81, .66],
+] as const
 
-// What goes up from where a large animal lay till a moment ago (R418): wisps out of the hollow in the straw, its middle the origin on the ground, `on` the seconds since he looked; fewer and thinner, and then none.
+// R418. The bed is still warm. Each thread draws up from the straw and
+// trails away at the top. The origin is on the ground under the hollow.
 export default define('prop.steam', (press) => {
-  const root = new Group(), wisps = Array.from({ length: WISPS }, (_, k) => {
+  const root = new Group()
+  const wisps = places.map((_, k) => {
     const m = new Cut(press)
     m.surface = tile.interlock
-    const edge = (i: number, s: number): V => { const t = i / 6, w = 0.02 + 0.075 * Math.sin(PI * t) ** 2; return [0.16 * Math.sin(t * 4.2 + k) + s * w, 0.62 * t, 0.08 * Math.sin(t * 5 + k * 1.7) + s * w * 0.5] }
-    for (let i = 0; i < 6; i++) m.quad(i % 2 ? '#7d8a88' : '#93a09c', edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1))
+    const tones = ['#b68b76', '#b68b76', '#ac9086', '#ac9086', '#837774', '#837774', '#5e5552']
+    for (const thread of [0, 1]) {
+      const edge = (i: number, side: number): V => {
+        const t = i / 7, u = thread ? .21 + .63 * t : t
+        const curl = .077 * Math.sin(6.1 * u + k * 1.8) + .13 * u * u
+        const width = .002 + (thread ? .013 : .031) * Math.sin(PI * t) ** 1.5
+        return [curl + thread * (.021 + .055 * Math.sin(PI * t)) + side * width, u, .19 - .5 * u + .031 * Math.sin(u * 5 + k) + side * width * (thread ? -.84 : .24)]
+      }
+      for (let i = 0; i < 7; i++) {
+        const col = thread ? '#83685c' : tones[i]!
+        m.quad(col, edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1))
+      }
+    }
     const w = m.finish(false)
     root.add(w)
     return w
   })
-  return instance(root, { on: 1e9 }, (_, t) => wisps.forEach((w, k) => {
-    const u = ((t / RISES + k / WISPS) % 1 + 1) % 1, left = 1 - Math.min(1, Math.max(0, (t - THINS[0]) / (THINS[1] - THINS[0]))), a = 2.4 * k
-    const size = Math.sin(PI * u) * left * (k / WISPS < left ? 1 : 0)
-    w.visible = size > 0.04
-    w.position.set((0.25 + 0.4 * ((k * 0.37) % 1)) * Math.sin(a), 0.1 + HIGH * u, (0.25 + 0.4 * ((k * 0.37) % 1)) * Math.cos(a))
-    w.scale.set(size * (1 + u), size, size * (1 + u))
-    w.rotation.y = a + 0.7 * t
-  }))
+  return instance(root, { on: 1e9 }, (_, t) => {
+    wisps.forEach((w, k) => {
+      const [x, z, height, phase] = places[k]!, u = (t / RISES + phase) % 1
+      // The edge of the hollow cools first. Let even the last curl thin
+      // continuously, without cutting a whole strip out in mid air.
+      const cool = THINS[1] - 2 * Math.max(0, Math.abs(x) - .15)
+      const heat = Math.max(0, Math.min(1, (cool - t) / (cool - THINS[0])))
+      const stretch = Math.sin(PI * u), width = stretch * heat, length = stretch * Math.sqrt(heat)
+      w.visible = width > .018
+      w.position.set(x + .14 * u + .061 * Math.sin(t + k), .035 + u * u * 1.17, z)
+      w.scale.set(width, height * length, length)
+      w.rotation.y = .23 * Math.sin(.67 * t + k) + (k % 2 ? .31 : -.26)
+    })
+  })
 })
