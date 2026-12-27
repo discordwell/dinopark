@@ -33,7 +33,7 @@ export function dearestIn(isle: Pick<Isle, 'bred'>, a: Area): Dear | undefined {
   const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => (c.head === undefined ? [] : [c.head.pen])))
   const much = (p: Area['site']['pens'][number]): number => (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0) + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + (heads.has(p.id) ? C.painted : 0) + C.attention * attentionOf(a.site.attention[p.id])
   const best = a.site.pens.reduce<{ readonly p: Area['site']['pens'][number]; readonly much: number } | null>((m, p) => (m === null || much(p) > m.much + 1e-9 ? { p, much: much(p) } : m), null)
-  return best === null ? undefined : { species: best.p.species, name: best.p.name, ...(best.p.coat ? { coat: best.p.coat } : {}), ...(best.p.genes ? { genes: best.p.genes } : {}) }
+  return best === null ? undefined : { species: best.p.species, name: best.p.name, ...(best.p.coat ? { coat: best.p.coat } : {}), ...(best.p.genes ? { genes: best.p.genes } : {}), ...(best.p.carer === undefined ? {} : { carer: best.p.carer }) }
 }
 /** His areas that are not the night's, each with the animal that will come to its fence, unless it has tonight. */
 function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly ShutArea[] {

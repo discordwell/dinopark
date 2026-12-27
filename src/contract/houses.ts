@@ -113,6 +113,9 @@ export interface Mover {
   readonly count?: number
 }
 
+/** R415: those with a point to them, told once a night (src/core/breach/houseMovers.ts). */
+export type Joke = 'lift' | 'belt'
+
 export interface Plan {
   readonly parts: readonly Part[]
   readonly lamps?: readonly PlanLamp[]

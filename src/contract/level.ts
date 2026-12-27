@@ -370,6 +370,8 @@ export interface BreachLevel {
   readonly unasked?: Unasked
   /** R389: the animals of this area he has done something for by day, by their pens (core/journey/loved.ts). Absent: a road, or no island's night. */
   readonly loved?: readonly LovedPen[]
+  /** R413: every animal of this area one of his men looks after by day, each with its `carer` (core/journey/kept.ts). Absent: a road, or no island's night. */
+  readonly kept?: readonly LovedPen[]
 }
 
 /** Somebody who did not get away. */

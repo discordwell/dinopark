@@ -10,6 +10,7 @@ import type { BreachSnapshot } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { HandsState } from './ownHands.ts'
+import type { Joke } from './houses.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
@@ -273,6 +274,8 @@ export interface TrolleyNight {
   readonly rolled: number
   /** The tick its bar began to go over to the other end. Absent: it did not, or has long. */
   readonly swings?: Tick
+  /** R415: he has ridden one tonight, and this one goes faster. */
+  readonly again?: true
   /** It shrieks on the rails, braked or in the corner. */
   readonly shrieks?: true
   /** What happens on this ride, where along the tunnel, since when, and when it was over (what lay on the rails is out of the way). */
@@ -332,6 +335,8 @@ export interface RoomsNight {
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
+  /** R415: the houses' jokes he has been near, by the mover that told each here; empty: another area's did. Absent: none yet. */
+  readonly jokes?: Partial<Readonly<Record<Joke, string>>>
   /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
   readonly hip?: { readonly misses: number; readonly last: Tick }
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
@@ -346,6 +351,8 @@ export type RoomsEvent =
   | { readonly kind: 'pipeKnocked'; readonly at: Vec2; readonly by: number | null }
   /** 361: one of your men, by roster place, says on his radio that he is still there. */
   | { readonly kind: 'manHeard'; readonly by: number; /** He says it out loud, from where he stands: "Marsh, with you." */ readonly there?: true }
+  /** R413: one of your men says on his radio what he has to say of an animal he looks after by day; `line` as TheirsNight.said has it, `of` the dead man whose it was, `call`: it has just been heard. */
+  | { readonly kind: 'ofTheirs'; readonly line: string; readonly by: number; readonly of?: number; readonly call?: true }
   /** R389, 392: he takes a telephone that rings off its hook (breach/phone.ts). */
   | { readonly kind: 'phoneLifted'; readonly at: Vec2 }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */

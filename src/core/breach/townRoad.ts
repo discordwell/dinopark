@@ -50,6 +50,8 @@ function meansToBe(town: TownEnd, b: Pick<BreachState, 'tick' | 'leaving' | 'wit
   if (leads > 0) return add(to, scale(sub(doorstep(town), to), leads))
   const with_ = since(b, b.leaving!.on)
   if (with_ <= 0) return at
+  // He has gone on before all was said: the same one goes to that door.
+  if (m === leader(b)) return doorstep(town)
   const line = town.way.at.map(([x, z]) => ({ x, z })), down = pointAlong(line, offLine(line, at).along).along
   return add(at, scale(down, Math.min(A.pace * with_, Math.max(0, A.to - fromGate(town.gate, at).s))))
 }
@@ -67,7 +69,7 @@ function doorstep(town: TownEnd): Vec2 {
 export function doorOpenFor(b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>): number {
   if (b.leaving?.calls === undefined) return -1
   if (b.withYou.length === 0) return since(b, b.leaving.calls)
-  return ahead(b) ? amongFor(b) - leadsAt(b) - T.among.leads.seconds : -1
+  return ahead(b) ? amongFor(b) - leadsAt(b) - T.among.leads.seconds : b.leaving.on !== undefined ? since(b, b.leaving.on) - T.among.leads.joins : -1
 }
 
 /** From `from` toward `to`, `most` metres at most. */

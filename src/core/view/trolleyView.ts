@@ -5,6 +5,7 @@ import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, FirstPersonView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { cornerOf, railAt, railed, railSpan, ridden, trolleyOf } from '../breach/rails.ts'
 import { depthUnder, hatchOfPen, zoneBelow } from '../breach/roomPlace.ts'
+import { ofFull } from '../breach/trolley.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -68,7 +69,7 @@ export function rodeHeavy(b: Pick<BreachState, 'rooms' | 'tick'>, metres: number
   }) === true
 }
 /** Where the k-th of them falls, metres along the tunnel: it comes toward him, over him and on. */
-const treadAt = (t: TrolleyNight, at: number, k: number): number => t.happens!.metres + t.way * (T.pace.top * 0.9 * at + T.happens.heavy.ahead - T.happens.heavy.nears * k)
+const treadAt = (t: TrolleyNight, at: number, k: number): number => t.happens!.metres + t.way * (T.pace.middle.meets * 0.9 * at + T.happens.heavy.ahead - T.happens.heavy.nears * k)
 /** His own lantern goes with the last of them, and is back a moment before they are. */
 const lantern = (b: BreachState, t: TrolleyNight): number => {
   const dark = darkFor(b, t), D = T.happens.dark
@@ -134,7 +135,7 @@ export function rideEye(level: BreachLevel, b: BreachState, eye: Vec3): Vec3 {
   const t = ridden(b)
   if (t === undefined) return eye
   const { dir } = railAt(hatchOfPen(level, t.pen)!.at, t.metres + t.way * BODY.board.x), L = T.lean
-  const on = Math.max(0, Math.min(1, ago(b, b.rooms!.ride!.since) / T.onSeconds)), joint = exact.sin(Math.PI * 2 * (t.rolled / 6)), hard = t.pace / T.pace.top
+  const on = Math.max(0, Math.min(1, ago(b, b.rooms!.ride!.since) / T.onSeconds)), joint = exact.sin(Math.PI * 2 * (t.rolled / 6)), hard = t.pace / T.pace.middle.meets
   return { x: eye.x - dir.x * t.way * L.back * on, z: eye.z - dir.z * t.way * L.back * on, y: eye.y + (BODY.board.y - L.down) * on + 0.012 * hard * Math.max(0, joint) + (t.shrieks === true ? 0.006 * exact.sin((b.tick as number) * 2.3) : 0) }
 }
 
@@ -150,7 +151,7 @@ export function trolleyMoments(level: BreachLevel, b: BreachState, room: ZoneRoo
     if (h === undefined) continue
     const at = railAt(h, t.metres).at, say = (key: string, sound: SoundCue['sound'], p: Vec3, volume: number, more: Partial<SoundCue> = {}): void => void out.push({ key: `trolley:${t.pen}:${key}`, cue: { sound, at: p, volume, ...more } })
     if (t.pace > 0.3) {
-      const hard = t.pace / T.pace.top, every = 0.5, n = Math.floor(seconds / every)
+      const hard = ofFull(t.pace), every = 0.5, n = Math.floor(seconds / every)
       if (seconds - n * every < 0.25) say(`rolls:${n}`, 'trolley.rolls', v(at, FLOOR_Y + 0.3), 0.35 + 0.75 * hard, { count: 1 + Math.round(4 * hard) })
       const joint = Math.floor(t.rolled / 6)
       if (t.rolled - joint * 6 < Math.max(0.35, t.pace * 0.2)) say(`joint:${joint}`, 'trolley.joint', v(at, FLOOR_Y + 0.2), 0.4 + 0.6 * hard, { count: 1 + Math.round(4 * hard) })

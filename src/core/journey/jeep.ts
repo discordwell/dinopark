@@ -198,7 +198,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   const leave = (): BreachState => {
     say(s.id, 'out')
     if (!n.runs && n.dead === undefined) { const { over: _o, asks: _a, coughed: _c, lean: _l, ...rest } = n; set(s.id, { ...rest, turned: 0 }) }
-    return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!, b.player.yaw) } } }
+    return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
   // Stopped for good, he gets down when he asks for it: by E, or by a key of his feet pressed anew. One he has held since he drove is none ("he is put out of the seat without pressing anything", far-6, 2724).
@@ -323,13 +323,14 @@ export function crossing(level: BreachLevel, b: BreachState): BreachState {
 
 /**
  * Where he gets down: on the side he looks to, or at the driver's door where he looks ahead; on the other where only that is on the road (far-6, 207: four minutes lost in black land beside it), or
- * where there is no open ground; or behind.
+ * where there is no open ground; or behind. 468: and by none where something stands with its head at that door, if another is free of it.
  */
-function downBeside(level: BreachLevel, n: JeepNight, yaw: number): Vec2 {
+function downBeside(level: BreachLevel, b: Pick<BreachState, 'actors'>, n: JeepNight, yaw: number): Vec2 {
   const looks = wrapAngle(yaw - n.yaw) < -0.5 ? 1 : -1, out = Math.abs(J.door.right)
   const [at, other, behind] = [{ ahead: J.door.ahead, right: looks * out }, { ahead: J.door.ahead, right: -looks * out }, { ahead: -J.half.long - 0.8, right: 0 }].map((p) => onJeep(n, p)) as [Vec2, Vec2, Vec2]
   const onRoad = (p: Vec2): boolean => level.road?.lines.some((l) => offLine(l, p).d <= ROAD_LIES.half) === true
-  const places = !onRoad(at) && onRoad(other) ? [other, at, behind] : [at, other, behind]
+  const taken = (p: Vec2): boolean => b.actors.some((a) => a.mode !== 'dead' && a.kind !== 'compy' && distance(a.at, p) < J.sits.clear && distance(a.at, p) < distance(a.at, n.at))
+  const all = !onRoad(at) && onRoad(other) ? [other, at, behind] : [at, other, behind], places = [...all.filter((p) => !taken(p)), ...all.filter(taken)]
   const open = places.map((p) => openNear(level, 'person', { ...p, y: topAt(level, p) }, 1.1)).find((p) => p !== null)
   return open ? { x: open.x, z: open.z } : places[0]!
 }

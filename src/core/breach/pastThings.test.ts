@@ -7,7 +7,7 @@ import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, type Vec2 } from '../geom/vec2.ts'
 import { feetOf, groundAt, worldOf } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { movePlayer, stoppedShort } from './player.ts'
+import { climbs, movePlayer, stoppedShort } from './player.ts'
 
 const { level, breach } = oneNight('compact')
 const { min, max } = level.geometry.bounds, solids = worldOf(level).set.colliders.filter((c) => c.blocksMove)
@@ -56,6 +56,21 @@ it('and over what reaches to his chest, a long hedge or a desk, come at straight
   expect(walks(hedge, { crouch: true }).z).toBeGreaterThan(0.6)
   // Higher than that it is what it looks: no way over.
   expect(walks([box('land:hedge:1', -9, 9, -0.55, 0.55, 1.6)], { moveZ: 0.8, moveX: 0.6, seconds: 2.4 }).z).toBeGreaterThan(0.6)
+})
+// far-10, 2026-12-27 (494; 2735, 2858): "walked through a stack of boards", "through a fallen trunk on the road": at a run he had been over each in half a second, with nothing heard.
+it('at a run too it takes him about as long as it would take a man, and he is heard at it once', () => {
+  const trunk = box('land:log:1', -6, 6, -0.5, 0.5, 1.05), on = { ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, trunk] } }
+  let p = { ...breach.player, at: add(spot, { x: 0, z: 1.6 }), feet: groundAt(level, spot), yaw: 0, sprintLeft: 6, underground: null, inside: null }, began = 0, touched = -1, over = -1
+  for (let t = 0; t < 6 * TICK_HZ && over < 0; t++) {
+    const given = { ...IDLE_INPUT, moveZ: 1, sprint: true }, next = movePlayer(on, p, given, 1 / TICK_HZ).player, stop = stoppedShort(on, p, next, given, 1 / TICK_HZ), { stoppedMetres: _s, ...rest } = next
+    if (climbs(on, p, next)) began++
+    p = { ...rest, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }) } as typeof p
+    if (touched < 0 && began > 0) touched = t
+    if (p.at.z - spot.z < -0.9 && feetOf(on, p) < groundAt(level, p.at) + 0.1) over = t
+  }
+  expect(began).toBe(1)
+  expect((over - touched) / TICK_HZ).toBeGreaterThan(1)
+  expect((over - touched) / TICK_HZ).toBeLessThan(2.2)
 })
 it('he is led round what is higher, straight at its middle too, and a long one holds him', () => {
   const bins = [box('land:walk:bin', -1.1, 1.1, -0.6, 0.6, 1.3)]

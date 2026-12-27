@@ -356,6 +356,16 @@ it('a man who has died for him leaves the rounds he had in his hand beside him, 
   const took = run(stood(after(40), { x: left!.at.x + 0.8, z: left!.at.z }, left!.at), { use: true }, 2)
   expect(took.act.breach.hands!.loose).toBe(LOOSE.byTheFallen)
   expect(kinds(run(took.act, { use: true }, 2).events, 'roundsTaken')).toHaveLength(0)
+  // 500 (far-10, 2026-12-27: "HIS GUN LIES UNDER MY HAND AND I CANNOT TAKE IT ... minded, with 0 rounds, more than any other fault"): stood over him from any side and looking at him or at his gun, his hand goes there, once.
+  for (const [dx, dz] of [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const) for (const looks of [{ x: 0, z: 0 }, { x: -0.633, z: 0 }, { x: 0.633, z: 0 }]) {
+    const by = stood(after(40), { x: open.x + dx, z: open.z + dz }, { x: open.x + looks.x, z: open.z + looks.z }), name = `${dx},${dz} at ${looks.x}`
+    expect(usableOf(by.level, by.breach)?.kind, name).toBe('rounds')
+    const had = run(by, { use: true }, 2)
+    expect(had.act.breach.hands!.loose, name).toBe(LOOSE.byTheFallen)
+    expect(looseNow(had.act.level, had.act.breach).filter((r) => !had.act.breach.hands!.taken.includes(r.id)), name).toEqual([])
+  }
+  // And whether the player stood on a bank over him as he fell or in a ditch.
+  for (const by of [-1.2, 0, 1.2]) expect(looseNow(after(40).level, { ...after(40).breach, hits: [{ ...hit, feet: groundAt(out.level, open) + by }] }), `${by}`).toHaveLength(1)
 })
 
 // Playtest new-2, 2026-12-24 (145, 193, 197): "a hand on an empty rack" at each of four presses, one of them at the jeep beside it.

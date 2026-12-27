@@ -794,7 +794,8 @@ the other side", and nobody ever says more. Where hunger or a ride is why, the l
 its fence a row; whoever goes next stands looking out over its fence, where it will go for it (`gazes`, `src/game/running/life.ts`). When one goes, how often and which one it is are as they were. Of 98 that got out of 48 zoos whose owner buys the fence THREAT names every morning, 78 had
 not been named that day, and 2 of 94 now, once he looks again after his last new pen (`tools/play/named.ts`). With it, the small stones in the same player's way: a post of a gondola stands beside his own trees and not on them; the map gives way where gold lies under the list, and that
 it slides is said once, where it is first needed; nobody speaks over what he is building or on a card's buttons; what brings money says "brings"; and after an escape it is said whether sending everybody out was needed, worked out by playing it again without (`evacuationOf`), nobody
-being paid for once the animal sleeps. Undo: `WELL` unsaid; `thenNow` and `thenOut` empty; `GAZES` 0; `BESIDE` and `PLANTED` 0; `createSlides` never true.
+being paid for once the animal sleeps. *2026-12-27, the coordinating session's after day-7 (D304: "the keeper with one sentence for all of them", of Bramble and of Robin alike):* that it is well is said first and always; the sentence after it is that of whoever looks after the animal, in
+his own voice, and of another of his another; before they have names it is "a keeper", with a sentence for each animal, the first of them as above (`WELLS`, `src/core/view/carerWords.ts`; two that go together have the plain one). Undo: `WELL` unsaid; `thenNow` and `thenOut` empty; `GAZES` 0; `BESIDE` and `PLANTED` 0; `createSlides` never true.
 
 **R388. The island has a day of its own, and it is his.** The coordinating session's (2026-12-26, `home/kind`), reversible; for the owner's "I would like them to really want to continue" and for three players who had grown rich on
 the island and had nothing left there to want. He names it, says for whom it is held, who goes round and past what, what goes up over which water and which ride runs last. It asks for nothing, no letter wants it, and it never
@@ -1040,9 +1041,19 @@ said ("Moss was Dana's. I have it now."); and "You two never met" is said no mor
 
 **R411. One of them is on the first page.** The coordinating session's (2026-12-27, `home/own-way`), reversible; for the second of those empty days. On the second morning without a letter the town's paper wants one of his animals on its first page
 tomorrow. The assistant says so and nothing opens by itself; a press on his words lays the page open as it will be printed, with a picture of the animal as it stands in its pen that moment. He says which, by its name or by a press on it on the
-map, and may write a line under it (44 letters, as a plate takes). It costs nothing, pays nothing and brings nobody. It can be changed till it is printed; left alone, the paper takes the one most people went to see the day before. From the next
+map, and may write a line under it (72 letters, as a plate takes; 44 until day-7 wrote one of 56, D313). It costs nothing, pays nothing and brings nobody. It can be changed till it is printed; left alone, the paper takes the one most people went to see the day before. From the next
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
+
+**R413. What they say of theirs by night.** The coordinating session's (2026-12-27, `home/own-way`), reversible; the other half of R410. By day each of the six looks after some of the animals and has something to say of them; by night he meets them
+again, and what he says then is the other half of a sentence the player has heard from him: Reyes, who by day "talks to them all day. One day one of them is going to answer", says "There. It answered."; Lindqvist, "I am not afraid of Fennel. I am a
+little afraid of Fennel", says "I am not afraid of it." None of the ten explains itself, for whoever has heard the first half needs none and whoever has not is to notice nothing; no animal is named, for each has the name the player gave it and the
+lines are recordings. Okafor: "I know what hungry looks like." Reyes: "There. It answered." Dana: "It is frightened too." Marsh: "I was against it." Abara: "It only wanted to see the other side." Lindqvist: "I am not afraid of it." Any of them, as
+the gun comes to the player's eye on one of his: "That one is mine."; after it came down again without a shot: "I saw that."; after it has fallen to the player: "Give me a minute."; and another before the animal of one who has fallen: "That one was
+Dana's." Each once a night at the most, only of his own, only by a man who lives and is the one near (R372), but for Reyes and Lindqvist, who may have heard their own call as the player has; never while something is after the player, never within half
+a minute of another, never over another line. "That one is mine." comes in that moment or not at all. Nothing is counted and nothing follows. On a night on which nobody looks after an animal, or that began before this, nobody says anything. Whoever
+lies dead on the roads and in the areas wears a driver's jacket and no longer a keeper's clothes: by day there are six keepers, each with a face (`core/breach/ofTheirs.ts`, `core/data/ofTheirs.ts`, `core/data/speech.ts`,
+`tools/play/theirs.ts` listens for them over whole nights). Undo: `OF_THEIRS.on` false.
 
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
@@ -1091,7 +1102,7 @@ nor there under a gondola half drawn. Undo: `chalkGround` empty.
 high towers or down to a low one: a rattle over the top, air going down, what it hangs on humming lower with it (`ride.dive`); on the test ride, and from outside where the view is near. Undo: the cue unplayed.
 
 **R362. A plate with his own words.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; two afternoons "a little empty: nobody asked anything and I had no wish I could pay for". A bench, a statue, a fountain,
-an arch, a clipped hedge or a tree he set takes a line of 44 letters, free, at any hour; whoever sits down or stops there reads it out. The assistant says so once, in an afternoon in which nobody wants anything. No
+an arch, a clipped hedge or a tree he set takes a line of 72 letters (44 until 2026-12-27, D313), free, at any hour; whoever sits down or stops there reads it out. The assistant says so once, in an afternoon in which nobody wants anything. No
 number changes with it. Undo: `PLATES` empty.
 
 **R363. What waits for the kept place may have it.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. The nurse keeps two places in the yard for the animal he wants; an egg of another kind that is ready

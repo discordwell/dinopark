@@ -23,6 +23,9 @@ export const aloft = (level: BreachLevel, you: You): boolean => overTheGround(le
 /** How high over its feet an animal's jaws come: a share of its drawn height, so the tallest still takes who leans from a deck. */
 const jawsOver = (kind: Actor['kind']): number => assetSpec((kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES] : PACKS[kind as keyof typeof PACKS]).asset).size[1] * ALOFT.jaws
 
-/** Whether an animal below gets its jaws to him, however near it stands under him. On the ground, always: how near is its own rule's. */
-export const jawsReach = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, you: You): boolean =>
-  !aloft(level, you) || feetOf(level, you) - feetOf(level, a) <= jawsOver(a.kind)
+/** 468: down on the floor of a jeep he is under its door and its wheel: no head as large as a horned one's comes in so far (data/journey.ts JEEP.sits). A pair's does (JEEP.ducked). */
+const underTheDoor = (kind: Actor['kind'], you: Partial<Pick<PlayerState, 'jeep' | 'stance'>>): boolean => you.jeep !== undefined && you.stance === 'crouch' && kind in SPECIES && ['large', 'gentle'].includes(SPECIES[kind as keyof typeof SPECIES].breach.role.kind)
+
+/** Whether an animal below gets its jaws to him, however near it stands under him. On the ground, always, but for the floor of a jeep: how near is its own rule's. */
+export const jawsReach = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, you: You & Partial<Pick<PlayerState, 'jeep' | 'stance'>>): boolean =>
+  !underTheDoor(a.kind, you) && (!aloft(level, you) || feetOf(level, you) - feetOf(level, a) <= jawsOver(a.kind))

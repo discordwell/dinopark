@@ -27,6 +27,15 @@ import { HAND_SAYS, namesOf } from './runWords.ts'
 
 export type Decor = Extract<Action, { readonly type: 'decor' }>
 
+/**
+ * The Garden's list, of the things there are: what goes in a pen last, and "Take up" before that. It is asked of these alone and not of what stands (D308), so that no tile moves
+ * under the hand as he lays the first thing or takes up the last.
+ */
+export function gardenList(kinds: readonly SceneryKind[]): readonly (SceneryKind | 'take')[] {
+  const pen = kinds.findIndex((k) => SCENERY[k].place === 'pen'), at = pen < 0 ? kinds.length : pen
+  return kinds.length ? [...kinds.slice(0, at), 'take', ...kinds.slice(at)] : []
+}
+
 /** $M as a small thing's price is said: "$50K", "$1.2M". */
 export const small = (m: number): string => (Math.abs(m) < 0.995 ? `$${Math.round(m * 1000)}K` : `$${m.toFixed(1)}M`)
 /** $M a day the zoo takes for each guest more (runView.ts's own measure). */
