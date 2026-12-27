@@ -12,7 +12,7 @@ import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import type { LidSight } from '../../src/core/data/lids.ts'
 import { sirenOwnOf } from '../../src/core/breach/hallAt.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { distance } from '../../src/core/geom/vec2.ts'
+import { distance, forward } from '../../src/core/geom/vec2.ts'
 import { carOf, hasWiper } from '../../src/core/journey/carScenes.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { isLone } from '../../src/core/breach/animals/lonely.ts'
@@ -25,7 +25,7 @@ interface Siren { readonly area: string; own: string; came: number; went: boolea
 interface Car { readonly leg: string; readonly number: number; coughs: number; died: boolean; had: string[] }
 const lids: Lid[] = [], sirens = new Map<string, Siren>(), cars = new Map<string, Car>()
 const PLAIN = 16
-let calls = 0
+let calls = 0, beside = 0
 
 /** The nearest living thing he has in plain sight from the gap, whichever way he looks. */
 function nearest({ level, breach: b }: BreachAct): Lid['near'] {
@@ -60,7 +60,11 @@ function watch(act: BreachAct, events: readonly GameEvent[]): void {
   if (c === undefined || n === undefined) return
   if (n.flat !== undefined && n.dead === undefined) c.died = true
   had('window', n.sill !== undefined); had('alone', n.alone !== undefined); had('crosses', n.met?.actor != null); had('feeds', n.feeds !== undefined && n.dead !== undefined); had('struck', n.struck > 0); had('dims', n.dead !== undefined && n.flat !== undefined)
-  had('runs with it', b.player.jeep !== undefined && b.prowl?.some((m) => m.knows === 'following') === true)
+  // Whoever was at him as he got into a later car falls back from it: that is no run. One that keeps level with it for two seconds is.
+  const ahead = forward(n.yaw), followers = b.player.jeep === undefined || b.prowl === undefined ? [] : b.prowl.filter((m) => m.knows === 'following').map((m) => m.pack)
+  const level_ = b.actors.some((a) => a.mode !== 'dead' && followers.some((p) => p === a.pack) && distance(a.at, n.at) < 9 && (a.at.x - n.at.x) * ahead.x + (a.at.z - n.at.z) * ahead.z > -3)
+  beside = level_ && (n.road?.pace ?? 0) > 3 ? beside + 1 : 0
+  had('runs with it', beside >= 2 * TICK_HZ)
 }
 
 const row: { readonly ended: string | null; readonly minutes?: number } = playNight(Number(seed), Number(days), way as Parameters<typeof playNight>[2], Number(minutes), undefined, undefined, undefined, undefined, watch)
