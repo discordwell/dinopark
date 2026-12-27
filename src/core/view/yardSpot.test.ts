@@ -72,7 +72,8 @@ describe('an animal held where nobody feeds it', () => {
       for (let x = Math.max(0, plot.x - across + 1); x + across <= W; x++) for (let y = 0; y + across <= H; y++) for (const turn of TURNS) { const corner = cellOf(x, y), n = walk[endsOf(corner, across, turn).back] ?? -1; if (n >= 0 && n <= far && act(his, { type: 'pen', species, corner, turn, fence: 'wire' }).ok) eats = true }
       if (eats) expect(hungryThere(run.park, [species])).toEqual([])
     }
-    expect(LAND_HUNGRY([])).toBe('')
-    expect(LAND_HUNGRY(['velociraptor'])).toBe('Keepers do not get that far with the food for a velociraptor: it wants another keepers’ yard beside it.')
+    expect(LAND_HUNGRY([], 2)).toBe('')
+    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('No keeper gets there with their food yet: it wants another keepers’ yard beside it.')
+    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('Keepers do not get that far with the food for a velociraptor: it wants another keepers’ yard beside it.')
   })
 })

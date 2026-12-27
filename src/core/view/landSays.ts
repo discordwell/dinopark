@@ -24,7 +24,7 @@ export function landSays(park: FbPark): string {
     }
     const names = (of: readonly SpeciesId[]): string[] => of.map((s) => animalName(s).toLowerCase())
     const fits = all.filter(takes)
-    says = `${LAND_TAKES(names(fits), names(all.filter((s) => !fits.includes(s))))} ${LAND_HUNGRY(names(hungryThere(park, fits)))}`.trim()
+    says = `${LAND_TAKES(names(fits), names(all.filter((s) => !fits.includes(s))))} ${LAND_HUNGRY(names(hungryThere(park, fits)), fits.length)}`.trim()
   }
   last = { of: rich, says }
   return says
