@@ -2,8 +2,8 @@
 //   node tools/play/moons.ts [ROADS]
 // For each arm of each road: how many places of it, two metres apart, have water before him, how many are open enough for a late road, and how far along the first of them lies; then how much of what lies within the light's
 // reach there stands in it and how much in a shadow.
-//   node tools/play/moons.ts --night=SEED [--way=sneak] [--days=16]   a whole scripted night (tools/play/ways.ts), one line: when and on which leg it came, how long he stood in it, whether any pair had him by it or came
-// for him while it stood and in the half minute after, and the bites of that time
+//   node tools/play/moons.ts --night=SEED [--way=sneak] [--days=16] [--dark]   a whole scripted night (tools/play/ways.ts), one line: when and on which leg it came, how long he stood in it, whether any pair had him by it or came
+// for him while it stood and in the half minute after, and the bites of that time; --dark: it comes, and gives no light
 import type { Goal, RoadSpec } from '../../src/contract/journey.ts'
 import { coverBy, inMoon, moonNow, worthAMoon } from '../../src/core/breach/moon.ts'
 import { MOON } from '../../src/core/data/moon.ts'
@@ -17,6 +17,8 @@ import { oneNight } from '../../src/core/testing/oneNight.ts'
 import { playNight } from './ways.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
+// The same minute with no light in it, to be laid beside it.
+if (flags.has('dark')) Object.assign(MOON, { radius: 0 })
 if (flags.has('night')) {
   const seed = Number(flags.get('night')), n = { came: null as null | { minute: number; leg: string }, stood: 0, near: 0, hunted: false, hurts: 0 }
   let until = -1, coming = new Set<number>()
