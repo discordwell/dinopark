@@ -118,6 +118,7 @@ import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Hung, Keepsake, Photo } from '../app/gameSave.ts'
+import { createFilm } from './film.ts'
 import { PRINT, createHisCamera } from './hisWall.ts'
 import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, type PhotoAt } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
@@ -131,8 +132,8 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
-import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PARTY_THANKS, TILL_DUSK } from '../../core/view/partyWords.ts'
-import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
+import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PARTY_THANKS, PRINT_SAYS, TILL_DUSK, givesOf } from '../../core/view/partyWords.ts'
+import { atTheRail, heardThere, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
@@ -224,6 +225,8 @@ export interface AreasHooks {
 const WHOLE_FROM = 470
 /** Pixels of the photograph of a day of his own, as the zoo's last evening's. */
 const OWN_PRINT = { width: 720, height: 450 }
+/** What the island's clock goes at while a film is on, in times its first speed. */
+const FILM_PACE = 0.3
 /** How near he comes to the town he owns (R398), and what it is before he has done anything there. */
 const TOWN_VIEW = 150, AS_IT_WAS: TownIs = {}
 const NEAREST = 24
@@ -405,7 +408,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Letters and stamps that came while nobody was to speak. */
   let heldPost: Parameters<typeof hud.post>[0][] = []
   /** Nobody speaks and no letter comes: he has eyes for his own animal, or sits in a ride of his own. */
-  const hushes = (): boolean => own.hushes(clock) || seat.on()
+  const hushes = (): boolean => own.hushes(clock) || seat.on() || film.on()
   const post = (note: Parameters<typeof hud.post>[0]): void => { if (hushes()) heldPost.push(note); else hud.post(note) }
   /** Puts a line up now, unless its reason is gone. */
   const speak = (s: Said): void => {
@@ -559,7 +562,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       case 'dusk':
         if (h.day === 1) once('night', null, SAY.night)
-        for (const { from, text } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) say(null, text, 9, undefined, undefined, from)
+        for (const { from, text, who } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16, undefined, undefined, from); leads = { text, go: () => showFilm(who) } }
         break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
       case 'mended': say(null, SAY.mended(nameOf(h.area, h.pen)), 5); break
@@ -627,6 +630,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         if (h.how === 'no') break
         if (h.how === 'met') { paid.push(PAID_BY(from, p.paysM)); sound('verdict.met') } else sound('verdict.missed', 0.6)
+        if (h.how === 'met' && givesOf(p) === 'print') prints = [...prints, { who: p.who, from }]
         // Whoever writes has a name of his own, over the assistant's face.
         say(null, h.how === 'met' ? (ofDay(r.tick) < OPEN_TICKS && TILL_DUSK(p.said)) || PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
         break
@@ -686,6 +690,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
     // In the front seat the island goes on at a pace of its own, however he had set the clock (R405).
+    // A film is looked at in its own time: at the fastest speed it had been morning before it was over.
+    if (film.on() && !control && !isStopped()) return FILM_PACE * RUN_CLOCK.ticksASecond
     const held = control || isStopped() ? null : seat.pace()
     if (held !== null) return held
     // While he lays out a day of his own the clock waits for him: an animal had got out over it (seen 2026-12-26).
@@ -1805,6 +1811,31 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     start.onOwnDay?.(ownPhoto)
   }
   wallsOwn()
+  /** What some of those who write pay with (R419): the film of that night, and a picture of what he did for them. */
+  const film = createFilm(overlay)
+  function showFilm(who: number): void {
+    const at = standing(r.isle, who), pen = at && middleOf(at.area.id, at.pen.id)
+    if (!at || !pen || control || r.escape || seat.on()) return
+    photoDown()
+    putDown()
+    inspect = asked = null
+    if (at.area.id !== active || looking) setActive(at.area.id)
+    film.show(pen, sideOf(at.pen) * M, at.pen.name, view)
+    sound('ui.card', 0.7)
+  }
+  /** Those not taken yet: the first is, as soon as he is in the area it is of and nothing lies over the island. */
+  let prints: readonly { readonly who: readonly number[]; readonly from: string }[] = []
+  const takePrint = (): void => {
+    const [one, ...rest] = prints, at = one ? one.who.flatMap((w) => standing(r.isle, w) ?? []) : []
+    if (!one) return
+    if (!at.length) { prints = rest; return }
+    if (at[0]!.area.id !== active || looking || view.half > WHOLE_FROM || control || r.escape || seat.on() || film.on() || camera.on() || start.headless) return
+    prints = rest
+    const day = r.isle.day + 1, says = PRINT_SAYS(one.from, partyNames(r.isle, one), day), wall = breed.mayWall()
+    const url = photograph(stage, (box) => scene.closeUp(printOf(at.filter((x) => x.area.id === active).map((x) => x.pen)), box), OWN_PRINT)
+    if (wall) hangs([...onWall, { url, says, day }])
+    post({ html: printNote(url, says, wall), seconds: 16, slows: false, from: one.from })
+  }
   const camera = createHisCamera(overlay, {
     take(box) {
       let url = ''
@@ -1932,6 +1963,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.look(view)
   }
   const onDown = (e: PointerEvent): void => {
+    if (film.on()) return film.end()
     if (e.button === 2 || control || seat.on()) return
     canvas.setPointerCapture(e.pointerId)
     pointer = { x: e.clientX, y: e.clientY }
@@ -1993,6 +2025,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else inspect = asked = null
   }
   const onKey = (e: KeyboardEvent): void => {
+    if (film.on()) return film.end()
     if (camera.on() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); if (e.code === 'Escape') camera.shut(); else camera.press(); return }
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
@@ -2148,7 +2181,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
 
   const draw = (seconds: number, life: number): void => {
-    const along = ownDay.goes(seconds)
+    const filmed = film.view(seconds), along = filmed ?? ownDay.goes(seconds)
     if (along) { view = along; glide = null; staying = beside = null; watch = null }
     else if (glide) {
       glide.t = Math.min(1, glide.t + seconds / glide.seconds)
@@ -2415,6 +2448,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     player?.play(cues, sits?.ears ?? null, hears(read))
     cues = []
     ownDay.rendered()
+    if (prints.length) takePrint()
     // Last, when the panels and the signs over the ground are drawn too: the picture on the room's monitor is all of it (isle-1: the landing's sign over the hatchery).
     control?.rendered()
   }
@@ -2545,6 +2579,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ownCard.dispose()
       townCard.dispose()
       camera.dispose()
+      film.dispose()
       sold.dispose()
       breed.dispose()
       hud.dispose()

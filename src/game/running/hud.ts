@@ -115,7 +115,7 @@ const CSS = `
 .run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:clamp(64px,calc(var(--room,600px) - 250px),190px);border-radius:8px}
 .run-post .run-card p{margin:0}
 .run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
-.run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
+.run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.print img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;box-sizing:border-box;border:7px solid #fffdf4;box-shadow:0 1px 4px #0326336b;margin-bottom:7px}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
 /* Under the stamp's sheet, whose OK hangs over its edge. */
 .run-post .run-card.further{margin-top:26px;animation:none;gap:7px;padding:11px 13px 12px}
 .run-post .run-card.further .costs{font-size:13px;color:#7a4a21}
