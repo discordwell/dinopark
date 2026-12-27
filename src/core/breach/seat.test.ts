@@ -5,10 +5,11 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { CoasterEvent, CoasterWay, OwnCoaster } from '../../contract/ownPark.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
-import { COASTER_STANDS as K } from '../data/ownNight.ts'
+import { ALONGSIDE, COASTER_STANDS as K } from '../data/ownNight.ts'
 import { SEAT_NIGHT as S } from '../data/seat.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
+import type { Collider } from '../geom/shapes.ts'
 import { distance } from '../geom/vec2.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { playRunning } from '../running/play.ts'
@@ -19,7 +20,9 @@ import { looksFrom } from '../view/seatView.ts'
 import { viewOf } from '../view/screen.ts'
 import { coasterWayOf, onPlan, onRails } from './coasters.ts'
 import { withOneNight } from './oneNight.ts'
+import { feetOf } from '../ground/world.ts'
 import { besideCar, gunwaleOf, ridesIt } from './seat.ts'
+import { solidsInHisWay } from './seatWay.ts'
 import { roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -113,6 +116,48 @@ test('once round his own track, held in it, with every hunter of the night awake
   expect(you(p).feet).toBeCloseTo(s.deck, 1)
   expect(p.act.breach.hurt).toBeUndefined()
 }, 400_000)
+
+/** Home, with a pair that came in with it up on the platform before his car, looking for him. */
+function lookedFor(from: Played): Played {
+  const b = from.act.breach, on = b.prowl!.find((m) => level.packs.find((k) => k.id === m.pack)?.species === 'velociraptor' && b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').length > 1)!
+  let k = 0
+  const actors = b.actors.map((a) => (a.pack !== on.pack || a.mode === 'dead' ? a : { ...a, at: onPlan(s, K.front - 2 + 2.4 * k++, 4.4), feet: s.deck }))
+  const { runs: _r, ...mind } = on, mine = { ...mind, knows: 'unaware' as const, sure: 0, since: b.tick, visits: { at: { ...beside, y: s.deck }, by: (b.tick + 45 * TICK_HZ) as never, stands: ALONGSIDE.his.looks.stands, far: true as const } }
+  return { ...from, act: { ...from.act, breach: { ...b, actors, prowl: b.prowl!.map((m) => (m === on ? mine : m)) } } }
+}
+test('home, whoever has come up to look for him does not find him while he sits still under the bar, and does when he turns about', () => {
+  const home = lookedFor(goes(till(away(), (p) => train(p).phase === 'fills', 400), Math.ceil((S.opens + 0.1) * TICK_HZ))), near = (p: Played): number => Math.min(...p.act.breach.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && a.kind !== 'compy').map((a) => distance(a.at, you(p).at)))
+  expect(near(home)).toBeLessThan(6)
+  const still = goes(home, 10 * TICK_HZ)
+  expect(near(still), 'it is there all the while').toBeLessThan(7)
+  expect([up(still)?.does, up(still)?.stir ?? 0, eventsOf(still, 'hurt').length]).toEqual(['open', 0, 0])
+  expect(eventsOf(goes(goes(home, 2 * TICK_HZ), 9 * TICK_HZ, { yawDelta: 0.12 }), 'hurt').length).toBeGreaterThan(0)
+}, 400_000)
+
+test('from the head of its largest fall he has seen who walks the land and what the huts have left, and his pen has it on the paper; and the second time tonight nobody comes in with him', () => {
+  const first = till(away(), (p) => train(p).phase === 'fills', 400), { sighted } = first.act.breach.mapNight!
+  expect(sighted?.hunters.length).toBeGreaterThan(1)
+  expect(sighted?.huts.some((h) => h.rounds)).toBe(true)
+  for (const h of sighted!.huts) expect(level.stations.some((x) => x.cell === h.cell)).toBe(true)
+  expect(train(first).rode).toBe(1)
+  // Up, the brakes full again, the bell once more, and in.
+  const again = till(press(atCar((b) => thrown({ ...first.act.breach, ...b, coasters: first.act.breach.coasters!, actors: first.act.breach.actors, prowl: first.act.breach.prowl! }))), (p) => train(p).phase === 'fills', 400)
+  expect(train(again).rode).toBe(2)
+  const there = goes(again, 20 * TICK_HZ), up_ = there.act.breach.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && a.kind !== 'compy' && distance(a.at, beside) < 12 && feetOf(level, a) > s.deck - 1)
+  expect(up_).toEqual([])
+  expect(eventsOf(there, 'hurt')).toEqual([])
+}, 400_000)
+
+test('where something stands in his way tonight the bar stays shut and his hand does not go to it', () => {
+  const start = atCar(alone), { free: _f, ...shut } = c, barred = { ...start, act: { ...start.act, level: { ...level, own: { ...level.own!, coasters: [shut, ...level.own!.coasters!.slice(1)] } } } }
+  expect(c.free).toBe(true)
+  expect(usableOf(barred.act.level, barred.act.breach)?.kind).not.toBe('seat')
+  expect(up(press(barred))).toBeNull()
+  // And what counts as that: a post on the rails.
+  expect(solidsInHisWay(level, c)).toEqual([])
+  const at = onRails(c, c.long / 2), post: Collider = { id: 'test:post', shape: { kind: 'circle', center: { x: at.x, z: at.z }, radius: 0.5 }, blocksMove: true, blocksSight: true, band: { from: at.y, to: at.y + 2 } }
+  expect(solidsInHisWay({ ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, post] } }, c).map((w) => w.what)).toEqual(['test:post'])
+}, 60_000)
 
 test('with more trains than one they follow him round, no one runs into another, and all stand as they stood', () => {
   // The same coaster with two more trains behind the first, as by day.
