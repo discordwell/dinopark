@@ -22,7 +22,13 @@ import type { BreachAct } from '../src/contract/game.ts'
 import type { DinoHooks } from '../src/contract/hooks.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
+import { tryAct } from '../src/core/areas/acts.ts'
 import { cutArea } from '../src/core/areas/night.ts'
+import { lent } from '../src/core/areas/site.ts'
+import { areaOf } from '../src/core/areas/state.ts'
+import { createRng } from '../src/core/rng.ts'
+import { goodCoaster } from '../src/core/running/coasterBuilders.ts'
+import { goodLine } from '../src/core/running/lineBuilders.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
 import { encodeIsle } from '../src/core/keep/isleKeep.ts'
@@ -388,7 +394,12 @@ await driveBuild(3000, async (page, url) => {
     all += z.all
     check(z.cards.length > 0 && !HINTS.test(all), `the zoo has ${z.cards.length} rides and not a word of it in ${all.length} letters`)
 
-    const isle = playIsle(SEED, landingZoo(SEED, undefined, 'good'), 'sensible', 2).isle, at = isle.areas.find((a) => ridesOf(a.site).length)!, rides = ridesOf(at.site)
+    let isle = playIsle(SEED, landingZoo(SEED), 'sensible', 2).isle
+    for (const lays of [(p: FbPark) => goodCoaster(p, createRng(SEED), 90), (p: FbPark) => goodLine(p, createRng(SEED), 60)]) {
+      const id = isle.areas[0]!.id, a = lays(lent(areaOf(isle, id)!, isle.day)), t = a && tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: a })
+      if (t && t.ok) isle = t.isle
+    }
+    const at = isle.areas[0]!, rides = ridesOf(at.site)
     const goThere = async (big: IsleRun['isle']['big']): Promise<void> => {
       const run = startIsle({ ...isle, big })
       await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
