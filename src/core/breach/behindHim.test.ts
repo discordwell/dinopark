@@ -15,10 +15,11 @@ import type { HeartId } from '../data/areas.ts'
 import { ALL_CLEAR } from '../data/room.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { OWN_OF, SCALE } from '../data/sirens.ts'
+import { OWN_OF, SCALE, STIRS, stirsAt } from '../data/sirens.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { furnitureOf } from './roomFurniture.ts'
 import { clockIn } from './behindHim.ts'
 import { hallPoint } from './roomPlace.ts'
 
@@ -27,6 +28,7 @@ vi.setConfig({ testTimeout: 300_000 })
 const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
+  laid.set('landing', layLeg(played, startJourney(played)))
   for (const area of HALL_IDS) {
     const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played, j = startJourney(isle), seen: HeartId[] = ['landing', area]
     // The second of four, over whose siren what lives there gathers as over the first.
@@ -63,6 +65,35 @@ const hand = (act: BreachAct): number => -breachView(act, []).entities.find((e) 
 
 /** The way from the siren to a place of its hall, as a turn of his look from it. */
 const turnTo = (act: BreachAct, p: { readonly x: number; readonly z: number }): number => { const { at, facing } = act.level.rooms![0]!.lever; return Math.atan2(-(p.x - at.x), -(p.z - at.z)) - facing }
+
+/** So many seconds from `act` on, a frame for each tick: the clip and second of the landing's bay, and when its monitor beats. */
+function bayOver(from: BreachAct, seconds: number): { readonly clips: ReadonlySet<string | null>; readonly beats: readonly number[] } {
+  const clips = new Set<string | null>(), beats = new Map<string, number>()
+  let act = from
+  for (let i = 0; i < seconds * TICK_HZ; i++) {
+    const v = breachView(act, [])
+    clips.add(v.entities.find((e) => e.asset === 'keeper.bay')!.clip)
+    for (const m of v.moments ?? []) if (m.cue.sound === 'room.monitor' && !beats.has(m.key)) beats.set(m.key, i / TICK_HZ)
+    act = goes(act, 1 / TICK_HZ, {}).act
+  }
+  return { clips, beats: [...beats.values()] }
+}
+// 548 (a playtester who mends lifts, 2026-12-27, of the first siren: "I was afraid it would wake it. It did not: hm.").
+it('who sleeps in the first hall\'s bay stirs while its siren stands, its heart quicker, and sinks back', () => {
+  const act = atSiren('landing'), bay = furnitureOf(act.level.rooms![0]!).find((f) => f.kind === 'bay')
+  expect(bay).toBeDefined()
+  const asleep = bayOver(act, 6)
+  expect([...asleep.clips]).toEqual(['idle'])
+  const wound = goes(act, ALL_CLEAR.seconds + 0.1, { use: true }).act
+  expect(wound.breach.rooms!.zones[0]!.thrownAt).toBeDefined()
+  const stirs = bayOver(wound, 8), after = bayOver(goes(wound, STIRS.over + 0.2, {}).act, 6)
+  expect([...stirs.clips]).toEqual(['stir'])
+  // At the siren, that far from it, he hears nothing of it but while it stirs: more than one beat a second.
+  expect(stirs.beats.length).toBeGreaterThan(8)
+  expect([...after.clips]).toEqual(['idle'])
+  expect(after.beats).toEqual(asleep.beats)
+  expect([stirsAt(0), stirsAt(4), stirsAt(STIRS.over)]).toEqual([{ up: 0, eye: 0 }, { up: 1, eye: 1 }, { up: 0, eye: 0 }])
+})
 
 describe('every hall', () => {
   it.each(HALL_IDS.filter((h) => h !== 'aviary' && h !== 'townroad'))('has one thing of its own while he winds, that is over once the note holds: %s', (area) => {

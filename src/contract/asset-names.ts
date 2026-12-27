@@ -35,7 +35,7 @@ export type ClipName =
   | 'earn' | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
-  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
+  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent'
 
 export interface AssetSpec {
@@ -231,7 +231,7 @@ export const ASSETS = [
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
   { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
-  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },
+  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's siren holds." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },
   { name: 'keeper.board', size: [3.5, 4, 0.35], pivot: 'base', clips: ['on', 'dead'], what: "The board of the zone's pens. 0 the board; 1000 + a tunnel variant one pen's tag, its lamp red (on) or pale (dead)." },
   { name: 'keeper.bench', size: [3.1, 2.6, 1.5], pivot: 'base', clips: [], what: "The keepers' workbench: kettle, mugs, lamp, wireless, a chair with a jacket over it." },

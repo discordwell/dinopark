@@ -84,6 +84,26 @@ export const BEHIND = {
   tree: { rises: [0.1, 0.55], steps: 4, holds: 0.8, goes: 7, swings: 0.42, hertz: 0.33 },
 } as const
 
+/**
+ * 548 (a playtester who mends lifts, 2026-12-27, of the first hall's sleeper in its slings, as the siren stood: "I was afraid it would wake it. It did not: hm."): who sleeps in the treatment bay of a hall whose siren
+ * holds stirs, and sinks back; no harm in it. Seconds since the note holds: `up` and `down` its head, `opens` and `shuts` its eye, `blinks` once between; till `over` its monitor beats quicker, `quick` seconds apart
+ * at the most, `loud` over the siren, and is heard all through the hall: the bay lies fifteen to twenty metres behind whoever winds, and it stays up till he can be at the glass.
+ */
+export const STIRS = { up: [0.8, 2.4], opens: [1.7, 2.4], blinks: 6.6, shuts: [9.4, 10.6], down: [9.9, 12.8], over: 16.5, quick: 0.62, loud: 1.7 } as const
+const between = (t: number, [from, to]: readonly [number, number]): number => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * (3 - 2 * k) }
+/** How far it is up out of its sleep, and how far its eye is open, 0 to 1 each. */
+export const stirsAt = (t: number): { readonly up: number; readonly eye: number } => ({
+  up: between(t, STIRS.up) * (1 - between(t, STIRS.down)),
+  eye: between(t, STIRS.opens) * (1 - between(t, STIRS.shuts)) * (Math.abs(t - STIRS.blinks) < 0.11 ? 0 : 1),
+})
+/** When its monitor beats, from the note on, `calm` seconds apart but for what wakes in it. */
+export function beatsOf(calm: number): readonly number[] {
+  const out: number[] = []
+  // It hears the note before it moves, and is the last to be still.
+  for (let t = 0.35; t < STIRS.over; t += calm + (STIRS.quick - calm) * between(t, [0, 1.8]) * (1 - between(t, [STIRS.shuts[0], STIRS.over]))) out.push(t)
+  return out
+}
+
 /** The old woods' lantern that swings: on a bracket of the trunk, the way it stands out from that (radians from the hall's +Z toward its +X), so far from the trunk's middle, its hook so high. */
 export const LANTERN = { turn: 0.62, out: 1.96, high: 2.69 } as const
 

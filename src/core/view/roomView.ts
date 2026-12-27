@@ -30,6 +30,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
+import { beatsOf, STIRS } from '../data/sirens.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
@@ -148,7 +149,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z)),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])])]
     }
@@ -437,10 +438,24 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
   // R354: an area's own hall, and what happens in its tunnels.
   out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...trolleyMoments(level, b, room, seconds), ...sirenMoments(level, b, room, FLOOR_Y))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
-  if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
+  const stirs = stirNow(level, b, room, level.rooms.indexOf(room))
+  if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && (stirs !== null || distance(bay.at, p) < K.monitor.metres)) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }
-    every('room:monitor', K.monitor.everySeconds, 0.7, () => ({ sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: 1 }))
-    every('room:sleeper', CLEAR_SOUND.sleep.everySeconds, 1.9, () => ({ sound: 'animal.sleep', at: at3(inside, FLOOR_Y + 1.2), volume: 0.6 }))
+    if (stirs === null) {
+      every('room:monitor', K.monitor.everySeconds, 0.7, () => ({ sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: 1 }))
+      every('room:sleeper', CLEAR_SOUND.sleep.everySeconds, 1.9, () => ({ sound: 'animal.sleep', at: at3(inside, FLOOR_Y + 1.2), volume: 0.6 }))
+    } else {
+      const once = (at: number, key: string, cue: OpeningMoment['cue']): void => { if (stirs.clipTime >= at && stirs.clipTime < at + WARNING.momentWindow) out.push({ key, cue }) }
+      BEATS.forEach((at, i) => once(at, `room:monitor:stir:${i}`, { sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: STIRS.loud }))
+      once(STIRS.down[0], 'room:sleeper:sinks', { sound: 'animal.sigh', at: at3(inside, FLOOR_Y + 1.2), volume: 0.7 })
+    }
   }
   return out
+}
+const BEATS = beatsOf(KEEPER_SOUND.monitor.everySeconds)
+
+/** 548: who sleeps in this room's bay, while its siren stands (keeper.bay's clip `stir`); null: nobody does, or it sleeps. */
+function stirNow(level: BreachLevel, b: BreachState, room: ZoneRoom, zone: number): { readonly clip: 'stir'; readonly clipTime: number } | null {
+  const t = heldFor(b.rooms!.zones[zone]!, b.tick)
+  return t === null || t >= STIRS.over || !breathes(dressOf(level, room)) || nothingAtAll(level, b) ? null : { clip: 'stir', clipTime: t }
 }
