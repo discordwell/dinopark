@@ -29,7 +29,8 @@ await driveBuild(3000, async (page, url) => {
   const wait = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001; left -= 0.05) window.__areas!.step(0.05) }, s)
   let area: AreaId = 'landing'
   await wait(0.5)
-  await page.evaluate(() => window.__areas!.speed(0))
+  // The clock stands: what is looked at is the hour it was kept at.
+  await page.keyboard.press('Space')
   await wait(0.5)
   const press = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 6, y - 3); await page.mouse.move(x, y); await wait(0.1); await page.mouse.down(); await page.mouse.up(); await wait(0.3) }
   for (const s of steps) {
@@ -38,7 +39,7 @@ await driveBuild(3000, async (page, url) => {
     else if (what === 'look') { const at = areaSpec(area); await page.evaluate((v) => window.__areas!.look(v), { x: at.x + n[0]!, z: at.z + n[1]!, half: n[2]! }); await wait(0.6) }
     else if (what === 'whole') { await page.evaluate(() => window.__areas!.look({ x: 1300, z: 800, half: 900 })); await wait(1) }
     else if (what === 'wait') await wait(n[0]!)
-    else if (what === 'run') { await page.evaluate(() => window.__areas!.speed(1)); await wait(n[0]!); await page.evaluate(() => window.__areas!.speed(0)) }
+    else if (what === 'run') { await page.keyboard.press('Space'); await wait(n[0]!); await page.keyboard.press('Space') }
     else if (what === 'shot') await page.screenshot({ path: join(out, `${of}.jpg`), type: 'jpeg', quality: 86 })
     else if (what === 'click') { const e = page.locator(of).first(); if (await e.count()) { await e.evaluate((b) => (b as HTMLElement).click()); await wait(0.4) } else console.log('NOTHING at', of) }
     else if (what === 'at') { const s_ = areaSpec(area), p = await page.evaluate(([x, z]) => window.__areas!.pageOf(x!, z!), [s_.x + n[0]!, s_.z + n[1]!]); await press(p.x, p.y) }
