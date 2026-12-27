@@ -13,8 +13,8 @@ import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 interface Shadows {
   readonly ground: Earth
   clear(): void
-  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning throws from it, metres. */
-  shade(root: T.Object3D, width: number, length: number, thrown?: number): void
+  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning throws from it, metres, and which way (as an entity's facing). */
+  shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number }): void
 }
 
 /** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
@@ -27,7 +27,7 @@ const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 
 /** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
 /** R402, lightning over the high land at its brightest: what it adds to the light that lies on everything and to the light from above that gives the ground its shape, and to the air far off. The ground is to be pale under it and whoever walks there dark. */
-const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** Where it stands: its shadows lie this way, radians. */ from: 0.9 } as const
+const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** No shadow it throws is narrower than this to each side, metres. */ wide: 1.5 } as const
 /** So many shadows lie on the ground at once: a night's hunters, by lightning. */
 const SHADES = 14
 /** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
@@ -76,9 +76,15 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     shade(root, width, length, thrown) {
       if (count.value >= SHADES) return
       // R402: by lightning, which stands low over the land, the shadow lies all to one side, several times as long as whoever throws it is high: from up there one counts those and not the bodies.
-      const x = root.position.x + (thrown === undefined ? 0 : Math.sin(BOLT.from) * thrown), z = root.position.z + (thrown === undefined ? 0 : Math.cos(BOLT.from) * thrown)
-      if (thrown !== undefined) length = thrown + length * 0.5
-      const angle = thrown === undefined ? root.rotation.y : BOLT.from
+      let { x, z } = root.position, angle = root.rotation.y
+      if (thrown !== undefined) {
+        x += Math.sin(thrown.way) * thrown.half
+        z += Math.cos(thrown.way) * thrown.half
+        length = thrown.half + length * 0.5
+        // From fifty metres off anything narrower is less than a row of the picture.
+        width = Math.max(width, BOLT.wide)
+        angle = thrown.way
+      }
       shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)
       widths.value[count.value++] = 1 / width
     },
