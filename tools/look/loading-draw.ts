@@ -4,7 +4,7 @@
 //   node tools/look/loading.ts <out.png> [--from empty|two|one|full|rifle] [--loose 6] [--frames 16] [--columns 4] [--between 0,7.5] [--width 320] [--let 2.4] [--fire 2.4] [--zoom 1] [--pitch -0.3]
 //
 // `--let`: R let go of after so many seconds; `--fire`: a shot wanted then. Seconds from the press of R.
-import { Group, PerspectiveCamera, Vector3 } from 'three'
+import { Group, PerspectiveCamera } from 'three'
 import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Chamber } from '../../src/contract/ownHands.ts'
@@ -50,7 +50,7 @@ act = { ...act, breach: {
 
 const camera = new PerspectiveCamera(52 / Number(opt('zoom', '1')), 16 / 9, 0.09, 40), eye = new Group()
 camera.add(eye)
-const layer = createOwnHandsLayer(eye, () => {})
+const world = new Group(), layer = createOwnHandsLayer(eye, () => {}, (fallen) => world.add(fallen))
 const frame = (act: BreachAct, events: Parameters<typeof breachView>[1]): void => {
   const view = breachView(act, events)
   camera.position.set(view.camera.at.x, view.camera.at.y, view.camera.at.z)
@@ -75,9 +75,12 @@ for (let t = 0; t <= Math.max(...wanted); t++) {
   const back = new Group()
   back.matrixAutoUpdate = false
   back.add(layer.root)
-  pictures.push(picture([back], { eye: [0, 0, 0], at: [0, 0, -1], fov: camera.fov, width, height, light: 'night', lamps: [[0.5, 0.6, 0.5, 1.1], [-0.8, 0.5, -0.2, 0.5]] }))
+  const about = new Group()
+  about.matrixAutoUpdate = false
+  about.matrix.copy(camera.matrixWorldInverse)
+  about.add(world)
+  pictures.push(picture([back, about], { eye: [0, 0, 0], at: [0, 0, -1], fov: camera.fov, width, height, light: 'night', lamps: [[0.5, 0.6, 0.5, 1.1], [-0.8, 0.5, -0.2, 0.5]] }))
   eye.add(layer.root)
 }
 sheet(args[0]!, pictures, width, height, Number(opt('columns', '4')))
 console.log(wanted.map((t) => (t / TICK_HZ).toFixed(2)).join(' '))
-void Vector3

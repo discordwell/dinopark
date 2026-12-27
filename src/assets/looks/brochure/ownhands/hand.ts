@@ -42,15 +42,15 @@ export const HAND = {
   /** Thumb and first finger together, on something the size of a round. */
   pinch: { index: [0.0, 0.75, 0.75, 0.35], middle: [0, 0.85, 0.9, 0.45], ring: [-0.03, 0.95, 1.05, 0.5], little: [-0.08, 1.0, 1.1, 0.5], thumb: [0.55, 0.95, 0.35, 0.25] },
   /** 2026-12-27: the rim of a round between the ends of the thumb and the first finger, out from the hand, its point out of the palm; the other three shut on the rest. Found by search over the joints. */
-  hold: { index: [0.02, 0.05, 0.817, 0.8], middle: [0, 0.8, 1.15, 0.9], ring: [-0.02, 0.86, 1.2, 0.9], little: [-0.05, 0.92, 1.2, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
+  hold: { index: [0.02, 0.05, 0.817, 0.8], middle: [0, 1.0, 1.25, 0.9], ring: [-0.02, 1.02, 1.25, 0.9], little: [-0.05, 1.06, 1.25, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
   /** The same with the finger lifted off it: the thumb presses the round home. */
-  press: { index: [0.06, 0.02, 0.42, 0.5], middle: [0, 0.8, 1.15, 0.9], ring: [-0.02, 0.86, 1.2, 0.9], little: [-0.05, 0.92, 1.2, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
+  press: { index: [0.06, 0.02, 0.42, 0.5], middle: [0, 1.0, 1.25, 0.9], ring: [-0.02, 1.02, 1.25, 0.9], little: [-0.05, 1.06, 1.25, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
   /** Half shut on a palm of rounds, the next one coming to the finger and the thumb. */
   keeps: { index: [0.04, 0.42, 0.7, 0.5], middle: [0, 0.72, 0.95, 0.7], ring: [-0.02, 0.8, 1.0, 0.7], little: [-0.05, 0.86, 1.05, 0.7], thumb: [0.45, 0.95, 0.2, 0.15] },
   /** Laid along the cylinder. */
-  lays: { index: [0.03, 0.22, 0.3, 0.2], middle: [0, 0.24, 0.32, 0.2], ring: [-0.03, 0.26, 0.34, 0.22], little: [-0.08, 0.3, 0.36, 0.24], thumb: [0.62, 0.2, 0.25, 0.15] },
+  lays: { index: [0.03, 0.22, 0.3, 0.2], middle: [0, 0.24, 0.32, 0.2], ring: [-0.03, 0.26, 0.34, 0.22], little: [-0.08, 0.3, 0.36, 0.24], thumb: [0.42, -0.2, 0.1, 0.05] },
   /** Flat and stiff, the thumb along it: to strike with. */
-  flat: { index: [0.01, 0.05, 0.1, 0.06], middle: [0, 0.04, 0.1, 0.06], ring: [-0.01, 0.06, 0.12, 0.08], little: [-0.03, 0.1, 0.14, 0.1], thumb: [0.3, 0.05, 0.1, 0.05] },
+  flat: { index: [0.01, 0.05, 0.1, 0.06], middle: [0, 0.04, 0.1, 0.06], ring: [-0.01, 0.06, 0.12, 0.08], little: [-0.03, 0.1, 0.14, 0.1], thumb: [0.12, 0.1, 0.1, 0.05] },
   /** Round a revolver's grip, the first finger inside the guard. */
   grip: { index: [0.06, 0.38, 0.85, 0.5], middle: [0, 1.12, 1.35, 0.8], ring: [0, 1.16, 1.38, 0.8], little: [-0.02, 1.18, 1.35, 0.8], thumb: [0.35, 1.02, 0.28, 0.12] },
   /** The other hand, shut over the first. */
