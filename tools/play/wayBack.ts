@@ -2,12 +2,13 @@
  * What a death by night costs him (R436): over scripted nights, for each death there was and for every ten seconds of play as if he had died then,
  * the seconds of play and the metres walked since the moment he wakes at.
  *
- *   node tools/play/wayBack.ts <way of ways.ts> <seed> [days=16] [minutes=120] [--old]    a row for each such moment, then the night's own (`night`); --old: as he woke before R436
- *   node tools/play/wayBack.ts --table FILE...                                            the table of such rows, by kind of leg
+ *   node tools/play/wayBack.ts <way of ways.ts> <seed> [days=16] [minutes=120] [--old] [--states=DIR]    a row for each such moment, then the night's own (`night`); --old: as he woke before R436;
+ *                                                      --states: the night as he wakes to it, twice for each kind of thing, for tools/look/shots.ts
+ *   node tools/play/wayBack.ts --table FILE...         the table of such rows, by kind of leg
  *
  * Play that was undone by a death counts once: who wakes with four minutes behind him has four, however often he died there.
  */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
@@ -30,7 +31,9 @@ function kindOf({ journey, breach: b }: BreachAct): string {
   return b.player.underground !== null ? `below, ${hall}` : `area, ${hall}`
 }
 
-function played(way: Parameters<typeof playNight>[2], seed: number, days: number, minutes: number): void {
+function played(way: Parameters<typeof playNight>[2], seed: number, days: number, minutes: number, states?: string): void {
+  const shown = new Map<string, number>()
+  if (states !== undefined) mkdirSync(states, { recursive: true })
   /** The ticks of play behind him at each tick of this leg. */
   let behind: number[] = [], leg: unknown = null, was: BreachAct | null = null
   const say = (act: BreachAct, tick: number, metres: number, from: { readonly what: string; readonly tick: number }, died: boolean): void => {
@@ -53,7 +56,11 @@ function played(way: Parameters<typeof playNight>[2], seed: number, days: number
     behind[tick] = (behind[tick - 1] ?? 0) + (his ? 1 : 0)
     if (!his || tick % (10 * TICK_HZ) !== 0) return
     const again = nightLost(b, act.level)
-    say(act, tick, b.player.walkedMetres - again.player.walkedMetres, origin(again), false)
+    const from = origin(again), n = shown.get(from.what) ?? 0
+    say(act, tick, b.player.walkedMetres - again.player.walkedMetres, from, false)
+    if (states === undefined || n >= 2 || tick % (70 * TICK_HZ) !== 0) return
+    shown.set(from.what, n + 1)
+    writeFileSync(`${states}/wakes-${from.what}-${way}-${seed}-${n}.json`, JSON.stringify({ ...act, breach: again }))
   })
   console.log(JSON.stringify({ night: true, ...night }))
 }
@@ -85,7 +92,7 @@ function table(files: readonly string[]): void {
 
 if (process.argv[2] === '--table') table(process.argv.slice(3))
 else {
-  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((a) => a !== '--old')
+  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((a) => !a.startsWith('--'))
   if (process.argv.includes('--old')) (REACHED as { on: boolean }).on = false
-  played(way as Parameters<typeof playNight>[2], Number(seed), Number(days), Number(minutes))
+  played(way as Parameters<typeof playNight>[2], Number(seed), Number(days), Number(minutes), process.argv.find((a) => a.startsWith('--states='))?.slice(9))
 }
