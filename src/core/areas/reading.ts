@@ -70,10 +70,15 @@ export function loudCells(area: Area): { readonly strip: Uint8Array | null; read
 export interface ResortReading {
   readonly resort: Resort
   readonly beds: number
+  /** What keeps people away by its noise; null too where the rooms are let to those who come for the planes (`spotters`). */
   readonly loud: 'strip' | 'guns' | null
-  /** The animal with a deep voice near its windows, by its pen; and one with a high voice, which people like to wake to. */
+  readonly spotters: boolean
+  /** The animal with a deep voice near its windows, by its pen, and the squares between; and one with a high voice, which people like to wake to. */
   readonly bellows: number | null
+  readonly bellowsOff: number
   readonly sings: number | null
+  /** Rooms that stand empty for the one and for the other. */
+  readonly emptied: { readonly noise: number; readonly voice: number }
   /** What its front looks on, each once: water, a herd, an animal of the zoo's, a ride (`ride:` and its name). */
   readonly views: readonly string[]
   /** The animals its front looks on, by their pens. */
@@ -248,13 +253,20 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, l
   const views = new Set<string>(), sees = new Set<number>()
   for (const n of viewCells(r)) for (const { view, pen } of looks(n)) { const at = windowSees(view); if (!at || ![...views].some((v) => windowSees(v)?.pen === at.pen)) views.add(view); if (pen !== null) sees.add(pen) }
   const joined = door >= 0 && isPath(area.site.kind[door]!)
+  // Who loves planes comes for the noise, and pays half (D352).
+  const spotters = r.spotters === true && hears === 'strip', kept = Math.round(RESORT.beds * (hears && !spotters ? LOUD.roomsLet : 1))
   // A voice carries: a deep one empties rooms near it, a high one is a thing to wake up to (R290).
   const near = area.site.pens.map((p) => ({ p, v: along(p.genes, 'voice'), far: squareGap(p.corner, sideOf(p), r.corner, r.side) })).filter((x) => x.v !== 0 && x.far <= VOICE.cells)
   const bellows = near.filter((x) => x.v > 0).sort((x, y) => y.v - x.v)[0], sings = near.find((x) => x.v < 0)
   if (sings) views.add('voice')
-  const rooms = joined ? Math.round(RESORT.beds * (hears ? LOUD.roomsLet : 1) * (bellows ? 1 - (VOICE.empties * bellows.v) / 2 : 1)) : 0
-  return { resort: r, beds: RESORT.beds, loud: hears, bellows: bellows?.p.id ?? null, sings: sings?.p.id ?? null, views: [...views].sort(), sees: [...sees].sort((a, b) => a - b), rooms, joined, roomM: RESORT.roomM + RESORT.viewM * Math.min(views.size, RESORT.viewsMost) }
+  const rooms = joined ? Math.round(RESORT.beds * (hears && !spotters ? LOUD.roomsLet : 1) * (bellows ? 1 - (VOICE.empties * bellows.v) / 2 : 1)) : 0
+  return {
+    resort: r, beds: RESORT.beds, loud: spotters ? null : hears, spotters, bellows: bellows?.p.id ?? null, bellowsOff: bellows ? bellows.far - 1 : 0, sings: sings?.p.id ?? null, views: [...views].sort(), sees: [...sees].sort((a, b) => a - b), rooms,
+    emptied: { noise: joined ? RESORT.beds - kept : 0, voice: joined ? kept - rooms : 0 }, joined, roomM: (RESORT.roomM + RESORT.viewM * Math.min(views.size, RESORT.viewsMost)) * (spotters ? LOUD.spottersPay : 1),
+  }
 }
+/** Squares there have to be between a deep voice and a house for nobody in it to hear it. */
+export const OUT_OF_HEARING = VOICE.cells
 
 function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
   const ground = groundOf(area, range.id)!

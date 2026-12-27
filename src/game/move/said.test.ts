@@ -22,6 +22,12 @@ describe('what is said of the move (R148 step 4, R150)', () => {
     expect(saidInOrder(['noDice'])).toEqual([{ chat: { id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' } }])
   })
 
+  // R421 (day-7, 2026-12-27): "I don't want a resort, I want my eight."
+  it('says beside the resorts, and nowhere else, what stays his, and leaves the words themselves alone', () => {
+    const cards = saidInOrder(['goodNews', 'badNews', 'clock', 'resorts']).flatMap((s) => ('card' in s ? [s.card] : []))
+    expect(cards.filter((c) => c.beside).map((c) => [c.id, c.text, c.beside])).toEqual([['resorts', MOVE_LINES.resorts.text, MOVE_NOTE.yours]])
+  })
+
   it('names the price of the next piece of the island as it is there', () => {
     expect(MOVE_WORDS.nextPieceM).toBe(Math.min(...HEARTS.flatMap((id) => areaSpec(id).priceM || [])))
   })

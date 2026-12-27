@@ -236,6 +236,8 @@ const CSS = `
 .fb-pal.many .dp-tile{min-height:32px}
 .fb-pal.many .dp-tile .ic{width:28px;height:28px}
 .fb-pal.many .dp-tile .nm{flex-direction:row;align-items:center;gap:6px}
+/* Two prices and till when: on as many lines as they take, and never out over the edge of the list (day-7, D334). */
+.fb-pal .dp-tile .sub:has(.half){min-width:0;max-width:100%;margin-left:auto}.fb-pal .dp-tile .pr.half{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 6px;min-width:0}
 .fb-pal.many .turn{margin-top:4px;padding:3px 8px}
 .fb-pal.many .turn .pic{width:34px;height:34px}
 .fb-pal.many .turn svg{width:32px;height:32px}
@@ -737,7 +739,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}${t.fullM === null ? '' : ` ${esc(SALE_TILL)}`}</span></span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${money(t.priceM)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${money(t.priceM)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b>${m.running.ask === OWN_WAY.always ? '' : `<kbd>${esc(KEY.ask)}</kbd>`}</button>` : ''

@@ -12,8 +12,8 @@
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView, OverView } from '../../contract/view.ts'
-import { HOLDS } from '../../core/data/nightBodies.ts'
-import { castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { GRAZED_BODY, HOLDS } from '../../core/data/nightBodies.ts'
+import { AT_YOU, castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -74,6 +74,9 @@ export interface Held {
   follow: number
   drop: number
   roll: number
+  /** R423: how far it gives on the foot it is lame on, 0 to 1; how much lower it holds a tail with a round in it, radians. */
+  gives: number
+  hangs: number
   /** The last round that met it: when, and which side of it. */
   hit: { at: number; side: number } | null
   readonly seed: number
@@ -88,7 +91,7 @@ const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), 
 
 export const heldFor = (key: string): Held => ({
   last: -1, heading: NaN, grown: 1, perch: 0, gape: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
-  aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
+  aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, gives: 0, hangs: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
 })
 
 const v = Array.from({ length: 24 }, () => new T.Vector3())
@@ -139,7 +142,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const of = (n: HoldName): Hold => build.holds?.[n] ?? HOLDS[n]
   const { over } = e
   const want = over === undefined ? of(name === 'ease' && speed > 0.5 ? 'walk' : name) : between(of('look'), of('feed'), over.bend)
-  const rate = over !== undefined ? 14 : name === 'spring' ? 26 : name === 'coil' ? 9 : name === 'warn' ? 2.6 : name === 'run' ? 8 : 3.2
+  const rate = over !== undefined ? 14 : name === 'cry' ? 18 : name === 'spring' ? 26 : name === 'coil' ? 9 : name === 'warn' ? 2.6 : name === 'run' ? 8 : 3.2
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
   const H = held.hold
@@ -216,6 +219,11 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const [L, R] = held.feet
   const load = (L.swinging ? -1 : 0) + (R.swinging ? 1 : 0)
   held.roll += (load - held.roll) * go(9, dt)
+  // R423: on the foot that has a round in it its weight gives, and it is off it again as soon as it can be.
+  const lame = e.hurt === 'left' ? 0 : e.hurt === 'right' ? 1 : null, bears = lame !== null && !held.feet[lame]!.swinging && held.feet[1 - lame]!.swinging
+  held.gives += (Number(bears) - held.gives) * go(bears ? 22 : 10, dt)
+  if (bears) held.feet[1 - lame!]!.t = Math.min(1, held.feet[1 - lame!]!.t + (0.7 * dt) / held.feet[1 - lame!]!.seconds)
+  const lameSide = lame === 0 ? 1 : -1
 
   // The round's shove: the hips go from under it on the side it was met, and it is low and moving again at once.
   let shove = 0
@@ -231,10 +239,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const hitSide = held.hit?.side ?? 1
 
   // The hips and the back.
-  const hip = v[4]!.set(0.035 * k * held.roll * (1 - running) - 0.1 * k * shove * hitSide, build.hip * H.h + 0.006 * k * breath - (0.03 + 0.03 * running) * k * held.drop - 0.2 * k * buckle, H.lean * k - 0.12 * k * shove)
+  const hip = v[4]!.set(0.035 * k * held.roll * (1 - running) - 0.1 * k * shove * hitSide, build.hip * H.h + 0.006 * k * breath - (0.03 + 0.03 * running) * k * held.drop - 0.2 * k * buckle - GRAZED_BODY.gives * k * held.gives, H.lean * k - 0.12 * k * shove)
   const slope = Math.atan2(step(hereX + Math.sin(yaw) * 0.6, hereZ + Math.cos(yaw) * 0.6) - step(hereX - Math.sin(yaw) * 0.6, hereZ - Math.cos(yaw) * 0.6), 1.2)
   const pitch = -0.55 * slope + H.pitch + 0.02 * held.drop - 0.03 * breath * 0.3 + 0.16 * shove
-  const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide
+  const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide - GRAZED_BODY.leans * held.gives * lameSide
   const back = q[0]!.setFromEuler(euler.set(pitch, 0, bank, 'YXZ'))
   if (e.clip === 'leap') {
     // The leap's length and time are the rules'. It goes flat and at the height of your chest, not over you.
@@ -258,7 +266,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   }
 
   // The head: aimed first, then held.
-  const gazeYou = looks || (!build.gentle && (name === 'warn' || name === 'coil' || name === 'spring'))
+  const gazeYou = looks || (!build.gentle && AT_YOU.has(name))
   const hinge = v[5]!.set(0, build.hinge[0] + H.up * k, build.hinge[1] + H.ahead * k)
   /** Its head down at the ground, how high over it: at its food, on your scent, over a hatch's glass. */
   const bent = name === 'feed' ? 0.2 : name === 'scent' ? 0.17 : name === 'guard' ? 0.62 : null
@@ -408,12 +416,14 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const slack = [7, 4.2, 2.6]
   for (let i = 0; i < 3; i++) held.lag[i] = fresh ? yaw : held.lag[i]! + wrap(yaw - held.lag[i]!) * go(slack[i]!, dt)
   let from = v[21]!.copy(span(BONE.pelvis, BONE.tail1, v[12]!)).applyQuaternion(back).add(hip)
-  const sway = (1 - H.still * 0.8) * 0.05
+  // R423: with a round in it, it hangs, and drags after.
+  held.hangs += ((e.hurt === 'tail' ? GRAZED_BODY.tail : 0) - held.hangs) * (fresh ? 1 : go(5, dt))
+  const sway = (1 - H.still * 0.8) * (e.hurt === 'tail' ? 0.015 : 0.05)
   const chain = [BONE.tail1, BONE.tail2, BONE.tail3, BONE.tail4] as const
   for (let i = 0; i < 4; i++) {
     const late = i === 0 ? 0 : clamp(wrap(held.lag[i - 1]! - yaw), -0.9, 0.9)
     const swing = Math.sin(now * (speed > 0.5 ? (TAU * speed) / Math.max(stride, 0.1) / 1 : 0.8) + held.seed * 11 - i * 0.7) * sway * (0.4 + i * 0.5)
-    const turn = q[8]!.setFromEuler(euler.set(H.tail + 0.05 - 0.02 * i, late + swing + 0.5 * shove * hitSide * (i * 0.4), 0, 'YXZ'))
+    const turn = q[8]!.setFromEuler(euler.set(H.tail + held.hangs + 0.05 - 0.02 * i, late + swing + 0.5 * shove * hitSide * (i * 0.4), 0, 'YXZ'))
     if (f > 0) turn.slerp(q[9]!.copy(back).multiply(q[2]!.setFromEuler(euler.set(-0.05 * i, 0.12 * i * (held.seed - 0.5), 0))), f)
     if (limp > 0) {
       // Its own weight brings each length of it to the ground.

@@ -26,7 +26,8 @@ function progress(a: AreaReading, id: WishId, resorts: AreaReading['resorts']): 
   const built = players(a.resorts), anywhere = players(resorts)
   const own = a.ranges
   switch (id) {
-    case 'quietBeds': return yes(anywhere.some((r) => r.loud === null))
+    // A house let to those who love planes is no quiet one.
+    case 'quietBeds': return yes(anywhere.some((r) => r.loud === null && !r.spotters))
     case 'roomView': return count(Math.max(0, ...anywhere.map((r) => r.views.length)), WISH.views)
     case 'threeStars': return count(a.site.pens.filter((p) => p.stars === 3).length, WISH.stars)
     case 'tower': return yes(a.site.towers.some((t) => t.tag !== null))
@@ -53,7 +54,7 @@ function progress(a: AreaReading, id: WishId, resorts: AreaReading['resorts']): 
     case 'dive': return yes(a.sky?.water ?? false)
     case 'flock': return count(a.area.sky?.flyers.length ?? 0, NET.flock)
     case 'cliffBeds': return yes(built.some((r) => r.views.includes('flyers')))
-    case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
+    case 'lodgeBeds': return yes(built.some((r) => r.loud === null && !r.spotters))
     case 'raptorHeads': return count(a.area.shot?.velociraptor ?? 0, WISH.raptorHeads)
     case 'rexHead': return yes((a.area.shot?.tyrannosaurus ?? 0) > 0)
     case 'greatNet': return count(a.sky?.cells.length ?? 0, WISH.netCells)

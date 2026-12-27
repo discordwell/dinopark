@@ -50,6 +50,9 @@ export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAs
   return { strip: { ...senderOf(l.id), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
 }
 
+/** The strip before anybody has written: who came (R421). */
+export const cameStrip = (isle: Isle): Strip => ({ paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.cameSays(isle.crates.length), counts: STRIP.counts, byDay: null })
+
 /** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = letterNow(isle) ? isle.letter.by : null

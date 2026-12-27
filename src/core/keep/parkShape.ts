@@ -56,7 +56,7 @@ const roundRecord = thing<RoundRecord>({ round: num, firstDeadline: bool, met: b
 const plot = thing<FbPlot>({ id: num, part: num, corner: num, side: num, day: num })
 const herd = thing<FbHerd>({ id: num, day: num, cells, front: num, back: num })
 export const goneTo = thing<GoneTo>({ kind: namesOf<GoneTo['kind']>({ park: 1, buyer: 1, company: 1, order: 1 }), nth: num })
-const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num, to: maybe(goneTo) })) })
+const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num, to: maybe(goneTo), sign: flag })) })
 const bestDay = thing<BestDay>({ day: num, guests: num })
 const attack = thing<Attack>({
   by: oneOf('part', 'pickUp', 'bell'), round: num, day: num, parts: num, wait: num, security: list(namesOf<Security>({ stations: 1, armouries: 1, moats: 1, kept: 1 })), pens: num, ending: orNull(oneOf('contain', 'escape')),

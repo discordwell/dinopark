@@ -14,7 +14,7 @@ import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPiece
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
-import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
+import { KIND, buildingById, cellOf, inParcel, isPath, penById, plotOnOffer, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
@@ -78,6 +78,8 @@ export interface CoasterAim {
   readonly back?: { readonly before: readonly TrackNode[]; readonly pieces: number }
   /** The pointer is over a home it could go right through instead (R351). */
   readonly offers?: true
+  /** The pointer is over land that is not ours, where nothing is lit; and whether that is for sale. */
+  readonly shut?: 'sale' | 'later'
 }
 
 /** Squares off the pointer the end of a piece may lie and still be the one pointed at; and how far off the hand looks for a way of several. */
@@ -128,6 +130,12 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
   // What lies of it already may not be able to stay: a cable was hung over its glass since, or it was drawn before anybody asked (day-4, D120). Every way on from there led nowhere, and nothing had said why.
   const lies = hold.station && hold.before.length ? groundOf(park, hold) : null, wrong = lies && glassFault(lies.park, hold.station!, hold.before, lies.id)
   if (wrong) return { station: null, add: [], closes: false, fault: wrong }
+  // The strip beside his own looked like his, and had not one ring on it: "no word why" (day-7, D333).
+  const under = cellOf(Math.floor(at.x), Math.floor(at.y))
+  if (under >= 0 && !inParcel(park, under)) {
+    const near = aimOver(park, hold, at), sale = plotOnOffer(park), on = sale !== null && xOf(under) >= sale.x && xOf(under) < sale.x + sale.columns
+    return near && { ...near, shut: on ? 'sale' : 'later' }
+  }
   const aim = aimOver(park, hold, at), place = aim && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
   return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: true } : aim
 }
@@ -290,6 +298,7 @@ function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): 
 }
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
+  if (aim.shut) { const { shut, ...near } = aim; return [row(null, COASTER_HAND.notOurs[shut], true), ...coasterSays(park, hold, near, on, now, before, does, cashM)] }
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
@@ -400,13 +409,14 @@ export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] 
 
 /** Squares without a thing that thrills from which the sentence speaks of it. */
 const LONG_QUIET = 11
-/** The longest stretch of it with nothing that thrills, squares; and whether that is long enough to be named as the worst of it. */
-function quietOf(r: CoasterReading): number {
+/** The longest stretch of it with nothing that thrills, squares along it; and whether that is long enough to be named as the worst of it. */
+export function quietIn(r: CoasterReading): { readonly from: number; readonly to: number } {
   const good = r.thrills.filter((t) => t.worth >= 0.2).map((t) => [t.answer?.from ?? t.at, t.answer?.to ?? t.at] as const)
-  let gap = 0, last = 0
-  for (const [a, b] of [...good, [r.long, r.long] as const]) { gap = Math.max(gap, a - last); last = Math.max(last, b) }
+  let gap = { from: 0, to: 0 }, last = 0
+  for (const [a, b] of [...good, [r.long, r.long] as const]) { if (a - last > gap.to - gap.from) gap = { from: last, to: a }; last = Math.max(last, b) }
   return gap
 }
+const quietOf = (r: CoasterReading): number => { const q = quietIn(r); return q.to - q.from }
 export const lullOf = (r: CoasterReading): boolean => quietOf(r) >= LONG_QUIET
 /** "Best: Karen racing the train for four squares. Worst: a tight curve after the water, taken too fast." */
 export function coasterSentence(park: FbPark, r: CoasterReading): string {

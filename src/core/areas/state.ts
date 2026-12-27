@@ -23,6 +23,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
+import type { Host } from './host.ts'
 import type { OwnDay } from './ownDay.ts'
 import type { Litter } from './litter.ts'
 import type { LooksFor } from './looksFor.ts'
@@ -37,6 +38,8 @@ export interface Resort {
   readonly turn: Turn
   /** It came with the heart: it stands where it stands. */
   readonly given: boolean
+  /** Where the planes are heard its rooms are let to people who love them, for less (LOUD.spottersPay, D352). */
+  readonly spotters?: true
 }
 
 export interface Head<K> { readonly kind: K; readonly n: number }
@@ -310,6 +313,8 @@ export interface Isle {
   readonly planes: number
   /** The most there have been at once; absent on an island from before it was counted. */
   readonly most?: number
+  /** Whether the hotel manager sees to the seats and the beds (host.ts, R422). Absent: he has not asked. */
+  readonly host?: Host
   /** The town is ours, and with it the council: nobody takes a lease any more. */
   readonly town: boolean
   /** What he has made of it (R398). */
@@ -384,6 +389,8 @@ export type Happened =
   | { readonly kind: 'dusk'; readonly day: number }
   /** A plane is down, and so many more or fewer guests are on the island for it. */
   | { readonly kind: 'plane'; readonly n: number }
+  /** The larger planes the hotel manager had ordered are paid for (R422), so many seats; `paidM` null: he let them go, for the money went elsewhere. */
+  | { readonly kind: 'planes'; readonly seats: number; readonly paidM: number | null }
   /** A broken pen stands again. */
   | { readonly kind: 'mended'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number }
