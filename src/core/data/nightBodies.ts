@@ -12,7 +12,7 @@ import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
  * hinge from where the body was cut, `lean` the hips' shift ahead. `still`: no breath, no sway.
  */
 export interface Hold { readonly h: number; readonly pitch: number; readonly up: number; readonly ahead: number; readonly lean: number; readonly gape: number; readonly still: number; readonly arm: number; readonly tail: number }
-export type HoldName = 'ease' | 'walk' | 'look' | 'warn' | 'coil' | 'run' | 'spring' | 'feed' | 'track' | 'scent' | 'stare' | 'guard' | 'call'
+export type HoldName = 'ease' | 'walk' | 'look' | 'warn' | 'coil' | 'run' | 'spring' | 'feed' | 'track' | 'scent' | 'stare' | 'guard' | 'call' | 'cry' | 'down'
 
 /** A cross section of the body: how far along (z), how high over the hip (y), half its width, half its height. */
 export type Ring = readonly [z: number, y: number, w: number, h: number]
@@ -53,7 +53,13 @@ export const HOLDS = {
   // Its long call, given up: its neck up and out, its throat open, the back as level as it was.
   call: { h: 0.98, pitch: -0.1, up: 0.13, ahead: -0.04, lean: -0.02, gape: 0.42, still: 1, arm: 0, tail: -0.03 },
   guard: { h: 0.72, pitch: 0.34, up: 0, ahead: 0, lean: -0.05, gape: 0, still: 0.8, arm: 0, tail: 0.2 },
+  // R423, a round in its tail or a foot: thrown round at whoever fired, its throat open at him; and let down on its folded legs, its head up, where it has dragged itself.
+  cry: { h: 0.84, pitch: 0.03, up: -0.12, ahead: 0.18, lean: 0.1, gape: 0.8, still: 0.3, arm: 0.6, tail: 0 },
+  down: { h: 0.4, pitch: 0.03, up: -0.16, ahead: 0.02, lean: -0.05, gape: 0.03, still: 0.2, arm: 0, tail: -0.02 },
 } as const satisfies Record<HoldName, Hold>
+
+/** R423: how much lower one holds a tail with a round in it, radians, and how far its hips give each time it stands on the foot that has one, shares of the hip's height over 0.88 (pose.ts). */
+export const GRAZED_BODY = { tail: -0.34, gives: 0.1, leans: 0.13 } as const
 
 export type TwoLegged = 'velociraptor' | 'dilophosaurus' | 'gallimimus' | 'compy'
 

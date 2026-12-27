@@ -20,7 +20,7 @@ import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../.
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
-import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
+import { GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach, yourEye } from '../ground/sight.ts'
 import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
@@ -71,7 +71,7 @@ import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { aidAt, packHolds, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
-import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
+import { heldHome, packOf, penCentre, speedOf } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
@@ -946,9 +946,16 @@ function prowlsOf(b: BreachState): Pick<FirstPersonView, 'prowls'> {
   return { prowls: out }
 }
 
+/** What the pair of one of them knows, for how it is drawn; of one that is away with a round of his in it (R423), that it has done with him. None for one a man's scene holds. */
+function mindOf(b: Pick<BreachState, 'prowl'>, a: Actor): PairMind | undefined {
+  const away = a.grazed?.away
+  if (away !== undefined && b.prowl !== undefined) return { pack: away.pack, knows: 'ending', since: away.since, sure: 0, along: 0 }
+  return a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((m) => m.pack === a.pack)
+}
+
 /** What one of a prowling pair does; none for any other, for the dead and for one a man's scene holds. */
 function doesOf(b: BreachState, a: Actor): NightDoes | undefined {
-  const mind = a.pack === null || a.mode === 'dead' || a.busy !== undefined ? undefined : b.prowl?.find((m) => m.pack === a.pack)
+  const mind = a.mode === 'dead' ? undefined : mindOf(b, a)
   return mind === undefined ? undefined : mind.knows === 'coming' ? 'comes' : (a.prowl?.does ?? 'walks')
 }
 
@@ -962,8 +969,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
   const far = b.coasters === undefined ? 1 : hearsFar(level, b.player), S = { walks: PROWLERS.stepsHeardMetres.walks * far, goes: PROWLERS.stepsHeardMetres.goes * far }
   const V = PROWL_VOICES.volume
   for (const a of b.actors) {
-    const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
-    if (mind === undefined || a.busy !== undefined) continue
+    const away = a.grazed?.away !== undefined, mind = a.mode === 'dead' ? undefined : away ? mindOf(b, a) : a.pack === null ? undefined : minds.get(a.pack)
+    // R423: one lame on a foot is heard on that (src/game/sound/gait.ts).
+    if (mind === undefined || a.busy !== undefined || (a.grazed !== undefined && a.grazed.where !== 'tail' && TREADS.has(a.prowl?.does ?? '') && getsOn(b, a))) continue
     const metres = distance(a.at, b.player.at)
     const beat = (every: number, key: string, sound: OpeningMoment['cue']['sound'], volume: number): void => {
       const t = seconds + a.id * 0.13
@@ -981,11 +989,11 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     } else if (a.prowl?.does === 'lies') {
       if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.ends.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
     } else if (a.prowl?.does === 'walks') {
-      if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / paceOf(roundOf(level, mind.pack)!), 'step', 'animal.step', V.step.walks)
+      if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / (away ? GRAZE.limps.pace : paceOf(roundOf(level, mind.pack)!)),'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
       if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
     } else if (a.prowl?.does === 'runs') {
-      if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / (mind.knows === 'shy' ? shyPace(mind, a, b.tick) : speedOf(a.kind)), 'step', 'animal.step', V.step.runs)
+      if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / (mind.knows === 'shy' ? shyPace(mind, a, b.tick) : speedOf(a.kind) * (away ? GRAZE.runs.share : 1)),'step', 'animal.step', V.step.runs)
     }
   }
   return out
@@ -1680,7 +1688,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  climbs: true, trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  climbs: true, trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1931,8 +1939,8 @@ function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): b
 
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
 const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
-  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
-  return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
+  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), mindOf(b, a))
+  return a.lies === undefined && a.grazed === undefined ? e : { ...e, ...(a.lies === undefined ? {} : { lies: facingOfYaw(a.lies) }), ...(a.grazed === undefined || a.mode === 'dead' ? {} : { hurt: a.grazed.where }) }
 }
 
 /** R371: where nobody comes to a siren nothing alive is heard, but what is upon him. */
@@ -2500,7 +2508,7 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
       if (its !== undefined) coats[`actor:${a.id}`] = its
       continue
     }
-    const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
+    const pack = packOf(a), cause = pack === null ? undefined : level.packs.find((p) => p.id === pack)?.cause
     const pen = a.pen ?? (cause?.kind === 'fence' && !worn.has(cause.pen) ? cause.pen : null)
     const coat = coatOf(pen)
     if (coat === undefined) continue
@@ -2523,10 +2531,10 @@ function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly 
   if (!bred.length) return out
   const packs = pensOfPacks(level), led = new Set<number>()
   for (const a of b.actors) {
-    const pen = a.pen ?? (a.pack === null ? null : packs.get(a.pack) ?? null)
+    const pack = packOf(a), pen = a.pen ?? (pack === null ? null : packs.get(pack) ?? null)
     if (pen === null || !bred.some((x) => x.pen === pen)) continue
-    const itself = a.pack === null || !led.has(a.pack)
-    if (a.pack !== null) led.add(a.pack)
+    const itself = pack === null || !led.has(pack)
+    if (pack !== null) led.add(pack)
     out.set(a.id, { pen, itself })
   }
   return out

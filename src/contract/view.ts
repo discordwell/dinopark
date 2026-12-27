@@ -66,6 +66,8 @@ export interface EntityView {
   readonly traits?: Traits
   /** R385: over him who lies there: where it holds its head, or puts its foot. Absent: as its clip has it. */
   readonly over?: OverView
+  /** R423: where it has a round of his, and lives: its tail hangs, or it goes lame on the foot on that side of it. Absent: whole. */
+  readonly hurt?: 'tail' | 'left' | 'right'
 }
 
 /** R385: how the one that took him bends over him (src/core/view/takenView.ts). World metres; `nose` and `crown` the way its nose and the top of its head point, a unit long. */

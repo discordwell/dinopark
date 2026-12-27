@@ -97,7 +97,7 @@ function outBy(level: BreachLevel, a: Actor, from: Spot, heading: Vec2 | undefin
 }
 
 /** A place so far from `from`, some way round from `yaw`, that it can walk to; null: none. */
-function placeOff(level: BreachLevel, a: Actor, from: Spot, metres: number, yaws: readonly number[]): Spot | null {
+export function placeOff(level: BreachLevel, a: Actor, from: Spot, metres: number, yaws: readonly number[]): Spot | null {
   for (const yaw of yaws) {
     const p = off(from, yaw, metres), at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 4)
     if (at !== null && shutIn(level, at) === shutIn(level, a.at) && wayBetween(level, hunter(a), spotOf(level, a), at, 6000)?.there === true) return at

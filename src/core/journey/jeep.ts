@@ -14,6 +14,7 @@ import { JEEP as J, JEEP_GIFTS, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
+import { packOf } from '../breach/animals/spawn.ts'
 import { fillsWith, gunRounds } from '../breach/ownHands.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
 import { topAt } from '../ground/world.ts'
@@ -303,7 +304,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
 }
 /** Who steps out before it: a large one that is alive and out of his sight, one of his own first; nobody, where the road has none left. */
 function whoCrosses(b: BreachState): { readonly actor: ActorId | null; readonly hand: 1 | -1 } {
-  const all = b.actors.filter((a) => a.pack === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'charge' && distance(a.at, b.player.at) > 28)
+  const all = b.actors.filter((a) => packOf(a) === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'charge' && distance(a.at, b.player.at) > 28)
   const a = all.sort((x, y) => (x.pen as number) - (y.pen as number) || x.id - y.id)[0]
   return { actor: a?.id ?? null, hand: ((b.tick as number) & 1) === 0 ? 1 : -1 }
 }

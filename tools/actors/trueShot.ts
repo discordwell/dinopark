@@ -152,7 +152,7 @@ export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL
     for (let i = 0; i < o.wide; i++) {
       const w = o.way(i, j), l = Math.hypot(w.x, w.y, w.z)
       const s = roundMeets(seen, eye, { x: w.x / l, y: w.y / l, z: w.z / l }, 60)
-      if (s !== null) [hit[j * o.wide + i], met[j * o.wide + i]] = [1, (s * o.metres) / l]
+      if (s !== null) [hit[j * o.wide + i], met[j * o.wide + i]] = [1, (s.metres * o.metres) / l]
     }
   const [toHit, toDrawn] = [farFrom(hit, o.wide, o.high), farFrom(o.drawn, o.wide, o.high)]
   let [drawn, missed, air, far] = [0, 0, 0, 0]

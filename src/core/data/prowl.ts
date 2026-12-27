@@ -268,7 +268,7 @@ export const PROWLERS = {
  */
 export const PROWL_LOOK = {
   /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
-  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', lies: 'guardHatch', runs: 'run' } as const,
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', lies: 'guardHatch', runs: 'run', screams: 'warn' } as const,
   /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
   listensToSeconds: 0.17,
   /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */
@@ -313,6 +313,28 @@ export const PROWL_VOICES = {
  * safe, 1.8 bites against 4.9 of one who never fires; with each pair counting its own bangs, 2.3.) What is meant for one it knows: a shot that goes by within `misses.by` of one no farther off than `misses.metres` is as if it had hurt it.
  */
 export const BANG = { metres: 24, runs: [[28, 22, 18, 14], [9, 7]] as readonly (readonly number[])[], tires: 420, /** It minds nothing else for so long at most, seconds. */ holds: 9, misses: { metres: 16, by: 1.4 } } as const
+
+/**
+ * R423 (animals/grazed.ts; playtests far-10 and far-11, in one night each: "Shot past the tail killed it", "only its tail there, yet it died. Not sure I believe it"): what one does with a round in its tail or in a
+ * foot below the knee. Undo: `on` false, and it falls as from any other.
+ */
+export const GRAZE = {
+  on: true as boolean,
+  /** It throws itself round at him, so long in all, so many degrees a second; and where he is no farther off than `from`, after `at` seconds it comes at him, to so near, as quick as that. It does not bite. */
+  turns: { seconds: 0.9, degrees: 560, at: 0.16, from: 8, metres: 2.3, pace: 6.5 },
+  /** Then it is off, as far as there is a way, at this share of its kind's pace, */
+  runs: { metres: [46, 36, 26, 16], share: 0.7 },
+  /** drags itself on from there, */
+  limps: { metres: [16, 11, 6], pace: 0.95 },
+  /** and lies. With him so near and nothing between, or a shot of his so near, it gets up after so long, and is off again, so far. */
+  lies: { minds: 8.5, shot: 26, after: 1.4, metres: [24, 16, 9] },
+  /** One of its pair again after so long, where he is no nearer than that. */
+  back: { seconds: [240, 330], metres: 32 },
+  /** From then on it does not come first where its other can, keeps so much farther off meanwhile, and alone takes so much longer to be sure of him; and then it goes about him out of his sight, as after a death. */
+  keeps: 5, sure: 0.6,
+  /** A drop of it lies every so many metres of its way, farther apart after the first so many; for so long, seconds; so many are kept. */
+  drops: { every: [1.2, 2.4], first: 16, seconds: 100, most: 70 },
+} as const
 
 export const KNOWS_HIM = { on: true as boolean, asideMetres: 1.6, backsMetres: 0.09, byMetres: 14, offMetres: 24, times: 2, comesMetres: 2.7, besideMetres: 5, tries: 3, looksSeconds: 3.2, sniffsSeconds: 2.2 } as const
 
