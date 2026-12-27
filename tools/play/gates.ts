@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
-import { goesRound, type GateAt, type Round } from '../../src/core/testing/roundGates.ts'
+import { goesRound, roundPens, type GateAt, type Round } from '../../src/core/testing/roundGates.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
@@ -25,11 +25,11 @@ if (pictures !== '') mkdirSync(pictures, { recursive: true })
 
 /** Every half metre of the ground a dot: what stops him, what he comes to from inside, the way round, the gate. */
 function picture(name: string, level: BreachAct['level'], r: Round): void {
-  const step = Math.max(1, Math.round(0.5 / r.cell)), w = Math.floor(r.cols / step), h = Math.floor(r.rows / step), px = Buffer.alloc(w * h * 3), way = new Set(r.way.map((p) => `${Math.floor((p.x - r.origin.x) / 0.5)},${Math.floor((p.z - r.origin.z) / 0.5)}`))
+  const { grid } = r, step = Math.max(1, Math.round(0.5 / grid.cell)), w = Math.floor(grid.cols / step), h = Math.floor(grid.rows / step), px = Buffer.alloc(w * h * 3), way = new Set(r.way.map((p) => `${Math.floor((p.x - grid.origin.x) / 0.5)},${Math.floor((p.z - grid.origin.z) / 0.5)}`))
   const G = level.road?.ends ?? [{ at: level.way!.town.gate.at }]
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = j * step * r.cols + i * step, at = { x: r.origin.x + (i + 0.5) * 0.5, z: r.origin.z + (j + 0.5) * 0.5 }
-    const c = way.has(`${i},${j}`) ? [255, 0, 0] : G.some((g) => Math.hypot(g.at.x - at.x, g.at.z - at.z) < 1.5) ? [255, 160, 0] : r.stops[k] === 1 ? [20, 20, 20] : r.seen[k] === 1 ? [150, 200, 150] : [235, 235, 235]
+    const k = j * step * grid.cols + i * step, at = { x: grid.origin.x + (i + 0.5) * 0.5, z: grid.origin.z + (j + 0.5) * 0.5 }
+    const c = way.has(`${i},${j}`) ? [255, 0, 0] : G.some((g) => Math.hypot(g.at.x - at.x, g.at.z - at.z) < 1.5) ? [255, 160, 0] : grid.stops[k] === 1 ? [20, 20, 20] : r.seen[k] === 1 ? [150, 200, 150] : [235, 235, 235]
     px.set(c, (j * w + i) * 3)
   }
   writeFileSync(`${pictures}/${name}.ppm`, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), px]))
@@ -39,10 +39,15 @@ function leg(name: string, act: BreachAct): void {
   const { level } = act, gates: readonly (GateAt & { readonly to: string })[] = level.road === undefined ? [{ ...level.way!.town.gate, to: 'the road' }] : level.road.ends.map((e) => ({ at: e.at, yaw: e.yaw, to: e.to ?? 'where he came from' }))
   for (const g of gates) {
     const r = goesRound(level, g), what = `${name} gate to ${g.to} at ${g.at.x.toFixed(0)},${g.at.z.toFixed(0)}`
-    if (r.round) { total.round++; console.log(`ROUND ${what}: ${r.way.length === 0 ? '' : `${(r.way.length * r.cell).toFixed(0)} m, over its line ${r.over.map((o) => o.toFixed(1)).join(', ')} m aside`}`) }
+    if (r.round) { total.round++; console.log(`ROUND ${what}: ${(r.way.length * r.grid.cell).toFixed(0)} m, over its line ${r.over.map((o) => o.toFixed(1)).join(', ')} m aside`) }
     else { total.shut++; console.log(`shut  ${what}`) }
     if (!r.opens) { total.stuck++; console.log(`STUCK ${what}: open, it is not gone through`) }
     if (pictures !== '' && (r.round || process.argv.includes('--all'))) picture(`${name.replaceAll(' ', '-')}-${g.to.replaceAll(' ', '-')}`, level, r)
+  }
+  for (const p of roundPens(level)) {
+    const what = `${name} keepers' gate of pen ${p.pen} at ${p.at.x.toFixed(0)},${p.at.z.toFixed(0)}`
+    if (p.way === null) { total.shut++; console.log(`shut  ${what}`) }
+    else { total.round++; console.log(`ROUND ${what}: ${(p.way.length * 0.25).toFixed(0)} m, by ${p.way.filter((_, i) => i % 16 === 0).slice(0, 14).map((q) => `${q.x.toFixed(0)},${q.z.toFixed(0)}`).join(' ')}`) }
   }
 }
 
