@@ -50,6 +50,26 @@ const boxOff = (pen: FbPen, p: { readonly x: number; readonly z: number }): numb
 /** Set down after it, and while it was fresh. */
 const after = (d: Deed, day: number): boolean => day > d.day && day <= d.day + DEEDS.days[d.what]
 const isIt = (area: Area, p: FbPiece, pen: FbPen): boolean => p.of !== undefined && p.of.species === pen.species && (p.of.pen === pen.id || p.of.name === pen.name)
+/**
+ * The longest stretch of a ride, square by square, that goes where he went and in the order he went there, one way or the other: beside it by a square at the most. By the ground
+ * alone nearly every ride was "the way we came": a night's walk goes near half of an area.
+ */
+export function alongWay(ride: readonly number[], his: readonly number[]): readonly number[] {
+  const at = new Map<number, number[]>()
+  his.forEach((c, i) => { for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) { const u = xOf(c) + x, v = yOf(c) + y; if (u >= 0 && v >= 0 && u < W && v < H) { const q = v * W + u; at.set(q, [...(at.get(q) ?? []), i]) } } })
+  let best: readonly number[] = []
+  for (const way of [1, -1]) for (let from = 0; from < ride.length; from++) for (const begins of at.get(ride[from]!) ?? []) {
+    let now = begins, n = 1
+    for (; from + n < ride.length; n++) {
+      const next = (at.get(ride[from + n]!) ?? []).filter((i) => (i - now) * way >= 0 && (i - now) * way <= DEEDS.way.step)
+      if (!next.length) break
+      now = way > 0 ? Math.min(...next) : Math.max(...next)
+    }
+    // As far on in his night as on the ride: not twenty squares of track over two of his.
+    if (n > best.length && Math.abs(now - begins) >= n * DEEDS.way.goes) best = ride.slice(from, from + n)
+  }
+  return best
+}
 /** What somebody puts where a man lies: not a hedge, a wall or a stall. */
 const FOR_HIM: ReadonlySet<SceneryKind> = new Set(['flowers', 'bench', 'lamp', 'statue', 'stone', 'fountain', 'trees'])
 
@@ -76,11 +96,10 @@ function shows(isle: Isle, area: Area, d: Deed): Seen | null {
     }
     case 'way': {
       if (area.id !== d.area || !area.site.coasters?.length) return null
-      const his = new Set(d.cells.flatMap((c) => { const all: number[] = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) { const u = xOf(c) + x, v = yOf(c) + y; if (u >= 0 && v >= 0 && u < W && v < H) all.push(v * W + u) } return all }))
       const site = lent(area, isle.day)
       for (const c of area.site.coasters) if (c.open !== undefined && after(d, c.open)) {
-        const run = readCoasters(site).get(c.id)?.run.points ?? [], over = new Set(run.map((p) => Math.floor(p.y) * W + Math.floor(p.x))), on = [...over].filter((q) => his.has(q))
-        if (on.length >= DEEDS.way.squares && on.length >= over.size * DEEDS.way.share) { const q = on[on.length >> 1]!; return { at: { x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M }, since: c.open, name: c.name } }
+        const over = [...new Set((readCoasters(site).get(c.id)?.run.points ?? []).map((p) => Math.floor(p.y) * W + Math.floor(p.x)))], on = alongWay(over, d.cells)
+        if (on.length >= DEEDS.way.squares && on.length >= over.length * DEEDS.way.share) { const q = on[on.length >> 1]!; return { at: { x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M }, since: c.open, name: c.name } }
       }
       return null
     }

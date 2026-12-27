@@ -12,7 +12,7 @@ import { stoodBefore } from '../journey/stood.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
 import { remembers, whoRemembers } from '../view/deedWords.ts'
 import { areaAct } from './acts.ts'
-import { saidWhy, whoWasThere, withDeeds, type Deed } from './deeds.ts'
+import { alongWay, saidWhy, whoWasThere, withDeeds, type Deed } from './deeds.ts'
 import { playIsle } from './play.ts'
 import { areaOf, withArea, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
@@ -79,6 +79,20 @@ describe('where a man fell, and how far one came that got out', () => {
     const cell = pen.corner, home: Deed = { what: 'home', area: area.id, day: NIGHT, pen: pen.id, at: cell }, of = { pen: pen.id, species: pen.species, name: pen.name }
     expect(whoRemembers(sees(having(base, [piece(1, { kind: 'statue', of })], [home]))!).as).toBe('keeper')
     expect(sees(having(base, [piece(1, { kind: 'statue', of })], [{ ...home, at: cell + sideOf(pen) + 6 }]))).toBeNull()
+  })
+})
+
+describe('a ride along the way he went', () => {
+  const row = (y: number, from: number, to: number): number[] => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => y * 30 + from + Math.sign(to - from) * i)
+  it('is one that goes where he went in the order he went, one way or the other, and beside it by a square', () => {
+    const ride = [...row(5, 4, 22), ...row(9, 22, 4)]
+    expect(alongWay(ride, row(5, 2, 25))).toHaveLength(19)
+    expect(alongWay(ride, row(6, 25, 2))).toHaveLength(19)
+    expect(alongWay(ride, row(14, 2, 25))).toHaveLength(0)
+  })
+  it('is none that only lies over ground he crossed again and again, for all that he was near each of its squares', () => {
+    const ride = row(5, 2, 25), across = Array.from({ length: 8 }, (_, i) => Array.from({ length: 12 }, (_, y) => (i % 2 ? 11 - y : y) * 30 + 3 + i * 3)).flat()
+    expect(alongWay(ride, across).length).toBeLessThan(DEEDS.way.squares)
   })
 })
 
