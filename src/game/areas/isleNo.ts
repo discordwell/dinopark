@@ -28,6 +28,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
   'open-loop': () => 'It has to come home to the blue arch.',
   bank: (_, { a }) => (a.do === 'loan' && a.take ? 'The bank lends no more now. It lends more for each letter that is met.' : 'Nothing is owed to the bank.'),
   'no-jeeps': () => 'The jeeps do not come here. A range at the jeep yard’s gate would do.',
+  'nothing-to-eat': () => 'It hunts, and there is nothing on this range it would eat. Whoever has a name is not to be hunted.',
   young: (_, { isle, a, area }) => {
     const y = a.do === 'young' ? area?.brood?.young.find((q) => q.key === a.key) : a.do === 'swap' && a.from.kind === 'young' ? areaOf(isle, a.from.area)?.brood?.young.find((q) => q.key === (a.from as { readonly key: number }).key) : undefined
     return y ? TOO_SMALL(y.days) : 'It is still too small.'

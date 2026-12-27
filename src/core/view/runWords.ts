@@ -258,6 +258,9 @@ export const CARD_WORDS = {
   towerDoes: (guests: number): string => (guests > 0 ? `A storey higher, to see them all at once. ${guests} more guests a day.` : 'No more guests for it.'),
   crate: 'Crate it up',
   crateDoes: 'To stand in another area.',
+  /** R425: one that runs on a range, off it and into the hand. */
+  home: 'Fetch it home',
+  homeDoes: 'Into a pen, or onto another range.',
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
   crateFenced: 'To another area, its fence with it.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */

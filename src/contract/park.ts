@@ -143,6 +143,16 @@ export interface ParkStray {
   readonly tries: number
 }
 
+/** One of his own that ran loose on a range of this ground by day, by its name (R425). `pen`: its number there, which no pen has; `ground`: the range (`ParkState.grounds`). */
+export interface ParkRoamer {
+  readonly pen: PenId
+  readonly ground: number
+  readonly name: string
+  readonly species: SpeciesId
+  readonly coat?: string
+  readonly genes?: Genes
+}
+
 /** A hut's front: 0 to the south, 1 to the east, 2 to the north, 3 to the west. */
 export type HutTurn = 0 | 1 | 2 | 3
 
@@ -218,6 +228,8 @@ export interface ParkState {
   readonly aviary?: true
   /** R331: every animal of the island's that got away by day and is out still. Absent: nobody is. */
   readonly strays?: readonly ParkStray[]
+  /** R425: every animal of the island's that has a name and runs loose on one of this ground's ranges. Absent: none does. */
+  readonly roamers?: readonly ParkRoamer[]
   /**
    * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
    * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did
