@@ -1,4 +1,4 @@
-/** The running clock (R245, R442): ticks to months, the date a person reads, and the light. Pure arithmetic on RUN_CLOCK. */
+/** The running clock (R245, R441): ticks to months, the date a person reads, and the light. Pure arithmetic on RUN_CLOCK. */
 import { EVENING_TIMES, RUN_CLOCK } from '../data/running.ts'
 
 /** Ticks of a month. Nothing shorter has a name in the game. */

@@ -1,5 +1,5 @@
 /**
- * The parties' asks as dates on the running clock (R247, R442), and what a month brings. An ask is met the moment the
+ * The parties' asks as dates on the running clock (R247, R441), and what a month brings. An ask is met the moment the
  * guests of the last month are as many as it wants; at the end of its own month it is judged, late and missed by the same
  * rules as the day that was run by a button (frontback/day.ts): short by under a tenth, one month more for a fee; short by
  * more, the bridge's months once; then missed. The first of a month is for the books and brings nothing: what comes once a

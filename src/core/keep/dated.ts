@@ -1,5 +1,5 @@
 /**
- * Games kept from before a month was a month (R442, KEPT 2). Their clock is the same, 1,080 ticks to what was a day, so a zoo of day N stands in its Nth
+ * Games kept from before a month was a month (R441, KEPT 2). Their clock is the same, 1,080 ticks to what was a day, so a zoo of day N stands in its Nth
  * month and goes on. What differs is written anew as it is read: the dates cut under a statue, the letter that opens itself on a day, and who came in the
  * last month, which nobody had counted.
  */

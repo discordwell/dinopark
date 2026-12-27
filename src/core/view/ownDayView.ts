@@ -154,7 +154,6 @@ const people = (n: number): string => n.toLocaleString('en-US')
 const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
-  button: 'An evening of your own',
   title: 'An evening of your own',
   for: 'For',
   name: 'Its name',

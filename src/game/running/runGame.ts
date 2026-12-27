@@ -936,13 +936,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const up = take({ tick: run.tick, kind: 'evening', ...asked })
     sound?.play(up ? 'move.good' : 'ui.refuse')
     return up
-  }, () => sound?.play('ui.click', 0.6))
+  }, () => sound?.play('ui.click', 0.6), () => lastDay.toggle())
   /** The town's last day: who goes round, the sky, the last ride and the month. */
   const lastDay = createLastDayCard(overlay, (asked) => {
     const told = take({ tick: run.tick, kind: 'lastDay', ...asked })
     sound?.play(told ? 'move.lease' : 'ui.refuse')
     return told
-  }, () => { const off = take({ tick: run.tick, kind: 'noLastDay' }); sound?.play(off ? 'ui.cash' : 'ui.refuse'); return off }, () => sound?.play('ui.click', 0.6))
+  }, () => { const off = take({ tick: run.tick, kind: 'noLastDay' }); sound?.play(off ? 'ui.cash' : 'ui.refuse'); return off }, () => sound?.play('ui.click', 0.6), () => evening.toggle())
   /** What gives light on such a night besides the zoo's own lamps: round the star's pen, and at the ride's stairs. */
   let lamplit: { readonly key: string; readonly lights: readonly Light[] } = { key: '', lights: [] }
   const lampsNow = (): readonly Light[] => {
@@ -1011,6 +1011,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       passing = { day: run.park.day, guests: () => run.past.at(-1)?.guests ?? 0, had: cashOf(run) }
       sound?.play('ui.click', 0.7)
     },
+    // One button for both evenings of the year: the one he has called, or else the one that can be had, and the other a click off on its card.
     evening() {
       if (!building()) return
       held = null
@@ -1020,9 +1021,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       garden.putDown()
       pack.close()
-      lastDay.close()
-      evening.toggle()
-      if (evening.isOpen() && !composing) { composing = { paused }; paused = true }
+      if (evening.isOpen() || lastDay.isOpen()) { evening.close(); lastDay.close() }
+      else (lastDayView(run, {}) !== null && (lastDayAhead(run) || eveningView(run, {}) === null) ? lastDay : evening).toggle()
+      if ((evening.isOpen() || lastDay.isOpen()) && !composing) { composing = { paused }; paused = true }
       sound?.play('ui.card', 0.7)
     },
     // Asked once, with what stays behind (D80); the clock stands meanwhile.
@@ -1034,20 +1035,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (old) askedAgain = null
       if (take({ tick: run.tick, kind: 'offer', take: yes, ...(old ? { waits: old.month } : {}) })) sound?.play(yes && !isGift(o.kind) ? 'ui.cash' : 'ui.click')
       else no.say(NO_NOW)
-    },
-    lastDay() {
-      if (!building()) return
-      held = null
-      inspecting = null
-      naming = null
-      rides.putDown()
-      rides.close()
-      garden.putDown()
-      pack.close()
-      evening.close()
-      lastDay.toggle()
-      if (lastDay.isOpen() && !composing) { composing = { paused }; paused = true }
-      sound?.play('ui.card', 0.7)
     },
   })
   const onKey = (e: KeyboardEvent): void => {
@@ -1359,10 +1346,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (both?.own !== own || both.more !== more) both = { own, more, all: [...own, ...more] }
     return both.all
   }
-  /** Under the clock in the closing year: the button for a night by lamplight, or what is said of the one that is planned. */
+  /** Under the clock in the closing year: the button for an evening, and what is said of those he has called. */
   const eveningLine = (): { can: boolean; says: string | null } => {
-    const p = eveningPlanned(run)
-    return { can: eveningView(run, {}) !== null, says: p && (p.now ? EVENING_WORDS.now(p.evening) : EVENING_WORDS.planned(p.evening)) }
+    const p = eveningPlanned(run), town = lastDayLine(run)
+    return { can: eveningView(run, {}) !== null || town.can, says: [p && (p.now ? EVENING_WORDS.now(p.evening) : EVENING_WORDS.planned(p.evening)), town.says].filter(Boolean).join(' ') || null }
   }
 
   /** What the thing clicked says now, and where it stands. */
@@ -1630,14 +1617,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       why: whyToday(run), counted: run.came,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand, of the garden's and the rides' too, or a pen is being dressed: it lay over the ground being built on (play-run-3; day-6, D279). Unseen it does not run out (offerWaits).
-      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !handFull() && !card.isDressing() && !evening.isOpen() && !lastDay.isOpen() ? offerView(run, waitsNow() ?? run.offer) : null, offerLeft: run.offer ? (run.offer.until - run.tick) / MONTH_TICKS : 0, waits: closing ? waitsView(run).map((w) => ({ ...w, on: w.month === askedAgain })) : [], came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
+      closing, evening: closing && eveningLine(), offer: closing && !handFull() && !card.isDressing() && !evening.isOpen() && !lastDay.isOpen() ? offerView(run, waitsNow() ?? run.offer) : null, offerLeft: run.offer ? (run.offer.until - run.tick) / MONTH_TICKS : 0, waits: closing ? waitsView(run).map((w) => ({ ...w, on: w.month === askedAgain })) : [], came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
     if (run.offer && !waitsNow()) offerUp = { month: run.offer.month, seconds: (offerUp.month === run.offer.month ? offerUp.seconds : 0) + (hud.offers() ? seconds : 0) }
     if (offerWaits()) once(`offer:${run.offer!.month}`, OFFER_GOES, FB_VIEW.reactSeconds * 1.6, offerWaits)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
-    evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
-    lastDay.frame(closing && free && !held && inspecting === null ? (picked) => lastDayView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
+    evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, evening.isOpen() && lastDayView(run, {}) !== null)
+    lastDay.frame(closing && free && !held && inspecting === null ? (picked) => lastDayView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, lastDay.isOpen() && eveningView(run, {}) !== null)
 
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)

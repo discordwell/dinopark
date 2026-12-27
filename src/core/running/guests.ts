@@ -1,5 +1,5 @@
 /**
- * The guests of the running zoo (R246, R442): parties who come for a pen, walk the paths to it, stand at its platform or in
+ * The guests of the running zoo (R246, R441): parties who come for a pen, walk the paths to it, stand at its platform or in
  * the line for it, spend, go on to what else is near while their legs last, and go home when they have had enough. They
  * come at one steady rate, in the numbers a month the pens' stars promise (frontback/rules.ts), reached some while after a
  * pen opens, less what those who came for a pen and never saw it told the rest.

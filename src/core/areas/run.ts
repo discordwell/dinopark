@@ -1,5 +1,5 @@
 /**
- * The island on the zoo's clock (R272, R442): one tick of everything. The clock, its months and its
+ * The island on the zoo's clock (R272, R441): one tick of everything. The clock, its months and its
  * speeds are the zoo's (src/core/running/clock.ts, data/running.ts); each area's guests and keepers walk by the zoo's own
  * rules on that area's site (walks.ts). The money is one: it comes in as guests leave their beds and reach what they came
  * for, and runs out tick by tick. What comes once a month has a moment of its own in it (ISLE_MONTH.when), and its first brings nothing.

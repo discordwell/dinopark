@@ -1,4 +1,4 @@
-/** The light over the zoo (R442): day all year, but for the last third of a month in which he has called an evening. */
+/** The light over the zoo (R441): day all year, but for the last third of a month in which he has called an evening. */
 import { FALLS, lightAt, ofMonth } from './clock.ts'
 import { eveningNow } from './evening.ts'
 import { isBig, lastDayNow } from './lastDay.ts'

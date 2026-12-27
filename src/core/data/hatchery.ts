@@ -12,7 +12,7 @@ export const HATCHERY = {
   sight: LOOKS.animals,
   /** Pairs that have a nest: one for each long house. */
   nests: 3,
-  /** How often in a month a brood is moved on, each time by an equal share of it: so what is laid, hatches and is grown falls all through the month and never on its first. All its days are months (R442). */
+  /** How often in a month a brood is moved on, each time by an equal share of it: so what is laid, hatches and is grown falls all through the month and never on its first. All its days are months (R441). */
   steps: 4,
   /** Months between a settled pair's eggs, and how many of them are gone already for a pair just made. */
   seasonDays: 2,

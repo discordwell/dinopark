@@ -1415,7 +1415,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     letter() { if (hud.empty()) letterUp() },
     lobby() {},
     move() {},
-    lastDay() { putDown(); inspect = asked = null; ownDay.toggle() },
+    evening() { putDown(); inspect = asked = null; ownDay.toggle() },
     offer(take, later) {
       if (stoneOffer(r.isle)) {
         if (!doAct({ do: 'stone', yes: take })) return
@@ -2661,7 +2661,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const { strip, ask } = alone ? { strip: cameStrip(isle), ask: null } : askOf(isle), threat = threatOf(r, quiet)
     hud.frame({
       strip, ask, shut: null, calendar: alone ? days.map((d) => ({ ...d, due: null })) : days, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
-      cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: isle.day + 1, month: null, speed: paused ? -1 : speed, closing: null, offer: full ? null : asker, lastDay: control || r.escape || r.cut ? null : ownDay.line(), landing: null, came: paid[0] ?? null,
+      cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: isle.day + 1, month: null, speed: paused ? -1 : speed, closing: null, offer: full ? null : asker, evening: control || r.escape || r.cut ? null : ownDay.line(), landing: null, came: paid[0] ?? null,
       stampedNow: null, foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read, lastMonthM(isle, r.tick, r.inM)) : footSmall(),
     }, seconds)
     // Under the letter's button, while one is up.

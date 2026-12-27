@@ -432,7 +432,7 @@ export const GIVEN = { first: 2, every: 2, film: { share: 0.035, days: 2 } } as 
 export const MOVE_IN = { crateM: 1 } as const
 
 /**
- * The island's month (R272, R442). The clock and its three speeds are the zoo's (data/running.ts RUN_CLOCK); here is what comes
+ * The island's month (R272, R441). The clock and its three speeds are the zoo's (data/running.ts RUN_CLOCK); here is what comes
  * along it on the island. Its guests leave their beds at one steady rate, each once a month, and what it costs runs out tick by tick.
  */
 export const ISLE_MONTH = {

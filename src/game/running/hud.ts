@@ -11,9 +11,8 @@ import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/broch
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { SURE, createTwice, steady } from './twice.ts'
-import { EVENING_WORDS } from '../../core/view/eveningView.ts'
+import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import { FURTHER_WORDS, type FurtherRow, type FurtherView } from '../../core/view/furtherWords.ts'
-import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { BILL_NEXT, CLOCK_WORDS, FOLDED, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, SEALED, THREAT_IS, MONTH_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_MONTH, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import { dateOf, monthNamed } from '../../core/running/clock.ts'
@@ -209,10 +208,8 @@ export interface HudView {
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
-  /** The night by lamplight: whether one can be put on, and what is said of the one that is planned; null where there is nothing to say of it. */
+  /** An evening he calls, whichever of the three: whether one can be called or changed now, and what is said of those that are; null where there is nothing to say of it. */
   readonly evening?: { readonly can: boolean; readonly says: string | null } | null
-  /** The same for the town's last day. */
-  readonly lastDay?: { readonly can: boolean; readonly says: string | null; /** On the island: what the button is called there. */ readonly title?: string } | null
   /** The closing year's month: what it offers; and how much of the time for it is left, 0 to 1. */
   readonly offer: OfferView | null
   readonly offerLeft?: number
@@ -247,8 +244,7 @@ export interface HudHandlers {
   offer(take: boolean, later: boolean): void
   /** One that waits yet from that month: its card up, or away again. */
   waits?(month: number): void
-  lastDay?(): void
-  /** A night by lamplight: its card, opened or put away. */
+  /** The card of an evening, opened or put away. */
   evening?(): void
   /** The rest of a month of the closing year passed at once. */
   pass?(): void
@@ -385,7 +381,6 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'lobby') { if (twice.pressed('lobby', true)) on.lobby() }
     else if (b.dataset.do === 'move') on.move()
     else if (b.dataset.do === 'waits') on.waits?.(Number(b.dataset.month))
-    else if (b.dataset.do === 'lastDay') on.lastDay?.()
     else if (b.dataset.do === 'pass') on.pass?.()
     else if (b.dataset.do === 'evening') on.evening?.()
     else on.other?.(b.dataset.do ?? '')
@@ -475,9 +470,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const comes = v.comes ? `<div class="bill comes${v.comes.there ? ' there' : ''}" title="${esc(v.comes.title)}"><span>${esc(`${monthNamed(v.since + v.comes.day)}: ${v.comes.what}`)}</span><b>${esc(v.comes.has)}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}</b></div>` : ''
-      const lamps = v.evening &&(v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
-      const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay"${v.lastDay.title ? ' class="plain"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(MONTH_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(dateOf(v.since + v.day - 1))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : ''}</span></div>${keys}${pass}${threat}${(v.waits ?? []).map((w) => `<div class="act"><button class="plain waits${w.on ? ' on' : ''}" data-do="waits" data-month="${w.month}">${esc(w.says)}</button></div>`).join('')}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
+      const eve = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening" class="plain">${esc(CALL_EVENING)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(MONTH_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(dateOf(v.since + v.day - 1))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : ''}</span></div>${keys}${pass}${threat}${(v.waits ?? []).map((w) => `<div class="act"><button class="plain waits${w.on ? ' on' : ''}" data-do="waits" data-month="${w.month}">${esc(w.says)}</button></div>`).join('')}${eve}${lobby}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.why ? (v.cashM < 0 ? ' bad' : '') : b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.

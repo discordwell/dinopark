@@ -77,7 +77,7 @@ export interface OwnDayPage {
   /** After the frame is drawn: the photograph. */
   rendered(): void
   /** Under the clock. */
-  line(): { readonly can: boolean; readonly says: string | null; readonly title: string } | null
+  line(): { readonly can: boolean; readonly says: string | null } | null
   dispose(): void
 }
 
@@ -241,10 +241,7 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       page.takes(kept)
       sound('park.crowd', 1.4)
     },
-    line() {
-      const r = host.run(), l = ownDayLine(r.isle, r.tick)
-      return l && { ...l, title: ownDayAhead(r.isle)?.name ?? OWN_DAY_WORDS.button }
-    },
+    line() { const r = host.run(); return ownDayLine(r.isle, r.tick) },
     dispose() { page.dispose(); card.dispose(); show.dispose() },
   }
 }

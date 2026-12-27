@@ -2,7 +2,7 @@
  * The keepers' rounds (R245), and the zoo's bills. At RUN_KEEPERS.rounds a keeper sets out from the lab and from every yard
  * with the feed, walks the lanes to the back gate of each pen it feeds, the nearest first, and home. The rounds are what a
  * player sees of the rule that already stands (a pen is fed when a yard's door is within its reach, frontback/rules.ts);
- * they decide nothing themselves. What it all costs a month runs out tick by tick (R442).
+ * they decide nothing themselves. What it all costs a month runs out tick by tick (R441).
  */
 import { ridesOf } from '../frontback/rides.ts'
 import { ARMOURY, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'

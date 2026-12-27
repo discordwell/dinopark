@@ -1,5 +1,5 @@
 /**
- * Every number of the running zoo (R245, R246, R442; docs/design/13-the-park-builder.md, "Time"): one clock from the first
+ * Every number of the running zoo (R245, R246, R441; docs/design/13-the-park-builder.md, "Time"): one clock from the first
  * month to the last on the island, guests who come, walk, look, buy, tire and leave along it, and the parties' asks as dates
  * on it. Every length is in months, or a share of one. The rules that read them live in src/core/running; the stars, prices,
  * breakouts and the Act stay frontBack.ts's.
@@ -39,7 +39,7 @@ export const RUN_WHEN = { news: 0.12, party: 0.2, offer: 0.3, shed: 0.44, fares:
 export const RUN_MENDS = { months: 0.5 } as const
 
 /**
- * An evening he calls (R442): a night by lamplight, the town's last day, a day of his own on the island. It has the last third of its month, and nothing
+ * An evening he calls (R441): a night by lamplight, the town's last day, a day of his own on the island. It has the last third of its month, and nothing
  * else ever gets dark by day. All are shares of the month. `till`: it can be called or changed for this month until then; `falls`: the light begins to go;
  * the town comes, those who go round are fetched and are gone from their pens, they set out, the last of them stands before the tent, it is over, and the
  * town goes home. `light`: the hour of a day whose light lies on the park at each, straight between: it is day again as the next month begins.

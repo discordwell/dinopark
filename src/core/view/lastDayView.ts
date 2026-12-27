@@ -81,10 +81,10 @@ export function lastDayPicks({ asked }: LastDayView, action: string, id: string)
     default: return { ...asked, ...NOTHING_ON_IT }
   }
 }
-/** What stands for it under the clock: whether it can be named or changed now, and the day that is named. */
+/** What stands for it under the clock: whether it can be named or changed now, and the month that is named. */
 export function lastDayLine(run: Run): { readonly can: boolean; readonly says: string | null } {
-  const d = lastDayAhead(run), can = lastDayView(run, {}) !== null
-  return { can, says: d ? (lastDayNow(run) ? T.now(d) : T.named(d)) : can ? T.does(run.move!.said.includes('lease')) : null }
+  const d = lastDayAhead(run)
+  return { can: lastDayView(run, {}) !== null, says: d && (lastDayNow(run) ? T.now(d) : T.named(d)) }
 }
 
 const people = (n: number): string => n.toLocaleString('en-US')
@@ -93,10 +93,8 @@ const names = (of: readonly string[]): string => (of.length < 2 ? of.join('') : 
 const millions = (m: number): string => `$${m.toFixed(1)}M`
 
 const T = {
-  /** The button under the clock, and the card's title. */
+  /** The card's title. */
   title: 'One last evening for the town',
-  /** `found`: the island is named, and whoever has said goodbye stays away. */
-  does: (found: boolean): string => `Everyone comes once more${found ? ', and few after' : ''}; the council counts them.`,
   named: (d: LastDay): string => `The town’s last evening is in ${monthOf(d.on)}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
   now: (d: LastDay): string => (d.walk.length ? 'The town’s last evening is this month: they go round when the light goes.' : 'The town says goodbye this month.'),
   /** On the card. */

@@ -1,5 +1,5 @@
 /**
- * What a month does to the island besides its guests' walks (R254, R272, R442): the herds breed and eat, the hunters
+ * What a month does to the island besides its guests' walks (R254, R272, R441): the herds breed and eat, the hunters
  * go out, a letter is met as a plane fills the beds or decided at the end of its month, a wish is paid as what it asked for
  * stands. Each is a function from an island to the next; run.ts calls them at their moments (ISLE_MONTH).
  */
