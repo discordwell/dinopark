@@ -199,6 +199,8 @@ export type SoundName =
   // R382: a rocket goes up over the zoo on the town's last evening, and opens; that evening's waltz, a phrase at a time (count: which and how full,
   // core/data/eveningTune.ts; beat: how fast); and the camera that takes its photograph.
   | 'sky.rises' | 'sky.rocket' | 'evening.phrase' | 'evening.camera'
+  // R432: those who sit by the island's roads of an evening, from close by: a kettle that begins to sing, and their waltz, a phrase at a time (count: which record and which phrase, core/data/campSound.ts).
+  | 'camp.kettle' | 'camp.waltz'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).

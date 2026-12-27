@@ -2,6 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { STILL_KINDS, type CampKind } from '../../contract/journey.ts'
+import type { SoundCue } from '../../contract/view.ts'
+import { CAMPERS } from '../../assets/looks/brochure/assets/person.camp.ts'
+import { CAMP_RECORDS, CAMP_SOUND, phraseSeconds } from '../../core/data/campSound.ts'
+import { PHRASES } from '../../core/data/eveningTune.ts'
 import type { CampOut } from '../../core/areas/campsOut.ts'
 import { CAMP_AGAIN, CAMP_SAYS, thirdSays } from '../../core/view/campWords.ts'
 import { createCamps, type Camps } from './camps.ts'
@@ -46,6 +50,46 @@ describe('by the road', () => {
     expect(c.where()).toEqual([])
     expect(c.views().some((v) => v.asset === 'person.camp')).toBe(false)
     expect(c.views().some((v) => v.asset === 'prop.still')).toBe(true)
+  })
+})
+
+describe('who they are', () => {
+  it('is the same people at the same thing on every evening, before the night and after it, in clothes no two of them share', () => {
+    const at = (kind: CampKind, nth: number, after: boolean): string => shown(out(kind, { nth, after })).views().filter((v) => v.asset === 'person.camp').map((v) => v.variant).sort().join()
+    const all = KINDS.map((kind) => new Set([0, 1, 2, 5, 11].flatMap((nth) => [at(kind, nth, false), at(kind, nth, true)])))
+    expect(all.map((s) => s.size)).toEqual([1, 1, 1, 1])
+    expect(all.flatMap((s) => [...s][0]!.split(',')).sort()).toEqual(CAMPERS.map((_, i) => String(i)))
+  })
+})
+
+describe('from close by', () => {
+  const cues = (kind: CampKind, half: number, seconds: number, view = { x: 1464, z: 534 }, after = false): SoundCue[] => {
+    const c = createCamps(() => 2), all: SoundCue[] = []
+    for (let t = 0; t < seconds; t += 0.1) { c.frame([out(kind, { after })], 0.1, 0.1, half, false); all.push(...c.heard(view)) }
+    return all
+  }
+  it('one hears the kettle begin to sing and their waltz, a phrase after the other, very low; the painter and the kite not', () => {
+    const waltz = cues('gramophone', 40, 4 * phraseSeconds(0) + 1), kettle = cues('kettle', 40, 2 * CAMP_SOUND.kettle.every + 1)
+    expect(waltz.map((c) => c.count)).toEqual([0, 1, 2, 3, 0])
+    expect(kettle.map((c) => c.sound)).toEqual(['camp.kettle', 'camp.kettle', 'camp.kettle'])
+    for (const c of [...waltz, ...kettle]) { expect(c.volume).toBeLessThanOrEqual(0.5); expect(c.at).toEqual({ x: 1464, y: 2, z: 534 }) }
+    expect([...cues('easel', 40, 40), ...cues('kite', 40, 40)]).toEqual([])
+  })
+  it('the nearer the louder, and nothing from high up, from elsewhere, or while the clock stands', () => {
+    expect(cues('gramophone', 25, 1)[0]!.volume).toBeGreaterThan(cues('gramophone', 80, 1)[0]!.volume!)
+    expect(cues('gramophone', 200, 20)).toEqual([])
+    expect(cues('gramophone', 40, 20, { x: 1200, z: 534 })).toEqual([])
+    const c = createCamps(() => 2)
+    for (let i = 0; i < 20; i++) { c.frame([out('kettle')], 0.1, 0, 40, false); expect(c.heard({ x: 1464, z: 534 })).toEqual([]) }
+  })
+  it('after the night it is another record, and neither is the goodbye’s', () => {
+    expect(cues('gramophone', 40, 1, undefined, true)[0]!.count).toBe(4)
+    const notes = (tune: readonly (readonly [number | null, number])[]): string => tune.map(([n]) => n).join()
+    const theirs = CAMP_RECORDS.flatMap((r) => r.phrases.map((p) => notes(p.tune))), goodbye = Object.values(PHRASES).map((p) => notes(p.tune))
+    expect(new Set(theirs).size).toBe(8)
+    expect(theirs.filter((t) => goodbye.includes(t))).toEqual([])
+    // Four bars of three, each of them.
+    for (const { phrases } of CAMP_RECORDS) for (const p of phrases) expect(p.tune.reduce((n, [, beats]) => n + beats, 0)).toBe(12)
   })
 })
 

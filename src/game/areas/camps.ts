@@ -7,7 +7,8 @@ import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.
 import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import { STILL_KINDS, type CampKind } from '../../contract/journey.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, SoundCue } from '../../contract/view.ts'
+import { CAMP_SOUND, campCount, phraseSeconds } from '../../core/data/campSound.ts'
 import { pictureOn, type CampOut } from '../../core/areas/campsOut.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { campSays, thirdSays } from '../../core/view/campWords.ts'
@@ -67,6 +68,8 @@ export interface Camps {
   /** Who is under a point of the page: `press` has him say his line. */
   press(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): boolean
   says(): { readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
+  /** What begins to be heard of them in this frame, for a view on this place of the island: from close by alone, and low. */
+  heard(view: { readonly x: number; readonly z: number }): readonly SoundCue[]
   /** Their lamps, for the evening's light. */
   lights(): readonly Light[]
   /** Which of the men who came home sits with them, by his name: he is not at his post meanwhile (crewWalk.ts). */
@@ -77,7 +80,7 @@ export interface Camps {
 
 /** `sizeAt`: how many times life size people are drawn in a view so many metres half-high. */
 export function createCamps(sizeAt: (half: number) => number): Camps {
-  let time = 0, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string; for: number } | null = null
+  let time = 0, before = 0, high = Infinity, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string; for: number } | null = null
   const [cos, sin] = [Math.cos(TO_VIEW), Math.sin(TO_VIEW)]
   const placed = (c: CampOut, s: Spot): { readonly x: number; readonly z: number } => ({ x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
   const entity = (key: string, asset: AssetName, c: CampOut, s: Spot, variant: number, clip: ClipName | null, clipTime: number): EntityView => {
@@ -89,7 +92,9 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
   const tall = (): number => 1.75 * size
   return {
     frame(out, seconds, moves, half, gone) {
+      before = time
       time += moves
+      high = half
       size = sizeAt(half)
       shown = half <= SEEN_TO ? out : []
       empty = gone
@@ -118,6 +123,15 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       const one = talk && people().find((p) => p.key === talk!.key)
       return one && talk ? { text: talk.text, at: { x: one.x, z: one.z, y: tall() + 0.4 } } : null
     },
+    heard: (view) => shown.flatMap(({ kind, at, after }): SoundCue[] => {
+      const { halfM, off, volume: [low, loud] } = CAMP_SOUND.near, near = Math.min(1 - high / halfM, 1 - Math.hypot(at.x - view.x, at.z - view.z) / (high * off))
+      if (near <= 0 || (kind !== 'kettle' && kind !== 'gramophone')) return []
+      const record = after ? 1 : 0, every = kind === 'kettle' ? CAMP_SOUND.kettle.every : phraseSeconds(record), n = Math.floor(time / every)
+      // Each begins with its own beat: whoever comes near in the middle of one hears the next.
+      if (time === before || (before > 0 && n === Math.floor(before / every))) return []
+      const cue = { at: { x: at.x, y: 2, z: at.z }, volume: low + (loud - low) * near }
+      return [kind === 'kettle' ? { sound: 'camp.kettle', ...cue } : { sound: 'camp.waltz', ...cue, count: campCount(record, n) }]
+    }),
     lights: () => shown.flatMap((c) => { const p = placed(c, LAMP); return [{ ...p, r: LIT }, { ...p, r: LIT / 2 }] }),
     man: () => (empty ? null : shown.find((c) => c.third)?.third!.man ?? null),
     where: () => people().map(({ p, x, z }) => ({ who: p.who, x, z })),
