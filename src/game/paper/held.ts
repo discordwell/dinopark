@@ -180,6 +180,12 @@ export function isleOf(renderer: WebGLRenderer, of: IslePaper): Promise<MadeShee
   return isle.made
 }
 
+/** What is on the board: the area he is in on top and the island on the back, on a road the island alone (R342). */
+export async function sheetsOf(renderer: WebGLRenderer, paper: ParkPaper | undefined, back: IslePaper | undefined): Promise<readonly MadeSheet[]> {
+  const top = paper?.asLeft === undefined ? [] : [await sheetOf(renderer, paper)]
+  return back?.asLeft === undefined ? top : [...top, await isleOf(renderer, back)]
+}
+
 export interface HeldPaper {
   /** Draws the sheet as `view` holds it. Call once a frame, after the night is drawn or before: it has its own canvas. */
   frame(view: FirstPersonView, seconds: number): void

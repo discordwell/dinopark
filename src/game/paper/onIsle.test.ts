@@ -7,7 +7,7 @@ import { ROAD_GROUND, roadLies } from '../../core/journey/roadLies.ts'
 import { metresOf, offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
 import type { Journey, RoadSpec } from '../../contract/journey.ts'
-import { guessOnIsle, ISLE_SHAPE, onIsland } from './island.ts'
+import { gateToGate, guessOnIsle, ISLE_SHAPE, onIsland } from './island.ts'
 
 const areas = ['landing', 'stables', 'high', 'hatchery'] as const
 const sheet = isleSheetOf({ areas, owns: areas } as unknown as Journey)
@@ -22,8 +22,7 @@ describe('the pencilled ring on the island’s sheet', () => {
     const place = (at: Vec2): Vec2 => metres(drawn(at, 0, 0, 0))
     // Where the arms part is where the printed ones do, and each comes in at its own gate.
     expect(distance(place(lies.fork!), { x: 1450, z: 555 })).toBeLessThan(25)
-    expect(distance(place(lies.lines[0]!.at(-1)!), { x: 1450, z: 444 })).toBeLessThan(5)
-    expect(distance(place(lies.lines[1]!.at(-1)!), { x: 1782, z: 800 })).toBeLessThan(5)
+    for (const [i, to] of (['high', 'hatchery'] as const).entries()) expect(distance(place(lies.lines[i]!.at(-1)!), gateToGate(sheet, 'stables', to).at(-1)!)).toBeLessThan(5)
     for (const line of lies.lines) for (let s = 0; s <= metresOf(line); s += 30) for (const aside of [-40, 0, 40]) {
       const { at: on, along } = pointAlong(line, s), at = { x: on.x - along.z * aside, z: on.z + along.x * aside }
       for (let k = 0; k < 8; k++) {

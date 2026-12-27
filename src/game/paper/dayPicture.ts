@@ -25,6 +25,8 @@ const PRINT = {
   high: 60,
   /** How much of its colour the ground keeps on the paper, and what stands. */
   ground: 0.44, stands: 0.76,
+  /** How dark a line is at so many pixels to a metre, as an area's sheet has; and on one that shows more ground, where its lines would lie on one another, no less than so much of that. */
+  line: 0.74, at: 4.7, least: 0.3,
 } as const
 
 const FLAT = 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
@@ -48,17 +50,17 @@ const faces = (): ShaderMaterial => new ShaderMaterial({
 
 const inks = (): ShaderMaterial => new ShaderMaterial({
   depthTest: false, depthWrite: false,
-  uniforms: { colour: { value: null }, faces: { value: null }, depth: { value: null }, one: { value: new Vector2() }, reach: { value: 2 * PRINT.reach } },
+  uniforms: { colour: { value: null }, faces: { value: null }, depth: { value: null }, one: { value: new Vector2() }, reach: { value: 2 * PRINT.reach }, line: { value: PRINT.line } },
   vertexShader: FLAT,
   fragmentShader: `
-    uniform sampler2D colour, faces, depth; uniform vec2 one; uniform float reach; varying vec2 v;
+    uniform sampler2D colour, faces, depth; uniform vec2 one; uniform float reach, line; varying vec2 v;
     bool is(float a, int what) { return int(a * 255. + .5) - 1 == what; }
     bool way(float a) { return is(a, ${tile.walk}) || is(a, ${tile.track}); }
     bool grass(float a) { return is(a, ${tile.lawn}) || is(a, ${tile.land}); }
     const vec3 PAPER = vec3(.969, .929, .804), NAVY = vec3(.071, .192, .235);
     float d(vec2 at) { return texture2D(depth, at).r * reach; }
     // How much of a line there is at a point: where one thing stands before another, where a face turns, and where one ground meets the next.
-    float line(vec2 at) {
+    float lineAt(vec2 at) {
       vec2 x = vec2(one.x * 1.5, 0.), y = vec2(0., one.y * 1.5);
       float m = d(at), l = d(at - x), r = d(at + x), u = d(at + y), w = d(at - y);
       float step_ = max(abs(l + r - 2. * m), abs(u + w - 2. * m));
@@ -80,10 +82,10 @@ const inks = (): ShaderMaterial => new ShaderMaterial({
         if (is(f.a, ${tile.lawn})) p = vec3(.76, .85, .59) + (light - .74) * .3;
         if (is(f.a, ${tile.walk})) p = mix(p, vec3(1., .985, .93), .75);
         sum += vec4(p, 1.) * c.a;
-        ink += line(at) * max(c.a, .001);
+        ink += lineAt(at) * max(c.a, .001);
       }
       if (sum.a <= 0.) discard;
-      gl_FragColor = vec4(mix(sum.rgb / sum.a, NAVY, min(1., ink / 4.) * .74), sum.a / 4.);
+      gl_FragColor = vec4(mix(sum.rgb / sum.a, NAVY, min(1., ink / 4.) * line), sum.a / 4.);
     }`,
 })
 
@@ -109,6 +111,7 @@ async function printed(renderer: WebGLRenderer, scene: DayScene, taken: Taken, p
   u.faces!.value = lines.texture
   u.depth!.value = lines.depthTexture
   ;(u.one!.value as Vector2).set(1 / big, 1 / big)
+  u.line!.value = PRINT.line * Math.min(1, Math.max(PRINT.least, taken.scale / PRINT.at))
   // The builder's own angle, its middle at the site's, pulled back past the sea's rim.
   const { min, max } = SITE_BOUNDS, centre = slanted({ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }), lens = isoPictureCamera(SITE_BOUNDS, 1), middle = lens.position.clone().set((min.x + max.x) / 2, 0, (min.z + max.z) / 2)
   lens.position.sub(middle).setLength(PRINT.eye).add(middle)

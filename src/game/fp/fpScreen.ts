@@ -268,15 +268,11 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   /** What holds it is ready before the night is shown, whatever has been printed by then. */
   let stands: Promise<unknown> = Promise.resolve()
   if (scenery.paper?.asLeft || scenery.isle?.asLeft) {
-    const { paper: survey, isle } = scenery
     const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
     stands = standing.then((stand) => stand?.ready).catch(() => null)
-    void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
+    void Promise.all([held, standing]).then(async ([{ sheetsOf, createHeldPaper }, stand]) => {
       if (stand === null) return
-      // The area he is in on top, the island on the back; on a road the island alone (R342).
-      const area = survey?.asLeft === undefined ? [] : [await sheetOf(renderer, survey)]
-      const back = isle?.asLeft === undefined ? [] : [await isleOf(renderer, isle)]
-      const [top, ...rest] = [...area, ...back]
+      const [top, ...rest] = await sheetsOf(renderer, scenery.paper, scenery.isle)
       if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)
       paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])

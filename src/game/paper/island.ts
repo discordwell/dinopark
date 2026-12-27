@@ -70,7 +70,7 @@ export const islandSheet = (isle: IslePaper, day: HTMLCanvasElement): SheetDrawi
     things.push({ key: 'townGate', what: 'place', box: { x: x - 9, y: y - 9, w: 18, h: 18 } })
     plaque(ctx, null)
     compass(ctx, { metres: 250, k: K })
-    wear(ctx, SIZE.width, SIZE.height, FOLDS, { x: 88, y: 480, r: 36 })
+    wear(ctx, SIZE.width, SIZE.height, FOLDS, { x: 972, y: 72, r: 36 })
     return { words, things }
   },
 })
