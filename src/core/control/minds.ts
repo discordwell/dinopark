@@ -235,5 +235,5 @@ function runner(e: Escape, b: Beast): void {
   }
   b.idle = 0
   goOn(e, b, b.wild.run, 'small')
-  if (e.tick >= b.until) { const { way } = b; set(e, b, 'look', RUNNER.looks); if (way[0]) turnTo(b, toward(b.at, way[0], -10)) }
+  if (e.tick >= b.until) { const { way } = b; set(e, b, 'look', RUNNER.looks * (1 + e.tick / ticks(RUNNER.tires))); if (way[0]) turnTo(b, toward(b.at, way[0], -10)) }
 }

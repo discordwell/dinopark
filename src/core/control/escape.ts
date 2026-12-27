@@ -71,7 +71,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
     // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
     if (b.wild.nature === 'grazer') {
       const way = wayTo(ground, 'large', b.out, crowd)
-      b.at = along(b.out, [...way], Math.max(0, Math.min(QUIET.strayed, lengthOf(b.out, way) - 45)))
+      b.at = along(b.out, [...way], Math.max(0, Math.min(QUIET.strayed, lengthOf(b.out, way) - QUIET.amongM)))
     }
     // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
     if (b.wild.nature === 'runner') {

@@ -163,7 +163,7 @@ it('gives back what land cost that was bought in the last days before the zoo is
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.
 it('says what an escape cost as the control screen counted it', () => {
-  const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, hurt: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, sentHome: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
+  const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
   expect(BACK_HOME(home, () => '')).toContain('$150K')
   expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })

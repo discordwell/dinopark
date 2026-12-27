@@ -3,7 +3,7 @@
  * (red), when a team can fire at it (amber, crew.ts `secondsTo`), and when it is stopped by those who are after it (blue for darts, white
  * for live rounds). There are no dice in the rules, so each holds as long as nobody changes anything.
  */
-import { CONTROL_TICKS, GUNS, HUNT, QUIET, RUNNER } from '../data/control.ts'
+import { CONTROL_TICKS, GUESTS, GUNS, HUNT, QUIET, RUNNER } from '../data/control.ts'
 import { hasIt, secondsTo } from './crew.ts'
 import { gateBefore } from './gateWork.ts'
 import { far, lengthOf, toward, wayTo, type Spot } from './ground.ts'
@@ -21,11 +21,13 @@ export interface Danger {
 }
 
 const since = (e: Escape, tick: number): number => Math.max(0, tick - e.tick) / CONTROL_TICKS
-/** Seconds a hunter needs for so many metres of way: at a walk, and the last of it at a run. */
+/** Seconds a hunter needs for so many metres of way: at a walk, and the last of it at a run, while whoever sees it come runs from it. */
 const travels = (b: Beast, metres: number): number => {
   const pace = drugged(b), left = Math.max(0, metres - b.wild.reach), runs = Math.min(left, HUNT.runsM - b.wild.reach)
-  return (left - runs) / (b.wild.walk * pace) + runs / (b.wild.run * pace)
+  return (left - runs) / (b.wild.walk * pace) + runs / Math.max(1, b.wild.run * pace - GUESTS.runs * FLEES)
 }
+/** How much of his pace takes one who runs from it farther off. */
+const FLEES = 0.7
 /** Metres of a place from a line. */
 function off(s: Spot, a: Spot, b: Spot): number {
   const d = far(a, b), k = d < 0.01 ? 0 : Math.min(1, Math.max(0, ((s.x - a.x) * (b.x - a.x) + (s.y - a.y) * (b.y - a.y)) / (d * d)))

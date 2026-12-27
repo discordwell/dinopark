@@ -51,7 +51,7 @@ describe('who brought it home', () => {
     expect(menAt(r.isle, 'landing', STATION)).toEqual(FOUR)
     expect(went.building).toBe(STATION)
     expect([...hunt.trucks.find((t) => t.kind === 'team')!.men].sort()).toEqual([...FOUR].sort())
-    const by = broughtBy(hunt), text = BACK_HOME(result, () => null, null, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
+    const by = broughtBy(hunt), text = BACK_HOME(result, () => null, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
     expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put|slowed) /)
@@ -89,19 +89,19 @@ describe('where they are after it', () => {
 })
 
 describe('what they tell of it', () => {
-  const went = (more: Partial<Went>): Went => ({ kind: 'team', building: STATION, men: 4, down: 0, fired: 2, hits: 1, took: [], brought: [], ...more })
-  /** The day after far-8's own hunt: the station, the second dart, and the keepers' cart. */
+  const went = (more: Partial<Went>): Went => ({ kind: 'team', building: STATION, men: 4, down: 0, fired: 2, took: [], brought: [], ...more })
+  /** The day after far-8's own hunt: the station, two darts, and the keepers' cart. */
   const told = (more: Partial<EscapeResult>, one: Partial<Went>, fate: 'carried' | 'dead' | 'home' = 'carried', others: readonly Went[] = []) => {
     const r = startIsle(stationed), out = nextOut(r.isle, r.tick)!, pen = out.case.pens[0]!
     enterIsle(r, { tick: r.tick, kind: 'out', area: out.area, case: { ...out.case, pens: [pen] } })
     while (isleRuns(r)) tickIsle(r)
     const it = areaOf(r.isle, 'landing')!.site.pens.find((p) => p.id === pen)!, own = went({ took: [pen], ...one })
-    const result: EscapeResult = { pen, billM: 4.9, rounds: 'stun', team: STATION, hurt: 0, kind: 'hunter', rain: false, seconds: 90, menHurt: 0, sentHome: 0, animals: [{ pen, name: it.name, fate, hurt: false }], went: [own, ...others], ...more }
+    const result: EscapeResult = { pen, billM: 4.9, rounds: 'stun', team: STATION, killed: 0, kind: 'hunter', rain: false, seconds: 90, menHurt: 0, animals: [{ pen, name: it.name, fate, hurt: false }], went: [own, ...others], ...more }
     expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
     const hunt = huntToday(r.isle)!
     return { r, hunt, name: it.name, result, says: FOUR.map((n) => huntSays(hunt, n, FOUR)) }
   }
-  const cart = (pen: number[]): Went => ({ kind: 'keepers', building: -5, men: 2, down: 0, fired: 0, hits: 0, took: [], brought: pen })
+  const cart = (pen: number[]): Went => ({ kind: 'keepers', building: -5, men: 2, down: 0, fired: 0, took: [], brought: pen })
   const pen = nextOut(stationed, stationed.day * DAY_TICKS)!.case.pens[0]!
 
   it('has one at the wheel, one with the darts, and each something of his own', () => {
@@ -109,12 +109,12 @@ describe('what they tell of it', () => {
     expect(new Set(says).size).toBe(4)
     expect(says[FOUR.indexOf(men[0]!)]).toMatch(/^I had the wheel\./)
     expect(says[FOUR.indexOf(men[3]!)]).toContain(`${men[0]} drove, and ${men[1]} had the darts.`)
-    expect(BACK_HOME(result, () => null, null, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
+    expect(BACK_HOME(result, () => null, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
   })
   it('makes no light of it where people were hurt or it died, and nobody is a reproach to him', () => {
-    const light = told({}, {}, 'carried', [cart([pen])]).says, grave = told({ hurt: 6 }, {}, 'carried', [cart([pen])]).says, dead = told({ rounds: 'lethal' }, { fired: 1, hits: 1 }, 'dead').says
-    expect(grave.some((s) => /They are being looked after/.test(s))).toBe(true)
-    expect(grave.filter((s) => /snores|shaking|held on|hearing about|talk about the first/.test(s))).toEqual([])
+    const light = told({}, {}, 'carried', [cart([pen])]).says, grave = told({ killed: 2 }, {}, 'carried', [cart([pen])]).says, dead = told({ rounds: 'lethal' }, { fired: 1 }, 'dead').says
+    expect(grave.some((s) => /until the doctor came/.test(s))).toBe(true)
+    expect(grave.filter((s) => /snores|shaking|held on|held my breath/.test(s))).toEqual([])
     expect(dead.filter((s) => /snores|shaking|held on/.test(s))).toEqual([])
     for (const s of [...light, ...grave, ...dead]) expect(s).not.toMatch(/\byou\b|\byour\b|next time|should/i)
   })
@@ -126,7 +126,7 @@ describe('what they tell of it', () => {
     const two = { ...stationed, crew: { ...stationed.crew!, men: stationed.crew!.men.slice(0, 2) } }, r = startIsle(two), out = nextOut(two, r.tick)!
     enterIsle(r, { tick: r.tick, kind: 'out', area: out.area, case: out.case })
     while (isleRuns(r)) tickIsle(r)
-    enterIsle(r, { tick: r.tick, kind: 'result', result: { pen, billM: 1, rounds: 'stun', team: STATION, hurt: 0, kind: 'hunter', rain: false, seconds: 9, menHurt: 1, sentHome: 0, animals: out.case.pens.map((p) => ({ pen: p, name: 'it', fate: 'carried' as const, hurt: false })), went: [went({ down: 1, brought: [pen] })] } })
+    enterIsle(r, { tick: r.tick, kind: 'result', result: { pen, billM: 1, rounds: 'stun', team: STATION, killed: 0, kind: 'hunter', rain: false, seconds: 9, menHurt: 1, animals: out.case.pens.map((p) => ({ pen: p, name: 'it', fate: 'carried' as const, hurt: false })), went: [went({ down: 1, brought: [pen] })] } })
     expect(huntToday(r.isle)!.trucks[0]!).toMatchObject({ men: expect.arrayContaining(['Reyes', 'Dana']), hurt: [] })
   })
   it('is told once each, and the next day nobody speaks of it', () => {
@@ -140,13 +140,13 @@ describe('what they tell of it', () => {
     expect(new Set([0, 1, 2, 3].map(afterHunt)).size).toBe(4)
   })
   it('is kept with the game', () => {
-    const { r } = told({ hurt: 2 }, {}, 'carried', [cart([pen])])
+    const { r } = told({ killed: 2 }, {}, 'carried', [cart([pen])])
     expect(isleShape.read(JSON.parse(JSON.stringify(isleShape.write(r.isle))), TODAY).crew).toEqual(r.isle.crew)
   })
   it('has a sentence for every one of them, however it went', () => {
     const base = told({}, {}).hunt, ends = ['home', 'carried', 'shot', 'dead', 'gone'] as const, all = new Set<string>()
-    for (const fate of ends) for (const species of ['velociraptor', 'triceratops'] as const) for (const took of [[], [0]]) for (const brought of [[], [0]]) for (const [fired, hits] of [[0, 0], [1, 1], [3, 0], [5, 1], [6, 3]] as const) for (const kind of ['team', 'keepers'] as const) for (const hurt of [0, 3]) {
-      const men = kind === 'team' ? FOUR : FOUR.slice(0, 2), hunt = { ...base, hurt, animals: [{ name: 'Fig', species, fate, by: brought.length ? kind : took.length ? 'keepers' as const : null }], trucks: [{ ...base.trucks[0]!, kind, men, hurt: [], fired, hits, took, brought }] }
+    for (const fate of ends) for (const species of ['velociraptor', 'triceratops'] as const) for (const took of [[], [0]]) for (const brought of [[], [0]]) for (const fired of [0, 1, 2, 5]) for (const kind of ['team', 'keepers'] as const) for (const hurt of [0, 3]) {
+      const men = kind === 'team' ? FOUR : FOUR.slice(0, 2), hunt = { ...base, hurt, animals: [{ name: 'Fig', species, fate, by: brought.length ? kind : took.length ? 'keepers' as const : null }], trucks: [{ ...base.trucks[0]!, kind, men, hurt: [], fired, took, brought }] }
       for (const n of ROSTER.slice(1, 5)) { const s = huntSays(hunt, n, FOUR); expect(s, `${kind} ${fate} ${species}`).toMatch(/^[A-Z].*[.]$/); expect(s).not.toContain('undefined'); all.add(s) }
     }
     expect(all.size).toBeGreaterThan(40)

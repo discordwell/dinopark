@@ -10,7 +10,6 @@ import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
 import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
-import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
@@ -35,7 +34,7 @@ export const namesOf = (names: readonly string[]): string =>
 /** The one thing that made today what it is, beside the sign of better or worse. */
 /** What they talk about when fewer come: with how many were hurt, or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }): string =>
-  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest was' : `${t.hurt} guests were`} hurt` : WHY_LINE.hurt(t.name)
+  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest is' : `${t.hurt} guests are`} dead` : WHY_LINE.hurt(t.name)
 export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,
@@ -51,7 +50,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   cabins: (p) => `${p} is full: it wants more cabins`,
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
-  hurt: (p) => `They talk about ${p} and the hurt`,
+  hurt: (p) => `They talk about ${p} and the dead`,
   /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
   calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
@@ -422,52 +421,23 @@ const both = (names: readonly string[]): string => names.join(' and ')
 /** The advisor as the siren goes. */
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
- * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
+ * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
- * `by`: whom the four brought home, by their names (R412, areas/hunt.ts).
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = [], before: Before = { nth: 0, named: null }): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, by: readonly Brought[] = []): string => {
   const named = new Set(by.flatMap((b) => b.animals))
-  const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
-  const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
-  const home = of(['home', 'carried']).filter((n) => !named.has(n)), shot = of(['shot'])
-  const hurt = r.hurt + r.menHurt
+  const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
-    ...(home.length ? [`${both(home)} ${are(home)} home${hurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
-    ...(by.length && !hurt ? ['Nobody was hurt.'] : []),
-    ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
+    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${r.killed || r.menHurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
+    ...(by.length && !r.killed && !r.menHurt ? ['Nobody was hurt.'] : []),
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
-    ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
+    ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
-    ...(out ? [SENT_OUT(out, r.hurt, before)] : []),
   ].join(' ')
 }
-/**
- * After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"), as the escape played again without it
- * has it. No fault of anybody's: at "This time it changed nothing" far-8 felt it had sent them into its way (D293, 2026-12-26).
- */
-const SENT_OUT = ({ billM, spared, fewer }: Evacuated, hurt: number, { nth, named }: Before): string => {
-  if (spared > 0) return (SPARED[nth] ?? SPARED.at(-1)!)(count(spared, 'guest'))
-  // Said once each in a game: "Nobody could have known which way it would run", word for word the same the second time, and after a tip that had said who would try it (day-7, D340).
-  const after = !hurt ? AFTER.none[nth] : fewer > 0 ? (named ? AFTER.known[nth]?.(named) : AFTER.way[nth]) : hurt > 1 ? AFTER.many[nth] : AFTER.one[nth]
-  return [`Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way.`, after].filter(Boolean).join(' ')
-}
-/** What came before this escape: how many there had been, the zoo's before the island's, and the name of one of these that somebody had said would try its fence; null for none. */
-export interface Before { readonly nth: number; readonly named: string | null }
-const SPARED: readonly ((guests: string) => string)[] = [
-  (n) => `Sending everybody out was right: it kept ${n} from being hurt.`, (n) => `They were out of its way because you sent them: ${n} more would be hurt.`,
-  (n) => `You shut the gate in time. ${n.charAt(0).toUpperCase()}${n.slice(1)} would have been in its way.`, (n) => `It ran where they had stood. Sending them out kept ${n} whole.`,
-]
-/** By the number of the escape in the game. Past the last there is nothing new to say of it, and nothing is said. */
-const AFTER = {
-  none: ['This time nobody needed it.', 'It never came near where they had been.', 'As it went, they could have stayed.', 'They grumbled at the gate, and all of them are well.', 'It kept to itself this time.'],
-  way: ['Which way one of them runs, nobody can say.', 'It turned where nobody would have.', 'Once they are out they go where they like.', 'It took the one way that had people on it.', 'A step to the left, and it would have met nobody.'],
-  known: [(n) => `We had seen ${n} at the fence. Which way it would run we had not.`, (n) => `${n} we had been expecting. The way it took we had not.`, (n) => `It was ${n}, as we had thought, and it went where nobody had thought.`, (n) => `That ${n} would try it was no news. Where it went was.`, (n) => `${n} had been at that fence for days. It never looked that way.`],
-  many: ['It would have caught as many without that.', 'It was too quick for the gate, too.', 'As many stood in its way before the bell.', 'It was among them before anybody could walk.', 'They were on their way out when it came.'],
-  one: ['It would have caught somebody without that too.', 'One of them was slower than the rest.', 'Somebody always stops to look.', 'One had gone back for a hat.', 'It was one, and it might have been more.'],
-} as const satisfies { readonly none: readonly string[]; readonly way: readonly string[]; readonly known: readonly ((name: string) => string)[]; readonly many: readonly string[]; readonly one: readonly string[] }
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The

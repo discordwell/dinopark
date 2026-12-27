@@ -77,12 +77,13 @@ export const TYRANT = {
 } as const
 
 export const QUIET = {
-  /** Metres from its gate it is found: it is not missed at once. */
-  strayed: 110,
+  /** It is not missed at once: it is found at most so many metres from its gate, and this near to the people it is making for. */
+  strayed: 160,
+  amongM: 14,
   /** People within so many metres press it, from so many on; pressed by twice as many it bears it for so many seconds, by more or fewer in proportion. */
   pressM: 17,
   pressed: 3,
-  bears: 10,
+  bears: 24,
   /** Seconds in which it grows calm again with nobody by it. */
   calms: 12,
   /** An engine this near, and a shot this near, frighten it at once. */
@@ -106,6 +107,8 @@ export const RUNNER = {
   /** It runs so many seconds, then stands and looks for so many. */
   runs: 3.5,
   looks: 2,
+  /** It tires: after so many seconds it stands twice as long. */
+  tires: 35,
   /** Metres of way from the gate out at which it is when the alarm goes. */
   fromGate: [260, 400],
 } as const
