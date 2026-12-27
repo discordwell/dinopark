@@ -188,7 +188,7 @@ export const darkGLSL = `
           vec3 sky=laid(light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.));
           return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),max(lane.x,bolt));
         }
-        // And while lightning stands over the land (storm.ts `bolt`), which lights all of it and throws shadows, nothing is laid on them.
+        // And while lightning stands over the land, which lights all of it and throws shadows, nothing is laid on them.
         float keep=max(bolt,max(h.lamp,lane.x*smoothstep(.1,.6,lane.y-h.at.y)));
         // From high up all of it lies so much farther out, as sight does.
         float r=h.r*34./far;
