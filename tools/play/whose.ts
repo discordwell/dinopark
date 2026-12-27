@@ -114,6 +114,7 @@ export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean
 
 function play(way: string, seed: number, days: number): Played {
   const met = new Map<string, number>(), near = new Map<string, number>(), meets = new Map<number, number>()
+  const past = new Map<number, string[]>()
   const same = sameOnes(), n = { gap: 0, gapAll: 0, rings: 0, rung: 0, twos: 0, learnt: 0, greets: 0 }, last = { pack: 0, any: 0 }
   const hurtBy: string[] = [], hunts: Record<string, [number, number, number, number]> = {}, fell: Record<string, number> = {}, comes = new Map<number, { readonly how: string; bit: boolean; fell: boolean }>()
   let was: BreachAct['breach'] | null = null
@@ -126,7 +127,8 @@ function play(way: string, seed: number, days: number): Played {
       const w = was!.prowl![k]!, ringing = (x: typeof m): boolean => x.knows === 'ending' && x.ends!.how === 'rings'
       if (w.pack !== m.pack) return
       const live = (x: BreachAct['breach']): number => x.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').length, less = live(was!) - live(b)
-      if (less > 0 && b.actors.some((a) => a.pack === m.pack && a.mode === 'dead')) { const how = `${ringing(w) ? 'rings' : w.knows}${live(was!) > 1 ? ' two' : ' one'}`; fell[how] = (fell[how] ?? 0) + less }
+      if (less > 0 && b.actors.some((a) => a.pack === m.pack && a.mode === 'dead')) { const how = `${ringing(w) ? 'rings' : w.knows}${live(was!) > 1 ? ' two' : ' one'}`; fell[how] = (fell[how] ?? 0) + less; if (TRACE) { const d = was!.actors.find((x) => x.pack === m.pack && x.mode !== 'dead')!; console.error(`FELL ${on} ${Math.round((b.tick as number) / TICK_HZ)} s: ${whoIs(act.level, d)?.name ?? d.kind} ${how}, ${distance(d.at, b.player.at).toFixed(0)} m, ${d.prowl?.does ?? d.mode} ${Math.round(((b.tick as number) - (w.since as number)) / TICK_HZ)} s; before: ${(past.get(m.pack as number) ?? []).slice(-6).join(' > ')}; ${JSON.stringify({ guards: w.guards, visits: w.visits?.casts ?? w.visits?.passes, had: w.had, pen: act.level.prowl?.rounds.find((r) => r.pack === m.pack)?.pen })}`) } }
+      if (w.knows !== m.knows || w.ends?.how !== m.ends?.how) past.set(m.pack as number, [...(past.get(m.pack as number) ?? []), `${m.knows}${m.ends ? `:${m.ends.how}` : ''}@${Math.round((b.tick as number) / TICK_HZ)}`])
       if (m.knows === 'coming' && w.knows !== 'coming') comes.set(m.pack as number, { how: `${ringing(w) ? 'rings' : m.leads !== undefined ? 'lies' : 'plain'} ${live(b) > 1 ? 'two' : 'one'}`, bit: false, fell: false })
       const c = comes.get(m.pack as number)
       if (c !== undefined) {
