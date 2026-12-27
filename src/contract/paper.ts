@@ -35,6 +35,8 @@ export interface PaperPen {
   readonly name: string | null
   /** Animals on an open ground. */
   readonly head?: number
+  /** R425: those among them that have a name: the boards along its fence are theirs, one after another. */
+  readonly named?: readonly { readonly name: string; readonly species: SpeciesId }[]
   /** The coat the player painted it by day; absent: as it came. */
   readonly coat?: string
   /** What it was born with; absent: a plain one. */

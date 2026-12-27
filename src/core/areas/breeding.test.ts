@@ -395,8 +395,10 @@ describe('a herd', () => {
     expect(range(both).prey!.n).toBe(range(isle).prey!.n + 2)
     expect(both.crates).toEqual([])
     expect(wanted(both)).toBeGreaterThan(wanted(isle) * 1.2)
-    const other = areaAct({ ...isle, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 3 })
-    expect(!other.ok && other.refusal.code).toBe('other')
+    // One of another kind is somebody among them, and none of them takes after it (R425).
+    const other = done({ ...both, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 3 })
+    expect(range(other).prey).toEqual(range(both).prey)
+    expect(range(other).founders).toEqual(range(both).founders)
   })
 
   it('is to be had of a kind no dealer sells by the herd, once one of the island leads it', () => {

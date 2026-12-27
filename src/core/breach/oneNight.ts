@@ -37,6 +37,7 @@ import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
+import { withRoamers } from './roamers.ts'
 import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
 import { GATE_NAMES } from '../data/journey.ts'
@@ -136,7 +137,7 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   // 354: only an area's gate on the journey has its lit name.
   const { roomed, tall: over } = laidOut(act, heart, how), bare = how === undefined ? over : withStiles(over), tall = withTide(withFinds(bare, how?.finds ?? []))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
-  const walked: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
+  const walked: BreachLevel = withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
