@@ -93,10 +93,18 @@ export const heap: WayHand['heap'] = (press, kind) => {
         shine(m, () => m.panel('#fff8d2', -.013, .02, .023, .016, .016))
       })
     })
-    return { body, neck, head, eyes, yaw }
+    // Its mouth, for as long as it calls.
+    const nose = kind === 3 ? .252 : kind === 0 ? .168 : .202, mouth = part(head, press, [0, -.052, nose - .02], m => {
+      m.tri('#7c2a2a', [-.05, .016, .014], [.05, .016, .014], [0, -.052, .03])
+      m.tri(milk, [-.034, -.02, .02], [.034, -.02, .02], [0, -.066, .036])
+      m.tri('#d8735c', [-.02, .006, .022], [.02, .006, .022], [0, -.034, .032])
+    })
+    return { body, neck, head, eyes, mouth, yaw }
   })
+  /** 0 to 1 and back between two moments. */
+  const between = (t: number, a: number, b: number) => { const k = clamp(Math.min(t - a, b - t) / .28); return k * k * (3 - 2 * k) }
   function pose(share: number, seconds: number) {
-    little.forEach(({ body, neck, head, eyes, yaw }, i) => {
+    little.forEach(({ body, neck, head, eyes, mouth, yaw }, i) => {
       const t = clamp((share - [0, .54, .69][i]!) / [.458, .44, .31][i]!)
       const lift = t * t * (3 - 2 * t), breath = Math.sin(seconds * (2.64 + .23 * i) + i * 2.9)
       body.scale.y = 1 + .043 * breath + .076 * lift
@@ -108,12 +116,52 @@ export const heap: WayHand['heap'] = (press, kind) => {
       neck.scale.y = Math.hypot(reach, dy, curl) / .36
       head.position.set(curl, h, .066 + reach)
       head.rotation.set(.15 - .267 * lift, -.69 + lift * (PI / 2 - yaw + .69 - i * .179), (i - .78) * .21 + .12 * lift, 'YXZ')
+      // 514 (playtest far-10, 2026-12-27: "the hatchlings hold quite still for seconds, a bit like toys"): awake, each in its own time looks round at the next one, opens its mouth with its chin up, and blinks.
+      const own = (seconds + 1.9 * i) % (4.3 + 1.1 * i), glances = lift * between(own, .3, 1.5), calls = lift * between(own, 2.3, 3.1), nods = lift * .05 * Math.sin(seconds * (1.7 + .4 * i) + i)
+      head.rotation.y += [-.75, .6, .8][i]! * glances
+      head.rotation.x += nods - .3 * calls
+      head.rotation.z += .16 * glances
+      head.position.y += .022 * calls
+      mouth.visible = calls > .05
+      mouth.scale.y = .1 + .9 * calls
       eyes.visible = t > .17
-      eyes.scale.y = .02 + .98 * clamp((t - .17) * 3.9)
+      eyes.scale.y = (.02 + .98 * clamp((t - .17) * 3.9)) * (1 - .92 * between(own, 3.5, 3.72) * lift)
     })
   }
   pose(0, 0)
   return { root, pose }
+}
+
+/** 515: a nest nobody sleeps in: 0 cold, its shells broken; 1 whole and dark, and one egg has rolled out of it to the edge of the way (+Z). 1.2 across, as the heap. */
+export const left: WayHand['left'] = (press, which) => {
+  const root = new Group()
+  part(root, press, [0, 0, 0], m => {
+    const cold = '#8b8f86', shade = '#565c5a', straw = ['#6e6548', '#5a5440', '#837650'] as const
+    // The straw pressed down where they lay.
+    for (let k = 0; k < 34; k++) {
+      const [x, z] = arc(k, 34), r = .34 + .19 * ((k * 7) % 5) / 5, y = .02 + .05 * ((k * 3) % 4) / 4
+      strand(m, straw[k % 3]!, [x * r, y, z * r * .8], [x * (r + .16) - z * .13, y + .03 * (k % 3), z * (r + .16) * .8 + x * .13], .012)
+    }
+    /** A cup of shell, its edge in teeth, on its side or standing. */
+    const cup = (x: number, z: number, turn: number, lean: number, size: number) => m.at([x, .06 * size + .02, z], turn, () => {
+      for (let k = 0; k < 8; k++) {
+        const at = (j: number, i: number): V => { const [c, s] = arc(i, 8), r = [.03, .098, .118][j]! * size; return [c * r, [-.105, -.03, .035 + (i % 2 ? .034 : 0)][j]! * size, s * r] }
+        for (let j = 0; j < 2; j++) m.quad(j === 0 ? shade : k % 3 ? cold : '#a3a596', at(j, k), at(j, k + 1), at(j + 1, k + 1), at(j + 1, k))
+      }
+    }, 1, lean)
+    if (which === 0) {
+      cup(-.16, .05, .4, 0, 1); cup(.2, -.1, 2.1, 1.15, 1.05); cup(.04, .27, 4, 2.5, .8)
+      for (let k = 0; k < 11; k++) { const [x, z] = arc(k * 3, 11), r = .14 + .045 * k; m.tri(k % 2 ? cold : shade, [x * r, .035, z * r], [x * r + .05, .03, z * r + .02], [x * r + .01, .055, z * r + .05]) }
+    } else {
+      const egg = (x: number, z: number, turn: number, lit: boolean) => m.at([x, .1, z], turn, () =>
+        m.lathe((i, j) => (lit ? j > 1 ? '#e9d3a2' : '#b28d5c' : (i + j) % 4 ? cold : shade), [[-.145, .03, .03], [-.09, .086, .086], [0, .105, .105], [.09, .08, .08], [.145, .026, .026]], 8), 1, 1.45)
+      egg(-.12, -.06, .7, false); egg(.13, .02, 2.2, false)
+      // This one by the lamp of the way, where he crawls.
+      egg(.1, .62, 1.1, true)
+      for (let k = 0; k < 6; k++) strand(m, straw[k % 3]!, [.02 + .03 * k, .012, .3 + .05 * k], [.09 + .02 * k, .012, .42 + .03 * k], .01)
+    }
+  })
+  return { root, pose() {} }
 }
 
 // The aviary bird seen upside down. The white cheek and the pale band on

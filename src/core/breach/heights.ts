@@ -12,6 +12,7 @@ import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
+import { NIGHT_BODIES } from '../data/level.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
 import { collidersIn, createColliderSet } from '../geom/colliders.ts'
@@ -27,6 +28,7 @@ const BODIES: readonly (readonly [RegExp, number])[] = [
   [/^prop\.crate:/, 1.2],
   [/^prop\.jeep:/, 1.65],
   [/^stationBody:\d+#counter$/, 1.35],
+  [/^stationBody:\d+#desk$/, NIGHT_BODIES.desk.high],
   [/^stationBody:/, 3],
   [/^relay:\d+:case/, 1.9],
   [/^body:stall:/, 2.6],

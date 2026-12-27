@@ -21,6 +21,7 @@ import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
+import { smokeOver } from '../../src/core/view/roadView.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
@@ -84,6 +85,12 @@ function eyeOf(name: string): Eye {
   }
   if (kind === 'mark') return fromAfar(land.stands.filter((s) => s.kind === 'mark')[n]!.at, Number(off ?? 45), 4)
   const slope = (p: P): P => ({ x: surfaceAt(g, p.x - 1.2, p.z) - surfaceAt(g, p.x + 1.2, p.z), z: surfaceAt(g, p.x, p.z - 1.2) - surfaceAt(g, p.x, p.z + 1.2) })
+  if (kind === 'smoke') {
+    // The Nth smoke over a road's far end (516), from FAR metres short of it along its arm.
+    const s = smokeOver(road!)[n]!, far = Number(off ?? 90), end = road!.ends.slice(1)[n]!, line = road!.lines[Math.min(n, road!.lines.length - 1)]!
+    const from = pointAlong(line, Math.max(5, offLine(line, end.at).along - far)).at
+    return toward(from, s.at, 9)
+  }
   if (kind === 'shore') {
     // The Nth water the land ends at (493), from the bank FAR metres short of where it holds him, straight out over it.
     const w = land.ways.filter((x) => x.deep !== undefined)[n]

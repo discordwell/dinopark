@@ -13,6 +13,7 @@ import type { Print } from '../../gfx/stage.ts'
 import type { HorrorLook } from '../horror/look.ts'
 import { compiled } from '../../gfx/compiled.ts'
 import { drawnOnce } from '../../gfx/drawnOnce.ts'
+import { keepFrame } from './keepFrame.ts'
 
 const f = (n: number) => n.toFixed(4)
 
@@ -84,6 +85,9 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
   const canvas = renderer.domElement
   const cost = { calls: 0, triangles: 0 }
   const over = new T.Scene()
+
+  // The last frame as its last pass reads it, for the look tools (tools/look/see.ts); play never calls it.
+  ;(window as unknown as { __fpKeep?: unknown }).__fpKeep = () => keepFrame(renderer, frame, ink)
 
   return {
     viewport,
