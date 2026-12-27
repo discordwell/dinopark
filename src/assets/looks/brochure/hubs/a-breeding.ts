@@ -239,5 +239,5 @@ export const breeding: Corner = {
     } }
   },
   // Out before the glass, on the side his arm goes by: it is on his sleeve as it goes in.
-  lamps: () => [lamp(-.55, 1.5, .24, 'brood', .5)],
+  lamps: () => [lamp(-.55, 1.5, .24, 'brood', .36)],
 }

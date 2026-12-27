@@ -179,5 +179,5 @@ export const riding: Corner = {
       root.rotation.z = .104 * Math.sin(33 * a) * (.68 + .32 * Math.sin(9 * a))
     } }
   },
-  lamps: () => [lamp(-.806, 2.228, .224, 'hall', .3)],
+  lamps: () => [lamp(-.806, 2.228, .224, 'hall', .14)],
 }

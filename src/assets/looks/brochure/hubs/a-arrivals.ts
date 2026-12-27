@@ -173,5 +173,5 @@ export const arrivals: Corner = {
     if (plan === 1) root.scale.y = 1.5
     return { root, pose(t) { root.visible = flutter(t) } }
   },
-  lamps: (plan, wrong, t) => [lamp(-.931, 1.724, -.275, 'cold', wrong === 1 && flutter(t) ? .03 : .4)],
+  lamps: (plan, wrong, t) => [lamp(-.931, 1.724, -.275, 'cold', wrong === 1 && flutter(t) ? .03 : .22)],
 }
