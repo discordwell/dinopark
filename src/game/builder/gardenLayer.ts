@@ -9,6 +9,7 @@ import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { partsOf, type PlayNow } from './playParts.ts'
 
 export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.')
 
@@ -16,25 +17,30 @@ export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.'
  * What stands alone in a garden grows as the view goes out, as the animals and the guests beside it do: at life size a
  * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
  */
-const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post'])
+const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post', 'garden.swing', 'garden.seesaw', 'garden.sandpit'])
+/** How many times life size that is, for a view `half` metres half-high. */
+export const afar = (half: number): number => Math.min(1.75, Math.max(1, 1 + (half - 60) / 150))
 export function fromAfar(e: EntityView, half: number): EntityView {
-  const by = ALONE.has(e.asset) ? Math.min(1.75, Math.max(1, 1 + (half - 60) / 150)) : 1
+  const by = ALONE.has(e.asset) ? afar(half) : 1
   return by === 1 ? e : { ...e, scale: e.scale * by, key: `${e.key}:${by.toFixed(2)}` }
 }
+/** What is held or tried of the garden, whole: with the seats that hang on it. */
+export const heldFromAfar = (e: EntityView, half: number): EntityView[] => { if (!isGarden(e)) return [e]; const one = fromAfar(e, half); return [one, ...partsOf(one)] }
 /** Seconds a piece takes to spring up where it was laid. */
 const SPROUT = 0.32
 
 export interface GardenLayer {
-  /** The garden as it stands, `seconds` on, for a view `half` metres half-high. */
-  draw(pieces: readonly EntityView[], seconds: number, half: number): void
+  /** The garden as it stands, `seconds` on, for a view `half` metres half-high. `play`: what its children have set going (R439); left out, it all hangs still. */
+  draw(pieces: readonly EntityView[], seconds: number, half: number, play?: PlayNow): void
   dispose(): void
 }
 
 /** `parent` holds the pieces and the shadow they throw. */
 export function createGardenLayer(parent: Group): GardenLayer {
-  const stillRoot = new Group(), sproutRoot = new Group()
+  const stillRoot = new Group(), sproutRoot = new Group(), partRoot = new Group()
   stillRoot.name = 'the garden'
-  parent.add(stillRoot, sproutRoot)
+  parent.add(stillRoot, sproutRoot, partRoot)
+  const parts = createEntityLayer(partRoot, { shareStill: true, instanced: new Set() })
   // One batch a kind, style and colour for the whole garden: they are many and small, and in patches each colour was drawn over and over.
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: new Set(GARDEN_INSTANCED), patchMetres: PLAN_LOOK.meadowPatchMetres })
   const sprouts = createEntityLayer(sproutRoot, { shareStill: true, instanced: new Set() })
@@ -43,7 +49,7 @@ export function createGardenLayer(parent: Group): GardenLayer {
   let pass: ReturnType<typeof shadowPass> | null = null
   const drop = (): void => { pass?.mesh.removeFromParent(); pass?.dispose(); pass = null }
   return {
-    draw(pieces, seconds, half) {
+    draw(pieces, seconds, half, play) {
       const here = new Set<string>(), still: EntityView[] = [], young: EntityView[] = []
       for (const p of pieces) {
         const e = fromAfar(p, half)
@@ -60,6 +66,7 @@ export function createGardenLayer(parent: Group): GardenLayer {
       seen = true
       layer.sync(still)
       sprouts.sync(young)
+      parts.sync([...[...still, ...young].flatMap((e) => partsOf(e, play?.sways)), ...(play?.coats ?? [])])
       const now = still.map((e) => e.key).join('|')
       if (now === laid) return
       laid = now
@@ -70,8 +77,10 @@ export function createGardenLayer(parent: Group): GardenLayer {
       drop()
       layer.dispose()
       sprouts.dispose()
+      parts.dispose()
       stillRoot.removeFromParent()
       sproutRoot.removeFromParent()
+      partRoot.removeFromParent()
     },
   }
 }

@@ -4,7 +4,8 @@ import type { PaperLine } from '../../../contract/paper.ts'
 import { drawKit, type Box, type SheetContext } from '../sheet.ts'
 import { INK, LEAST_TYPE, TYPE, say, sizeOf, type Ctx } from './ink.ts'
 import { drawBanks, drawLine, WAY } from './ground.ts'
-import { cross, deck, fence, gate, hatch, outline, stairs, stand, wayMark } from './marks.ts'
+import { nthOfKind } from './animal.ts'
+import { cross, deck, fence, gate, hatch, nthMark, outline, stairs, stand, wayMark } from './marks.ts'
 
 /** Metres to a bar of the border and of the scale, so the one measures with the other. */
 const BAR = 60
@@ -125,6 +126,8 @@ export function drawPanel(c: SheetContext, area: Box): void {
   if (pens.some((p) => p.gates.some((g) => g.for === 'guests'))) row("Guests' gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'guests'))
   if (pens.some((p) => p.gates.some((g) => g.for === 'animals'))) row("Animal's gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'animals'))
   for (const [kind, name] of [['wire', 'Wire fence'], ['electric', 'Electric fence'], ['moat', 'Moat']] as const) if (pens.some((p) => p.fence === kind)) row(name, fenced(kind))
+  // 632 (playtest day-6, four times: "the numbers 1 and 2 on the pens: never clear"): they are on the doors under those pens too (animal.ts nthOfKind, namePlates.ts).
+  if (pens.some((p) => nthOfKind(pens, p) !== null)) row('Door number', (m) => void nthMark(ctx, m, 1), 17)
   row('Plant-eaters', ([mx, my]) => tile(ctx, mx, my, INK.grazer))
   row('Hunters', ([mx, my]) => tile(ctx, mx, my, INK.hunter))
   const lines: Readonly<Partial<Record<PaperLine['kind'], string>>> = { track: 'Track', hedge: 'Hedge', footbridge: 'Footbridge', culvert: 'Culvert' }

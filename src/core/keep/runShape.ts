@@ -8,6 +8,7 @@ import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
 import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Hold, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought, Want } from '../running/state.ts'
 import type { FirstPage, OnPage } from '../running/firstPage.ts'
+import type { Play } from '../running/playground.ts'
 import type { Stroll } from '../running/stroll.ts'
 import { MONTH_TICKS } from '../running/clock.ts'
 import { cameDated, sealedDated, wantDated } from './dated.ts'
@@ -39,7 +40,7 @@ export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
 const party = thing<Party>({
   id: num, size: num, home: num, at: num, to: num, step: num, of: num, doing: oneOf('walk', 'look', 'wait', 'rest', 'ride'), until: num, slot: num, pen: num, came: num, theirs: maybe(num), answered: bool, seen: list(num), used: list(num), trod: list(num), wants: num, legs: num, since: num,
-  pretty: list(oneOf(...SCENERY_DOES.worth)), piece: num, seat: num, bought: bool, spentM: num, thought: later(orNull(thought), null), thoughtAt: num, ride: maybe(ride), walksTill: maybe(num), missed: maybe(num), about: maybe(num), stroll: maybe(thing<Stroll>({ from: num, pieces: list(num) })),
+  pretty: list(oneOf(...SCENERY_DOES.worth)), piece: num, seat: num, bought: bool, spentM: num, thought: later(orNull(thought), null), thoughtAt: num, ride: maybe(ride), walksTill: maybe(num), missed: maybe(num), about: maybe(num), stroll: maybe(thing<Stroll>({ from: num, pieces: list(num) })), play: maybe(thing<Play>({ out: num, from: num, to: num, places: list(num) })), played: flag,
 })
 const keeper = thing<Keeper>({ id: num, yard: num, who: maybe(num), route: whole(thing<Keeper['route'][number]>({ cell: num, feeds: num })), i: num, step: num, feedUntil: num })
 const penDay = thing<PenDay>({

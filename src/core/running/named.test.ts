@@ -71,6 +71,6 @@ describe('who THREAT names', () => {
     // No keeper comes to it: that is why, and the line says so.
     const hungry = zoo(101)
     hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }
-    expect(threatView(hungry, 1e6)).toMatchObject({ says: expect.stringContaining('Hungry'), well: null })
+    expect(threatView(hungry, 1e6)).toMatchObject({ says: expect.stringContaining('hungry'), well: null })
   }, 60_000)
 })

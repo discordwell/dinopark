@@ -102,7 +102,7 @@ export const CAME_TO_SEE = (said: PartyOutcome['said']): Heads | null => (said &
 
 /** So many of a thing, as a sentence has them, in the words of the garden's list. */
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
-  flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
+  flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
   arch: ['arch over a walk', 'arches over a walk'], topiary: ['bush of the topiary', 'bushes of the topiary'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['post to scratch on', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
 }
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']

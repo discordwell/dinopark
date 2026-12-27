@@ -7,7 +7,7 @@ import type { Screen } from '../frontback/screen.ts'
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
-  flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
+  flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', swing: 'Swing', seesaw: 'See-saw', sandpit: 'Sandpit', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
   topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post', stone: 'The stone',
 }
 /** Its styles, in the order they are drawn. */

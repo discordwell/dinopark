@@ -63,7 +63,7 @@ describe('an animal held where nobody feeds it', () => {
     expect(one).toBeDefined()
     const says = handSays(run, run.park, one!.hand, true, false, one!.spot).map((l) => l.text)
     expect(says[0]).toBe('This land is not ours yet.')
-    expect(says[1]).toMatch(/^And it would go hungry here, unless a keepers’ yard stood on the blue ground: \$[\d.]+M\.$/)
+    expect(says[1]).toMatch(/^It needs a keepers’ yard on the blue ground: \$[\d.]+M\.$/)
     // The sign that sells it names those nobody could feed anywhere on it, and no others.
     const his: FbPark = { ...bought.park, cashM: 1e6 }, walk = stepsWithFood(his)
     for (const species of ['velociraptor', 'gallimimus', 'triceratops'] as const) {
@@ -73,7 +73,7 @@ describe('an animal held where nobody feeds it', () => {
       if (eats) expect(hungryThere(run.park, [species])).toEqual([])
     }
     expect(LAND_HUNGRY([], 2)).toBe('')
-    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('No keeper gets there with their food yet: it wants another keepers’ yard beside it.')
-    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('Keepers do not get that far with the food for a velociraptor: it wants another keepers’ yard beside it.')
+    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('No keeper gets there yet: it wants a keepers’ yard beside it.')
+    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('It wants another keepers’ yard beside it, for a velociraptor.')
   })
 })

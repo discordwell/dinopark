@@ -28,7 +28,7 @@ describe('a refusal says why (R380)', () => {
   it('names the house a tower must stay high for, and says it of the tower taken out too', () => {
     const yard = done(flat(), { type: 'building', kind: 'yard', corner: cellOf(11, 8), turn: 'south' })
     const park = done(yard, { type: 'line', do: 'lay', id: null, ring: false, posts: [station(3, 8), mast(9, 8, true), mast(14, 8, true), station(19, 8)] }), line = park.lines![0]!
-    expect(why(park, towerTurned(line, 1, false))).toBe('The cabins would hit the keeper yard. It has to stay high.')
+    expect(why(park, towerTurned(line, 1, false))).toBe('The cabins would hit the keeper yard: it has to stay high.')
     expect(why(park, { type: 'line', do: 'lay', id: line.id, ring: false, posts: withoutPost(park, line, 1) })).toMatch(/^Without it the cable is too long: one reaches 8 squares\.$/)
   })
 

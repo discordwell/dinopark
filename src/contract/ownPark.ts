@@ -307,6 +307,8 @@ export interface ChairNight {
   readonly lit: boolean
   /** Metres it has been let down under its cable. */
   readonly drop: number
+  /** 629: the seconds he has been in it at its first station: it gives under him and swings. Absent: nobody has got in. */
+  readonly aboard?: number
   /** Seconds its brake has been pulled at the first station; how far it has been wound out of the dip, 0 to 1 (1: it is past it). */
   readonly pull?: number
   readonly wound?: number
@@ -356,8 +358,8 @@ export interface CableEvent {
   readonly at: Spot
   /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`).
    * R402, the high land's: its brake `lets` go and `bites`; it `hangs` in the dip; a tooth of the crank (`tooth`); its `lamp` out or lit; it is let down the shaft (`lowers`) and `lands` in the hall; what is under it `looks` up, `warns`, draws back (`draws`),
-   * has struck it (`knock`) and lets it be (`leaves`); and the `sky` lights up. */
-  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands' | 'looks' | 'warns' | 'draws' | 'knock' | 'leaves' | 'sky' | /** The gate of its stair, shut or opened. */ 'gate'
+   * has struck it (`knock`) and lets it be (`leaves`); and the `sky` lights up. 629: he steps in and it swings (`aboard`), and the crank's strap comes off (`strap`). */
+  readonly what: 'aboard' | 'strap' | 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands' | 'looks' | 'warns' | 'draws' | 'knock' | 'leaves' | 'sky' | /** The gate of its stair, shut or opened. */ 'gate'
   /** Whose doing it is. */
   readonly by?: SpeciesId | PackSpecies
 }
@@ -380,6 +382,8 @@ export interface CoasterWay {
   readonly ladders: readonly { readonly foot: Vec2; readonly top: Spot }[]
   /** What holds the rails up: where along them, the ground there, and its feet. */
   readonly bents: readonly Bent[]
+  /** 634: where none can stand for a long way (over a walk, a house, a pen) they run on a girder from one to the next: from where to where along them, and how deep it hangs under them at each of its joints, evenly from end to end, metres. */
+  readonly girders: readonly { readonly from: number; readonly to: number; readonly deep: readonly number[] }[]
   /** Where the front car of each train stands, the first at the platform; and of the one that is out, the metres it has gone by the seconds since it was let off. */
   readonly stands: readonly number[]
   readonly round: readonly { readonly m: number; readonly t: number }[]

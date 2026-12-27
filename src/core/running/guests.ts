@@ -20,6 +20,7 @@ import { readingOf, rideById } from '../frontback/rides.ts'
 import { joinHop, joinTour, putOff } from './ride.ts'
 import { eveningFame, eveningLit, eveningNow, eveningPull } from './evening.ts'
 import { lastDayPull } from './lastDay.ts'
+import { childrenOf, playFor } from './playground.ts'
 import { strollFor, type Stroll } from './stroll.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -145,6 +146,7 @@ function answer(run: Run, p: Party, saw: boolean): void {
 function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
   p.doing = 'walk'
   p.stroll = undefined
+  p.play = undefined
   p.pen = -1
   think(run, p, thought)
 }
@@ -375,6 +377,19 @@ function passes(run: Run, p: Party): boolean {
   return true
 }
 
+/** Past something to play on with a child, once a visit (R439): nothing is earned by it and nothing said. True: they have stopped here. */
+function plays(run: Run, p: Party): boolean {
+  if (p.played || p.thought === 'scared' || childrenOf(p.size) === 0) return false
+  const turn = playFor(run, p)
+  if (!turn) return false
+  p.doing = 'rest'
+  p.seat = turn.piece
+  p.play = turn.play
+  p.until = turn.until
+  p.since = 0
+  return true
+}
+
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
   const gone = new Set<Party>()
@@ -419,10 +434,11 @@ export function walkTick(run: Run): void {
       p.since++
       // Once at each cell, not again on its way back (play-run-3: "157 this way" of 90 in the zoo).
       if (!p.trod.includes(p.at)) { p.trod.push(p.at); run.passed[p.at]! += p.size }
-      if (passes(run, p)) continue
+      if (passes(run, p) || plays(run, p)) continue
     } else if (p.doing === 'rest') {
       if (run.tick < p.until) continue
       p.doing = 'walk'
+      if (p.play) { p.play = undefined; p.played = true }
       // What they say of it as they go on.
       const last = p.stroll?.pieces.at(-1), kind = run.park.decor?.find((d) => d.id === last)?.kind, what = kind === 'flowers' ? 'garden' : (SCENERY_DOES.worth as readonly string[]).includes(kind ?? '') ? (kind as Worth) : null
       if (what && last !== undefined && p.thought === 'rode') {

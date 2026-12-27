@@ -156,8 +156,7 @@ it('knows an offer that is going home unread, late in its month and not before',
 it('says with a crossed eye whose guests they are', () => {
   const { run } = playRunning(4, 'optimiser', { days: 5 }), pen = run.park.pens.at(-1)!, door = penEnds(pen).front
   const says = thoughtSays(run, 'works', { x: (xOf(door) + 0.5) * CELL_WORLD_METRES, z: (yOf(door) + 0.5) * CELL_WORLD_METRES })
-  expect(says).toContain(`They came to see ${pen.name}`)
-  expect(says).toContain('from its rail')
+  expect(says).toContain(`At ${pen.name}’s rail they saw our lanes and yards`)
 }, 60_000)
 
 // day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds four lines of some thirty letters (.run-held, animalCard.ts).

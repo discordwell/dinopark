@@ -99,6 +99,8 @@ describe('the garden', () => {
     const island = { ...park, shed: undefined } as unknown as FbPark
     expect(SCENERY_KINDS.filter((k) => !hasCome(island, k))).toEqual([...GIVEN])
     expect(shedBrings(island)).toBeNull()
+    // R439: what a zoo has from its beginning one kept from before that has as well.
+    expect(['swing', 'seesaw', 'sandpit', 'lamp'].map((k) => hasCome({ shed: ['flowers', 'bench'] }, k as 'swing'))).toEqual([true, true, true, false])
   })
 })
 
@@ -116,5 +118,5 @@ it('brings the roof as the first cabin looks down on a lane, and says of a hedge
   const lane = readLines(run.park).get(line.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))
   const rich = { ...run.park, cashM: 50 }, hedge = lane.flatMap((c) => [c - 1, c + 1, c - 30, c + 30]).flatMap((c) => [0, 1, 2, 3].map((k): Extract<Action, { type: 'decor' }> => ({ type: 'decor', take: [], put: [{ kind: 'hedge', spot: spotAt((c % 30) * 4 + k, Math.floor(c / 30) * 4 + k), turn: 'south', look: 0, ink: 0 }] }))).find((a) => act(rich, a).ok)
   expect(hedge).toBeDefined()
-  expect(plantSays(rich, 'hedge', hedge!, act(rich, hedge!)).map((l) => l.text).join(' ')).toContain('look straight down on it. A roof over it would.')
+  expect(plantSays(rich, 'hedge', hedge!, act(rich, hedge!)).map((l) => l.text).join(' ')).toContain('seen from above: a roof would.')
 }, 60_000)

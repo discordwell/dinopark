@@ -1,5 +1,20 @@
 # Words and pictures nothing explains
 
+## What a line may be, by day (R442, R443)
+
+"There's still too much slop text" (the owner, 2026-12-27). On the 17th he had said "There's way too much text", when the zoo had some 2,500 words; ten days later the zoo and the island had 32,000. This is a rule now, and `tools/dayWords.test.ts` holds each line of the zoo and the island to it:
+
+- A line is **one sentence of twelve words at the most: who, what, and how much**. A name or a number in it counts as one word. There is no second sentence that comments on the first. Two facts that need each other may stand side by side, each a line by itself.
+- **Once, in one place.** What the strip, a number, a tile or a colour on the ground shows is not said as well.
+- **Nobody in the game says** that something is lovely, that the player did well, what he himself feels, or why he wants what he wants.
+- **No riddle where a fact belongs, and no joke as the answer to a click.** Humour is the owner's own lines and what one sees people do.
+- **What people have of their own is seen.** A class stands at a rail, two keepers share a bench. A visitor's or a keeper's word is about the animal, the walk, the price or the wait, and is there when he is clicked, never called out.
+- **Names are plain and short**, as people give them: an animal is Daisy, a breed is `Daisy’s` until the player types something else, a hotel is Palm Court.
+
+The owner's own lines stay as he wrote them, however long; the test knows them by their tables. `node tools/dayWords.ts` counts the words by file, `node tools/dayWords.ts long` lists what is too long. The test has a ceiling for all of them together, a little over what there is. Whoever adds words takes others out; whoever has to lift the ceiling says in the commit what for.
+
+The rest of this page is the night's.
+
 Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 29 rows, all the night's. The check is `tools/words.test.ts`. The night is read by its own eye (`tools/nightEye.ts`): the scripted first-timer plays each test park's night to its ending, and the eye reads a frame every half second of night and every tick something happens, then the ending card. The check fails on a row nothing introduces that is not in its known list, on one listed that is mended, and on a word or a picture nobody has judged.
 
 Until 2026-12-23 it read the first half too: nine scripted walks through the six rounds, on the screen they had. That screen is gone, and its rows with it (this file's history has them). Many of its words live on in the running zoo and on the island, which have no such check.

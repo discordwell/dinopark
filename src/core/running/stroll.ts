@@ -21,7 +21,7 @@ const SEEN: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['flowers', 'trees',
 
 const foot = (door: number): Spot => ({ x: (xOf(door) + 0.5) * M, z: (yOf(door) + 0.5) * M })
 /** Whether one can walk straight from one place to another: over free ground and paths, not through water, rock, a wood or a fence. */
-function open(park: FbPark, a: Spot, b: Spot): boolean {
+export function openTo(park: FbPark, a: Spot, b: Spot): boolean {
   const n = Math.max(1, Math.ceil(hypot2(b.x - a.x, b.z - a.z) / 4))
   for (let i = 0; i <= n; i++) {
     const c = cellOf(Math.floor((a.x + ((b.x - a.x) * i) / n) / M), Math.floor((a.z + ((b.z - a.z) * i) / n) / M))
@@ -44,7 +44,7 @@ export function gardenBy(park: FbPark, door: number): readonly number[] {
   if (!out) {
     const from = foot(door)
     out = (park.decor ?? []).filter((p) => SEEN.has(p.kind)).map((p) => ({ id: p.id, kind: p.kind, ...middleOf(p) })).map((p) => ({ ...p, d: hypot2(p.x - from.x, p.z - from.z) }))
-      .filter((p) => p.d <= STROLL.within && open(park, from, before(p, from))).sort((a, b) => a.d - b.d || a.id - b.id).map((p) => p.id)
+      .filter((p) => p.d <= STROLL.within && openTo(park, from, before(p, from))).sort((a, b) => a.d - b.d || a.id - b.id).map((p) => p.id)
     of.set(door, out)
   }
   return out
@@ -70,7 +70,7 @@ export function strollFor(park: FbPark, door: number, id: number): { readonly pi
   const many = Array.from({ length: 1 + (id % STROLL.most) }, (_, i) => (i === 0 && single.length && id % 2 ? single[id % single.length]! : all[(id * 7 + i * 13) % all.length]!))
   for (let n = many.length; n > 0; n--) {
     const pieces = [...new Set(many.slice(0, n))], way = wayOf(park, door, pieces)
-    if (!way.every((b, i) => i === 0 || open(park, way[i - 1]!, b))) continue
+    if (!way.every((b, i) => i === 0 || openTo(park, way[i - 1]!, b))) continue
     return { pieces, ticks: Math.ceil(lengths(way).reduce((a, b) => a + b, 0) / PACE) + STROLL.stands * pieces.length }
   }
   return null

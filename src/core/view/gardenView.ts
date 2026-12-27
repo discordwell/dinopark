@@ -4,7 +4,7 @@
  */
 import { MASON, inARow, momentSays } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
-import { GIVEN, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
+import { GIVEN, SCENERY, SCENERY_DOES, isPlay, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
@@ -214,8 +214,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const more = roofsMore(park, after, put)
     said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
   }
-  // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
-  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind)) said.push(line(null, GARDEN_SAYS.looks))
+  // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees). What children play on says nothing of itself: who looks sees them on it (R439, R443).
+  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
@@ -261,7 +261,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
 }
 /** How high each is drawn, for a click on it. */
 const TALL: Readonly<Record<SceneryKind, number>> = {
-  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4, stone: 2.4,
+  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, swing: 3.6, seesaw: 1.4, sandpit: 2.6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4, stone: 2.4,
 }
 
 export interface PieceView {
