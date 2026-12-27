@@ -34,6 +34,8 @@ export interface Reach {
   readonly tries?: { readonly grip: number; readonly slip: number; readonly pull: number }
   /** 531, on a wheel: how far from `at`, its hub, the hand has its rim, metres; `done` is then its turns, and the hand goes with it. Absent: a small one's. */
   readonly rim?: number
+  /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. */
+  readonly across?: Vec3
 }
 
 export interface OwnHands {

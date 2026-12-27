@@ -31,6 +31,7 @@ import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCA
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { acrossWheel } from './acrossWheel.ts'
 import * as exact from '../geom/exactMath.ts'
 
 export { SET }
@@ -608,6 +609,9 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
 const leafAngle = (shut: number, blow = 0): number => (1 - smooth01(shut)) * ((DOOR_WHEEL.openDegrees * Math.PI) / 180) + (shut >= 1 ? 0.035 * exact.sin(blow * 47) * dies(3 * blow) : 0)
 /** e to the minus `t`, by products alone, whose bits are the same on every machine. */
 const dies = (t: number): number => { let k = Math.max(0, 1 - t / 64); for (let i = 0; i < 6; i++) k *= k; return k }
+/** The way across the door's wheel, before him. */
+export const doorAcross = (level: BreachLevel, o: OpeningState, yaw: number): Vec3 => acrossWheel(setFacing(level) + leafAngle(leafOf(o)), yaw)
+
 /** The door's wheel in the world, on its leaf as far swung shut as `shut` (DOOR_WHEEL; the door's u is its x, its v is -z). */
 export function doorWheel(level: BreachLevel, shut: number, blow = 0): Vec3 {
   const angle = leafAngle(shut, blow)

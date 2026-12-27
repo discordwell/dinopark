@@ -31,6 +31,7 @@ import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { acrossWheel } from './acrossWheel.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
@@ -395,7 +396,7 @@ export function doorHand(level: BreachLevel, b: BreachState): WorldReach | null 
   const h = room.hatches[hatch]!, [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(on, mouth)))
   const [high, deep] = W.hub, { x, z } = b.player.at, side = (x - mouth.x) * into.x + (z - mouth.z) * into.z < deep ? -1 : 1, up = doors[hatch]!
   const at = add(mouth, scale(into, deep + side * W.off))
-  return { grip: 'wheel', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + high + W.rises * up * up * (3 - 2 * up), at.z), done: W.turns * dogs[hatch]!, strain: 0.5, rim: W.rim }
+  return { grip: 'wheel', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + high + W.rises * up * up * (3 - 2 * up), at.z), done: W.turns * dogs[hatch]!, strain: 0.5, rim: W.rim, across: acrossWheel(facingAlong(into), b.player.yaw) }
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
