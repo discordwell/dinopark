@@ -53,7 +53,7 @@ export function dinnerAbove(level: BreachLevel, b: BreachState, near = 70): Enti
   if (distance(at, b.player.at) > near) return []
   const d = dinnerNow(b, its.h), up = upNow(b, d), y = groundAt(level, at), facing = spanAlong(dir), out = [entity('dinner:trap', 'keeper.dinner', v3(at.x, y, at.z), { facing, variant: DINNER_PIECE.trap, clip: 'hold', clipTime: smooth(up * 2 - 1) })]
   // It comes up through it at the last.
-  if (up > 0.55) out.push(entity('dinner', 'keeper.dinner', v3(at.x, y + 0.12 - (1 - up) * 2.4, at.z), { facing, variant: left(d), clip: 'hold', clipTime: d.rolled }))
+  if (up > 0.55) for (const [name, variant, high] of [['platform', DINNER_PIECE.platform, -0.06], ['trolley', left(d), 0.02]] as const) out.push(entity(`dinner:${name}`, 'keeper.dinner', v3(at.x, y + high - (1 - up) * 2.4, at.z), { facing, variant, clip: 'hold', clipTime: d.rolled }))
   return out
 }
 

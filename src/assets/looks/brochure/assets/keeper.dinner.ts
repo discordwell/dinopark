@@ -96,14 +96,15 @@ export default define('keeper.dinner', (press, variant) => {
     root.add(arm)
     return instance(root, { hold: 1 }, (_clip, t) => { arm.rotation.z = -0.62 + 1.24 * Math.min(1, Math.max(0, t)) })
   }
-  // The trap in the pen, a hand high in the grass: its kerb, two leaves of plate, the dark under them.
+  // The trap in the pen, level with the grass: its kerb, two leaves of plate, the dark under them.
   const { long, wide } = L.half
   root.add(piece((m) => {
     // It goes down into the ground on every side, for the hatch's stands on a rise of its own (seen on the page: it hung there like a boat).
-    for (const z of [-1, 1]) m.box('#8d8c80', 0, -0.75, z * (wide + 0.13), long * 2 + 0.5, 1.8, 0.2)
-    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), -0.75, 0, 0.2, 1.8, wide * 2 + 0.1)
-    for (const z of [-1, 1]) stripes(m, 0.155, z * (wide + 0.13), long * 2 + 0.46, 0.1, 0.012)
-    m.box('#05080a', 0, 0.01, 0, long * 2, 0.02, wide * 2)
+    // Its top is level with the grass: whoever looks out from under the lid beside it looks over it.
+    for (const z of [-1, 1]) m.box('#8d8c80', 0, -0.87, z * (wide + 0.13), long * 2 + 0.5, 1.8, 0.2)
+    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), -0.87, 0, 0.2, 1.8, wide * 2 + 0.1)
+    for (const z of [-1, 1]) stripes(m, 0.034, z * (wide + 0.13), long * 2 + 0.46, 0.1, 0.012)
+    m.box('#05080a', 0, -0.16, 0, long * 2, 0.02, wide * 2)
   }))
   const leaves = [-1, 1].map((s) => {
     const g = piece((m) => {
@@ -112,7 +113,7 @@ export default define('keeper.dinner', (press, variant) => {
       // What she has done to it with her feet, every day at two.
       for (const u of [-0.5, -0.36, -0.22]) m.beam(K.bright, [u + s * 0.3, 0.026, -s * 0.08], [u + s * 0.3 + 0.24, 0.026, -s * (wide - 0.1)], 0.02, 0.006)
     })
-    g.position.set(0, 0.14, s * wide)
+    g.position.set(0, 0.02, s * wide)
     root.add(g)
     return { s, g }
   })

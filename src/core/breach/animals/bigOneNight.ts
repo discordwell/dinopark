@@ -304,13 +304,14 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   const you = b.player.at
   // R435: on her way to her dinner, or at it, she has nothing else in her head; the last walk (R335) begins when she has done.
   if (hunt.leg === 'dines') {
-    const place = dinesAt(level), d = b.rooms?.dinner
-    if (place === null || d === undefined || d.eaten !== undefined) return errand(h, b, 'about', h.at, kept(hunt))
-    const facing = yawTo(h.at, place.trap)
+    // Where she stands is her errand's own goal: in a night just opened from its save it is not worked out yet how she gets about, and she went off from it (seen on the page).
+    const its = dinnerHatch(level), d = b.rooms?.dinner, stands = h.goal ?? h.at
+    if (its === null || d === undefined || d.eaten !== undefined) return errand(h, b, 'about', h.at, kept(hunt))
+    const facing = yawTo(h.at, liftAt(its.h).at)
     if (hunt.until !== undefined) return h.facing === facing ? h : { ...h, facing }
-    if (distance(h.at, place.stands) <= ARRIVED) return { ...h, facing, hunt: { ...hunt, until: tickOf(tick + ticks(DINNER.her.eats - (d.ate ?? 0))) } }
+    if (distance(h.at, stands) <= ARRIVED) return { ...h, facing, hunt: { ...hunt, until: tickOf(tick + ticks(DINNER.her.eats - (d.ate ?? 0))) } }
     // She has no way there after all.
-    return hunt.by !== undefined && tick >= (hunt.by as number) + ticks(20) ? { ...h, at: place.stands, facing } : h
+    return hunt.by !== undefined && tick >= (hunt.by as number) + ticks(20) ? { ...h, at: stands, facing } : h
   }
   // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
