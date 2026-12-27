@@ -28,7 +28,7 @@ const parts = (milk: number): number => Math.ceil(milk * BOTTLE_PARTS - 1e-6)
 const WALL = 10 * HALL_IDS.indexOf('hatchery') + SHELF.own
 export function withGaps(b: Pick<BreachState, 'bottles'>, still: readonly EntityView[]): readonly EntityView[] {
   if (b.bottles === undefined || b.bottles.gone.length === 0) return still
-  const gone = b.bottles.gone.reduce((n, slot) => n + 2 ** slot, 0)
+  const gone = b.bottles.gone.reduce((n, slot) => n + exact.powInt(2, slot), 0)
   return still.map((e) => (e.asset === 'keeper.own.piece' && e.variant === WALL ? { ...e, variant: WALL + 100 * gone } : e))
 }
 
@@ -37,7 +37,7 @@ export function butts(seconds: number): number {
   const { first, every, seconds: long } = B.butts, t = seconds - first
   if (t < 0) return 0
   const into = (t % every) / long
-  return into >= 1 ? 0 : exact.sin(Math.PI * into) ** 2
+  return into >= 1 ? 0 : exact.square(exact.sin(Math.PI * into))
 }
 /** How many times it has pushed by then. */
 const pushed = (seconds: number): number => (seconds < B.butts.first ? 0 : Math.floor((seconds - B.butts.first) / B.butts.every) + 1)
