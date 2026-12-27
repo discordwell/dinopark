@@ -321,6 +321,9 @@ export interface HeadlineState {
   readonly until?: Tick
   /** 'striking': the rounds that have hit it in this charge (05 rule 8: three turn it home). */
   readonly hits?: number
+  /** 422, 'striking': how often it has put him aside in this charge (breach/shoulder.ts), and that it has reared for him since, and now means it. */
+  readonly shoves?: number
+  readonly means?: true
   /** 'called' and after: the siren has sounded (05 rule 11); no horn calls it again. */
   readonly siren?: true
   /** R139: as `Actor.framed`, while it comes at you. */

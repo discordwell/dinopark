@@ -83,7 +83,19 @@ const endedLine = (card: EndingCard): string =>
  * (R137's lines stay the morning's).
  */
 function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), ...(card.there === undefined ? {} : { there: card.there }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
+  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), ...(card.there === undefined ? {} : { there: card.there }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card), ...guestsLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
+}
+
+/**
+ * 420 (playtest far-8, whose first press of the night was Evacuate: "nobody told me what became of the 26 guests"): how many there were, how many had got out and by what, and how many nobody has found. No more is known
+ * that night, and no more is said; the morning has them still on the island (MORNING.guests).
+ */
+function guestsLine({ guests }: EndingCard): string[] {
+  if (guests === undefined) return []
+  const { on, out } = guests, left = on - out, were = `${on} ${on === 1 ? 'guest was' : 'guests were'} on the island.`
+  if (left === 0) return [`${were} ${on === 1 ? 'He' : 'All of them'} got out by the town road before its gate was shut.`]
+  if (out === 0) return [`${were} Nobody has found ${on === 1 ? 'him' : 'them'}.`]
+  return [`${were} ${out} got out by the town road before its gate was shut. Nobody has found the other${left === 1 ? '' : ` ${left}`}.`]
 }
 
 /** Out by the town's gate he is told of the men who answered him by name on the radio all night (new-1: he never met them): who of them lived. */

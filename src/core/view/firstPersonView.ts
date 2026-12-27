@@ -51,6 +51,7 @@ import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
+import { ownWay } from '../breach/wayPlaces.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
@@ -1696,7 +1697,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townOwes: true, way: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
   hands: true, roundsTaken: true, binds: true, lamp: true,
@@ -1734,7 +1735,7 @@ const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): 
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ...(brink === null ? {} : { brink }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
 }
 
 /**

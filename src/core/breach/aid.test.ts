@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import { BINDING } from '../data/ownHands.ts'
+import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
 import { groundAt } from '../ground/world.ts'
@@ -63,6 +63,33 @@ describe('R333: the huts of the one night', () => {
     expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
+
+  // far-8, 2026-12-27: "I took the first at 10:36 and did not know what it was. I learned to use one on the very last road, by trying keys."
+  it('names the key that binds a wound the first time he is hurt with a bandage on him, and never again (R404)', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, calm = b.actors.map((a) => ({ ...a, mode: 'dead' as const })), hands = { ...b.hands!, taken: begun.level.loose!.map((r) => r.id) }
+    const night = (roll: boolean): BreachAct => ({ ...begun, breach: { ...b, actors: calm, headline: { ...b.headline, phase: 'away' as const }, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...hands, ...(roll ? { roll: true as const } : {}) } } })
+    let act = night(true)
+    const step = (input: Partial<FirstPersonInput>, ticks: number): number => { let asked = 0; for (let i = 0; i < ticks; i++) {
+      const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+      act = r.state
+      if (breachView(act, []).hands!.asks === true) asked++
+    } return asked / TICK_HZ }
+    // Left alone it stands for BIND_ASKS seconds and goes; hurt again with another, it does not come back.
+    expect(step({}, 60 * TICK_HZ)).toBeCloseTo(BIND_ASKS, 0)
+    act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const } } }
+    expect(step({}, 30 * TICK_HZ)).toBe(0)
+    // Whoever does it at once has it gone at once, and for good.
+    act = night(true)
+    step({}, 8 * TICK_HZ)
+    expect(step({ use: true }, 8 * TICK_HZ)).toBe(0)
+    expect(act.breach.hurt).toBeUndefined()
+    act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const }, hands: { ...act.breach.hands!, roll: true } } }
+    expect(step({}, 30 * TICK_HZ)).toBe(0)
+    // With none on him there is nothing to say.
+    act = night(false)
+    expect(step({}, 30 * TICK_HZ)).toBe(0)
+  }, 120_000)
 
   // far-7, 2026-12-26 (933), beside the siren in a hall: "the hand went over to the SIREN by itself and began to wind: I had not decided to."
   it('his arm bound, E still held begins nothing else until it is let go', () => {

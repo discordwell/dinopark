@@ -35,6 +35,9 @@ import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
+import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
+import { onTheWay, ownWay } from '../breach/wayPlaces.ts'
+import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
@@ -140,11 +143,11 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...darkened(b, room, inside, key), ...sunk(level, room, [
+      return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
-        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
-      ])]
+        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
+      ])])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
     const out: EntityView[] = []
@@ -159,11 +162,14 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) }))
     })
+    out.push(...waySigns(level, (p) => distance(p, b.player.at) <= WAY_SIGN_SEEN))
     if (near(room.mast.at)) out.push(entity(`${key}:mast`, ART.mast, at3(room.mast.at, groundAt(level, room.mast.at)), { variant: night.thrownAt === undefined ? 1 : 0 }))
     return out
   })
 }
 
+/** So far off an area's boards for its own way are drawn (R402). */
+const WAY_SIGN_SEEN = 130
 /** Whether a hatch stands open before you, so that you see down it. */
 const openTo = (b: BreachState, h: RoomHatch, night: ZoneNight, zone: number, i: number): boolean =>
   goingDown(b, zone, i) !== undefined || (night.hatches[i]?.state === 'ajar' && distance(h.at, b.player.at) <= ROOM.reachMetres)
@@ -178,6 +184,8 @@ function lidOver(b: BreachState, move: RoomMove): number {
 const LID_UP_SECONDS = 0.35
 /** How far a room's bay lies behind its wall, metres. */
 const BAY = FURNITURE.kinds.bay.behind
+/** An area's own hall has none; with that margin the lamps of the last five metres of every tunnel to it were out as well (seen on the page, 2026-12-27). */
+const backOf = (room: Pick<ZoneRoom, 'hall'>): number => (planOf(room) === undefined ? BAY : 0.4)
 
 /** How far the hand at a lid's edge has it up over its hand's width, a share of the lid's way: tried, let down, and tried again, till E takes it up. */
 function triesLid(level: BreachLevel, b: BreachState, x: { readonly zone: number; readonly hatch: number }): number {
@@ -199,16 +207,20 @@ function hatchOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNi
   const up = !below && b.useHeld ? ease((age - L.swingsAt) / (ROOM.ajarSeconds - L.swingsAt)) : 0
   const down = goingDown(b, zone, i)
   const lid = down !== undefined ? { clip: 'open' as const, clipTime: lidOver(b, down) } : hatch?.state === 'ajar' ? { clip: 'open' as const, clipTime: L.ajar * ease(age / L.seconds) + (1 - L.ajar) * up + (below ? 0 : triesLid(level, b, { zone, hatch: i })) } : { clip: 'turn' as const, clipTime: turn }
+  // R402: where an area's own way goes down there is no lid and no wheel.
+  if (h.own !== undefined) return entity(`${key}:hatch:${i}`, 'keeper.way.mouth', at3(h.at, below ? 0 : groundAt(level, h.at)), { facing: hatchFacing(h), variant: mouthVariant(h), ...lid })
   return entity(`${key}:hatch:${i}`, ART.hatch, at3(h.at, below ? 0 : groundAt(level, h.at)), { facing: hatchFacing(h), variant: below ? windowOf(b, h) : openTo(b, h, night, zone, i) ? HATCH_OPEN : 0, ...lid })
 }
 
+/** R402: in an area with a way of its own the lanterns of its pens' gates are out: their hatches are on the map, for whoever looks for them (gate.wicket). */
+const WICKET_DARK = 1000
 /** A keeper's gate in its fence. */
 function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNight, i: number, key: string): EntityView {
   const swung = night.gates[i]
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
   const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: 0 }
   // At the foot of a sunk pen's wall, on the level of the lane that comes to it.
-  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h), ...gate })
+  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (ownWay(level) === null ? 0 : WICKET_DARK), ...gate })
 }
 
 /** The all-clear at its wall, wound as far as it has been. */
@@ -313,7 +325,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     below,
     inRoom: below && inTheRoom(room, b.player.at),
     ...(planOf(room) === undefined ? {} : { own: true as const }),
-    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
+    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - backOf(room), z: room.room.at.z - room.room.half.z - backOf(room) }, max: { x: room.room.at.x + room.room.half.x + backOf(room), z: room.room.at.z + room.room.half.z + backOf(room) } } } : {}),
     deeper: depthUnder(level, room),
     ...(asksPush(b) ? { pushes: true as const } : {}),
     ...(room.siren === undefined || currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
@@ -347,6 +359,11 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
     const { h } = u.x
+    // R402: no wheel there: his hand has hold of the rope, the quilt's edge, the bolt, and it gives toward him.
+    if (h.own !== undefined) {
+      const { x, y, z } = WAY_SHAPE[h.own].handle, done = share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds), up = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar', at = turned(h.at, hatchFacing(h), x, z + 0.12 * done)
+      return { grip: 'lever', at: v3(at.x, groundAt(level, h.at) + y + 0.1 * done, at.z), done: b.useHeld ? (up ? 1 : done) : null, strain: b.useHeld ? 0.3 : 0 }
+    }
     const lifted = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar'
     const a = -2 * Math.PI * G.wheel.turns * (lifted ? 1 : (share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds)))
     // The wheel lies on the lid's slope: its knob in the lid's own frame, tipped with it, then turned the way the hatch faces.
@@ -400,12 +417,14 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     // 2026-12-23: above, the rain rings on a hatch's hollow lid, and nothing else in a pen does: found by ear when the dark has it.
     // No rain falls on one that lies in a house (far-5, 441 to 494: he heard it through the wall and tried the wall).
     for (const { h, zone, hatch } of hatchesOf(level)) if (h.stall === undefined && distance(h.at, p) <= K.rain.metres) every(`hatch:rain:${zone}:${hatch}`, K.rain.everySeconds, zone * 0.31 + hatch * 0.17, () => ({ sound: 'hatch.rain', at: at3(h.at, groundAt(level, h.at) + 0.8), volume: 1 }))
+    out.push(...wayMoments(level, b, seconds, false))
     return out
   }
   const room = zoneBelow(level, b.player)
   if (room === undefined) return []
   const still = nothingAtAll(level, b)
-  if (!inTheRoom(room, p) && !still) {
+  if (!still) out.push(...wayMoments(level, b, seconds, true))
+  if (!inTheRoom(room, p) && !still && onTheWay(level, b.player) === null) {
     // One drop in three falls a beat late, and each from a side of its own.
     every('room:drip', K.drip.everySeconds, 0, (n) => {
       const turn = (n * 2.399963) % (2 * Math.PI)

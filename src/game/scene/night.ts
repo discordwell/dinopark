@@ -320,6 +320,7 @@ const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehic
   // The keepers' lamps, drawn with the zone you are under (home/rooms).
   'keeper.lamp', 'keeper.along', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench',
   'keeper.own.hall', 'keeper.own.piece', 'keeper.own.thing', 'keeper.happens', 'keeper.rails', 'keeper.handcar', 'keeper.chest',
+  'keeper.way.bay', 'keeper.way.mouth', 'keeper.way.door', 'keeper.way.sign',
   // The lamp by the pipe somebody knocks on (R389).
   'prop.unasked'])
 

@@ -18,12 +18,12 @@ import { trailOn } from '../breach/shotTrail.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
-import { after, fromGateFrame, goesAway, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
-import { asksPast, handsPast } from '../breach/handsPast.ts'
+import { after, fromGateFrame, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
+import { asksPast, atWork, handsPast } from '../breach/handsPast.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
-import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
@@ -164,8 +164,10 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   }
   // R369 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
   const map = paperPast(b, input, events)
-  const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
   const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events)
+  // 386 (far-8: ten seconds before a shut gate with his ring gone from the map, "I thought I had come out on the wrong side"): the leaves together, what had to hit them has, and it goes on, wherever he stands;
+  // but not from under his hands (far-9 binds his arm there, handsPast.ts).
+  const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds + LEG_GATE.stays : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && !atWork(his)
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
     // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).

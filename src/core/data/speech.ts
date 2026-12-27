@@ -65,12 +65,16 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   // R355: by the first lamp of the town, the same words again (their recordings are the roll call's, `recordingOf`), out loud and from where each stands; and,
   // after the silence of one who died for you, his name from you.
   ...each('there', (name) => `${name}, with you.`, (i) => i as Speaker),
+  // R403: and under it, he standing among them, whoever he has heard on his radio in the night says that again (the recordings are `still`'s), to his face.
+  ...each('near', (name) => `${name}. Still here.`, (i) => i as Speaker),
   ...each('gone', (name) => `${name}.`, () => 'you'),
   ...each('shout', (_name, i) => SHOUTS[i]!, (i) => i as Speaker),
 }
 
-/** Whose recording a line is: its own, or the roll call's said again. */
-export const recordingOf = (line: string): string => line.replace(/^there\./, 'here.')
+/** Whose recording a line is: its own, or one from the radio said again out loud. */
+export const recordingOf = (line: string): string => line.replace(/^there\./, 'here.').replace(/^near\./, 'still.')
+/** Whether it is said out loud by one who stands there, with no radio between. */
+export const outLoud = (line: string): boolean => /^(there|near)\./.test(line)
 /** Seconds a line's recording lasts. */
 export const secondsOf = (line: string): number => SPOKEN_SECONDS[recordingOf(line)] ?? 1
 
@@ -112,7 +116,7 @@ export const SPEECH = {
 export function lineHeard(id: string): string | null {
   const line = LINES[id]
   if (line === undefined) return null
-  const who = line.by === 'you' ? SPEAKERS.you : line.by === 'rescue' ? SPEAKERS.rescue : id.startsWith('shout.') ? SPEAKERS.shout : id.startsWith('there.') ? SPEAKERS.there : SPEAKERS.guard
+  const who = line.by === 'you' ? SPEAKERS.you : line.by === 'rescue' ? SPEAKERS.rescue : id.startsWith('shout.') ? SPEAKERS.shout : outLoud(id) ? SPEAKERS.there : SPEAKERS.guard
   return `${who}: "${line.text}"`
 }
 
@@ -132,6 +136,8 @@ export const SPEECH_SOUND = {
   shout: { level: 1.1, lowHz: 260, highHz: 5200, drive: 2.2 },
   /** R355: a man in the open and no radio between: his whole voice, the rain taking a little off the top. */
   there: { level: 0.95, lowHz: 120, highHz: 5400, chestHz: 210, chestDb: 2 },
+  /** 423 (playtest far-8: "they say their names right in my ear while they stand forty metres off"): how such a voice falls away; whole at arm's length and a little more. */
+  thereLaw: { nearMetres: 3.5, power: 1.15 },
   /** The same line is not said again within this long, nor one mouth's two lines at once: the later waits for nobody and is not said. */
   againSeconds: 20,
   /**

@@ -30,6 +30,8 @@ export interface Journey {
   readonly areas: readonly HeartId[]
   /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
   readonly big?: BigOut
+  /** 420: the guests that were on the island as the night began, and how many of them were gone by the town road before its gate was shut: the rest nobody has found (the morning has them: MORNING.guests). Absent: a night left by an older version, or no guests. */
+  readonly guests?: { readonly on: number; readonly out: number }
   /** Every area that is his, for the paper's second sheet. */
   readonly owns: readonly HeartId[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
@@ -332,8 +334,9 @@ export interface TownEnd {
   /** The dry stone walls beside it, a bay each, seen from the way's side. */
   readonly walls: readonly { readonly a: Vec2; readonly b: Vec2 }[]
   readonly lamp: Vec2
-  /** Where each of his men stands by the lamp, by roster place. */
+  /** Where each of his men stands by the lamp, by roster place, and where once he is among them (R403). */
   readonly stand: readonly Vec2[]
+  readonly among: readonly Vec2[]
 }
 
 /** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */

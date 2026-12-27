@@ -20,7 +20,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.roar:tyrannosaurus` | The big one hunts you | strikeStart | the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells) | 1 | 2.87 | -1.3 | -17.5 | -15.5 | -13.5 | -17.2 | 63 | 156 | 130 | `jeep.catches` 1.1 + 4.0 | [png](night/animal.roar_tyrannosaurus.png) |
 | `animal.near:triceratops` | Back off, or it charges | windup (charge); sound eight, R150: a snort and a stamp, not a roar | within 6 m of it (TRUCE.blunderMetres) | 2 | 2.31 | -9.7 | -28.6 | -23.4 | -19.9 | -20.9 | 63 | 466 | 366 | `animal.growl:velociraptor@6m` 2.6 + 5.0 | [png](night/animal.near_triceratops.png) |
 | `animal.hurt:velociraptor` | I hit it and it lives | shot with hit and no actorDown (sound eight, R150) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.26 | -9.3 | -30.9 | -27.0 | -23.2 | -23.3 | 1000 | 855 | 5 | `animal.call:velociraptor` 4.4 + 1.3 | [png](night/animal.hurt_velociraptor.png) |
-| `pack.cry` | You killed its mate, and it is coming for that | packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame) | in your frame, 16 m or nearer | 2 | 2.88 | -8.8 | -26.0 | -21.5 | -18.9 | -19.0 | 1000 | 995 | 396 | `wreck.creak` 4.7 + 5.8 | [png](night/pack.cry.png) |
+| `pack.cry` | You killed its mate, and it is coming for that | packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame) | in your frame, 16 m or nearer | 2 | 2.88 | -8.8 | -26.0 | -21.5 | -18.9 | -19.0 | 1000 | 995 | 396 | `way.bells` 2.1 + 5.9 | [png](night/pack.cry.png) |
 | `pack.wound` | My round met it: it is hurt | packWounded (the second fight) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.58 | -9.3 | -29.4 | -23.9 | -21.7 | -21.8 | 2000 | 1318 | 5 | `animal.hurt:velociraptor` 2.4 + 6.5 | [png](night/pack.wound.png) |
 | `pack.wound@60m` | My round met it, far off | packWounded at 60 m | 60 m | 3 | 1.97 | -16.0 | -33.0 | -27.1 | -25.1 | -25.3 | 2000 | 1248 | 160 | `still.tap` 3.8 + 3.2 | [png](night/pack.wound@60m.png) |
 | `pack.flee` | They are running from me | packRuns (the second fight: a pair shot turns and runs) | within a shot's earshot (48 m) | 3 | 1.36 | -18.7 | -35.9 | -28.3 | -25.5 | -25.8 | 2000 | 2330 | 50 | `find.lets` 4.6 + 1.5 | [png](night/pack.flee.png) |
@@ -56,9 +56,9 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `pistol.lock` | You fired its last round; it is empty | shot, gun 'pistol', its last round (the way lane; waiting) | a shot wakes a pack 48 m off (TRUCE.noise.shot; 05: 48 m) | 2 | 0.68 | -1.1 | -21.7 | -19.0 | -14.8 | -17.5 | 125 | 789 | 0 | `pistol.shot` 0.3 + 2.5 | [png](night/pistol.lock.png) |
 | `pistol.take` | You took the pistol | checkpoint, beat 'pistol' (the map's night) | at your hand | 4 | 1.02 | -11.9 | -34.9 | -28.2 | -26.9 | -27.3 | 2000 | 2362 | 301 | `radio.rollCall:0` 3.6 + 14.1 | [png](night/pistol.take.png) |
 | `gun.draw` | That one was dry; you drew the other | drawn (the map's night) | at your hand | 3 | 0.86 | -11.7 | -31.8 | -25.4 | -24.2 | -24.5 | 2000 | 1670 | 65 | `animal.step:scatter` 3.1 + 8.0 | [png](night/gun.draw.png) |
-| `map.up` | The map is up | mapUp; checkpoint, beat 'map' | at your hand | 4 | 1.00 | -19.0 | -36.1 | -28.7 | -26.7 | -27.5 | 4000 | 3461 | 160 | `jeep.bites` 4.7 + 3.4 | [png](night/map.up.png) |
+| `map.up` | The map is up | mapUp; checkpoint, beat 'map' | at your hand | 4 | 1.00 | -19.0 | -36.1 | -28.7 | -26.7 | -27.5 | 4000 | 3461 | 160 | `way.straw` 1.3 + 2.5 | [png](night/map.up.png) |
 | `map.down` | The map is down | mapDown | at your hand | 5 | 0.96 | -15.5 | -34.1 | -27.4 | -25.3 | -25.9 | 4000 | 2630 | 100 | `jeep.dead` 2.7 + 5.7 | [png](night/map.down.png) |
-| `map.pencil` | A ring drawn or crossed on the map | rings | at your hand | 4 | 0.88 | -17.4 | -34.8 | -27.0 | -25.3 | -26.3 | 4000 | 5145 | 35 | `jeep.glass` 1.2 + 11.9 | [png](night/map.pencil.png) |
+| `map.pencil` | A ring drawn or crossed on the map | rings | at your hand | 4 | 0.88 | -17.4 | -34.8 | -27.0 | -25.3 | -26.3 | 4000 | 5145 | 35 | `way.straw` 3.6 + 9.1 | [png](night/map.pencil.png) |
 | `wreck.creak` | Wrecks: nothing flies out of here | wrecksFound | from the wrecks, found in sight of them | 3 | 2.57 | -17.3 | -34.1 | -29.0 | -24.5 | -24.7 | 2000 | 882 | 917 | `hall.beam` 4.8 + 5.6 | [png](night/wreck.creak.png) |
 | `rifle.reload` | Rounds into the rifle | refilled (armed), reloaded (armed) | at your hand | 4 | 0.88 | -12.1 | -32.0 | -26.5 | -23.9 | -24.2 | 2000 | 2295 | 5 | `animal.step:scatter` 2.7 + 8.0 | [png](night/rifle.reload.png) |
 | `rack.take:6` | Six rounds into the rifle | refilled (05: with the rounds taken) | at your hand | 4 | 2.81 | -12.0 | -37.0 | -30.9 | -24.2 | -24.6 | 2000 | 2332 | 1954 | `animal.tell:velociraptor` 1.5 + 15.5 | [png](night/rack.take_6.png) |
@@ -71,7 +71,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `step.bump.wall` | A wall: a building, a station, a booth, a kiosk, a moat pen's | blocked (building, station, penWall, booth, relayCase, stall, walking) | at your feet | 4 | 1.21 | -14.8 | -26.8 | -23.3 | -21.7 | -36.6 | 125 | 114 | 25 | `member.boot` 0.9 + 8.6 | [png](night/step.bump.wall.png) |
 | `step.bump.post` | A post, a trunk or a sign in the way | blocked (post, trunk, signpost, sign, platform, walking) | at your feet | 4 | 1.04 | -14.4 | -28.5 | -23.9 | -23.0 | -23.0 | 500 | 445 | 25 | `animal.overhead:velociraptor` 4.6 + 7.8 | [png](night/step.bump.post.png) |
 | `step.bump.metal` | A wreck, a jeep or a crate in the way | blocked (wreck, cover, walking) | at your feet | 4 | 1.14 | -14.0 | -31.7 | -27.9 | -25.3 | -27.3 | 125 | 259 | 35 | `step.bump.gate` 3.7 + 3.9 | [png](night/step.bump.metal.png) |
-| `step.bump.glass` | Glass: a tunnel you see through | blocked (glass, walking) | at your feet | 4 | 0.91 | -17.7 | -33.9 | -26.4 | -24.4 | -25.3 | 4000 | 2694 | 30 | `step.bump.fence` 5.1 + 8.5 | [png](night/step.bump.glass.png) |
+| `step.bump.glass` | Glass: a tunnel you see through | blocked (glass, walking) | at your feet | 4 | 0.91 | -17.7 | -33.9 | -26.4 | -24.4 | -25.3 | 4000 | 2694 | 30 | `way.straw` 8.7 + 4.8 | [png](night/step.bump.glass.png) |
 | `step.bump.rail` | The park's edge: its rail | blocked (siteEdge, walking) | at your feet | 4 | 1.43 | -19.2 | -29.5 | -24.4 | -22.3 | -22.4 | 1000 | 881 | 30 | `cable.creak` 3.7 + 7.6 | [png](night/step.bump.rail.png) |
 | `step.bump.table` | A table's stools in the way | blocked (table, walking) | at your feet | 4 | 0.79 | -11.3 | -31.6 | -26.7 | -24.7 | -25.7 | 2000 | 729 | 65 | `step.bump.fence` 4.1 + 6.6 | [png](night/step.bump.table.png) |
 | `step.bump.locked` | The town's gate is locked | blocked (townGate, locked, walking) | at your feet | 4 | 1.54 | -13.0 | -21.9 | -21.1 | -19.2 | -37.4 | 63 | 61 | 35 | `felt.tread` 0.6 + 8.4 | [png](night/step.bump.locked.png) |
@@ -107,11 +107,11 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `gate.under` | He is in the gate: steel under him, a roof of it over him | gateUnder, once as he goes out | at you | 3 | 1.73 | -5.5 | -18.0 | -16.6 | -14.2 | -20.9 | 63 | 108 | 15 | `gate.claws` 2.5 + 6.1 | [png](night/gate.under.png) |
 | `town.shutter` | There are people down there | townWindow, the first five | the town past its gate | 3 | 1.90 | -7.5 | -24.6 | -20.2 | -16.8 | -19.7 | 250 | 223 | 541 | `hall.damper` 2.4 + 6.6 | [png](night/town.shutter.png) |
 | `town.door` | Somebody opens to you | townDoor, where nobody is left | the town past its gate | 3 | 1.90 | -10.1 | -25.7 | -23.3 | -18.5 | -29.3 | 125 | 116 | 967 | `hatch.open` 4.0 + 6.4 | [png](night/town.door.png) |
-| `gate.scrapes` | They are still there | now and then, once the first dark is over | 44 m down the way | 3 | 3.25 | -14.3 | -34.8 | -29.0 | -25.6 | -25.8 | 2000 | 1724 | 205 | `member.die` 3.6 + 6.6 | [png](night/gate.scrapes.png) |
+| `gate.scrapes` | They are still there | now and then, once the first dark is over | 44 m down the way | 3 | 3.25 | -14.3 | -34.8 | -29.0 | -25.6 | -25.8 | 2000 | 1724 | 205 | `way.bells` 5.3 + 4.7 | [png](night/gate.scrapes.png) |
 | `gate.leans` | It is still there | now and then, once the first dark is over | 44 m down the way | 3 | 2.92 | -11.5 | -30.4 | -27.1 | -23.7 | -24.8 | 500 | 315 | 536 | `far.call` 2.2 + 2.3 | [png](night/gate.leans.png) |
 | `find.tune` | Somebody left it playing | every 4.1 s till he comes to it | 62 m | 4 | 4.38 | -11.8 | -26.5 | -22.9 | -18.5 | -18.5 | 500 | 639 | 1032 | `way.speaker` 1.0 + 3.9 | [png](night/find.tune.png) |
 | `find.dies` | And now it stops | once, as he comes | at it | 3 | 6.61 | -12.7 | -27.3 | -24.5 | -20.1 | -20.1 | 500 | 572 | 276 | `find.tune` 3.1 + 3.3 | [png](night/find.dies.png) |
-| `find.flare` | Somebody was here a moment ago | every 1.1 s | 34 m | 5 | 2.08 | -10.6 | -28.8 | -21.3 | -19.7 | -20.5 | 4000 | 3789 | 210 | `pack.chitter@20m` 4.9 + 5.4 | [png](night/find.flare.png) |
+| `find.flare` | Somebody was here a moment ago | every 1.1 s | 34 m | 5 | 2.08 | -10.6 | -28.8 | -21.3 | -19.7 | -20.5 | 4000 | 3789 | 210 | `way.scream` 4.0 + 5.0 | [png](night/find.flare.png) |
 | `find.lets` | It has come loose | once, as he comes | near it | 4 | 1.28 | -14.9 | -36.0 | -29.8 | -26.8 | -27.0 | 2000 | 1431 | 30 | `pack.flee` 4.6 + 1.5 | [png](night/find.lets.png) |
 | `still.bicycle` | Somebody was here a minute ago | every 1.5 s, till he comes to it | 26 m | 3 | 1.90 | -23.6 | -41.1 | -34.5 | -33.3 | -33.8 | 4000 | 3375 | 5 | `pack.chitter@20m` 2.8 + 8.0 | [png](night/still.bicycle.png) |
 | `still.kettle` | Somebody was here a minute ago | every 2.2 s, till he comes to it | 38 m | 3 | 2.90 | -21.1 | -32.8 | -27.1 | -26.3 | -26.4 | 2000 | 1841 | 281 | `train.bell` 3.0 + 5.6 | [png](night/still.kettle.png) |
@@ -131,7 +131,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `hall.sea` | There is a drop behind those bars | the cliffs' hall, by itself | in it | 2 | 6.08 | -15.3 | -32.6 | -26.9 | -22.6 | -24.6 | 500 | 880 | 2185 | `job:3` 5.7 + 3.1 | [png](night/hall.sea.png) |
 | `hall.give` | It gives | a hall's lever as it is taken | at his hand | 2 | 1.22 | -17.9 | -37.8 | -32.2 | -30.3 | -30.5 | 500 | 602 | 50 | `step.bump.metal` 5.6 + 3.0 | [png](night/hall.give.png) |
 | `hall.cord` | The lamp comes on | the cord pulled | at his hand | 3 | 2.25 | -12.7 | -29.4 | -26.1 | -23.2 | -25.4 | 250 | 229 | 5 | `hall.beam` 2.5 + 5.2 | [png](night/hall.cord.png) |
-| `hall.feed` | It goes to every pen at once | the feed's lever thrown | at his hand | 4 | 7.59 | -9.2 | -22.5 | -18.1 | -17.0 | -18.6 | 125 | 677 | 356 | `hall.grain` 4.5 + 3.8 | [png](night/hall.feed.png) |
+| `hall.feed` | It goes to every pen at once | the feed's lever thrown | at his hand | 4 | 7.59 | -9.2 | -22.5 | -18.1 | -17.0 | -18.6 | 125 | 677 | 356 | `way.gust` 4.2 + 1.7 | [png](night/hall.feed.png) |
 | `hall.damper` | That was the wind | the damper shut | at his hand | 4 | 2.06 | -4.8 | -22.4 | -18.6 | -14.8 | -20.0 | 125 | 203 | 621 | `town.shutter` 2.4 + 6.6 | [png](night/hall.damper.png) |
 | `hall.hoist` | All of it goes up | the hoist | at his hand | 4 | 9.56 | -13.2 | -23.7 | -22.6 | -21.2 | -26.9 | 63 | 96 | 576 | `hall.cold` 3.2 + 1.6 | [png](night/hall.hoist.png) |
 | `hall.beam` | Now it is lit out there | the lamp turned | at his hand | 3 | 2.28 | -10.7 | -28.0 | -24.5 | -22.1 | -22.2 | 1000 | 365 | 551 | `hall.cord` 2.5 + 5.2 | [png](night/hall.beam.png) |
@@ -145,7 +145,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `far.call` | They are all over there, and going | after the last siren | all over the last area and the last road | 4 | 2.90 | -7.4 | -22.1 | -18.2 | -15.1 | -16.3 | 500 | 357 | 391 | `gate.leans` 2.2 + 2.3 | [png](night/far.call.png) |
 | `over.roof` | And it is here | the last of the answers | right over him | 5 | 6.02 | 0.0 | -15.7 | -13.8 | -10.7 | -12.0 | 63 | 189 | 5 | `way.out@120m` 3.9 + 5.1 | [png](night/over.roof.png) |
 | `hall.smoke` | It draws: that goes up everywhere | the flue opened | at his hand | 3 | 7.35 | -8.4 | -29.0 | -26.3 | -21.0 | -23.2 | 250 | 306 | 812 | `train.brakes` 3.4 + 6.4 | [png](night/hall.smoke.png) |
-| `hall.bell` | All of them heard that | the bell rung | at his hand | 4 | 3.85 | -13.2 | -26.8 | -22.7 | -20.0 | -20.0 | 1000 | 737 | 541 | `find.tune` 2.7 + 5.5 | [png](night/hall.bell.png) |
+| `hall.bell` | All of them heard that | the bell rung | at his hand | 4 | 3.85 | -13.2 | -26.8 | -22.7 | -20.0 | -20.0 | 1000 | 737 | 541 | `way.bells` 5.0 + 2.6 | [png](night/hall.bell.png) |
 | `crank.torn` | The wind has it | the siren's crank held with the damper open | at his hand | 4 | 1.40 | -6.2 | -24.4 | -23.2 | -17.6 | -28.1 | 125 | 151 | 5 | `cable.clunk` 3.6 + 1.6 | [png](night/crank.torn.png) |
 | `hall.tap` | One of them is awake in there | every 6 s in the hatchery's hall | in it | 2 | 1.43 | -11.7 | -35.2 | -30.3 | -27.5 | -27.6 | 500 | 811 | 5 | `animal.call:velociraptor` 2.3 + 6.2 | [png](night/hall.tap.png) |
 | `hall.peep` | Something very young wants something | every 5.5 s until its lamp burns | 60 m, down the tunnels | 4 | 1.89 | -11.0 | -25.1 | -17.9 | -15.8 | -16.0 | 2000 | 2174 | 25 | `pack.chitter@20m` 1.7 + 5.8 | [png](night/hall.peep.png) |
@@ -155,9 +155,18 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `over.herd` | A crowd of big ones over him | the siren over the stables, and going over a tunnel | overhead | 4 | 3.35 | -4.6 | -18.8 | -17.1 | -14.7 | -34.4 | 63 | 83 | 366 | `jeep.idles` 5.4 + 9.5 | [png](night/over.herd.png) |
 | `over.mother` | One big one, up and down, and calling | the siren over the hatchery, its young one cold | overhead | 4 | 4.14 | -3.6 | -19.2 | -17.7 | -14.2 | -19.8 | 63 | 93 | 10 | `stun:triceratops@8m` 4.2 + 8.0 | [png](night/over.mother.png) |
 | `over.looks` | It has come and stands there, and breathes | the siren over the high land | overhead | 4 | 5.57 | -4.1 | -23.9 | -22.5 | -16.4 | -27.5 | 63 | 79 | 1308 | `stun:triceratops@25m` 4.8 + 10.1 | [png](night/over.looks.png) |
-| `over.pack` | They are all over the roof | the siren over the range, and going over a tunnel | overhead | 4 | 2.84 | -7.4 | -23.4 | -20.7 | -17.8 | -21.1 | 125 | 207 | 521 | `animal.fall:triceratops` 4.4 + 7.6 | [png](night/over.pack.png) |
+| `over.pack` | They are all over the roof | the siren over the range, and going over a tunnel | overhead | 4 | 2.84 | -7.4 | -23.4 | -20.7 | -17.8 | -21.1 | 125 | 207 | 521 | `way.hoist` 3.3 + 8.5 | [png](night/over.pack.png) |
 | `over.wings` | And something lands | the siren over the cliffs, and going over a tunnel | overhead | 4 | 2.17 | -7.8 | -27.8 | -25.6 | -20.6 | -30.3 | 125 | 125 | 922 | `hatch.open` 3.2 + 8.7 | [png](night/over.wings.png) |
 | `way.paces` | It walks when he walks | a step for a step of his, once on the landing | overhead | 4 | 1.26 | -4.9 | -20.4 | -19.9 | -15.7 | -34.0 | 63 | 77 | 5 | `member.boot` 3.1 + 3.7 | [png](night/way.paces.png) |
+| `way.hoist` | The barn is at work, by itself | every 9 s at the stables | from its gate on | 2 | 2.90 | -14.1 | -30.1 | -26.7 | -24.6 | -28.4 | 250 | 204 | 205 | `job:letGo` 4.6 + 3.9 | [png](night/way.hoist.png) |
+| `way.brood` | There are small ones in there, and somebody with them | every 9 s at the hatchery | from its gate on | 2 | 3.54 | -13.7 | -30.8 | -24.8 | -23.1 | -23.3 | 2000 | 1542 | 115 | `way.bells` 5.4 + 2.9 | [png](night/way.brood.png) |
+| `way.bells` | The nets, over there | every 9 s at the cliffs | from its gate on | 2 | 3.55 | -13.5 | -28.9 | -23.9 | -20.6 | -20.7 | 1000 | 1284 | 170 | `hall.bell` 5.0 + 2.6 | [png](night/way.bells.png) |
+| `way.claw` | It is on the boards over him | each step of a hunter over the way under the barn | close over him | 3 | 0.89 | -8.3 | -27.2 | -24.2 | -21.3 | -27.9 | 125 | 178 | 5 | `crank.torn` 5.8 + 3.4 | [png](night/way.claw.png) |
+| `way.gust` | Now nothing hears him | every 12.5 s along the nets | all of the way | 2 | 5.87 | -12.1 | -26.2 | -21.8 | -20.2 | -20.5 | 1000 | 941 | 887 | `hall.feed` 4.2 + 1.7 | [png](night/way.gust.png) |
+| `way.scream` | He has woken one | one that hung over the planks lets go | all of the way | 5 | 1.87 | -3.8 | -19.4 | -12.6 | -10.8 | -11.8 | 1000 | 2016 | 55 | `still.tap` 5.5 + 2.2 | [png](night/way.scream.png) |
+| `way.beats` | It goes past him | and beats along the way | close by | 4 | 1.85 | -11.1 | -29.1 | -25.6 | -23.1 | -24.1 | 500 | 331 | 35 | `gate.hit` 3.4 + 6.6 | [png](night/way.beats.png) |
+| `way.treads` | She is over him | two heaps of small ones up at once | over him | 5 | 1.77 | -2.3 | -17.9 | -16.6 | -12.5 | -17.7 | 63 | 117 | 10 | `trolley.strikes` 4.6 + 1.2 | [png](night/way.treads.png) |
+| `way.straw` | He goes on his knees | each of his steps in the nest | at him | 1 | 0.90 | -21.5 | -38.0 | -30.3 | -28.5 | -29.4 | 4000 | 3891 | 75 | `map.up` 1.3 + 2.5 | [png](night/way.straw.png) |
 | `way.scurry` | Small feet, in there, beside him | every 1.2 s for a while, once at the hatchery | in the duct | 3 | 1.85 | -14.6 | -33.7 | -27.9 | -26.5 | -26.7 | 2000 | 1555 | 110 | `still.telescope` 2.0 + 5.9 | [png](night/way.scurry.png) |
 | `way.knock` | Somebody knocks | three times, once a night | 24 m ahead, then behind | 4 | 1.95 | -6.1 | -23.2 | -19.1 | -18.0 | -18.0 | 500 | 738 | 5 | `jeep.bell` 3.8 + 5.4 | [png](night/way.knock.png) |
 | `way.steam` | A pipe has gone | once a night, before him | across the walk | 5 | 3.60 | -9.5 | -23.4 | -16.5 | -15.1 | -17.3 | 16000 | 7563 | 45 | `still.kettle` 8.6 + 6.4 | [png](night/way.steam.png) |
@@ -166,12 +175,12 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `trolley.joint` | How fast | every six metres | under his boots | 4 | 0.90 | -8.0 | -25.8 | -21.3 | -20.5 | -27.3 | 125 | 172 | 5 | `crank.torn` 2.7 + 5.1 | [png](night/trolley.joint.png) |
 | `trolley.takes` | It is in his hands | E at its bar | at your hand | 4 | 0.90 | -18.0 | -36.0 | -33.1 | -30.4 | -30.6 | 500 | 545 | 20 | `still.stops` 1.9 + 6.1 | [png](night/trolley.takes.png) |
 | `trolley.swings` | And back the other way | E at its other end | at your hand | 4 | 1.83 | -13.3 | -34.2 | -29.9 | -25.5 | -25.6 | 500 | 502 | 722 | `cable.mast` 2.7 + 10.4 | [png](night/trolley.swings.png) |
-| `trolley.shrieks` | It does not stop at once, and something heard that | braked, and in the corner | 60 m, to an animal | 2 | 0.90 | -15.1 | -30.9 | -23.4 | -21.5 | -23.3 | 8000 | 5433 | 130 | `map.up` 3.8 + 5.1 | [png](night/trolley.shrieks.png) |
+| `trolley.shrieks` | It does not stop at once, and something heard that | braked, and in the corner | 60 m, to an animal | 2 | 0.90 | -15.1 | -30.9 | -23.4 | -21.5 | -23.3 | 8000 | 5433 | 130 | `way.straw` 2.6 + 4.8 | [png](night/trolley.shrieks.png) |
 | `trolley.bangs` | Everything over him knows where he is | run against its stop | 80 m, to an animal | 1 | 1.58 | -0.3 | -17.4 | -14.5 | -10.3 | -14.0 | 125 | 189 | 5 | `jeep.struck` 4.4 + 1.5 | [png](night/trolley.bangs.png) |
-| `trolley.strikes` | Was that somebody | run into what lies on the rails | 80 m, to an animal | 1 | 1.55 | -2.4 | -18.6 | -15.5 | -11.9 | -16.3 | 63 | 256 | 0 | `rifle.shot` 3.0 + 3.3 | [png](night/trolley.strikes.png) |
+| `trolley.strikes` | Was that somebody | run into what lies on the rails | 80 m, to an animal | 1 | 1.55 | -2.4 | -18.6 | -15.5 | -11.9 | -16.3 | 63 | 256 | 0 | `way.treads` 4.6 + 1.2 | [png](night/trolley.strikes.png) |
 | `trolley.aside` | Sacks | pushed off the rails | before you | 4 | 0.90 | -17.7 | -32.7 | -28.6 | -26.5 | -26.8 | 1000 | 946 | 115 | `jeep.horn` 3.6 + 3.0 | [png](night/trolley.aside.png) |
 | `way.cart` | Nobody pushed that | once a night | 14 m ahead | 3 | 3.86 | -10.3 | -24.9 | -21.0 | -19.2 | -19.7 | 1000 | 790 | 185 | `job:0` 3.8 + 4.8 | [png](night/way.cart.png) |
-| `way.phone` | It rings for somebody | every 2.7 s till he stands before it, once a night | 22 m | 4 | 2.67 | -7.6 | -23.0 | -17.5 | -15.9 | -16.1 | 1000 | 1563 | 15 | `still.kettle` 2.2 + 6.6 | [png](night/way.phone.png) |
+| `way.phone` | It rings for somebody | every 2.7 s till he stands before it, once a night | 22 m | 4 | 2.67 | -7.6 | -23.0 | -17.5 | -15.9 | -16.1 | 1000 | 1563 | 15 | `way.bells` 2.9 + 5.9 | [png](night/way.phone.png) |
 | `jeep.ticks` | It turns off at the fork | jeep signal | at your hand | 2 | 0.90 | -17.4 | -35.9 | -27.5 | -26.4 | -27.9 | 8000 | 4725 | 0 | `dart.pop` 4.6 + 3.9 | [png](night/jeep.ticks.png) |
 | `jeep.dead` | It wants something | jeep dead | at your hand | 3 | 1.10 | -11.2 | -30.7 | -24.5 | -21.7 | -22.1 | 1000 | 1693 | 5 | `still.easel` 4.0 + 2.9 | [png](night/jeep.dead.png) |
 | `jeep.starter` | It turns over, and everything near hears it | jeep turns | 45 m, to an animal | 3 | 2.23 | -8.1 | -27.7 | -23.8 | -22.5 | -23.7 | 500 | 348 | 55 | `hall.beam` 3.1 + 4.9 | [png](night/jeep.starter.png) |
@@ -202,7 +211,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `cable.rain` | A roof over your head | every 0.7 s in a cabin and on a deck | you | 5 | 1.86 | -26.2 | -44.9 | -39.5 | -36.9 | -37.2 | 500 | 706 | 346 | `still.tap` 4.0 + 3.5 | [png](night/cable.rain.png) |
 | `fountain.falls` | Water that covers your steps | every 0.8 s within 26 m of one that runs | near it | 5 | 1.89 | -18.7 | -35.6 | -28.7 | -26.2 | -27.4 | 1000 | 1918 | 361 | `train.rush` 3.7 + 1.7 | [png](night/fountain.falls.png) |
 | `train.off` | The brake has let go | coaster off | far | 2 | 1.83 | -6.6 | -23.1 | -18.6 | -14.7 | -16.6 | 4000 | 696 | 5 | `trolley.strikes` 4.9 + 1.8 | [png](night/train.off.png) |
-| `train.bell` | The train leaves, as by day | coaster goes | far | 2 | 2.90 | -6.4 | -20.8 | -16.1 | -13.3 | -13.5 | 1000 | 1515 | 717 | `still.kettle` 3.0 + 5.6 | [png](night/train.bell.png) |
+| `train.bell` | The train leaves, as by day | coaster goes | far | 2 | 2.90 | -6.4 | -20.8 | -16.1 | -13.3 | -13.5 | 1000 | 1515 | 717 | `way.bells` 3.3 + 4.5 | [png](night/train.bell.png) |
 | `train.chain` | It is on the climb | every 0.62 s on a chain (trainView.ts coasterMoments) | far | 3 | 1.66 | -5.2 | -24.3 | -20.8 | -18.3 | -24.3 | 125 | 164 | 5 | `alarm.dies` 2.0 + 6.3 | [png](night/train.chain.png) |
 | `train.rolls` | Where it is now | every 0.55 s while it is out, louder the faster | 58 m, to an animal; far, to you | 3 | 1.78 | -8.4 | -25.4 | -22.3 | -20.0 | -28.0 | 125 | 113 | 316 | `cable.idles` 1.1 + 6.5 | [png](night/train.rolls.png) |
 | `train.rush` | It comes fast | every 0.7 s off a chain, louder the faster | far | 3 | 1.88 | -12.5 | -28.8 | -22.7 | -19.4 | -19.8 | 1000 | 1441 | 351 | `still.tap` 2.0 + 2.2 | [png](night/train.rush.png) |
@@ -280,7 +289,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `bed:insects` | The night's insects | outside at night | everywhere | 5 | 39.92 | -25.7 | -47.5 | -40.8 | -35.8 | -36.5 | 4000 | 4426 | 1288 |  | [png](night/bed_insects.png) |
 | `bed:calls` | The night's calls | outside at night | everywhere | 5 | 22.49 | -17.8 | -42.6 | -31.9 | -28.2 | -28.8 | 500 | 360 | 20226 |  | [png](night/bed_calls.png) |
 
-### Pairs a person could confuse (91)
+### Pairs a person could confuse (95)
 
 Two rows whose third-octave profiles differ by less than 4 dB on average (colour) and whose loudness every 20 ms from their starts differs by less than 5 dB on average (shape) over the 20 ms steps where either is within 20 dB of its loudest (the sound, not the night's reverb after it), both floored at -30 dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss; held rows that tell the same thing, as one sound at two distances) are not compared.
 
@@ -292,6 +301,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `cable.idles` and `cable.motor`: colour 1.5 dB, shape 1.9 dB apart
 - `animal.growl:velociraptor@9m-behind` and `animal.growl:velociraptor@9m-behind-left`: colour 2.1 dB, shape 1.4 dB apart
 - `cable.hum` and `cable.motor`: colour 1.7 dB, shape 1.8 dB apart
+- `map.up` and `way.straw`: colour 1.3 dB, shape 2.5 dB apart
 - `room.hum` and `hall.cold`: colour 3.2 dB, shape 0.6 dB apart
 - `save:saveSide:velociraptor` and `save:large:triceratops`: colour 2.3 dB, shape 1.8 dB apart
 - `still.tap` and `train.rush`: colour 2.0 dB, shape 2.2 dB apart
@@ -344,12 +354,14 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `jeep.catches` and `train.wind`: colour 3.0 dB, shape 4.0 dB apart
 - `animal.step:triceratops:limp` and `animal.overhead:triceratops`: colour 3.4 dB, shape 3.7 dB apart
 - `jeep.coughs` and `alarm.dies`: colour 2.6 dB, shape 4.4 dB apart
+- `rifle.shot` and `way.treads`: colour 3.8 dB, shape 3.3 dB apart
 - `jeep.drives` and `cable.motor`: colour 3.8 dB, shape 3.3 dB apart
 - `animal.growl:velociraptor@9m-ahead` and `animal.growl:velociraptor@9m-behind-left`: colour 3.3 dB, shape 3.8 dB apart
 - `member.step` and `trolley.aside`: colour 3.0 dB, shape 4.2 dB apart
 - `over.answer` and `animal.slur:triceratops`: colour 3.8 dB, shape 3.6 dB apart
 - `still.tap` and `cable.rain`: colour 4.0 dB, shape 3.5 dB apart
 - `gate.slam` and `jeep.coughs`: colour 3.7 dB, shape 3.7 dB apart
+- `way.straw` and `trolley.shrieks`: colour 2.6 dB, shape 4.8 dB apart
 - `hall.lit` and `job:letGo`: colour 3.1 dB, shape 4.4 dB apart
 - `animal.hurt:velociraptor` and `still.easel`: colour 3.9 dB, shape 3.6 dB apart
 - `animal.step:triceratops:limp` and `jeep.struck`: colour 3.7 dB, shape 3.7 dB apart
@@ -359,6 +371,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `job.horn` and `hall.hooks`: colour 3.3 dB, shape 4.3 dB apart
 - `gate.slam` and `gate.hit`: colour 3.0 dB, shape 4.7 dB apart
 - `hall.wing` and `jeep.bites`: colour 3.4 dB, shape 4.3 dB apart
+- `way.bells` and `train.bell`: colour 3.3 dB, shape 4.5 dB apart
 - `player.mend.station` and `animal.stumble:velociraptor`: colour 4.0 dB, shape 3.7 dB apart
 - `animal.roar:tyrannosaurus` and `cable.dies`: colour 3.1 dB, shape 4.7 dB apart
 - `jeep.struck` and `animal.overhead:triceratops`: colour 3.5 dB, shape 4.3 dB apart
@@ -376,187 +389,230 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `gate.claws` and `rifle.shot`: colour 3.9 dB, shape 5.0 dB apart
 - `animal.step:triceratops` and `jeep.door`: colour 3.9 dB, shape 5.0 dB apart
 
-### Louder than they deserve (180)
+### Louder than they deserve (223)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
-- `animal.call:velociraptor` is 8.5 LU over `hall.give` (and 5 more)
-- `pack.chitter` is 12.5 LU over `hall.give` (and 17 more)
+- `animal.call:velociraptor` is 8.5 LU over `hall.give` (and 6 more)
+- `pack.chitter` is 12.5 LU over `hall.give` (and 20 more)
+- `pack.chitter@4m` is 10.5 LU over `way.straw` (and 0 more)
 - `pack.chitter@20m` is 4.7 LU over `hall.give` (and 0 more)
-- `big.call:triceratops:20s` is 3.3 LU over `pane.gives` (and 0 more)
-- `big.call:tyrannosaurus:20s` is 3.6 LU over `pane.gives` (and 0 more)
-- `animal.hurt:velociraptor` is 7.1 LU over `hall.give` (and 3 more)
-- `pack.wound` is 8.7 LU over `hall.give` (and 5 more)
-- `pack.wound@60m` is 5.2 LU over `hall.give` (and 0 more)
-- `pack.flee` is 4.8 LU over `hall.give` (and 0 more)
-- `animal.flinch:triceratops` is 9.3 LU over `hall.give` (and 7 more)
-- `animal.flinch:stegosaurus` is 9.0 LU over `hall.give` (and 7 more)
-- `animal.flinch:tyrannosaurus` is 8.1 LU over `hall.give` (and 4 more)
+- `pack.chitter:leap` is 10.7 LU over `way.straw` (and 0 more)
+- `big.call:triceratops:20s` is 12.4 LU over `way.straw` (and 1 more)
+- `big.call:triceratops:35s` is 6.7 LU over `way.straw` (and 0 more)
+- `big.call:tyrannosaurus:20s` is 12.8 LU over `way.straw` (and 1 more)
+- `big.call:tyrannosaurus:35s` is 5.1 LU over `way.straw` (and 0 more)
+- `animal.near:triceratops` is 8.6 LU over `way.straw` (and 0 more)
+- `animal.hurt:velociraptor` is 7.1 LU over `hall.give` (and 4 more)
+- `pack.cry` is 9.6 LU over `way.straw` (and 0 more)
+- `pack.wound` is 8.7 LU over `hall.give` (and 6 more)
+- `pack.wound@60m` is 5.2 LU over `hall.give` (and 1 more)
+- `pack.flee` is 4.8 LU over `hall.give` (and 1 more)
+- `animal.flinch:triceratops` is 9.3 LU over `hall.give` (and 9 more)
+- `animal.flinch:stegosaurus` is 9.0 LU over `hall.give` (and 9 more)
+- `animal.flinch:tyrannosaurus` is 8.1 LU over `hall.give` (and 5 more)
 - `animal.settle:stegosaurus` is 4.3 LU over `hall.give` (and 0 more)
-- `animal.die:velociraptor` is 10.6 LU over `hall.give` (and 11 more)
-- `animal.step:triceratops` is 21.7 LU over `still.raincoat` (and 39 more)
-- `animal.step:triceratops:limp` is 20.8 LU over `still.raincoat` (and 31 more)
+- `animal.charge:triceratops` is 9.4 LU over `way.straw` (and 0 more)
+- `animal.die:velociraptor` is 10.6 LU over `hall.give` (and 14 more)
+- `animal.step:triceratops` is 21.7 LU over `still.raincoat` (and 42 more)
+- `animal.step:triceratops:limp` is 20.8 LU over `still.raincoat` (and 33 more)
 - `animal.step:scatter` is 5.9 LU over `still.raincoat` (and 1 more)
-- `job.done` is 8.0 LU over `hall.give` (and 4 more)
-- `night.siren` is 3.2 LU over `pane.gives` (and 0 more)
-- `relay.breaker` is 8.3 LU over `hall.give` (and 5 more)
-- `relay.already` is 16.8 LU over `still.raincoat` (and 10 more)
+- `job.horn` is 9.7 LU over `way.straw` (and 0 more)
+- `job.done` is 8.0 LU over `hall.give` (and 5 more)
+- `night.siren` is 12.3 LU over `way.straw` (and 1 more)
+- `night.siren:200m` is 9.2 LU over `way.straw` (and 0 more)
+- `relay.breaker` is 8.3 LU over `hall.give` (and 6 more)
+- `relay.already` is 16.8 LU over `still.raincoat` (and 11 more)
 - `station.dead` is 14.4 LU over `still.raincoat` (and 8 more)
 - `rack.empty` is 13.2 LU over `still.raincoat` (and 7 more)
 - `rack.full` is 13.1 LU over `still.raincoat` (and 7 more)
 - `door.open@0.5` is 14.4 LU over `still.raincoat` (and 8 more)
 - `station.save` is 15.6 LU over `still.raincoat` (and 8 more)
-- `door.barred` is 16.2 LU over `still.raincoat` (and 9 more)
-- `gate.roll` is 9.8 LU over `hall.give` (and 9 more)
-- `gate.slam` is 8.3 LU over `pane.gives` (and 8 more)
-- `gate.claws` is 5.8 LU over `pane.gives` (and 0 more)
-- `door.open` is 11.1 LU over `hall.give` (and 12 more)
-- `pistol.lock` is 4.6 LU over `pane.gives` (and 0 more)
+- `door.barred` is 16.2 LU over `still.raincoat` (and 10 more)
+- `gate.roll` is 9.8 LU over `hall.give` (and 11 more)
+- `gate.slam` is 17.4 LU over `way.straw` (and 9 more)
+- `gate.claws` is 15.0 LU over `way.straw` (and 1 more)
+- `door.open` is 11.1 LU over `hall.give` (and 15 more)
+- `rifle.dry` is 11.4 LU over `way.straw` (and 0 more)
+- `pistol.lock` is 13.7 LU over `way.straw` (and 1 more)
 - `pistol.take` is 14.7 LU over `still.raincoat` (and 8 more)
-- `gun.draw` is 6.1 LU over `hall.give` (and 2 more)
+- `gun.draw` is 6.1 LU over `hall.give` (and 3 more)
 - `map.up` is 15.0 LU over `still.raincoat` (and 8 more)
-- `map.down` is 16.4 LU over `still.raincoat` (and 13 more)
-- `map.pencil` is 16.4 LU over `still.raincoat` (and 9 more)
-- `wreck.creak` is 5.8 LU over `hall.give` (and 1 more)
-- `rifle.reload` is 17.8 LU over `still.raincoat` (and 12 more)
-- `rack.take:6` is 17.5 LU over `still.raincoat` (and 11 more)
+- `map.down` is 16.4 LU over `still.raincoat` (and 14 more)
+- `map.pencil` is 16.4 LU over `still.raincoat` (and 10 more)
+- `wreck.creak` is 5.8 LU over `hall.give` (and 2 more)
+- `rifle.reload` is 17.8 LU over `still.raincoat` (and 13 more)
+- `rack.take:6` is 17.5 LU over `still.raincoat` (and 12 more)
 - `step.walk` is 5.0 LU over `still.raincoat` (and 1 more)
 - `step.sprint` is 14.6 LU over `still.raincoat` (and 8 more)
-- `step.bump` is 17.6 LU over `still.raincoat` (and 12 more)
-- `step.bump.gate` is 17.9 LU over `still.raincoat` (and 12 more)
-- `step.bump.water` is 16.4 LU over `still.raincoat` (and 9 more)
-- `step.bump.fence` is 19.4 LU over `still.raincoat` (and 22 more)
-- `step.bump.wall` is 20.0 LU over `still.raincoat` (and 26 more)
-- `step.bump.post` is 18.7 LU over `still.raincoat` (and 16 more)
-- `step.bump.metal` is 16.4 LU over `still.raincoat` (and 9 more)
-- `step.bump.glass` is 17.3 LU over `still.raincoat` (and 11 more)
-- `step.bump.rail` is 19.3 LU over `still.raincoat` (and 21 more)
-- `step.bump.table` is 17.0 LU over `still.raincoat` (and 10 more)
-- `step.bump.locked` is 22.5 LU over `still.raincoat` (and 46 more)
-- `player.wake` is 11.3 LU over `hall.give` (and 12 more)
-- `member.die` is 5.4 LU over `hall.give` (and 1 more)
-- `player.mend.station` is 7.9 LU over `hall.give` (and 4 more)
-- `player.mend.quiet` is 5.1 LU over `hall.give` (and 0 more)
-- `member.boot` is 8.6 LU over `hall.give` (and 5 more)
-- `animal.fall:triceratops` is 3.8 LU over `pane.gives` (and 0 more)
-- `radio.rollCall` is 17.4 LU over `still.raincoat` (and 11 more)
+- `step.bump` is 17.6 LU over `still.raincoat` (and 13 more)
+- `step.bump.gate` is 17.9 LU over `still.raincoat` (and 13 more)
+- `step.bump.water` is 16.4 LU over `still.raincoat` (and 10 more)
+- `step.bump.fence` is 19.4 LU over `still.raincoat` (and 23 more)
+- `step.bump.wall` is 20.0 LU over `still.raincoat` (and 27 more)
+- `step.bump.post` is 18.7 LU over `still.raincoat` (and 17 more)
+- `step.bump.metal` is 16.4 LU over `still.raincoat` (and 10 more)
+- `step.bump.glass` is 17.3 LU over `still.raincoat` (and 12 more)
+- `step.bump.rail` is 19.3 LU over `still.raincoat` (and 22 more)
+- `step.bump.table` is 17.0 LU over `still.raincoat` (and 11 more)
+- `step.bump.locked` is 22.5 LU over `still.raincoat` (and 49 more)
+- `player.wake` is 11.3 LU over `hall.give` (and 15 more)
+- `member.step` is 7.3 LU over `way.straw` (and 0 more)
+- `member.die` is 5.4 LU over `hall.give` (and 2 more)
+- `player.mend.station` is 7.9 LU over `hall.give` (and 5 more)
+- `player.mend.quiet` is 5.1 LU over `hall.give` (and 1 more)
+- `member.boot` is 8.6 LU over `hall.give` (and 6 more)
+- `animal.turn:velociraptor` is 10.2 LU over `way.straw` (and 0 more)
+- `animal.fall:triceratops` is 12.9 LU over `way.straw` (and 1 more)
+- `radio.rollCall` is 17.4 LU over `still.raincoat` (and 12 more)
 - `radio.rollCall:0` is 14.7 LU over `still.raincoat` (and 8 more)
-- `sting.ending` is 10.3 LU over `hall.give` (and 11 more)
+- `contain.failed` is 8.2 LU over `way.straw` (and 0 more)
+- `sting.ending` is 10.3 LU over `hall.give` (and 14 more)
 - `gate.clack` is 15.6 LU over `still.raincoat` (and 8 more)
 - `hatch.ratchet:0` is 15.8 LU over `still.raincoat` (and 8 more)
-- `hatch.ratchet:1` is 16.4 LU over `still.raincoat` (and 9 more)
-- `hatch.ajar` is 6.5 LU over `hall.give` (and 2 more)
-- `hatch.open` is 15.2 LU over `hall.give` (and 32 more)
+- `hatch.ratchet:1` is 16.4 LU over `still.raincoat` (and 10 more)
+- `hatch.ajar` is 6.5 LU over `hall.give` (and 3 more)
+- `hatch.open` is 15.2 LU over `hall.give` (and 37 more)
 - `ladder.climb` is 13.6 LU over `still.raincoat` (and 7 more)
-- `room.hum` is 19.2 LU over `still.raincoat` (and 43 more)
-- `jeep.bell` is 10.0 LU over `hall.give` (and 11 more)
-- `jeep.door` is 21.6 LU over `still.raincoat` (and 39 more)
-- `jeep.fits` is 14.9 LU over `hall.give` (and 31 more)
-- `gate.under` is 16.1 LU over `hall.give` (and 37 more)
-- `town.shutter` is 13.5 LU over `hall.give` (and 21 more)
-- `town.door` is 11.9 LU over `hall.give` (and 15 more)
+- `room.hum` is 19.2 LU over `still.raincoat` (and 44 more)
+- `jeep.bell` is 10.0 LU over `hall.give` (and 13 more)
+- `jeep.door` is 21.6 LU over `still.raincoat` (and 42 more)
+- `jeep.fits` is 14.9 LU over `hall.give` (and 36 more)
+- `gate.under` is 16.1 LU over `hall.give` (and 42 more)
+- `town.shutter` is 13.5 LU over `hall.give` (and 26 more)
+- `town.door` is 11.9 LU over `hall.give` (and 18 more)
 - `gate.scrapes` is 4.8 LU over `hall.give` (and 0 more)
-- `gate.leans` is 6.7 LU over `hall.give` (and 2 more)
-- `find.tune` is 23.2 LU over `still.raincoat` (and 54 more)
-- `find.dies` is 10.2 LU over `hall.give` (and 11 more)
-- `find.flare` is 22.0 LU over `still.raincoat` (and 83 more)
+- `gate.leans` is 6.7 LU over `hall.give` (and 3 more)
+- `find.tune` is 23.2 LU over `still.raincoat` (and 57 more)
+- `find.dies` is 10.2 LU over `hall.give` (and 13 more)
+- `find.flare` is 22.0 LU over `still.raincoat` (and 87 more)
 - `find.lets` is 14.9 LU over `still.raincoat` (and 8 more)
 - `still.kettle` is 4.1 LU over `hall.give` (and 0 more)
 - `still.kite` is 3.1 LU over `hall.give` (and 0 more)
-- `hall.cord` is 7.1 LU over `hall.give` (and 3 more)
-- `hall.feed` is 24.7 LU over `still.raincoat` (and 67 more)
-- `hall.damper` is 26.8 LU over `still.raincoat` (and 95 more)
-- `hall.hoist` is 20.5 LU over `still.raincoat` (and 31 more)
-- `hall.beam` is 8.2 LU over `hall.give` (and 5 more)
-- `felt.tread` is 30.7 LU over `still.raincoat` (and 204 more)
-- `felt.breath` is 25.6 LU over `still.raincoat` (and 138 more)
-- `animal.shoulders` is 28.1 LU over `still.raincoat` (and 170 more)
-- `hall.bolts` is 31.4 LU over `still.raincoat` (and 136 more)
-- `hall.dims` is 25.2 LU over `still.raincoat` (and 72 more)
-- `hall.lit` is 13.1 LU over `hall.give` (and 20 more)
-- `over.answer` is 33.6 LU over `still.raincoat` (and 149 more)
-- `far.call` is 26.6 LU over `still.raincoat` (and 94 more)
-- `over.roof` is 31.0 LU over `still.raincoat` (and 204 more)
-- `hall.smoke` is 9.4 LU over `hall.give` (and 7 more)
-- `hall.bell` is 21.7 LU over `still.raincoat` (and 39 more)
-- `crank.torn` is 24.0 LU over `still.raincoat` (and 62 more)
-- `hall.peep` is 25.9 LU over `still.raincoat` (and 87 more)
-- `hall.turns` is 24.5 LU over `still.raincoat` (and 66 more)
-- `over.herd` is 27.0 LU over `still.raincoat` (and 100 more)
-- `over.mother` is 27.4 LU over `still.raincoat` (and 101 more)
-- `over.looks` is 25.3 LU over `still.raincoat` (and 72 more)
-- `over.pack` is 23.9 LU over `still.raincoat` (and 60 more)
-- `over.wings` is 21.1 LU over `still.raincoat` (and 35 more)
-- `way.paces` is 26.0 LU over `still.raincoat` (and 87 more)
+- `hall.warm` is 8.0 LU over `way.straw` (and 0 more)
+- `hall.wind` is 9.4 LU over `way.straw` (and 0 more)
+- `hall.cold` is 3.3 LU over `way.straw` (and 0 more)
+- `hall.sea` is 5.9 LU over `way.straw` (and 0 more)
+- `hall.cord` is 7.1 LU over `hall.give` (and 4 more)
+- `hall.feed` is 24.7 LU over `still.raincoat` (and 73 more)
+- `hall.damper` is 26.8 LU over `still.raincoat` (and 101 more)
+- `hall.hoist` is 20.5 LU over `still.raincoat` (and 33 more)
+- `hall.beam` is 8.2 LU over `hall.give` (and 6 more)
+- `felt.tread` is 30.7 LU over `still.raincoat` (and 211 more)
+- `felt.breath` is 25.6 LU over `still.raincoat` (and 145 more)
+- `animal.shoulders` is 28.1 LU over `still.raincoat` (and 177 more)
+- `hall.bolts` is 31.4 LU over `still.raincoat` (and 142 more)
+- `hall.dims` is 25.2 LU over `still.raincoat` (and 78 more)
+- `hall.lit` is 13.1 LU over `hall.give` (and 24 more)
+- `over.answer` is 33.6 LU over `still.raincoat` (and 155 more)
+- `far.call` is 26.6 LU over `still.raincoat` (and 100 more)
+- `over.roof` is 31.0 LU over `still.raincoat` (and 211 more)
+- `hall.smoke` is 9.4 LU over `hall.give` (and 9 more)
+- `hall.bell` is 21.7 LU over `still.raincoat` (and 42 more)
+- `crank.torn` is 24.0 LU over `still.raincoat` (and 67 more)
+- `hall.peep` is 25.9 LU over `still.raincoat` (and 93 more)
+- `hall.turns` is 24.5 LU over `still.raincoat` (and 71 more)
+- `hall.hooks` is 3.1 LU over `way.straw` (and 0 more)
+- `hall.wing` is 4.0 LU over `way.straw` (and 0 more)
+- `over.herd` is 27.0 LU over `still.raincoat` (and 106 more)
+- `over.mother` is 27.4 LU over `still.raincoat` (and 107 more)
+- `over.looks` is 25.3 LU over `still.raincoat` (and 78 more)
+- `over.pack` is 23.9 LU over `still.raincoat` (and 64 more)
+- `over.wings` is 21.1 LU over `still.raincoat` (and 37 more)
+- `way.paces` is 26.0 LU over `still.raincoat` (and 93 more)
+- `way.hoist` is 3.9 LU over `way.straw` (and 0 more)
+- `way.brood` is 5.4 LU over `way.straw` (and 0 more)
+- `way.bells` is 7.9 LU over `way.straw` (and 0 more)
+- `way.claw` is 9.0 LU over `hall.give` (and 9 more)
+- `way.gust` is 8.4 LU over `way.straw` (and 0 more)
+- `way.scream` is 30.9 LU over `still.raincoat` (and 211 more)
+- `way.beats` is 18.6 LU over `still.raincoat` (and 16 more)
+- `way.treads` is 29.2 LU over `still.raincoat` (and 190 more)
 - `way.scurry` is 3.8 LU over `hall.give` (and 0 more)
-- `way.knock` is 23.7 LU over `still.raincoat` (and 59 more)
-- `way.steam` is 26.6 LU over `still.raincoat` (and 152 more)
-- `way.speaker` is 25.2 LU over `still.raincoat` (and 72 more)
-- `trolley.joint` is 21.2 LU over `still.raincoat` (and 37 more)
+- `way.knock` is 23.7 LU over `still.raincoat` (and 63 more)
+- `way.steam` is 26.6 LU over `still.raincoat` (and 159 more)
+- `way.speaker` is 25.2 LU over `still.raincoat` (and 78 more)
+- `trolley.rolls` is 7.1 LU over `way.straw` (and 0 more)
+- `trolley.joint` is 21.2 LU over `still.raincoat` (and 39 more)
 - `trolley.takes` is 11.3 LU over `still.raincoat` (and 5 more)
 - `trolley.swings` is 16.1 LU over `still.raincoat` (and 9 more)
+- `trolley.shrieks` is 7.1 LU over `way.straw` (and 0 more)
 - `trolley.aside` is 15.2 LU over `still.raincoat` (and 8 more)
-- `way.cart` is 11.1 LU over `hall.give` (and 12 more)
-- `way.phone` is 25.7 LU over `still.raincoat` (and 83 more)
-- `jeep.dead` is 8.6 LU over `hall.give` (and 5 more)
-- `jeep.starter` is 7.9 LU over `hall.give` (and 3 more)
-- `jeep.coughs` is 12.0 LU over `hall.give` (and 16 more)
-- `jeep.catches` is 8.4 LU over `pane.gives` (and 10 more)
-- `jeep.idles` is 23.2 LU over `still.raincoat` (and 102 more)
-- `jeep.rolls` is 25.7 LU over `still.raincoat` (and 140 more)
-- `jeep.drives` is 28.0 LU over `still.raincoat` (and 170 more)
-- `jeep.bites` is 12.1 LU over `hall.give` (and 16 more)
-- `jeep.verge` is 13.1 LU over `hall.give` (and 20 more)
-- `jeep.horn` is 30.4 LU over `still.raincoat` (and 123 more)
+- `way.cart` is 11.1 LU over `hall.give` (and 15 more)
+- `way.phone` is 25.7 LU over `still.raincoat` (and 89 more)
+- `jeep.dead` is 8.6 LU over `hall.give` (and 6 more)
+- `jeep.starter` is 7.9 LU over `hall.give` (and 4 more)
+- `jeep.coughs` is 12.0 LU over `hall.give` (and 19 more)
+- `jeep.catches` is 17.5 LU over `way.straw` (and 11 more)
+- `jeep.idles` is 23.2 LU over `still.raincoat` (and 106 more)
+- `jeep.rolls` is 25.7 LU over `still.raincoat` (and 147 more)
+- `jeep.drives` is 28.0 LU over `still.raincoat` (and 177 more)
+- `jeep.bites` is 12.1 LU over `hall.give` (and 19 more)
+- `jeep.verge` is 13.1 LU over `hall.give` (and 24 more)
+- `jeep.horn` is 30.4 LU over `still.raincoat` (and 129 more)
 - `jeep.brakes` is 11.7 LU over `still.raincoat` (and 7 more)
-- `jeep.stops` is 4.1 LU over `pane.gives` (and 0 more)
-- `jeep.cools` is 20.4 LU over `still.raincoat` (and 62 more)
-- `jeep.struck` is 6.2 LU over `pane.gives` (and 1 more)
-- `jeep.glass` is 18.4 LU over `hall.give` (and 49 more)
-- `cable.horn` is 5.4 LU over `pane.gives` (and 0 more)
-- `cable.starts` is 11.1 LU over `hall.give` (and 12 more)
-- `cable.stops` is 20.5 LU over `still.raincoat` (and 31 more)
-- `cable.dies` is 5.4 LU over `pane.gives` (and 0 more)
+- `jeep.stops` is 13.2 LU over `way.straw` (and 1 more)
+- `jeep.cools` is 20.4 LU over `still.raincoat` (and 64 more)
+- `jeep.struck` is 15.3 LU over `way.straw` (and 2 more)
+- `jeep.glass` is 18.4 LU over `hall.give` (and 54 more)
+- `cable.horn` is 14.5 LU over `way.straw` (and 1 more)
+- `cable.starts` is 11.1 LU over `hall.give` (and 15 more)
+- `cable.stops` is 20.5 LU over `still.raincoat` (and 33 more)
+- `cable.dies` is 14.5 LU over `way.straw` (and 1 more)
 - `cable.hum` is 15.9 LU over `still.raincoat` (and 10 more)
 - `cable.idles` is 14.5 LU over `still.raincoat` (and 9 more)
-- `cable.motor` is 20.2 LU over `still.raincoat` (and 29 more)
-- `cable.clunk` is 16.3 LU over `still.raincoat` (and 9 more)
+- `cable.motor` is 20.2 LU over `still.raincoat` (and 31 more)
+- `cable.clunk` is 16.3 LU over `still.raincoat` (and 10 more)
 - `cable.mast` is 15.0 LU over `still.raincoat` (and 8 more)
 - `cable.creak` is 8.2 LU over `still.raincoat` (and 3 more)
 - `cable.rung` is 6.8 LU over `still.raincoat` (and 2 more)
 - `cable.rain` is 4.8 LU over `still.raincoat` (and 1 more)
 - `fountain.falls` is 15.5 LU over `still.raincoat` (and 10 more)
-- `train.off` is 4.7 LU over `pane.gives` (and 0 more)
-- `train.bell` is 6.1 LU over `pane.gives` (and 1 more)
-- `train.chain` is 12.0 LU over `hall.give` (and 16 more)
-- `train.rolls` is 10.4 LU over `hall.give` (and 11 more)
-- `train.rush` is 11.0 LU over `hall.give` (and 12 more)
-- `train.fills` is 18.9 LU over `still.raincoat` (and 16 more)
-- `train.ready` is 8.0 LU over `hall.give` (and 4 more)
+- `train.off` is 13.8 LU over `way.straw` (and 1 more)
+- `train.bell` is 15.2 LU over `way.straw` (and 2 more)
+- `train.chain` is 12.0 LU over `hall.give` (and 19 more)
+- `train.rolls` is 10.4 LU over `hall.give` (and 14 more)
+- `train.rush` is 11.0 LU over `hall.give` (and 15 more)
+- `train.falls` is 10.0 LU over `way.straw` (and 0 more)
+- `train.brakes` is 9.6 LU over `way.straw` (and 0 more)
+- `train.fills` is 18.9 LU over `still.raincoat` (and 17 more)
+- `train.ready` is 8.0 LU over `hall.give` (and 5 more)
 - `train.creaks` is 14.4 LU over `still.raincoat` (and 9 more)
-- `pane.struck` is 8.7 LU over `pane.gives` (and 10 more)
+- `pane.struck` is 17.8 LU over `way.straw` (and 11 more)
 - `train.wind` is 14.5 LU over `still.raincoat` (and 8 more)
-- `lever.clunk` is 10.5 LU over `hall.give` (and 11 more)
+- `lever.clunk` is 10.5 LU over `hall.give` (and 14 more)
 - `alarm.dies` is 4.8 LU over `hall.give` (and 0 more)
-- `dart.reload` is 17.7 LU over `still.raincoat` (and 12 more)
-- `animal.stumble:velociraptor` is 5.2 LU over `hall.give` (and 0 more)
-- `animal.slur:velociraptor` is 8.0 LU over `hall.give` (and 4 more)
+- `dart.pop` is 9.3 LU over `way.straw` (and 0 more)
+- `dart.reload` is 17.7 LU over `still.raincoat` (and 13 more)
+- `animal.stumble:velociraptor` is 5.2 LU over `hall.give` (and 1 more)
+- `animal.slur:velociraptor` is 8.0 LU over `hall.give` (and 5 more)
 - `animal.overhead:velociraptor` is 14.5 LU over `still.raincoat` (and 8 more)
-- `animal.stumble:triceratops` is 13.6 LU over `hall.give` (and 21 more)
-- `animal.slur:triceratops` is 5.9 LU over `hall.give` (and 2 more)
-- `animal.overhead:triceratops` is 25.6 LU over `still.raincoat` (and 81 more)
-- `breath.short` is 17.7 LU over `still.raincoat` (and 12 more)
-- `breath.spent` is 11.6 LU over `hall.give` (and 13 more)
+- `hatch.rumble:velociraptor` is 4.7 LU over `way.straw` (and 0 more)
+- `animal.stumble:triceratops` is 13.6 LU over `hall.give` (and 26 more)
+- `animal.slur:triceratops` is 5.9 LU over `hall.give` (and 3 more)
+- `animal.overhead:triceratops` is 25.6 LU over `still.raincoat` (and 87 more)
+- `hatch.rumble:triceratops` is 5.0 LU over `way.straw` (and 0 more)
+- `animal.prowl:velociraptor@10m` is 4.1 LU over `way.straw` (and 0 more)
+- `breath.short` is 17.7 LU over `still.raincoat` (and 13 more)
+- `breath.spent` is 11.6 LU over `hall.give` (and 16 more)
 - `player.hurt:breath` is 14.9 LU over `still.raincoat` (and 8 more)
-- `stun:triceratops@8m` is 7.8 LU over `pane.gives` (and 8 more)
-- `animal.hiss:found` is 6.3 LU over `pane.gives` (and 1 more)
-- `animal.hiss:roused` is 5.2 LU over `pane.gives` (and 0 more)
-- `animal.feed:velociraptor` is 18.7 LU over `still.raincoat` (and 16 more)
-- `animal.limp:triceratops` is 24.3 LU over `still.raincoat` (and 65 more)
-- `animal.limp:velociraptor:run` is 12.1 LU over `hall.give` (and 16 more)
-- `pack.follow:3` is 17.1 LU over `still.raincoat` (and 10 more)
+- `stun:triceratops@8m` is 16.9 LU over `way.straw` (and 9 more)
+- `stun:triceratops@25m` is 9.4 LU over `way.straw` (and 0 more)
+- `way.out@120m` is 7.9 LU over `way.straw` (and 0 more)
+- `way.out@30m` is 6.9 LU over `way.straw` (and 0 more)
+- `animal.hiss:found` is 15.4 LU over `way.straw` (and 2 more)
+- `animal.hiss:roused` is 14.3 LU over `way.straw` (and 1 more)
+- `animal.feed:velociraptor` is 18.7 LU over `still.raincoat` (and 17 more)
+- `animal.tell:velociraptor` is 11.4 LU over `way.straw` (and 0 more)
+- `animal.limp:triceratops` is 24.3 LU over `still.raincoat` (and 70 more)
+- `animal.limp:velociraptor:run` is 12.1 LU over `hall.give` (and 19 more)
+- `pack.follow:3` is 17.1 LU over `still.raincoat` (and 11 more)
 - `pack.follow@16m:ahead` is 15.5 LU over `still.raincoat` (and 8 more)
-- `pack.follow@16m:behind` is 17.7 LU over `still.raincoat` (and 12 more)
-- `relay.hold` is 17.4 LU over `still.raincoat` (and 11 more)
-- `job:letGo` is 18.4 LU over `still.raincoat` (and 15 more)
-- `job:0` is 9.7 LU over `hall.give` (and 9 more)
+- `pack.follow@16m:behind` is 17.7 LU over `still.raincoat` (and 13 more)
+- `pack.rise:2` is 4.8 LU over `way.straw` (and 0 more)
+- `relay.hold` is 17.4 LU over `still.raincoat` (and 12 more)
+- `job:letGo` is 18.4 LU over `still.raincoat` (and 16 more)
+- `job:0` is 9.7 LU over `hall.give` (and 11 more)
+- `job:1` is 10.8 LU over `way.straw` (and 0 more)
+- `job:2` is 10.8 LU over `way.straw` (and 0 more)
+- `job:3` is 10.8 LU over `way.straw` (and 0 more)

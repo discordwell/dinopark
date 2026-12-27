@@ -8,7 +8,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
-import { BINDING } from '../data/ownHands.ts'
+import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -83,6 +83,17 @@ export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): Bre
   const { hurt: _hurt, ...well } = b, { roll: _roll, ...rest } = hands
   // The end of it, as from a box: its last turns and the hand away.
   return { ...well, hands: { ...rest, binding: Math.round(BINDING.tightAt * TICKS) + 1, bound: true } }
+}
+
+const ASKS = BIND_ASKS * TICK_HZ
+/** R404: whether the key that winds the dressing in his coat round his arm is told him now: the first time he is hurt and has one, while his hand would go to his arm (`wants`, usable.ts armWants) and has not. */
+export const asksToBind = (b: Pick<BreachState, 'hurt' | 'hands'>, wants: boolean): boolean => wants && b.hands?.roll === true && b.hands.arm === undefined && (b.hands.asked ?? 0) < ASKS
+/** One tick of it: it counts what it has stood, and once he has wound one on it never stands again. */
+export function stepAsked(b: BreachState, wants: boolean): BreachState {
+  const h = b.hands
+  if (h === undefined || (h.asked ?? 0) >= ASKS) return b
+  if (h.bound === true) return { ...b, hands: { ...h, asked: ASKS } }
+  return asksToBind(b, wants) ? { ...b, hands: { ...h, asked: (h.asked ?? 0) + 1 } } : b
 }
 
 const TICKS = Math.round(BINDING.seconds * TICK_HZ)

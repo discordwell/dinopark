@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs'
 import '../../areas/numbers.ts'
 import { HURRIED, PERSON, playRunning, type Builder } from '../../../src/core/running/play.ts'
-import { wishesOf } from '../../../src/core/running/further.ts'
+import { furtherFor, wishesOf } from '../../../src/core/running/further.ts'
 import { cashOf, type Further, type Run } from '../../../src/core/running/state.ts'
 
 interface Side { readonly cash: number; readonly net: number; readonly end: number }
@@ -37,7 +37,7 @@ function play(player: Builder, seed: number, pace: typeof PERSON, goes: number |
       const want = wish ? wishesOf(run).find((w) => wish.includes(w.kind)) : f.want
       if (!want) return false
       offers.push({ ...f, want, day: run.park.day + 1, cash: cashOf(run), net: netOf(run) })
-      if (f.round === goes) run.further = { ...f, want }
+      if (f.round === goes) run.further = furtherFor(run, want) ?? f
       return f.round === goes
     },
     onTick(run) {

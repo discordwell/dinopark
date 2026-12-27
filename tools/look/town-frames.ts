@@ -1,6 +1,6 @@
 // Usage: node tools/look/town-frames.ts OUT [--at=dark,0.5,3,6.5,14] [--men=all,one,none] [--eyes=30;44;60;70;30,-4>0,0] [--after=quiet|big] [--seed=3] [--days=22] [--size=960x540] [--states] [--meshes]
 // The town past the gate (R355, src/core/data/townEnd.ts) on the built page, he set down on the way; each picture with its draw calls and triangles.
-//   --at    seconds since the first window was lit; `dark`: 3 s before it; `slam`: as the leaves meet; `call:N`: N seconds after the men began to call; `black:N`: after it grows dark
+//   --at    seconds since the first window was lit; `dark`: 3 s before it; `slam`: as the leaves meet; `call:N`: N seconds after the men began to call; `among:N`: N seconds after he came among them (R403), two of them heard on the radio and one on a pipe; `black:N`: after it grows dark
 //   --men   who lives: all; `one`: one of them is dead; none
 //   --eyes  metres down the way, on its middle, looking to the first lamp; `s,side` that far to the right of the gate's axis; `s,side>s,side,y` looks at a place y metres over its ground; `gate` back at the gate from 14 m
 //   --ask=U,V  what is drawn at that place of each picture (0 to 1 from its left and its top), nearest first
@@ -50,10 +50,10 @@ function stood(act: BreachAct, at: string, s: number, side: number): BreachAct {
   const after = struck ? { after: 'headline' as const } : {}, dark = darkFor(after)
   const [what, n] = at.split(':'), num = Number(n ?? at)
   const call = TOWN_END.lampAt + TOWN_END.call.after + 1
-  const woke = what === 'dark' || what === 'slam' ? null : what === 'call' ? call + num : what === 'black' ? call + 9 + num : num
+  const woke = what === 'dark' || what === 'slam' ? null : what === 'call' ? call + num : what === 'among' ? call + 8 + num : what === 'black' ? call + 9 + num : num
   const since = what === 'slam' ? 3.2 : woke === null ? dark - 3 : dark + woke
-  const leaving = { since: ago(since), from: { at: pastGate(gate, 1.6, 0), yaw: into, pitch: 0, pace: 3 }, free: true as const, ...after, ...(woke === null ? {} : { wakes: ago(woke) }), ...(what === 'call' || what === 'black' ? { calls: ago(woke! - call) } : {}), ...(what === 'black' ? { goes: ago(num) } : {}) }
-  return { ...act, breach: { ...b, tick, player: him, leaving, mapNight: { ...night, gateOpens: ago(since + 5) }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' as const } } }
+  const leaving = { since: ago(since), from: { at: pastGate(gate, 1.6, 0), yaw: into, pitch: 0, pace: 3 }, free: true as const, ...after, ...(woke === null ? {} : { wakes: ago(woke) }), ...(what === 'call' || what === 'black' || what === 'among' ? { calls: ago(woke! - call) } : {}), ...(what === 'among' ? { among: ago(num) } : {}), ...(what === 'black' ? { goes: ago(num) } : {}) }
+  return { ...act, breach: { ...b, ...(what === 'among' ? { men: { since: ago(300), calm: ago(300), heard: b.withYou.slice(1, 3) as number[] }, pipe: { at: ago(300), by: b.withYou[0]! as number, away: true as const } } : {}), tick, player: him, leaving, mapNight: { ...night, gateOpens: ago(since + 5) }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' as const } } }
 }
 interface Eye { readonly s: number; readonly side: number; readonly x: number; readonly z: number; readonly y: number; readonly yaw: number; readonly pitch: number }
 function eyeOf(name: string): Eye {

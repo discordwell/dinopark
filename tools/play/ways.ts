@@ -10,6 +10,7 @@
  * carbine, and from there on shoots whatever hunter he sees, going on as he did. A row of JSON a night. ISLES: a folder the islands are kept in.
  * --roads keeps the night as it stands at the end of each area (WAY-SEED-LEG.v8); --from plays the one road that comes after such a night, and ends with it, or with his death on it.
  * --lamp=on gives him the hand lamp from the first and has it burn all night, --lamp=found from the siren of his second area on, where he might have found one (R381); without it he has none, for no scripted player looks behind a machine.
+ * --in=own|pens: into each area's hall by its own way down, minding what lives there if he is one who sneaks (R402, src/core/scripted/mindsTheWay.ts), or never by it; without it, by whichever way costs him least. `own` in a row: what he met there.
  * With --states the last half minute before each death is kept too, a state every two seconds (ways-WAY-SEED-diesK-SECONDS.json), and the tick before it (-00).
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -40,12 +41,15 @@ import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/sc
 import { withHands } from '../../src/core/scripted/ownHandsBot.ts'
 import { walksOn } from '../../src/core/scripted/walksOn.ts'
 import { ridesTrolley } from '../../src/core/scripted/ridesTrolley.ts'
+import { mindsTheWay } from '../../src/core/scripted/mindsTheWay.ts'
+import { onTheWay } from '../../src/core/breach/wayPlaces.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
 
 /** One who looks after himself goes some way for a first-aid box he knows of; those who run or shoot their way through take what they come by. */
-const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...FRESH_MIND, cares: 45 } } }
+const IN = process.argv.find((a) => a.startsWith('--in='))?.slice(5) as BotMind['waysIn'], MIND: BotMind = { ...FRESH_MIND, ...(IN === undefined ? {} : { waysIn: IN }) }
+const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...MIND, cares: 45 } } }
 
 /** `never` is sneak with no finger on the trigger: sneak itself fires at what is on him, a few times a night. */
 type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns' | 'never' | 'sky' | 'skies'
@@ -104,7 +108,7 @@ function firesUp(each: boolean, rides: boolean): (act: BreachAct, still?: number
 export function player(way: Way, rides = false): (act: BreachAct, still?: number) => FirstPersonInput {
   if (way === 'never') { const hides = player('sneak', rides); return (act, still) => ({ ...hides(act, still), fire: false, aim: false }) }
   if (way === 'sky' || way === 'skies') return firesUp(way === 'skies', rides)
-  let drive: DriverMind = CAREFUL, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
+  let drive: DriverMind = CAREFUL, bot: BotMind = MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
     const b = act.breach, seen = free(b) && has(b) > 0 ? inSight(act).filter((a) => distance(a.at, b.player.at) <= most) : [], tick = b.tick as number
@@ -137,7 +141,7 @@ export function player(way: Way, rides = false): (act: BreachAct, still?: number
     if (ride !== null) return ride
     // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
     if (still < 40 * TICK_HZ) read = 0
-    else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(FRESH_MIND) }
+    else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(MIND) }
     // A minute on one spot in the open: a step back and to a side, another side each time, as one does before a log (a road, seed 19: its net had no way from beside one, and it pressed on at that for seven minutes).
     if (still > 60 * TICK_HZ && tick > dodge.until + 18 * TICK_HZ && (free(b) || below(b))) dodge = { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][dodge.n % 4]!, until: tick + 1.6 * TICK_HZ, n: dodge.n + 1 }
     if (tick < dodge.until && (free(b) || below(b))) return { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.atan2(Math.sin(dodge.yaw - b.player.yaw), Math.cos(dodge.yaw - b.player.yaw)) }
@@ -145,7 +149,7 @@ export function player(way: Way, rides = false): (act: BreachAct, still?: number
     if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
       other = tick + 120 * TICK_HZ
       const in_ = bot.rooms ?? drive.sneak.bot.rooms
-      if (in_ !== undefined && in_.hatch >= 0) { shuns = { zone: in_.zone, hatch: -1, shunned: [...(shuns?.shunned ?? []), { hatch: in_.hatch, until: tick + 900 * TICK_HZ }] }; bot = afresh(FRESH_MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
+      if (in_ !== undefined && in_.hatch >= 0) { shuns = { zone: in_.zone, hatch: -1, shunned: [...(shuns?.shunned ?? []), { hatch: in_.hatch, until: tick + 900 * TICK_HZ }] }; bot = afresh(MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
     }
     if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } }; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)
@@ -200,18 +204,23 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
   /** The minute of the night, and the leg, in which one of his men was heard of (menHeard.ts). */
   const men: string[] = []
-  const row = (ended_: string | null) => ({ menHeard: men, by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  /** What he met in the areas' own ways down, how often he went in by one, and the seconds he was in them. */
+  const own: Record<string, number> = {}
+  const row = (ended_: string | null) => ({ own, menHeard: men, by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
-    const before = has(act.breach), input = plays(act, ticks - stood.since), t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
+    const before = has(act.breach), said = plays(act, ticks - stood.since), input = IN === 'own' && (way === 'sneak' || way === 'driver' || way === 'clever' || way === 'never') ? mindsTheWay(act, said) : said, t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
     if (took > 25) n.slow++
     if (took > 60) n.stalls++
     n.longest = Math.max(n.longest, Math.round(took))
     if (!next.ok) throw new Error('the rules refused a step')
     leg.ticks++
+    if (onTheWay(act.level, act.breach.player) !== null) own.seconds = Math.round(((own.seconds ?? 0) + 1 / TICK_HZ) * 1000) / 1000
     let shots = 0, again = false
     const bit = next.events.some((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || e.kind === 'reloaded') || act.breach.hurt?.at === act.breach.tick - 1
     for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
+      if (e.kind === 'way') { const k = (e as unknown as { way: string; what: string }), at = `${k.way} ${k.what}`; own[at] = (own[at] ?? 0) + 1 }
+      if (e.kind === 'hatchDown' && onTheWay(act.level, next.state.act === 'breach' ? next.state.breach.player : act.breach.player) !== null) { const at = `in by ${onTheWay(act.level, (next.state as BreachAct).breach.player)!.way}`; own[at] = (own[at] ?? 0) + 1 }
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
       if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}: ${how(e)}`) }
