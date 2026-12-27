@@ -259,6 +259,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           // But not while lightning stands over it (R402): then the land lies there as far as he sees.
           float range = smoothstep(19.+15.*over,32.+26.*over,r)*(1.-bolt);
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
+          // 516: but a fire on the sky's edge (smoke.ts) is a light: taken down with the walls and the hills it was a tent of brown paper. By its red, and by where nothing else red stands. The letters over a gate are a third redder than green, a fire more than half: they stay as pale as they were.
+          c = mix(c, lit, max(0.,1.-over)*smoothstep(.43,.54,(lit.r-lit.g)/max(lit.r,.05))*smoothstep(.05,.15,lit.r)*step(${(NIGHT_PRINT.far * 0.88).toFixed(1)},r));
           vec3 pos=origin+metres*ray;
           vec3 here=lie(pos.xz);
           vec3 up=rise(pos.xz);

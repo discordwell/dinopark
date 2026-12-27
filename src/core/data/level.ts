@@ -251,6 +251,8 @@ export const NIGHT_BODIES = {
     [2.655, 3.085, 1.69, 2.23, true],
   ] as readonly (readonly [number, number, number, number, boolean])[],
   counter: [-1.19, 2.78, 1.58, 2.29] as readonly [number, number, number, number] | null,
+  /** 494: the desk along the right half of its back wall, as the art draws it in every hut; one walked through it. The box with the bandages hangs to its left. */
+  desk: { box: [-0.07, 2.78, -1.82, -0.73] as readonly [number, number, number, number], high: 0.9 },
   hut: [-3.085, 3.085, -2.06, 2.29] as readonly [number, number, number, number],
   /** The station's doorway: its middle across (`x`), half its width less a walker's radius (`half`), and where a walker of the grid stands behind it and out in front of it (`behind`, `out`). */
   door: { x: -1.92, half: 0.38, behind: 0.9, out: 3.5 },

@@ -19,7 +19,8 @@ import { breachView } from '../view/firstPersonView.ts'
 import { tunnelWay } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { gustAt } from './wayIn.ts'
-import { onTheWay, ownWay, sleeperAt, wayBays, waySpots } from './wayPlaces.ts'
+import { wayThings } from '../view/wayInView.ts'
+import { nestAt, onTheWay, ownWay, sleeperAt, wayBays, waySpots } from './wayPlaces.ts'
 
 const isle = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle
 const laid = new Map<HeartId, BreachAct>()
@@ -123,6 +124,22 @@ describe("an area's own way down (R402)", () => {
     expect(kind.met).not.toContain('wakes')
     expect(kind.met.at(-1)).toBe('after')
     expect(kind.act.breach.hurt).toBeUndefined()
+    // Who wakes them and sits with them is let be: she comes as he goes on.
+    const sits = goes(stood('hatchery', from), 40, (a) => (a.breach.rooms!.way?.woke.some((w) => w !== null) === true ? {} : toHall(a)))
+    expect(sits.met).toContain('wakes')
+    expect(sits.met).not.toContain('mother')
+  }, 180_000)
+
+  // far-10, 2026-12-27 (514, 515): "the picture of the night", and then "3 more nests all the same: copy, takes something away"; "they hold quite still for seconds, a bit like toys".
+  it('in the nest: three small ones lie in the first he comes to and in no other, and awake they are never the same picture for long', () => {
+    const { h } = own(area('hatchery')), n = waySpots(h).length, act = stood('hatchery', tunnelMetres(h) - 3), room = act.level.rooms![own(area('hatchery')).zone]!
+    expect(n).toBeGreaterThan(2)
+    expect([...Array(n).keys()].map((i) => nestAt(h, i)).reverse().slice(0, 3)).toEqual(['asleep', 'broken', 'egg'])
+    const drawn = (tick: number) => wayThings(act.level, { ...act.breach, tick: tick as Tick, rooms: { ...act.breach.rooms!, way: { stirs: waySpots(h).map(() => 1), woke: waySpots(h).map(() => null), was: 1, goes: -1 } } }, room, 'k')
+    expect(drawn(900).filter((e) => e.key.includes(':heap:')).map((e) => e.key)).toEqual([`k:heap:${n - 1}`])
+    expect(drawn(900).filter((e) => e.key.includes(':left:')).map((e) => e.variant).sort()).toEqual([4, 5])
+    const pose = (tick: number) => drawn(tick).find((e) => e.key.includes(':heap:'))!.clipTime
+    expect(pose(901)).not.toBe(pose(900))
   }, 180_000)
 
   it('under the barn: a walk brings its head down at the next hole, after a growl; still, it goes; upright under it, it has his arm, and he is no worse for a second', () => {

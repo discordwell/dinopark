@@ -153,6 +153,12 @@ export function thing<T extends object>(of: Fields<T>, was: (raw: Readonly<Recor
     },
   }
 }
+/** A thing written as its values alone, in this order: for one of which a save has many. A field more goes at the end. */
+export const asRow = <T extends object>(of: Shape<T>, names: readonly (keyof T & string)[]): Shape<T> => ({
+  is: `(${names.join(', ')}) of ${of.is}`,
+  read: (raw, on) => { const r = array(raw, of.is); return of.read(Object.fromEntries(names.map((k, i) => [k, r[i]])), on) },
+  write: (v) => { const w = of.write(v) as Record<string, unknown>; return names.map((k) => w[k]) },
+})
 /** One of several things, told apart by the field `by`. */
 export function either<By extends string, T extends { readonly [K in By]: string }>(by: By, of: { readonly [N in T[By]]: Shape<Extract<T, { readonly [K in By]: N }>> }): Shape<T> {
   const all = of as unknown as Readonly<Record<string, Shape<T>>>

@@ -104,7 +104,8 @@ export function coursesOf(s: Pick<LandStand, 'at' | 'half' | 'radius' | 'top'>):
 function markBodies(of: LandStand['of']): Piece[] {
   switch (of) {
     case 'garden': return [-1.7, 0, 1.7].flatMap((z) => [-1, 1].map((s) => ({ shape: round(s * 3.38, z + 0.08, 0.36) })))
-    case 'wood': return [{ shape: round(0, 0, 0.72) }]
+    // 494: its roots stand out to there at the height of a knee.
+    case 'wood': return [{ shape: round(0, 0, 0.88) }]
     case 'quarry': return [{ shape: round(0, 0, 1.98), to: 1.5 }, { shape: round(0.2, 0, 1.75), from: 1.4 }]
     case 'works': return [
       ...[-1.4, 1.4].flatMap((x) => [-1.4, 1.4].map((z) => ({ shape: round(x, z, 0.12) }))),
@@ -136,11 +137,18 @@ const moved = (s: Shape, x: number, z: number): Shape => {
   return s.kind === 'circle' ? { ...s, center: by(s.center) } : s.kind === 'wall' ? { ...s, a: by(s.a), b: by(s.b) } : { ...s, min: by(s.min), max: by(s.max) }
 }
 
+/** Half as long and half as deep as such a heap is drawn: ROAD_BODY.block (assets/looks/brochure/roadside/seam.ts) by 0.72 and 1.3. */
+const HEAPED = { x: 1.37, z: 0.91 } as const
+const heaped = (s: LandStand): boolean => s.look?.piece === 'block' && s.half === undefined
+
 /** What a stand is on the ground, in its own frame. */
 function ofStand(s: LandStand): Piece[] {
   const half = s.half ?? 0
   const r = s.radius
   // R370: what an area had there in place of a boulder is as broad and stands straight up; its tall thing has its own foot.
+  // 494: a heap of what they stack there is a block a good deal longer than the boulder was round (src/game/scene/land.ts `upright`, `heaped`), and what lies long is drawn out to its ends.
+  if (s.kind === 'rock' && heaped(s)) return [...block(HEAPED.x, HEAPED.z), { shape: line(-HEAPED.x + 0.4, 0, HEAPED.x - 0.4, 0, 0.4) }]
+  if (s.look?.piece === 'long' && s.half !== undefined) return block(half + r, r + 0.14)
   if (s.look !== undefined && s.kind === 'rock') return [{ shape: round(0, 0, 0.92 * r) }]
   if (s.look !== undefined && s.kind === 'mark') return tallBodies(s.look.of)
   switch (s.kind) {
@@ -196,5 +204,5 @@ function set(shape: Shape, at: Vec2, yaw: number): Shape {
 }
 
 const placed = (pieces: readonly Piece[], at: Vec2, yaw: number): readonly Piece[] => pieces.map((q) => ({ ...q, shape: set(q.shape, at, yaw) }))
-export const standBodies = (s: LandStand): readonly Piece[] => placed(ofStand(s), s.at, s.kind === 'rock' ? 0 : s.yaw)
+export const standBodies = (s: LandStand): readonly Piece[] => placed(ofStand(s), s.at, s.kind === 'rock' && !heaped(s) ? 0 : s.yaw)
 export const thingPieces = (asset: keyof typeof LAND.things, at: Vec2, facing: number): readonly Piece[] => placed(thingBodies(asset), at, facing)

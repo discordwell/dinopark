@@ -28,12 +28,14 @@ const PINNED = {
   // the bodies' own pins were 64b3c8d221, 7c2042d395, 392b3fd1dd, 44f3b074c7, fe667bdc73, 9f3a84d268.
   // Re-pinned 2026-12-21 (R217): all six, because each station's counter has its body. With NIGHT_BODIES.counter null the
   // pins before (9b386494b4, 0b1e6e9af6, b13ab22838, b7afc95bf0, bf927dc7e2, 45b079fdef) hold (checked).
-  compact: 'a370bf67b4',
-  sprawling: '88ae627f83',
-  exposed: '545090535b',
-  thin: '557b4759f1',
-  rich: '0ec39e8d10',
-  fenced: '5a501bd2d9',
+  // Re-pinned 2026-12-27 (494): all six, because each station's desk has its body. With the `#desk` bodies taken out of the
+  // level the pins before (a370bf67b4, 88ae627f83, 545090535b, 557b4759f1, 0ec39e8d10, 5a501bd2d9) hold (checked).
+  compact: '19c8ee694b',
+  sprawling: '132cf63d83',
+  exposed: 'bd913df6ae',
+  thin: 'bdd7c98b28',
+  rich: '770a0046e6',
+  fenced: '8a78adc3ee',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {

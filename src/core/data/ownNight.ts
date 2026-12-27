@@ -21,11 +21,16 @@ export interface OwnSolid {
 }
 
 /** The bodies of each piece as the art draws it [measured]. A hedge and a wall run by their joins (OWN_RUN). */
+/**
+ * 466 (playtest far-10, 2026-12-27, 1103 to 1109: backed into one and stood in it for two seconds, "screen full of dark planes"; 1141): the tall narrow trees (their first look) stand three to a spot, leaves to the ground, and each is as broad at a
+ * man's height as it is drawn. The shrubs round them are as high as he is crouched, so that he looks over them.
+ */
+export const OWN_CYPRESS: readonly OwnSolid[] = [...([[-1.45, 0.3], [1.45, -0.3], [0, 0.1]] as const).map((at): OwnSolid => ({ at, radius: 0.85, from: 0, to: 7 })), { at: [0, 0], half: [2.5, 2.5], from: 0, to: 1.3, soft: true }]
 export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>, readonly OwnSolid[]>> = {
   // Beds one walks into and lies down among.
   flowers: [{ at: [0, 0], half: [2.8, 2.8], from: 0, to: 0.95, soft: true }],
   // Trunks, and shrubs to the ground one creeps in among.
-  trees: [{ at: [-1.4, 0.4], radius: 0.4, from: 0, to: 7 }, { at: [1.4, -0.4], radius: 0.4, from: 0, to: 7 }, { at: [0, 0], half: [2.5, 2.5], from: 0, to: 1.8, soft: true }],
+  trees: [{ at: [-1.4, 0.4], radius: 0.4, from: 0, to: 7 }, { at: [1.4, -0.4], radius: 0.4, from: 0, to: 7 }, { at: [0, 0], half: [2.5, 2.5], from: 0, to: 1.3, soft: true }],
   bench: [
     { at: [0, 0], half: [1.75, 0.5], from: 0, to: 0.72, open: true }, { at: [0, -0.6], half: [1.75, 0.12], from: 0.9, to: 1.48 },
     { at: [-2.35, -0.3], half: [0.55, 0.6], from: 0, to: 1.7 }, { at: [2.35, -0.3], half: [0.55, 0.6], from: 0, to: 1.7 },

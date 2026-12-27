@@ -147,7 +147,7 @@ export const garden: GardenHand = {
     m.shadowShape((c) => c.box(dark, 0, 0.4, 0, 5.8, 0.8, 5.8))
   },
   trees(m, look) {
-    for (const [x, z] of [[-1.7, 1.6], [1.7, 1.5], [-1.6, -1.6], [1.7, -1.7], [0, 0]] as const) m.at([x, 0, z], x * 3, () => cup(m, 1.3, 1.8, 0.2))
+    for (const [x, z] of [[-1.7, 1.6], [1.7, 1.5], [-1.6, -1.6], [1.7, -1.7], [0, 0]] as const) m.at([x, 0, z], x * 3, () => cup(m, 1.3, 1.25, 0.2))
     if (look === 0) {
       for (const [x, z, h] of [[-1.45, 0.3, 9], [1.45, -0.3, 8.3], [0, 0.1, 8.7]] as const) {
         m.post(WOOD, x, 0.5, z, 0.2, 1, 0.18, 5)
