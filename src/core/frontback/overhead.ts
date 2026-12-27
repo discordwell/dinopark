@@ -13,29 +13,66 @@ import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { placeAt } from './tunnel.ts'
 
 /** Squares from the middle of a cable to the far side of its cabins, less a hand's breadth. */
-export const SIDE = 0.2
-/** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. `side`: the squares so far to each side of its middle too. */
-export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost, side = 0): readonly { readonly cell: number; readonly h: number }[] {
+const SIDE = 0.2
+/** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. */
+export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly { readonly cell: number; readonly h: number }[] {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
   if (rope.spans[0]!.glass) return []
   const own = new Set([...postCells(a), ...postCells(b)]), n = Math.max(1, Math.ceil(rope.long * 6))
-  const p = postAt(a), q = postAt(b), l = Math.max(1e-9, Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y))), ax = (-(q.y - p.y) / l) * side, ay = ((q.x - p.x) / l) * side
-  return Array.from({ length: n + 1 }, (_, i) => ropeAt(rope, (rope.long * i) / n)).flatMap((p) => (side ? [-1, 0, 1] : [0]).map((k) => ({ cell: cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k)), h: p.h - LINE.hangM }))).filter((p) => p.cell >= 0 && !own.has(p.cell))
+  return Array.from({ length: n + 1 }, (_, i) => { const p = ropeAt(rope, (rope.long * i) / n); return { cell: cellOf(Math.floor(p.x), Math.floor(p.y)), h: p.h - LINE.hangM } }).filter((p) => p.cell >= 0 && !own.has(p.cell))
 }
 
-const overKept = new WeakMap<readonly LinePost[], { readonly terrain: FbPark['terrain']; readonly over: readonly { readonly cell: number; readonly low: number; readonly high: number }[] }>()
+/** A square that cabins pass over, and the least and the most their floor is over its ground there, in metres. */
+export interface Passed { readonly cell: number; readonly low: number; readonly high: number }
+/** The squares the cabins between two posts pass over in their whole width. Asked of every pair of towers a hand might set, so each square is there once. */
+export function passedOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly Passed[] {
+  const rope = ropeOf(park, { posts: [a, b], ring: false }), q = rope.spans[0]!
+  if (q.glass) return []
+  const own = [...postCells(a), ...postCells(b)], n = Math.max(1, Math.ceil(rope.long * 6)), l = Math.max(1e-9, rope.long), ax = (-(q.b.y - q.a.y) / l) * SIDE, ay = ((q.b.x - q.a.x) / l) * SIDE
+  const out: { cell: number; low: number; high: number }[] = []
+  for (let i = 0; i <= n; i++) {
+    const p = ropeAt(rope, (rope.long * i) / n), h = p.h - LINE.hangM
+    for (let k = -1; k <= 1; k++) {
+      const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k))
+      if (cell < 0 || own.includes(cell)) continue
+      // It is one of the last few or a new one: a cable goes straight.
+      let j = out.length - 1
+      while (j >= 0 && j >= out.length - 8 && out[j]!.cell !== cell) j--
+      const o = j >= 0 && out[j]!.cell === cell ? out[j]! : null
+      if (o) { o.low = Math.min(o.low, h); o.high = Math.max(o.high, h) } else out.push({ cell, low: h, high: h })
+    }
+  }
+  return out
+}
+
+const overKept = new WeakMap<readonly LinePost[], { readonly terrain: FbPark['terrain']; readonly over: readonly Passed[] }>()
 /** The squares the cabins of a line pass over on their way, and the least and the most their floor is over the ground of each. */
-export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'posts' | 'ring'>): readonly { readonly cell: number; readonly low: number; readonly high: number }[] {
+export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'posts' | 'ring'>): readonly Passed[] {
   const known = overKept.get(line.posts)
   if (known?.terrain === park.terrain) return known.over
   const all = new Map<number, { cell: number; low: number; high: number }>()
-  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, h } of floorsOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!, SIDE)) {
+  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, low, high } of passedOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!)) {
     const o = all.get(cell)
-    if (o) { o.low = Math.min(o.low, h); o.high = Math.max(o.high, h) } else all.set(cell, { cell, low: h, high: h })
+    if (o) { o.low = Math.min(o.low, low); o.high = Math.max(o.high, high) } else all.set(cell, { cell, low, high })
   }
   const over = [...all.values()]
   overKept.set(line.posts, { terrain: park.terrain, over })
   return over
+}
+
+const byCell = new WeakMap<readonly FbLine[], { readonly terrain: FbPark['terrain']; readonly all: ReadonlyMap<number, readonly (Passed & { readonly by: number })[]> }>()
+const NONE: readonly (Passed & { readonly by: number })[] = []
+/** The cabins of every standing line that pass over a square, but for those of the line `own`. */
+export function cabinsAt(park: FbPark, cell: number, own: number): readonly (Passed & { readonly by: number })[] {
+  if (!park.lines?.length) return NONE
+  let of = byCell.get(park.lines)
+  if (of?.terrain !== park.terrain) {
+    const all = new Map<number, (Passed & { readonly by: number })[]>()
+    for (const l of park.lines) for (const o of cabinsOver(park, l)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: l.id }])
+    byCell.set(park.lines, (of = { terrain: park.terrain, all }))
+  }
+  const at = of.all.get(cell)
+  return !at ? NONE : own < 0 ? at : at.filter((o) => o.by !== own)
 }
 
 /** A cable too low for glass to go under it: whose it is, and the squares of the mouths it goes to; its way down to its own is no fault. */

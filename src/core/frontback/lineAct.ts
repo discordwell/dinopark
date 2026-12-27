@@ -10,7 +10,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, r
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, crossedBy } from './coasterAct.ts'
-import { cabinsOver, floorsOf, SIDE, trackOver, wayDownOver } from './overhead.ts'
+import { cabinsAt, floorsOf, passedOf, trackOver, wayDownOver } from './overhead.ts'
 import { prune } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
@@ -76,7 +76,7 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
     const under = trackOver(park, c, standsM(p))
     if (under) return under
-    for (const l of park.lines ?? []) if (l.id !== own && cabinsOver(park, l).some((o) => o.cell === c && o.low < standsM(p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
+    if (cabinsAt(park, c, own).some((o) => o.low < standsM(p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
   }
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
@@ -117,13 +117,13 @@ export const cableFault = (park: FbPark, a: LinePost, b: LinePost, own = -1): Re
 function ridesFault(park: FbPark, a: LinePost, b: LinePost, own: number): Refusal | null {
   const others = (park.lines ?? []).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
   if (!others.length && !tracks) return null
-  for (const { cell: c, h } of floorsOf(park, a, b, SIDE)) {
+  for (const { cell: c, low, high } of passedOf(park, a, b)) {
     // Over the stations and towers of another line, and over its cabins or under them.
     const line = park.kind[c] === KIND.building ? others.find((l) => l.id === park.owner[c]) : undefined, post = line?.posts.find((p) => p.what !== 'mouth' && postCells(p).includes(c))
-    if (post && h < standsM(post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsM(post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
-    for (const l of others) for (const o of cabinsOver(park, l)) if (o.cell === c && h < o.high + CABINS_APART && h > o.low - CABINS_APART) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: l.id }
+    if (post && low < standsM(post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsM(post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
+    for (const o of cabinsAt(park, c, own)) if (low < o.high + CABINS_APART && high > o.low - CABINS_APART) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: o.by }
     // Over a train's riders, or under what its rails lie on.
-    for (const o of tracks?.get(c) ?? []) if (!o.cable && !o.glass && h < o.high + CABIN_CLEAR.under && h > o.low - CABIN_CLEAR.over) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABIN_CLEAR.under + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
+    for (const o of tracks?.get(c) ?? []) if (!o.cable && !o.glass && low < o.high + CABIN_CLEAR.under && high > o.low - CABIN_CLEAR.over) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABIN_CLEAR.under + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
   }
   return null
 }
@@ -131,7 +131,7 @@ function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
   const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
   // What stands beside the middle of a cable stands in the way of a cabin as well as what is under it.
-  for (const { cell: c, h } of floorsOf(park, a, b, SIDE)) {
+  for (const { cell: c, low: h } of passedOf(park, a, b)) {
     if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
     const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined
