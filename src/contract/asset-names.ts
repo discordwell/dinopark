@@ -90,6 +90,7 @@ export const ASSETS = [
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
   { name: 'person.desk', size: [0.62, 1.78, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'R446: the two at the screens of the command center as the night begins: 0 a man in his shirt sleeves, 1 a woman with a mug.' },
+  { name: 'person.coat', size: [0.62, 1.8, 0.45], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'R446: the man outside as the night begins, in the park\'s rain coat, its hood up: 0 a guard, 1 a last visitor.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.

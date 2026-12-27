@@ -110,18 +110,21 @@ function lampAt(level: BreachLevel, out: OpeningOut, n: OutNight): { readonly at
   // It swings in his hand as he turns, and wildly as he runs.
   const swings = man.runs === null ? 0.5 * exact.sin(2.3 * n.seconds) : 1.1 * exact.sin(14 * man.runs), yaw = man.yaw + 0.5 * swings, f = forward(yaw), d = level.opening.door, l = distance(d, man.at)
   // In the hand on that side, where it lights him.
-  const hand: Vec3 = { x: man.at.x + f.x * 0.28 + ((d.x - man.at.x) / l) * 0.42, y: groundAt(level, man.at) + 1.12 + 0.16 * Math.abs(swings), z: man.at.z + f.z * 0.28 + ((d.z - man.at.z) / l) * 0.42 }
+  const hand: Vec3 = { x: man.at.x + f.x * 0.28 + ((d.x - man.at.x) / l) * 0.42, y: groundAt(level, man.at) + 0.86 + 0.14 * Math.abs(swings), z: man.at.z + f.z * 0.28 + ((d.z - man.at.z) / l) * 0.42 }
   if (t < 0) return { at: hand, facing: facingOfYaw(yaw), tilt: -0.15 + 0.3 * swings }
   const k = clamp(t / 0.5), roll = 1 - exact.dies(4 * Math.max(0, t - 0.5))
   const down = { ...mixed(hand, lies.lamp, k), y: mix(hand.y, lies.lamp.y, k * k) + 0.7 * k * (1 - k) }
   return { at: down, facing: mix(facingOfYaw(yaw), lies.facing + 0.5, k) + 0.6 * roll, tilt: 5 * k * (1 - k) }
 }
 
+/** A guard, or with none left at the desk a last visitor; both in a rain coat, or he is not seen at all (person.coat.ts). */
+const coatOf = (out: OpeningOut): { readonly variant: number } => ({ variant: out.man === null ? 1 : 0 })
+
 /** How far up him it has him, metres. */
 const HELD = 1.34
 /** His body, up to where it is gone: standing, running, in its jaws, and down. */
 function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head | null, you: Vec2): EntityView | null {
-  const t = sinceHad(n), how = EATS[out.eater.species], man = manAt(out, n), who = out.man, asset: AssetName = who === null ? 'person.guest' : 'person.detail', own = who === null ? { variant: 3 } : { variant: who as number }
+  const t = sinceHad(n), how = EATS[out.eater.species], man = manAt(out, n), asset: AssetName = 'person.coat', own = coatOf(out)
   const stands = (clip: ClipName, clipTime: number): EntityView => entity('opening:man', asset, { ...man.at, y: groundAt(level, man.at) }, { facing: facingOfYaw(man.yaw), clip, clipTime, ...own })
   if (t < 0) return man.runs === null ? stands('idle', n.seconds) : stands('run', man.runs * 1.25)
   if (how === 'runsDown' || head === null) {
@@ -153,7 +156,7 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
   if (out === undefined) return []
   const under = { ...level.opening.door, y: WAITS }, kind = SPECIES[out.eater.species].asset, waits = (key: string, asset: AssetName, more: Partial<EntityView> = {}): EntityView => entity(key, asset, under, more)
   const list = [entity('opening:post', 'prop.lamp', { ...out.lamp.at, y: groundAt(level, out.lamp.at) }, { facing: out.lamp.facing, clip: 'on' })]
-  const his = waits('opening:man', out.man === null ? 'person.guest' : 'person.detail', { clip: 'idle', variant: out.man === null ? 3 : (out.man as number) })
+  const his = waits('opening:man', 'person.coat', { clip: 'idle', ...coatOf(out) })
   if (n === undefined) return [...list, waits('opening:eater', kind, { clip: 'idle' }), his, waits('opening:lamp', 'prop.handlamp'), waits('opening:radio', 'prop.radio')]
   const a = eaterAt(out, n), head = headOf(level, out, n, b.player.at), man = manEntity(level, out, n, head, b.player.at), lamp = lampAt(level, out, n), t = sinceHad(n)
   if (a !== null) {
