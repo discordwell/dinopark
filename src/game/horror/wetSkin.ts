@@ -1,7 +1,6 @@
 import * as T from 'three'
-import { lightGLSL } from '../../assets/looks/brochure/illumination.ts'
+import { SAYS, lightGLSL } from '../../assets/looks/brochure/illumination.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
-import { SAYS } from './dark.ts'
 import { WEAR, markGLSL, shineGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
 import { coatInk, dayCoats, nightCoats, wornTin } from '../../assets/looks/brochure/coats.ts'
 

@@ -25,7 +25,11 @@ import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { distance } from '../geom/vec2.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { buildingCells } from '../park/footprint.ts'
 import { killedByHome } from '../breach/ending.ts'
+import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, leftDone, litFor } from './deeds.ts'
 import { leavesLying } from './leavesLying.ts'
@@ -144,6 +148,14 @@ export const stepsInTheDark = (ticks: number, was: PlayerState, now: PlayerState
 export const stepsInto = (act: Pick<BreachAct, 'journey'>, tick: number, was: PlayerState, now: PlayerState): boolean =>
   act.journey !== undefined && (act.journey.before as number) !== 0 && tick <= LEG_GATE.steps.into * TICK_HZ && stepsInTheDark(tick, was, now)
 
+/** Whether he has the visitor center before his eyes, the one house that stands past an area's gate: its lit dome, and rooms behind glass. */
+function looksInto({ level, park }: Pick<BreachAct, 'level' | 'park'>, { at, yaw }: PlayerState): boolean {
+  if (level.road !== undefined || park.visitorCenter === null) return false
+  const cells = buildingCells('visitorCenter', park.visitorCenter).map((c) => cellCentreWorld(c, level.cellWorldMetres)), middle = { x: cells.reduce((s, c) => s + c.x, 0) / cells.length, z: cells.reduce((s, c) => s + c.z, 0) / cells.length }
+  const metres = distance(at, middle)
+  return metres <= LEG_GATE.house.metres && offLook(at, yaw, middle) <= exact.atan2(LEG_GATE.house.half, metres)
+}
+
 /** One tick between the leaves and the next leg: his feet, his eyes and his hands are his own, and what he left goes on behind steel. */
 export function stepThrough(act: BreachAct, given: FirstPersonInput, events: GameEvent[]): BreachAct {
   const { level } = act, journey = act.journey!, gone = journey.through!, [b, input] = asksPast(act.breach, given)
@@ -169,7 +181,10 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   // (far-3, 889). Whoever does nothing about it is not left there (386, far-8: ten seconds before a shut gate with his ring gone from the map, "I thought I had come out on the wrong side"): after `stays` it begins by
   // itself, though not from under his hands (far-9 binds his arm there, handsPast.ts).
   const shut = b.tick - gone.at - (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ
-  const goes = gone.goes === undefined && shut >= 0 && !atWork(his) && (shut >= LEG_GATE.stays * TICK_HZ || goesAway(way, before, player, input, GATE_LEAVE.free.away))
+  // R418, 507 (far-10, 3661, the fourth time: "a round VISITOR CENTER with a glass dome before me, and the black takes it away before I can look in at the window"): not while he looks at that, or goes up to it,
+  // and never for longer than `looks`; whoever goes on along the road goes on at once.
+  const looks = !inward && looksInto(act, player)
+  const goes = gone.goes === undefined && shut >= 0 && !atWork(his) && (shut >= (looks ? LEG_GATE.looks : LEG_GATE.stays) * TICK_HZ || (!looks && goesAway(way, before, player, input, GATE_LEAVE.free.away)))
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
     // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).

@@ -115,7 +115,7 @@ function shell(m: Cut) {
 }
 // The bindings follow the shape underneath, with two rope-tight waists.
 // One or two loose extremities keep them from looking like sacks of meal.
-function shroud(m: Cut, i: number) {
+export function shroud(m: Cut, i: number) {
   const t = i % 2 ? 1 : -1, h = .52 + (i * 7 % 5) * .135, w = i % 3 === 1 ? .328 : .402
   const sheet = '#b5c2bc', seam = '#98a99e'
   m.box(K.iron, 0, 4.9, 0, .046, 3.11, .046)
@@ -248,20 +248,10 @@ export const safari: Room = {
       }
       grip(m, 0, 0, .233)
     })
-    const loads = LARDER.xs.flatMap((x, j) => [0, 1].map(k => part(root, p, [-3.6 - x, 0, 0], m => {
-      for (let i = k * 3; i < k * 3 + 3; i++) {
-        m.at([0, 0, 12.3 - LARDER.zs[i]!], 0, () => shroud(m, i + j * 6))
-      }
-    })))
+    // What hangs from the rail swings by itself (R418) and is hung there by the frame, a bundle each: keeper.behind, view/behindView.ts.
     return { root, pose(share, since) {
-      const t = clamp((since ?? 0) / HALL_WORK.runs.hoist)
       handle.position.y = 1.35 + .313 * share
-      wheel.rotation.z = t * PI * 9
-      loads.forEach((load, i) => {
-        const lift = clamp((t - Math.floor(i / 2) * .5 - (1 - i % 2) * .182) / .318)
-        load.position.y = 5.11 * lift
-        load.visible = lift < 1
-      })
+      wheel.rotation.z = clamp((since ?? 0) / HALL_WORK.runs.hoist) * PI * 9
     } }
   },
   light: () => [lamp(-4.43, 2.98, 10.7, 'sky', 1.6)],

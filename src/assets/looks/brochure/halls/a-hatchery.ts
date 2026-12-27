@@ -52,8 +52,8 @@ function tent(m: Cut) {
   for (const z of TUBS.zs) m.box(K.rust, 0, 3.13, z, 11.5, .1, .13)
 }
 
-function egg(m: Cut, x: number, z: number, lean: number, size: number) {
-  m.at([x, .8, z], .35, () => {
+export function egg(m: Cut, x: number, z: number, lean: number, size: number, y = .8) {
+  m.at([x, y, z], .35, () => {
     m.lathe((_, j) => ['#a1815c', '#e8c58f', cotton, '#fff5d5'][j]!,
       [[-.22, .11, .11], [-.1, .23, .23], [.09, .238, .238], [.28, .16, .16], [.35, .065, .065]], 9)
     // Freckles, as an egg has them: small, round, near its own colour, and never two level (as triangles they were a pumpkin's eyes: playtest far-5, 4171).
@@ -107,8 +107,8 @@ function cradle(m: Cut, x: number, z: number, i: number) {
       })
     }
     if (out) broken(m)
+    // The largest of each tub rocks (R418), and is laid by the frame: keeper.behind, at view/behindView.ts EGG.
     else m.at([0, 0, 0], i * 1.97, () => {
-      egg(m, -.25, -.07, .32, 1.17)
       egg(m, .21, -.17, -.39, .95)
       if (i % 3) egg(m, .1, .26, -.14, .93)
     })
