@@ -35,7 +35,7 @@ const headOf = <K extends string>(kind: Shape<K>): Shape<Head<K> | null> => orNu
 const asked: Shape<Asked> = pair(trait, copy)
 
 const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool, spotters: flag, name: maybe(str) })
-const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked), rests: flag })
+const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked), rests: flag, lays: flag })
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
 const names2 = pair(str, str)
 const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, news: maybe(whole(thing<NonNullable<Clutch['news']>[number]>({ egg: num, copy }))), kept: whole(num), settled: bool, now: flag, days: num, needs: num })

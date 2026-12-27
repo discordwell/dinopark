@@ -64,7 +64,7 @@ export interface Range {
 }
 
 /** Two pens of a kind that see each other, by id, and the days gone toward their next clutch (hatchery.ts). */
-export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked; /** He lets the two rest: they lay nothing till he says so (day-5, D254). */ readonly rests?: true }
+export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked; /** He lets the two rest: they lay nothing till he says so (day-5, D254). */ readonly rests?: true; /** He wants their eggs though the yard is full, when others rest by themselves (hatchery.ts restsNow, D377). */ readonly lays?: true }
 /** What the lamp shows through one shell. */
 export interface Egg { readonly genes: Genes; /** The laboratory wrote in it: what, and what came besides. */ readonly wrote?: Trait; readonly extra?: Trait }
 /**

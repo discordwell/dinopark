@@ -29,7 +29,7 @@ import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
 import { givenHere, goneBefore, goneFrom } from './given.ts'
-import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
+import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, yardFull, youngPriceM } from './hatchery.ts'
 import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, huntsIn, rectCells, reshaped, touching } from './range.ts'
@@ -317,8 +317,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'rest') {
     for (const x of isle.areas) {
       const kin = (id: number): number => x.site.pens.find((p) => p.id === id)?.who ?? -1, is = (c: Courting): boolean => { const [p, q] = coupleOf(kin(c.a), kin(c.b)); return p === a.who[0] && q === a.who[1] }
-      if (!x.brood?.courting.some((c) => is(c) && (c.rests === true) !== a.on)) continue
-      return pay(withArea(isle, { ...x, brood: { ...x.brood, courting: x.brood.courting.map((c) => { if (!is(c)) return c; const { rests: _, ...rest } = c; return a.on ? { ...rest, rests: true as const } : rest }) } }), 0)
+      const c = x.brood?.courting.find(is)
+      if (!c) continue
+      // To lay again in a full yard, where others rest by themselves, is said for these two (hatchery.ts restsNow).
+      const full = yardFull(x), { rests: _, lays: _l, ...rest } = c, now: Courting = a.on ? { ...rest, rests: true } : full ? { ...rest, lays: true } : rest
+      if (a.on ? c.rests : !c.rests && (!full || c.lays)) return no({ code: 'same' })
+      return pay(withArea(isle, { ...x, brood: { ...x.brood!, courting: x.brood!.courting.map((o) => (o === c ? now : o)) } }), 0)
     }
     return no({ code: 'same' })
   }

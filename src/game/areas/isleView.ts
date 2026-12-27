@@ -13,6 +13,7 @@ import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
+import { restsNow } from '../../core/areas/hatchery.ts'
 import { hasHeldIn, nextOut, restOn, roadTo, talkOf, thenOut, threatOn, type Goes } from '../../core/areas/escapes.ts'
 import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
 import { partyOn } from '../../core/areas/parties.ts'
@@ -245,7 +246,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     notes: [
       ...(v.notes ?? []),
       ...(own.thatNight && r.isle.day + 1 - own.thatNight.day <= NIGHT_NOTE ? [{ good: null, text: ANIMAL_NOTE.thatNight(own.thatNight) }] : []),
-      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
+      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen, (p) => restsNow(r.isle.bred, read.area, p)) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
     ],
     crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
