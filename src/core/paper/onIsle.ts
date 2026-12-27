@@ -9,6 +9,7 @@
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
+import { onPaper, type Print } from './print.ts'
 
 export interface OnIsle {
   readonly at: Vec2
@@ -83,9 +84,9 @@ function onWay(way: readonly Vec2[], long: number, m: number): Vec2 {
 }
 
 /** Metres of the ground to metres of a way on the sheet, corner by corner. The page's ways set out from the gate as it is drawn, the prints from the halt before it: so much is before their first metre. */
-function byPrint(print: readonly (readonly [ground: number, paper: number])[], way: readonly Vec2[], far: number): (m: number) => number {
-  const lead = far > print.at(-1)![1] + 1 ? distance(way[0]!, way[1]!) : 0, at = print.map(([g, p], i): readonly [number, number] => [g, i === 0 ? 0 : i === print.length - 1 ? far : p + lead])
-  return (m) => { let i = 1; while (i + 1 < at.length && at[i]![0] < m) i++; const [a, b] = [at[i - 1]!, at[i]!]; return a[1] + (Math.max(0, Math.min(1, (m - a[0]) / Math.max(1e-6, b[0] - a[0])))) * (b[1] - a[1]) }
+function byPrint(print: Print, way: readonly Vec2[], far: number): (m: number) => number {
+  const lead = far > print.at(-1)![1] + 1 ? distance(way[0]!, way[1]!) : 0, own: Print = print.map(([g, p], i) => [g, i === 0 ? 0 : i === print.length - 1 ? far : p + lead])
+  return (m) => onPaper(own, m)
 }
 
 /** Whether the paper can follow him over the open land from one arm to the other: not where it prints the two as one road past the fork (landEnds.ts shuts that land). */
@@ -96,7 +97,7 @@ export const crosses = (ways: readonly (readonly Vec2[])[], i: number, j: number
  * of the paper's, corner by corner, so that he comes to a corner on both at once; a road begun before that goes by its length, up to the fork and past it. The page's ways set out at the middle of an area's
  * gate as it is printed, a few steps before the halt the prints are reckoned from.
  */
-export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[], prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]): readonly Arm[] {
+export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[], prints?: readonly Print[]): readonly Arm[] {
   const shared = fork === null ? 0 : together(ways)
   const arms = lines.map((line, i) => {
     const way = ways[i]!, long = metresOf(line), far = metresOf(way), parts = fork === null ? 0 : offLine(line, fork).along, n = Math.max(2, Math.round(long / PRINT.every))

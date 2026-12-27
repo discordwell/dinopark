@@ -51,6 +51,7 @@ import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
 import { feetOf, keptByTurns, layTurns } from './roadTurns.ts'
 import { startJeeps } from './jeep.ts'
+import { keptByStubs, offStubs, stubLamps, stubStands } from './roadStubs.ts'
 import { behindGate, gateBodies, gatePosts, keptByGates, shutGates } from './shutGates.ts'
 import { hutTurnTo, onHut } from '../../level/hutTurn.ts'
 import { townColliders, townEnd } from './townEnd.ts'
@@ -81,7 +82,7 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
       const off = offLine(line, at)
       const near = Math.min(...lies.lines.map((l) => offLine(l, at).d))
       if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 130 || offLine(lies.river, at).d < 17) continue
-      if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34)) continue
+      if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34) || offStubs(lies.stubs, at) < 15) continue
       const cost = Math.abs(off.along - s) * 0.2 + off.d
       all.push({ c: i as SiteCell, cost, far: Math.abs(off.along - s) > 60 })
     }
@@ -168,6 +169,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...(lies.fork === null ? [] : [{ at: lies.fork, radius: JEEP.turns.late }]),
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
+    // R437: the roads that leave it and are shut tonight.
+    ...keptByStubs(lies.stubs),
   ]
   const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = [...layPosts(lies, middles, jeeps.blocks)]
   kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
@@ -182,7 +185,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const ends = endsOf(spec, lies, [...kept, ...jeeps.kept])
   const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
   const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
-  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks, ...stubStands(spec, lies.stubs)], lamps: [...bareLand.lamps, ...stubLamps(lies.stubs)], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
   // R386: a light one walks to has something at it, or it is dead.
   const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept]), land = lights.land, labels = labelsOf(lies, land, [...lights.finds.map((f) => f.at), ...lights.rounds])
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
@@ -207,7 +210,9 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const large = wildOne(spec, lies, (c) => inside(c) && ends.inside(cellCentreWorld(c, M)) > 8 && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, ...(lies.prints === undefined ? {} : { prints: lies.prints }), ...(lies.stubs.length === 0 ? {} : { stubs: lies.stubs.map(({ at, out, far, to, by }) => ({ at, out, far, to, by })) }), country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
+  // One begun before R437 is the ground it was to the last bit (nightKeep.ts goes on on it then), so its mark is no part of it.
+  const { byChance: _, ...own } = spec
+  const road: RoadLevel = { spec: own, ends: lies.ends, fork: lies.fork, lines: lies.lines, ...(lies.prints === undefined ? {} : { prints: lies.prints }), ...(lies.stubs.length === 0 ? {} : { stubs: lies.stubs.map(({ at, out, far, to, by }) => ({ at, out, far, to, by })) }), country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,

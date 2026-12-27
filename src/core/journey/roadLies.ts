@@ -5,6 +5,7 @@
 import type { Goal, RoadEnd, RoadSpec, StubBy } from '../../contract/journey.ts'
 import { AS_PRINTED as A, ROAD_LIES } from '../data/journey.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import type { Print } from '../paper/print.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { shapeOf, type Laid } from './asPrinted.ts'
 import { laidByChance } from './byChance.ts'
@@ -14,9 +15,6 @@ import { bridgesOf, riverAcross } from './roadRiver.ts'
 import { stubsOn } from './roadStubs.ts'
 
 export { ROAD_GROUND } from './asPrinted.ts'
-
-/** Metres along an arm on the ground, and the metres along its printed way they stand for, corner by corner from the gate he comes out of to the arm's own. */
-export type Print = readonly (readonly [ground: number, paper: number])[]
 
 /** A road of the paper's that leaves this one and leads nowhere he can go tonight: on which arm and how far along it, where it leaves its middle, the way it goes, how far to where it is shut; the place its board names; and what shuts it. */
 export interface Stub { readonly arm: number; readonly along: number; readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy }
@@ -79,14 +77,3 @@ function printOf(line: readonly Vec2[], corners: readonly Laid[]): Print {
   for (const c of corners.slice(1, -1)) { const { along } = offLine(line, c.at); if (along > out.at(-1)![0] + 4 && along < long - 4) out.push([along, c.m]) }
   return [...out, [long, corners.at(-1)!.m]]
 }
-
-/** The metres of the paper's way that a place along an arm stands for, and the other way round. */
-const between = (print: Print, m: number, from: 0 | 1): number => {
-  const to = from === 0 ? 1 : 0
-  let i = 1
-  while (i + 1 < print.length && print[i]![from] < m) i++
-  const [a, b] = [print[i - 1]!, print[i]!]
-  return a[to] + ((m - a[from]) / Math.max(1e-6, b[from] - a[from])) * (b[to] - a[to])
-}
-export const onPaper = (print: Print, ground: number): number => between(print, ground, 0)
-export const onTheGround = (print: Print, paper: number): number => between(print, paper, 1)

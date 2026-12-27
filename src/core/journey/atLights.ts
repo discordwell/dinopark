@@ -54,7 +54,9 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   // One can climb to the stair's lamp, and there are rounds under it (looseRounds.ts).
   const places = lit.flatMap((s) => { if (isStair(s)) return []; const spot = spotBy(s); return spot === null ? [] : [{ s, ...spot, ...((n) => ({ arm: n.arm, along: n.along }))(nearest(s.at)) }] })
   // As many as there is something for, each as far from the others as it can be, the first where he comes to it soonest.
-  const most = Math.min(places.length, L.stills + L.others.length), kept: typeof places = []
+  // R437: the lamps by which one sees what shuts a road burn, and something lies at them before any other.
+  const byStub = (s: LandStand): boolean => s.id.startsWith('stub:')
+  const most = Math.min(places.length, L.stills + L.others.length), kept: typeof places = places.filter((p) => byStub(p.s))
   while (kept.length < most) {
     const gap = (p: (typeof places)[number]): number => (kept.length === 0 ? -p.along : Math.min(...kept.map((k) => distance(k.at, p.at))))
     kept.push(places.filter((p) => !kept.includes(p)).reduce((a, b) => (gap(b) > gap(a) ? b : a)))
@@ -62,7 +64,7 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   const deck: (FindKind | 'rounds')[] = [...stillsFor(spec), ...L.others].slice(0, most), finds: Find[] = [], rounds: Vec2[] = []
   const order = shuffled(deck, rng)
   kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach(({ at, facing }, i) => { const what = order[i]!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing }) })
-  const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter(isStair).map((s) => s.id)])
+  const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter((s) => isStair(s) || byStub(s)).map((s) => s.id)])
   return { finds, rounds, land: { ...land, stands: land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
 }
 

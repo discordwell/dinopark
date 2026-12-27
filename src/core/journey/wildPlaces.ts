@@ -13,7 +13,8 @@ import { standOf } from '../land/place/dress.ts'
 import { createRng, type Rng } from '../rng.ts'
 import type { LandEnds } from './landEnds.ts'
 import type { Kept } from './roadLand.ts'
-import { ROAD_GROUND, type Lies } from './roadLies.ts'
+import { ROAD_GROUND } from './asPrinted.ts'
+import type { Lies } from './roadLies.ts'
 import { evenly, offLine, pointAlong } from './roadLine.ts'
 
 export type NaturalPlace = 'teeth' | 'windfall' | 'mere' | 'thorn' | 'knoll' | 'left'
@@ -51,6 +52,8 @@ export function wildPlaces(spec: RoadSpec, lies: Lies, ends: LandEnds, kept: rea
   const start = lies.ends[0]!.at
   // The made ones first, for they want the most room, the first of them where he comes to it soonest; then the land's own between them.
   for (const what of madeFor(spec)) {
+    // R437: it lies across a road that is shut.
+    if (lies.stubs.some((s) => s.by === what)) continue
     const { radius } = WILD_PLACES[what], can = order.filter((p) => free(p, radius) && sites.every((s) => distance(s.at, p) > WILD.apart.made))
     const at = sites.length === 0 ? can.filter((p) => distance(p, start) > 60).sort((a, b) => distance(a, start) - distance(b, start))[0] : can[0]
     if (at !== undefined) sites.push({ what, at, radius })

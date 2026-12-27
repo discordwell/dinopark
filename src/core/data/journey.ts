@@ -132,9 +132,10 @@ export const AS_PRINTED = {
   /**
    * The roads that leave it and are shut (roadStubs.ts): so many at the most; how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
    * behind. What it is clear of, from so far out to so far past its end: the ground's edge, every road, the river, the gates, another; and how far from a gate, along the road, and from the fork it leaves.
-   * Water wants so much room past that.
+   * Water wants so much room past that. `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre; so far round its end the land ends by what
+   * shuts it; the ground kept along it; how far before its end the mast and the lorry lie, and its lamp stands.
    */
-  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, road: 24, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18 },
+  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, road: 24, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
 } as const
 
 /** A road between two areas: how it lies. */
@@ -156,7 +157,7 @@ export const ROAD_LIES = {
   /** The tall things a place on it is known by: one for so many metres, the first so far out, none so near its end; how far off its middle one stands, and the ground it takes. */
   marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
-  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
+  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4, /** R437: and one so far before a road that is shut. */ beforeStub: [5, 7, 9, 11] },
   /**
    * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
    * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).

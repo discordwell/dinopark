@@ -6,6 +6,7 @@
  */
 import type { LandCharacter, LandRun, LandWay } from '../../contract/land.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
+import { AS_PRINTED } from '../data/journey.ts'
 import { LAND } from '../data/land.ts'
 import { LAND_ENDS as E } from '../data/wild.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -26,7 +27,7 @@ export interface LandEnds {
   readonly lakes: readonly LandWay[]
 }
 
-const { min, max } = ROAD_GROUND, G = E.grid
+const { min, max } = ROAD_GROUND, G = E.grid, B = AS_PRINTED.stubs
 const COLS = Math.round((max.x - min.x) / G) + 1, ROWS = Math.round((max.z - min.z) / G) + 1
 
 /** How far off each arm every corner of a grid over the ground is, `FAR` where farther than anything asks. */
@@ -67,6 +68,8 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
       const [u, v] = [parts[a]![k]!, parts[b]![k]!], near = Math.min(u, v)
       if (near > E.wall.from && near < trunk![k]! * 0.8 && parts.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(u - v) / 2 - E.wall.half, E.wall.from - near))
     }
+    // R437: over a road that is shut it ends where that is, and from there goes back to either side, so that nobody walks round what shuts it.
+    for (const s of lies.stubs) { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, s.far + Math.max(0, aside - B.across) * B.comesIn - into) }
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
     for (const e of lies.ends) {
@@ -141,6 +144,8 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
     const kinds = line.slice(0, n).map((p, i) => kindAt(p, i))
     // No length of one kind is so short that it is only a patch in another's.
     for (let i = 0; i < n;) { let j = i; while (j < n && kinds[j] === kinds[i]) j++; if ((j - i) * E.every_ < E.least && i > 0) kinds.fill(kinds[i - 1]!, i, j); i = j }
+    // But what shuts a road is what it is.
+    for (const s of lies.stubs) { const end = add(s.at, scale(s.out, s.far)); line.slice(0, n).forEach((p, i) => { if (distance(p, end) < B.by) kinds[i] = s.by === 'water' ? (roomy(p, i) ? 'deep' : 'crag') : s.by === 'mast' ? 'wire' : 'crag' }) }
     for (let i = 0; i < n;) {
       let j = i
       while (j < n && kinds[j] === kinds[i]) j++
