@@ -29,6 +29,15 @@ export const MORE_NAMES: readonly string[] = [
   'Truffle', 'Turnip', 'Twig', 'Walnut', 'Willow', 'Yarrow', 'Bilberry', 'Pumpkin', 'Peanut', 'Domino',
   'Pudding', 'Noodle',
 ]
+/** And once those are worn too, or were: a name that was once his is not drawn again (D389). */
+export const LATE_NAMES: readonly string[] = [
+  'Alder', 'Aster', 'Bluebell', 'Bonnet', 'Borage', 'Briar', 'Bryony', 'Buckle', 'Button', 'Candle',
+  'Caraway', 'Carrot', 'Cedar', 'Celery', 'Cherry', 'Comet', 'Cotton', 'Crumble', 'Currant', 'Daisy',
+  'Damson', 'Dumpling', 'Fiddle', 'Finch', 'Foxglove', 'Gherkin', 'Harebell', 'Lavender', 'Magpie', 'Mallow',
+  'Marigold', 'Medlar', 'Mitten', 'Muffin', 'Myrtle', 'Otter', 'Paprika', 'Patch', 'Plover', 'Primrose',
+  'Quince', 'Ribbon', 'Rosehip', 'Shallot', 'Swallow', 'Thimble', 'Toffee', 'Tulip', 'Verbena', 'Violet',
+  'Waffle', 'Wicket', 'Woolly', 'Zinnia', 'Bobbin', 'Clove', 'Custard', 'Dormouse', 'Gorse', 'Sesame',
+]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
 export const AREAS_EDITION = 12
@@ -533,7 +542,7 @@ export const LETTER_ONCE = {
  * `lamps`: so many round a pen; `bornWithin`: days between the lamp and the shell; `way`: so many squares of a ride in a row, and such a share of it, run where he went, no more than so many of his squares on from one to the next, and so much of its length on in his night; `fellM`, `spotM`: metres.
  */
 export const DEEDS = {
-  days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6, led: 1, bottle: 1 },
+  days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6, led: 1, rode: 1, bottle: 1, dinner: 1 },
   waits: 2, keeps: 20, lamps: 3, bornWithin: 3, way: { squares: 14, share: 0.5, step: 3, goes: 0.7 }, fellM: 14, spotM: 32,
 } as const
 /** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */

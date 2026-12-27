@@ -4,11 +4,16 @@
 // (WHEN `stile` or `over`: before the area's first stile, 354, or on its board.)
 // its hand's place, UP over it and ASIDE as SIDE is. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { deserialize } from 'node:v8'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { deserialize, serialize } from 'node:v8'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { HOIST } from '../../src/core/data/waysIn.ts'
+import { hoistAt } from '../../src/core/view/wayInView.ts'
 import { newArea } from '../../src/core/areas/site.ts'
 import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
@@ -38,7 +43,10 @@ const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput> 
 
 async function stood(spec: string): Promise<BreachAct> {
   const [seed, area, when, far = '1', side = '0', up = '0', aside = '0'] = spec.split('/') as [string, string, string, string?, string?, string?, string?]
-  const owned = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, own = startJourney(owned), name = area === 'bag' ? 'stables' : area === 'palm' ? own.areas[0]! : area
+  // One that is not kept there is played, and kept.
+  const kept = `${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`
+  if (!existsSync(kept)) { await mkdir(dirname(kept), { recursive: true }); await writeFile(kept, serialize(playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 16, { desk: 'good' }).isle)) }
+  const owned = deserialize(await readFile(kept)) as Isle, own = startJourney(owned), name = area === 'bag' ? 'stables' : area === 'palm' ? own.areas[0]! : area
   // An area that is not in this night is the one after its first; one he does not own, as it stands when it opens.
   const there = name === 'road' || own.areas.includes(name as never), isle = there || areaOf(owned, name as HeartId) !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(Number(seed), name as HeartId, 0)] }
   const j = there ? own : { ...own, areas: [own.areas[0]!, name as HeartId] }, k = name === 'road' ? 0 : j.areas.indexOf(name as never)
@@ -48,6 +56,11 @@ async function stood(spec: string): Promise<BreachAct> {
     return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, at: p, ...(below == null ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch: Math.atan2(high - eye, Math.hypot(to.x - p.x, to.z - p.z)), underground: below ?? null, inside: null, stance: 'walk' } } as BreachState }
   }
   if (area === 'bag') { const r = level.loose!.find((x) => x.what === 'treats')!; return goes(him({ x: r.at.x + Number(side), z: r.at.z + Number(far) }, r.at, r.on! + 0.05), 0.5) }
+  // `barn` (647): in the aisle of the stables' second barn, FAR metres before the hoist over the feed's way, SIDE seconds into its round, looking UP metres over the floor there.
+  if (when === 'barn') {
+    const h = hoistAt(level)!, on = him({ x: h.at.x + Math.sin(h.facing) * Number(far), z: h.at.z + Math.cos(h.facing) * Number(far) }, h.at, h.at.y + (Number(up) || 6))
+    return { ...on, breach: { ...on.breach, tick: tickOf((2 * HOIST.every * 2 * HOIST.strokes + Number(side)) * TICK_HZ) } }
+  }
   // `bore`: in the middle of the area's first culvert, crouched, FAR metres along it, turned SIDE degrees from its line; `mouth`: FAR metres before it.
   if (when === 'bore' || when === 'mouth') {
     const c = level.land!.crossings.find((x) => x.kind === 'pipe')!, long = Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z), u = { x: (c.b.x - c.a.x) / long, z: (c.b.z - c.a.z) / long }, m = when === 'bore' ? long / 2 + Number(far) : -Number(far)
@@ -97,9 +110,11 @@ async function stood(spec: string): Promise<BreachAct> {
     const s = { x: -alongTunnel(h, 30).dir.z, z: alongTunnel(h, 30).dir.x }, p = { x: alongTunnel(h, 30).at.x - s.x * 1.3, z: alongTunnel(h, 30).at.z - s.z * 1.3 }, there = him(on.at, p, 1.4, h.pen)
     return { ...there, breach: { ...there.breach, ...(Number(side) === 1 ? { call: { at: tickOf((b.tick as number) - 60), place: p, find: -1, who: 1 } } : {}), rooms: { ...there.breach.rooms!, below } } }
   }
-  if (when === 'hallpipe') {
-    const l = withHallPipe(level, 1), p = l.hallPipe!, q = { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, l.rooms![p.zone]!.hatches[0]!.pen)
-    return { ...there, level: l, breach: { ...there.breach, withYou: [1, 3] as unknown as BreachState['withYou'] } }
+  // A minute after the knocks (646). `halldoor`: from two steps inside the hall's door number FAR.
+  if (when === 'hallpipe' || when === 'halldoor') {
+    const l = withHallPipe(level, 1), p = l.hallPipe!, room = l.rooms![p.zone]!, h = room.hatches[when === 'halldoor' ? Number(far) % room.hatches.length : 0]!, inside = alongTunnel(h, 0), step = { x: h.mouth.x - 1.6 * inside.dir.x, z: h.mouth.z - 1.6 * inside.dir.z }
+    const q = when === 'halldoor' ? step : { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, h.pen)
+    return { ...there, level: l, breach: { ...there.breach, withYou: [1, 3] as unknown as BreachState['withYou'], rooms: { ...there.breach.rooms!, zones: there.breach.rooms!.zones.map((n, i) => (i === p.zone ? { ...n, enteredAt: tickOf((b.tick as number) - 67 * TICK_HZ) } : n)) } } }
   }
   // `pipe`: the pipe somebody knocks on (357), FAR metres before it, once the knocks are over; SIDE 1: nobody of his lives.
   if (when === 'pipe') {

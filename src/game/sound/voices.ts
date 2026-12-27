@@ -14,7 +14,8 @@ import { ROUND_VOICE } from './roundVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
 import { JEEP_VOICE } from './jeepVoices.ts'
 import { FIND_VOICE } from './findVoices.ts'
-import { STILL_VOICE } from './stillVoices.ts'
+import { PLAY_VOICE } from './playVoices.ts'
+import { FIELD_VOICE, STILL_VOICE } from './stillVoices.ts'
 import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
 import { SHUTTER_VOICE } from './shutterVoices.ts'
@@ -2026,6 +2027,8 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...JEEP_VOICE,
   ...FIND_VOICE,
   ...STILL_VOICE,
+  ...PLAY_VOICE,
+  ...FIELD_VOICE,
   ...TOWN_VOICE,
   ...HALL_VOICE,
   ...SHUTTER_VOICE,

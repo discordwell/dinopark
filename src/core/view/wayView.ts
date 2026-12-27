@@ -7,7 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
-import { drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
+import { atAPlace, drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
 import { gateParted } from '../breach/gateWay.ts'
 import { lampsOut, leavesGive, leavesOf, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
 import { lampTurns } from './gateWarns.ts'
@@ -80,8 +80,8 @@ const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SI
  * R354 (two playtesters: "I do not know which way along the road I walk"): what the pen's ring on the island's sheet is drawn from. R386 (far-7: "its arrow points another way each time ... 60 to
  * 100 degrees wrong"): between two areas its arrow is the way he looks, as true as he can draw it; how wide it is says how sure he is.
  */
-const penOnRoad = ({ road }: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
-  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
+const penOnRoad = (level: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
+  level.road === undefined ? {} : { pen: { from, to: level.road.spec.to, lines: level.road.lines, fork: level.road.fork, at, radius: drawn.radiusMetres, ...(atAPlace(level, at) ? { knows: true as const } : {}), share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {

@@ -5,7 +5,7 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { CableLift, CableMast, CableNight, CableStation, Cableway, LiftOf, OwnFloor, OwnLevel, OwnLine, OwnPost, OwnTurn } from '../../contract/ownPark.ts'
+import type { CableLift, CableMast, CableNight, CableStation, Cableway, ChairNight, LiftOf, OwnFloor, OwnLevel, OwnLine, OwnPost, OwnTurn } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { CHAIR, LIFT } from '../data/chair.ts'
 import { CABIN, CABLE } from '../data/ownNight.ts'
@@ -104,10 +104,20 @@ export function cabinSpot(c: Cableway, run: number, k: number): Spot & { readonl
  */
 export function cabinNow(c: Cableway, n: Pick<CableNight, 'run' | 'cabin' | 'chair'>, k: number): Spot & { readonly facing: number } {
   const p = cabinSpot(c, n.run, k), drop = k === n.cabin ? (n.chair?.drop ?? 0) : 0
+  if (c.lift !== undefined && n.chair !== undefined && k === n.cabin) { const y = floats(c.lift, n.run, n.chair); if (y > 0) return { ...p, y: p.y + y } }
   if (drop === 0 || c.lift === undefined) return p
   const to = c.lift.shaft.facing - Math.PI / 2 - p.facing, turn = exact.atan2(exact.sin(to), exact.cos(to)), t = Math.min(1, drop / TURNS_IN), eased = t * t * (3 - 2 * t)
   return { ...p, y: p.y - drop, facing: p.facing + turn * eased }
 }
+/** 629: how far over the deck of its first station the floor of the one that goes to the hall hangs: it gives as he gets in, and is down to its cable's own height soon after it has gone. */
+function floats(lift: CableLift, run: number, { aboard = 0 }: ChairNight): number {
+  const F = CHAIR.floats, gone = (run - lift.starts) / F.over
+  if (gone < 0 || gone >= 1) return 0
+  const gives = Math.min(1, aboard / GIVES)
+  return (F.empty + (F.laden - F.empty) * gives * gives * (3 - 2 * gives)) * (1 - gone * gone * (3 - 2 * gone))
+}
+/** Seconds it takes to give under him. */
+const GIVES = 0.4
 /** It has turned to the shaft before it is in the ground. */
 const TURNS_IN = 3.6
 
@@ -287,7 +297,8 @@ export function stairSolids(id: string, s: Pick<CableStation, 'turn' | 'stair' |
   return out
 }
 
-function stationSolids(id: string, s: CableStation): Collider[] {
+/** `motor` false (632): the high land's way goes by its own weight, and there is no lever on its decks. */
+function stationSolids(id: string, s: CableStation, motor = true): Collider[] {
   const H = C.deck.half
   const solid = (part: string, shape: Shape, from: number, to: number, sight = true): Collider => ({ id: `${id}:${part}`, shape, blocksMove: true, blocksSight: sight, band: { from, to } })
   const u = alongEdge(s.turn), aside = scale(u, distance(s.stair.head, add(s.at, scale(OUT[s.turn], H))) < 1 ? 1 : 0)
@@ -301,7 +312,7 @@ function stationSolids(id: string, s: CableStation): Collider[] {
     ...s.rails.map((r, i) => solid(`rail#d${i}`, { kind: 'wall', a: r.a, b: r.b, thickness: 0.12 }, s.deck - 0.1, s.deck + C.deck.rail, false)),
     ...s.posts.map((p, i) => solid(`post#${i}`, { kind: 'circle', center: p, radius: 0.14 }, s.deck - 0.1, s.deck + 4, false)),
     solid('pole', { kind: 'circle', center: s.at, radius: 0.34 }, s.deck - 0.1, s.deck + 5),
-    solid('lever', about(s.lever.at, 0.45), s.deck - 0.1, s.deck + 1.6),
+    ...(motor ? [solid('lever', about(s.lever.at, 0.45), s.deck - 0.1, s.deck + 1.6)] : []),
     ...stairSolids(id, s),
   ]
 }
@@ -318,7 +329,7 @@ function shaftSolids(id: string, { shaft: s }: CableLift): Collider[] {
 /** What of a line stops a body or an eye. */
 export const cableSolids = (c: Cableway): Collider[] => [
   ...(c.lift === undefined ? [] : shaftSolids(`line:${c.line.id}:lift`, c.lift)),
-  ...c.stations.flatMap((s) => stationSolids(`line:${c.line.id}:${s.post}`, s)),
+  ...c.stations.flatMap((s) => stationSolids(`line:${c.line.id}:${s.post}`, s, c.lift === undefined)),
   ...c.masts.flatMap((m): Collider[] => [
     { id: `line:${c.line.id}:${m.post}:mast#foot`, shape: { kind: 'circle', center: m.at, radius: C.mast.foot }, blocksMove: true, blocksSight: true, band: { from: m.y - 0.6, to: m.y + 1.1 } },
     { id: `line:${c.line.id}:${m.post}:mast#pole`, shape: { kind: 'circle', center: m.at, radius: C.mast.pole }, blocksMove: true, blocksSight: true, band: { from: m.y + 1.1, to: m.head } },

@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, FieldNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -370,6 +370,8 @@ export interface HeadlineState {
   readonly turnedAt?: Tick
   /** R219, R220: what the big one is about on the map's night (src/core/breach/animals/bigOneNight.ts). Absent: today's night, or not yet about. */
   readonly hunt?: BigHunt
+  /** R435: she has been fed tonight (src/core/data/dinner.ts): she is slower to make up her mind about him. Absent: not. */
+  readonly fed?: true
   /** R335, the one night (bigWay.ts): how high its feet are, and the way it walks: where to, the places of it still before it, and when it was found. */
   readonly feet?: number
   readonly way?: { readonly toward: Vec2; readonly left: readonly Spot[]; readonly asked: Tick }
@@ -386,7 +388,7 @@ export interface HeadlineState {
  * - 'home': he waits at its own pen (R389): going to stand across its ground from him, or standing there and looking at him.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | /** R435: to her dinner, which has come up in her pen; `until`: she is at it till then. */ 'dines' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg
@@ -791,6 +793,8 @@ export interface BreachState extends BreachSnapshot {
   readonly tide?: TideNight
   /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
   readonly dears?: readonly DearNight[]
+  /** R434: on a road, those of his own that are out there, how the field gates stand, and what he has come by (breach/field.ts). Absent: he has come by nothing of it yet. */
+  readonly field?: FieldNight
   /** R389: the animals he is fond of by whose pens he has stood tonight, and what came of it (breach/atHome.ts). Absent: by none. */
   readonly homes?: readonly HomeNight[]
   /** R389: how far he is with what nobody asks of him here (`BreachLevel.unasked`). Absent: not touched. */
@@ -938,7 +942,7 @@ export type BreachEvent =
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   /** R333: a turn of a dressing round your arm, and its end pulled tight, which mends you. */
-  | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' }
+  | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' | /** 608: his hand is in his coat for a dressing, and there is none. */ 'none' }
   /** R381: his hand lamp switched on or out by its key. */
   | { readonly kind: 'lamp'; readonly on: boolean }
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
@@ -1247,6 +1251,8 @@ export interface AnimalTickInput {
   readonly hums?: readonly Hum[]
   /** R340: the jeep whose motor runs, or that has just stopped for good (src/core/journey/jeepCalls.ts). Absent: none is heard. */
   readonly motor?: Motor
+  /** R430: he sits still behind the shut door of a car that does not go (journey/shutCar.ts): no eye finds him, and nothing large minds him. */
+  readonly shutIn?: true
   /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
   readonly trains?: readonly Rumble[]
   /** R389: those at home that go to their fence for him, who stands there quietly (breach/atHome.ts). Absent: none does. */

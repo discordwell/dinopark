@@ -1,6 +1,7 @@
 // The island the areas lie on: one shore round all of them, wild land between, the roads, the town's shadow (its houses: game/areas/ourTown.ts). Drawn once; the
 // ground of an area that is the player's is laid over it by the screen. Everything in island metres.
 import type { AssetInstance } from '../../../../contract/assets.ts'
+import { NO_TREE, SITS } from '../../../../core/data/landmarks.ts'
 import { lookStock } from '../press.ts'
 import { Cut, cream, ink, instance, paper, random, tau, type V } from '../ink.ts'
 import { flat } from '../terrain.ts'
@@ -196,6 +197,7 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
     if (Math.abs(u - plan.town.x) < 185 && Math.abs(v - plan.town.z) < 130) continue
     if (plan.areas.some((a) => a.drawn && inRect(u, v, a, 14 + (v > a.z || u > a.x ? 12 : 0)))) continue
     if (toRoad(u, v, plan.roads) < 24 || inLake(u, v, 24)) continue
+    if (Object.values(SITS).some(([sx, sz]) => Math.hypot(u - sx, v - sz) < NO_TREE)) continue
     let near = plan.areas[0]!, least = Infinity
     for (const a of plan.areas) { const d = away(u, v, a); if (d < least) { least = d; near = a } }
     const b = biome[near.land]
