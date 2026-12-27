@@ -292,6 +292,30 @@ export const WAKE = {
 } as const
 
 /**
+ * R436 (src/core/breach/reached.ts): he wakes at the last thing he came to that he can name. `near`: how close he has to have come to each kind, metres;
+ * `keeps`: so many of them are kept. None nearer than `least` to where he fell; and fallen again within `same` of where he fell before he last woke there,
+ * he wakes one further back. He stands `stands` metres before it, the first of them he can, with no fewer than `rounds` in his guns and his coat, or what the gate
+ * would give him if that is less. Undo: `on` false.
+ */
+export const REACHED = {
+  on: true,
+  near: { hut: 6, camp: 8, jeep: 5, fork: 10, gate: 6, hatch: 4 },
+  keeps: 4,
+  least: 25,
+  same: 30,
+  stands: [6, 5, 7, 4, 3],
+  rounds: 6,
+  /**
+   * Those that killed him look for him where he fell, no nearer to where he wakes than `off`, and half sure of him already (`sure`). What walks a round is `clear` metres off or as far as its round goes;
+   * with a hunter nearer than `tooNear` a place is none to wake at.
+   */
+  off: 42,
+  sure: 0.45,
+  clear: 45,
+  tooNear: 18,
+} as const
+
+/**
  * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
  * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
  * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing

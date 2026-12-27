@@ -1174,6 +1174,10 @@ export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack:
   return next
 }
 
+/** R436: those that killed him look for him where he fell, `sure` of him by so much already. */
+export const looksWhereHeFell = (minds: readonly PairMind[], pack: PackId, at: Spot, sure: number, pair: readonly Actor[], tick: Tick): readonly PairMind[] =>
+  minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...searching(tick, m, at, pair, []), sure } : m))
+
 /** You came up out of a hatch beside a pair that lay at it: it is up, and sure enough of you to need no more than its warning (R81). */
 export const sprung = (level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] => {
   const said: BreachEvent[] = []

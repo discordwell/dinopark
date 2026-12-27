@@ -6,7 +6,7 @@
 import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, ActorAttention, BodyPart, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Grazed, Noise, NoiseKind, PlayerState, RoundEnds } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BodyPart, BreachEvent, BreachState, FirstPersonInput, Grazed, Noise, NoiseKind, PlayerState, RoundEnds } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
@@ -52,6 +52,8 @@ import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
+import { nightNow, snapshotOf } from '../breach/begunAgain.ts'
+import { stepReached } from '../breach/reached.ts'
 import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { roundYoung } from '../breach/hallAt.ts'
@@ -530,9 +532,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // home/rooms (R236; 09 rule 8): coming into a room, the night as it is now is where a lost one begins again.
   if (b.rooms !== undefined && events.some((e) => e.kind === 'roomEntered')) {
     const zone = b.rooms.zones.findIndex((z) => z.enteredAt === b.tick)
-    const night = b.mapNight
-    if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
+    if (zone >= 0) { const { reached: _behind, ...rest } = b; b = { ...rest, rooms: { ...b.rooms, last: { zone, ...nightNow(b) } } } }
   }
+  // R436: and coming to a thing above ground that he can name, at that.
+  b = stepReached(level, b)
   // R266: what you meet for the first time.
   b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
   b = stepMoon(level, b, act.journey)
@@ -576,12 +579,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
   return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: doneBy(act.journey, stoodBefore(act.journey, b), level, b, events) }) }, events }
-}
-
-/** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
-export function snapshotOf(b: BreachState): BreachSnapshot {
-  const { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention } = b
-  return { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention }
 }
 
 /**

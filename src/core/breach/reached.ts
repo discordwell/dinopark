@@ -1,0 +1,158 @@
+/**
+ * R436: a death above ground costs him a minute and not six. As he goes he comes to things he can name: a hut, a camp, the road's car, a fork, a gate, the hatch he came out of. The last few of them are kept, each with the night as he
+ * left it there (`BreachState.reached`), and killed, he wakes before the last one that is not where he fell, looking at it. Before him it is as it was; behind him what he had done stands. Those that killed him are up ahead, looking for him.
+ * With none kept he wakes as he always did: in the keepers' hall he has been in, else at the gate he came in by (hits.ts atTheDoorAgain). Pure.
+ */
+import type { Actor, BreachState, PlayerState, Reached } from '../../contract/breach.ts'
+import type { PackId } from '../../contract/ids.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { inHut } from '../../level/hutTurn.ts'
+import { PLAYER, REACHED } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { REVOLVER } from '../data/ownHands.ts'
+import * as exact from '../geom/exactMath.ts'
+import { add, distance, dot, scale, sub, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { openBetween } from '../ground/sight.ts'
+import { fitOf, netOf, openNear, PERSON, walksStraight } from '../ground/ways.ts'
+import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
+import { looksWhereHeFell } from './animals/prowl.ts'
+import { prowlStart, roundOf, slotOf, startAlong, yawOf } from './animals/prowlRounds.ts'
+import { begunAgain, nightNow } from './begunAgain.ts'
+import { gunRounds } from './ownHands.ts'
+import { goneAgain } from './tide.ts'
+
+const R = REACHED
+/** A hut's door, from its middle (the art's own: station.security). */
+const HUT_DOOR = { x: -1.9, z: 1.9 } as const
+
+// ---------------------------------------------------------------- coming to them
+
+/** One that stays where it is. `side`: he has to be on that side of it. `after`: only once he has been in the hall. */
+interface Place extends Pick<Reached, 'what' | 'id' | 'at'> { readonly side?: Vec2; readonly after?: true }
+const memo = new WeakMap<BreachLevel, readonly Place[]>()
+function placesOf(level: BreachLevel): readonly Place[] {
+  const had = memo.get(level)
+  if (had !== undefined) return had
+  const { road } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const places: readonly Place[] = [
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): Place => ({ what: 'hut', id: `hut:${s.cell}`, at: inHut(level, s.cell, HUT_DOOR.x, HUT_DOOR.z) })),
+    ...(level.finds ?? []).map((f, i): Place => ({ what: 'camp', id: `camp:${i}`, at: f.at })),
+    ...(road?.fork == null ? [] : [{ what: 'fork' as const, id: 'fork', at: road.fork }]),
+    ...(road?.shut ?? []).map((g, i): Place => ({ what: 'gate', id: `gate:${i}`, at: g.at })),
+    ...hatches.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
+  ]
+  memo.set(level, places)
+  return places
+}
+
+/** The thing he stands at now, the nearest for its kind; null: at none. */
+function placeHere(level: BreachLevel, b: BreachState): Place | null {
+  const { at } = b.player, jeeps = (b.jeeps ?? []).map((n, i): Place => ({ what: 'jeep', id: `jeep:${i}`, at: n.at }))
+  let best: Place | null = null, least = 1
+  for (const p of [...placesOf(level), ...jeeps]) {
+    const off = distance(p.at, at) / R.near[p.what]
+    if (off > least || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
+    best = p
+    least = off
+  }
+  return best
+}
+
+/** On his own feet above ground, in the night's own hands. */
+const onFoot = (b: BreachState): boolean =>
+  b.opening === null && b.phase === 'crossing' && b.armed && b.hands !== undefined && b.leaving === undefined && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.player.underground === null && b.player.up === undefined
+  && (b.player.jeep === undefined || b.jeeps?.[b.player.jeep.id]?.runs !== true)
+
+/** One tick of it: at one of them, the night as it is now is what he wakes to there, till he goes on. */
+export function stepReached(level: BreachLevel, b: BreachState): BreachState {
+  if (!R.on || !onFoot(b)) return b
+  const here = placeHere(level, b)
+  if (here === null) return b
+  const { what, id, at } = here, was = b.reached ?? [], fell = was.find((r) => r.id === id)?.fell
+  const now: Reached = {
+    what, id, at, ...nightNow(b),
+    ...(b.jeeps === undefined ? {} : { jeeps: b.jeeps }), ...(b.part === undefined ? {} : { part: b.part }), ...(b.aidUsed === undefined ? {} : { aidUsed: b.aidUsed }), ...(fell === undefined ? {} : { fell }),
+  }
+  return { ...b, reached: [...was.filter((r) => r.id !== id), now].slice(-R.keeps) }
+}
+
+// ---------------------------------------------------------------- waking at one
+
+/** Before it, where he can stand and sees it, as near as may be to where he stood. */
+function standsAt(level: BreachLevel, { at, snapshot }: Reached): Pick<PlayerState, 'at' | 'yaw' | 'feet'> {
+  const stood = snapshot.player, y = stood.feet ?? groundAt(level, stood.at), world = worldOf(level)
+  const from = stood.jeep === undefined ? { ...stood.at, y } : (openNear(level, 'person', { ...stood.at, y }, 4) ?? { ...stood.at, y })
+  const sees = (p: Vec2): boolean => openBetween(level, p, at, 1)
+  for (const metres of R.stands) {
+    const round = Array.from({ length: 16 }, (_, k): Spot => { const p = add(at, { x: exact.cos((k * Math.PI) / 8) * metres, z: exact.sin((k * Math.PI) / 8) * metres }); return { ...p, y: groundAt(level, p) } })
+    const best = round.filter((p) => fitsAt(world, p, p.y, PLAYER.radius, HEIGHTS.you.stand) && walksStraight(netOf(level), PERSON, from, p) && sees(p)).sort((p, q) => distance(p, from) - distance(q, from))[0]
+    if (best !== undefined) return { at: { x: best.x, z: best.z }, feet: best.y, yaw: yawOf(best, at) }
+  }
+  return { at: { x: from.x, z: from.z }, feet: from.y, yaw: yawOf(from, at) }
+}
+
+/** With no fewer rounds than let him live: what is wanting to six, or to what his gate or his hall would give him, is in the revolver, and past its chambers in his coat. */
+function armed(b: BreachState, base: BreachState): BreachState {
+  const had = (of: BreachState): number => { const g = gunRounds(of); return g.revolver + (g.rifle ?? 0) + (of.hands?.loose ?? 0) }
+  const wants = Math.min(R.rounds, had(base)) - had(b), h = b.hands
+  if (wants <= 0 || h === undefined) return b
+  const { revolver } = gunRounds(b), loaded = Math.min(wants, REVOLVER.chambers - revolver)
+  let left = loaded
+  const hands = { ...h, chambers: h.chambers.map((c) => (c !== 'live' && left > 0 ? (left--, 'live' as const) : c)), loose: h.loose + wants - loaded }, holds = b.mapNight?.holstered
+  return b.mapNight?.gun !== 'rifle' ? { ...b, hands, rounds: b.rounds + loaded } : holds == null ? b : { ...b, hands, mapNight: { ...b.mapNight, holstered: { ...holds, rounds: holds.rounds + loaded } } }
+}
+
+/** The pair that killed him. Null: something else did. */
+function killers(b: BreachState): PackId | null {
+  const last = b.hits.at(-1)
+  return last?.takenBy === 'player' && typeof last.by === 'number' ? (b.actors[last.by]?.pack ?? null) : null
+}
+
+/** What walks about by night, none of it near where he wakes, and those that killed him where he fell, looking for him. */
+function about(level: BreachLevel, b: BreachState, fell: PlayerState, by: PackId | null): BreachState {
+  const you = b.player.at, tick = b.tick
+  let { actors } = b
+  let prowl = (b.prowl ?? []).map((m) => {
+    const round = roundOf(level, m.pack)
+    if (round === undefined || round.habit !== 'rounds' || distance(slotOf(round, m.along, 0), you) >= R.clear) return m
+    const all = Array.from({ length: Math.max(1, Math.floor(round.metres / 6)) }, (_, k) => startAlong(round) + k * 6), off = (along: number): number => distance(slotOf(round, along, 0), you)
+    const along = (all.find((s) => off(s) >= R.clear) ?? all.reduce((a, s) => (off(s) > off(a) ? s : a))) % round.metres
+    let i = 0
+    actors = actors.map((a): Actor => (a.pack === m.pack && a.mode !== 'dead' ? { ...a, ...prowlStart(round, i++, along) } : a))
+    return { ...m, along }
+  })
+  const round = by === null ? undefined : roundOf(level, by), pair = actors.filter((a) => a.pack === by && a.mode !== 'dead')
+  // In a pen it stays in that.
+  if (round !== undefined && round.pen === undefined && fell.underground === null && pair.length > 0) {
+    const d = distance(fell.at, you), way = scale(sub(fell.at, you), 1 / Math.max(1e-6, d)), side = { x: -way.z, z: way.x }
+    const spots = pair.map((a, i): Spot | null => {
+      const p = add(add(you, scale(way, Math.max(d, R.off))), scale(side, i === 0 ? 1.5 : -1.5)), at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 9)
+      return at === null || distance(at, you) < R.off - 8 ? null : at
+    })
+    if (spots.every((s) => s !== null)) {
+      const put = new Map(pair.map((a, i): [Actor['id'], Actor] => { const s = spots[i]!; return [a.id, { ...a, at: { x: s.x, z: s.z }, feet: s.y, facing: yawOf(s, fell.at), mode: 'prowl' }] }))
+      actors = actors.map((a) => put.get(a.id) ?? a)
+      prowl = [...looksWhereHeFell(prowl, by!, { ...fell.at, y: fell.feet ?? groundAt(level, fell.at) }, R.sure, [...put.values()], tick)]
+    }
+  }
+  return { ...b, actors, ...(b.prowl === undefined ? {} : { prowl }) }
+}
+
+/** Killed: before the last thing he came to that is not where he fell, or, fallen there twice, the one before it. Null: there is none; `base` is the night begun again as it was till then. */
+export function atTheLastThing(b: BreachState, level: BreachLevel, base: BreachState): BreachState | null {
+  const things = b.reached ?? [], fell = b.player
+  if (!R.on) return null
+  for (let i = things.length - 1; i >= 0; i--) {
+    const r = things[i]!
+    if (distance(r.at, fell.at) < R.least || (r.fell !== undefined && distance(r.fell, fell.at) < R.same)) continue
+    const { up: _up, jeep: _jeep, fell: _fell, lip: _lip, brink: _brink, landed: _landed, shoved: _shoved, stoop: _stoop, stoppedMetres: _stopped, fireHeld: _held, ...body } = r.snapshot.player
+    const player: PlayerState = { ...body, ...standsAt(level, r), pitch: 0, stance: 'walk', inside: null, cooldown: 0 }
+    if (distance(player.at, fell.at) < R.least) continue
+    const { part: _part, aidUsed: _aid, jeeps: _jeeps, ...then } = begunAgain(level, b, r, player)
+    const whole = armed({ ...then, ...(r.part === undefined ? {} : { part: r.part }), ...(r.aidUsed === undefined ? {} : { aidUsed: r.aidUsed }), ...(r.jeeps === undefined ? {} : { jeeps: r.jeeps }) }, base)
+    const again = goneAgain(level, about(level, whole, fell, killers(b)), b.tide)
+    if (again.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < R.tooNear)) continue
+    return { ...again, reached: [...things.slice(0, i), { ...r, fell: fell.at }] }
+  }
+  return null
+}

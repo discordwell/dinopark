@@ -16,10 +16,10 @@ import { playNight } from './ways.ts'
 
 interface Row { readonly way: string; readonly seed: number; readonly on: string; readonly leg: string; readonly at: number; readonly lost: number; readonly metres: number; readonly to: string; readonly died?: true }
 
-/** What he wakes at, and the tick he had come there. */
+/** What he has woken at in a night just begun again, and the tick he had come there. */
 function origin(b: BreachState): { readonly what: string; readonly tick: number } {
-  const { arrived, cut } = b, last = b.rooms?.last
-  return last !== undefined ? { what: 'hall', tick: last.snapshot.tick } : arrived !== undefined ? { what: 'gate', tick: arrived.snapshot.tick } : { what: 'post', tick: cut?.tick ?? 0 }
+  const { arrived, cut } = b, last = b.rooms?.last, thing = b.reached?.at(-1)
+  return thing !== undefined ? { what: thing.what, tick: thing.snapshot.tick } : last !== undefined ? { what: 'hall', tick: last.snapshot.tick } : arrived !== undefined ? { what: 'gate', tick: arrived.snapshot.tick } : { what: 'post', tick: cut?.tick ?? 0 }
 }
 
 /** The kind of ground he is on. */

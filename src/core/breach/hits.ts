@@ -39,6 +39,7 @@ import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { knowTheGun } from './animals/learned.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
+import { atTheLastThing } from './reached.ts'
 import { atTheRoomAgain } from './rooms.ts'
 import { freshHands, knowsStill } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -389,10 +390,11 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
  * R129 (2), R131: the night lost begins again at the door as it was when the map was taken (`cut`): the
  * detail, the racks, the animals. What runs on: the relays pulled (R131), a rifle once held with its first
  * load (R131 (3)), the clock, the hit log (the card's), the headline's list of strikes, the map's notes
- * (what you know). R30: the door's grace again.
+ * (what you know). R30: the door's grace again. R436: or nearer, at the last thing he came to.
  */
 export function nightLost(died: BreachState, level: BreachLevel): BreachState {
-  return { ...atTheDoorAgain(died, level), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
+  const { reached: _reached, ...door } = atTheDoorAgain(died, level)
+  return { ...(atTheLastThing(died, level, door) ?? door), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
 }
 
 /**
