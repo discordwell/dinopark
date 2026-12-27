@@ -136,6 +136,7 @@ import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { litterNow } from '../../core/areas/litter.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
@@ -2070,7 +2071,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
       also: going,
       about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })

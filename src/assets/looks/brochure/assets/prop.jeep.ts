@@ -61,14 +61,15 @@ function door(m: Cut, s: number, open: boolean, stranded: boolean) {
   if (open) m.at([s * 0.85, 0, -0.33], s * (PI / 2 + 0.413), () => m.at([-0.98, 0, 0], 0, panel), 1, 0.108)
   else m.at([s * 0.855, 0, 0.653], (s * PI) / 2, panel)
 }
-export default define('prop.jeep', (press) =>
+/** 1: one that is only a wreck, by day as well (R409). */
+export default define('prop.jeep', (press, variant) =>
   switchPose('idle', 'wreck', (wreck) => {
     const m = new Cut(press)
     /**
      * By night a jeep that is only a wreck shows from any side that nobody will drive it: down on the corner where a wheel is gone, its bonnet up, its roof in, its glass out (far-4, 87, of one that
      * stood whole beside a hut, its door shut: "looks as if one could drive").
      */
-    const stranded = wreck && m.night
+    const stranded = wreck && (m.night || variant === 1)
     const whole = () => {
     m.box(rubber, 0, 0.483, 0.025, 1.76, 0.294, 3.68)
     m.box(ink, 0, 0.608, 0.051, 1.88, 0.122, 3.94)
