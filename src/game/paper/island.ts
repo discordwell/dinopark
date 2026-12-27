@@ -92,7 +92,7 @@ const SITES: Readonly<Record<string, Site>> = {
     hall: [120, 43],
   },
 }
-const siteOf = (a: Area): Site => SITES[a.id] ?? SITES.high!
+const siteOf = (a: Area): Site => SITES[a.kind] ?? SITES.high!
 const point = (a: Area, [u, v]: Point): Point => {
   const [x, y] = at(a.at)
   return [x + u, y + v]
@@ -115,7 +115,7 @@ function caption(ctx: Ctx, a: Area): { set: TypeSet; box: Box } {
   const type = a.own
     ? { text: a.name, font: TYPE.name, size: 22, halo: INK.cream }
     : { text: a.name, font: TYPE.slant, size: 17, ink: '#314e40', halo: INK.grassLight }
-  const width = a.id === 'safari' ? 138 : 132
+  const width = a.kind === 'safari' ? 138 : 132
   const set = { ...type, size: Math.min(type.size, (type.size * width) / sizeOf(ctx, type).w) }
   const { w, h } = sizeOf(ctx, set)
   return { set, box: { x: mid[0] - w / 2, y: mid[1] - h / 2, w, h } }

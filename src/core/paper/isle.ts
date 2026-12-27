@@ -17,7 +17,7 @@ export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names'>): IsleP
   if (sheet === undefined) known.set(j.areas, (sheet = {
     areas: [...AREAS, ...j.owns.filter((id) => zoneOf(id).at !== null).map(areaSpec)].map((a) => {
       const id = a.id as HeartId, hall = j.areas.includes(id), way = hall ? WAY_OF[kindOf(id)] : undefined
-      return { id: a.id, name: j.names?.[id] ?? a.name, at: { x: a.x, z: a.z }, land: a.land, own: j.owns.includes(id), hall, ...(way === undefined ? {} : { way }) }
+      return { id: a.id, kind: a.id === 'lake' ? a.id : kindOf(id), name: j.names?.[id] ?? a.name, at: { x: a.x, z: a.z }, land: a.land, own: j.owns.includes(id), hall, ...(way === undefined ? {} : { way }) }
     }),
     size: { x: 720, z: 480 }, roads: isleRoads(j.owns).map((l) => l.map(([x, z]) => ({ x, z }))), town: { x: TOWN.x, z: TOWN.z },
   }))
