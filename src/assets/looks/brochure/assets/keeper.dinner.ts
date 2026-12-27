@@ -99,8 +99,9 @@ export default define('keeper.dinner', (press, variant) => {
   // The trap in the pen, a hand high in the grass: its kerb, two leaves of plate, the dark under them.
   const { long, wide } = L.half
   root.add(piece((m) => {
-    for (const z of [-1, 1]) m.box('#8d8c80', 0, 0.02, z * (wide + 0.13), long * 2 + 0.5, 0.26, 0.2)
-    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), 0.02, 0, 0.2, 0.26, wide * 2 + 0.1)
+    // It goes down into the ground on every side, for the hatch's stands on a rise of its own (seen on the page: it hung there like a boat).
+    for (const z of [-1, 1]) m.box('#8d8c80', 0, -0.75, z * (wide + 0.13), long * 2 + 0.5, 1.8, 0.2)
+    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), -0.75, 0, 0.2, 1.8, wide * 2 + 0.1)
     for (const z of [-1, 1]) stripes(m, 0.155, z * (wide + 0.13), long * 2 + 0.46, 0.1, 0.012)
     m.box('#05080a', 0, 0.01, 0, long * 2, 0.02, wide * 2)
   }))
