@@ -15,7 +15,8 @@ import { newArea } from '../../src/core/areas/site.ts'
 import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
-import { ownWay, waySpots } from '../../src/core/breach/wayPlaces.ts'
+import { openSide, ownWay, waySpots } from '../../src/core/breach/wayPlaces.ts'
+import { flashAt } from '../../src/core/view/wayInView.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { ROOM } from '../../src/core/data/room.ts'
@@ -59,6 +60,8 @@ function stood(act: BreachAct, at: string): BreachAct {
     case 'well': return inside(long - 0.4, {}, false, true, 1.1)
     case 'along': return inside(long * 0.55)
     case 'low': return inside(long * 0.55, {}, true)
+    // As the sky stands over the gorge (view/wayInView.ts flashAt), he at the net and looking out through it.
+    case 'flash': { const a = inside(long * 0.55), side = openSide(h, alongTunnel(h, long * 0.55).dir.x === alongTunnel(h, 1).dir.x ? 0 : 1), at_ = a.breach.player.at; let tick = b.tick as number; while (flashAt(level.seed, tick) < 0.85 && tick < (b.tick as number) + 60 * TICK_HZ) tick++; return { ...a, breach: { ...a.breach, tick: (tick - 1) as Tick, player: { ...a.breach.player, ...looks(at_, add(at_, add(side, scale(alongTunnel(h, long * 0.55).dir, -0.5))), 0) } } } }
     case 'turn': return inside(h.bend === undefined ? long * 0.4 : Math.hypot(h.bend.x - h.mouth.x, h.bend.z - h.mouth.z) + 5)
     case 'door': return inside(4.5)
     case 'hall': { const a = inside(1), on = alongTunnel(h, 0), p = add(on.at, scale(on.dir, -4.5)); return { ...a, breach: { ...a.breach, player: { ...a.breach.player, ...looks(p, on.at, 0.08), stance: 'walk' } } } }
