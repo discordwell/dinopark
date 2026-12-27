@@ -4,8 +4,10 @@ import type { BreachAct, EndingCard } from '../../contract/game.ts'
 import type { HisHunters, HuntersOf } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { morningAfterBig } from '../areas/bigOne.ts'
+import { forSale } from '../areas/bred.ts'
 import { startIsle } from '../areas/run.ts'
 import { areaOf, withArea, type Isle } from '../areas/state.ts'
+import { FOR_SALE } from '../data/journey.ts'
 import { cutJourney, layLeg, layingOf, onToLeg } from '../journey/legs.ts'
 import { morningsOf } from '../journey/morning.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
@@ -141,4 +143,12 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   const [landing, ...others] = morningsOf(isle, journey, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
   morningAfterBig(r, landing!.report, others)
   expect(areaOf(r.isle, range.a.id)!.ranges.find((x) => x.id === range.r.id)!.pack!.n).toBe(range.r.pack!.n - 3)
+
+  // R431: the raptor that was for sale fell: in the morning another stands there to be bought, and the crested one is who it was.
+  const shop = startIsle(isle), [here] = morningsOf(isle, { ...journey, hunters: { came: [], fell: [{ area: 'landing', home: FOR_SALE.velociraptor, n: 1 }] } }, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
+  shop.cut = true
+  morningAfterBig(shop, here!.report)
+  const sold = (i: Isle, s: 'velociraptor' | 'dilophosaurus') => forSale({ ...i, day: isle.day }, s)
+  expect(sold(shop.isle, 'velociraptor')).not.toEqual(sold(isle, 'velociraptor'))
+  expect(sold(shop.isle, 'dilophosaurus')).toEqual(sold(isle, 'dilophosaurus'))
 }, 300_000)
