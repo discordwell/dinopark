@@ -16,7 +16,7 @@ export async function plan(h: See): Promise<void> {
   h.log('areas', await h.js((run) => run.isle().areas.map((a: any) => `${a.id} pens ${a.site.pens.map((p: any) => p.name)} resorts ${a.resorts.length} lines ${a.site.lines?.length ?? 0} coasters ${a.site.coasters?.length ?? 0}`)))
 
   // A day of his own: the card, its foot, a stop at the animal's own pen, what stands before the way.
-  await h.js((run) => run.speed(-1))
+  await h.page.keyboard.press('Space')
   h.log('button', await press('[data-do="lastDay"]'))
   await step(12)
   const foot = (): Promise<unknown> => h.js(() => { const f = document.querySelector<HTMLElement>('.own-day .foot'); return f && { top: Math.round(f.getBoundingClientRect().top), says: f.innerText.replace(/\s+/g, ' ') } })
