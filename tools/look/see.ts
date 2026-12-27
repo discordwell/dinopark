@@ -1,10 +1,11 @@
 // What he sees between the lamps (R416), from twelve places of far-10's night (see-places.ts), each at the same second, on the built page.
-//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME] [--moon[=DEGREES]] [--round=N]
+//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME] [--moon[=DEGREES]] [--round=N] [--ask='NAME:X,Y;...']
 // Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
 // for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
 //   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter so many metres on the way there
 //   --moon   with the night's one tear in the cloud before him at each place (R424), half way through; so many degrees to the right of where he looks
 //   --round  and N places more on each leg, along its walks and roads, wherever they lie: for tools/look/see-ways.ts --hangs
+//   --ask    what is drawn at a point of a place's picture (as --hangs names it), nearest first; with --round those places alone are drawn
 //   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
 //            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'
@@ -62,7 +63,8 @@ const round = Array.from({ length: flags.has('round') ? LEGS.length : 0 }, (_, l
     return { name: `round-${leg}-${String(k).padStart(2, '0')}`, leg, from, to: [from[0] + ((b[0] - a[0]) / l) * 30, from[1] + ((b[1] - a[1]) / l) * 30], high: 1.6 }
   })
 }).flat()
-const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also, ...round]
+const asked = new Map((flags.get('ask') ?? '').split(';').filter(Boolean).map((t) => { const [name, at] = t.split(':') as [string, string]; return [name, at.split(',').map(Number)] as const }))
+const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also, ...round].filter((p) => asked.size === 0 || asked.has(p.name))
 
 function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { readonly act: BreachAct; readonly eye: { x: number; y: number; z: number; yaw: number; pitch: number }; readonly at: P | null } {
   const act = legOf(LEGS[leg]!), { level, breach: b } = act, land = level.land!, g = groundOf(land), feet = groundAt(level, { x, z }), y = feet + 1.62, l = Math.hypot(tx - x, tz - z)
@@ -104,6 +106,8 @@ await driveBuild(3600, async (page, url) => {
       return { picture: document.querySelector('canvas')!.toDataURL('image/png'), kept: keep ? (window as unknown as { __fpKeep(): { uniforms: Record<string, unknown> } }).__fpKeep() : null, cost: (window as unknown as { __fpCost(): { calls: number; triangles: number } }).__fpCost() }
     }, !flags.has('no-keep'))
     await writeFile(join(out, `${p.name}.png`), Buffer.from(shown.picture.split(',')[1]!, 'base64'))
+    const ask = asked.get(p.name)
+    if (ask !== undefined) console.log(`${p.name} at ${ask}:\n  ${(await page.evaluate(([x, y]) => { const c = document.querySelector('canvas')!; return (window as unknown as { __fpAt(u: number, v: number): string[] }).__fpAt((x! + 0.5) / c.width, (y! + 0.5) / c.height) }, ask)).slice(0, 3).join('\n  ')}`)
     if (shown.kept !== null) views.push({ ...p, eye, animal: at, picture: shown.picture, kept: apart(shown.kept) })
     if (flags.get('strip')?.split(',').includes(p.name)) {
       const said: string[] = [], pictures: string[] = []
