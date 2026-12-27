@@ -329,14 +329,17 @@ export const AGAIN = {
    */
   learnt: { farther: 1.33, longer: 1.5, things: 2, near: 24 },
   /**
-   * One alone that is sure of him goes round him, so far off, a step of so many radians at a time, calling at every so many; so many steps at the most. It comes as he has his hands full, runs, or is as near as `upon`;
-   * and after so many steps as it has his back. Out of its nose and eyes for `loses` seconds, it looks for him.
+   * One alone that is sure of him keeps behind him, so far off, a step at a time to one of these sides of his back and to the other (radians), calling at every so many; so many steps at the most. As he turns to it, by more
+   * than `turns` degrees, it goes round again, at `flits` where he has it in his picture (`picture` degrees to each side). It comes as he has his hands full, runs, or is as near as `upon`; and after so many steps in
+   * which he has not looked round. Out of its nose and eyes for `loses` seconds, it looks for him.
    */
-  rings: { on: true as boolean, metres: [8.5, 11.5], step: 1.1, calls: 2, most: 16, upon: 4.2, patient: 4, backDegrees: 95, nose: 24, loses: 5 },
+  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: 4, turns: 50, picture: 55, flits: 6.5, nose: 24, loses: 5 },
   /** Two of a kind that are alone, he having left both behind, find each other: from no farther than this; within `together` they are two. */
   twos: { on: true as boolean, from: 230, together: 14 },
   /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
   fewUp: 0.5,
+  /** And one that falls to his gun there counts for so many: of five, one is a fifth (PROWLERS.learns.after). */
+  fewTeach: 4,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,
 }

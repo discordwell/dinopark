@@ -75,6 +75,8 @@ export interface EndNow {
   readonly say: (a: Actor, what: Extract<BreachEvent, { kind: 'prowl' }>['what']) => void
   /** Another calm pair near enough to be called over. */
   readonly other: boolean
+  /** R431: the way he looks. */
+  readonly look?: number
 }
 
 type Order = Omit<EndLeg, 'how' | 'from' | 'lead' | 'leg' | 'since'>
@@ -146,21 +148,23 @@ function circled(level: BreachLevel, now: EndNow, from: Spot): Order | null {
   return { to: [at, mate === undefined ? null : beside(level, mate, at, from)], does: ['looks', 'looks'], quick: true, wide: true }
 }
 
-/** R431: one alone, a step on round him, out of his reach; its feet are heard, and now and again its call. */
+/** R431: whether a place stands in his picture, he at `him` looking `look`. */
+export const inHisPicture = (him: Vec2, look: number, p: Vec2): boolean => between(yawOf(him, p), look) < AGAIN.rings.picture * DEGREES
+/** R431: one alone, a step to and fro behind him, out of his reach; its feet are heard, and now and again its call. */
 function ringed(level: BreachLevel, now: EndNow, from: Spot, leg: number): Order | null {
-  const lead = now.pair[0]!, W = AGAIN.rings, side = (lead.id as number) % 2 === 0 ? 1 : -1, own = yawOf(from, lead.at)
-  for (const metres of W.metres) {
-    const at = placeOff(level, lead, from, metres, [W.step, W.step + 0.5, W.step - 0.5].map((a) => own + side * a))
-    if (at === null) continue
+  const lead = now.pair[0]!, W = AGAIN.rings, look = now.look ?? 0, side = ((lead.id as number) + leg) % 2 === 0 ? 1 : -1, back = look + Math.PI
+  for (const metres of W.metres) for (const by of [side * W.sides[leg % W.sides.length]!, side * W.sides[0]!, -side * W.sides[0]!]) {
+    const at = placeOff(level, lead, from, metres, [back + by])
+    if (at === null || distance(at, lead.at) < 1.5) continue
     if (leg % W.calls === 0) now.say(lead, 'contact')
-    return { to: [at], does: ['looks'], quick: true, wide: true }
+    return { to: [at], does: ['looks'], quick: true, wide: true, look, ...(inHisPicture(from, look, lead.at) ? { flits: true as const } : {}) }
   }
   return null
 }
-/** R431: it begins to go round him. Null: there is no way round him from here. */
+/** R431: it begins to go about behind him, or begins again as he has turned to it. Null: there is no way round him from here. */
 export function goesRound(level: BreachLevel, m: PairMind, now: EndNow, him: Spot): PairMind | null {
   const order = ringed(level, now, him, 0)
-  return order === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'rings', him, now.pair[0]!, 0, now.tick, order)
+  return order === null ? null : begun({ ...m, knows: 'ending', since: m.knows === 'ending' ? m.since : now.tick }, 'rings', him, now.pair[0]!, 0, now.tick, order)
 }
 
 /** R386: its own way once it has had its blood and run off (temper.ts). Null: from here it goes home. */
@@ -322,9 +326,10 @@ export function thinkEnds(level: BreachLevel, m: PairMind, now: EndNow): PairMin
 export function endOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, pace: number, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number, inMode: (a: Actor, prowl: Prowling) => Actor): Actor {
   const e = mind.ends!, i = a.id === e.lead ? 0 : 1, to = e.to[i] ?? null, does = e.does[i] ?? 'listens', was = a.prowl?.stage === e.leg ? a.prowl : undefined
   if (to !== null && (was === undefined || was.way !== undefined)) {
-    const price = e.wide === true ? (p: Spot): number => (distance(p, e.from) < E.wideMetres ? 4 : 0) : undefined
+    const seen = (p: Spot): number => (e.look !== undefined && distance(p, e.from) < 18 && inHisPicture(e.from, e.look, p) ? 5 : 0), keeps = e.how === 'rings' ? AGAIN.rings.metres[0]! - 1.5 : E.wideMetres
+    const price = e.wide === true ? (p: Spot): number => (distance(p, e.from) < keeps ? 4 : 0) + seen(p) : undefined
     const way = was?.way ?? wayBetween(level, HUNTER(a.kind), spotOf(level, a), to, PROWLERS.gun.looksFor, price)?.at.slice(1) ?? []
-    const on = walk(a, way, e.quick === true ? PROWLERS.search.pace : pace), goes: Does = e.quick === true ? 'goes' : 'walks'
+    const on = walk(a, way, e.flits === true ? AGAIN.rings.flits : e.quick === true ? PROWLERS.search.pace : pace), goes: Does = e.quick === true ? 'goes' : 'walks'
     if (on.way.length > 0) return inMode(on.a, { does: goes, since: was?.does === goes ? was.since : tick, stage: e.leg, way: on.way })
     return inMode(on.a, { does, since: tick, stage: e.leg })
   }

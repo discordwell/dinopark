@@ -35,7 +35,7 @@ import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
 import { banged, kept, knowsHim, needs, takesHim } from './knowsHim.ts'
-import { endOn, fleesFrom, goesBackTo, greets, lastEnd, leavesOff, goesRound, ownWay, thinkEnds, type EndNow } from './ends.ts'
+import { endOn, fleesFrom, goesBackTo, greets, lastEnd, leavesOff, goesRound, inHisPicture, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
@@ -319,7 +319,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
   // R372: those that know his gun go about him another way, but for what is kept in a pen.
   const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
-  const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
+  const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other, look: player.yaw })
   // R401: a bang near by that hits nobody, and it is off, whatever it was about; those that know his gun know better (learned.ts), and what is kept in a pen has nowhere to go.
   if (now.loud?.kind === 'shot' && !now.hits && pen === null && !asleepIn && learned === undefined && (m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || (m.knows === 'ending' && m.ends!.how !== 'flees'))
     && !pair.some((a) => a.mode === 'leap') && pair.some((a) => distance(a.at, now.loud!.at) <= BANG.metres)) {
@@ -459,12 +459,14 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     if (player.stance === 'sprint' && !hidden && distance(lead.at, player.at) < P.hunt.runHeardMetres) return onHim(calmed(m), lead, lead, lead.id)
     return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
   }
-  // R431: round and round him.
+  // R431: to and fro behind him.
   if (m.knows === 'ending' && m.ends!.how === 'rings') {
     const lead = pair[0]!, W = AGAIN.rings, d = distance(lead.at, player.at), last = input.trail?.at(-1)?.at, has = !hidden && (best !== null || (last !== undefined && distance(last, player.at) < 3 && d <= W.nose))
-    const mind = has ? { ...at, sensed: you, hadYou: tick } : at, back = Math.abs(wrap(player.yaw - yawOf(player.at, lead.at))) > W.backDegrees * DEGREES
-    if (has && (input.same?.hands === true || d <= W.upon || (player.stance === 'sprint' && d <= P.hunt.runHeardMetres) || (back && m.ends!.leg >= W.patient))) return onHim(calmed(mind), lead, lead, lead.id)
+    const mind = has ? { ...at, sensed: you, hadYou: tick } : at, e = m.ends!, sees = inHisPicture(player.at, player.yaw, lead.at), turned_ = e.look !== undefined && Math.abs(wrap(player.yaw - e.look)) > W.turns * DEGREES
+    if (has && (input.same?.hands === true || d <= W.upon || (player.stance === 'sprint' && d <= P.hunt.runHeardMetres) || (!sees && e.leg >= W.patient))) return onHim(calmed(mind), lead, lead, lead.id)
     if (!has && (tick as number) - ((m.hadYou ?? m.since) as number) > ticks(W.loses)) return m.sensed === undefined || hidden ? { ...calmed(m), knows: 'givingUp', since: tick } : searching(tick, m, m.sensed, pair, events, 'lost')
+    // He has turned to it: round again, and it counts anew.
+    if (has && (turned_ || (sees && e.flits === undefined)) && (tick as number) - (e.since as number) > ticks(0.4)) { const round = goesRound(level, mind, endNow(e.lead), here); if (round !== null) return round }
     return thinkEnds(level, mind, endNow(m.ends!.lead)) ?? { ...calmed(mind), knows: 'givingUp', since: tick }
   }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))

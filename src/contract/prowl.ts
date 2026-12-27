@@ -95,7 +95,7 @@ export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 export type OwnEnd = 'waits' | 'circles' | 'mourns' | 'flees'
   /** 266 (animals/knowsHim.ts): it has gone by him before and nobody shot: it walks up to him, looks at him, has its nose at him, and goes. */
   | 'greets'
-  /** R431: one alone goes round and round him, out of his reach and heard, and comes as he has his hands full, or runs, or has had his back to it for too long. */
+  /** R431: one alone goes to and fro behind him, out of his reach, heard and hardly seen; it comes as he has his hands full, or runs, or has not looked round to it for too long. */
   | 'rings'
 
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
@@ -112,6 +112,9 @@ export interface EndLeg {
   /** It hurries, or it walks; and it keeps wide of `from`. */
   readonly quick?: true
   readonly wide?: true
+  /** 'rings': the way he looked as it set out on this leg, and it goes where he does not see it; `flits`: it stood before his eyes, and is out of them as fast as it can. */
+  readonly look?: number
+  readonly flits?: true
   /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. 'mourns': where the one lies that fell. */
   readonly along?: readonly Spot[]
   readonly off?: number

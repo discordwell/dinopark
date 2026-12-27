@@ -98,7 +98,7 @@ import { feetOf, groundAt } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM, SLIPS } from '../data/ownHands.ts'
-import { GRAZE } from '../data/prowl.ts'
+import { AGAIN, GRAZE } from '../data/prowl.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -435,7 +435,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
-  if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
+  // R431: with next to none of them left one that falls is known to them all.
+  if (fell > 0) b = { ...b, hands: taught(b.hands!, fell * (act.journey?.hunters?.heads !== undefined && sameOnes(level, unstepped).few ? AGAIN.fewTeach : 1), b.tick) }
   // R401: and that he has hurt one is known of him, not that he has fired.
   if ((shotHit !== null || shotBigOne) && b.hands !== undefined && b.hands.hurtOne !== true) b = { ...b, hands: { ...b.hands, hurtOne: true } }
   else if (shotFrom !== null && shotHit === null && !shotBigOne && b.hands !== undefined) b = { ...b, hands: { ...b.hands, bangs: { n: bangsNow(b.hands, b.tick) + 1, at: b.tick } } }
