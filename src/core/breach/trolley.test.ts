@@ -20,7 +20,7 @@ import { usableOf } from './usable.ts'
 /** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */
 const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): ZoneHatch => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as ZoneHatch
 const LONG = hatch(1, { x: 0, z: -10 }, { x: 0, z: -290 }), BENT = hatch(2, { x: 12, z: 0 }, { x: 112, z: 100 }, { x: 112, z: 0 }), LEFT = hatch(4, { x: 12, z: 4 }, { x: 112, z: -100 }, { x: 112, z: 4 }), SHORT = hatch(3, { x: -12, z: 0 }, { x: -72, z: 0 })
-const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, hatches: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', siren: 'nobody' } as unknown as ZoneRoom
+const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, hatches: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
 const level = { rooms: [room], seed: 5, animals: [], cellWorldMetres: 16 } as unknown as BreachLevel
 const toward = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
