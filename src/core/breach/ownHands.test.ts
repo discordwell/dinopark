@@ -229,6 +229,14 @@ describe('the cylinder looked into and loaded', () => {
     }
   })
 
+  it('from the first round to the last his hands are never at nothing', () => {
+    let act = run(withHands(out, { chambers: ['live', 'spent', 'live', 'spent', 'spent', 'spent'], loose: 4 }, { rounds: 2 }), { open: true }, ticks(LOOK_IN.openSeconds + LOOK_IN.lookSeconds) + 2).act
+    while (act.breach.rounds < 6) {
+      expect(act.breach.hands!.loading !== undefined || act.breach.hands!.turn !== undefined, JSON.stringify(act.breach.hands!.chambers)).toBe(true)
+      act = step(act, { open: true }).act
+    }
+  })
+
   it('only the spent cases fall, once, and lie where he stood', () => {
     const fell = run(two, { open: true }, ticks(3)), lots = fell.act.breach.hands!.dropped!
     expect(kinds(fell.events, 'hands').filter((e) => e.kind === 'hands' && e.did === 'cases')).toMatchObject([{ count: 4 }])

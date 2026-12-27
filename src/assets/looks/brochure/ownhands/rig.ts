@@ -3,7 +3,7 @@ import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, SKIN, type HandPose } from './hand.ts'
-import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, mixed, palmed as palmedRounds, rodAt, ROUND_SIZE, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
+import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND_SIZE, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
@@ -44,6 +44,10 @@ const MAGAZINE = { at: v(-0.035, -0.022, -0.29), turn: turnOf(0.12, 0.16, -0.16)
 
 /** The thumb is on the latch till the cylinder is out so far of its way. */
 const LATCH = 0.12
+/** The most his free hand goes from one thing to another, metres a second. */
+const FREE_HAND = 3.4
+/** The most the muzzle goes up or down, shares of the way a second. */
+const TIPS = 6.5
 
 /** An arm's length, wrist from the eye, at most. */
 const ARM = 0.52
@@ -268,7 +272,7 @@ export function createHands(press: Press): OwnHandsRig {
   /** The left hand as it was, and the gun's swing, from frame to frame. */
   let leftWas: Wrist | null = null, rightWas: Wrist | null = null, lampWas = false
   /** At the open cylinder: what he was at, and how far the hand was from where that has it as it began, which goes to nothing in a moment. So it is exactly where it has to be, and never jumps. */
-  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false
+  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0
   /** The rounds he had in his hand as he left the cylinder: they go to the coat with it. */
   let took_: { readonly n: number; readonly fingers: Matrix4 | null } = { n: 0, fingers: null }
   const lag = v(0, 0, 0)
@@ -333,7 +337,9 @@ export function createHands(press: Press): OwnHandsRig {
       hang.at.y -= 0.022 * way
       hang.turn.multiply(turnOf(-0.1 * way, 0, 0.05 * way))
       if (pistol && open > 0) {
-        hang = mix(hang, hangOpen(h), between(h.open, 0, 0.85))
+        // Whatever he leaves off, the muzzle comes down and is not down.
+        upWas = seconds <= 0 || h.open < 0.02 ? muzzleUp(h) : upWas + clamp(muzzleUp(h) - upWas, -TIPS * seconds, TIPS * seconds)
+        hang = mix(hang, hangOpen(h, upWas), between(h.open, 0, 0.85))
         hang.at.y += 0.012 * Math.sin(PI * open)
       }
       if (mag > 0) hang = mix(hang, TIPPED, mag)
@@ -502,7 +508,7 @@ export function createHands(press: Press): OwnHandsRig {
           atWas = c.at
         }
         since_ += seconds
-        const off = seconds <= 0 ? 0 : Math.exp(-since_ / (h.shuts === true ? 0.035 : 0.06))
+        const off = seconds <= 0 ? 0 : 1 - smooth(since_ / (h.shuts === true ? 0.13 : 0.2))
         want = { at: c.wrist.at.clone().addScaledVector(offAt, off), turn: new Quaternion().slerp(offTurn, off).multiply(c.wrist.turn), pose: blend(c.wrist.pose, poseWas, off) }
         near = 0
         inHand = { n: c.palm, shut: c.shut, fingers: c.fingers }
@@ -532,7 +538,7 @@ export function createHands(press: Press): OwnHandsRig {
       }
       const to = want ?? DOWN
       const from: Wrist = leftWas ?? to
-      const f = seconds <= 0 || near === 0 ? 1 : 1 - Math.exp(-seconds / near)
+      const f = seconds <= 0 || near === 0 ? 1 : Math.min(1 - Math.exp(-seconds / near), (FREE_HAND * seconds) / Math.max(1e-6, from.at.distanceTo(to.at)))
       const now: Wrist = { at: from.at.clone().lerp(to.at, f), turn: from.turn.clone().slerp(to.turn, f), pose: blend(from.pose, to.pose, f) }
       leftWas = now
       if (inHand === null) atWas = null

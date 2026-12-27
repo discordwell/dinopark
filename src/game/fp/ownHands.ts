@@ -10,6 +10,7 @@ import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createOwnHands } from '../../assets/looks/brochure/ownHands.ts'
 import { BOTTLES } from '../../core/data/bottles.ts'
 import { createFallenCases } from './cases.ts'
+import { createHandsBetween } from './handsBetween.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
 const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12, holds: 0.035 } as const
@@ -104,21 +105,22 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
   eye.add(rig.root)
   const cases = createFallenCases(lookStock('breach'))
   lay(cases.mesh)
-  const reach = createReach(), holds = createHeldOut()
+  const reach = createReach(), holds = createHeldOut(), frames = createHandsBetween()
   let drawn = 0
   let shot: number | null = null
   const p = new T.Vector3()
   return {
     root: rig.root,
-    draw(hands, camera, seconds) {
-      rig.root.visible = hands !== null
-      if (hands === null) {
+    draw(given, camera, seconds) {
+      rig.root.visible = given !== null
+      if (given === null) {
         cases.frame([], () => new T.Matrix4(), seconds)
         drawn = 0
         shot = null
         reach(null, 1)
         return
       }
+      const hands = frames(given, seconds)
       // Taken up off the counter (R271) it is in the frame from the first.
       drawn = hands.lies ? hands.drawn : toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
       shot = hands.shot

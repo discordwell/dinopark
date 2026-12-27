@@ -77,6 +77,12 @@ function struck(b: Pick<BreachState, 'tick' | 'player'>, h: HandsState, events: 
   return { ...h, chambers: h.chambers.map((c): Chamber => (c === 'spent' ? 'empty' : c)), ...(lies.length === 0 ? {} : { dropped: [...(h.dropped ?? []), ...lies].slice(-LOOK_IN.lots) }) }
 }
 
+/** One thing done, his hands are at the next in the same tick, where there is one: a round for the chamber before his thumb, or the cylinder on past a live one. */
+function goesOn(h: HandsState): HandsState {
+  if (h.turn !== undefined || !canLoad(h)) return h
+  return h.chambers[0] === 'empty' ? { ...h, loading: { of: 'round', seconds: 0 } } : { ...h, turn: 2 * HAIR }
+}
+
 /** One tick of the open cylinder or the magazine drawn, `wants` while it is to be open. */
 export function stepOpen(b: Pick<BreachState, 'tick' | 'player'>, was: HandsState, gun: Gun, wants: boolean, events: GameEvent[]): HandsState {
   if (!wants) {
@@ -91,13 +97,13 @@ export function stepOpen(b: Pick<BreachState, 'tick' | 'player'>, was: HandsStat
   const open = Math.min(1, was.open + TICK_SECONDS / LOOK_IN.openSeconds)
   const h: HandsState = { ...was, open, looked: open >= 1 ? Math.max(0, was.looked) + TICK_SECONDS : 0, hammer: 0, steady: 0 }
   if (gun === 'rifle' || h.looked < LOOK_IN.lookSeconds) return h
-  if (h.turn !== undefined) return turnedBy(h, h.turn < 0 ? Math.min(-h.turn, A_TICK_TURNS) : Math.min(1 - h.turn, A_TICK_TURNS), events)
+  if (h.turn !== undefined) return goesOn(turnedBy(h, h.turn < 0 ? Math.min(-h.turn, A_TICK_TURNS) : Math.min(1 - h.turn, A_TICK_TURNS), events))
   // ---- loading, for as long as it is open
   const { loading, ...idle } = h
   if (loading?.of === 'cases' || (canLoad(h) && h.chambers.includes('spent'))) {
     const before = loading?.of === 'cases' ? loading.seconds : 0, seconds = before + TICK_SECONDS
     const now = before < LOOK_IN.strikeAt && seconds >= LOOK_IN.strikeAt ? struck(b, idle, events) : idle
-    return seconds < LOOK_IN.casesSeconds ? { ...now, loading: { of: 'cases', seconds } } : { ...now, palm: Math.min(SIX, h.loose) }
+    return seconds < LOOK_IN.casesSeconds ? { ...now, loading: { of: 'cases', seconds } } : goesOn({ ...now, palm: Math.min(SIX, h.loose) })
   }
   if (!canLoad(h)) return idle
   const palm = h.palm ?? Math.min(SIX, h.loose)

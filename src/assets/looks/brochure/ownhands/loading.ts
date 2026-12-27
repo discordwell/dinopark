@@ -38,7 +38,7 @@ const UPWARD = { turn: turnOf(1.12, 0.28, 0.08), back: v(-0.048, -0.082, -0.3) }
 
 /** Shares of LOOK_IN.casesSeconds: the muzzle up, the palm over the rod, on it (`strikes`, the rules' own moment), off it, the muzzle down, the hand gone to the coat and back with a palm of rounds. */
 const STRIKES = LOOK_IN.strikeAt / LOOK_IN.casesSeconds
-const CASES = { up: [0, STRIKES - 0.08], over: [0.03, STRIKES - 0.12], falls: [STRIKES - 0.09, STRIKES], off: [STRIKES + 0.07, STRIKES + 0.2], down: [STRIKES + 0.14, 0.88], coat: [STRIKES + 0.1, 0.68], back: [0.7, 1] } as const
+const CASES = { up: [0, STRIKES - 0.08], over: [0.03, STRIKES - 0.12], falls: [STRIKES - 0.09, STRIKES], off: [STRIKES + 0.06, STRIKES + 0.18], down: [STRIKES + 0.14, 0.88], coat: [STRIKES + 0.07, 0.72], back: [0.72, 1] } as const
 /** Shares of a round: out of the palm between his fingers, over its chamber, let in, his fingers off it and the thumb on its rim, home. */
 const ROUND = { picked: 0.24, over: 0.44, in: 0.64, thumb: 0.8, letIn: 0.6 } as const
 
@@ -54,9 +54,14 @@ export const inChamber = (k: number, swung: number, turn: number, out: number): 
 const HOME = -0.0185
 const MOUTH = 0.0425
 
-/** Where the gun hangs with its cylinder out, eye space. */
-export function hangOpen(h: Pick<OwnHands, 'loading'>): Hang {
-  const u = h.loading?.of === 'cases' ? h.loading.share : 0, k = between(u, ...CASES.up) * (1 - between(u, ...CASES.down))
+/** How far the muzzle is up for the rod, 0 to 1. */
+export function muzzleUp(h: Pick<OwnHands, 'loading'>): number {
+  const u = h.loading?.of === 'cases' ? h.loading.share : 0
+  return between(u, ...CASES.up) * (1 - between(u, ...CASES.down))
+}
+/** Where the gun hangs with its cylinder out, eye space, the muzzle up so far. */
+export function hangOpen(h: Pick<OwnHands, 'loading'>, k = muzzleUp(h)): Hang {
+  const u = h.loading?.of === 'cases' ? h.loading.share : 0
   const turn = DOWNWARD.turn.clone().slerp(UPWARD.turn, k), back = DOWNWARD.back.clone().lerp(UPWARD.back, k)
   // His hand gives a little under the blow.
   const blow = h.loading?.of === 'cases' ? Math.max(0, 1 - Math.abs(u - STRIKES - 0.02) / 0.06) : 0
@@ -185,7 +190,8 @@ export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | '
   if (h.turn !== 0) {
     // From the rim down the cylinder's outer side, which goes with his fingers, and back for the next.
     const home = inChamber(0, swung, after ? h.turn : 0, TO_RIM + 0.0075)
-    const k = after ? between(h.turn, 0.08, 1) : 1, w = mixed(inEye(wristOf(home, THUMB_END), HAND.press), BESIDE, k)
+    // Drawn between two ticks it may be a little short of the chamber it has just come to.
+    const k = after ? between(h.turn < 0 ? 1 + h.turn : h.turn, 0.08, 1) : 1, w = mixed(inEye(wristOf(home, THUMB_END), HAND.press), BESIDE, k)
     return { ...none, wrist: { ...w, at: w.at.clone().add(AWAY_FROM.clone().multiplyScalar(Math.sqrt(Math.max(0, Math.sin(PI * k)))).applyQuaternion(gunTurn)), pose: blend(w.pose, HAND.keeps, between(k, 0.3, 1)) }, at: 'turns', shut: 1 }
   }
   const comes = between(h.open, 0.3, 1)
