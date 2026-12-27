@@ -24,7 +24,8 @@ import { LINE_BUILDER, type LineBuilder } from './lineBuilders.ts'
 import { askOf } from './rounds.ts'
 import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
-import { cashOf, type Escape, type Offer, type Run } from './state.ts'
+import { towards } from './furtherPlayers.ts'
+import { cashOf, type Escape, type Further, type Offer, type Run } from './state.ts'
 
 export interface Pace {
   /** Seconds a person takes over a click, at least and at most; the choice is made when they are up. */
@@ -89,6 +90,8 @@ export interface PlayRunning {
   readonly answers?: CommanderName
   /** What he does with a letter that has come (R308): opens it at once, or lets it lie and builds till it opens itself. */
   readonly post?: 'opens' | 'waits'
+  /** Whether he has a party come and look on the letter's own day (R406), when he has met its ask before; he then sees to what it would like first. Left out, he takes the money. */
+  readonly further?: (further: Further, run: Run) => boolean
   /** Whether he furnishes the zoo (gardener.ts): hedges and one garden, the same strewn about, or nothing. */
   readonly gardens?: Gardens
   /** Hears each tick, for the measures. */
@@ -133,7 +136,16 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     tried = park.day
     return COASTER_BUILDER[options.coasters](park, createRng(seed).fork(`coaster:${park.day}`), Math.min(60, park.cashM))
   }
+  let offered: Further | null = null, lookedWith = ''
+  const wished = createRng(seed).fork(`further:${player}`)
   const decide = (park: FbPark): Action | null => {
+    const { further } = run, purse = `${park.nextId}:${Math.floor(park.cashM)}`
+    // Asked again only when the purse or what stands has changed.
+    if (further?.goes && further.shown === undefined && purse !== lookedWith) {
+      lookedWith = purse
+      const nearer = towards({ park, today: run.today }, further, wished)
+      if (nearer) return nearer
+    }
     const big = coaster(park)
     if (big) return big
     if (player === 'careless') return careless(park, rng) ?? gondola(park)
@@ -161,6 +173,10 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       continue
     }
     if (run.sealed && options.post !== 'waits') enterNow({ tick: run.tick, kind: 'open' })
+    if (run.further && !run.further.goes && run.further.round !== offered?.round) {
+      offered = run.further
+      if (options.further?.(offered, run)) enterNow({ tick: run.tick, kind: 'further', go: true })
+    }
     if (run.park.round !== letters || (run.move && run.move.month !== month)) {
       letters = run.park.round
       month = run.move?.month ?? month

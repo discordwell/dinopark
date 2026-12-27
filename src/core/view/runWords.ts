@@ -326,6 +326,14 @@ export const REFUSED_ALL: Readonly<Partial<Record<keyof typeof REFUSED_WHY, stri
   'back-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
   'door-blocked': 'It wants a free square before its door.',
 }
+/** The gold steps back (R407): the assistant, once, and what stands on his button from then on. */
+export const OWN_WAY = {
+  get says() { return `You do not need me for this. Call me (${KEY.ask}).` },
+  where: 'Where would you put it?',
+  which: 'Which would you buy?',
+  /** Once he has been asked: from now on without being asked. */
+  always: 'Show me every time',
+} as const
 /** What is in the way of what is in hand, by name, and the nearest ground that takes it (view/nearFit.ts). */
 export const IN_THE_WAY = {
   stands: (thing: string): string => `${thing} is in the way.`,
@@ -489,6 +497,10 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
 export const GIFT_BACK = 'No, it comes with us'
 /** "On to next month" with a yes pressed once and not again. */
 export const STILL_ASKS = 'They still wait for a yes or a no.'
+/** The assistant, as the month goes out over an offer he has hardly had before him (day-6, D267: "do not let a cheap offer pass unread"). */
+export const OFFER_GOES = 'Somebody has been waiting for a yes or a no all month, and goes home tonight.'
+/** Under the price of what goes for half of it, in the list. */
+export const SALE_TILL = 'this month'
 /** The advisor, at the first of DinoTopia's animals. */
 export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month. It can go straight into a crate and come with us: it is in the list of what goes.`
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
@@ -603,6 +615,8 @@ export const POINTED = {
   lab: 'The lab. The purple light shows which building the zoo is run from.',
   /** A square crossed out in red ("never understood": day-2, by the lab). */
   crossed: (pen: string, by: Screen | null): string => `Crossed out: guests at ${pen}’s rail can see this. ${by ? `Behind ${SCREENS[by]} they would not.` : 'Only its pen turned or moved would mend that.'}`,
+  /** The crossed eye over a guest who has been at a rail. */
+  works: (pen: string, by: Screen | null): string => `They came to see ${pen}, and all they saw from its rail was our lanes and yards.${by ? ` ${SCREENS[by].charAt(0).toUpperCase()}${SCREENS[by].slice(1)} between would hide them.` : ''}`,
   tower: (sees: string): string => `The coin and the arrow: this tower earns less than it could. ${sees}`,
   thoughts: {
     lovely: 'They liked what they saw.',

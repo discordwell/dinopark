@@ -5,7 +5,9 @@ import type { RideHost } from './rideHand.ts'
 /** Pixels in from the window's edge it stands. */
 const IN = 40
 
-export function createGoldEdge(host: Pick<RideHost, 'overlay' | 'pageOf' | 'look' | 'covered'>): { /** The ground it is about, metres, or null. */ at(to: { readonly x: number; readonly z: number } | null): void; dispose(): void } {
+/** An eye, for what wants to be seen and does not take the view there by itself (runGame.ts, D263). */
+export const SEEN_EDGE = 'M-8 0Q0 -7.5 8 0Q0 7.5 -8 0ZM0 -3.2A3.2 3.2 0 1 0 0.01 -3.2Z'
+export function createGoldEdge(host: Pick<RideHost, 'overlay' | 'pageOf' | 'look' | 'covered'>, mark: { readonly colour: string; readonly icon: string } = { colour: '#ffb928', icon: GOLD_EDGE }): { /** The ground it is about, metres, or null. */ at(to: { readonly x: number; readonly z: number } | null): void; dispose(): void } {
   const layer = Object.assign(document.createElement('div'), { className: 'gold-edge' })
   layer.style.cssText = 'position:absolute;inset:0;pointer-events:none'
   host.overlay.append(layer)
@@ -17,7 +19,7 @@ export function createGoldEdge(host: Pick<RideHost, 'overlay' | 'pageOf' | 'look
       if (next === null && layer.matches(':hover')) return
       to = next
       const off = to && offWindow({ width: innerWidth, height: innerHeight }, [host.pageOf(to.x, to.z)], IN, covered)
-      edge.show(off && { at: off, colour: '#ffb928', icon: GOLD_EDGE }, IN, covered)
+      edge.show(off && { at: off, ...mark }, IN, covered)
     },
     dispose: () => layer.remove(),
   }
