@@ -39,7 +39,7 @@ const UPWARD = { turn: turnOf(1.12, 0.28, 0.08), back: v(-0.048, -0.082, -0.3) }
 
 /** Shares of LOOK_IN.casesSeconds: the muzzle up, the palm over the rod, on it (`strikes`, the rules' own moment), off it, the muzzle down, the hand gone to the coat and back with a palm of rounds. */
 const STRIKES = LOOK_IN.strikeAt / LOOK_IN.casesSeconds
-const CASES = { up: [0, STRIKES - 0.08], over: [0.03, STRIKES - 0.12], falls: [STRIKES - 0.09, STRIKES], off: [STRIKES + 0.06, STRIKES + 0.18], down: [STRIKES + 0.14, 0.88], coat: [STRIKES + 0.07, 0.72], back: [0.72, 1] } as const
+const CASES = { up: [0, STRIKES - 0.08], over: [0.03, STRIKES - 0.12], falls: [STRIKES - 0.09, STRIKES], off: [STRIKES + 0.06, STRIKES + 0.18], down: [STRIKES + 0.14, 0.88], coat: [STRIKES + 0.07, 0.69], back: [0.69, 0.87] } as const
 /** Shares of a round: out of the palm between his fingers, over its chamber, let in, his fingers off it and the thumb on its rim, home. */
 export const ROUND = { picked: 0.24, over: 0.42, in: 0.66, thumb: 0.8, letIn: 0.67 } as const
 
@@ -85,7 +85,7 @@ function wristOf(at: Vector3, by: Vector3, way: Vector3, comes: number): { reado
 }
 
 /** Where up to six rounds lie in the open palm, side by side across it, to be counted: along the hand, and before it. Shut, they lie where the grip has them. */
-const LIE_OPEN = [[0.066, 0.0275], [0.05, 0.029], [0.082, 0.0255], [0.034, 0.0295], [0.098, 0.0255], [0.114, 0.031]] as const
+const LIE_OPEN = [[0.0644, 0.0246], [0.0472, 0.0286], [0.0816, 0.0226], [0.03, 0.0298], [0.0988, 0.021], [0.116, 0.0335]] as const
 /** Round `i` in the left hand's frame, the hand `shut` so far, 0 to 1. */
 function inPalm(i: number, shut: number, grip: Grip): Matrix4 {
   const [y0, z0] = LIE_OPEN[i]!, [y1, z1] = grip.spare.at[i]!
@@ -160,7 +160,7 @@ export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | '
       w.at.add(v(-0.1, 0.03, 0.03).multiplyScalar(Math.sin(PI * k)))
       return { ...none, palm: 0, wrist: w, at: 'cases' }
     }
-    return { ...none, wrist: mixed({ ...DOWN, pose: grip.keeps }, SHOWS, between(u, ...CASES.back)), at: 'cases', shut: 1 - between(u, 0.76, 1) }
+    return { ...none, wrist: mixed({ ...DOWN, pose: grip.keeps }, SHOWS, between(u, ...CASES.back)), at: 'cases', shut: 1 - between(u, 0.71, 0.83) }
   }
   if (h.loading?.of === 'round') {
     const u = h.loading.share, i = Math.max(0, h.palm - 1)
