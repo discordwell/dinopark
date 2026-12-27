@@ -15,7 +15,7 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { NightPiece, OwnPiece, OwnTurn } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
-import { FOUNTAIN_COVERS, GLASS_STANDS, HALF_SPOT, OWN_BOULDER, OWN_CLEAR, OWN_GROUND, OWN_RUN, OWN_SHUTS, OWN_SOLIDS, type OwnSolid } from '../data/ownNight.ts'
+import { FOUNTAIN_COVERS, GLASS_STANDS, HALF_SPOT, OWN_BOULDER, OWN_CLEAR, OWN_CYPRESS, OWN_GROUND, OWN_RUN, OWN_SHUTS, OWN_SOLIDS, type OwnSolid } from '../data/ownNight.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { JOIN } from '../frontback/pieces.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
@@ -55,7 +55,7 @@ function armsOf(p: OwnPiece, broken: boolean): Shape[] {
 function standsOf(p: OwnPiece, broken: boolean): Stands[] {
   if (p.kind === 'hedge' || p.kind === 'wall') return armsOf(p, broken).map((shape) => ({ shape, from: 0, to: OWN_RUN[p.kind as 'hedge' | 'wall'].tall, move: true, sight: true, soft: false }))
   if (broken) return []
-  const solids: readonly OwnSolid[] = p.kind === 'post' && p.look === 1 ? OWN_BOULDER : OWN_SOLIDS[p.kind]
+  const solids: readonly OwnSolid[] = p.kind === 'post' && p.look === 1 ? OWN_BOULDER : p.kind === 'trees' && p.look === 0 ? OWN_CYPRESS : OWN_SOLIDS[p.kind]
   return solids.map((s) => {
     const [x, z] = TURNED[p.turn](...s.at)
     const at = { x: p.x + x, z: p.z + z }

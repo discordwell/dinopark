@@ -89,7 +89,7 @@ export function openMove(root: HTMLElement,
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const { councilM, startM } = landingOf(moved.cashM, moved.councilM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`
-  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0) + packing.kept.filter((d) => d.kind === 'statue').length, packing.gondola, packing.drawings, packing.shipped)
+  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0) + packing.kept.filter((d) => d.kind === 'statue').length, packing.garden.length > 0, packing.gondola, packing.drawings, packing.shipped)
   const back = onBack ? `<button class="back" data-back="1">${esc(T.back)}</button>` : ''
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {

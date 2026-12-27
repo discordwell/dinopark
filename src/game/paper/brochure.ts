@@ -13,10 +13,10 @@ import { SPECIES } from '../../core/data/species.ts'
 import { FONT } from './fonts/faces.ts'
 import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from './labels.ts'
 import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from './sheet.ts'
-import { animalOf } from './brochure/animal.ts'
+import { animalOf, nthOfKind } from './brochure/animal.ts'
 import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
 import { drawGround, WAY } from './brochure/ground.ts'
-import { cross, deck, fence, gallery, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand, wayMark } from './brochure/marks.ts'
+import { cross, deck, fence, gallery, gate, hatch, markOn, MOAT, nthMark, outline, shapeOf, stairs, stand, wayMark } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
 import { drawCable, drawGlass, drawStation, drawStop, drawTrack, wayStation } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
@@ -388,6 +388,9 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
     ctx.fillStyle = 'rgba(90,50,20,.28)'
     ctx.fill()
     animal = stand(c, of, [fit.animal.x + fit.animal.w / 2, fit.animal.y + fit.animal.h / 2], fit.animal.w * Math.min(1, drawnScale(p.genes)), { middle: true, line: 0.9 })
+    // Over the end of its tail, inside its own box.
+    const nth = nthOfKind(c.paper.pens, p)
+    if (nth !== null) nthMark(ctx, [fit.animal.x + 6.8, fit.animal.y + 6.8], nth)
   }
   return { animal, words: fit.block.rows.map((row) => ({ text: row.set.text, of: `pen:${p.id}`, box: say(ctx, c.paper.rides === undefined && c.paper.tracks === undefined ? row.set : { ...row.set, halo: hunts(p.species) ? INK.hunter : INK.grazer }, fit.words.x + row.x, fit.words.y + row.y) })) }
 }
