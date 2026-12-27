@@ -69,6 +69,23 @@ describe('one alone', () => {
     expect(mind(later.act).knows).not.toBe('guarding')
   })
 
+  // A scripted night, 2026-12-27 (the driving player, island 5): it left off as one of a pair does that has lost its other, called once more, and a pair came over to it.
+  it('calls nobody over as it leaves off, however the last one did, with a calm pair near', () => {
+    const start = by(14, true), one = it_(start), near = start.breach.actors.find((a) => a.pack !== null && a.pack !== pack && a.mode !== 'dead')!.pack!
+    const heard = ['rounds', 'returns', 'calls', 'lies', 'trails', 'gone'].map((how) => {
+      const b = start.breach, beside = openNear(night.level, 'big', { x: one.at.x + 22, z: one.at.z, y: groundAt(night.level, { x: one.at.x + 22, z: one.at.z }) }, 9)!
+      const act: BreachAct = {
+        ...start, breach: {
+          ...b, actors: b.actors.map((a) => (a.pack === pack ? a : a.pack === near ? { ...a, at: beside, feet: beside.y } : a.pack === null ? a : { ...a, mode: 'dead' as const })),
+          prowl: b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'givingUp' as const, since: b.tick, sensed: { ...b.player.at, y: groundAt(night.level, b.player.at) }, lone: { at: (b.tick - 40 * TICK_HZ) as Tick, from: { ...one.at, y: groundAt(night.level, one.at) } }, ended: { how: how as 'gone', at: (b.tick - 1) as Tick } } : m)),
+          player: { ...b.player, underground: null, stance: 'crouch' },
+        },
+      }
+      return said(goes(act, 45, { crouch: true }).events, 'calls')
+    })
+    expect(heard).toEqual([0, 0, 0, 0, 0, 0])
+  }, 240_000)
+
   it('does not come at him who stands in its sight: it calls, once in the night, waits, and lets him be', () => {
     const first = goes(by(14), 40)
     // Beside it again a minute later (a scripted night, 2026-12-27: it called a second time).

@@ -196,7 +196,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
     // tick, half the one and half the other: scripted nights, 2026-12-23).
     if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
-    const other = pair.length === 1 && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
+    // R418: nobody comes over to the one that is alone, and it calls once in the night (lonely.ts).
+    const other = pair.length === 1 && !isLone(level, m.pack) && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
     // R381: to those his lamp shines on he stands in light, and to the others in the dark he is in.
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })

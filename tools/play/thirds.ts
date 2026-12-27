@@ -25,7 +25,8 @@ interface Siren { readonly area: string; own: string; came: number; went: boolea
 interface Car { readonly leg: string; readonly number: number; coughs: number; died: boolean; had: string[] }
 const lids: Lid[] = [], sirens = new Map<string, Siren>(), cars = new Map<string, Car>()
 const PLAIN = 16
-let calls = 0, beside = 0
+const calls: (readonly [leg: string, second: number, metres: number, knows: string, called: number | null])[] = []
+let beside = 0
 
 /** The nearest living thing he has in plain sight from the gap, whichever way he looks. */
 function nearest({ level, breach: b }: BreachAct): Lid['near'] {
@@ -48,7 +49,7 @@ function watch(act: BreachAct, events: readonly GameEvent[]): void {
   for (const e of events) {
     if (e.kind === 'behind') { const s = sirens.get(leg) ?? { area: leg, own: e.what, came: 0, went: false }; sirens.set(leg, e.step === 'goes' ? { ...s, went: true } : { ...s, came: s.came + 1 }) }
     if (e.kind === 'allClear' && !sirens.has(leg)) sirens.set(leg, { area: leg, own: sirenOwnOf(level.rooms![e.zone]!) ?? 'simple', came: 0, went: false })
-    if (e.kind === 'prowl' && e.what === 'calls' && isLone(level, e.pack)) calls++
+    if (e.kind === 'prowl' && e.what === 'calls' && isLone(level, e.pack)) { const m = b.prowl?.find((x) => x.pack === e.pack); calls.push([leg, Math.round((b.tick as number) / TICK_HZ), Math.round(distance(e.at, b.player.at)), m?.knows ?? '-', m?.lone?.at ?? null]) }
     if (e.kind === 'jeep') {
       const c = cars.get(leg) ?? { leg, number: carOf(level.road!), coughs: 0, died: false, had: [] }
       cars.set(leg, c)
