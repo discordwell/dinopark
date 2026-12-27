@@ -59,7 +59,7 @@ const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
 
 /** The park the road's rules read: the night's own men and books, and nothing built. */
 function wild(park: PublicPark, huts: readonly SiteCell[], spec: RoadSpec): PublicPark {
-  const { own: _o, coasters: _c, grounds: _g, stands: _s, penNights: _n, patrollers: _p, overrunPairs: _r, bunkerDoor: _d, finishedWalk: _f, strays: _t, ...rest } = park
+  const { own: _o, coasters: _c, grounds: _g, stands: _s, penNights: _n, patrollers: _p, overrunPairs: _r, bunkerDoor: _d, finishedWalk: _f, strays: _t, roamers: _l, ...rest } = park
   return {
     ...rest, terrain: park.terrain.map(() => 'open'), pens: [], views: [], walk: [], stops: [], keeperTunnels: [], otherCenters: [], stations: huts,
     visitorCenter: cell(0, 0), lab: cell(0, 4), bunker: cell(0, 8), strongpoint: cell(0, 12), leader: null, strays: spec.strays,

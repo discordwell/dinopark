@@ -12,6 +12,7 @@ import { DAY_TICKS } from '../running/clock.ts'
 import type { Passed } from './day.ts'
 import { ownDayNow, ownDayPull } from './ownDay.ts'
 import { readIsle, viewCells, type AreaReading, type IsleReading } from './reading.ts'
+import { looseWho } from './roamers.ts'
 import { isDone, isStatueOf, setBy } from './setBy.ts'
 import type { Area, Happened, Isle, Party, PartyOutcome } from './state.ts'
 
@@ -19,12 +20,22 @@ import type { Area, Happened, Isle, Party, PartyOutcome } from './state.ts'
 export interface Standing { readonly area: Area; readonly pen: FbPen }
 export const standing = (isle: Isle, who: number): Standing | null => { for (const area of isle.areas) for (const pen of area.site.pens) if (pen.who === who) return { area, pen }; return null }
 
+/** Where one of his is to be looked at, in its pen or loose on a range (R425): its area, and its number there. */
+const livesIn = (isle: Isle, who: number): { readonly area: Area; readonly id: number; readonly pen: FbPen | null } | null => {
+  const at = standing(isle, who), loose = at ? undefined : looseWho(isle, who)
+  return at ? { area: at.area, id: at.pen.id, pen: at.pen } : loose ? { area: loose.area, id: loose.who.id, pen: null } : null
+}
+/** From a window it is seen wherever it is; anything else they ask for wants it in its pen. */
+const fromWindow = (p: Pick<Party, 'how' | 'sets'>): boolean => !p.sets && (p.how === 'water' || p.how === 'window')
+
 /** From the rail of one the other is seen as well: their platforms are as near as an animal's card says they are ("you also see"). */
 export const oneRail = (a: FbPen, b: FbPen): boolean => { const p = penEnds(a).front, q = penEnds(b).front; return p >= 0 && q >= 0 && Math.max(Math.abs(xOf(p) - xOf(q)), Math.abs(yOf(p) - yOf(q))) <= TOWER.view[0] }
 
 /** What is still missing of what they want to see: one of the two in its crate, or in another area; how many squares their rails are apart, and how many they may be; what a window has not got yet. */
 export type Missing =
   | { readonly what: 'crate'; readonly who: number }
+  /** It runs loose on a range, and they want it at a rail, by the loop or among things set there: that wants a pen (R425). */
+  | { readonly what: 'loose'; readonly who: number }
   | { readonly what: 'apart'; readonly who: number; readonly area: HeartId }
   | { readonly what: 'far'; readonly squares: number; readonly most: number }
   | { readonly what: 'window'; readonly has: number | null; readonly wants: number | 'water' }
@@ -33,20 +44,21 @@ export type Missing =
   | { readonly what: 'sets'; readonly has: number; readonly n: number; readonly who: number }
 export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): Missing | null {
   if (seenSo(isle, p)) return null
-  const at = p.who.map((w) => standing(isle, w)), gone = at.indexOf(null)
+  const live = p.who.map((w) => livesIn(isle, w)), gone = live.indexOf(null), loose = fromWindow(p) ? -1 : live.findIndex((l) => l?.pen === null)
   if (gone >= 0) return { what: 'crate', who: p.who[gone]! }
+  if (loose >= 0) return { what: 'loose', who: p.who[loose]! }
   if (p.sets) return { what: 'sets', has: setNow(isle, p)!, n: p.sets.n, who: p.who[0]! }
-  const [a, b] = at as Standing[]
-  if (b && b.area !== a!.area) return { what: 'apart', who: p.who[1]!, area: b.area.id }
+  const [a, b] = live
+  if (b && b.area.id !== a!.area.id) return { what: 'apart', who: p.who[1]!, area: b.area.id }
   if (p.how === 'loop') return { what: 'loop', who: p.who[0]! }
   if (p.how === 'rail') {
-    const f = penEnds(a!.pen).front, g = penEnds(b!.pen).front
+    const f = penEnds(a!.pen!).front, g = penEnds(b!.pen!).front
     return { what: 'far', squares: Math.max(Math.abs(xOf(f) - xOf(g)), Math.abs(yOf(f) - yOf(g))), most: TOWER.view[0] }
   }
   // One window has the one of them in it and not the other, or none has either.
   const { resorts } = readIsle(isle).areas.find((x) => x.area.id === a!.area.id)!, sees = (pen: number): boolean => resorts.some((r) => r.joined && r.sees.includes(pen))
-  if (p.how === 'water') return { what: 'window', has: sees(a!.pen.id) ? p.who[0]! : null, wants: sees(a!.pen.id) ? 'water' : p.who[0]! }
-  return sees(a!.pen.id) ? { what: 'window', has: p.who[0]!, wants: p.who[1]! } : { what: 'window', has: sees(b!.pen.id) ? p.who[1]! : null, wants: p.who[0]! }
+  if (p.how === 'water') return { what: 'window', has: sees(a!.id) ? p.who[0]! : null, wants: sees(a!.id) ? 'water' : p.who[0]! }
+  return sees(a!.id) ? { what: 'window', has: p.who[0]!, wants: p.who[1]! } : { what: 'window', has: sees(b!.id) ? p.who[1]! : null, wants: p.who[0]! }
 }
 
 /** How many of what he is to set by it stand there; null where it is in no pen. */
@@ -69,12 +81,13 @@ export function statueFor(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
 /** Whether what they want to see stands so. */
 export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): boolean {
   if (p.sets) return (setNow(isle, p) ?? 0) >= p.sets.n
-  const [a, b] = p.who.map((w) => standing(isle, w))
-  if (!a || (p.who.length > 1 && (!b || b.area !== a.area))) return false
-  if (p.how === 'rail') return oneRail(a.pen, b!.pen)
-  if (p.how === 'loop') { const line = a.area.ride; return !!line && squareCells(a.pen.corner, sideOf(a.pen))!.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) }
+  const [a, b] = p.who.map((w) => livesIn(isle, w))
+  if (!a || (p.who.length > 1 && (!b || b.area.id !== a.area.id))) return false
+  if (!fromWindow(p) && (!a.pen || (b && !b.pen))) return false
+  if (p.how === 'rail') return oneRail(a.pen!, b!.pen!)
+  if (p.how === 'loop') { const line = a.area.ride; return !!line && squareCells(a.pen!.corner, sideOf(a.pen!))!.some((c) => line.some((l) => cheb(c, l) <= RIDE.sightCells)) }
   const read = readIsle(isle).areas.find((x) => x.area.id === a.area.id)!
-  return read.resorts.some((r) => r.joined && r.sees.includes(a.pen.id) && (p.how === 'water' ? r.views.includes('water') : r.sees.includes(b!.pen.id)))
+  return read.resorts.some((r) => r.joined && r.sees.includes(a.id) && (p.how === 'water' ? r.views.includes('water') : r.sees.includes(b!.id)))
 }
 
 /** Guests who would come with the rail of a pen shut for a day: fewer want to, and rooms and seats are as they are. */
