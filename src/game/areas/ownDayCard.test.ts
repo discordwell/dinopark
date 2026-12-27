@@ -1,0 +1,69 @@
+/** The card of a day of his own (R388): what holds it and what calls it off stand still under his hand (D318), and it says what a stop does and what stands before the way (D320). */
+import { describe, expect, it } from 'vitest'
+import { playIsle } from '../../core/areas/play.ts'
+import { areaAct } from '../../core/areas/acts.ts'
+import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
+import { OWN_DAY } from '../../core/data/areas.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { KIND, N, cellOf, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
+import { hiddenAt, hidesWay } from '../../core/running/walkWay.ts'
+import { ownDayPicks, ownDayView, type OwnDayView } from '../../core/view/ownDayView.ts'
+import { ownDayHtml } from './ownDayCard.ts'
+
+const PLAYED: Isle = { ...playIsle(5, landingZoo(5), 'sensible', 12).isle, cashM: 900, big: null }
+const view = (isle: Isle, picked: OwnDayView['asked'] | null = null): OwnDayView => ownDayView(isle, isle.day * DAY_TICKS, picked)!
+const named = (): Isle => { const out = areaAct(PLAYED, { do: 'ownDay', asked: { ...view(PLAYED).asked, ahead: 3 } }); if (!out.ok) throw new Error(out.refusal.code); return out.isle }
+const footOf = (html: string): string => html.slice(html.indexOf('<div class="foot">'))
+
+describe('its two buttons', () => {
+  // day-3b, 2026-12-27: with the eighth of them in it the list was a row shorter, "Call it off, $88.0M back" stood where "Change it" had, and the whole day went with one press.
+  it('stand under all that scrolls, alone, however many go round', () => {
+    const isle = named()
+    let v = view(isle)
+    const feet = new Set<string>(), many: number[] = []
+    for (;;) {
+      const html = ownDayHtml(v, 'who'), foot = footOf(html)
+      expect(html.indexOf('data-scrolls="all"')).toBeLessThan(html.indexOf('class="row"'))
+      expect(foot.match(/<button/g)).toHaveLength(2)
+      expect(foot.indexOf('data-action="go"')).toBeLessThan(foot.indexOf('data-action="off"'))
+      feet.add(foot.replace(/>[^<]+</g, '><').replace(/aria-disabled="true" data-(no|needs)="[^"]*"/, '').replace(/\s+/g, ' '))
+      many.push(v.walk.length)
+      if (v.walk.length >= OWN_DAY.walkers || !v.rest.length) break
+      v = view(isle, ownDayPicks(v, 'who', `${v.rest[0]!.area}:${v.rest[0]!.pen}`))
+    }
+    expect(many.at(-1)).toBe(OWN_DAY.walkers)
+    expect(feet.size).toBe(1)
+  })
+  it('call it off only after they have asked', () => {
+    const v = view(named())
+    expect(footOf(ownDayHtml(v, 'who', false))).toMatch(/<span>Call it off, \$[\d.]+M back<\/span>/)
+    expect(footOf(ownDayHtml(v, 'who', true))).toMatch(/<span>Sure\? Call it off, \$[\d.]+M back<\/span>/)
+  })
+})
+
+describe('the way', () => {
+  it('is said to go past what he points at, or why it does not, his own animal\'s pen like any other', () => {
+    const v = view(PLAYED), { site } = areaOf(PLAYED, v.asked.area)!, own = v.who.pen
+    const said = view(PLAYED, ownDayPicks(v, 'past', String(own)))
+    expect(said.stops).toHaveLength(1)
+    expect(said.stops[0]).toMatchObject({ id: own, name: `${v.who.name}’s rail`, is: 'past' })
+    expect(ownDayHtml(said, 'past')).toContain(`Past ${v.who.name}’s rail`)
+    // A pen whose rail no walk reaches.
+    const lost = { ...PLAYED, areas: PLAYED.areas.map((a) => (a.id === v.asked.area ? { ...a, site: { ...a.site, kind: a.site.kind.map((k, c) => (c === penEnds(site.pens.find((p) => p.id === own)!).front ? KIND.free : k)) } } : a)) }
+    expect(view(lost, { ...v.asked, past: [own] }).stops[0]?.is).toBe('cut')
+  })
+  it('says which house stands before it, and for how many squares', () => {
+    const kind = new Uint8Array(N) as unknown as Parameters<typeof hidesWay>[0]['kind'], owner = new Int16Array(N).fill(-1) as unknown as Parameters<typeof hidesWay>[0]['owner'], ground = { kind, owner }
+    // A row of squares, and a house of three by three to the south and east of its middle, which is before it as the plan is looked at.
+    const way = Array.from({ length: 12 }, (_, i) => cellOf(4 + i, 5))
+    for (let y = 6; y < 9; y++) for (let x = 9; x < 12; x++) { kind[cellOf(x, y)] = KIND.building; owner[cellOf(x, y)] = 77 }
+    const hides = hidesWay(ground, way), gone = way.filter((c) => hiddenAt(ground, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M) > 0.5)
+    expect(hides).toEqual([{ id: 77, cells: gone }])
+    expect(gone.length).toBeGreaterThan(1)
+    expect(hidesWay(ground, way.map((c) => c + 10 * 30))).toEqual([])
+    const v = view(PLAYED)
+    expect(ownDayHtml({ ...v, hides: [{ what: 'The resort', at: 0, squares: 6 }] }, 'who')).toContain('The resort stands before 6 squares of the way: nobody sees them there.')
+  })
+})
