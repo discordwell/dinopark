@@ -230,7 +230,7 @@ export function whyToday(run: Run): Why {
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
   const found = top as { pen: number; kind: WhyKind; by: number } | null
-  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? found.kind === 'hurt' ? TALK_OF(run.talk!) : WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen', found.kind === 'far' ? wayTo(park, found.pen).length : undefined) : '' }
+  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? found.kind === 'hurt' ? TALK_OF(run.talk!) : WHY_LINE[found.kind](found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen', found.kind === 'far' ? wayTo(park, found.pen).length : undefined) : '' }
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
