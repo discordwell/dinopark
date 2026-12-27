@@ -18,11 +18,11 @@ import { isHunter, yardCells } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { LENT_M, lent } from './site.ts'
-import { areaOf, type Area, type Isle } from './state.ts'
+import { areaOf, type Area, type Isle, type Range } from './state.ts'
 
 /** The shelves of the area's tools, and what stands on them. */
 export type Shelf = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young'
-export type Tile = 'resort' | 'station' | 'fence' | 'loop' | 'mast' | 'lookout' | 'flyer' | `lot:${PreyKind | HunterKind}`
+export type Tile = 'resort' | 'station' | 'fence' | 'hunting' | 'loop' | 'mast' | 'lookout' | 'flyer' | `lot:${PreyKind | HunterKind}`
 /** A tower that could stand now: whose platform, and the three it would see; or the one animal, set down or moved, that would make it so. */
 export interface TowerNext {
   readonly pen: number | null
@@ -111,6 +111,8 @@ function findCallers({ area, brood }: AreaReading): boolean {
 }
 const GRAZERS = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => !isHunter(s))
 
+/** A range is opened for hunting where one fences it and buys what runs there, away from the names on its card (day-7, D395); how many are kept is on the card. */
+const hunted = (r: Range): Where => (r.hunted ? { on: 'range', range: r.id } : shelf('range', 'hunting'))
 /** Where a wish of a heart's is done now; null where nothing there would do it, and then nobody asks. */
 export function whereOf(isle: Isle, heart: HeartId, wish: WishId): Where | null {
   const a = readIsle(isle).areas.find((x) => x.area.id === heart)
@@ -128,9 +130,9 @@ export function whereOf(isle: Isle, heart: HeartId, wish: WishId): Where | null 
     case 'saddles': case 'manySaddles': case 'pair': case 'teeth': case 'rexEgg': return shelf('animals')
     case 'range': case 'greatRange': return shelf('range', 'fence')
     case 'prey': return jeeps ? shelf('range', 'lot:gallimimus') : shelf('range', 'fence')
-    case 'hunters': case 'raptorHeads': return !jeeps ? shelf('range', 'fence') : !jeeps.range.pack ? shelf('range', 'lot:velociraptor') : { on: 'range', range: jeeps.range.id }
+    case 'hunters': case 'raptorHeads': return !jeeps ? shelf('range', 'fence') : !jeeps.range.pack ? shelf('range', 'lot:velociraptor') : hunted(jeeps.range)
     case 'breeding': { const second = a.ranges.find((r) => !r.jeeps && !(r.range.pack && r.range.prey)); return second ? shelf('range', second.range.prey ? 'lot:velociraptor' : 'lot:gallimimus') : shelf('range', 'fence') }
-    case 'rexHead': return !jeeps ? shelf('range', 'fence') : jeeps.range.pack?.kind === 'tyrannosaurus' ? { on: 'range', range: jeeps.range.id } : shelf('range', 'lot:tyrannosaurus')
+    case 'rexHead': return !jeeps ? shelf('range', 'fence') : jeeps.range.pack?.kind === 'tyrannosaurus' ? hunted(jeeps.range) : shelf('range', 'lot:tyrannosaurus')
     case 'away': case 'fullYard': return shelf('young')
     case 'lookout': return shelf('net', 'lookout')
     case 'dive': case 'greatNet': return shelf('net', 'mast')

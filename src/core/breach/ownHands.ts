@@ -336,7 +336,7 @@ export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachStat
  */
 export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
   const h = b.hands, gun = b.mapNight?.gun
-  if (h?.fills === undefined || h.swap !== undefined) return [b, given]
+  if (h?.fills === undefined || h.swap !== undefined || b.bottles?.held !== undefined) return [b, given]
   const { fills, ...without } = h, live = gunRounds(b).revolver, room = h.loose > 0 && live < h.chambers.length
   if (given.swap === true || given.open === true) return [{ ...b, hands: without }, given]
   const shoots = given.aim === true || given.fire, sits = b.player.jeep === undefined ? undefined : b.jeeps?.[b.player.jeep.id]
@@ -353,7 +353,7 @@ export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [Brea
 
 /** What the picture has told him of his hands' keys (R404, 442) he knows, whatever else a night begun again takes from him. */
 export const knowsStill = (was: HandsState | undefined, hands: HandsState): HandsState =>
-  was === undefined ? hands : { ...hands, ...(was.asked === undefined ? {} : { asked: was.asked }), ...(was.lampTold === undefined ? {} : { lampTold: true as const }) }
+  was === undefined ? hands : { ...hands, ...(was.asked === undefined ? {} : { asked: was.asked }), ...(was.lampTold === undefined ? {} : { lampTold: true as const }), ...(was.rollTold === undefined ? {} : { rollTold: true as const }) }
 
 /** Use pressed at rounds lying in the night: they go in the coat. Null: none there. */
 export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {

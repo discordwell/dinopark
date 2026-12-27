@@ -30,9 +30,10 @@ import { GRAZE } from '../data/prowl.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { bottleHand } from './bottleView.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
-import { belowRoom, doorHand, ladderHand, roomReachOf } from './roomView.ts'
+import { belowRoom, cardHand, doorHand, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -62,7 +63,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
   if (b.rooms?.move !== undefined) return ladderHand(level, b)
-  const wheel = b.useHeld ? null : doorHand(level, b)
+  const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
@@ -109,6 +110,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       // R389: what nobody asks of him.
       case 'unasked':
         return unaskedReach(level, b)
+      // 570, 602, 560: to the cradle, round the tap's handle, round with the crank.
+      case 'left':
+        return { grip: u.what === 'telephone' ? 'take' : 'crank', at: u.at, done: b.useHeld ? u.share : null, strain: b.useHeld ? 0.3 : 0 }
       case 'pipe':
       case 'phone':
         return { grip: 'press', at: b.player.underground === null ? u.at : pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
@@ -170,7 +174,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null || b.bottles?.held !== undefined ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -183,10 +187,13 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
-    reach: paper || binding !== null || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    // R433: the hand with a bottle in it goes out to nothing else.
+    ...((bottle) => (bottle === undefined || paper ? {} : { bottle }))(bottleHand(act.level, b)),
+    reach: paper || binding !== null || b.bottles?.held !== undefined || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,
+    ...(h.nearly === undefined ? {} : { nearly: true as const }),
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,

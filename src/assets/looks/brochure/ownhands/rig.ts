@@ -6,6 +6,7 @@ import { blend, createHand, HAND, handFrame, SKIN, type HandPose } from './hand.
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
+import { BOTTLE, cutBottle } from './bottle.ts'
 import { cutLamp, LAMP_HELD } from './lamp.ts'
 
 /**
@@ -76,6 +77,17 @@ const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4
 /** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it. */
 const LAMP_OUT = held(v(-0.215, -0.082, -0.41), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
 const LAMP_FOUND = held(v(-0.075, 0, -0.38), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
+
+/** R433: a feeding bottle in his left hand: as he carries it; where its middle lies in the hand, its neck past the thumb; and with its teat at a place and pointing a way (eye space), the hand under it. */
+const BOTTLE_CARRIED = held(v(-0.255, -0.225, -0.43), v(0.42, 0.1, -0.9), v(0.9, 0, 0.42), HAND.bottle)
+const IN_HAND = { at: v(0, 0.062, 0.078), turn: new Quaternion().setFromUnitVectors(v(0, 1, 0), v(-1, 0, 0)) } as const
+function bottleOut(at: { readonly x: number; readonly y: number; readonly z: number }, way: { readonly x: number; readonly y: number; readonly z: number }): Wrist {
+  const to = v(way.x, way.y, way.z).normalize(), palm = v(0, 1, 0).addScaledVector(to, -to.y).normalize()
+  // The thumb lies along it: across the palm from the fingers.
+  const along = to.clone().cross(palm), turn = frameOf(v(0, 0, 0), along, palm)
+  const middle = v(at.x, at.y, at.z).addScaledVector(to, BOTTLE.grip - BOTTLE.high)
+  return { at: middle.sub(IN_HAND.at.clone().applyQuaternion(turn)), turn, pose: HAND.bottle }
+}
 
 /** How long a sleeve is cut, metres. */
 const SLEEVE = 0.62
@@ -150,8 +162,12 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   const c = new Cut(press)
   c.surface = tile.enamel
   // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
-  for (let k = 0; k < 4; k++) c.at([0, 0, 0], (k * PI) / 2, () => { c.box('#d5301f', 0, 0, 0.0212, 0.019, 0.0062, 0.003); c.box('#d5301f', 0, 0, 0.0212, 0.0062, 0.019, 0.003) })
+  // 594 (day-6, 2026-12-27: "a red hole in my palm"): larger, its turns to be seen at its ends, its last length hanging loose, and the cross small on it.
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 9, false)
+  for (const end of [-1, 1]) for (const [r, ink] of [[0.021, '#a79f86'], [0.0165, '#efe9d6'], [0.011, '#a79f86'], [0.0065, '#efe9d6']] as const) c.at([0, end * (0.0243 + 0.0002 * (0.021 - r) * 100), 0], 0, () => c.disc(ink, 0, 0, 0, r, r, 9), 1, 0, end === 1 ? 0 : PI)
+  c.box('#f7f1de', 0.03, 0, -0.0262, 0.066, 0.045, 0.0022)
+  c.at([0.062, 0, -0.0262], 0, () => c.box('#e6dfc8', 0.012, 0, 0.007, 0.0022, 0.045, 0.016))
+  for (let k = 0; k < 2; k++) c.at([0, 0, 0], k * PI, () => { c.box('#d5301f', 0, 0, 0.0262, 0.015, 0.005, 0.003); c.box('#d5301f', 0, 0, 0.0262, 0.005, 0.015, 0.003) })
   const roll = c.finish(false)
   roll.frustumCulled = false
   return { strip, roll }
@@ -254,6 +270,16 @@ export function createHands(press: Press): OwnHandsRig {
     cutLamp(m, burns)
     const mesh = m.finish(false)
     mesh.name = burns ? 'hand lamp, lit' : 'hand lamp'
+    mesh.frustumCulled = mesh.visible = false
+    root.add(mesh)
+    return mesh
+  })
+
+  const bottles = Array.from({ length: BOTTLE.parts + 1 }, (_, parts) => {
+    const m = new Cut(press)
+    cutBottle(m, parts)
+    const mesh = m.finish(false)
+    mesh.name = 'bottle'
     mesh.frustumCulled = mesh.visible = false
     root.add(mesh)
     return mesh
@@ -452,6 +478,12 @@ export function createHands(press: Press): OwnHandsRig {
       if (winds !== null) {
         want = winds.roll
         near = 0.03
+      } else if (h.bottle !== undefined) {
+        // R433: carried upright before him on the left; held out, from under it, its teat where the mouth is.
+        const swing = v(lag.x * 0.5, breath * 1.2 - 0.03 * low, 0), k = smooth(h.bottle.held?.share ?? 0), taken = between(h.bottle.took, 0, 0.45)
+        const out = h.bottle.held === undefined ? BOTTLE_CARRIED : bottleOut(h.bottle.held.at, h.bottle.held.way)
+        want = { at: DOWN.at.clone().lerp(BOTTLE_CARRIED.at, taken).add(swing).lerp(out.at, k), turn: BOTTLE_CARRIED.turn.clone().slerp(out.turn, k), pose: HAND.bottle }
+        near = k > 0.95 ? 0.02 : 0.06
       } else if (h.took !== null && h.took.what === 'lamp' && h.took.seconds < 1.05 * tookFor('lamp')) {
         // Held up by its strap, burning; then down to where he carries it.
         const away = between(h.took.seconds / tookFor('lamp'), 0.6, 1), to = gunned && pistol && h.lamp?.on === true ? LAMP_OUT : DOWN
@@ -544,10 +576,20 @@ export function createHands(press: Press): OwnHandsRig {
       })
       lampWas = lamped || (lampWas && want === null && seen)
 
+      // ---- the bottle, whichever is as full
+      bottles.forEach((mesh, i) => {
+        mesh.visible = seen && h.bottle?.parts === i
+        if (!mesh.visible) return
+        mesh.quaternion.copy(now.turn).multiply(IN_HAND.turn)
+        mesh.position.copy(IN_HAND.at).applyQuaternion(now.turn).add(now.at).add(v(0, -BOTTLE.grip, 0).applyQuaternion(mesh.quaternion))
+      })
+
       // ---- the dressing itself, as far as it is wound
-      const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)
+      // 624: let go of before its last pull, it stays round his arm as far as it has come.
+      const goes = h.binding ?? (h.bound ? 1 : h.nearly ? BINDING.tightAt - BINDING.own.pullSeconds / BINDING.own.seconds : 0)
+      const wound = between(goes, BINDING.from, BINDING.to)
       wrap.strip.visible = right.mesh.visible && wound > 0
-      const pushed = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, 0, BINDING.from * 0.85)
+      const pushed = between(goes, 0, BINDING.from * 0.85)
       bare.visible = pushed > 0
       coat.position.y = PUSHED * pushed
       coat.scale.set(1 + 0.05 * pushed, 1, 1 + 0.05 * pushed)

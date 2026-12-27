@@ -15,7 +15,7 @@ export const handA: HallHand = {
   shell: (m, hall) => rooms[hall].shell(m),
   shellLamps: (hall, seconds, shade) => rooms[hall].lamps(seconds, shade),
   wall: (m, hall) => rooms[hall].wall(m),
-  piece: (m, hall, own) => rooms[hall].piece(m, own),
+  piece: (m, hall, own, gone = 0) => rooms[hall].piece(m, own, gone),
   pieceLamps: (hall, own) => rooms[hall].local(own),
   thing(press, hall) {
     // The scene places this outer node at the hall origin every frame.

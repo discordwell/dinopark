@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | `bottle.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -335,6 +335,40 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     flaps.connect(s.out)
     air({ ...s, out: flaps }, 0, v.seconds, 'bandpass', v.hz, 0.8, 0.9, 0.08, 0.3)
   },
+  // ---- R433: a feeding bottle
+  'bottle.taken': (given) => {
+    const v = V.bottle.taken, s = into(given, v.level)
+    air(s, 0, 0.16, 'bandpass', v.scrapeHz, 1.6, v.scrape, 0.04, 0.08)
+    v.at.forEach((at, i) => { const hz = v.glassHz[i]! * (0.97 + 0.06 * s.rng()); ring(s, at, 'sine', hz, hz * 0.995, 0.34 - 0.08 * i, v.rings); ring(s, at, 'triangle', hz * 1.52, hz * 1.51, 0.08, v.rings * 0.5); tick(s, at, 5200, 2, 0.2, 0.012) })
+  },
+  'bottle.down': (given) => {
+    const v = V.bottle.down, s = into(given, v.level)
+    ring(s, 0, 'sine', v.thudHz * 1.5, v.thudHz, 0.8, 0.09)
+    tick(s, 0, 2600, 2, 0.5, 0.02)
+    ring(s, 0.004, 'sine', v.glassHz, v.glassHz * 0.99, 0.3, v.rings)
+  },
+  'bottle.sucks': (given) => {
+    const v = V.bottle.sucks, s = into(given, v.level), [from, to] = v.gulpHz as unknown as [number, number], [low, high] = v.bubbleHz as unknown as [number, number]
+    for (const at of v.at) {
+      const t = at + 0.03 * s.rng()
+      air(s, t, 0.1, 'bandpass', v.clickHz * (0.85 + 0.3 * s.rng()), 2.2, 0.45, 0.07, 0.02)
+      tick(s, t + 0.1, v.clickHz * 1.7, 3, 0.35, 0.02)
+      ring(s, t + 0.13, 'sine', from, to, 0.55, v.gulps)
+      ring(s, t + 0.17, 'sine', low * (0.9 + 0.3 * s.rng()), high, v.bubble, 0.07)
+    }
+  },
+  'bottle.butts': (given) => {
+    const v = V.bottle.butts, s = into(given, v.level)
+    ring(s, 0, 'sine', v.thudHz * 1.7, v.thudHz, 1, 0.14)
+    air(s, 0.03, v.seconds, 'bandpass', v.slapHz, 1.3, 0.5, 0.03, 0.18)
+    tick(s, 0.05, 1500, 1.5, 0.3, 0.03)
+  },
+  'bottle.empty': (given) => {
+    const v = V.bottle.empty, s = into(given, v.level), [low, high] = v.gurgleHz as unknown as [number, number]
+    air(s, 0, v.seconds, 'bandpass', v.airHz, 1.8, 0.5, 0.08, 0.3).frequency.linearRampToValueAtTime(v.airHz * 1.7, s.t + v.seconds)
+    for (let i = 0; i < v.gurgles; i++) ring(s, (i + 0.5 * s.rng()) * (v.seconds / v.gurgles), 'sine', low + 60 * s.rng(), high + 120 * s.rng(), 0.3, 0.08)
+    tick(s, v.seconds + 0.12, v.smackHz, 2.2, 0.8, 0.03)
+  },
   // ---- what gathers over each
   'over.herd': (given) => {
     const v = V.over.herd, s = buried(into(given, v.level))
@@ -459,6 +493,18 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
       shakes.connect(s.out)
       v.hz.forEach((hz) => { note(s, at, 'triangle', hz, 0.4, long, 0.01, 0.06, shakes); note(s, at, 'sine', hz * 2.4, 0.12, long, 0.01, 0.06, shakes) })
       ring(s, at + long, 'triangle', v.hz[0], v.hz[0] * 0.995, 0.2, 0.5)
+    }
+  },
+  'way.breath': (given) => {
+    const v = V.way.breath, s = into(given, v.level), piece = filter(s.ctx, 'bandpass', v.lineHz, 0.6)
+    piece.connect(s.out)
+    const line: Strike = { ...s, out: piece }
+    air(line, 0, v.seconds, 'highpass', 1800, 0.7, v.hiss, 0.1, 0.15)
+    for (const [k, [at, seconds, level, from, to]] of [v.in, v.out].entries()) {
+      // In through the mouth, quicker toward its end; out, let go at once and long in dying away.
+      const f = air(line, at, seconds, 'bandpass', from, 1.1, level, k === 0 ? seconds * 0.7 : 0.09, k === 0 ? seconds * 0.2 : seconds * 0.8)
+      f.frequency.setValueAtTime(from, s.t + at)
+      f.frequency.linearRampToValueAtTime(to, s.t + at + seconds)
     }
   },
 }

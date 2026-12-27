@@ -9,7 +9,7 @@
 import type { Actor } from '../../../contract/breach.ts'
 import type { PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
-import type { GivenRound, Habit, ProwlLevel, ProwlPlace, ProwlRound } from '../../../contract/prowl.ts'
+import type { GivenRound, Habit, PairMind, ProwlLevel, ProwlPlace, ProwlRound } from '../../../contract/prowl.ts'
 import type { ParkState } from '../../../contract/park.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { PEN_WAYS } from '../../data/room.ts'
@@ -26,9 +26,12 @@ import { huntsBySight } from '../sight.ts'
 import { doorRelaysOf } from '../power.ts'
 import { inArea } from '../../../level/built.ts'
 
-/** The round of `pack`, if it prowls (R231). */
-export const roundOf = (level: Pick<BreachLevel, 'prowl'>, pack: PackId | null): ProwlRound | undefined =>
-  pack === null ? undefined : level.prowl?.rounds.find((r) => r.pack === pack)
+/** The round of `pack`, if it prowls (R231); asked of a pair's mind, the one it is on now (R431). */
+export function roundOf(level: Pick<BreachLevel, 'prowl'>, of: PackId | null | Pick<PairMind, 'pack' | 'on'>): ProwlRound | undefined {
+  if (of === null) return undefined
+  const id = typeof of === 'object' ? of.on ?? of.pack : of
+  return level.prowl?.rounds.find((r) => r.pack === id) ?? level.prowl?.open?.find((r) => r.pack === id)
+}
 
 /** The yaw that faces from `a` to `b` (as Actor.facing; `+ 0`: no -0 in the state). */
 export const yawOf = (a: Vec2, b: Vec2): number => (a.x === b.x && a.z === b.z ? 0 : exact.atan2(-(b.x - a.x), -(b.z - a.z)) + 0)
@@ -470,7 +473,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     rounds.push(given(level, one, r))
   }
   for (const at of level.houses?.feeds ?? []) {
-    const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === 'small')
+    const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === 'small' && p.count > 0)
     if (pack === undefined) continue
     free.delete(pack)
     settle(pack, 'feeds', at)
@@ -503,7 +506,8 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
       const spots = on || near || off ? open.filter((s) => (near || off || distance(s.at, home) >= 5) && taken.every((t) => distance(t, s.at) >= P.apartMetres)) : []
       settle(pack, habit, [...spots].sort((a, b) => distance(a.at, home) - distance(b.at, home))[0]?.at ?? home)
     }
-    const turn = n % PROWLERS.habits.of
+    // R431: nobody eats or sleeps where nobody is yet: whoever comes there walks its round.
+    const turn = pack.count === 0 ? -1 : n % PROWLERS.habits.of
     if (PROWLERS.habits.eats.includes(turn) || quiet.some((q) => distance(home, q) < P.doorMetres)) return still('feeds')
     if (PROWLERS.habits.sleeps.includes(turn)) return still('sleeps')
     const spots = [...open, { at: openNear(level, fit, home, 3, from(fit)) ?? home, why: 'home' as const }].filter((s) => distance(s.at, home) <= P.reachMetres && taken.every((t) => distance(t, s.at) >= P.apartMetres))
@@ -516,7 +520,9 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     }
     still('feeds')
   })
-  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: [...level.packs.map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count, ...(part.who === undefined ? {} : { who: part.who }) } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
+  const nobody = new Map(level.packs.flatMap((p) => (p.count === 0 ? [[p.id, fitOf(p.species) as 'small' | 'big'] as const] : []))), all_ = rounds.sort((a, b) => a.pack - b.pack)
+  const open = all_.flatMap((r) => { const fit = nobody.get(r.pack); return fit === undefined || r.habit !== 'rounds' || r.pen !== undefined ? [] : [{ ...r, fit }] })
+  return { prowl: { rounds: all_.filter((r) => !nobody.has(r.pack)), ...(nobody.size === 0 ? {} : { open }) }, packs: [...level.packs.filter((p) => p.count > 0).map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count, ...(part.who === undefined ? {} : { who: part.who }) } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
 }
 
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */

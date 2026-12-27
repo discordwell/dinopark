@@ -75,6 +75,8 @@ export interface OverView {
   /** Where the eye it looks with is: its left (1) or its right (-1), or the middle between both (0). */
   readonly eye: Vec3
   readonly side: -1 | 0 | 1
+  /** R433: `eye` is where its mouth is: at the teat of a bottle. */
+  readonly mouth?: true
   readonly nose: Vec3
   readonly crown: Vec3
   readonly gape: number
@@ -213,7 +215,7 @@ export type SoundName =
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
-  | `still.${StillKind}` | 'still.stops'
+  | `still.${StillKind}` | 'still.stops' | 'still.record' | 'still.again'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
@@ -222,6 +224,8 @@ export type SoundName =
   // R418: what a hall has of its own while he winds: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
   // tree leaned on; a card struck in the time clock.
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
+  // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
+  | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
   // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
   | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
   // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
@@ -233,7 +237,7 @@ export type SoundName =
   // The high land's, over it by cable: its wheel in the wind, heard as far as the gate; the cabin's own wheels as it runs (count: how fast, 1 to 5), its brake let go and biting, out of its way and hanging, a tooth of its crank, let down the
   // shaft, at its foot; something under it against its floor; thunder, near.
   | 'lift.wheel' | 'lift.runs' | 'lift.lets' | 'lift.bites' | 'lift.hangs' | 'lift.tooth' | 'lift.lowers' | 'lift.lands' | 'lift.knock' | 'lift.leans' | 'lift.thunder'
-  | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
+  | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone' | 'way.breath'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
@@ -244,7 +248,7 @@ export type SoundName =
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
-  | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
   // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
   | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
@@ -676,6 +680,8 @@ export interface FirstPersonView {
   readonly struck?: readonly string[]
   /** 523: how far each of them that this frame's rounds killed can be thrown back along the shot before something solid, metres (HIT_READ.throwMetres at most). Absent: none killed. */
   readonly thrown?: Readonly<Record<string, number>>
+  /** 572: and how the ground lies where that leaves each: so far over where it stood, metres, and how it rises along X and Z. Absent: level with it. */
+  readonly lands?: Readonly<Record<string, { readonly up: number; readonly slope: Vec2 }>>
   /** 2026-12-24: the rounds that flew in this frame's events, on the one night: from where to where and into what, for the screen to show there. Absent: none. */
   readonly flights?: readonly RoundEnds[]
   /**

@@ -19,6 +19,8 @@ import { OWN_OF, SCALE, STIRS, stirsAt } from '../data/sirens.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { ownHandsOf } from '../view/ownHands.ts'
+import { usableOf } from './usable.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clockIn } from './behindHim.ts'
 import { hallPoint } from './roomPlace.ts'
@@ -174,5 +176,39 @@ describe("the stables' scale", () => {
     const act = atSiren('stables'), room = act.level.rooms![0]!, on = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: hallPoint(room, SCALE.plate) } } }
     expect(hand(act)).toBe(0)
     expect(hand(goes(on, 0.1, {}).act)).toBeCloseTo(SCALE.his * SCALE.turns, 5)
+  })
+})
+
+// 585 (playtest far-11, 2026-12-27: "WISHED TO PUNCH A CARD").
+describe('the time clock under the town road', () => {
+  it('takes his card: a stroke, into the rack that points down, and punched again into the one that points up; and nothing else comes of it', () => {
+    const from = atSiren('townroad'), room = from.level.rooms![0]!, clock = clockIn(room)!, at = { x: clock.at.x + 1.35 * clock.front.x, z: clock.at.z + 1.35 * clock.front.z }
+    const stands: BreachAct = { ...from, breach: { ...from.breach, player: { ...from.breach.player, at, yaw: Math.atan2(clock.front.x, clock.front.z) } } }
+    const go = (act: BreachAct, seconds: number, use: boolean): { readonly act: BreachAct; readonly struck: readonly string[] } => {
+      let a = act
+      const struck: string[] = []
+      for (let i = 0; i < seconds * TICK_HZ; i++) {
+        const next = advanceBreach(a, { ...IDLE_INPUT, use: use && i < 3 })
+        if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+        a = next.state
+        struck.push(...next.events.flatMap((e) => (e.kind === 'punched' ? [e.rack] : [])))
+      }
+      return { act: a, struck }
+    }
+    const card = (a: BreachAct): { readonly x: number; readonly z: number; readonly y: number } | undefined => breachView(a, []).entities.find((e) => e.key.endsWith(':behind:his'))?.at
+    const side = (p: { readonly x: number; readonly z: number }): number => (p.x - clock.at.x) * clock.front.z - (p.z - clock.at.z) * clock.front.x
+    expect(usableOf(stands.level, stands.breach)?.kind).toBe('card')
+    expect(card(stands)).toBeUndefined()
+    const goes_ = go(stands, 0.5, true), hand_ = ownHandsOf(goes_.act, breachView(goes_.act, []))!.reach!
+    expect(goes_.struck).toEqual(['down'])
+    // It is in his hand on the way.
+    expect(Math.hypot(hand_.at.x - card(goes_.act)!.x, hand_.at.z - card(goes_.act)!.z)).toBeLessThan(0.05)
+    const inn = go(goes_.act, 2, false).act
+    expect(side(card(inn)!)).toBeGreaterThan(0.6)
+    const out = go(inn, 2.5, true)
+    expect(out.struck).toEqual(['up'])
+    expect(side(card(out.act)!)).toBeLessThan(-0.4)
+    expect(usableOf(out.act.level, out.act.breach)?.kind).not.toBe('card')
+    expect([out.act.breach.rounds, out.act.breach.relaysOn, out.act.breach.withYou]).toEqual([from.breach.rounds, from.breach.relaysOn, from.breach.withYou])
   })
 })
