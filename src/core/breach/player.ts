@@ -12,6 +12,7 @@ import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
 import { feetOf, fitsAt, floorAt, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
+import { wadedStep, wades } from '../ground/wade.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -31,7 +32,10 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)
   // Nor does he duck for what a crouch goes through no better: a wall he stands against.
-  if (over && !led && !input.crouch && !fitsSo(level, player, HEIGHTS.you.stand) && fitsSo(level, player, HEIGHTS.you.crouch)) input = { ...input, crouch: true, sprint: false }
+  // 493: in water over his knees he neither ducks nor runs.
+  const wet = over ? wades(level, player.at, feetOf(level, player)) : null
+  if (wet !== null && wet.deep > LAND.wade.knees) input = { ...input, crouch: false, sprint: false }
+  else if (over && !led && !input.crouch && !fitsSo(level, player, HEIGHTS.you.stand) && fitsSo(level, player, HEIGHTS.you.crouch)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
@@ -40,7 +44,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number; readonly leant?: number | undefined } = player.underground === null
-    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone, flees)
+    ? walkAboveGround(level, player, wet === null ? scale(dir, metres) : wadedStep(wet, scale(dir, metres), dt), input, dt, gone, flees)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres), bolted), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
@@ -434,7 +438,7 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   const reach = PLAYER.radius + PLAYER.strideMetres / 2
   const world = level.heights === undefined ? null : worldOf(level)
   const near = collidersIn(world?.set ?? levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, world === null ? blocksMove : stopsAt(world, after.at, feetOf(level, after), after.stance === 'crouch' ? HEIGHTS.you.crouch : HEIGHTS.you.stand))
-  const water = near.some((c) => c.id.startsWith('water:') && signedDistance(c.shape, after.at).distance <= reach)
+  const water = (level.heights !== undefined && (wades(level, after.at, feetOf(level, after))?.deep ?? 0) > LAND.wade.knees) || near.some((c) => c.id.startsWith('water:') && signedDistance(c.shape, after.at).distance <= reach)
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind

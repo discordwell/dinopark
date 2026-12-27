@@ -19,8 +19,8 @@ export const LAND_ENDS = {
   wall: { half: 5, from: 13 },
   /** One length of it; no kind for less than so many metres together; wire by a gate, water where the river goes through. */
   every_: 4.2, least: 30, /** A closed line of it shorter than this is none. */ hole: 44, byGate: 46, byRiver: 20,
-  /** The water: from the land's end to where it is over his head, to the middle of its bed, and half its bed. */
-  lake: { deep: 6.4, out: 13.5, half: 8.5 },
+  /** The water: from the land's end to where it lets nobody on (493: over his chest, where till 2026-12-27 it was over his ankles), to the middle of its bed, and half its bed; and how much deeper that is than a stream's (LandWay.deep). */
+  lake: { deep: 7.3, out: 13.5, half: 8.5, falls: 1.7 },
   /** What it ends at, by the country. */
   of: {
     water: [['deep', 0.66], ['wire', 1]], wood: [['wire', 0.5], ['crag', 1]], quarry: [['crag', 0.78], ['wire', 1]], heaps: [['crag', 0.55], ['wire', 1]], works: [['wire', 0.7], ['crag', 1]], garden: [['wire', 0.6], ['crag', 1]],
