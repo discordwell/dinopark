@@ -152,5 +152,7 @@ describe("an area's own way down (R402)", () => {
     const { h } = own(area(id)), keys = breachView(stood(id, tunnelMetres(h) / 2), []).entities, of = keys.filter((e) => e.key.includes(':tunnel:') && e.key.includes(':way:'))
     expect(of.length).toBeGreaterThan(3)
     expect(keys.filter((e) => e.asset === 'keeper.way.door' || e.asset === 'keeper.way.mouth')).toHaveLength(2)
+    // Seen on the page, 2026-12-27: past the net stood the steel of the other tunnels.
+    if (own(area(id)).way === 'nets') expect(keys.filter((e) => e.asset === 'keeper.tunnel' || e.asset === 'keeper.own.wall' || e.asset === 'keeper.door').map((e) => e.key)).toEqual([])
   }, 180_000)
 })

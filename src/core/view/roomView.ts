@@ -35,7 +35,7 @@ import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
-import { mouthVariant, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
+import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
 import { onTheWay, ownWay } from '../breach/wayPlaces.ts'
 import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
@@ -143,11 +143,11 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
+      return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
-      ])]
+      ])])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
     const out: EntityView[] = []
@@ -184,6 +184,8 @@ function lidOver(b: BreachState, move: RoomMove): number {
 const LID_UP_SECONDS = 0.35
 /** How far a room's bay lies behind its wall, metres. */
 const BAY = FURNITURE.kinds.bay.behind
+/** An area's own hall has none; with that margin the lamps of the last five metres of every tunnel to it were out as well (seen on the page, 2026-12-27). */
+const backOf = (room: Pick<ZoneRoom, 'hall'>): number => (planOf(room) === undefined ? BAY : 0.4)
 
 /** How far the hand at a lid's edge has it up over its hand's width, a share of the lid's way: tried, let down, and tried again, till E takes it up. */
 function triesLid(level: BreachLevel, b: BreachState, x: { readonly zone: number; readonly hatch: number }): number {
@@ -323,7 +325,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     below,
     inRoom: below && inTheRoom(room, b.player.at),
     ...(planOf(room) === undefined ? {} : { own: true as const }),
-    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
+    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - backOf(room), z: room.room.at.z - room.room.half.z - backOf(room) }, max: { x: room.room.at.x + room.room.half.x + backOf(room), z: room.room.at.z + room.room.half.z + backOf(room) } } } : {}),
     deeper: depthUnder(level, room),
     ...(asksPush(b) ? { pushes: true as const } : {}),
     ...(room.siren === undefined || currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),

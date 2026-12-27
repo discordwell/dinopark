@@ -35,7 +35,7 @@ export function wayPieces(h: RoomHatch, key: string): EntityView[] {
   wayBays(h).forEach((bay, i) => {
     const { at } = alongTunnel(h, bay.metres), facing = facingOn(bay.leg), at3 = v3(at.x, FLOOR_Y, at.z)
     out.push(entity(`${key}:way:${i}`, 'keeper.way.bay', at3, { facing, length: bay.long, variant: variantOf(way, bay.kind), clip: 'idle', clipTime: 0 }))
-    if (way === 'nets') out.push(entity(`${key}:beyond:${i}`, 'keeper.way.bay', at3, { facing, length: bay.long, variant: variantOf(way, PIECE.beyond) }))
+    if (way === 'nets') out.push(entity(`${key}:beyond:${i}`, 'keeper.way.bay', at3, { facing, length: bay.long, variant: variantOf(way, PIECE.beyond), clip: 'idle', clipTime: 0 }))
   })
   if (h.bend !== undefined) {
     // Come into along its +X from the hall; for the nets its rock is on the inside of the turn as it is drawn.
@@ -70,6 +70,18 @@ export function wayLit(level: Pick<BreachLevel, 'seed'>, b: Pick<BreachState, 'r
   if (way === 'nets') { const flash = flashAt(level.seed, b.tick); return flash > 0.02 ? { ...e, clip: 'on', clipTime: flash } : { ...e, clipTime: (b.tick / TICK_HZ) % 600 } }
   return { ...e, clipTime: (b.tick / TICK_HZ) % 600 }
 }
+
+/**
+ * What of all that lies under this ground is there for him along the nets: his own way, and the hall at its end from its last steps on. The other tunnels and the hall lie across the gorge as the rules have them, and their steel
+ * stood there past the net (seen on the page, 2026-12-27).
+ */
+export function pastTheNet(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'player' | 'rooms'>, key: string, all: readonly EntityView[]): readonly EntityView[] {
+  const here = onTheWay(level, b.player)
+  if (here?.way !== 'nets') return all
+  const own = `${key}:tunnel:${here.hatch}:`, door = `${key}:door:${here.hatch}`, hall = here.metres < NEAR_HALL || (b.rooms?.doors?.[here.hatch] ?? 0) > 0
+  return all.filter((e) => e.key.startsWith(own) || e.key === door || e.asset.startsWith('keeper.way.') || (hall && !e.key.startsWith(`${key}:tunnel:`)))
+}
+const NEAR_HALL = 5
 
 /** Which heap lies in the nest: the young of the large kind there is most of in the hall's pens. */
 function heapKind(level: Pick<BreachLevel, 'animals'>, room: ZoneRoom): number {
