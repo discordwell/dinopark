@@ -48,11 +48,11 @@ export const haveSeenIt = (b: Pick<BreachState, 'armed' | 'hands' | 'tick'>): bo
 export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit']): Learned | undefined {
   if (!knowTheGun(b)) return undefined
   const h = b.hands!
-  return { busy: h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined, lit, ways: () => comesBy(level, b) }
+  return { busy: h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined, lit, ways: () => comesByHere(level, b) }
 }
 
 /** Where whoever goes through this ground comes by from here: along the road, or to the pens a hall is entered by, and once that is done to the gate. */
-function comesBy(level: BreachLevel, b: BreachState): readonly Vec2[] {
+export function comesByHere(level: BreachLevel, b: BreachState): readonly Vec2[] {
   const you = b.player.at
   if (level.road !== undefined) return level.road.lines.flatMap((l) => { const at = offLine(l, you); return at.d > 14 ? [] : [30, -30].map((m) => pointAlong(l, Math.max(0, Math.min(metresOf(l), at.along + m))).at) })
   const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.hatches.map((h) => (h.fence === 'broken' ? h.at : h.gate.outside)) : []))

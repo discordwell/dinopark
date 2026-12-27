@@ -8,12 +8,16 @@
  * 3. the others are of those that come (journey/hunters.ts has the order), and where he has too few, nobody he knows, of the kind he has most of.
  * With one that has a name goes another of its kind, or it goes alone.
  *
+ * R431: nobody is made up for him any more. Where his are all out the other pairs are nobody at all, and what is left of them is their places (`LevelPack.who` empty; prowlRounds.ts makes them
+ * `ProwlLevel.open`): those he has come to them as the night goes on (animals/again.ts). The pens' places are filled last, and a hatch at which nobody is stands shut and empty.
+ *
  * Undo: `Laying.his` and `RoadSpec.pairs` absent (HIS_HUNTERS.on in data/journey.ts); every pair is then of the kinds of the area's own pens, by turns.
  */
 import type { PackId } from '../../contract/ids.ts'
 import type { HisHunters, HunterIs, HuntersOf, RoadPair } from '../../contract/journey.ts'
 import type { Cause, BreachLevel, LevelPack } from '../../contract/level.ts'
 import type { PackSpecies } from '../../contract/park.ts'
+import type { ZoneHatch } from '../../contract/room.ts'
 import type { HeartId } from '../data/areas.ts'
 import { PACKS } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -48,21 +52,29 @@ function comingOf(come: HisHunters['come'], area: HeartId | null): Coming {
 }
 
 /** A pair to be filled: how many it is, who leads it if that is said already, and the range of this ground it is of. */
-interface Place { readonly count: number; readonly lead?: Head; readonly range?: number; /** Behind the fence of its pen. */ readonly shut?: true }
+interface Place { readonly count: number; readonly lead?: Head; readonly range?: number; /** Behind the fence of its pen. */ readonly shut?: true; /** Kept in a pen or a stall, whoever it is. */ readonly kept?: true }
+/** R431: whoever waits in an area still to come is called out only where a leg would have fewer than so many about. */
+const LEAST = 3
 /**
  * Who is in each: first whoever leads it, all of them by turns; then who goes with whoever has a name, then with the rest, and last behind the fences. One with a name that is back leads: with another goes nobody the
  * night has had.
  */
-function filled(places: readonly Place[], come: Coming, { back, most }: Pick<HisHunters, 'back' | 'most'>): readonly RoadPair[] {
-  const again = comingOf([back], null)
-  const leads = places.map((p) => p.lead ?? (p.range === undefined ? null : come.next(undefined, p.range)) ?? come.next() ?? again.next())
+function filled(places: readonly Place[], come: Coming, his: HisHunters): readonly RoadPair[] {
+  const again = comingOf([his.back], null), rest = comingOf([his.again?.rest ?? []], null), alone = his.again !== undefined
+  const leads: (Head | null)[] = places.map((p) => p.lead ?? null), led = (): number => leads.filter((l, i) => l !== null && places[i]!.kept !== true).length
+  // Where he has too few for all of them the pens' are the last to have somebody.
+  for (const i of places.map((_, k) => k).sort((a, b) => (alone ? Number(places[a]!.kept === true) - Number(places[b]!.kept === true) : 0) || a - b))
+    leads[i] ??= (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next() ?? (places[i]!.kept !== true && led() < LEAST ? rest.next() : null)
+  /** What nobody is at yet is laid for the largest of his kinds, so that each of his has room there. */
+  const most: PackSpecies = !alone ? his.most : [...his.here, ...his.come.flat(), ...his.back, ...his.again!.rest].some((h) => h.species === 'dilophosaurus') ? 'dilophosaurus' : 'velociraptor'
   const turn = (i: number): number => (places[i]!.shut ? 2 : leads[i]?.is.name === undefined ? 1 : 0), out: RoadPair[] = []
   for (const i of places.map((_, k) => k).sort((a, b) => turn(a) - turn(b) || a - b)) {
     const lead = leads[i] ?? null, species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]
+    if (lead === null && alone) { out[i] = { species, who: [] }; continue }
     while (who.length < places[i]!.count) {
       const other = come.next(species)
       // Nobody of its own kind is his any more: one with a name goes alone.
-      if (other === null && lead?.is.name !== undefined) break
+      if (other === null && (alone || lead?.is.name !== undefined)) break
       who.push(other?.is ?? null)
     }
     out[i] = { species, who }
@@ -86,6 +98,7 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   // The pair of a pen is led by its own; of a second one out of the same pen nobody can say that.
   for (const p of hunts) { const h = own.get(penOf(p.cause) ?? -1); if (h !== undefined) { lead.set(p.id, h); own.delete(h.home) } }
   const kept = new Set(level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null && lead.has(h.keeps.pack) && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
+  const penned = new Set(his.again === undefined ? [] : level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null ? [h.keeps.pack] : []))))
   // Out, and with no pair of its own: not at home behind its fence, not out on a road (R343), and not the one that has the night to itself.
   const out = [...own.values()].filter((h) => h.range !== undefined || level.animals.some((a) => (a.pen as number) === h.home && a.state !== 'held' && a.away !== true && !(a.state === 'headline' && level.bigOne === undefined)))
   const middle = (home: number): Vec2 => { const on = level.animals.find((a) => (a.pen as number) === home)!.cells.map((c) => cellCentreWorld(c, m)); return { x: on.reduce((s, p) => s + p.x, 0) / on.length, z: on.reduce((s, p) => s + p.z, 0) / on.length } }
@@ -97,11 +110,18 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
     const near = hunts.filter((p) => !lead.has(p.id)).sort((a, b) => (alone ? a.count - b.count : 0) || off(a) - off(b) || a.id - b.id)[0]
     if (near !== undefined) lead.set(near.id, h)
   }
-  const pairs = filled(hunts.map((p): Place => { const h = lead.get(p.id); return { count: p.count, ...(kept.has(p.id) ? { shut: true as const } : {}), ...(h === undefined ? {} : { lead: { is: { area: h.area, home: h.home, name: h.name, ...(h.coat === undefined ? {} : { coat: h.coat }), ...(h.genes === undefined ? {} : { genes: h.genes }) }, species: h.species } }), ...(p.cause.kind === 'ground' ? { range: p.cause.ground } : {}) } }), come, his)
+  const pairs = filled(hunts.map((p): Place => { const h = lead.get(p.id); return { count: p.count, ...(kept.has(p.id) ? { shut: true as const } : {}), ...(penned.has(p.id) ? { kept: true as const } : {}), ...(h === undefined ? {} : { lead: { is: { area: h.area, home: h.home, name: h.name, ...(h.coat === undefined ? {} : { coat: h.coat }), ...(h.genes === undefined ? {} : { genes: h.genes }) }, species: h.species } }), ...(p.cause.kind === 'ground' ? { range: p.cause.ground } : {}) } }), come, his)
   const made = new Map(hunts.map((p, i): [PackId, LevelPack] => {
     const { species, who } = pairs[i]!, led = lead.get(p.id), first = who[0] ?? null
     const cause: Cause = led !== undefined ? (penOf(p.cause) === led.home ? p.cause : { kind: 'fence', pen: penId(led.home) }) : p.cause.kind === 'ground' && first?.area === area && first.home === p.cause.ground ? p.cause : penOf(p.cause) === null && p.cause.kind !== 'ground' ? p.cause : { kind: 'scatter' }
     return [p.id, { ...p, species, count: who.length, who, cause, ...(species === p.species ? {} : { strength: PACKS[species].strength }) }]
   }))
-  return { ...level, packs: level.packs.map((p) => made.get(p.id) ?? p) }
+  const packs = level.packs.map((p) => made.get(p.id) ?? p)
+  // R431: a pen or a stall that has nobody to keep it.
+  const empty = new Set(packs.flatMap((p) => (p.count === 0 && penned.has(p.id) ? [p.id] : [])))
+  if (empty.size === 0) return { ...level, packs }
+  return {
+    ...level, packs: packs.filter((p) => !empty.has(p.id)),
+    rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.map((h): ZoneHatch => { if (h.keeps?.pack == null || !empty.has(h.keeps.pack)) return h; const { keeps: _k, holder: _h, ...bare } = h; return { ...bare, hold: 'kept' } }) })),
+  }
 }

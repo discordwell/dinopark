@@ -88,7 +88,7 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
     // Watching it, it learns its round: where it will be in the next seconds, the farther ahead the less it minds. One that goes
     // to look for something is taken to go on the way it faces.
     const mind = b.prowl!.find((m) => m.pack === a.pack)!
-    const round = roundOf(level, a.pack)
+    const round = roundOf(level, mind)
     const onRound = mind.knows === 'unaware' && round?.habit === 'rounds'
     const later = (s: number): Vec2 => (onRound ? slotOf(round!, mind.along + paceOf(round!) * s, 0) : ahead(a.at, a.facing, pace * s))
     for (const [at, sure] of onRound || pace > 0 ? ([[a.at, 1], [later(soon), 1], [later(soon + 2), 0.85], [later(soon + 4), 0.65], [later(soon + 6.5), 0.45]] as const) : ([[a.at, 1]] as const)) {
@@ -187,7 +187,7 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind, wa
   const walks = base.input.moveZ !== 0 || base.input.moveX !== 0
   const want = b.player.yaw + base.input.yawDelta
   // What eats or sleeps there will still be there: waiting for it is no use after a look.
-  const stays = near.length > 0 && near.every((a) => act.level.prowl!.rounds.some((r) => r.pack === a.pack && r.habit !== 'rounds'))
+  const stays = near.length > 0 && near.every((a) => { const m = b.prowl!.find((x) => x.pack === a.pack), r = m === undefined ? undefined : roundOf(act.level, m); return r !== undefined && r.habit !== 'rounds' })
   const waited = (tick - stood.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
   if (walks && hot === undefined && (tick - stood.stoodSince) / TICK_HZ > SNEAK.daresSeconds) return plain({ ...base.input, crouch: true, sprint: false })
   // Something of his to be behind: it goes there while they are about, and stays while it hides him.
