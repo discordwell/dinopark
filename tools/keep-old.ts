@@ -49,6 +49,8 @@ actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resor
   const { id, site } = noon.isle.areas[0]!, door = homesOf(noon.isle.areas[0]!)[0]!, way = { x: (xOf(door) + 0.5) * CELL_WORLD_METRES, z: (yOf(door) + 0.5) * CELL_WORLD_METRES }
   const far = (spot: number): number => { const m = middleOf({ kind: 'swing', spot, turn: 'south' }); return Math.hypot(m.x - way.x, m.z - way.z) }
   const spots = Array.from({ length: SW * SH }, (_, spot) => spot).filter((spot) => refusedAt(site, { kind: 'swing', spot, turn: 'south' }) === null).sort((a, b) => far(a) - far(b) || a - b)
+  // The scripted player owes the bank at that hour, and a swing is not lent on.
+  noon.isle = { ...noon.isle, cashM: Math.max(5, noon.isle.cashM) }
   if (!spots.some((spot) => actOn(noon, { do: 'site', area: id, action: { type: 'decor', take: [], put: [{ kind: 'swing', spot, turn: 'south', look: 0, ink: 2 }] } }).ok)) throw new Error('no room for a swing')
 }
 const atPlay = (): boolean => [...noon.walks.values()].some(({ run }) => run.parties.some((p) => p.play))
