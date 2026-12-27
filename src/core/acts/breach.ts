@@ -30,6 +30,7 @@ import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
+import { ridesIt } from '../breach/seat.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
@@ -320,7 +321,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
   // R326: and of the train of his coaster.
-  const trains = rumblesOf(level, b)
+  const trains = rumblesOf(level, b), rides = ridesIt(b)
   b = trainWakes(level, b, trains, events)
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -372,7 +373,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
-    doorGrace: doorGrace || waking || inItsPeace(level, b),
+    doorGrace: doorGrace || waking || rides || inItsPeace(level, b),
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
@@ -456,7 +457,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).
   const sill = atTheWindow(b, motorOf(level, b), events)
   b = sill.state
-  const hit = resolveHits(followScene(b), level, driven || sill.hits.length > 0 ? sill.hits : animals.hits)
+  // R438: nor on one who rides his own coaster.
+  const hit = resolveHits(followScene(b), level, driven || rides || sill.hits.length > 0 ? sill.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a

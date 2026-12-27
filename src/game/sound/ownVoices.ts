@@ -137,6 +137,16 @@ function falls(s: Strike): void {
   swell(e.gain, i.t, 1, v.seconds * 0.5, v.seconds, v.seconds * 0.35)
   noise(i, i.t, v.seconds).connect(f).connect(tremolo(i, 17, 0.35, v.seconds)).connect(e).connect(s.out)
 }
+/** R438, from the front seat, after the second with nothing in it: all of its weight, going away under him, and the air. */
+function down(s: Strike): void {
+  const v = T.down, e = envelope(s.ctx), f = filter(s.ctx, 'lowpass', 180, 0.7), air = filter(s.ctx, 'bandpass', 520, 0.6)
+  f.frequency.exponentialRampToValueAtTime(2100, s.t + v.seconds * 0.6)
+  air.frequency.linearRampToValueAtTime(1500, s.t + v.seconds * 0.7)
+  swell(e.gain, s.t, 1, v.seconds * 0.45, v.seconds, v.seconds * 0.4)
+  noise(s, s.t, v.seconds).connect(f).connect(tremolo(s, 19, 0.3, v.seconds)).connect(e)
+  noise(s, s.t, v.seconds).connect(air).connect(gain(s.ctx, 0.5)).connect(e)
+  e.connect(s.out)
+}
 /** Braked: iron on iron, a high voice that will not hold its note, and seven cars closing up. */
 function brakes(s: Strike): void {
   const v = T.brakes, e = envelope(s.ctx)
@@ -252,6 +262,14 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'train.ready': (s) => { const i = into(s, T.ready.level); hiss(i, 0.35, 0.8, 2400); clang(later(i, 0.12), 172, 0.35, 0.8) },
   'train.creaks': (s) => creak(into(s, T.creaks.level), T.creaks.hz, T.creaks.seconds, 1),
   'train.wind': (s) => wind(into(s, T.wind.level)),
+  // R438. He sits down: cloth on a wet bench, the car gives under him, and the bar comes down over his knees tooth by tooth.
+  'train.sits': (s) => { const i = into(s, T.sits.level); hiss(i, 0.2, 0.35, 900); thud(i, 88, 52, 0.18, 0.9); creak(later(i, 0.05), [148, 196], 0.4, 0.3); for (let k = 0; k < T.bar.teeth; k++) clang(later(i, 0.06 + (k * T.bar.over) / T.bar.teeth), T.bar.hz * (1 + k * 0.03), 0.045, 0.45 + k * 0.07) },
+  // Its latch, which he feels.
+  'train.bar': (s) => { const i = into(s, T.bar.level); clang(i, T.bar.hz * 0.42, 0.24, 1); thud(i, 118, 56, 0.16, 1) },
+  // Nothing: the engine takes the world away for it (engine.ts).
+  'train.still': () => {},
+  'train.down': (s) => down(into(s, T.down.level)),
+  'train.snaps': (s) => { const i = into(s, T.snaps.level); clang(i, 940, 0.03, 0.8); clang(later(i, 0.014), 1420, 0.025, 0.7); thud(i, 210, 90, 0.07, 0.9); hiss(later(i, 0.05), 0.4, 0.7, 700) },
   'pane.struck': (s) => paneStruck(into(s, GLASS_SOUND.level.struck)),
   'pane.gives': (s) => paneGives(into(s, GLASS_SOUND.level.gives)),
   'pane.gone': (s) => paneGone(into(s, GLASS_SOUND.level.gone)),

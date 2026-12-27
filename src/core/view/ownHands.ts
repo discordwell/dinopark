@@ -31,6 +31,8 @@ import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
+import { onTheBar } from '../breach/ride.ts'
+import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { belowRoom, doorHand, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
@@ -99,6 +101,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
+      // R438: the side of the front car; the bar, to put it up.
+      case 'seat':
+        return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R402: the brake, the lamp and the crank of the cabin that goes to the high land's hall.
       case 'chair': {
         const x = b.cables![u.line]!.chair!
@@ -166,11 +171,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
   // R375: his hands leave the wheel for the gun, and it is seen to come up (jeep.ts jeepHolds).
-  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b))
+  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b) ?? seatHands(act.level, b))
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
+    // R438: getting over the gate and in the seat it lies in his lap, till the bar has let him go.
+    drawn: paper || waking || b.leaving !== undefined || onTheBar(b.player.up) || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,

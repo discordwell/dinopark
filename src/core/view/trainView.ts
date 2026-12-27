@@ -16,6 +16,8 @@ import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { hash } from '../land/ground.ts'
 import { onRails } from '../breach/coasters.ts'
+import { barDown, carPose, facingOfCar, inCar } from '../breach/seat.ts'
+import { SEAT_NIGHT } from '../data/seat.ts'
 import { brakeDown, coastersOf, hearsFar, onHigh, outOf, trainFronts, trainLit } from '../breach/train.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { overTheMist } from './cableView.ts'
@@ -24,6 +26,9 @@ import { entity, v3 } from './parkPlan.ts'
 
 /** Cars farther than this are not in the frame, and so much farther from the head of the climb. */
 const DRAWN = { from: 75, high: 40 } as const
+
+/** R438: the head sits low on the nose of the front car, so that who sits behind it looks over it at the rails: so much from where it is modelled, metres (src/game/scene/coasterHead.ts). */
+const HEAD_ON = { up: -0.75, ahead: 0.95 } as const
 
 /** What a car is drawn with: whether it is the front one, and his three colours (assets/looks/brochure/coaster/night.ts). */
 export const carVariant = (front: boolean, look: number, ink: { readonly train: number; readonly rails: number; readonly posts: number }): number => (((front ? 1 : 0) * 2 + look) * 8 + ink.train) * 64 + ink.rails * 8 + ink.posts
@@ -40,9 +45,13 @@ export function coasterEntities(level: BreachLevel, b: BreachState): EntityView[
     const cars = trainFronts(c, n, b.tick).flatMap((front, k) => Array.from({ length: c.of.cars }, (_, j) => ({ k, j, p: onRails(c, front - j * K.car.apart) }))).filter(({ p }) => distance(p, b.player.at) < far)
     return [
       ...cars.flatMap(({ k, j, p }): EntityView[] => {
-        const at = v3(p.x, p.y, p.z), pose = { facing: exact.atan2(p.way.x, p.way.z), tilt: exact.atan(p.climbs), roll: p.lean, clip: lit && k === out ? ('on' as const) : ('dead' as const), clipTime: seconds }
-        const car = entity(`own:car:${i}:${k}:${j}`, 'coaster.car', at, { ...pose, variant: carVariant(j === 0, COASTER_LOOKS.indexOf(look), inks) })
-        return j === 0 && c.of.head !== undefined ? [car, entity(`own:head:${i}:${k}`, 'coaster.head', at, { ...pose, clip: null, variant: i })] : [car]
+        // R438: with him in the first the others follow it, lit as it is. The bar over a front seat is as far down as `clipTime` says.
+        const burns = lit && (k === out || n.his === true), bar = j > 0 ? seconds : k === n.first ? barDown(b, i) : 1
+        const at = v3(p.x, p.y, p.z), car = carPose(c, p.m), pose = { facing: facingOfCar(car), tilt: car.climbs, roll: p.lean, clip: burns ? ('on' as const) : ('dead' as const), clipTime: bar }
+        const drawn = entity(`own:car:${i}:${k}:${j}`, 'coaster.car', at, { ...pose, variant: carVariant(j === 0, COASTER_LOOKS.indexOf(look), inks) })
+        if (j > 0 || c.of.head === undefined) return [drawn]
+        const nose = inCar(car, 0, HEAD_ON.up, HEAD_ON.ahead)
+        return [drawn, entity(`own:head:${i}:${k}`, 'coaster.head', v3(nose.x, nose.y, nose.z), { ...pose, clip: null, variant: i })]
       }),
       entity(`own:brake:${i}`, 'coaster.brake', v3(c.station.brake.at.x, c.station.deck, c.station.brake.at.z), { facing: c.station.brake.facing, clip: 'hold', clipTime: brakeDown(n, b.tick) }),
     ]
@@ -97,8 +106,13 @@ export function coasterMoments(level: BreachLevel, b: BreachState, seconds: numb
   }
   coastersOf(level).forEach((c, i) => {
     const n = b.coasters![i]!, s = c.station
-    if (n.phase === 'runs') {
-      const front = trainFronts(c, n, b.tick)[outOf(c, n)]!, p = onRails(c, front - 3 * K.car.apart), at = v3(p.x, p.y, p.z)
+    if (n.phase === 'rings') {
+      // R438: the bell, once and again, till the brake lets go.
+      const t = ((b.tick as number) - (n.since as number)) / TICK_HZ, k = Math.floor(t / SEAT_NIGHT.ringEvery)
+      if (t - k * SEAT_NIGHT.ringEvery < WARNING.momentWindow && t < SEAT_NIGHT.rings - 0.6) out.push({ key: `own:bell:${i}:${n.since}:${k}`, cue: { sound: 'train.bell', at: v3(s.lamp.x, s.lamp.y + 0.4, s.lamp.z), volume: 1 } })
+    } else if (n.phase === 'runs') {
+      // Of one he sits in he hears the front car; of one that goes without him the middle of it.
+      const front = trainFronts(c, n, b.tick)[outOf(c, n)]!, p = onRails(c, front - (n.his === true ? 0 : 3) * K.car.apart), at = v3(p.x, p.y, p.z)
       const climbs = c.of.chains.some(([from, to]) => { const m = front % c.long; return m > from + 2 && m < to + 8 }), top = 13
       if (climbs) beat(S.chain.every, `chain:${i}`, 'train.chain', at, 1)
       beat(S.rolls.every, `rolls:${i}`, 'train.rolls', at, climbs ? 0.45 : 0.35 + 0.65 * share(p.v / top))
@@ -117,7 +131,10 @@ export function coasterMoments(level: BreachLevel, b: BreachState, seconds: numb
 }
 
 const HEARD: Readonly<Record<CoasterEvent['what'], readonly (readonly [SoundCue['sound'], number, number])[]>> = {
-  off: [['train.off', 1, 0]], goes: [['train.bell', 1, 0.35]], falls: [['train.falls', 1, 0]], stands: [['train.brakes', 1, 0]], ready: [['train.ready', 0.8, 0]],
+  // The bell goes on in coasterMoments.
+  rings: [], off: [['train.off', 1, 0]], falls: [['train.falls', 1, 0]], brakes: [['train.brakes', 1, 0]], stands: [['train.off', 0.5, 0]], ready: [['train.ready', 0.8, 0]],
+  // R438, with him in its front seat.
+  sits: [['train.sits', 1, 0]], bar: [['train.bar', 1, 0]], opens: [['train.ready', 1, 0]], sky: [['lift.thunder', 1, 0]], springs: [['train.snaps', 1, 0.45]],
 }
 /** What one of its doings sounds like, from where it is. */
 export const coasterCues = (e: CoasterEvent): SoundCue[] => HEARD[e.what].map(([sound, volume, after]) => ({ sound, at: { x: e.at.x, y: e.at.y, z: e.at.z }, volume, ...(after > 0 ? { after } : {}) }))

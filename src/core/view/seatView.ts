@@ -1,0 +1,99 @@
+/**
+ * The front seat of his own coaster by night (R438; src/core/breach/seat.ts) in the night's frame: how his eye goes with the car, his two hands on the bar over his knees, the sky before the largest fall and the second in which nothing is
+ * heard at its head. No tricks with the picture but what the front seat by day does (game/areas/rideSeat.ts): he goes with the car's nose and half of its lean, his head his own.
+ */
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
+import type { FirstPersonView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
+import { SKY } from '../data/chair.ts'
+import { WARNING } from '../data/look.ts'
+import { SEAT_NIGHT as S } from '../data/seat.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { barAt, barDown, carPose, hisCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
+import { coastersOf, trainFronts } from '../breach/train.ts'
+import { COMFORT } from './comfort.ts'
+import { boltAt } from './liftView.ts'
+import { v3 } from './parkPlan.ts'
+
+type V = readonly [number, number, number]
+const aboutY = (a: number, [x, y, z]: V): V => [exact.cos(a) * x + exact.sin(a) * z, y, exact.cos(a) * z - exact.sin(a) * x]
+const aboutX = (a: number, [x, y, z]: V): V => [x, exact.cos(a) * y - exact.sin(a) * z, exact.sin(a) * y + exact.cos(a) * z]
+const aboutZ = (a: number, [x, y, z]: V): V => [exact.cos(a) * x - exact.sin(a) * y, exact.sin(a) * x + exact.cos(a) * y, z]
+/** Where one looks who sits in what stands so and has his head turned `yaw` and `pitch` in it. */
+export function looksFrom(seat: SeatPose, yaw: number, pitch: number): SeatPose {
+  const to = (v: V): V => aboutY(seat.yaw, aboutX(seat.pitch, aboutZ(seat.roll, aboutY(yaw, aboutX(pitch, v)))))
+  const ahead = to([0, 0, -1]), right = to([1, 0, 0]), up = to([0, 1, 0])
+  return { yaw: exact.atan2(-ahead[0], -ahead[2]), pitch: exact.asin(Math.max(-1, Math.min(1, ahead[1]))), roll: exact.atan2(right[1], up[1]) }
+}
+
+const poseOf = (car: CarPose): SeatPose => ({ yaw: exact.atan2(-car.way.x, -car.way.z), pitch: car.climbs, roll: -car.lean * S.eye.rolls * COMFORT.shake })
+const turned = (from: number, to: number): number => exact.atan2(exact.sin(to - from), exact.cos(to - from))
+const share = (x: number): number => Math.max(0, Math.min(1, x))
+
+interface Seated { readonly c: CoasterWay; readonly n: CoasterNight; readonly coaster: number; readonly car: CarPose; /** Where that was a tick ago. */ readonly was: CarPose; readonly v: number }
+function seated(level: BreachLevel, b: BreachState): Seated | null {
+  const up = seatOf(b)
+  if (up === null) return null
+  const c = coastersOf(level)[up.coaster]!, n = b.coasters![up.coaster]!, at = (tick: number): number => trainFronts(c, n, tick)[n.first]!, [now, then] = [at(b.tick), n.phase === 'runs' && b.tick > n.since ? at((b.tick as number) - 1) : at(b.tick)]
+  return { c, n, coaster: up.coaster, car: carPose(c, now), was: carPose(c, then), v: (now - then) * TICK_HZ }
+}
+
+/** The jolts of it, radians: the bar shut over his knees, the brake letting go, the platform. */
+function jolt(b: BreachState, n: CoasterNight): number {
+  const up = seatOf(b)!, since = (t: number, after = 0): number => ((b.tick as number) - t) / TICK_HZ - after
+  const of = (t: number, hard: number): number => (t < 0 || t > 0.5 ? 0 : hard * (1 - t / 0.5) * (1 - t / 0.5) * exact.cos(t * 30))
+  return COMFORT.shake * ((up.does === 'barred' ? of(since(up.since as number, S.bar), -0.022) : 0) + (n.phase === 'runs' ? of(since(n.since as number), 0.016) : 0) + (n.phase === 'fills' ? of(since(n.since as number), -0.03) : 0))
+}
+
+/** His eye in the car, and where he looks; null: he sits in none. */
+export function seatCamera(level: BreachLevel, b: BreachState, eye: Vec3): { readonly at: Vec3; readonly yaw: number; readonly pitch: number; readonly roll: number; readonly seat: NonNullable<NonNullable<FirstPersonView['rides']>['seat']> } | null {
+  const s = seated(level, b)
+  if (s === null) return null
+  const base = poseOf(s.car), was = poseOf(s.was), t = (b.tick as number) / TICK_HZ, hard = share(s.v / S.rattle.v), calm = COMFORT.shake
+  // The rattle of the rails, by the square of how fast it goes.
+  const shakes = S.rattle.m * calm * hard * hard, nods = S.rattle.turn * calm * hard * exact.sin(t * 61) + jolt(b, s.n)
+  const pose = { ...base, pitch: base.pitch + nods }, look = looksFrom(pose, b.player.yaw - base.yaw, b.player.pitch)
+  return {
+    at: v3(eye.x, eye.y + shakes * (exact.sin(t * 71) + 0.6 * exact.sin(t * 113 + 1)), eye.z), ...look,
+    seat: { pose, turned: { yaw: turned(was.yaw, base.yaw), pitch: base.pitch - was.pitch, roll: base.roll - was.roll }, rose: s.car.at.y - s.was.at.y },
+  }
+}
+
+/** The keys of what goes with his eye between two ticks: his car and the train behind it, and its lamps. */
+export function ridesSeat(level: BreachLevel, b: BreachState): { readonly entities: readonly string[]; readonly lamps: string } | null {
+  const s = seated(level, b)
+  if (s === null) return null
+  const key = `${s.coaster}:${s.n.first}`
+  return { entities: [`own:head:${key}`, ...Array.from({ length: s.c.of.cars }, (_, j) => `own:car:${key}:${j}`)], lamps: `lamp:own:train:${s.coaster}:` }
+}
+
+/** Where his two hands are on the bar, coming to it as it comes down. */
+export function seatHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
+  const s = seated(level, b), up = seatOf(b)
+  if (s === null || up === null || up.does === 'open' || up.does === 'out') return null
+  const down = barDown(b, s.coaster), on = (side: number): Vec3 => { const p = barAt(s.car, down, side); return v3(p.x, p.y, p.z) }
+  return { left: on(-S.barAt.hand), right: on(S.barAt.hand), share: up.does === 'in' ? 0 : down, key: false }
+}
+
+/** How bright the sky stands over what he is about to go down into, 0 to 1. */
+export function seatSky(b: BreachState): number {
+  const up = seatOf(b), sky = up === null ? undefined : b.coasters![up.coaster]!.sky
+  return sky === undefined ? 0 : boltAt((b.tick - sky) / TICK_HZ)
+}
+/** How far he sees over the mist from up there by it (FirstPersonView.over), from what he does without. */
+export const seatSees = (b: BreachState, over: number): number => over + (SKY.over - over) * seatSky(b)
+
+/** Seconds of his ride until its front car is so far along the rails. */
+const secondsTo = (c: CoasterWay, m: number): number => (c.ride.find((p) => p.m >= m) ?? c.ride.at(-1)!).t
+/** At the head of the largest fall: the second in which nothing is heard, and then all of its weight. */
+export function seatMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  const s = ridesIt(b) ? seated(level, b) : null
+  if (s === null || s.n.phase !== 'runs' || s.c.falls.metres < S.sky.falls) return []
+  const t = ((b.tick as number) - (s.n.since as number)) / TICK_HZ - secondsTo(s.c, s.c.falls.m), at = v3(s.car.at.x, s.car.at.y, s.car.at.z), out: OpeningMoment[] = []
+  const say = (sound: 'train.still' | 'train.down', after: number, volume: number): void => { if (t >= after && t < after + WARNING.momentWindow) out.push({ key: `own:${sound}:${s.n.since}`, cue: { sound, at: sound === 'train.still' ? null : at, volume } }) }
+  say('train.still', -S.still.fades, 1)
+  say('train.down', S.still.seconds - 0.1, share(s.c.falls.metres / 14))
+  return out
+}

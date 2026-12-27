@@ -8,6 +8,7 @@ import { TAKEN_HEARD } from '../../core/data/taken.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
 import { OWN_SOUND } from '../../core/data/ownSound.ts'
+import { SEAT_NIGHT } from '../../core/data/seat.ts'
 import { BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { ROOM } from '../../core/data/room.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
@@ -860,6 +861,15 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
         world.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+      }
+      if (cue.sound === 'train.still') {
+        // R438: at the head of the largest fall of his own coaster nothing is heard for a second, and then all of it.
+        const Q = OWN_SOUND.train.still, to = 10 ** (Q.db / 20), back = now + SEAT_NIGHT.still.fades + SEAT_NIGHT.still.seconds
+        world.gain.cancelScheduledValues(now)
+        world.gain.setValueAtTime(world.gain.value, now)
+        world.gain.linearRampToValueAtTime(to, now + Q.goes)
+        world.gain.setValueAtTime(to, back - Q.back)
+        world.gain.linearRampToValueAtTime(1, back)
       }
       if (cue.sound === 'revolver.shot') {
         // lane/no-screen (R238): it leaves your ears ringing: the world is gone for a moment and comes back.

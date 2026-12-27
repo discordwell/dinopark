@@ -6,7 +6,7 @@
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
+import type { Aloft, Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { COASTER_RUN, feetApart } from '../data/coaster.ts'
 import { COASTER_RUNS, COASTER_STANDS as K, GLASS_STANDS } from '../data/ownNight.ts'
@@ -291,9 +291,23 @@ export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState
   const n = of.trains.length, stands = of.trains.map((m, k) => (k === 0 ? K.front : m))
   return {
     of, path: s.path, long: s.long, station: stopOf(s, groundAt(level, s.at)), walk: s.walk, top: s.top, ladders: [s.back, ...(s.down === null ? [] : [s.down])],
-    bents: [...main, ...between].sort((a, b) => a.m - b.m), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front),
+    bents: [...main, ...between].sort((a, b) => a.m - b.m), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front), ride: roundOf(s, K.front, s.long + K.front), falls: largestFall(s),
   }
 }
+
+/** Where the largest fall of a track begins and how far down it goes: from a crest to the next place it climbs from again by more than a little. */
+function largestFall({ path }: Rails): CoasterWay['falls'] {
+  let best = { m: 0, metres: 0 }, top = path[0]!, low = path[0]!
+  for (const p of path) {
+    // Up again out of what was the lowest: the next crest is sought from there; over the crest it was: it was none.
+    if (p.y > top.y || p.y > low.y + RISES) { top = p; low = p }
+    // As long as it is all but level up there it has not begun.
+    else if (low === top && p.y > top.y - 0.25) { top = { ...p, y: top.y }; low = top }
+    else if (p.y < low.y) { low = p; if (top.y - low.y > best.metres) best = { m: top.m, metres: top.y - low.y } }
+  }
+  return best
+}
+const RISES = 1.5
 
 /** Rails beside the walk and round its head, each at the height of what it runs along, open where the ladder comes up; `of`: beside which length of the walk, or round its head (the number of its places). */
 export function walkRails(c: Pick<CoasterWay, 'walk' | 'top' | 'ladders'>): (Run & { readonly low: number; readonly high: number; readonly of: number })[] {
@@ -383,12 +397,13 @@ export function clearWalks(level: BreachLevel): BreachLevel {
   return floors === undefined ? level : { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.map((c) => endsUnder(level, floors, c)) } }
 }
 
-/** His feet's height over the ground while he stands on a coaster's platform, its walk or a ladder of its; 0 anywhere else. */
-export function onCoaster(level: BreachLevel, you: { readonly at: Vec2; readonly feet?: number }): number {
+/** His feet's height over the ground while he stands on a coaster's platform, its walk or a ladder of its, or rides on it (R438); 0 anywhere else. */
+export function onCoaster(level: BreachLevel, you: { readonly at: Vec2; readonly feet?: number; readonly up?: Aloft }): number {
   const { feet } = you, coasters = level.own?.coasters
   if (coasters === undefined || feet === undefined) return 0
   const over = feet - groundAt(level, you.at)
   if (over < 1) return 0
+  if (you.up?.on === 'seat') return over
   const near = coasters.some((c) => {
     const s = c.station, d = sub(you.at, s.at), [u, v] = [dot(d, s.out), dot(d, s.front)]
     if (Math.abs(u) < K.platform.half + 0.8 && v > 0 && v < K.platform.to + 12) return true

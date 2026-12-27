@@ -36,7 +36,7 @@ export interface CoasterHand {
   /** One car, its wheels on the rails at y 0, +Z ahead, 4.8 m long and 3 m wide, four seats in two rows. `front`: the first, which has a place for a head to stand on at `nose`. At most two meshes and 300 triangles. */
   car(press: Press, front: boolean, ink: CoasterInks): AssetInstance
   /** The front car as whoever sits in its front row sees it (R405): the same, its bow lower. */
-  seat(press: Press, ink: CoasterInks): AssetInstance
+  seat(press: Press, ink: CoasterInks, /** R438: without the bar over its front row, which the night draws by itself. */ barless?: boolean): AssetInstance
   /** Where the `k`th of a car's four people sits, in the car's own metres: his feet. */
   readonly seats: readonly V[]
   /** Where the animal's head stands on the front car. */
