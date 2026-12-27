@@ -17,6 +17,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
 import { acrossLane } from '../../core/view/laneWay.ts'
+import { yardReach, yardSays } from '../../core/view/yardReach.ts'
 import { FETCHED } from '../../core/view/runWords.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
 import type { AnimalPose } from '../builder/roam.ts'
@@ -1741,7 +1742,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (read.brood) lines.push(...others(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
         if (tool.kind === 'building' && tool.what === 'yard') {
           const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.site.pens
-          lines.push(SAY.feeds(read.site.pens.filter((q) => q.kept && !was.find((o) => o.pen.id === q.pen.id)?.kept).map((q) => q.pen.name)))
+          const fed = read.site.pens.filter((q) => q.kept && !was.find((o) => o.pen.id === q.pen.id)?.kept).map((q) => q.pen.name), reach = yardReach(lent(area), lent(after!), p.ignore >= 0 ? p.ignore : area.site.nextId, read.site.pens)
+          lines.push(fed.length ? SAY.feeds(fed) : `<span class="${reach.misses ? 'bad' : 'dim'}">${esc(yardSays(reach))}</span>`)
+          washes.push({ cells: reach.all, colour: '#ffb928', opacity: 0.45 }, { cells: reach.grazers, colour: '#ffb928', opacity: 0.26 })
         }
         if (tool.kind === 'building' && tool.what === 'station') {
           const road = roadTo(r.isle, active)

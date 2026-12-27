@@ -49,6 +49,7 @@ import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
 import { acrossLane } from './laneWay.ts'
+import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
 import { noSays, purseOf } from './noWords.ts'
@@ -788,7 +789,9 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (near.length) out.push({ ...line('paw', KIN.near(names(near.slice(0, 2)))), own: true })
     else if (kin.length) out.push(line('paw', KIN.far(kin[0]!.name)))
   } else {
-    out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
+    const reach = pr.feeds.length ? null : reachOfHeld(park, hand)
+    if (pr.feeds.length) out.push(line('bowl', HAND_SAYS.feeds(names(pr.feeds))))
+    else if (reach) out.push(line('bowl', yardSays(reach), reach.misses !== null))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
     out.push(...cutRows(cut))
   }

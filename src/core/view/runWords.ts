@@ -297,7 +297,10 @@ export const HAND_SAYS = {
   get turnClear() { return `Guests would see the works. Turned another way they do not (${KEY.turn}).` },
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
-  feedsNone: 'Feeds nobody new here.',
+  /** A yard that feeds nobody it finds hungry: whom it is still too far from, or that nobody is; and what the gold ground round it is (yardReach.ts). */
+  short: (name: string, steps: number, reach: number): string => `${name} is too far from here: ${steps} squares, and they walk ${reach}. On the gold ground they would feed one more.`,
+  noLane: (name: string): string => `No lane gets from here to ${name}. On the gold ground they would feed one more.`,
+  allFed: 'Everybody is fed already. On the gold ground they would feed one more.',
   spoils: (names: string): string => `Spoils the view of ${names}.`,
 } as const
 
