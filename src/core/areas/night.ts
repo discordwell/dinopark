@@ -27,14 +27,16 @@ import { emptyOf, emptyPens } from './empty.ts'
 import { coveredBy } from './net.ts'
 import { looseIn } from './roamers.ts'
 import { LENT_M, pieceCells } from './site.ts'
-import { areaOf, type Area, type Isle } from './state.ts'
+import { areaOf, type Area, type Isle, type Resort } from './state.ts'
 
+/** What he called a house, for its door and the map (D363). */
+const calledSo = (r: Resort | undefined): Pick<ParkStand, 'name'> => (r?.name === undefined ? {} : { name: r.name })
 /** The things that stand in an area besides pens and the zoo's own buildings, as the night is told of them. */
 export function standsOf(area: Area): ParkStand[] {
-  const pieces = HEART[area.id].pieces.map((p): ParkStand => ({ key: p.key, what: p.what, cells: pieceCells(p), x: p.x, y: p.y, w: p.w, d: p.d, turn: p.turn, walls: p.walls, storeys: p.storeys, highM: p.highM, inside: p.inside }))
+  const pieces = HEART[area.id].pieces.map((p): ParkStand => ({ key: p.key, what: p.what, cells: pieceCells(p), x: p.x, y: p.y, w: p.w, d: p.d, turn: p.turn, walls: p.walls, storeys: p.storeys, highM: p.highM, inside: p.inside, ...(p.what === 'hotel' ? calledSo(area.resorts.find((r) => r.given)) : {}) }))
   const resorts = area.resorts.filter((r) => !r.given).map((r): ParkStand => ({
     key: `resort${r.id}`, what: 'resort', cells: squareCells(r.corner, r.side)!, x: r.corner % W, y: Math.floor(r.corner / W), w: r.side, d: r.side, turn: r.turn,
-    walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters',
+    walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters', ...calledSo(r),
   }))
   const nursery = area.nursery ? [{
     key: 'ownNursery', what: 'lampHouse', cells: squareCells(area.nursery.corner, NURSERY.side)!, x: area.nursery.corner % W, y: Math.floor(area.nursery.corner / W), w: NURSERY.side, d: NURSERY.side, turn: area.nursery.turn,

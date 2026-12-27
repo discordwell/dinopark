@@ -30,6 +30,7 @@ import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, pavedAt, sampleAt, 
 import { footOf, rested } from '../land/rests.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { houseNames } from './builtView.ts'
 import { nameSpots } from './roomPieces.ts'
 import { namesOverShut } from './dearView.ts'
 import { penSignsOf } from './penSigns.ts'
@@ -109,7 +110,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     ...(level.road?.town === undefined ? {} : { town: townScene(level)! }),
     // And over an area's own gate, for whoever looks for the way out of it (far-1 sought it for a minute with the paper saying he stood at it).
     ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z))] }),
-    ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
+    ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: [...nameSpots(level), ...houseNames(level)] }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),

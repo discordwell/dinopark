@@ -126,6 +126,8 @@ export interface ParkStand {
   readonly storeys: number
   readonly highM: number
   readonly inside: string
+  /** What the player called it (a resort, the hotel); absent where it goes by what it is. */
+  readonly name?: string
 }
 
 /** One of the island's own out on the island when the night comes, by name and with its record (R331). */

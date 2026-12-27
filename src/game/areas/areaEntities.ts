@@ -48,7 +48,7 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
   const h = HEART[area.id]
   // The gorge is under the ground, and drawn with the cliffs (cliffs.ts).
   const out: PlacedPiece[] = h.pieces.flatMap((p) => p.what === 'gorge' ? [] : [{
-    key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full } : {},
+    key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full, ...signed(area.resorts.find((r) => r.given)?.name) } : {},
     x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M, turn: p.what === 'strip' || p.what === 'rideYard' || p.what === 'jeepYard' ? 0 : YAW[p.turn], scale: 1,
   }])
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
@@ -64,8 +64,10 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
   return out
 }
 
-export const resortPiece = (r: { readonly corner: number; readonly side: number; readonly turn: Turn }, key: string, full = false): PlacedPiece =>
-  ({ key, name: 'resort', variant: { full }, x: (xOf(r.corner) + r.side / 2) * M, z: (yOf(r.corner) + r.side / 2) * M, turn: YAW[r.turn], scale: 0.97 })
+/** Its name on the sign over its roof, where it has one (D363). */
+const signed = (name: string | undefined): Pick<AreaVariant, 'name'> => (name === undefined ? {} : { name })
+export const resortPiece = (r: { readonly corner: number; readonly side: number; readonly turn: Turn; readonly name?: string }, key: string, full = false): PlacedPiece =>
+  ({ key, name: 'resort', variant: { full, ...signed(r.name) }, x: (xOf(r.corner) + r.side / 2) * M, z: (yOf(r.corner) + r.side / 2) * M, turn: YAW[r.turn], scale: 0.97 })
 
 export const nurseryPiece = (n: Pick<Nursery, 'corner' | 'turn'>, key: string): PlacedPiece =>
   ({ key, name: 'lampHouse', variant: {}, x: (xOf(n.corner) + NURSERY.side / 2) * M, z: (yOf(n.corner) + NURSERY.side / 2) * M, turn: YAW[n.turn], scale: 0.97 })

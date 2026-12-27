@@ -6,13 +6,13 @@
 import { PARTY, RIDE, type HeartId, type SeenHow } from '../data/areas.ts'
 import { TOWER } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { middleOf } from '../frontback/pieces.ts'
+import { middleOf, type Placed } from '../frontback/pieces.ts'
 import { cellOf, cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import type { Passed } from './day.ts'
 import { ownDayNow, ownDayPull } from './ownDay.ts'
 import { readIsle, viewCells, type AreaReading, type IsleReading } from './reading.ts'
-import { looseWho } from './roamers.ts'
+import { asPen, looseWho } from './roamers.ts'
 import { isDone, isStatueOf, setBy } from './setBy.ts'
 import type { Area, Happened, Isle, Party, PartyOutcome } from './state.ts'
 
@@ -63,27 +63,48 @@ export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): M
 
 /** How many of what he is to set by it stand there; null where it is in no pen. */
 export const setNow = (isle: Isle, p: Pick<Party, 'who' | 'sets'>): number | null => { const at = standing(isle, p.who[0]!); return at && p.sets ? setBy(isle, at, p.sets) : null }
-/** How far a statue may stand from the rail or before the window it is to be seen from, for the other of the two: squares. */
-const STANDS_IN = 2
-/** A statue of the one stands where the other is seen, and he need move neither (D216: "I uproot nobody for a calendar"). */
-export function statueFor(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
-  if (p.who.length < 2 || (p.how !== 'rail' && p.how !== 'window')) return false
-  const [a, b] = p.who.map((w) => standing(isle, w))
-  if (!a || !b) return false
-  return ([[a, b], [b, a]] as const).some(([here, other]) => {
-    const cells = (here.area.site.decor ?? []).filter((d) => d.kind === 'statue' && isStatueOf(d, here.area, other)).map((d) => { const m = middleOf(d); return cellOf(Math.floor(m.x / M), Math.floor(m.z / M)) })
-    if (!cells.length) return false
-    if (p.how === 'rail') { const { front } = penEnds(here.pen); return front >= 0 && cells.some((c) => cheb(c, front) <= STANDS_IN) }
-    return readIsle(isle).areas.find((x) => x.area.id === here.area.id)!.resorts.some((r) => { if (!r.joined || !r.sees.includes(here.pen.id)) return false; const before = new Set(viewCells(r.resort)); return cells.some((c) => before.has(c)) })
-  })
+/**
+ * How many squares a statue may stand from the platform the other of the two is seen from: as many as a second animal's own platform may (`oneRail`). It was one less, and the golden
+ * Hazel at the corner of Bramble's garden was past it by nothing but the line it stood on (day-7, D359, D370).
+ */
+const STANDS_IN = TOWER.view[0]
+/** The squares a thing stands on: one whose middle is on the line between two stands on both. */
+export function squaresUnder(d: Placed): readonly number[] {
+  const { x, z } = middleOf(d), on = (m: number): readonly number[] => [...new Set([Math.floor(m / M), Math.ceil(m / M) - 1])]
+  return on(x).flatMap((cx) => on(z).map((cy) => cellOf(cx, cy))).filter((c) => c >= 0)
 }
-
+/** One of his as a statue of it is known by, wherever it lives: in its pen, loose on a range or in its crate. */
+export function likenessOf(isle: Isle, who: number): Standing | null {
+  const at = standing(isle, who), loose = at ? undefined : looseWho(isle, who), crate = at || loose ? undefined : isle.crates.find((c) => c.who === who)
+  return at ?? (loose ? { area: loose.area, pen: asPen(loose) } : crate ? { area: isle.areas[0]!, pen: { id: NO_PEN, species: crate.species, name: crate.name, corner: 0, turn: 'south', fence: 'wire' } } : null)
+}
+/** The number of no pen, and of nothing that came without one either (-1). */
+const NO_PEN = -2
 /** The squares of an area on which a statue of one of the two would stand in for it, by the rail or before the windows of the other; none where the other does not live there. */
 export function standsInOn(isle: Isle, p: Pick<Party, 'who' | 'how'>, of: number, area: Area): readonly number[] {
   const other = p.who.find((w) => w !== of), here = other === undefined ? null : standing(isle, other)
   if (!p.who.includes(of) || here?.area.id !== area.id || (p.how !== 'rail' && p.how !== 'window')) return []
   if (p.how === 'rail') { const { front } = penEnds(here.pen); return front < 0 ? [] : [...area.site.kind.keys()].filter((c) => cheb(c, front) <= STANDS_IN) }
   return [...new Set(readIsle(isle).areas.find((x) => x.area.id === area.id)!.resorts.flatMap((r) => (r.joined && r.sees.includes(here.pen.id) ? viewCells(r.resort) : [])))]
+}
+
+/** A statue of one of the two that stands where the other lives: by whom, whether it is where they want it, and how many squares it is from that one's platform (null: they want it before a window). */
+export interface StoodIn { readonly of: number; readonly by: number; readonly does: boolean; readonly squares: number | null }
+function stoodIn(isle: Isle, p: Pick<Party, 'who' | 'how'>): readonly StoodIn[] {
+  if (p.who.length < 2) return []
+  return p.who.flatMap((of) => {
+    const by = p.who.find((w) => w !== of)!, here = standing(isle, by), other = likenessOf(isle, of), likes = here && other ? (here.area.site.decor ?? []).filter((d) => d.kind === 'statue' && isStatueOf(d, here.area, other)) : []
+    if (!here || !likes.length) return []
+    const ground = new Set(standsInOn(isle, p, of, here.area)), { front } = penEnds(here.pen)
+    return likes.map((d) => { const on = squaresUnder(d); return { of, by, does: on.some((c) => ground.has(c)), squares: p.how === 'rail' && front >= 0 ? Math.min(...on.map((c) => cheb(c, front))) : null } })
+  })
+}
+/** A statue of the one stands where the other is seen, and he need move neither (D216: "I uproot nobody for a calendar"). */
+export const statueFor = (isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean => stoodIn(isle, p).some((s) => s.does)
+/** The statue that comes nearest to it where none does yet, so that he is told what it lacks while there is time; null with none, or where they do not want two seen so. */
+export function statueShort(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): (StoodIn & { readonly most: number }) | null {
+  const all = p.sets || (p.how !== 'rail' && p.how !== 'window') ? [] : stoodIn(isle, p)
+  return !all.length || all.some((s) => s.does) ? null : { ...all.reduce((a, b) => ((b.squares ?? 0) < (a.squares ?? 0) ? b : a)), most: STANDS_IN }
 }
 
 /** Whether what they want to see stands so. */

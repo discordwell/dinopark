@@ -9,6 +9,7 @@ import { spotAt } from '../frontback/pieces.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
 import { wishesMet } from './day.ts'
+import { coupleOf } from './looksFor.ts'
 import { readIsle } from './reading.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { screens, seenFrom, sees } from './sight.ts'
@@ -191,7 +192,9 @@ describe('the young', () => {
   })
 
   it('wait as eggs while the yard is full', () => {
-    const full = withYoung(paired(), Array.from({ length: HATCHERY.room }, () => ({ days: 0 })))
+    // Of two he has told to lay all the same: by themselves they would rest while it is full (homes.test.ts, D377).
+    const quiet = days(withYoung(paired(), Array.from({ length: HATCHERY.room }, () => ({ days: 0 }))), 1), pair = read(quiet).brood!.pairs[0]!.pens.map((id) => area(quiet).site.pens.find((p) => p.id === id)!.who!)
+    const full = done(quiet, { do: 'rest', who: coupleOf(pair[0]!, pair[1]!), on: false })
     const later = days(full, 4)
     expect(area(later).brood!.young.length).toBe(HATCHERY.room)
     expect(area(later).brood!.clutches.length).toBeGreaterThan(0)

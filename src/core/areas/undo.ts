@@ -30,7 +30,7 @@ export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
   return clicks.length ? { tick, isle, clicks } : null
 }
 /** What else than an act on a site is a step for Z: what he sets on the ground of an area, or draws on it. */
-const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast'])
+const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast', 'nameHouse'])
 /** The click Z takes back next; -1 with none. */
 export const lastStep = (done: readonly Done[]): number => nextBack(done, ({ act }) => (act.do === 'site' ? act.action : STEPS.has(act.do)))
 
@@ -58,7 +58,7 @@ export function numberOf({ act }: Pick<Done, 'act'>): number {
 
 const turnedTo = (act: AreaAct, turn: Turn): AreaAct => (act.do === 'site' ? { ...act, action: { ...act.action, turn } as typeof act.action } : ({ ...act, turn } as AreaAct))
 /** A click that does something to that very thing: looked at, painted, named. It goes with it. */
-const isAbout = (act: AreaAct, s: Set): boolean => act.do === 'site' && act.area === s.area && 'id' in act.action && act.action.id === s.id
+const isAbout = (act: AreaAct, s: Set): boolean => (act.do === 'site' ? act.area === s.area && 'id' in act.action && act.action.id === s.id : (act.do === 'nameHouse' || act.do === 'spotters') && act.area === s.area && act.resort === s.id)
 
 /** One click and what follows from it at once (run.ts actOn); null where the rules refuse it. */
 function step(isle: Isle, act: AreaAct): Isle | null {
