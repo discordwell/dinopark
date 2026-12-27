@@ -72,6 +72,8 @@ import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard
 import { stepCarScene } from '../journey/carScenes.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
 import { atTheWindow } from '../journey/jeepWindow.ts'
+import { atTheGlass } from '../journey/atTheGlass.ts'
+import { doorHeard, hidesHim } from '../journey/shutCar.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
@@ -369,12 +371,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
     ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road), ...doorHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
     ...((chair) => (chair === undefined ? {} : { chair }))(chairOver(level, b)),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
+    ...(hidesHim(b) ? { shutIn: true as const } : {}),
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick) || inMoon(level, b, topOfYou(level, player))) } : {}),
     ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
@@ -445,8 +448,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).
   const sill = atTheWindow(b, motorOf(level, b), events)
-  b = sill.state
-  const hit = resolveHits(followScene(b), level, driven || sill.hits.length > 0 ? sill.hits : animals.hits)
+  // R430: and those that look for him through the glass of one that does not go.
+  const glass = atTheGlass(level, sill.state, events)
+  b = glass.state
+  const hit = resolveHits(followScene(b), level, glass.hits.length > 0 ? glass.hits : driven || sill.hits.length > 0 ? sill.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a

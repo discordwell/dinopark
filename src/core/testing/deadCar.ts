@@ -1,0 +1,72 @@
+/** R430, for tests and tools: he sits in a car that does not go, and whoever hunts by that road is put about it as one asks. */
+import { IDLE_INPUT, type Actor, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { RoadSpec } from '../../contract/journey.ts'
+import type { PackSpecies } from '../../contract/park.ts'
+import type { Tick } from '../../contract/ids.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { JEEP } from '../data/journey.ts'
+import { groundAt } from '../ground/world.ts'
+import { openNear, fitOf } from '../ground/ways.ts'
+import { onJeep } from '../journey/jeep.ts'
+import { roadNight } from '../journey/road.ts'
+import { oneNight } from './oneNight.ts'
+
+export interface DeadCar {
+  readonly seed: number
+  readonly hunters?: PackSpecies
+  /** Its battery flat under his hand, or stopped for good at the end of its road. */
+  readonly how?: 'flat' | 'stopped'
+  /** How the first pair stands to him, and how far from the car, by how many of them; the others of the road are far off and calm. */
+  readonly pair?: { readonly knows: 'coming' | 'searching' | 'unaware'; readonly metres: number; readonly n?: 1 | 2 } | null
+  /** Hurt already; and with no man of his near. */
+  readonly hurt?: true
+  /** Its door as he sits there: open, as he found it, or pulled to. */
+  readonly door?: 'open' | 'shut'
+}
+const TICK = 6000 as Tick
+
+/** The second road of a night, its car's battery just gone. */
+export function inDeadCar({ seed, hunters = 'velociraptor', how = 'flat', pair = null, hurt, door = 'open' }: DeadCar): BreachAct {
+  const spec: RoadSpec = { seed: seed * 16 + 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: [hunters], wild: 'triceratops', strays: [], cars: { drove: 1 } }
+  const act = roadNight(spec, oneNight('compact')), { level } = act, b = act.breach, id = 0, n = b.jeeps![id]!, seat = onJeep(n, JEEP.seat), first = b.prowl!.find((m) => b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead'))!.pack
+  const spot = (metres: number, i: number): { readonly x: number; readonly z: number } => {
+    // Up the road from it, or back along it, wherever a body can stand.
+    for (const k of [0, 0.4, -0.4, Math.PI, 0.9, -0.9]) { const p = { x: n.at.x - Math.sin(n.yaw + k) * (metres + i * 1.8), z: n.at.z - Math.cos(n.yaw + k) * (metres + i * 1.8) }, at = openNear(level, fitOf(hunters), { ...p, y: groundAt(level, p) }, 5); if (at !== null) return at }
+    return { x: n.at.x, z: n.at.z - metres }
+  }
+  let i = 0
+  const actors = b.actors.map((a): Actor => {
+    if (a.pack !== first || pair === null) return a.pack === null || Math.hypot(a.at.x - n.at.x, a.at.z - n.at.z) > 90 ? a : { ...a, mode: 'dead' }
+    const k = i++, at = spot(pair.metres, k)
+    if (k >= (pair.n ?? 2)) return { ...a, mode: 'dead' }
+    return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: Math.atan2(at.x - n.at.x, at.z - n.at.z), mode: pair.knows === 'coming' ? 'stalk' : 'prowl', timer: 0 }
+  })
+  const you = { x: n.at.x, z: n.at.z, y: groundAt(level, n.at) }
+  return {
+    ...act,
+    breach: {
+      ...b, tick: TICK, opening: null, armed: true, phase: 'crossing', actors,
+      prowl: b.prowl!.map((m) => (m.pack !== first || pair === null || pair.knows === 'unaware' ? m : { ...m, knows: pair.knows, since: (TICK - 60) as Tick, sure: pair.knows === 'coming' ? 1 : 0.5, sensed: you, hadYou: TICK, ...(pair.knows === 'searching' ? { until: (TICK + 1200) as Tick } : {}) })),
+      jeeps: [{ ...n, took: true as const, shells: true as const, ...(how === 'flat' ? { flat: (TICK - 90) as Tick } : { has: true as const, dead: (TICK - 2400) as Tick, struck: 6 }), ...(door === 'shut' ? { door: { shut: 1 } } : {}) }],
+      ...(hurt === true ? { hurt: { at: (TICK - 900) as Tick, by: 'headline' as const } } : {}),
+      player: { ...b.player, at: seat, feet: groundAt(level, seat), yaw: n.yaw, pitch: 0, underground: null, inside: null, stance: 'walk', stoop: 0, jeep: { id, since: (TICK - 120) as Tick, door: onJeep(n, JEEP.door) } },
+    },
+  }
+}
+
+export interface Did { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly ended: boolean }
+/** Plays on for so many ticks: what he does at each, and what came of it. */
+export function sitting(from: BreachAct, ticks: number, does: (tick: number, act: BreachAct) => Partial<FirstPersonInput>, told?: (tick: number, act: BreachAct, events: readonly GameEvent[]) => void): Did {
+  let act = from
+  const events: GameEvent[] = []
+  for (let t = 0; t < ticks; t++) {
+    const r = advanceBreach(act, { ...IDLE_INPUT, ...does(t, act) })
+    if (!r.ok) throw new Error('refused')
+    events.push(...r.events)
+    if (r.state.act !== 'breach' || r.events.some((e) => e.kind === 'reloaded')) return { act, events, ended: true }
+    act = r.state
+    told?.(t, act, r.events)
+  }
+  return { act, events, ended: false }
+}

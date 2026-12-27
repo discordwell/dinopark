@@ -1244,6 +1244,8 @@ export interface AnimalTickInput {
   readonly hums?: readonly Hum[]
   /** R340: the jeep whose motor runs, or that has just stopped for good (src/core/journey/jeepCalls.ts). Absent: none is heard. */
   readonly motor?: Motor
+  /** R430: he sits still behind the shut door of a car that does not go (journey/shutCar.ts): no eye finds him, and nothing large minds him. */
+  readonly shutIn?: true
   /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
   readonly trains?: readonly Rumble[]
   /** R389: those at home that go to their fence for him, who stands there quietly (breach/atHome.ts). Absent: none does. */

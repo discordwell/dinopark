@@ -26,4 +26,13 @@ export const JEEP_SOUND = {
   cools: { level: 0.3, hz: [1900, 3400], seconds: 1.5 },
   struck: { level: 0.95 },
   glass: { level: 0.7, seconds: 0.9 },
+  /** R430: its door by his own hand, the weight of one of them on it, claws, and a nose at the glass. */
+  shuts: { level: 0.85 },
+  clicks: { level: 0.5 },
+  grips: { level: 0.4 },
+  mounts: { level: 0.95, creakHz: [230, 150], seconds: 0.9 },
+  treads: { level: 0.6 },
+  springs: { level: 0.7, creakHz: [140, 260], seconds: 0.7 },
+  claws: { level: 0.65, hz: [2700, 1500], seconds: 0.62 },
+  fogs: { level: 0.8, seconds: 0.42 },
 } as const

@@ -112,7 +112,7 @@ export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: nul
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
-  const safe = player.underground !== null || player.inside !== null
+  const safe = player.underground !== null || player.inside !== null || input.shutIn === true
   const { attention, heard, scatter, search } = attend(level, input)
   // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
   const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)

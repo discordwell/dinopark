@@ -14,7 +14,7 @@ import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
-import type { ActorId, PenId, Tick } from './ids.ts'
+import type { ActorId, PackId, PenId, Tick } from './ids.ts'
 import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
@@ -486,6 +486,43 @@ export interface JeepNight {
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick
+  /** R430 (journey/shutCar.ts): the door at his side in one that does not go: how far it is to, 0 standing open to 1 shut, since when it is shut; `swings`: he has let go of it on the way, and it goes by itself. Absent: as it was found, open. */
+  readonly door?: { readonly shut: number; readonly at?: Tick; readonly swings?: true }
+  /** Something comes: his hand goes to that door. */
+  readonly comes?: true
+  /** Behind it: how far he has stirred (`SHUT_CAR.stir`), and for how many seconds he has held the key that gets him down. */
+  readonly stir?: number
+  readonly holdsOut?: number
+  /** The glass of that door is gone, since then: it hides nobody any more. */
+  readonly broken?: Tick
+  /** It was knocked against, stepped on or off: it rocks on its springs since then, as hard as that, 0 to 1. */
+  readonly rocked?: { readonly at: Tick; readonly hard: number }
+  /** Who looks in at him through it (journey/atTheGlass.ts). */
+  readonly looks?: AtGlass
+  /** What they left on the glass: a breath and where along the window, a streak and how far along it is drawn. */
+  readonly breath?: readonly { readonly at: Tick; readonly ahead: number }[]
+  readonly streak?: { readonly at: Tick; readonly share: number }
+}
+
+/** R430: a pair, or one alone, that looks for him in a car whose door is shut (journey/atTheGlass.ts). */
+export interface AtGlass {
+  readonly pack: PackId
+  /** Who: the one at his window, and the other. */
+  readonly who: readonly ActorId[]
+  /** Since when it makes for the car; the seconds of the scene gone by, from when the first of them is there (absent: on their way); and after how many it is over. */
+  readonly since: Tick
+  readonly gone?: number
+  readonly lasts: number
+  /** They have stopped and look at him, since then: he stirred. */
+  readonly stares?: Tick
+  /** They have him, since then. */
+  readonly found?: Tick
+  /** It has looked in at him through a car's glass before tonight: it does not look for long. */
+  readonly knows?: true
+  /** How long the hand lamp has burned in there with one of them at the glass, seconds. */
+  readonly lamp?: number
+  /** The last of them has turned to look back at the car, since then. */
+  readonly turns?: Tick
 }
 
 /** He is in it: which, since when, and the tick he began to get down (PlayerState.jeep). */
@@ -508,4 +545,6 @@ export type JeepEvent = {
   readonly id: number
   readonly at: Vec2
   readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge' | 'horn'
+    /** R430: its door shut with a bang, or drawn to till it clicks; his hand closes on its handle; one of them gets up on its bonnet, treads about there, gets down; claws at the door's edge; a snort on the glass; that cracks, and goes. */
+    | 'shuts' | 'clicks' | 'grips' | 'mounts' | 'treads' | 'dismounts' | 'claws' | 'fogs' | 'cracks' | 'breaks'
 }

@@ -25,6 +25,8 @@ import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
+import { doorShare, goesNoMore, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
+import { SHUT_CAR } from '../data/shutCar.ts'
 export { signals } from './jeepDrive.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
@@ -75,7 +77,7 @@ export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | nu
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
   | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number }
-  | { readonly does: 'key' | 'out'; readonly id: number; readonly at: Vec2; readonly high: number }
+  | { readonly does: 'key' | 'out' | /** R430: the open door beside him, in one that does not go. */ 'shut'; readonly id: number; readonly at: Vec2; readonly high: number }
 
 export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'jeeps' | 'part'>): readonly JeepUse[] {
   const { road } = level
@@ -85,6 +87,8 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const n = b.jeeps[sits.id]!
     if (sits.leaves !== undefined) return []
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
+    if (pullsDoor(n, player.stance === 'crouch')) { const { hand: open, handle } = SHUT_CAR.door, k = doorShare(n), at = { ahead: open.ahead + (handle.ahead - open.ahead) * k, right: open.right + (handle.right - open.right) * k }; return [{ does: 'shut', id: sits.id, at: hand(at), high: open.high + (handle.high - open.high) * k }] }
+    if (goesNoMore(n) && doorShare(n) >= 1) return [{ does: 'out', id: sits.id, at: hand(SHUT_CAR.door.handle), high: SHUT_CAR.door.handle.high }]
     return n.runs || n.dead !== undefined || n.flat !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
   // A wreck is none of these (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go): it rattles as what is shut does (shutThings.ts).
@@ -196,12 +200,29 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     say(s.id, 'horn', onJeep(n, { ahead: J.half.long, right: 0 }))
     if (n.met !== undefined && n.met.gone !== true) { n = { ...n, met: hornAt(n.met, b.tick) }; set(s.id, n) }
   }
+  // R430: the door beside him in one that does not go, and how still he sits behind it (shutCar.ts).
+  const wasShut = doorShare(n) >= 1, door = stepDoor(b, n, s.id, input, say)
+  if (door !== n) { n = door; set(s.id, n) }
+  const pulls = doorShare(n) < 1 ? n.door !== undefined && n.door.shut > 0 : !wasShut
   const leave = (): BreachState => {
     say(s.id, 'out')
+    if (goesNoMore(n)) { const { comes: _w, stir: _s, holdsOut: _h, ...rest } = n; n = { ...rest, door: { shut: 0, at: b.tick } }; set(s.id, n) }
     if (!n.runs && n.dead === undefined) { const { over: _o, asks: _a, coughed: _c, lean: _l, ...rest } = n; set(s.id, { ...rest, turned: 0 }) }
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
+  if (pulls) return b
+  if (goesNoMore(n) && doorShare(n) >= 1) {
+    // Both his hands off everything: his gun coming up, the horn and the key are none of that.
+    const asks = input.use || input.moveX !== 0 || input.moveZ < 0 || (n.dead !== undefined && input.moveZ !== 0), held = holdsOut(n)
+    if (input.aim === true || input.fire || input.open === true || input.swap === true || (n.flat !== undefined && input.moveZ > 0 && n.asks !== true)) { n = startles(n); set(s.id, n) }
+    // With one of them at the glass it is no slip of a finger that opens the door to it.
+    if (held !== null) {
+      if (!asks) { if (n.holdsOut !== undefined) { const { holdsOut: _h, ...rest } = n; n = rest; set(s.id, n) } }
+      else if (held >= SHUT_CAR.out) return leave()
+      else { if (held === 0) { say(s.id, 'grips'); n = startles(n, (n.stir ?? 0) + SHUT_CAR.stir.starts) } n = { ...n, holdsOut: held + TICK_SECONDS }; set(s.id, n); return b }
+    }
+  }
   // Stopped for good, he gets down when he asks for it: by E, or by a key of his feet pressed anew. One he has held since he drove is none ("he is put out of the seat without pressing anything", far-6, 2724).
   if (n.dead !== undefined) {
     const feet = input.moveX !== 0 || input.moveZ !== 0
@@ -298,7 +319,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
   // ---- the end of its road
-  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
+  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, door: { shut: 1 }, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
   const moved = now()
   const seat = onJeep(next, J.seat)
