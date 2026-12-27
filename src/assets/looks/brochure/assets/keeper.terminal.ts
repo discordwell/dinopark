@@ -184,8 +184,9 @@ export default define('keeper.terminal', (press, given) => {
   if (wet) for (let i = 0; i < 9; i++) { const x = -0.42 + i * 0.1 + rand() * 0.05, wide = 0.02 + rand() * 0.05; rain.quad('#5f8d99', [x, 0.02, -0.69], [x + wide, 0.02, -0.69], [x + wide * 0.8, 4.35, -0.69], [x + wide * 0.2, 4.35, -0.69]) }
   if (wet) rain.disc('#2f5560', 0.05, 0.012, -0.1, 0.95, 0.5, 14, 0.2)
 
-  const root = m.finish(false)
-  root.add(hung, wires, torn, picture, line, spark, ...drops, rain.finish(false))
+  // The scene stands the outer one in its place; what jolts is the casing in it.
+  const casing = m.finish(false), root = new Group()
+  root.add(casing, hung, wires, torn, picture, line, spark, ...drops, rain.finish(false))
   const a = instance(root, { on: 60, hold: T.seconds, dead: 4 }, (clip, t) => {
     const at = clip === 'hold' ? t : 0, out = clip === 'dead' ? t : null
     const gave = out === null ? T.pulls.filter((p) => at >= p).length : T.pulls.length, since = gave === 0 || out !== null ? Infinity : at - T.pulls[gave - 1]!
@@ -217,8 +218,7 @@ export default define('keeper.terminal', (press, given) => {
       d.visible = out !== null && out < 0.62
       if (out !== null) d.position.set(EDGE - 0.07 - (0.25 + 0.2 * i) * out * (i % 2 ? 1 : 0.5), 1.23 + (0.9 - 0.22 * i) * out - 4.2 * out * out, -0.28 + (0.3 + 0.14 * i) * out)
     })
-    root.position.y = 0
-    root.rotation.z = 0.012 * jolts * Math.sin(at * 60)
+    casing.rotation.z = 0.012 * jolts * Math.sin(at * 60)
     // Its own slat strains while he pulls, springs apart as the relay lets go of it, hangs by its ends a moment and drops.
     const parts = out === null ? T.strains * clamp(at / T.seconds) : T.strains + (1 - T.strains) * ease(clamp((out - T.slat + T.springs) / T.springs)), falls = out === null ? 0 : clamp((out - T.slat - 0.12) / 0.24)
     for (const [i, b] of halves.entries()) {

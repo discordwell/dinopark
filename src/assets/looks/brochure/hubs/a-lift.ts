@@ -25,6 +25,18 @@ function cabin(m: Cut, loose: boolean, color: string) {
   }, 1, loose ? -.337 : 0)
 }
 
+function leak(m: Cut) {
+  // A star in the glass, one ray finds the seal below it.
+  line(m, K.bright, .006, [-.151, .273, 0], [-.078, .181, 0], [-.09, .123, 0], [0, 0, 0], [.017, -.113, 0], [.138, -.218, 0])
+  line(m, K.bright, .004, [-.227, -.109, 0], [-.092, -.035, 0], [0, 0, 0], [.114, .079, 0])
+  line(m, K.water, .014, [0, 0, -.003], [-.016, -.197, -.003], [.004, -.354, -.003])
+  const rand = random(93)
+  for (let i = 0; i < 11; i++) {
+    const x = rand() * .093 - .055, y = -.329 * rand()
+    oval(m, '#87afa5', x, y, .002, .005, .01, 5)
+  }
+}
+
 function model(m: Cut, wrong: Third) {
   for (const s of sides) {
     m.box(K.iron, -1 + s * .447, .508, -.407, .081, 1.016, .105)
@@ -77,8 +89,71 @@ function model(m: Cut, wrong: Third) {
   for (const s of sides) m.box(s < 0 ? enamel : K.mint, -.991 + s * .217, .963, -.103, .057, .052, .042)
 }
 
+function weather(m: Cut, wrong: Third) {
+  m.box(tar, -1.088, 1.312, -.582, .427, 2.229, .19)
+  m.box(K.rust, -1.088, 1.312, -.481, .351, 2.193, .021)
+  for (const s of sides) m.box(K.ochre, -1.088 + .145 * s, 1.32, -.461, .021, 2.133, .02)
+  m.panel(K.soot, -1.09, 1.17, -.456, .175, 1.664)
+  m.panel(K.steel, -1.127, 1.164, -.453, .045, 1.613)
+  lit(m, () => m.panel('#9ad6cb', -1.126, 1.084, -.448, .02, 1.4))
+  m.post(K.ochre, -1.128, .396, -.434, .081, .166)
+  for (let i = 0; i < 66; i++) m.panel(K.bone, -1.044, .46 + .023 * i, -.447, i % 5 ? .033 : .068, .006)
+  m.box(tar, -.76, 1.567, -.447, .396, .078, .078)
+  gauge(m, -.704, 1.582, -.39, .248, wrong === 1 ? -1.93 : .571)
+  gauge(m, -1.086, 2.214, -.428, .373, .051)
+  for (let i = 0; i < 16; i++) m.at([-1.086, 2.214, -.374], 0, () => {
+    m.tri(i % 2 ? K.ochre : K.green, [-.026, .16, 0], [.026, .16, 0], [0, i % 2 ? .21 : .269, 0])
+  }, 1, i * Math.PI / 8)
+  lit(m, () => m.panel(K.amber, -1.089, 1.834, -.386, .228, .024))
+}
+
+function bench(m: Cut, wrong: Third) {
+  for (const s of sides) {
+    m.box(tar, -1 + s * .449, .293, -.293, .067, .586, .387)
+    m.box(K.steel, -1 + s * .551, 1.589, -.622, .041, 2.151, .044)
+    m.box(enamel, -1 + s * .522, .884, -.27, .092, .066, .679)
+    m.box(tar, -1 + s * .522, .655, .036, .037, .434, .037)
+  }
+  m.box(tar, -1, .574, -.263, 1.119, .215, .679)
+  m.box(sea, -1, 1.028, -.552, 1.087, .798, .142)
+  m.box(night, -1, 1.951, -.665, 1.084, 1.076, .051)
+  m.box(enamel, -1, 2.627, -.398, 1.18, .132, .577)
+  lit(m, () => m.panel('#c1eee2', -1, 2.606, -.106, .736, .053))
+  for (const s of sides) {
+    const x = -1 + s * .247
+    m.box(K.steel, x, 1.768, -.508, .049, .063, .284)
+    m.at([x, 1.75, -.373], 0, () => {
+      const col = s < 0 ? enamel : '#375853'
+      m.lathe((i, j) => j === 1 ? K.ochre : i % 3 ? col : K.joint, [[-.856, .199, .159], [-.801, .208, .128], [-.777, .211, .128],
+        [-.247, .208, .103], [-.113, .182, .119], [.026, .049, .046]], 8)
+      for (const t of sides) m.beam(col, [t * .114, -.156, .038], [t * .156, -.651, .217], .117)
+      m.panel(K.bright, 0, -.52, .139, .017, .612)
+      m.panel(tar, 0, -.122, .131, .337, .047)
+      if (s > 0) m.at([.013, -.281, .163], 0, () => {
+        m.panel(tar, 0, 0, 0, .286, .109)
+        m.panel(K.water, 0, 0, .004, .251, .081)
+        line(m, K.steel, .015, [-.107, .033, .006], [-.047, -.027, .006])
+        line(m, tar, .021, [-.129, 0, 0], [-.155, .089, -.03], [-.146, .173, -.051])
+      }, 1, -.25)
+
+    })
+  }
+  gauge(m, -.577, 2.099, -.594, .096, wrong === 1 ? -1.917 : .687)
+}
+
 export const lift: Corner = {
-  still: (m, plan, wrong) => model(m, wrong),
+  still(m, plan, wrong) {
+    if (!plan) model(m, wrong)
+    else {
+      if (plan === 1) weather(m, wrong)
+      else bench(m, wrong)
+      // A cabin on the zip pull, or the end of the adjusting chain.
+      const y = plan === 1 ? 1.342 : 1.221
+      line(m, K.ochre, .01, [-.744, y + .104, plan === 1 ? -.368 : -.218], [-.683, y, -.118])
+      m.at([-.683, y, -.118], .191, () => cabin(m, !wrong, enamel), .737)
+    }
+    if (wrong === 2) m.at([-.655, [1.457, 1.597, 1.937][plan]!, [-.188, -.327, -.576][plan]!], 0, () => leak(m), plan ? .704 : 1)
+  },
   moves: () => null,
-  lamps: () => [lamp(-.956, 1.817, -.038, 'tube', .881)],
+  lamps: plan => [lamp(-.956, plan === 2 ? 2.371 : 1.817, .056, 'tube', 1.04)],
 }

@@ -1,7 +1,8 @@
-import { Cut, PI, random, type V } from '../ink.ts'
+import { Group } from 'three'
+import { Cut, PI, arc, random, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { gauge, lamp, lit, sides } from '../halls/a-common.ts'
-import { line, tag } from './common.ts'
+import { line, oval, tag } from './common.ts'
 import type { Corner, Third } from './seam.ts'
 
 const duck = '#28534f', edge = '#66968a', gasket = '#121c1c', brass = '#ad6429'
@@ -32,6 +33,24 @@ function nest(m: Cut, x: number, y: number, z: number, empty: boolean, seed: num
     for (let i = 0; i < (empty ? 6 : seed >= 6 && seed < 9 ? 15 : 7); i++) m.at([0, 0, 0], (i + rand()) * 2.33, () =>
       m.tri(i % 3 ? '#dd9a39' : '#ffda74', [-.066, empty ? .008 : .039, .127], [.065, empty ? .01 : .039, .136], [.034 + rand() * .058, (empty ? .009 : .052) + rand() * .043, .109]))
   })
+}
+
+function scratches(m: Cut) {
+  for (let i = 0; i < 3; i++) {
+    const x = i * .047, y = i * .013
+    m.tri('#fff1bf', [x, y, 0], [x + .046, y + .137, 0], [x + .053, y + .136, 0])
+    m.tri('#eab275', [x + .046, y + .137, 0], [x + .053, y + .136, 0], [x + .062, .207 + .036 * Math.sin(i * 4), 0])
+  }
+}
+
+function coat(m: Cut) {
+  const p = (j: number, i: number): V => [i * .069 + j * .015, [0, -.113, -.452 + .043 * Math.sin(i)][j]!, (i % 2 ? .033 : 0) + .037 * j]
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) {
+    m.quad(i % 2 ? '#303d38' : '#4a5852', p(j, i), p(j, i + 1), p(j + 1, i + 1), p(j + 1, i))
+  }
+  m.quad(K.moss, [.435, 0, .04], [.556, 0, .033], [.641, -.31, .123], [.502, -.294, .126])
+  m.quad(K.lagging, [.502, -.294, .126], [.641, -.31, .123], [.639, -.37, .142], [.511, -.348, .144])
+  m.panel(K.bone, .58, -.33, .142, .016, .014)
 }
 
 function cabinet(m: Cut, wrong: Third) {
@@ -85,6 +104,8 @@ function cabinet(m: Cut, wrong: Third) {
     for (const y of [.24, 1.56]) m.box(K.steel, .009, y, .017, .059, .138, .05)
     for (const y of [.78, 1.14]) m.box(K.iron, -1.06, y, .056, .058, .054, .12)
     m.box(K.bright, -1.06, .96, .11, .034, .4, .036)
+    if (wrong === 1) m.at([-.86, .985, .027], 0, () => coat(m))
+    if (wrong === 2) m.at([-.301, .92, -.005], 0, () => scratches(m), 1.14, -.28)
     // The seal is wet. Two long reflections break up into beads.
     const rand = random(216)
     for (let j = 0; j < 23; j++) {
@@ -92,7 +113,7 @@ function cabinet(m: Cut, wrong: Third) {
       m.tri('#a0bdb0', [x - w, y, .004], [x + w, y, .004], [x, y + w * 2.8, .004])
       m.tri('#48635c', [x - w, y, .004], [x + w, y, .004], [x, y - w, .004])
     }
-    for (const x of [-.292, -.269]) line(m, '#cee1cd', x < -.22 ? .007 : .003, [x, 1.059, .006], [x + .071, 1.276, .006])
+    if (wrong !== 2) for (const x of [-.292, -.269]) line(m, '#cee1cd', x < -.22 ? .007 : .003, [x, 1.059, .006], [x + .071, 1.276, .006])
     for (const x of [-.94, -.89, -.402]) {
       m.tri('#afc9be', [x, 1.79, .002], [x + .027, 1.79, .002], [x - .087, 1.48, .002])
     }
@@ -101,18 +122,111 @@ function cabinet(m: Cut, wrong: Third) {
     m.tri(K.ochre, [-.1, 0, .008], [.09, .007, .018], [.035, .012, -.015]))
 }
 
+// The same clutch fits the two older machines. The drum runs round a
+// level tray on trunnions. A low glass windbreak keeps the crate warm.
+function clutch(m: Cut, wrong: Third) {
+  for (let j = 0; j < 3; j++) {
+    const x = live[0] - j * .272
+    nest(m, x, live[1], live[2], j === 1 && !wrong, 8 - j)
+    if (j === 2 || j === 1 && wrong) m.at([x, live[1], live[2]], j, () => shell(m, wrong === 1, false), .852, j === 2 ? .193 : -.112)
+  }
+  m.box(brass, -1, 1.289, -.449, .869, .088, .368)
+  for (const x of [-1.27, -1, -.73]) tag(m, x, 1.315, -.255, x === -1 && !wrong ? .277 : 0, .741)
+  if (wrong === 1) {
+    m.box(K.iron, -1.153, 1.34, -.187, .571, .032, .128)
+    m.at([-1.403, 1.352, -.134], 0, () => coat(m), .923)
+  }
+  if (wrong === 2) m.at([-.861, 1.38, -.219], 0, () => scratches(m))
+  for (const x of [-1.266, -1.234, -.807]) m.tri('#bdd3ba', [x, 1.724, -.224], [x + .019, 1.725, -.224], [x - .048, 1.53, -.224])
+}
+
+function hoop(m: Cut, r: number, w: number, col: string) {
+  const p = (i: number, d: number): V => {
+    const [s, c] = arc(i, 24)
+    return [d * s, d * c, 0]
+  }
+  for (let i = 0; i < 24; i++) m.quad(col, p(i, r), p(i + 1, r), p(i + 1, r - w), p(i, r - w))
+}
+
+function drum(m: Cut, wrong: Third) {
+  for (const s of sides) {
+    m.box(duck, -1 + s * .404, .647, -.418, .094, 1.294, .111)
+    m.box(gasket, -1 + s * .404, .039, -.348, .176, .077, .635)
+    m.beam(K.steel, [-1 + s * .397, .202, -.418], [-1 - s * .378, .969, -.418], .036)
+  }
+  m.at([-1, 1.54, -.417], 0, () => {
+    m.at([0, 0, 0], 0, () => m.lathe((_, j) => [gasket, duck, edge][j]!, [[-.248, .546, .546], [-.184, .588, .588], [.141, .588, .588], [.176, .568, .568]], 24, false), 1, 0, PI / 2)
+    oval(m, '#532917', 0, 0, -.232, .557, .557, 24)
+    m.at([0, 0, .175], 0, () => hoop(m, .571, .096, gasket))
+    lit(m, () => m.at([0, 0, .181], 0, () => hoop(m, .489, .013, K.amber)))
+    m.box(K.iron, 0, .784, -.066, .36, .196, .243)
+    m.box(duck, 0, .634, -.066, .233, .163, .223)
+    gauge(m, .04, .784, .059, .08, wrong === 1 ? 1.98 : .28)
+    m.box(K.iron, -.536, -.018, .193, .074, .166, .109)
+    for (const s of sides) m.box(K.iron, .452, s * .289, .193, .083, .102, .109)
+    m.box(K.bright, -.521, 0, .266, .036, .242, .068)
+  })
+  clutch(m, wrong)
+}
+
+function crate(m: Cut, wrong: Third) {
+  for (const s of sides) {
+    for (const z of [-.59, -.117]) m.box(K.rust, -1 + s * .472, .655, z, .064, 1.31, .07)
+    m.box(duck, -1 + s * .481, 1.643, -.587, .057, 1.24, .067)
+    m.box(K.iron, -1 + s * .539, 1.569, -.237, .036, .449, .042)
+    m.box(K.steel, -1 + s * .277, 2.067, -.407, .023, .363, .023)
+    m.lathe((_, j) => j ? duck : brass, [[1.807, .205, .205], [1.833, .205, .205], [1.986, .069, .069]].map(([y, w, d]) => [y!, w!, d!, -1 + s * .277, -.407]), 10, false)
+    if (s > 0 || wrong !== 1) lit(m, () => m.post(K.amber, -1 + s * .277, 1.8, -.407, .108, .056, .144, 8))
+  }
+  m.panel('#522916', -1, 1.612, -.659, 1.036, .734)
+  for (let j = 0; j < 11; j++) m.panel('#713c20', -1.445 + .089 * j, 1.612, -.654, .015, .732)
+  m.box(K.iron, -1, .216, -.311, 1, .057, .589)
+  for (let i = 0; i < 3; i++) m.box(i % 2 ? '#92582f' : '#ab703e', -1, .998 + i * .108, -.365, 1.117, .099, .575)
+  m.box(K.steel, -1, 1.781, -.237, 1.115, .038, .044)
+  m.box(duck, -1, 1.305, -.197, 1.114, .087, .066)
+  for (const x of [-1.27, -1, -.73]) tag(m, x, 1.319, -.159, .084)
+  const rand = random(41)
+  for (let i = 0; i < 76; i++) m.at([-1.479 + rand() * .957, 1.306, -.276 + rand() * .077], rand() * 2, () =>
+    m.tri(i % 3 ? K.ochre : K.amber, [-.054, 0, 0], [.076, .037, .007], [.029, .086 * rand(), .071]))
+  clutch(m, wrong)
+  // Quilting sewn in narrow channels over the round bows.
+  const pad = (i: number, j: number, puff: number): V => [-1.554 + i * .139, 2.303 - .014 * (i - 4) ** 2 - .114 * Math.max(0, j - 3) + puff, -.67 + .167 * Math.min(j, 3) + .098 * Math.max(0, j - 3) + puff]
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
+    const a = pad(i, j, 0), b = pad(i + 1, j, 0), c = pad(i + 1, j + 1, 0), d = pad(i, j + 1, 0), mid = pad(i + .5, j + .5, .051)
+    m.tri('#96572e', a, b, mid)
+    m.tri('#b9784c', b, c, mid)
+    m.tri('#7b3b25', c, d, mid)
+    m.tri('#cf8753', d, a, mid)
+  }
+}
+
 export const breeding: Corner = {
-  still: (m, plan, wrong) => cabinet(m, wrong),
-  moves(press) {
+  still: (m, plan, wrong) => [cabinet, drum, crate][plan]!(m, wrong),
+  moves(press, plan) {
     const m = new Cut(press)
     shell(m, false, true)
-    const root = m.finish(false)
-    root.position.set(...live)
+    const root = new Group(), egg = m.finish(false)
+    egg.position.set(...live)
+    root.add(egg)
+    const band = new Cut(press)
+    if (plan === 1) {
+      hoop(band, .557, .058, edge)
+      for (let i = 0; i < 12; i++) band.at([0, 0, .003], 0, () => {
+        band.panel(i % 3 ? duck : brass, 0, .528, 0, .047, .058)
+        band.panel(K.bright, 0, .528, .001, .013, .016)
+      }, 1, i * PI / 6)
+    }
+    const rim = plan === 1 ? band.finish(false) : null
+    if (rim) {
+      root.add(rim)
+      rim.position.set(-1, 1.54, -.225)
+    }
     return { root, pose(t) {
       const k = t % 6 - 2.43
       const rock = (u: number) => u <= 0 || u >= 1 ? 0 : Math.sin(PI * u) * Math.sin(PI * u * 2)
       const lift = rock(k / 1.38) - .44 * rock((k - 1.68) / .83)
-      root.rotation.set(.13 * lift, 0, -.088 + .216 * lift)
+      if (rim) rim.rotation.z = t * PI / 15
+      egg.rotation.set(.13 * lift, 0, -.088 + .216 * lift)
     } }
   },
   lamps: () => [lamp(-.58, 1.66, .089, 'brood', 1.17)],

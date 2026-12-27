@@ -1,4 +1,4 @@
-import { type Cut, type V } from '../ink.ts'
+import { Cut, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { lamp, sides } from '../halls/a-common.ts'
 import { line, oval, shade } from './common.ts'
@@ -40,6 +40,71 @@ function girth(m: Cut, x: number, y: number, z: number, torn: boolean) {
   })
 }
 
+function helmet(m: Cut) {
+  m.at([-.688, .027, .091], .283, () => {
+    m.disc(tar, 0, -.021, 0, .165, .192, 9)
+    const from = m.vertexCount
+    m.lathe((_, j) => [tar, '#2a363c', '#474647', '#434044'][j]!, [[0, .136, .151], [.035, .143, .152],
+      [.111, .124, .134], [.158, .078, .099], [.177, .026, .034]], 10)
+    m.reshape(([x, y, z]) => [x, y - (y > .13 && z > .017 && x >= 0 ? .071 : 0), z], from)
+    m.disc(wax, 0, .027, .114, .132, .085, 9)
+    m.box(brass, .117, .031, .085, .031, .028, .023)
+  })
+}
+
+function stirrup(m: Cut) {
+  m.box(ox, 0, -.421, 0, .078, .844, .033)
+  m.panel(worn, -.026, -.43, .018, .009, .798)
+  for (let i = 0; i < 8; i++) oval(m, tar, 0, -.203 - .065 * i, .019, .012, .012, 6)
+  m.at([0, -.827, .001], .25, () => iron(m))
+}
+
+function bridles(m: Cut) {
+  for (const s of sides) m.box(K.moss, -1 + s * .456, 1.887, -.655, .077, 2.864, .072)
+  for (let j = 0; j < 3; j++) {
+    const y = 1.27 + .958 * j
+    m.box(K.rust, -1, y, -.583, 1.17, .152, .122)
+    for (let i = 0; i < 3; i++) {
+      const x = -1.362 + i * .354
+      m.box(K.iron, x, y, -.437, .062, .076, .269)
+      m.at([x, y, -.375], .035 * i, () => {
+        for (const s of sides) {
+          line(m, (i + j) % 2 ? ox : tar, .035, [0, .062, 0], [s * .092, -.018, 0], [s * .131, -.46, 0], [s * .076, -.69, .012], [0, -.729, .014])
+          line(m, wax, .021, [s * .137, -.413, 0], [s * .096, -.812, .046], [0, -.86, .03])
+          m.panel(brass, s * .127, -.381, .009, .049, .039)
+        }
+        m.panel(wax, 0, -.318, .01, .25, .043)
+        m.lathe((_, k) => k ? brass : worn, [[-.469, .061, .061], [-.414, .034, .034], [-.358, .024, .024]], 7, false)
+        oval(m, tar, 0, -.469, .002, .012, .021)
+      }, 1, .047 * Math.sin(i * 4 + j * 2))
+    }
+  }
+}
+
+function steps(m: Cut) {
+  for (let i = 0; i < 4; i++) {
+    const h = .234 * (i + 1), z = .205 - .248 * i
+    m.box(K.moss, -1, h * .5, z, .997, h, .243)
+    m.box('#927351', -1, h, z, 1.042, .027, .266)
+    m.panel(K.ochre, -1, h, z + .134, 1.033, .018)
+  }
+  for (let i = 0; i < 4; i++) m.at([-1.336 + i * .201, .95, -.542], i === 3 ? .305 : -.186, () => {
+    const hide = i < 2 ? ox : tar
+    m.lathe((_, j) => j === 0 ? tar : hide, [[0, .071, .126, 0, .05], [.031, .073, .127, 0, .05], [.103, .064, .105, 0, .049], [.131, .062, .072], [.335, .074, .084]], 8)
+    m.disc('#0e1014', 0, .337, 0, .061, .067, 8)
+    m.panel(brass, 0, .278, .083, .069, .031)
+  }, i < 2 ? .833 : 1)
+  for (const s of sides) m.box(K.iron, -1 + s * .492, 1.249, -.449, .051, 1.321, .056)
+  m.box(K.rust, -1, 1.915, -.449, 1.126, .073, .105)
+  for (let i = 0; i < 9; i++) {
+    const x = -1.378 + i * .083, y = 1.352 + .021 * Math.cos(i * .827)
+    m.quad(i % 3 ? '#2f7975' : K.water, [x, y, -.311], [x + .083, y, -.311], [x + .083, 1.98, -.391], [x, 1.98, -.391])
+    m.panel(K.ochre, x + .041, y + .023, -.304, .083, .036)
+    m.tri(K.bone, [x, y + .051, -.309], [x + .082, y + .051, -.309], [x + .04, y + .117, -.318])
+  }
+  m.box(K.water, -1.004, 1.97, -.443, .756, .039, .142)
+}
+
 function saddle(m: Cut, wrong: Third) {
   // A travelling saddle. High back, low waist and a horn worn pale by hands.
   for (const s of sides) {
@@ -78,10 +143,7 @@ function saddle(m: Cut, wrong: Third) {
       oval(m, ox, x, 1.54, z + .02, .018, .018, 6)
       for (let i = 0; i < 8; i++) m.at([x, 1.415, z + .014], 0, () => m.panel(worn, 0, -.154, 0, .024, .007), 1, (i - 3.5) * .306)
     }
-    m.box(ox, -.043, 1.075, .421, .078, .844, .033)
-    m.panel(worn, -.069, 1.066, .439, .009, .798)
-    for (let i = 0; i < 8; i++) oval(m, tar, -.042, 1.293 - .065 * i, .44, .012, .012, 6)
-    m.at([-.043, .669, .422], .25, () => iron(m))
+    if (wrong !== 1) m.at([-.043, 1.496, .421], 0, () => stirrup(m))
   })
   girth(m, -.628, 1.542, .162, !wrong)
   if (!wrong) {
@@ -94,9 +156,25 @@ function saddle(m: Cut, wrong: Third) {
 
 export const riding: Corner = {
   still(m, plan, wrong) {
+    if (wrong === 2) m.at([0, plan === 2 ? .484 : 0, plan === 2 ? -.127 : 0], 0, () => helmet(m))
     shade(m, -.795, 2.35, .108, .207, K.moss)
-    m.at([0, 0, -.251], 0, () => saddle(m, wrong), [1, 1, .705])
+    if (plan === 0) m.at([0, 0, -.251], 0, () => saddle(m, wrong), [1, 1, .705])
+    else {
+      if (plan === 1) bridles(m)
+      else steps(m)
+      m.box(ox, -.681, 1.861, -.423, .108, .117, .261)
+      m.panel(wax, -.681, 1.803, -.284, .103, .131)
+      girth(m, -.681, 1.772, -.267, !wrong)
+      if (wrong === 1) m.box(K.iron, -1.043, 1.895, -.319, .08, .056, .461)
+    }
   },
-  moves: () => null,
+  moves(press, plan, wrong) {
+    if (wrong !== 1) return null
+    const m = new Cut(press)
+    stirrup(m)
+    const root = m.finish(false)
+    root.position.set(-1.043, plan ? 1.895 : 1.496, -.106)
+    return { root, pose(t) { root.rotation.z = .104 * Math.sin(t * 3.41) * (.68 + .32 * Math.sin(t * .91)) } }
+  },
   lamps: () => [lamp(-.806, 2.228, .224, 'hall', 1.21)],
 }

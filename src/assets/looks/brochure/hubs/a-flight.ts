@@ -55,9 +55,20 @@ function stand(m: Cut, wrong: Third) {
   m.post(K.iron, -1.145, .057, -.287, .329, .114, .24)
   m.post(K.rust, -1.145, .747, -.287, .086, 1.361, .059)
   for (const s of sides) m.beam(K.steel, [-1.145, .977, -.287], [-1.145 + s * .301, 1.366, -.287], .042)
-  pipe(m, '#4d5241', -1.583, -.432, 1.377, -.309, .082)
+  if (wrong === 1) {
+    pipe(m, '#4d5241', -1.583, -.751, 1.377, -.309, .082)
+    pipe(m, '#4d5241', -.54, -.432, 1.377, -.309, .082)
+    pipe(m, tawny, -.759, -.531, 1.345, -.343, .045)
+    for (let j = 0; j < 9; j++) {
+      const t = j * .657
+      for (const s of sides) m.tri(j % 2 ? tawny : cord, [-.646 + s * .107, 1.377 + .081 * Math.cos(t), -.309 + .081 * Math.sin(t)],
+        [-.646 + s * .107, 1.377 + .081 * Math.cos(t + .65), -.309 + .081 * Math.sin(t + .65)],
+        [-.646 + s * (.042 + .03 * Math.sin(j * 8)), 1.373 + .057 * Math.cos(t), -.347 + .061 * Math.sin(t)])
+    }
+  } else pipe(m, '#4d5241', -1.583, -.432, 1.377, -.309, .082)
   for (let j = 0; j < 21; j++) {
     const x = -1.568 + .053 * j
+    if (wrong === 1 && j >= 15 && j <= 19) continue
     pipe(m, j % 5 ? '#776447' : K.ochre, x, x + .035, 1.377, -.309, .087, 6)
   }
   m.post(pitch, -.798, 1.443, -.372, .138, .095, .12)
@@ -71,6 +82,15 @@ function stand(m: Cut, wrong: Third) {
 
 export const flight: Corner = {
   still(m, plan, wrong) {
+    if (wrong === 2) {
+      pipe(m, K.iron, -1.51, -.489, 2.124, -.624, .054)
+      pipe(m, K.lagging, -.648, -.563, 2.124, -.624, .076)
+      for (let i = 0; i < 7; i++) {
+        const x = -.662 + i * .03
+        streak(m, x, 2.089, -.689, .056, .69 + .59 * Math.sin(11 * i) ** 2, i % 2 ? K.bright : K.lagging)
+        streak(m, x + .006, 1.89, -.686, .005, .38, K.glow)
+      }
+    }
     shade(m, -.79, 2.411, .051, .221, plum)
     stand(m, wrong)
   },
