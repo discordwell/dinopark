@@ -12,9 +12,9 @@ import type { Tick } from '../../src/contract/ids.ts'
 import { looksIn, scopeAt } from '../../src/core/breach/scope.ts'
 import { SCOPE } from '../../src/core/data/scope.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { clear } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { onToLeg } from '../../src/core/journey/legs.ts'
+import { stepNight } from '../../src/core/testing/oneNight.ts'
 import { scopeOf } from '../../src/core/view/scopeView.ts'
 import { driveBuild, root } from '../drive.ts'
 import { firstLeg, keptIsle } from '../play/whose.ts'
@@ -29,22 +29,23 @@ const roads: BreachAct[] = []
 for (let act = firstLeg(kept), n = 0; act && n < 9; n++) { const { leg } = act.journey!; if (leg.kind === 'road') roads.push(act); if (leg.kind === 'road' && leg.road.to.includes('town')) break; act = onToLeg(kept, act, 1) }
 const has = (a: BreachAct): boolean => a.level.finds?.some((f) => f.kind === 'telescope') === true, own = roads.filter(has)
 console.log(`${roads.length} roads, a telescope on ${own.length} of them`)
-// Whether one of the night's own that hunt stands in sight of it as he comes on to the road, wherever along it a thing was left.
-for (const a of roads) {
-  const seen = a.level.finds!.map((x) => { const at = { x: x.at.x + Math.sin(x.facing), z: x.at.z + Math.cos(x.facing) }, l = { ...a.level, finds: [{ ...x, kind: 'telescope' as const }] }; return looksIn(l, { ...a.breach, opening: null, player: { ...a.breach.player, at, underground: null } }).scope?.hunter !== undefined })
-  console.log(`the road from ${a.journey!.leg.kind === 'road' ? a.journey!.leg.road.from : ''}: of ${seen.length} things left by it ${seen.filter(Boolean).length} have one that hunts in sight; telescope: ${has(a)}`)
-}
 const night = (own.length ? own : roads)[Number(flag('road') ?? 0)]!, i = has(night) ? night.level.finds!.findIndex((f) => f.kind === 'telescope') : night.level.finds!.findIndex((f) => f.kind !== 'brood'), f = night.level.finds![i]!
 const level = { ...night.level, finds: night.level.finds!.map((x, k) => (k === i ? { ...f, kind: 'telescope' as const } : x)) }, b = night.breach, you = { x: f.at.x + 1.25 * Math.sin(f.facing), z: f.at.z + 1.25 * Math.cos(f.facing) }
 const tick = (40 * TICK_HZ) as Tick
-/** He before it; `hunter`: one that hunts in the first place that lies open to it; everything else that hunts is dead and out of the picture. */
+/** He before it. `hunter`: he has waited there till one of the night's own stood in sight of it, as the rules have it; else everything that hunts is dead and out of the picture. */
 function stage(what: string): BreachAct {
-  const eye = { x: f.at.x, y: groundAt(level, f.at) + SCOPE.high, z: f.at.z }, id = b.actors.find((a) => a.kind === 'velociraptor')?.id
-  const spots = Array.from({ length: 1800 }, (_, k) => { const a = (k % 180) * 0.035, d = 34 + Math.floor(k / 180) * 6; return { x: eye.x + d * Math.sin(a), z: eye.z + d * Math.cos(a) } }).filter((p) => clear(level, eye, { ...p, y: groundAt(level, p) + SCOPE.hunter.over }))
-  // Of those the highest over the telescope: on a ridge.
-  const at = spots.sort((p, q) => groundAt(level, q) - groundAt(level, p))[0]
-  const actors = b.actors.map((a) => (what === 'hunter' && a.id === id && at ? { ...a, mode: 'rest' as const, timer: 99, at, facing: Math.atan2(eye.x - at.x, eye.z - at.z) + 1.7 } : { ...a, mode: 'dead' as const, at: { x: -900, z: -900 } }))
-  if (what === 'hunter') console.log('it stands', at, at && groundAt(level, at) - groundAt(level, f.at))
+  if (what === 'hunter') {
+    let act = stage('waits')
+    for (let t = 0; t < 180 * TICK_HZ; t++) {
+      const next = stepNight(act).act
+      act = next
+      const h = t % 5 ? undefined : looksIn(act.level, act.breach).scope?.hunter
+      if (h) { console.log(`after ${(t / TICK_HZ).toFixed(0)} seconds one stands ${Math.hypot(h.at.x - f.at.x, h.at.z - f.at.z).toFixed(0)} m off, ${(groundAt(level, h.at) - groundAt(level, f.at)).toFixed(1)} m over it`); return act }
+    }
+    console.log('none came in sight in three minutes')
+    return act
+  }
+  const actors = what === 'waits' ? b.actors : b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: -900, z: -900 } }))
   const breach = { ...b, tick, opening: null, doorSince: null, armed: true, rounds: 6, phase: 'crossing', trail: [], actors, ...(what === 'moon' ? { moon: { from: tick - 10 * TICK_HZ, at: you, yaw: 0.7 } } : {}),
     player: { ...b.player, at: you, feet: groundAt(level, you), yaw: Math.atan2(you.x - f.at.x, you.z - f.at.z), pitch: -0.1, stance: 'walk', stoop: 0, underground: null, inside: null, cooldown: 0 }, hands: { ...b.hands!, raised: 0, lamp: { on: true, at: tick, told: true } } } as unknown as BreachState
   const quiet = what === 'cloud' && level.road ? { ...level, road: { ...level.road, spec: { ...level.road.spec, bad: level.road.spec.bad.map(() => 0) } } } : level

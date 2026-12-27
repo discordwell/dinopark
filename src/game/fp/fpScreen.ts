@@ -412,7 +412,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
       })
-      own?.draw(staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
+      own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).

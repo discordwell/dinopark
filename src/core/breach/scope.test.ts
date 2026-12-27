@@ -42,7 +42,6 @@ describe('a telescope by a road', () => {
     expect(atScope(at.breach)).toBe(true)
     expect(view.scope?.shows).toBe('fire')
     expect(view.entities.some((e) => e.key.startsWith('held:'))).toBe(false)
-    expect(view.hands).toBeUndefined()
     // Where no area burns it is the cloud.
     expect(breachView(looks(before(quiet)), []).scope?.shows).toBe('cloud')
   })
@@ -79,8 +78,8 @@ describe('a telescope by a road', () => {
     const later = breachView(still(goes(act, SCOPE.hunter.lifts + SCOPE.hunter.turns + 0.4)), []).entities.find((e) => e.key === key)!
     expect(later.clip).toBe('listen')
     expect(Math.cos(later.facing - Math.atan2(eye.x - p.x, eye.z - p.z))).toBeGreaterThan(0.999)
-    // Gone from there, it is there no more, wherever it is.
-    const gone = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((x) => (x.id === id ? { ...x, at: { x: p.x + 9, z: p.z } } : x)) } }
+    // Once it comes for him the place is empty.
+    const gone = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((x) => (x.id === id ? { ...x, mode: 'stalk' as const } : x)) } }
     expect(breachView(gone, []).entities.some((e) => e.key === key)).toBe(false)
     const next = looks(goes(still(goes(act, 0.2, { use: true })), 0.2))
     expect(breachView(next, []).scope?.shows).toBe('fire')

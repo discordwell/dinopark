@@ -2,7 +2,7 @@
  * R439, 651 (playtest day-6, 2026-12-27, of the telescope by a road: "somebody was going to look at stars. Tried E: nothing"): his eye goes to it. What it is turned on is the picture's (view/scopeView.ts): the moon while she
  * is out, or a fire, or one of those that hunt, where one stands in plain sight from there. The night goes on behind him. He takes his eye from it as he likes: by a step, a gun, the paper, E again; or something takes it from him.
  */
-import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import type { Actor, BreachState, FirstPersonInput, PairMind } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { SCOPE as S } from '../data/scope.ts'
@@ -26,12 +26,17 @@ export function scopeAt(level: BreachLevel, b: Before): { readonly find: number;
 }
 
 const HUNTS: ReadonlySet<Actor['kind']> = new Set<Actor['kind']>(['velociraptor', 'dilophosaurus', 'tyrannosaurus'])
-/** What it is about where nobody is after him. */
-const EASY: ReadonlySet<Actor['mode']> = new Set<Actor['mode']>(['wander', 'rest', 'home', 'search'])
-/** The one that stands best for it: in plain sight, about its own business, and of those the nearest to half way. */
-function hunterFrom(level: BreachLevel, b: Pick<BreachState, 'actors'>, eye: Vec3): Actor | undefined {
+/** What it is about where it does not come at him; and what a pair of the night's own that goes its rounds knows of him then (animals/prowl.ts). */
+const EASY: ReadonlySet<Actor['mode']> = new Set<Actor['mode']>(['wander', 'rest', 'home', 'search', 'feeding'])
+const AWAY: ReadonlySet<PairMind['knows']> = new Set<PairMind['knows']>(['unaware', 'curious', 'guarding', 'givingUp', 'ending'])
+export const letsHimBe = (b: Pick<BreachState, 'prowl'>, a: Actor): boolean => EASY.has(a.mode) || (a.mode === 'prowl' && AWAY.has(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? 'coming'))
+/**
+ * The one that stands best for it: in plain sight, not after him, and of those the nearest to half way. Of the night's own, where it is: on four roads of day-6's island one stood so for 128 seconds of 720 before twelve of the
+ * things left there, he waiting by them (2026-12-27).
+ */
+function hunterFrom(level: BreachLevel, b: Pick<BreachState, 'actors' | 'prowl'>, eye: Vec3): Actor | undefined {
   const H = S.hunter, far = (a: Actor): number => distance(a.at, eye)
-  return b.actors.filter((a) => HUNTS.has(a.kind) && EASY.has(a.mode) && far(a) >= H.from && far(a) <= H.to && clear(level, eye, { x: a.at.x, y: groundAt(level, a.at) + H.over, z: a.at.z }))
+  return b.actors.filter((a) => HUNTS.has(a.kind) && letsHimBe(b, a) && far(a) >= H.from && far(a) <= H.to && clear(level, eye, { x: a.at.x, y: groundAt(level, a.at) + H.over, z: a.at.z }))
     .sort((p, q) => Math.abs(far(p) - H.to / 2) - Math.abs(far(q) - H.to / 2) || p.id - q.id)[0]
 }
 

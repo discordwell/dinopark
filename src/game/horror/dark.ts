@@ -221,6 +221,8 @@ export const darkGLSL = `
         // R439, 651: her face, which one sees in a telescope: the dark seas on her, and her edge a little darker.
         vec3 aside=normalize(cross(vec3(0.,1.,0.),moonTo)); vec2 on=vec2(dot(ray,aside),dot(ray,cross(moonTo,aside)))*34.;
         float face=.62+.38*smoothstep(.36,.56,heaps(on*1.15+vec2(3.1,8.4)))-.12*smoothstep(.5,1.15,length(on));
+        // In the telescope (glass, storm.ts) she has an edge, and the light about her is behind her and not before her.
+        if(glass>0.) return moonAt.z*mix(vec3(.10,.125,.14)*pow(to,220.)*(.3+thin),vec3(.60,.65,.66)*(1.5*face-.52)*(.55+.45*thin),smoothstep(.99940,.99950,to));
         return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*face*smoothstep(.99940,.99972,to)*(.25+.75*thin));
       }
       vec3 dark(vec3 c, Here h){

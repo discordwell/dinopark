@@ -119,7 +119,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
       return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
-    light: (base, { interior, below, feet: lie, flash, view }) => ((lantern.value = lampOf(view)), below) ? {
+    light: (base, { interior, below, feet: lie, flash, view }) => ((lantern.value = view.scope === undefined ? lampOf(view) : 0), below) ? {
       // The keepers' rooms have their own lamps and dark (night.ts underLight); what comes down into them is only damp.
       ...base,
       lamp: nightDefaults.lamp,
@@ -348,10 +348,11 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           for (int i=0;i<7;i++) {
             float n=float(i), age=fract(clock*(.021+.006*n)+n*.37), at=6.28*fract(n*.618+.13*floor(clock*(.021+.006*n)+n*.37));
             vec2 d=spot-vec2(cos(at),sin(at))*(.10+.29*fract(n*.271+.4))+vec2(.004*sin(age*40.),.30*age*age*age);
-            float size=.017+.016*fract(n*.73), l=length(d*vec2(1.,.82+.1*age))/size;
-            // It holds the sky upside down: light below, dark above, and a dark line round it.
-            c=mix(c,c*.45+vec3(.05,.07,.08)*smoothstep(.6,-.8,d.y/size),smoothstep(1.,.8,l)*.85);
-            c*=1.-.6*smoothstep(.22,0.,abs(l-1.));
+            float size=.012+.017*fract(n*.73), l=length(d*vec2(1.,.82+.1*age))/size, within=smoothstep(1.,.75,l);
+            // It holds what is behind it upside down: light below, darker above, a thin dark line along its upper edge, and one bright point.
+            c=mix(c,c*(.8+.55*smoothstep(.5,-.9,d.y/size))+vec3(.02,.028,.032)*smoothstep(.1,-.9,d.y/size),within);
+            c*=1.-.38*smoothstep(.2,0.,abs(l-1.))*smoothstep(-.5,.8,d.y/size);
+            c+=vec3(.10,.13,.14)*smoothstep(.3,.1,length(d/size-vec2(-.32,.38)));
           }
           c*=1.-.55*smoothstep(rim*.55,rim,out_);
           c+=vec3(.05,.07,.075)*smoothstep(.007,0.,abs(out_-rim-.006))*(.35+.65*smoothstep(-.2,.45,spot.y));

@@ -8,6 +8,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, ScopeView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { moonNow } from '../breach/moon.ts'
+import { letsHimBe } from '../breach/scope.ts'
+import { clear } from '../ground/sight.ts'
 import { MOON } from '../data/moon.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { SCOPE as S } from '../data/scope.ts'
@@ -16,10 +18,21 @@ import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { smokeOver } from './roadView.ts'
 
-type Night = Pick<BreachState, 'tick' | 'moon' | 'actors' | 'scope'>
+type Night = Pick<BreachState, 'tick' | 'moon' | 'actors' | 'prowl' | 'scope'>
 const DEGREES = 180 / Math.PI
 /** The look from one place to another, as the eye's yaw and pitch. */
 const toward = (from: Vec3, to: Vec3): { readonly yaw: number; readonly pitch: number } => { const [x, y, z] = [to.x - from.x, to.y - from.y, to.z - from.z]; return { yaw: exact.atan2(-x, -z), pitch: exact.atan2(y, exact.hypot2(x, z)) } }
+
+/**
+ * From where a far thing is seen that way: past what stands beside the telescope, the lamp and the tall thing it was left under, which filled the picture (looked at on the page), where some metres on nothing stands before it. He
+ * cannot tell: it is hundreds of metres off.
+ */
+function past(level: BreachLevel, eye: Vec3, yaw: number, pitch: number): Vec3 {
+  const [x, z] = [-exact.sin(yaw), -exact.cos(yaw)], rise = exact.sin(pitch) / exact.cos(pitch)
+  const at = (m: number): Vec3 => { const p = { x: eye.x + x * m, z: eye.z + z * m }; return { ...p, y: Math.max(eye.y, groundAt(level, p) + S.past.high) } }
+  const on = S.past.metres.find((m) => { const p = at(m); return clear(level, p, { x: p.x + x * S.past.clear, y: p.y + rise * S.past.clear, z: p.z + z * S.past.clear }) })
+  return on === undefined ? eye : at(on)
+}
 
 /** What it is turned on, and from where it is seen; undefined: his eye is not at it. */
 export function scopeOf(level: BreachLevel, b: Night): ScopeView | undefined {
@@ -35,17 +48,19 @@ export function scopeOf(level: BreachLevel, b: Night): ScopeView | undefined {
   }
   if (fire !== undefined) {
     // Its flames in the lower half and the smoke over them, however far it is.
-    const far = distance(fire.at, eye)
-    return { shows: 'fire', seconds, at: eye, yaw: toward(eye, fire.at).yaw, pitch: exact.atan2(S.fire.up, far), degrees: Math.min(S.sees.fire, exact.atan2(S.fire.half, far) * DEGREES) }
+    const far = distance(fire.at, eye), { yaw } = toward(eye, fire.at), pitch = exact.atan2(S.fire.up, far)
+    return { shows: 'fire', seconds, at: past(level, eye, yaw, pitch), yaw, pitch, degrees: Math.min(S.sees.fire, exact.atan2(S.fire.half, far) * DEGREES) }
   }
-  return { shows: 'cloud', seconds, at: eye, yaw: (level.finds?.[s.find]?.facing ?? 0) + Math.PI, pitch: 0.34, degrees: S.sees.cloud }
+  // Low over the land, where the sky is palest.
+  const yaw = (level.finds?.[s.find]?.facing ?? 0) + Math.PI, pitch = S.low
+  return { shows: 'cloud', seconds, at: past(level, eye, yaw, pitch), yaw, pitch, degrees: S.sees.cloud }
 }
 
-/** The hunter in it, as it stood when he put his eye to it: its nose down, then its head up, then turned to him. Gone from there, it is there no more. */
+/** The hunter in it, as it stood when he put his eye to it: its nose down, then its head up, then turned to him. Once it comes for him, or is far from there, the place is empty. */
 function stands(level: BreachLevel, b: Night, e: EntityView): EntityView | null {
   const { hunter: h, since, eye } = b.scope!, H = S.hunter, seconds = (b.tick - since!) / TICK_HZ - H.lifts
   const now = b.actors[h!.actor]
-  if (now === undefined || now.mode === 'dead' || distance(now.at, h!.at) > H.gone) return null
+  if (now === undefined || !letsHimBe(b, now) || distance(now.at, h!.at) > H.gone) return null
   const to = exact.atan2(eye.x - h!.at.x, eye.z - h!.at.z), round = exact.atan2(exact.sin(to - h!.facing), exact.cos(to - h!.facing)), t = Math.min(1, Math.max(0, seconds / H.turns)), { clips } = assetSpec(e.asset)
   const clip = seconds < 0 ? 'sniff' : 'listen'
   return { ...e, at: { x: h!.at.x, y: groundAt(level, h!.at), z: h!.at.z }, facing: h!.facing + round * t * t * (3 - 2 * t), clip: clips.includes(clip) ? clip : 'idle', clipTime: seconds < 0 ? seconds + H.lifts : seconds }
@@ -55,8 +70,8 @@ function stands(level: BreachLevel, b: Night, e: EntityView): EntityView | null 
 export function throughScope({ level, breach: b }: Pick<BreachAct, 'level' | 'breach'>, view: FirstPersonView): FirstPersonView {
   const scope = scopeOf(level, b)
   if (scope === undefined) return view
-  const { hands: _hands, ...rest } = view, his = scope.shows === 'hunter' ? `actor:${b.scope!.hunter!.actor}` : null
+  const his = scope.shows === 'hunter' ? `actor:${b.scope!.hunter!.actor}` : null
   const entities = view.entities.flatMap((e) => { if (assetSpec(e.asset).pivot === 'eye') return []; if (e.key !== his) return [e]; const at = stands(level, b, e); return at === null ? [] : [at] })
   // As one sees over the mist (R294): a glass gathers what light there is.
-  return { ...rest, entities, scope, over: Math.max(view.over ?? 0, scope.shows === 'hunter' ? 0.8 : 0), hud: { ...view.hud, crosshair: false, prompt: null } }
+  return { ...view, entities, scope, over: Math.max(view.over ?? 0, scope.shows === 'hunter' ? 0.8 : 0) }
 }
