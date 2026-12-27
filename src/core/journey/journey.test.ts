@@ -176,6 +176,17 @@ describe('the night across the island', () => {
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
   })
 
+  it('has near him in an area whoever looks after its animals by day, while that one lives', () => {
+    const to = road.level.road!.ends.map((e) => e.to).find((x): x is Exclude<Goal, 'town'> => x !== 'town')!, was = road.breach.withYou
+    const his = was.at(-1)!, second = was.at(-2)!
+    const cared: Isle = { ...isle, areas: isle.areas.map((a) => (a.id !== to ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => ({ ...p, carer: i === 0 ? (second as number) : (his as number) })) } })) }
+    const into = nextLeg(cared, goneOut(road, to))
+    expect(into.level.kept!.length).toBeGreaterThan(2)
+    expect(into.breach.withYou.slice(0, 2), 'who has most of them there first').toEqual([his, second])
+    expect([...into.breach.withYou].sort(), 'nobody is lost by it').toEqual([...was].sort())
+    expect(nextLeg(isle, goneOut(road, to)).breach.withYou, 'and where nobody has any, as they were').toEqual(was)
+  })
+
   it('leaves him his hands beyond a gate: he binds his arm there, looks into the gun and changes it, and no shot is fired', () => {
     // Playtest far-9, 2026-12-27, bitten a moment before the stables' gate: "my hand came up but e (held 5 s, 7.5 s), q and r did nothing at all".
     const out = goneOut(landing), { goes: _goes, ...stands } = out.journey!.through!, b = out.breach

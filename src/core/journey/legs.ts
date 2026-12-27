@@ -33,7 +33,7 @@ import { offLine } from './roadLine.ts'
 import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
-import { keptIn } from './kept.ts'
+import { keptIn, nearFirst } from './kept.ts'
 import { lovedIn } from './loved.ts'
 import { withUnasked } from '../breach/unaskedAt.ts'
 import { withHallPipe } from '../breach/knocker.ts'
@@ -150,7 +150,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   // 7885, "'MARSH. Still here.' MARSH? I saw him die at the landing ... If it forgot, it spoils the best sad thing it had".)
   const waiting = fresh.breach.waiting.map((w) => ({ ...w, members: [] }))
   const him = {
-    player, armed, rounds, withYou, waiting, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
+    player, armed, rounds, withYou: nearFirst(withYou, level.kept), waiting, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     // 387: how long he has heard of nobody goes on.
     ...(was.men === undefined ? {} : { men: moved(was.men, ['since', 'calm'], by) }),
