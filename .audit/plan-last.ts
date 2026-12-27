@@ -47,7 +47,7 @@ export async function plan(h: See): Promise<void> {
   m = await on('Okafor', 1)
   await away()
   h.log('okafor', JSON.stringify(m), await h.says('.run-post'))
-  if (m?.on) { await h.click([m.on.x, m.on.y - 6]); await h.step(0.4); h.log('says', await h.says('.run-said')); await h.shot('long-plate', cut(m.on, 620, 420)); await h.step(3) }
+  if (m?.on) { for (let k = 0; k < 3 && !(await h.says('.run-said')); k++) { h.log('click', k, await h.js((_r, p: any) => { const e = document.elementFromPoint(p.x, p.y - 6); return `${e?.tagName}.${e?.className}` }, m.on as any), await h.js(() => [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => /paper|page/i.test(String(e.className)) && e.getClientRects().length > 0).map((e) => String(e.className)).slice(0, 4).join())); await h.click([m.on.x, m.on.y - 6]); await h.step(0.4) } h.log('says', await h.says('.run-said')); await h.shot('long-plate', cut(m.on, 620, 420)); await h.step(3) }
   h.log('heard', JSON.stringify(await h.js((run) => run.heardOf().slice(-2))))
   await h.page.keyboard.press('Escape')
   const pen = await h.js((run) => { const p = run.run().park.pens.find((q: any) => q.carer === 0); return { id: p.id, corner: p.corner } }) as any

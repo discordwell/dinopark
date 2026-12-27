@@ -17,6 +17,8 @@ export async function plan(h: See): Promise<void> {
     await away()
     const at = await h.js((run, c: number) => run.screenAt(c + 31) ?? run.screenAt(c), corner) as any
     if (!at) return 'not on the page'
+    await h.page.keyboard.press('Escape')
+    await h.js((run) => { document.querySelector<HTMLElement>('.run-animal [data-action=x]')?.click(); run.step(0.1) })
     await h.page.mouse.click(at.x, at.y)
     // No longer than somebody looks who only wants to hear them.
     await h.step(1.4)
@@ -28,7 +30,7 @@ export async function plan(h: See): Promise<void> {
     h.log(NAMES[who], 'is given', JSON.stringify(await h.js((run, v: any) => { run.step(0.1); return v.pens.map((id: number) => { const p = run.run().park.pens.find((x: any) => x.id === id); return [p.name, p.carer === v.who ? 'his already' : run.act({ type: 'carer', id, who: v.who })] }) }, { pens, who } as any)))
     for (let day = 0; day < 4; day++) {
       const said: string[] = []
-      for (const id of pens) said.push((await open(id)).replace('Looked after by ', ''))
+      for (const id of pens) said.push(`${await h.js((run, id: number) => run.run().park.pens.find((p: any) => p.id === id).name, id)}: ${(await open(id)).replace('Looked after by ', '')}`)
       h.log('day', day, '\n   ' + said.join('\n   '))
       if (day === 0) await h.shot(`four-${NAMES[who]!.toLowerCase()}`)
       await h.skipTo(20.5); await h.step(4); await h.skipTo(10); await h.step(0.3)

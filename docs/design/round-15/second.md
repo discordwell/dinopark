@@ -159,6 +159,7 @@ No second half without the first: each is said only to a player who has heard on
 
 - He goes to one of them: a press on him where he walks, stands or sits, or his animal's card with his words on it for two seconds. That is his sentence of the day; gone to again he says the same.
 - The first of his animal is R410's. Then what the player did and his thread, turn about while there is something of both. When all is said, what is true of his animal, as before.
+- No two of his animals have the same sentence of him on one day (a player on 221, who gave keepers to seven in one sitting "for no reason but to hear them": "after a while Reyes and Marsh began to say the same thing about different animals"). At the next card he says what is always true of that one, then his line of himself, then the next he has not said yet; and when there is none left the card has his name and nothing more.
 - Until an animal has been two nights with its keeper he says of it what he said as it was given to him (D316, day-7: "she had been here ONE MINUTE"). A sentence that supposes more waits for it: "It leaves at the second" four nights, "four steps nearer" and the knave of hearts five; what the player did is spoken of from the next day on, a plate known by heart after four. There is a test for each sentence that says something of time.
 - It goes over to the island with the animals and goes on there where it stopped. After the night the four go on from the fourth day.
 - No heart, no bar, no count, no mark, no reward. Whoever never goes to them is told nothing of it.

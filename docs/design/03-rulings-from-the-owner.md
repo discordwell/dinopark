@@ -1054,7 +1054,8 @@ stands or sits, or his animal's card. No heart, no bar, no count, no mark, no re
 very piece that lies there by night; at noon two of them sit on a bench with a kettle and two mugs, on each day another two; Okafor carries the lunch tin to where Abara sits, sets it down and goes; Dana takes the other side of Lindqvist's
 bucket. Nothing by day points to the night. In a hall's cupboard the things of the keepers whose animals live in that area come first; nothing else of the night is touched. It goes over to the island with the animals and goes on there. After
 the night only those who live speak, of themselves and of whoever did not come back, and there is NO SECOND HALF WITHOUT THE FIRST: each of those sentences is said only to a player who heard the one it answers. D316 (day-7, of "Nettle knows my
-step by now": "she had been here ONE MINUTE"): until an animal has been two nights with its keeper he says of it what he said as it was given to him, and every sentence that says something of time waits until it is so, with a test for each
+step by now": "she had been here ONE MINUTE"): until an animal has been two nights with its keeper he says of it what he said as it was given to him, and every sentence that says something of time waits until it is so, with a test for each. No two of a
+man's animals have the same sentence of him on one day, while he has another; after that he is quiet
 (`core/running/keeperTalk.ts`, `core/view/talkWords.ts`, `core/view/keeperTalk.ts`, `core/view/isleTalk.ts`, `game/running/sixByDay.ts`, `core/data/keeperChest.ts` `whose`). Undo: `saysToday` null, `sceneOf` null, `whose` empty.
 
 **R413. What they say of theirs by night.** The coordinating session's (2026-12-27, `home/own-way`), reversible; the other half of R410. By day each of the six looks after some of the animals and has something to say of them; by night he meets them

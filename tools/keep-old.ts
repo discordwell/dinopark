@@ -19,14 +19,18 @@ import { factsOfIsle, factsOfNight, factsOfZoo, shapesNow, type Kept, type OldGa
 import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { DAY_TICKS } from '../src/core/running/clock.ts'
 import { playRunning } from '../src/core/running/play.ts'
+import { enter } from '../src/core/running/step.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../src/core/scripted/sneakBot.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 
 const SEED = 5
 const zoo = playRunning(SEED, 'careful', { leaves: true, lines: 'good', coasters: 'good' })
+/** He has been to one of the keepers (R417). */
+const told = { who: 3, line: '3' }
 const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept => {
-  const entries = zoo.entries.slice(0, n), z = { ...zooOf({ seed: SEED, endsAt: 3, entries, tick: entries.at(-1)!.tick + 200 }), fight }
+  const entries = zoo.entries.slice(0, n), z = { ...zooOf({ seed: SEED, endsAt: 3, entries, tick: entries.at(-1)!.tick + 200 }), fight }, { run } = z, pen = run.park.pens[0]!
+  if (!enter(run, { tick: run.tick, kind: 'heard', told: { ...told, pen: pen.id, on: 'zoo', at: pen.corner } })) throw new Error('nobody heard him')
   return { save: encodeGame({ at: 'zoo', zoo: keepZoo(z) }, 0), facts: factsOfZoo(z.run) }
 }
 const FIGHT = { orders: [{ tick: 20, order: { kind: 'send', unit: 0, aim: { beast: 0 } } }], tick: 50 } as const
@@ -34,6 +38,7 @@ const isleAt = (run: IsleRun, fight?: typeof FIGHT): Kept => ({ save: encodeGame
 const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'sensible', days, { breeds: 'goal' }).isle)
 
 const noon = islandOn(12)
+if (!enterIsle(noon, { tick: noon.tick, kind: 'act', act: { do: 'heard', told } })) throw new Error('nobody heard him on the island')
 for (let i = 0; i < DAY_TICKS + 500; i++) tickIsle(noon)
 const loose = islandOn(6)
 for (let quiet = 240; !loose.escape; quiet += 1 / 30) { tickIsle(loose); const c = dueOut(loose, quiet); if (c && c.held === null) enterIsle(loose, { tick: loose.tick, kind: 'out', area: c.area, case: c.case }) }
