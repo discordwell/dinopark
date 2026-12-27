@@ -15,9 +15,9 @@ import { withArea, type Area, type Calf, type Isle, type Range, type Roamer } fr
 
 /** A young one without a name, by those of its parents who run there still: whoever looks after the first of them may say so (D373). */
 export interface Unnamed { readonly area: Area; readonly range: Range; readonly of: readonly Roamer[] }
-/** All of them, the longest waiting first. */
-export const unnamedIn = (isle: Pick<Isle, 'areas'>): readonly Unnamed[] => isle.areas.flatMap((area) => area.ranges.flatMap((range) => (range.young ?? []).flatMap((c) => {
-  const of = c.of.flatMap((w) => looseWho(isle, w)?.who ?? [])
+/** Those born this night or the one before, the longest waiting first: an older one waits on the card, and nobody comes back to it, however often the game is opened. */
+export const unnamedIn = (isle: Pick<Isle, 'areas' | 'day'>): readonly Unnamed[] => isle.areas.flatMap((area) => area.ranges.flatMap((range) => (range.young ?? []).flatMap((c) => {
+  const of = c.born >= isle.day ? c.of.flatMap((w) => looseWho(isle, w)?.who ?? []) : []
   return of.length ? [{ area, range, of, born: c.born }] : []
 }))).sort((a, b) => a.born - b.born)
 

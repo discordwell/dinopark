@@ -18,15 +18,15 @@ import { asksHim } from './underWay.ts'
 export const askedAlready = (isle: Isle, fresh: readonly Happened[]): boolean =>
   isle.letter.from === isle.day || isle.back !== undefined || stoneOffer(isle) !== null || partyOffer(isle) !== null || hostAsk(isle) !== null || fresh.some((h) => h.kind === 'order' || (h.kind === 'party' && h.how === 'comes') || asksHim(isle, h))
 
-/** Nights before a herd is as good as full from which it is said what comes then. */
-const SOON = 6
+/** Nights before a herd is as good as full in which it is said what comes then: some days before, and not each time the game is opened till then. */
+const SOON = { from: 6, to: 4 } as const
 /** `who`: the head of that area says it, or `as` one of the six. */
 export interface RangeWord { readonly key: string; readonly text: string; readonly who: HeartId | null; readonly as?: string; readonly area: HeartId; readonly range: number }
 /** `said`: whether something with this key has been said. */
 export function wordOfRanges(isle: Isle, said: (key: string) => boolean): RangeWord | null {
   for (const a of readIsle(isle).areas) for (const { range, land } of a.ranges) {
     const f = fillsIn(range, land), carer = range.named?.find((w) => w.carer !== undefined)?.carer, key = `full:${a.area.id}:${range.id}`
-    if (!f || f.nights < 1 || f.nights > SOON || said(key)) continue
+    if (!f || f.nights < SOON.to || f.nights > SOON.from || said(key)) continue
     return { key, area: a.area.id, range: range.id, ...(carer === undefined ? { who: a.area.id, text: HERD_FULL_GUIDE(f.heads) } : { who: null, as: ROSTER[carer]!, text: HERD_FULL[carer]!(f.heads) }) }
   }
   for (const { area, range, of } of unnamedIn(isle)) {
