@@ -82,15 +82,25 @@ function onWay(way: readonly Vec2[], long: number, m: number): Vec2 {
   return scale(Array.from({ length: 2 * n + 1 }, (_, k) => pointAlong(way, m + (by * (k - n)) / n).at).reduce(add), 1 / (2 * n + 1))
 }
 
+/** Metres of the ground to metres of a way on the sheet, corner by corner. The page's ways set out from the gate as it is drawn, the prints from the halt before it: so much is before their first metre. */
+function byPrint(print: readonly (readonly [ground: number, paper: number])[], way: readonly Vec2[], far: number): (m: number) => number {
+  const lead = far > print.at(-1)![1] + 1 ? distance(way[0]!, way[1]!) : 0, at = print.map(([g, p], i): readonly [number, number] => [g, i === 0 ? 0 : i === print.length - 1 ? far : p + lead])
+  return (m) => { let i = 1; while (i + 1 < at.length && at[i]![0] < m) i++; const [a, b] = [at[i - 1]!, at[i]!]; return a[1] + (Math.max(0, Math.min(1, (m - a[0]) / Math.max(1e-6, b[0] - a[0])))) * (b[1] - a[1]) }
+}
+
 /** Whether the paper can follow him over the open land from one arm to the other: not where it prints the two as one road past the fork (landEnds.ts shuts that land). */
 export const crosses = (ways: readonly (readonly Vec2[])[], i: number, j: number): boolean => i === j || together([ways[i]!, ways[j]!]) < together(ways) + 1
 
-/** The arms of a road (`lines`, each from the gate he comes out of; `fork`, where they part) laid on the sheet's own `ways` between the same gates. */
-export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[]): readonly Arm[] {
+/**
+ * The arms of a road (`lines`, each from the gate he comes out of; `fork`, where they part) laid on the sheet's own `ways` between the same gates. R437: with `prints`, how many of its metres stand for how many
+ * of the paper's, corner by corner, so that he comes to a corner on both at once; a road begun before that goes by its length, up to the fork and past it. The page's ways set out at the middle of an area's
+ * gate as it is printed, a few steps before the halt the prints are reckoned from.
+ */
+export function armsOnIsle(lines: readonly (readonly Vec2[])[], fork: Vec2 | null, ways: readonly (readonly Vec2[])[], prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]): readonly Arm[] {
   const shared = fork === null ? 0 : together(ways)
   const arms = lines.map((line, i) => {
     const way = ways[i]!, long = metresOf(line), far = metresOf(way), parts = fork === null ? 0 : offLine(line, fork).along, n = Math.max(2, Math.round(long / PRINT.every))
-    const onSheet = (m: number): number => (m < parts ? (m / parts) * shared : shared + ((m - parts) / Math.max(1, long - parts)) * (far - shared))
+    const print = prints?.[i], onSheet = print !== undefined ? byPrint(print, way, far) : (m: number): number => (m < parts ? (m / parts) * shared : shared + ((m - parts) / Math.max(1, long - parts)) * (far - shared))
     const pins = Array.from({ length: n + 1 }, (_, k): Pin & { readonly past: boolean } => {
       const m = (long * k) / n
       return { on: pointAlong(line, m).at, to: onWay(way, far, onSheet(m)), holds: k === 0 || k === n || Math.abs(m - parts) <= PRINT.every / 2, past: m > parts + PRINT.every / 2 }

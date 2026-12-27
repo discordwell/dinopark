@@ -207,7 +207,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const large = wildOne(spec, lies, (c) => inside(c) && ends.inside(cellCentreWorld(c, M)) > 8 && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, ...(lies.prints === undefined ? {} : { prints: lies.prints }), ...(lies.stubs.length === 0 ? {} : { stubs: lies.stubs.map(({ at, out, far, to, by }) => ({ at, out, far, to, by })) }), country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,

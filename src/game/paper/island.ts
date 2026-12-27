@@ -512,7 +512,7 @@ const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()
 export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
   if (pen === undefined) return null
   let arms = armsOf.get(pen.lines)
-  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
+  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))), pen.prints)))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), [x, y] = at(p), away = aside * scale * K
   const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r
   return {

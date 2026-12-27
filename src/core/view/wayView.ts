@@ -79,7 +79,7 @@ const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SI
  * 100 degrees wrong"): between two areas its arrow is the way he looks, as true as he can draw it; how wide it is says how sure he is.
  */
 const penOnRoad = ({ road }: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
-  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
+  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, ...(road.prints === undefined ? {} : { prints: road.prints }), at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {

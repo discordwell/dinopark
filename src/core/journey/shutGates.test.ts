@@ -21,7 +21,8 @@ import { oneNight } from '../testing/oneNight.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { roadFrom, startJourney } from './areas.ts'
 import { roadNight } from './road.ts'
-import { behindGate, byGate, wayBetween } from './shutGates.ts'
+import { behindGate, byGate } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 
 const from = oneNight('compact')
 const BRAMBLE = { species: 'triceratops', name: 'Bramble', coat: 'plum', genes: { size: ['big', 'big'], marking: ['stripes', 'stripes'] } } as const

@@ -36,7 +36,7 @@ import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
-import { wayBetween } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 
 /** Which way out of the leg he has just gone, if any: the road out of an area, or a road's end. Null: none; and never the town's gate, which ends the night. */
 export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' | null {
@@ -114,10 +114,10 @@ function didHere(act: BreachAct, b: BreachState, to: Goal | 'road'): Journey['di
 }
 
 /** Who fell on a road, at its place on the island's own map: as the paper has it (paper/onIsle.ts), which is where the day's road runs. */
-export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spec: RoadSpec, before: Journey['fell'] = []): Pick<Journey, 'fell'> {
+export function fellOn({ park, breach, level }: Pick<BreachAct, 'park' | 'breach' | 'level'>, spec: RoadSpec, before: Journey['fell'] = []): Pick<Journey, 'fell'> {
   const men = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0 && h.fell)
   if (!men.length) return before.length ? { fell: before } : {}
-  const lies = roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec.from, to)))
+  const lies = level.road ?? roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec.from, to)), lies.prints)
   return { fell: [...before, ...men.map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: placeOnIsle(arms, h.fell!.at).at }))] }
 }
 

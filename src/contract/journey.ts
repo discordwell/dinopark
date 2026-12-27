@@ -233,7 +233,15 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
+  readonly byChance?: true
 }
+
+/** R437: what shuts a road of the paper's that he cannot go tonight: the telephone's mast down across it, a lorry on its side, water over it, rock come down on it. */
+export const STUB_BY = ['mast', 'truck', 'water', 'rock'] as const
+export type StubBy = (typeof STUB_BY)[number]
+/** One as it leaves the road: at which place of its middle, the way it goes, how far to where it is shut, and which place its board names. */
+export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }
@@ -339,6 +347,10 @@ export interface RoadLevel {
   readonly fork: Vec2 | null
   /** Each arm's middle line from the gate he comes out of to its own end, every few metres. */
   readonly lines: readonly (readonly Vec2[])[]
+  /** R437: how each arm goes with its printed way: metres along the one, metres along the other, corner by corner. Absent: a road from before it, by length alone. */
+  readonly prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]
+  /** R437: the roads that leave it and are shut tonight. */
+  readonly stubs?: readonly RoadStub[]
   /** What its country is made of, from the gate he comes out of on. */
   readonly country: readonly LandCharacter[]
   readonly jeeps: readonly RoadJeep[]
@@ -398,6 +410,8 @@ export interface RoadPost {
   readonly arms: readonly number[]
   /** R381: it stands at the turning to a shut entrance, by its place in RoadLevel.shut, and names that alone. */
   readonly shut?: number
+  /** R437: it stands where a road leaves that is shut tonight, by its place in RoadLevel.stubs: that has a board too. */
+  readonly stub?: number
 }
 
 /** What a jeep wants before it runs, one thing at the most. */

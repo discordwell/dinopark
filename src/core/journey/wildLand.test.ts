@@ -11,7 +11,7 @@ import { groundAt } from '../ground/world.ts'
 import { crosses } from '../paper/onIsle.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 import { roadNight } from './road.ts'
-import { wayBetween } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 import { madeFor } from './wildPlaces.ts'
 import { oneNight } from '../testing/oneNight.ts'
 

@@ -1,0 +1,65 @@
+/**
+ * R437: where the paper has a junction whose other way leads nowhere he can go tonight, the ground has it too, or he who "bore left at the junction" has nothing on his map to tell him that he did not. So
+ * there leaves the road, to the hand the paper has it, some thirty metres of another, with its name on a board, and one sees from the junction what shuts it: the island's telephone mast down across it, a
+ * lorry on its side, water over it, rock come down on it. Two on a road at the most, those next to its gates first. The land ends behind what shuts it (landEnds.ts), so that nobody walks round. Pure.
+ */
+import { STUB_BY, type Goal, type RoadSpec } from '../../contract/journey.ts'
+import { AS_PRINTED as A } from '../data/journey.ts'
+import * as exact from '../geom/exactMath.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { createRng } from '../rng.ts'
+import { ROAD_GROUND } from './asPrinted.ts'
+import { branchesOf, type Branch } from './isleWays.ts'
+import { onTheGround, type Lies, type Print, type Stub } from './roadLies.ts'
+import { metresOf, offLine, pointAlong } from './roadLine.ts'
+
+const S = A.stubs
+const TURN = 2 * Math.PI
+const round = (a: number): number => { const r = a % TURN; return r < 0 ? r + TURN : r }
+const headed = (v: Vec2): number => exact.atan2(v.z, v.x)
+
+/** The way a branch goes on the ground: between the way back and the way on it has as great a share of the turn there as on the paper. */
+function goesOn(b: Branch, comes: number, on: number): number {
+  const [back, was] = [comes + Math.PI, b.comes + Math.PI], of = round(b.on - was), at = round(b.goes - was), now = round(on - back)
+  return back + (at < of ? (at / of) * now : now + ((at - of) / (TURN - of)) * (TURN - now))
+}
+
+/** What shuts the roads off one road of the night, in their order: none of a road's is on the next while there are others. */
+function shutBy(spec: Pick<RoadSpec, 'seed'>): (typeof STUB_BY)[number][] {
+  const rng = createRng(Math.floor(spec.seed / 16)).fork('stubs'), deck = [...STUB_BY], nth = Math.max(0, (spec.seed % 16) - 1)
+  for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(i + 1); [deck[i], deck[j]] = [deck[j]!, deck[i]!] }
+  return deck.map((_, i) => deck[(nth * S.most + i) % deck.length]!)
+}
+
+export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'lines' | 'river'> & { readonly prints: readonly Print[] }, ways: readonly (readonly Vec2[])[]): readonly Stub[] {
+  const { min, max } = ROAD_GROUND, out: Stub[] = [], deck = shutBy(spec), parts = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
+  // One whose nearest gate is his and stands there shut has that gate (shutGates.ts), and one that leads to where he can go is none.
+  const none = new Set<Goal>([spec.from, ...spec.to, ...(spec.shut ?? []).map((s) => s.area)])
+  const all = branchesOf(ways).filter((b) => !none.has(b.to)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
+  const offRoads = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d))
+  const fits = (at: Vec2, u: Vec2, far: number): boolean => {
+    for (let t = S.clear.from; t <= far + S.clear.past; t += 4) {
+      const p = add(at, scale(u, t)), wide = Math.min(p.x - min.x, max.x - p.x, p.z - min.z, max.z - p.z)
+      if (wide < S.clear.edge || offRoads(p) < Math.min(t * 0.62, S.clear.road) || offLine(lies.river, p).d < S.clear.river || lies.ends.some((e) => distance(e.at, p) < S.clear.gates) || out.some((o) => distance(add(o.at, scale(o.out, o.far)), p) < S.clear.each)) return false
+    }
+    return true
+  }
+  for (const { b } of all) {
+    if (out.length === S.most) break
+    const line = lies.lines[b.way]!, long = metresOf(line), m = onTheGround(lies.prints[b.way]!, b.m)
+    const found = [0, 5, -5, 10, -10, 15, -15].flatMap((slide) => S.far.flatMap((far) => [0, 12, -12, 24, -24].map((lean) => ({ s: m + slide, far, lean })))).find(({ s, far, lean }) => {
+      if (s < S.clear.start || s > long - S.clear.start || (lies.fork !== null && Math.abs(s - parts) < S.clear.fork)) return false
+      const a = goesOff(b, line, s) + (lean * Math.PI) / 180
+      return fits(pointAlong(line, s).at, { x: exact.cos(a), z: exact.sin(a) }, far)
+    })
+    if (found === undefined) continue
+    const { s, far, lean } = found, a = goesOff(b, line, s) + (lean * Math.PI) / 180, at = pointAlong(line, s).at, u = { x: exact.cos(a), z: exact.sin(a) }
+    // Water wants room behind where the land ends.
+    const wet = add(at, scale(u, far + S.wet)), by = deck.find((k) => k !== 'water' || (offRoads(wet) > S.wet && wet.x > min.x && wet.x < max.x && wet.z > min.z && wet.z < max.z))!
+    deck.splice(deck.indexOf(by), 1)
+    out.push({ arm: b.way, along: s, at, out: u, far, to: b.to, by })
+  }
+  return out
+}
+
+const goesOff = (b: Branch, line: readonly Vec2[], s: number): number => goesOn(b, headed(pointAlong(line, Math.max(1, s - S.looks)).along), headed(pointAlong(line, s + S.looks).along))

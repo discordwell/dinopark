@@ -15,7 +15,7 @@ import { crosses } from '../paper/onIsle.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
-import { wayBetween } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 
 export type EndKind = 'crag' | 'wire' | 'deep'
 export interface LandEnds {

@@ -211,6 +211,8 @@ export interface PenOnRoad {
   readonly to: readonly string[]
   readonly lines: readonly (readonly Vec2[])[]
   readonly fork: Vec2 | null
+  /** R437: how each arm goes with its printed way (RoadLevel.prints). */
+  readonly prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]
   readonly at: Vec2
   readonly radius: number
   readonly share: number
