@@ -12,7 +12,9 @@ import { areaOf, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { UNDER } from '../data/chair.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { LEG_GATE } from '../data/journey.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -79,6 +81,19 @@ describe("the high land's cable (R402)", () => {
     expect(distance({ x: cabinNow(c, { run: lift.ends, cabin: 0 }, 0).x, z: cabinNow(c, { run: lift.ends, cabin: 0 }, 0).z }, shaft.at), 'it comes to hang over the shaft').toBeLessThan(0.3)
     expect(inTheRoom(room, shaft.at)).toBe(true)
     expect(night.level.waySigns!.length).toBeGreaterThan(0)
+  })
+
+  // Seen on the page, 2026-12-27: on a rise a board hung in the air over it, the ground's height put to it twice; so did the other areas' boards.
+  it('has its boards on the ground, the first in sight of where he comes in', () => {
+    const { gate } = night.level.way!.town, inside = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), first = night.level.waySigns![0]!, risen = { x: first.at.x, z: first.at.z }
+    expect(clear(night.level, { ...inside, y: groundAt(night.level, inside) + 1.62 }, { ...risen, y: groundAt(night.level, risen) + 1.4 })).toBe(true)
+    for (const s of night.level.waySigns!) {
+      const by = { ...night, breach: { ...night.breach, opening: null, player: { ...night.breach.player, at: add(s.at, { x: 3, z: 0 }), feet: groundAt(night.level, add(s.at, { x: 3, z: 0 })), inside: null, underground: null } } }
+      const drawn = breachView(by, []).entities.filter((e) => e.asset === 'keeper.way.sign' && distance(e.at, s.at) < 0.1)
+      expect(drawn.map((e) => e.at.y)).toEqual([expect.closeTo(groundAt(night.level, s.at), 2)])
+    }
+    // One laid on a rise of more than a hand, or the above says nothing.
+    expect(Math.max(...night.level.waySigns!.map((s) => Math.abs(groundAt(night.level, s.at))))).toBeGreaterThan(0.1)
   })
 
   it('goes as high over a house as it stands, and over none that is not there tonight', () => {
