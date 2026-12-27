@@ -1,8 +1,9 @@
 // What he sees between the lamps (R416), from twelve places of far-10's night (see-places.ts), each at the same second, on the built page.
-//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME]
+//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME] [--moon]
 // Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
 // for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
 //   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter so many metres on the way there
+//   --moon   with the night's one tear in the cloud before him at each place (R417), half way through its twenty seconds
 //   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
 //            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'
@@ -12,6 +13,7 @@ import { gzipSync } from 'node:zlib'
 import type { Actor } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
+import { MOON } from '../../src/core/data/moon.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
@@ -62,7 +64,8 @@ function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { r
   if (met !== undefined && one < 0) throw new Error(`no hunter on ${LEGS[leg]}: ${[...new Set(b.actors.map((a) => a.kind))].join(', ')}`)
   const actors = b.actors.map((a, i) => (at !== null && i === one ? { ...a, at: { x: at[0], z: at[1] }, facing: eye.yaw + Math.PI / 2 } : { ...a, mode: 'dead' as const, at: { x: 2, z: 2 } }))
   const tick = Math.max(b.tick, SECOND * TICK_HZ) as Tick
-  return { eye, at, act: { ...act, breach: { ...b, tick, opening: null, actors, player: { ...b.player, at: { x, z }, feet, yaw: eye.yaw, pitch: eye.pitch, inside: null, underground: null, stance: 'walk' } } } }
+  const moon = flags.has('moon') ? { moon: { from: tick - (MOON.seconds / 2) * TICK_HZ, at: { x: x + ((tx - x) / l) * MOON.ahead, z: z + ((tz - z) / l) * MOON.ahead }, yaw: eye.yaw } } : {}
+  return { eye, at, act: { ...act, breach: { ...b, ...moon, tick, opening: null, actors, player: { ...b.player, at: { x, z }, feet, yaw: eye.yaw, pitch: eye.pitch, inside: null, underground: null, stance: 'walk' } } } }
 }
 
 const served = join(root, 'dist', 'look-states'), [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]

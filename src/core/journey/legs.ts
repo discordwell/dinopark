@@ -171,7 +171,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     // R413: what has been said of theirs is said; what one of them was about to say of an animal he has left behind is not said any more.
     ...(was.theirs === undefined ? {} : { theirs: { said: was.theirs.said, ...(was.theirs.last === undefined ? {} : { last: tickOf(was.theirs.last - by) }) } }),
     // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
-    ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }),
+    ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }), ...(was.moon === undefined ? {} : { moon: { ...was.moon, from: -1 } }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
     ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
