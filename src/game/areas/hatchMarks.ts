@@ -55,9 +55,8 @@ const DRAWN = {
     m.disc(GLOW, 1.75); m.disc(RED, 1.05)
   },
   hatch(m: Ink) {
-    m.disc(INK, RING + EDGE); m.disc(PAPER, RING); m.disc(SEA, RING * 0.76); m.disc(PAPER, RING * 0.5)
-    for (let k = 0; k < 3; k++) { const a = (k * 2 * Math.PI) / 3; m.bar(SEA, [0, 0], [RING * 0.66 * Math.sin(a), RING * 0.66 * Math.cos(a)], 1.15) }
-    m.disc(SEA, 1.15)
+    m.disc(INK, RING + EDGE); m.disc(PAPER, RING); m.disc(SEA, RING * 0.88); m.disc(PAPER, RING * 0.66)
+    for (let k = 0; k < 3; k++) { const a = (k * 2 * Math.PI) / 3; m.bar(SEA, [0, 0], [RING * 0.76 * Math.sin(a), RING * 0.76 * Math.cos(a)], 1.2) }
   },
 } as const
 type Mark = keyof typeof DRAWN
