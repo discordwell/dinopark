@@ -21,9 +21,9 @@ function drawn<K extends string>(of: Readonly<Record<K, number>>, pick: number):
   return all.find(([, share]) => (left -= share) < 0)?.[0] ?? all[0]![0]
 }
 
-/** The way a pair of this leg of the night has; null in a zoo's own night. */
-export function temperOf(level: Pick<BreachLevel, 'seed' | 'road' | 'onward'>, pack: PackId): Temper | null {
+/** The way a pair of this leg of the night has; null in a zoo's own night. R431: led by one with a name it is that one's, on whatever leg he meets it. */
+export function temperOf(level: Pick<BreachLevel, 'seed' | 'road' | 'onward' | 'packs'>, pack: PackId): Temper | null {
   if (level.road === undefined && level.onward !== true) return null
-  const rng = createRng(level.seed).fork(`temper:${pack}`)
+  const lead = level.packs.find((p) => p.id === pack)?.who?.[0], rng = lead?.name === undefined ? createRng(level.seed).fork(`temper:${pack}`) : createRng(1).fork(`temper:${lead.area}:${lead.home}:${lead.name}`)
   return { bite: drawn(TEMPERS.bite, rng.next()), fall: drawn(TEMPERS.fall, rng.next()) }
 }

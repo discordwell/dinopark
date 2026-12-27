@@ -46,7 +46,7 @@ import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
 import { withoutScreen } from './ownHands.ts'
-import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { GATE_LEAVE, GATE_WARNS, TOWN_GATE } from '../data/mapNight.ts'
 import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
 import { moonNow } from '../breach/moon.ts'
@@ -56,6 +56,7 @@ import { ownWay } from '../breach/wayPlaces.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { gateLamps } from './gateWarns.ts'
 import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
 import { homeCoats, homeEntities, homeMoments } from './homeView.ts'
@@ -992,7 +993,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     } else if (a.prowl?.does === 'lies') {
       if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.ends.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
     } else if (a.prowl?.does === 'walks') {
-      if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / (away ? GRAZE.limps.pace : paceOf(roundOf(level, mind.pack)!)),'step', 'animal.step', V.step.walks)
+      if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / (away ? GRAZE.limps.pace : paceOf(roundOf(level, mind)!)),'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
       if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
     } else if (a.prowl?.does === 'runs') {
@@ -1691,7 +1692,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  climbs: true, handSlips: true, trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, bottle: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true,
+  climbs: true, handSlips: true, trolley: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1709,7 +1710,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townOwes: true, way: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, gateWarns: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townOwes: true, way: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
   hands: true, roundsTaken: true, binds: true, lamp: true,
@@ -2025,6 +2026,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R430: those that look in at him through the glass of his car.
   const heads = glassHeads(level, b, eye)
   for (const a of b.actors) {
+    // R431: it is not on this ground.
+    if (a.gone !== undefined) continue
     const own = entityOf(level, b, a, seconds), over = heads.get(own.key), e = over === undefined ? own : { ...own, over }
     entities.push(e)
     glints.push(...glintsOf(b, a, e))
@@ -2144,7 +2147,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // apron (variant 0 rolled, 1 nose down), and the town's gate across the road, its static pose shut until it is open.
   const way = wayViewOf(act)
   const { road } = level
-  if (way !== undefined && road !== undefined && !road.ends.some((e) => e.to === 'town')) entities.push(...shutLeaves(road, way))
+  const beacons: LampView[] = []
+  const warned = (key: string, gate: { readonly at: Vec2; readonly yaw: number }, turns: number | null): void => { const l = gateLamps(key, { town: { cell: 0 as never, at: gate.at, gate } }, turns); entities.push(...l.entities); beacons.push(...l.lamps) }
+  if (way !== undefined && road !== undefined && !road.ends.some((e) => e.to === 'town')) {
+    entities.push(...shutLeaves(road, way))
+    road.ends.forEach((e, i) => { if (e.to !== null) warned(`road:gate:${i}`, e, way.shutting?.to === e.to ? (way.warns ?? null) : null) })
+  }
   else if (way !== undefined) {
     if (!comesByRoad(level)) entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
     way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
@@ -2163,6 +2171,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R339: and an area's on the journey, as they come together behind him.
     const parted = way.leaving?.open ?? way.shutting?.open ?? (TOWN_GATE.comes.on && b.hands !== undefined && way.gate.open > 0 ? way.gate.open : null)
     if (parted !== null && level.way !== undefined) entities.push(...leavesOf('way:gate', level.way.town.gate, parted, way.leaving?.give ?? 0))
+    if (level.way !== undefined) warned('way:gate', level.way.town.gate, way.warns ?? null)
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name, { beside: airfield.beside === true }) }))
     // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
@@ -2307,7 +2316,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b, act.journey))
-  lamps.push(...roomLamps(level, b))
+  lamps.push(...roomLamps(level, b), ...beacons)
   // R294: his gondolas; below ground nothing of them shows.
   if (b.cables !== undefined && b.player.underground === null) {
     entities.push(...cableEntities(level, b), ...liftEntities(level, b, level.own?.coasters?.length ?? 0), ...deckGateEntity(level, b))
@@ -2582,20 +2591,27 @@ function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
   }) }
 }
 
+/** No steeper than something lies without rolling. */
+const steep = (rise: number): number => Math.max(-0.8, Math.min(0.8, rise))
+
 /**
  * 523 (playtest far-10, 2026-12-27, 2999 to 3066: "the dead raptor was gone from the lit passage"): it is drawn thrown back by the shot, and one shot a step
  * before a wall of boards lay on the wall's other side for the rest of the night.
  */
-function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'thrown'> {
-  const thrown: Record<string, number> = {}
+function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'thrown' | 'lands'> {
+  const thrown: Record<string, number> = {}, lands: Record<string, { readonly up: number; readonly slope: Vec2 }> = {}
   for (const e of happened) {
     const a = e.kind === 'shot' && e.hit !== null ? b.actors[e.hit] : undefined
     if (e.kind !== 'shot' || a?.mode !== 'dead') continue
     const out = sub(a.at, e.from), metres = exact.hypot2(out.x, out.z), way = metres > 0 ? { x: out.x / metres, z: out.z / metres } : forward(a.facing)
     const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + HIT_READ.bodyHigh }, way, 0, HIT_READ.throwMetres + HIT_READ.bodyHalf, (c) => c.blocksMove && !isEdge(c), false)
-    thrown[`actor:${a.id}`] = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf))
+    const back = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf)), stood = feetOf(level, a)
+    thrown[`actor:${a.id}`] = back
+    // 572 (far-11, 2026-12-27, 2250 to 2256: "the dead raptor was gone half a second later"): thrown back at the height it had stood at, it lay in the bank that rose behind it.
+    const at = { x: a.at.x + way.x * back, z: a.at.z + way.z * back }, h = HIT_READ.bodyHalf, high = (x: number, z: number): number => groundAt(level, { x: at.x + x, z: at.z + z })
+    if (b.player.underground === null && Math.abs(stood - groundAt(level, a.at)) < 0.2) lands[`actor:${a.id}`] = { up: high(0, 0) - stood, slope: { x: steep((high(h, 0) - high(-h, 0)) / (2 * h)), z: steep((high(0, h) - high(0, -h)) / (2 * h)) } }
   }
-  return Object.keys(thrown).length === 0 ? {} : { thrown }
+  return Object.keys(thrown).length === 0 ? {} : { thrown, ...(Object.keys(lands).length === 0 ? {} : { lands }) }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */

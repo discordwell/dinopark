@@ -312,7 +312,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' || knows === 'following' || knows === 'shy' || knows === 'ending' ? ('about' as const) : ('round' as const)
     return { ...actorHeard(a, b.attention[a.id], b.tick, b.player.at), ...(prowls === undefined ? {} : { prowls }) }
   })
-  const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
+  const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead' && a.gone === undefined).map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined

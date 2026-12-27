@@ -623,7 +623,7 @@ export interface AnimalView {
   /** The words of one more button of its pen, on the island alone (areas/areasGame.ts). */
   readonly hatch?: string
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
-  readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
+  readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string; /** Why it costs something to take it back. */ readonly why?: string }
   /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */
   readonly unfenceM?: number
   /** R376: what is not yet at its rail of shade, post, rack and pool, set there at once, for one who has furnished two others by hand; and the guests a day that brings. */

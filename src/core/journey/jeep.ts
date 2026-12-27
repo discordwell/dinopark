@@ -117,12 +117,13 @@ export function jeepWaits(b: Pick<BreachState, 'tick' | 'player' | 'jeeps'>): bo
 /** Where his eye is on the way into the seat or out of it: 0 at the door, 1 in it. */
 export const seatedShare = (b: Pick<BreachState, 'tick'>, s: InJeep): number => (s.leaves !== undefined ? 1 - smooth(seconds(b, s.leaves as number) / J.outSeconds) : smooth(seconds(b, s.since as number) / J.inSeconds))
 
-/** Whether the wheel and the key have both his hands: no gun. They leave it for one only where he asks for that, and the jeep stands or creeps (R375). */
-export const jeepHolds = (b: Pick<BreachState, 'player' | 'jeeps'>, input: Pick<FirstPersonInput, 'use' | 'aim' | 'open' | 'swap'>): boolean => {
+/** Whether the wheel and the key have both his hands: no gun. They leave it for one only where he asks for that, and the jeep stands or creeps (R375); and an open
+ * cylinder keeps them till it is shut (568, far-11, 2026-12-27: "R in the car does nothing and said nothing": the wheel had them back as soon as his finger was off the key, before it was open). */
+export const jeepHolds = (b: Pick<BreachState, 'player' | 'jeeps' | 'hands'>, input: Pick<FirstPersonInput, 'use' | 'aim' | 'open' | 'swap'>): boolean => {
   const s = b.player.jeep
   if (s === undefined) return false
   const n = b.jeeps![s.id]!
-  return s.leaves !== undefined || Math.abs(n.road?.pace ?? 0) > J.creeps || (input.use && !n.runs) || (input.aim !== true && input.open !== true && input.swap !== true)
+  return s.leaves !== undefined || Math.abs(n.road?.pace ?? 0) > J.creeps || (input.use && !n.runs) || (input.aim !== true && input.open !== true && input.swap !== true && (b.hands?.open ?? 0) === 0)
 }
 
 /** How long what stands across the road looks into the lamps: not for long once the horn has sounded. */
@@ -185,6 +186,12 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     return { ...b, player: { ...player, at: s.door, feet: topAt(level, s.door) } }
   }
   if (seconds(b, s.since as number) < J.inSeconds) return b
+  // 568: as it goes R brings his right hand to the gun, and back to the wheel: once for each press.
+  const goes = Math.abs(n.road?.pace ?? 0) > J.creeps
+  if (s.feels === undefined ? goes && input.open === true : input.open !== true && seconds(b, s.feels as number) >= J.feels) {
+    const { feels: _f, ...seat } = s
+    b = { ...b, player: { ...b.player, jeep: s.feels === undefined ? { ...seat, feels: b.tick } : seat } }
+  }
   // R375: a wound got at this wheel would be with him till he found a dressing, and no road had one: there is a roll on the seat, and his hand has it as he sits down.
   if (shellsOn(b, n)) {
     set(s.id, { ...n, shells: true })

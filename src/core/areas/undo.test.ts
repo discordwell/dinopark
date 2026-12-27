@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { TURNS, cellOf } from '../frontback/park.ts'
-import { areaAct, type AreaAct } from './acts.ts'
+import { areaAct, landIsle, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { playIsle } from './play.ts'
 import { areaOf, type Isle } from './state.ts'
@@ -11,7 +11,7 @@ import { SCENERY } from '../data/scenery.ts'
 import { SH, SW } from '../frontback/pieces.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { actOn, restood, startIsle, tickIsle } from './run.ts'
-import { clickOf, goneOn, lastStep, numberOf, numbered, setBy, takenBack, turnedRound, type Done, type Stood } from './undo.ts'
+import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood } from './undo.ts'
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
@@ -64,6 +64,22 @@ it('turned where it stands it costs what it would have cost so from the first', 
   // With what the hotel's manager pays for quiet beds, whichever way they look.
   expect(again.ok && out.isle.cashM).toBeCloseTo(again.ok ? wishesMet(again.isle).isle.cashM : 0, 6)
   expect(areaOf(isle, 'landing')!.resorts.at(-1)!.corner).toBe(areaOf(out.isle, 'landing')!.resorts.at(-1)!.corner)
+})
+
+/** day-7, 2026-12-27 (D393): "'Take it back, −$1.6M' for one's own grown animal costs money." It had stood where the groom wanted one, who had paid $6M for it. */
+it('knows what a click brought besides its price, which goes back with it, whatever was done since', () => {
+  // The hotel's manager wants beds out of the planes' noise, and there are none yet.
+  const first: Isle = { ...landIsle(3, landingZoo(3)), cashM: 200 }, asks: Isle = { ...first, order: { ...first.order, landing: ['quietBeds'] } }
+  const paying = Array.from({ length: 28 * 18 }, (_, i) => cellOf(i % 28, Math.floor(i / 28))).flatMap((corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: 'landing', corner, turn }))).find((act) => { const out = areaAct(asks, act); return out.ok && wishesMet(out.isle).isle.cashM > out.isle.cashM + 1 })!
+  const r = startIsle(asks), bare = areaAct(asks, paying)
+  expect(actOn(r, paying).ok).toBe(true)
+  const paid = r.isle.cashM - (bare.ok ? bare.isle.cashM : 0), clicks: Done[] = [{ act: paying, before: asks }], stood: Stood = { tick: 5, clicks, isle: r.isle }
+  expect(paid).toBeGreaterThan(1)
+  expect(paidWith(stood, 0)).toBeCloseTo(paid, 6)
+  // The price comes back, and what it brought goes.
+  expect(takenBack(clicks, 0)!.isle.cashM - r.isle.cashM).toBeCloseTo((bare.ok ? bare.priceM : 0) - paid, 6)
+  const more = [...clicks], pen = put(more, r.isle, (corner, turn) => ({ do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })), on = goneOn({ tick: 5, clicks: more, isle: pen }, { ...pen, cashM: pen.cashM + 3 }, 9)!
+  expect([paidWith(on, 0), paidWith(on, 1)].map((m) => Math.round(m * 1000))).toEqual([Math.round(paid * 1000), 0])
 })
 
 /** day-4, 2026-12-26 (D137): "clicked before I read", $9.7M; a ride just built could be taken back for some seconds with the clock on, and nothing else could. */

@@ -88,6 +88,8 @@ export interface OwnHands {
   readonly binding: number | null
   /** It is on: the right sleeve wears it. */
   readonly bound: boolean
+  /** 624: it is round it but for its last pull, for which he let go too soon. Absent: not. */
+  readonly nearly?: true
   /** The walk under the hands: metres walked in all (the gait's phase, a step each 0.8 m) and how. */
   readonly walk: { readonly metres: number; readonly pace: 'still' | 'walk' | 'run' | 'crouch' }
   /** How far down you are, 0 on your feet to 1 crouched: the gun is drawn in low and laid over, moving or still, so that one look at it says which. */
@@ -156,8 +158,8 @@ export interface HandsState {
   readonly binding?: number
   /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
   readonly arm?: number
-  /** 486: let go of when it was nearly round, the ticks it had got to, and till when it stays so. Absent: nothing is round his arm. */
-  readonly nearly?: { readonly arm: number; readonly till: Tick }
+  /** 486, 624: let go of when only its last pull was left (BINDING.own.pullSeconds): it stays round his arm so (nights kept before 2026-12-27 have the ticks here). Absent: nothing is round his arm. */
+  readonly nearly?: true
   /** R404: ticks the line that names the wound's key has stood before him, in the whole night; as many as BIND_ASKS and it never stands again. Absent: it has not. */
   readonly asked?: number
   /** One is on it, for the rest of the night. Absent: none. */
@@ -178,6 +180,8 @@ export interface HandsState {
   readonly took?: { readonly tick: Tick; readonly what: Taken; readonly rounds: number; readonly own?: true }
   /** 442: he has had a hand lamp, and its key named to him: found again after a night begun again, it is not named again. Absent: never. */
   readonly lampTold?: true
+  /** 594: he has said what a bandage is, over the first he took. Absent: not. */
+  readonly rollTold?: true
 }
 
 /**

@@ -13,7 +13,7 @@ export interface House { readonly x0: number; readonly z0: number; readonly x1: 
 /** Metres to the roof of a keepers' yard, a station and what else is two squares by two; what is lower than `least` hides nobody. */
 const HIGH = { building: 24, least: 9 } as const
 /** The view comes down at thirty degrees along the diagonal: so many metres east and south of a place a house one metre higher still covers it. */
-const COVERS = Math.sqrt(3) / Math.SQRT2
+export const COVERS = Math.sqrt(3) / Math.SQRT2
 
 const kept = new WeakMap<Area, readonly House[]>()
 export function housesOf(area: Area): readonly House[] {
