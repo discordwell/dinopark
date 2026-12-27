@@ -5,7 +5,7 @@
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
 //           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
-//           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves; any of them with `+map` after it: the paper held up before him there
+//           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
 //   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
 //   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
@@ -70,7 +70,7 @@ function eyeOf(name: string): Eye {
     const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
     return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
   }
-  if (kind === 'stub') { const t = road!.stubs![n]!, line = [...road!.lines].sort((a, b) => offLine(a, t.at).d - offLine(b, t.at).d)[0]!; return toward(pointAlong(line, offLine(line, t.at).along - Number(off ?? 0)).at, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.4) }
+  if (kind === 'stub') { const t = road!.stubs![n]!, line = [...road!.lines].sort((a, b) => offLine(a, t.at).d - offLine(b, t.at).d)[0]!, up = -Number(off ?? 0); if (up > 0) return toward({ x: t.at.x + t.out.x * up, z: t.at.z + t.out.z * up }, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.2); return toward(pointAlong(line, offLine(line, t.at).along - Number(off ?? 0)).at, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.4) }
   if (kind === 'jeep') {
     // By the door of the road's jeep, and `wreck:N` by a wreck of it.
     const j = road!.jeeps[0]!, [sn, cs] = [Math.sin(j.yaw), Math.cos(j.yaw)], put = (ahead: number, right: number): P => ({ x: j.at.x - sn * ahead + cs * right, z: j.at.z - cs * ahead - sn * right })

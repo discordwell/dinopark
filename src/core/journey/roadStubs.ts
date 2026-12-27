@@ -34,11 +34,12 @@ function goesOn(b: Branch, comes: number, on: number): number {
 
 /**
  * What lies across the roads off one road of the night, in the order in which they are dealt. There is one such mast on the island, and one such lorry (data/wild.ts): where this road has it, it lies here and not
- * out on its open land.
+ * out on its open land. A shuttle lies on every other road of a night. Over the rest the wire is all there is.
  */
 function shutBy(spec: RoadSpec): StubBy[] {
-  const made = madeFor(spec), one = (['mast', 'truck'] as const).filter((k) => made.includes(k)), first = createRng(spec.seed).fork('stubs').next() < 0.5
-  return first ? ['bus', ...one, 'wire', 'wire'] : [...one, 'bus', 'wire', 'wire']
+  const made = madeFor(spec), rng = createRng(Math.floor(spec.seed / 16)).fork('stubs'), nth = spec.seed % 16, more = (['mast', 'truck'] as const).filter((k) => made.includes(k)), bus = nth % 2 === (rng.next() < 0.5 ? 0 : 1)
+  const own: StubBy[] = [...more, ...(bus ? ['bus' as const] : [])], first = createRng(spec.seed).fork('stubs').next() < 0.7
+  return [...(first ? [] : ['wire' as const]), ...own, 'wire', 'wire']
 }
 
 export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'lines' | 'river'> & { readonly prints: readonly Print[] }, ways: readonly (readonly Vec2[])[]): readonly Stub[] {
