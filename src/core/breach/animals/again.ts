@@ -141,12 +141,13 @@ function seekOn(level: BreachLevel, b: BreachState): BreachState {
   return way == null || !way.there || offWay(way.at, b.player.at) < A.wide || distance(first.at, s.from) > 6 ? without() : sentTo(without(), rest, way.at, way.metres, s.to, { on: s.on, along: s.along })
 }
 
-/** Of two of a kind that are alone the one goes to the other, and goes with it from then on; who each of them is stays as it was (`Actor.own`). */
+/** Of two of a kind that have lost each its other the one goes to the other, and goes with it from then on; who each of them is stays as it was (`Actor.own`). */
 function findEachOther(level: BreachLevel, b: BreachState): BreachState {
   if (!A.twos.on) return b
   const alone = b.prowl!.flatMap((m) => {
     const all = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), one = all[0]
-    return all.length !== 1 || one === undefined || isLone(level, m.pack) || roundOf(level, m)!.pen !== undefined || !leftBehind(b, m, one) || b.actors.some((a) => a.grazed?.away?.pack === m.pack) ? [] : [{ m, one }]
+    // Whoever was alone from the first stays so (R427).
+    return all.length !== 1 || one === undefined || (one.own === undefined && (level.packs.find((p) => p.id === m.pack)?.count ?? 0) < 2) || isLone(level, m.pack) || roundOf(level, m)!.pen !== undefined || !leftBehind(b, m, one) || b.actors.some((a) => a.grazed?.away?.pack === m.pack) ? [] : [{ m, one }]
   })
   const two = alone.flatMap((p, i) => alone.slice(i + 1).flatMap((q) => (p.one.kind !== q.one.kind ? [] : [{ p, q, d: distance(p.one.at, q.one.at) }]))).sort((x, y) => x.d - y.d || (x.p.m.pack as number) - (y.p.m.pack as number))[0]
   if (two === undefined || two.d > A.twos.from) return b

@@ -172,7 +172,10 @@ it('has two that are alone find each other, and each is who it was', () => {
   const { level, breach: b } = landing, kinds = freeOnes(landing).map((m) => ({ m, a: b.actors.find((x) => x.pack === m.pack)! })), one = kinds[0]!, two = kinds[1]!
   const names = [one, two].map(({ a }) => nameOf(landing, a)), by = roundOf(level, one.m)!.ring[0]!, far = level.prowl!.open!.map((r) => r.home).sort((p, q) => distance(q, by) - distance(p, by))[0]!
   const start: BreachAct = { ...landing, breach: { ...b, tick: tickOf(900), headline: { ...b.headline, phase: 'away' }, player: { ...b.player, at: { x: far.x, z: far.z }, feet: far.y, inside: null, underground: null }, actors: b.actors.map((a): Actor => (a.pack === null ? { ...a, mode: 'dead' } : a.id === two.a.id ? { ...a, kind: one.a.kind, at: { x: by.x + 2, z: by.z }, feet: by.y } : a.id === one.a.id ? { ...a, at: { x: by.x, z: by.z }, feet: by.y } : a)) } }
-  const act = idle(start, 6, () => {}), both = [one, two].map(({ a }) => act.breach.actors.find((x) => x.id === a.id)!)
+  // Alone from the first, they stay so.
+  expect(idle(start, 6, () => {}).breach.actors.every((a) => a.own === undefined)).toBe(true)
+  const widowed: BreachAct = { ...start, level: { ...level, packs: level.packs.map((p) => (p.id === one.a.pack || p.id === two.a.pack ? { ...p, count: 2 } : p)) } }
+  const act = { ...idle(widowed, 6, () => {}), level }, both = [one, two].map(({ a }) => act.breach.actors.find((x) => x.id === a.id)!)
   expect(both[0]!.pack).toBe(both[1]!.pack)
   expect(both.map((a) => nameOf(act, a))).toEqual(names)
   // One of them falls: it is that one that fell, and not the one whose pair it was.
