@@ -153,7 +153,7 @@ describe('the night animals', () => {
       { ...animal('fx:900:0:blood', 'fx.blood', 0.1, z - 0.3, 0, 'attack'), at: { x: 0.1, y: 1.4, z: z - 0.3 } },
     ]
     // Round thirteen: the view names the animal its round hit (FirstPersonView.struck).
-    const frame = (seconds: number, extra: EntityView[] = [], hit?: string) => actors.begin({ ...view([]), entities: extra, ...(hit ? { struck: [hit] } : {}) }, seconds)
+    const frame = (seconds: number, extra: EntityView[] = [], hit?: string, thrown?: Record<string, number>) => actors.begin({ ...view([]), entities: extra, ...(hit ? { struck: [hit] } : {}), ...(thrown ? { thrown } : {}) }, seconds)
     // A raptor walking at you 13 m off, where packs are met; one round, which it lives through.
     const walking = { ...animal('actor:5', 'animal.velociraptor', 0, 13, Math.PI, 'walk'), clipTime: 0.2 }
     frame(0)
@@ -230,6 +230,14 @@ describe('the night animals', () => {
     expect(down.root.position.z).toBeCloseTo(13 + HIT_READ.throwMetres, 5)
     frame(20)
     expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
+    // 523: with a wall behind it, no farther than there is room.
+    frame(30)
+    place(actors, { ...walking, key: 'actor:9' })
+    const byWall = { ...dead, key: 'actor:9' }
+    frame(30.25, [byWall, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '995') }))], 'actor:9', { 'actor:9': 0.2 })
+    place(actors, byWall)
+    frame(30.25 + HIT_READ.fallSeconds)
+    expect(place(actors, byWall).root.position.z).toBeCloseTo(13.2, 5)
   })
 
   // Round thirteen, step 4 (R154: a pack's others hold at the frame's edge while one shows itself): measured on the scripted

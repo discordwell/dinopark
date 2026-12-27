@@ -1058,8 +1058,8 @@ export function hitRead(): {
   flash(e: EntityView, instance: AssetInstance, now: number): void
 } {
   /** Per animal: when a round last hit it and along which line (from the eye, on the ground), and its fall. */
-  const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean; from: { x: number; z: number }; yaw?: number }>()
-  const falls = new Map<string, { at: number; x: number; z: number }>()
+  const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean; from: { x: number; z: number }; yaw?: number; thrown?: number }>()
+  const falls = new Map<string, { at: number; x: number; z: number; thrown?: number }>()
   const standing = new Map<string, number>()
   const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
   const material = new MeshBasicMaterial({ color: HIT_READ.colour, fog: false })
@@ -1073,7 +1073,7 @@ export function hitRead(): {
         const dx = a.at.x - view.camera.at.x
         const dz = a.at.z - view.camera.at.z
         const d = Math.hypot(dx, dz) || 1
-        struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false, from: { x: a.at.x, z: a.at.z } })
+        struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false, from: { x: a.at.x, z: a.at.z }, ...(view.thrown?.[key] === undefined ? {} : { thrown: view.thrown[key] }) })
       }
     },
     place(e, instance, now) {
@@ -1110,7 +1110,7 @@ export function hitRead(): {
         const dx = e.at.x - eye.x
         const dz = e.at.z - eye.z
         const d = Math.hypot(dx, dz) || 1
-        fall = hit && now - hit.at <= HIT_READ.aliveWithinSeconds ? { at: last, x: hit.x, z: hit.z } : { at: last, x: dx / d, z: dz / d }
+        fall = hit && now - hit.at <= HIT_READ.aliveWithinSeconds ? { at: last, x: hit.x, z: hit.z, ...(hit.thrown === undefined ? {} : { thrown: hit.thrown }) } : { at: last, x: dx / d, z: dz / d }
         falls.set(e.key, fall)
         standing.delete(e.key)
       }
@@ -1119,7 +1119,8 @@ export function hitRead(): {
       const length = instance.clipLength('death')
       // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
       if (share < 1 && length > 0) instance.setPose('death', length * (1 - HIT_READ.fallsFrom) * (1 - share))
-      const thrown = HIT_READ.throwMetres * easeOut(share)
+      // 523: and never through what stands behind it.
+      const thrown = (fall.thrown ?? HIT_READ.throwMetres) * easeOut(share)
       root.position.x += fall.x * thrown
       root.position.z += fall.z * thrown
     },

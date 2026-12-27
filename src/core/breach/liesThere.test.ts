@@ -6,12 +6,30 @@ import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import { HIT_READ } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { lineReach } from '../ground/sight.ts'
+import { groundAt, isEdge } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg, onToLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
+
+it('523: shot a step before a wall it is thrown no farther back than there is room, and in the open as far as ever', () => {
+  const act = onToLeg(isle, first, 1), { level, breach: b } = act, a = b.actors.find((x) => x.kind === 'velociraptor') ?? b.actors[0]!, high = HIT_READ.bodyHigh
+  const room = (p: Vec2, d: Vec2): number => lineReach(level, { ...p, y: groundAt(level, p) + high }, d, 0, 6, (c) => c.blocksMove && !isEdge(c), false)
+  const thrown = (p: Vec2, d: Vec2): number => {
+    const from = { x: p.x - 5 * d.x, z: p.z - 5 * d.z }, actors = b.actors.map((x) => (x.id === a.id ? { ...x, at: p, feet: groundAt(level, p), mode: 'dead' as const, timer: 0 } : x))
+    return breachView({ ...act, breach: { ...b, opening: null, actors, player: { ...b.player, at: from } } }, [{ kind: 'shot', from, to: p, hit: a.id }]).thrown![`actor:${a.id}`]!
+  }
+  let near = 0, open = 0
+  for (let i = 0; i < 4000 && (near < 6 || open < 2); i++) {
+    const turn = i * 2.399, p = { x: b.player.at.x + Math.sqrt(i) * 1.7 * Math.cos(turn), z: b.player.at.z + Math.sqrt(i) * 1.7 * Math.sin(turn) }, d = { x: Math.cos(i), z: Math.sin(i) }, free = room(p, d)
+    if (free > 0.7 && free < 1.6 && near < 6) { near++; expect(thrown(p, d)).toBeCloseTo(free - HIT_READ.bodyHalf, 1) }
+    if (free >= 6 && open < 2) { open++; expect(thrown(p, d)).toBeCloseTo(HIT_READ.throwMetres, 5) }
+  }
+  expect([near, open]).toEqual([6, 2])
+}, 60_000)
 
 const isle = playIsle(3, landingZoo(3), 'sensible', 14, { desk: 'good' }).isle, first = layLeg(isle, startJourney(isle))
 it.each([1, 2])('leg %s: one of each pair shot near him lies there and is drawn there two minutes later, with its mate about', (leg) => {

@@ -10,7 +10,7 @@ import { lookStock } from '../../assets/looks/brochure/index.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
 import type { EntityView, NameSpot } from '../../contract/view.ts'
 import { SPECIES_IDS } from '../../core/data/species.ts'
-import { drawPlate } from '../paper/brochure/animal.ts'
+import { drawPlate, nthOfKind } from '../paper/brochure/animal.ts'
 import { drawAhead, type Pictures } from '../paper/pictures.ts'
 import { wetGLSL } from './wetSkin.ts'
 
@@ -165,7 +165,7 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
     const faceOf = (pen: ParkPaper['pens'][number] | null, pictures: Pictures): HTMLCanvasElement => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 192
-      drawPlate(canvas.getContext('2d')!, pictures, pen)
+      drawPlate(canvas.getContext('2d')!, pictures, pen, pen === null ? null : nthOfKind(pens, pen))
       return canvas
     }
     void drawAhead(renderer, (blank) => whose.forEach((p) => void faceOf(p, blank)), () => new Promise((done) => setTimeout(done, 30))).then((pictures) => {

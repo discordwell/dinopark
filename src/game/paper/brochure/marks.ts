@@ -3,7 +3,7 @@ import type { PaperFence } from '../../../contract/paper.ts'
 import type { WayIn } from '../../../core/data/waysIn.ts'
 import type { Box, SheetContext } from '../sheet.ts'
 import type { PictureOf } from '../pictures.ts'
-import { INK, type Ctx } from './ink.ts'
+import { INK, TYPE, type Ctx } from './ink.ts'
 
 type Point = readonly [number, number]
 
@@ -217,6 +217,24 @@ export function wayMark(ctx: Ctx, [x, y]: Point, way: WayIn, r = 11.5): Box {
     ctx.closePath()
     ctx.fill()
   }
+  ctx.restore()
+  return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
+}
+/** 520: which of its kind an animal is, on a disc of that number's own colour: two in one coat are told apart by it on the map and on the doors below. */
+const NTH = ['#12313c', '#b3261e', '#1f6f54', '#6a3d8f'] as const
+export function nthMark(ctx: Ctx, [x, y]: Point, nth: number, r = 6.8): Box {
+  for (const [share, ink] of [[1, INK.cream], [0.88, NTH[(nth - 1) % NTH.length]!]] as const) {
+    ctx.beginPath()
+    ctx.arc(x, y, r * share, 0, Math.PI * 2)
+    ctx.fillStyle = ink
+    ctx.fill()
+  }
+  ctx.save()
+  ctx.font = `900 ${r * 1.6}px ${TYPE.name}, "Arial Black", "DejaVu Sans", Verdana, sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = INK.cream
+  ctx.fillText(String(nth), x, y + r * 0.56)
   ctx.restore()
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
