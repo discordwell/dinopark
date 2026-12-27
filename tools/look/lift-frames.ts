@@ -105,8 +105,8 @@ else {
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(1 / 30) })
       await page.screenshot({ path: join(out, `${file(at)}.jpg`), type: 'jpeg', quality: 84, timeout: 300_000 })
-      const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)
-      console.log(`${at}: ${cost === null ? '' : `calls ${cost.calls} triangles ${cost.triangles}`}`)
+      const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; far?: number; wholeLand: boolean } }).__fpCost?.() ?? null)
+      console.log(`${at}: ${cost === null ? '' : `calls ${cost.calls} triangles ${cost.triangles}, the camera draws ${Math.round(cost.far ?? 0)} m, the whole land is ${cost.wholeLand ? 'up' : 'not up'}`}`)
     }
   })
 }

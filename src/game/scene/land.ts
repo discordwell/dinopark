@@ -295,7 +295,7 @@ function wholeLand(g: Ground, press: ReturnType<typeof lookStock>, fields: Retur
   const { min, max } = g.land.bounds, E = WHOLE_LAND.every, [cols, rows] = [Math.floor((max.x - min.x) / E), Math.floor((max.z - min.z) / E)]
   const high = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => surfaceAt(g, min.x + (k % (cols + 1)) * E, min.z + Math.floor(k / (cols + 1)) * E) - WHOLE_LAND.under)
   const m = new Cut(press)
-  m.surface = tile.lawn
+  m.surface = tile.land
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const at = (di: number, dj: number): V => [min.x + (i + di) * E, high[(j + dj) * (cols + 1) + i + di]!, min.z + (j + dj) * E]
     const node = Math.min(g.rows - 1, Math.round(((j + 0.5) * E) / LAND.step)) * g.cols + Math.min(g.cols - 1, Math.round(((i + 0.5) * E) / LAND.step))
