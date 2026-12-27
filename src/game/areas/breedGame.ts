@@ -27,7 +27,7 @@ import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { COPY_NAME, THE_BREED, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import { COPY_NAME, THE_BREED, DAYS_LEFT, longerBy, type Longer, type Reckoned, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import { restButton, type Resting, type YoungUse } from './broodUi.ts'
 import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
@@ -397,20 +397,20 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return ownedOf(isle(), HATCHERY.growDays).flatMap((o) => { const t = towards(want, o.species, o.genes); return t && t.has > 0 ? [{ name: o.name, t }] : [] }).sort((p, q) => q.t.has - p.t.has)[0] ?? null
   }
   /** The whole of what is pinned as it was last reckoned, and who of its kind was here: when it takes longer, whoever has gone since is why. */
-  let reckoned: { readonly want: Want; readonly days: number; readonly names: readonly string[]; readonly was: Longer | null } | null = null
+  let reckoned: (Reckoned & { readonly want: Want; readonly was: Longer | null }) | null = null
   /** While there is no nest anywhere, that it wants one first. */
   const nestSaid = (step: Step | null): string => (step && step.kind !== 'here' && !isle().areas.some((a) => a.brood) ? WISH_SAYS.nest(money(NURSERY.priceM)) : '')
   const daysSaid = (w: Want, step: Step): string => {
     const days = step.kind === 'here' || nestSaid(step) ? null : daysLeft(isle(), w)
     if (days === null) return ''
     if (w !== bred().want) return DAYS_LEFT(days, null)
-    const names = ownedOf(isle(), HATCHERY.growDays).filter((o) => o.species === w.species).map((o) => o.name)
-    if (reckoned?.want !== w) reckoned = { want: w, days, names, was: null }
-    else if (days !== reckoned.days) {
-      const from = reckoned.days, gone = reckoned.names.find((n) => !names.includes(n)), waits = days > from && !gone ? hopeOf(isle(), w) : null
-      // A day more for no reason one could name is the reckoning's own: it says what it said.
-      if (days !== from + 1 || gone || waits) reckoned = { want: w, days, names, was: days <= from ? null : gone ? { days: from, gone } : waits ? { days: from, waits } : { days: from, eggs: true } }
+    const now: Reckoned = {
+      days, names: ownedOf(isle(), HATCHERY.growDays).filter((o) => o.species === w.species).map((o) => o.name),
+      eggs: `${bred().kin.filter((k) => k.of !== null && k.species === w.species).length}:${isle().areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === w.species && c.settled).map((c) => c.key)).join()}`,
     }
+    if (reckoned?.want !== w) reckoned = { want: w, ...now, was: null }
+    else if (days <= reckoned.days) reckoned = { want: w, ...now, was: days < reckoned.days ? null : reckoned.was }
+    else { const was = longerBy(reckoned, now, hopeOf(isle(), w)); if (was) reckoned = { want: w, ...now, was } }
     return DAYS_LEFT(reckoned.days, reckoned.was)
   }
   /** Which pages there are: each from the time there is something on it. */

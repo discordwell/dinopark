@@ -13,7 +13,7 @@ import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } 
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -127,7 +127,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const line = openLine()
     if (drag) return { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', line }
     if (line) return { posts: line.posts, ring: line.ring, line }
-    if (inHand && aim && !aim.fault) return { posts: [...draft.posts, ...aim.add], ring: aim.closes === 'ring', line: null }
+    if (inHand && aim && !aim.fault) return { posts: withAim(draft.posts, aim), ring: aim.closes === 'ring', line: null }
     return draft.posts.length ? { posts: draft.posts, ring: draft.closed === 'ring', line: null } : null
   }
   const readKept = new WeakMap<FbPark, Map<string, LineReading | null>>()
@@ -152,6 +152,8 @@ export function createLineHand(host: OneRideHost): LineHand {
   }
   let parkOf: FbPark | null = null
   let aimedAt: { x: number; y: number } | null = null
+  /** Where nothing stands as he points, the nearest that would: a tower, or with a station in the hand its ground. */
+  const goldNow = (a: Aim | null): LinePost | null => (!a?.fault || !aimedAt ? null : a.would ?? (a.station && !a.onPath ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts)?.post ?? null : null))
 
   /** The whole line bought, with what is in the purse; or kept drawn until there is enough. */
   const build = (): void => {
@@ -250,11 +252,12 @@ export function createLineHand(host: OneRideHost): LineHand {
   const place = (): void => {
     const a = aimNow()
     if (!a || a.fault) return host.play('ui.refuse')
-    const posts = [...draft.posts, ...a.add], priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
+    const posts = withAim(draft.posts, a), pressed = at(), tower = a.add.at(-1), priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
     // What is added to a standing line waits in the hand for the money, not on the ground.
     if (a.closes && draft.of && (!paid || does(host.park(), posts, a.closes === 'ring').no)) return host.play('ui.refuse')
     changes()
-    draft = { ...draft, posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
+    const { pressed: _, ...held } = draft
+    draft = { ...held, ...(pressed && tower?.what === 'mast' ? { pressed: { ...pressed, post: tower } } : {}), posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')
     host.play('line.tower', 1, { count: posts.length })
@@ -606,7 +609,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!inHand) return null
       const a = aimNow()
       if (!a) return null
-      const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
+      const posts = withAim(draft.posts, a), ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
       const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
@@ -623,7 +626,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
       const lit = hold.next === 'glass' ? (at() ? litForGlass(host.park(), hold, at()!) : []) : litFor(host.park(), hold)
       // A few squares left in a full park are lit brighter: they are what is looked for.
-      const gold = aim?.fault && aim.station && !aim.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, on = new Set(gold ? postCells(gold.post) : [])
+      const gold = goldNow(aim), on = new Set(gold ? postCells(gold) : [])
       return lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
     frame(tick, seconds, half, mpp) {
@@ -637,14 +640,14 @@ export function createLineHand(host: OneRideHost): LineHand {
       tickWas = tick
       if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
       const a = drag ? null : aimNow()
-      const gold = a?.fault && a.station && !a.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, to = gold && postAt(gold.post)
+      const gold = goldNow(a), to = gold && postAt(gold)
       edge.at(to && { x: to.x * M, z: to.y * M })
       const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null
       let drawn: DrawnLine | null = null
       if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: false, chalk: !line }
       else if (draft.posts.length || a) {
-        const add = a?.add ?? [], n = draft.posts.length, wrong = add.length ? null : stuck()
-        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: draft.of?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: draft.of?.cabin ?? 'closed', inHand: new Set(wrong ? [wrong.post] : add.map((_, i) => n + i)), bad: wrong !== null || a?.fault != null, chalk: true }
+        const add = a?.add ?? [], posts = a ? withAim(draft.posts, a) : draft.posts, n = posts.length - add.length, wrong = add.length ? null : stuck()
+        drawn = { posts, ...(a?.would ? { gold: a.would } : {}), ring: draft.closed === 'ring' || a?.closes === 'ring', ink: draft.of?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: draft.of?.cabin ?? 'closed', inHand: new Set(wrong ? [wrong.post] : add.map((_, i) => n + i)), bad: wrong !== null || a?.fault != null, chalk: true }
       }
       // The empty cabin goes round; each thing it passes counts as it passes.
       if (test) {
