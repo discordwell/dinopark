@@ -50,6 +50,7 @@ const PAIR: Readonly<Record<string, Pose>> = {
   growls: { mode: 'crouch', timer: 0.6, knows: 'coming' },
   coils: { mode: 'crouch', timer: 0.15, knows: 'coming' },
   leaps: { mode: 'leap', timer: 0.3, knows: 'coming', pace: FODDER.leapSpeed },
+  screams: { mode: 'prowl', does: 'screams' },
 }
 const LARGE: Readonly<Record<string, Pose>> = {
   stands: { mode: 'rest', penned: 'listens' },

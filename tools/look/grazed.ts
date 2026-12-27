@@ -1,4 +1,4 @@
-// Usage: node tools/look/grazed.ts <out dir> [--scenes tail,foot,trunk,lies,drops] [--at 0,0.02,0.08,0.2,0.4,0.7,1.1,1.8] [--size 480x270]
+// Usage: node tools/look/grazed.ts <out dir> [--scenes tail,foot,trunk,lies,drops] [--at 0,0.07,0.14,0.25,0.4,0.6,0.8,1.3,2.2] [--size 480x270]
 // R423 on the page: a raptor runs by before a lamp and he fires once, at its tail, a foot of it, or its trunk: the picture he fired at (0), and what he sees after so many seconds, his eyes going with it.
 // `lies`: where it lay down forty seconds later, he come upon it with his lamp. `drops`: the way it went, by his lamp. DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -19,7 +19,7 @@ import { drawnActor } from '../../src/core/view/firstPersonView.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const args = process.argv.slice(2), flag = (name: string, or: string): string => { const i = args.indexOf(name); return i >= 0 ? (args[i + 1] ?? or) : or }
-const out = args[0] ?? 'shots/grazed', [width, height] = flag('--size', '480x270').split('x').map(Number) as [number, number], times = flag('--at', '0,0.02,0.08,0.2,0.4,0.7,1.1,1.8').split(',').map(Number)
+const out = args[0] ?? 'shots/grazed', [width, height] = flag('--size', '480x270').split('x').map(Number) as [number, number], times = flag('--at', '0,0.07,0.14,0.25,0.4,0.6,0.8,1.3,2.2').split(',').map(Number)
 
 let act = oneNight('compact')
 while (act.breach.opening !== null) act = stepNight(act).act
@@ -54,7 +54,7 @@ const you = (yaw: number, pitch: number): BreachAct => ({
 const PICK: Readonly<Record<string, (bars: readonly Bar[]) => Bar>> = {
   tail: (bars) => bars.filter((x) => x.part === 'tail')[1]!,
   trunk: (bars) => bars.reduce((p, q) => (q.ra + q.rb > p.ra + p.rb ? q : p)),
-  foot: (bars) => bars.filter((x) => x.part === 'left' || x.part === 'right')[0]!,
+  foot: (bars) => bars.filter((x) => x.part === 'left' || x.part === 'right')[6]!,
 }
 function aimed(what: string): BreachAct {
   const act_ = you(0, 0), eye = yourEye(level, act_.breach.player), body = bodyOf(drawnActor(level, act_.breach, act_.breach.actors[0]!), eye), bar = PICK[what]!(body.bars)
@@ -88,6 +88,8 @@ await driveBuild(3600, async (page, url) => {
     await page.goto('about:blank')
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/grazed.json&n=${name}`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+    // What is said to him lies over the very place that is to be looked at.
+    await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
     let t = 0
     for (const at of times) {
       const did = await page.evaluate(([n, fire, first]) => {

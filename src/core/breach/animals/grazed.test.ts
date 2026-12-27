@@ -59,7 +59,10 @@ function onIt(pick: (bars: readonly Bar[]) => Bar, past = 0): readonly [number, 
 }
 const TAIL = (bars: readonly Bar[]): Bar => bars.filter((b) => b.part === 'tail')[1]!, TIP = (bars: readonly Bar[]): Bar => bars.find((b) => b.part === 'tail')!
 const TRUNK = (bars: readonly Bar[]): Bar => bars.reduce((a, b) => (b.ra + b.rb > a.ra + a.rb ? b : a))
-const SHIN = (bars: readonly Bar[]): Bar => bars.filter((b) => b.part === 'left' || b.part === 'right').reduce((a, b) => (b.a[1] + b.b[1] < a.a[1] + a.b[1] ? b : a))
+const SHINS = (bars: readonly Bar[]): readonly Bar[] => bars.filter((b) => b.part === 'left' || b.part === 'right')
+const TOES = (bars: readonly Bar[]): Bar => SHINS(bars).reduce((a, b) => (b.a[1] + b.b[1] < a.a[1] + a.b[1] ? b : a))
+/** Under the knee of the leg that is under its hips, where the thighs of its swing are behind it: three bars a leg at each of five places of that, the third of them the middle (on the page, 2026-12-27). */
+const SHIN = (bars: readonly Bar[]): Bar => SHINS(bars)[6]!
 
 function fires(act: BreachAct): { readonly act: BreachAct; readonly shot: Extract<GameEvent, { kind: 'shot' }>; readonly events: readonly GameEvent[] } {
   const r = advanceBreach(act, { ...IDLE_INPUT, fire: true, aim: true } as never)
@@ -94,8 +97,8 @@ describe('what a round meets of one that runs by', () => {
     expect(shot.part ?? null).toBe(shot.hit === null ? null : 'tail')
     expect(act.breach.actors[0]!.mode).not.toBe('dead')
   })
-  it('a foot: it lives', () => {
-    const { act, shot } = fires(at(...onIt(SHIN)))
+  it.each([['its toes', TOES], ['its shin, under the knee', SHIN]] as const)('a foot, at %s: it lives', (_where, pick) => {
+    const { act, shot } = fires(at(...onIt(pick)))
     expect(shot.hit).toBe(0)
     expect(shot.part).toMatch(/left|right/)
     expect(act.breach.actors[0]!.mode).not.toBe('dead')
