@@ -1,18 +1,23 @@
-/** R432: when the people of the evenings are out by the island's roads (areas/campsOut.ts). */
+/**
+ * R432: when the people by the island's roads are out (areas/campsOut.ts), and how seldom one of them speaks (view/campWords.ts). EVERY number of theirs that is of time stands here and nowhere else, for the park is to run in months
+ * (R441): a turn is an evening of the island today. When it is a month, `hours` goes and the turns are counted in months, by `turnOf` in campsOut.ts; nothing else of theirs knows of a day.
+ */
 import type { CampKind } from '../../contract/journey.ts'
 
-/** By turns, one evening after another: the first of them, and on two evenings of three the one two places on as well. */
+/** Whose turn it is, one after another: the first of them, and mostly the one two places on as well. */
 export const CAMP_TURNS: readonly CampKind[] = ['kettle', 'gramophone', 'easel', 'kite']
 
 export const CAMPS = {
-  /** From this hour to that one, when the last ferry goes. */
+  /** From this hour of a turn to that one, when the last ferry goes. */
   hours: [18, 20.9],
-  /** Of three evenings the one on which there is one of them and not two. */
-  alone: 1,
-  /** On which evening after the big night each is there again, the evening after it being the first. */
+  /** Of so many turns, on the one of this number there is one of them out and not two. */
+  alone: { of: 3, on: 1 },
+  /** On which turn after the big night each is there again, the first after it being 1. */
   back: { kettle: 3, easel: 4, gramophone: 6, kite: 7 } as Readonly<Record<CampKind, number>>,
-  /** The painter goes on with a picture every so many evenings before the night; after it so many are left to do on it. It comes on the first quiet morning after the last of them; from the `loud`th day on at any hour nobody speaks; and it waits no longer than `comes` days. */
-  picture: { every: 2, after: 3, loud: 3, comes: 7 },
-  /** On which of its evenings after the night there is a third mug by the kettle, the first of them being 0. */
+  /** The painter goes on with a picture every so many of its own turns before the night; after it so many are left to do on it; and it hangs on his wall from the turn after the last of them, if it does not hang there by so many turns later. */
+  picture: { every: 2, after: 3, hangs: 3 },
+  /** On which of its own turns after the night there is a third mug by the kettle, the first of them being 0. */
   third: 1,
+  /** One of them has a line on one of so many of its own turns; on the others nobody says anything. */
+  says: 3,
 } as const

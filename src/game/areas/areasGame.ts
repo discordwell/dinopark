@@ -152,8 +152,7 @@ import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { painting } from './painting.ts'
-import { postComes, TOWN_POST, townNote } from './townPost.ts'
-import { PICTURE } from '../../core/view/campWords.ts'
+import { postComes, townNote } from './townPost.ts'
 import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.ts'
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
@@ -176,7 +175,7 @@ import { huntToday, menOut } from '../../core/areas/crew.ts'
 import { fedLastNight, ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
-import { campsNow, pictureComes } from '../../core/areas/campsOut.ts'
+import { campsNow, pictureHangs } from '../../core/areas/campsOut.ts'
 import { createCamps } from './camps.ts'
 import { TIMES } from './roadside.ts'
 import { AT_THE_BOTTLES, LED } from '../../core/view/deedWords.ts'
@@ -457,16 +456,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     post({ html: townNote(picture), seconds: 30, slows: true })
     sound('ui.letter')
   }
-  /** The painter's by the road, on a quiet morning once it is done, or when there has been none (R432); one that hangs there has come. */
+  /** The painter's by the road hangs there one day, and nobody says so (R432, R443); once, whatever he does with it. */
   let painted = false
-  const paintingComes = (): boolean => {
-    const comes = painted ? null : pictureComes(r.isle), picture = comes && (comes.loud || (!heardToday && hourAt(r.tick) < TOWN_POST.till)) ? painting(comes.by) : null
-    if (!picture || onWall.some((h) => h.url === picture.url)) return false
+  const paintingHangs = (): void => {
+    if (painted || !pictureHangs(r.isle)) return
     painted = true
-    hangs([...onWall, { ...picture, day: r.isle.day + 1 }])
-    post({ html: townNote(picture, PICTURE.from), seconds: 30, slows: true })
-    sound('ui.letter')
-    return true
+    if (!onWall.some((h) => h.url === painting().url)) hangs([...onWall, { ...painting(), day: r.isle.day + 1 }])
   }
   /** Puts a line up now, unless its reason is gone. */
   const speak = (s: Said): void => {
@@ -2650,7 +2645,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
-    if (!alone && !line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else if (control || !paintingComes()) hint(read) }
+    paintingHangs()
+    if (!alone && !line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else hint(read) }
     { const m = r.escape || control ? null : own.up(); ownCard.frame(m, m && m.kind !== 'egg' ? (m.kind === 'grown' ? breed.grown : breed.young)(m.species, m.genes, m.coat) : null, EGG) }
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 

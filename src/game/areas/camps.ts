@@ -1,6 +1,6 @@
 /**
  * The people who sit by the island's roads of an evening, as they are seen (R432; core/areas/campsOut.ts says who is out). Small, life size grown with the view as every guest is, each with what the night will find there: the kettle and
- * its two mugs, the two dancers in the lid, the picture on the easel, the kite. A press on one of them and he says a line of his own. No mark, no tip, nothing at the foot of the page. Metres of the island. No page in it.
+ * its two mugs, the two dancers in the lid, the picture on the easel, the kite. A press on one of them and he looks up; now and then one of them has a line. No mark, no tip, nothing at the foot of the page. Metres of the island. No page in it.
  */
 import { CAMP_DAY } from '../../assets/looks/brochure/assets/camp.day.ts'
 import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.camp.ts'
@@ -18,8 +18,8 @@ import type { Light } from '../running/dusk.ts'
 const TO_VIEW = Math.PI / 4
 /** From higher up they would be a point or two. */
 const SEEN_TO = 420
-/** Pixels round one that are him at the most, how high he has to be on the page to be pressed, seconds his line stands, metres of ground their lamp lights. */
-const PICK = 24, TALL = 9, SAYS = 9, LIT = 13
+/** Pixels round one that are him at the most, how high he has to be on the page to be pressed, seconds he looks up and his line stands, metres of ground their lamp lights. */
+const PICK = 24, TALL = 9, LOOKS = 2.6, SAYS = 6, LIT = 13
 
 /** A place in a camp's own frame: metres to the right on the page, and toward whoever looks. */
 interface Spot { readonly x: number; readonly z: number; readonly turn?: number; readonly up?: number }
@@ -61,11 +61,14 @@ function sceneOf(camp: CampOut, time: number): Scene {
   }
 }
 
+/** From what he is doing to whoever looks at him, where he stands or sits. */
+const looksUp = (p: Person): Person => ({ ...p, turn: 0, clip: p.clip === 'sit' ? 'sit' : 'idle' })
+
 export interface Camps {
   /** Those who are out, the seconds of the player's since the last frame and how many of them the island lived, and half the view's height. `gone`: they have run, and what they had stands there. */
   frame(out: readonly CampOut[], seconds: number, moves: number, half: number, gone: boolean): void
   views(): readonly EntityView[]
-  /** Who is under a point of the page: `press` has him say his line. */
+  /** Whether one is under a point of the page: he looks up, and says his line if he has one (two who dance go on). */
   press(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): boolean
   says(): { readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
   /** What begins to be heard of them in this frame, for a view on this place of the island: from close by alone, and low. */
@@ -80,7 +83,7 @@ export interface Camps {
 
 /** `sizeAt`: how many times life size people are drawn in a view so many metres half-high. */
 export function createCamps(sizeAt: (half: number) => number): Camps {
-  let time = 0, before = 0, high = Infinity, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string; for: number } | null = null
+  let time = 0, before = 0, high = Infinity, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string | null; for: number } | null = null
   const [cos, sin] = [Math.cos(TO_VIEW), Math.sin(TO_VIEW)]
   const placed = (c: CampOut, s: Spot): { readonly x: number; readonly z: number } => ({ x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
   const entity = (key: string, asset: AssetName, c: CampOut, s: Spot, variant: number, clip: ClipName | null, clipTime: number): EntityView => {
@@ -88,7 +91,7 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
     return { key, asset, variant, at: { x: p.x, y: 0.12 + (s.up ?? 0) * size, z: p.z }, facing: TO_VIEW + (s.turn ?? 0), clip, clipTime, scale: size, length: null, tint: 'none' }
   }
   const people = (): { readonly key: string; readonly camp: CampOut; readonly nth: number; readonly p: Person; readonly x: number; readonly z: number }[] =>
-    empty ? [] : shown.flatMap((camp) => sceneOf(camp, time).people.map((p, nth) => ({ key: `camp:${camp.kind}:${p.who}`, camp, nth, p, ...placed(camp, p) })))
+    empty ? [] : shown.flatMap((camp) => sceneOf(camp, time).people.map((p, nth) => { const key = `camp:${camp.kind}:${p.who}`; return { key, camp, nth, p: talk?.key === key && talk.for < LOOKS && p.clip !== 'dance' ? looksUp(p) : p, ...placed(camp, p) } }))
   const tall = (): number => 1.75 * size
   return {
     frame(out, seconds, moves, half, gone) {
@@ -116,14 +119,14 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       // Two who dance are one before the other: pressed again, it is the other who answers.
       const best = (hit.find((h) => h.one.key !== was) ?? hit[0])?.one ?? null
       if (best) {
-        const { third, kind, nth, after } = best.camp
-        talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : `“${campSays(kind, best.nth, nth, after)}”`, for: 0 }
+        const { third, kind, nth, after } = best.camp, line = campSays(kind, best.nth, nth, after)
+        talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : line && `“${line}”`, for: 0 }
       }
       return best !== null
     },
     says() {
       const one = talk && people().find((p) => p.key === talk!.key)
-      return one && talk ? { text: talk.text, at: { x: one.x, z: one.z, y: tall() + 0.4 } } : null
+      return one && talk?.text ? { text: talk.text, at: { x: one.x, z: one.z, y: tall() + 0.4 } } : null
     },
     heard: (view) => shown.flatMap(({ kind, at, after }): SoundCue[] => {
       const { halfM, off, volume: [low, loud] } = CAMP_SOUND.near, near = Math.min(1 - high / halfM, 1 - Math.hypot(at.x - view.x, at.z - view.z) / (high * off))
