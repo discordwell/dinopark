@@ -1833,7 +1833,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
     back: finish,
-    standsNow: () => keeperStands.views(screen.half(), 0).map((e) => ({ who: e.variant - KEEPER_SIX, on: screen.screenOf(e.at.x, e.at.z, 1) })),
+    standsNow: () => keeperStands.views(screen.half(), 0).map((e) => ({ who: (e.variant ?? 0) - KEEPER_SIX, on: screen.screenOf(e.at.x, e.at.z, 1) })),
     toBoard(step) { const at = pageAt.at(); if (at) screen.look(at.x, at.z, step); return at },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
