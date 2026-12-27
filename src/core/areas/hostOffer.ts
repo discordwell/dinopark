@@ -34,7 +34,7 @@ export function maySpeakOfBeds(isle: Isle): boolean {
   return hostSees(isle) && (host!.left === undefined || isle.day >= host!.left + HOST.leftDays) && bedsWanting(isle) >= RESORT.beds * HOST.fills && isle.cashM - resortPriceM(isle) >= hostKeepsM(isle)
 }
 
-/** The offer, looked for over every area of ours, but not where he has drawn a ride (R360); null where he would not speak of it, there is no such ground, or it would not bring its price in soon. */
+/** The offer, looked for over every area of ours, but not where he has drawn a ride (R360); null where he would not speak of it, there is no such ground, or the money does not do for it there with its seats. */
 export function* findOffer(isle: Isle): Generator<void, ResortOffer | null> {
   if (!maySpeakOfBeds(isle)) return null
   let top: { readonly area: HeartId; readonly place: Place } | null = null
@@ -44,7 +44,7 @@ export function* findOffer(isle: Isle): Generator<void, ResortOffer | null> {
   }
   if (!top) return null
   const { tried } = top.place.way
-  if (tried.priceM > isle.cashM - hostKeepsM(isle) || tried.netM * HOST.backDays < tried.priceM) return null
+  if (tried.priceM > isle.cashM - hostKeepsM(isle) || tried.netM <= 0) return null
   return { beds: bedsWanting(isle), ...top, priceM: tried.priceM, bringsM: tried.netM, planes: tried.isle.planes > isle.planes }
 }
 /** The same at once, for the scripted players and the tests. */

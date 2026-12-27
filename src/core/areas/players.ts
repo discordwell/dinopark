@@ -245,8 +245,13 @@ export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none
   const said = partyClick(isle)
   if (said) return said
   // Where the hotel manager sees to the beds (R422) the resort is the one he offers, on the ground he shows.
-  const offer = hostSees(isle) ? offerNow(isle) : null
-  if (offer) return newResort().act(offer.area, offer.place.corner, offer.place.turn)
+  if (hostSees(isle)) {
+    // He borrows for it as he did when he counted himself; the hotel manager never does, so for planes he borrows first and lets him order them.
+    const lentM = loanMostM(isle) - isle.loanM, borrows = isle.loanM + LOAN.stepM <= loanMostM(isle), larger = planesWanted(isle)
+    if (larger && borrows && isle.cashM < larger.priceM + hostKeepsM(isle)) return { do: 'loan', take: true }
+    const offer = offerNow({ ...isle, cashM: isle.cashM + lentM }), act = offer && newResort().act(offer.area, offer.place.corner, offer.place.turn)
+    if (act) return areaAct(isle, act).ok ? act : { do: 'loan', take: true }
+  }
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
     const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player], isle.cashM)

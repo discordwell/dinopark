@@ -42,11 +42,10 @@ export function hostTold(isle: Isle, says: Host['says'] | 'leave'): Isle | null 
 export const hostKeepsM = (isle: Isle): number => billM(isle) + HOST.keepsM
 const netM = (isle: Isle): number => { const r = readIsle(isle); return r.takesM - r.costsM }
 
-/** The next larger planes, where the seats hold people back and these would bring their price in again soon; null: ours will do, or there are none larger. */
+/** The next larger planes, where people who have a bed find no seat; null: ours will do, or there are none larger. */
 export function planesWanted(isle: Isle): (typeof PLANES.bigger)[number] | null {
-  const next = PLANES.bigger[isle.planes]
-  if (!next || readIsle(isle).heldBy !== 'seats') return null
-  return (netM({ ...isle, planes: isle.planes + 1 }) - netM(isle)) * HOST.backDays >= next.priceM ? next : null
+  const next = PLANES.bigger[isle.planes], r = readIsle(isle)
+  return next && Math.min(r.wanted, r.rooms) - r.seats >= HOST.seats ? next : null
 }
 const affords = (isle: Isle, priceM: number): boolean => isle.cashM - priceM >= hostKeepsM(isle)
 

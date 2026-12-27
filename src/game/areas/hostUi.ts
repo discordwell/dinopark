@@ -10,7 +10,7 @@ import { readIsle } from '../../core/areas/reading.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { ISLE_DAY, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { OfferView } from '../../core/view/runView.ts'
-import { esc, money } from '../builder/panels.ts'
+import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { HEAD, WINDOWS } from './areasWords.ts'
 
 const there = (area: HeartId): string => (area === 'safari' ? 'on the open range' : `at ${areaSpec(area).name.replace(/^The /, 'the ')}`)
@@ -31,6 +31,7 @@ export const SAY_HOST = {
   /** His row while beds are wanting. */
   wanting: (n: number): string => `${n} more would come if they had a bed`,
   one: (area: HeartId, planes: boolean): string => `One more resort ${there(area)}${planes ? ', and larger planes' : ''}`,
+  brings: (m: number): string => `${moneyDelta(m)} a day`,
   leave: 'Not now',
   sign: 'Best windows',
   /** Under a resort in the hand that the seats would hold back (D354). */
@@ -59,7 +60,7 @@ export const hostBill = (isle: Isle): { readonly what: string; readonly m: numbe
 /** One more resort, as his row says it: a click on it goes there with the resort in hand. */
 export function offerRow(o: ResortOffer): string {
   const after = o.place.way.tried.after.areas.find((a) => a.area.id === o.area)!, own = after.resorts.at(-1)!
-  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(o.area, o.planes))}</u>${own.views.length ? `<small class="good">${WINDOWS(after.area, own).join(', ')}</small>` : ''}</span><em class="n" style="color:var(--ink)">${money(o.priceM)}</em></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
+  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(o.area, o.planes))}</u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${WINDOWS(after.area, own).join(', ')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span><em class="n" style="color:var(--ink)">${money(o.priceM)}</em></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
 }
 
 /** What a resort in the hand would bring with larger planes, where the seats we have would leave it empty (D354: "Money figure on the label is nothing until the planes go with it"). */
