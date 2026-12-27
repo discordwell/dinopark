@@ -95,7 +95,7 @@ import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt } from '../running/rideHand.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
-import { createAloud, type AtRail } from '../running/aloud.ts'
+import { createAloud, type AtRail, type OfCorners } from '../running/aloud.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { givenComes, givenRail } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
@@ -1378,7 +1378,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Under the pointer, in the metres of the area in view. */
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
-  const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
+  const alouds = new Map<HeartId, ReturnType<typeof createAloud>>(), ofCorners: OfCorners = { isle: true, day: () => r.isle.day, said: new Map() }
   /** The six before the night, and what they and the four after it have to say each day (R417). */
   const talkNow = (): ReturnType<typeof isleTalk> => isleTalk(r.isle, r.tick, r.escape?.case.pens.map((pen) => ({ area: r.escape!.area, pen })))
   const heardOut = ({ told }: Sentence): void => { if (told) enterNow({ tick: r.tick, kind: 'act', act: { do: 'heard', told } }) }
@@ -2680,7 +2680,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over, as in the zoo (day-5, D178).
     const builds = tool !== null || garden.hand.holding() !== null || roped?.holding() === true
     if (builds) asked = null
-    const heard_ = ownDay.voice(), answer = saidNow(), said = builds ? null : (heard_ && { says: { icon: 'view' as const, text: `${heard_.from}: “${heard_.says}”` }, at: { ...heard_.at, y: 6 } }) ?? answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
+    const heard_ = ownDay.voice(), answer = saidNow(), said = builds ? null : (heard_ && { says: { icon: 'view' as const, text: `${heard_.from}: “${heard_.says}”` }, at: { ...heard_.at, y: 6 } }) ?? answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, ofCorners, () => givenAt(active)))(run.park, folk.at(), life) : null)
     if (!answer) asked = null
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null

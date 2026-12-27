@@ -313,6 +313,8 @@ export interface ZooLeft {
   readonly kept?: readonly FbPiece[]
   /** The rest of its garden, in crates and cuttings (R420, frontback/brought.ts). */
   readonly garden?: readonly Brought[]
+  /** Names of those that were his there and do not come along: nobody on the island gets one of them (names.ts, D389). */
+  readonly gone?: readonly string[]
 }
 
 export interface Isle {

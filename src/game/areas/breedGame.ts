@@ -32,6 +32,7 @@ import { restButton, type Resting, type YoungUse } from './broodUi.ts'
 import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
+import { clutchNth } from './eggWords.ts'
 import { NURSE_CSS, SAY_HOMES, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
@@ -444,7 +445,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const { want, looks } = bred(), names = met()
     if (page.kind === 'lamp') {
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
-      return c ? ['breed lampcard', lampHtml(page.area, c, names, want, on.portraits.curled, looks ? { called: calls(isle(), c) } : null, c.settled || !mayTell() ? '' : `<button data-b="nurse">${esc(SAY_NURSE.button)}</button>`)] : null
+      return c ? ['breed lampcard', lampHtml(page.area, c, names, want, on.portraits.curled, looks ? { called: calls(isle(), c) } : null, c.settled || !mayTell() ? '' : `<button data-b="nurse">${esc(SAY_NURSE.button)}</button>`, clutchNth(isle(), c))] : null
     }
     if (page.kind === 'nurse') {
       const lying = isle().areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => !c.settled))

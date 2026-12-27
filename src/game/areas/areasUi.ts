@@ -13,6 +13,7 @@ import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 import { menAt } from '../../core/areas/crew.ts'
 import { worksHere } from '../../core/view/crewWords.ts'
+import { falconerSays } from '../../core/view/falconerWords.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
@@ -59,7 +60,7 @@ import { HOST_CSS, hostBill, hostSwitch, offerRow, roomsHtml } from './hostUi.ts
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_CSS, TOWN_WORDS } from './townPost.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, HUNT_SPARES, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, inARow, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEAD, HEART_SAYS, HUNT_SAYS, HUNT_SPARES, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, inARow, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { hallSays } from '../../core/view/givenWords.ts'
@@ -260,6 +261,7 @@ const CSS = `
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
 .ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .ar .card>*{flex-shrink:0}
+.ar .card .fal{flex-wrap:nowrap;align-items:flex-start;font-size:13.5px;line-height:1.3}.ar .card .fal .ic{width:26px;height:26px;flex:none}.ar .card .fal i{display:block;font:600 12px system-ui;color:#45616a}
 .ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
 .ar .card .crates{display:flex;flex-wrap:wrap}.ar .card .crates .tile{width:auto;min-height:30px;padding:2px 7px 2px 3px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .h{display:flex;align-items:center;gap:8px}
@@ -814,7 +816,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           at = { x: 236, y: 96 }
           html = `<div class="h"><div class="ic">${flyerHead(f.coat)}</div><input data-pen="${f.id}" data-flyer="1" maxlength="8" value="${esc(f.name)}" aria-label="Name" spellcheck="false">${x}</div>` +
             `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${f.coat === c ? ' on' : ''}" data-a="paintFlyer" data-id="${f.id}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
-            `<div class="r"><button data-a="watch" data-id="${f.id}" class="${m.watching === f.id ? 'on' : ''}">${m.watching === f.id ? 'Stop watching' : 'Watch it fly'}</button><button data-a="sellFlyer" data-id="${f.id}">Sell +$${(NET.flyerM * NET.flyerBack).toFixed(0)}M</button></div>`
+            `<div class="r"><button data-a="watch" data-id="${f.id}" class="${m.watching === f.id ? 'on' : ''}">${m.watching === f.id ? 'Stop watching' : 'Watch it fly'}</button><button data-a="sellFlyer" data-id="${f.id}">Sell +$${(NET.flyerM * NET.flyerBack).toFixed(0)}M</button></div>` +
+            // What the six say of theirs he says of these (D384).
+            ((says) => (says ? `<div class="r fal"><div class="ic">${HERO.aviary}</div><span><i>${esc(HEAD.aviary)}</i>“${esc(says)}”</span></div>` : ''))(falconerSays(a.area, a.sky!, f.id, m.isle.day))
         }
       } else if (i.kind === 'mast' && a.area.sky?.masts.includes(i.id)) {
         place((i.id % 30) + 1, Math.floor(i.id / 30))

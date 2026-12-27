@@ -18,7 +18,7 @@ import { KIND, buildingById, cellOf, inParcel, isPath, penById, plotOnOffer, xOf
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_BLOCKED, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, COASTER_WAY, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { COASTER_BLOCKED, COASTER_BRAKE, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, COASTER_WAY, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
@@ -47,6 +47,8 @@ export interface CoasterHold {
   readonly face?: Turn
   /** The next click takes it through where he points, in glass (R351). */
   readonly glass?: boolean
+  /** What is laid too fast gets a brake as it is laid (D380). */
+  readonly brakes?: boolean
 }
 export const NO_COASTER: CoasterHold = { station: null, flip: false, before: [], after: [], wish: 6 }
 
@@ -340,7 +342,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
   const rough = now.thrills.find((t) => t.why === 'rough' && (t.piece ?? 0) >= n && (t.piece ?? 0) < n + aim.add.length)
-  if (rough) out.push(row(null, COASTER_HAND.rough(rough.worth), true))
+  if (rough) out.push(hold.brakes ? row(null, `${COASTER_BRAKE.over(rough.m ?? 0)}. ${COASTER_BRAKE.goes}`) : row(null, COASTER_HAND.rough(rough.worth, rough.m ?? 0), true))
   const chainM = run.pieces.slice(n, n + aim.add.length).reduce((m, q) => m + (q.chain ? q.long * COASTER.priceM.chain : 0), 0)
   if (chainM > 0.05) out.push(row(null, COASTER_HAND.chain(chainM)))
   const first = run.pieces[n]
@@ -393,7 +395,7 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
     case 'speed': return { ...base, kind: 'thrill', says: THRILL_SAYS.speed(t.m ?? 0, t.worth), pops: `${t.m} km/h` }
     case 'lift': return { ...base, kind: 'thrill', says: THRILL_SAYS.lift(t.worth), pops: 'Out of the seat' }
     case 'press': return { ...base, kind: 'thrill', says: THRILL_SAYS.press(t.worth), pops: 'Round the bend' }
-    case 'rough': return { ...base, kind: 'rough', says: THRILL_SAYS.rough(t.worth), pops: 'Too fast', ...(t.piece === undefined ? {} : { piece: t.piece }) }
+    case 'rough': return { ...base, kind: 'rough', says: THRILL_SAYS.rough(t.worth, t.m ?? 0), pops: COASTER_BRAKE.over(t.m ?? 0), ...(t.piece === undefined ? {} : { piece: t.piece }) }
   }
 }
 /** Everything the strip shows, in the order the train comes to it. */

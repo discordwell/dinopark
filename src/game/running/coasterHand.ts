@@ -9,7 +9,7 @@ import { COASTER, COASTER_CROWDS, COASTER_TASTE } from '../../core/data/coaster.
 import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
-import { pointAt, pointAtTick, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
+import { brakedAll, brakedAt, endsOfStation, metresOf, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
@@ -20,7 +20,7 @@ import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSent
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
-import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
+import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
@@ -280,9 +280,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     }
     const on = groundOf(host.park(), hold), held = laidOn(a), n = held.before.length
     if (!on || !a.add.length) return host.play('ui.refuse')
-    const all = a.closes ? wholeOf(halfOf(held, on), a.add) : null
-    if (all) return finish(all, yes)
-    setHold({ before: withAdd(held.before, a.add), ...(hold.glass ? { glass: false } : {}) })
+    const all = a.closes ? wholeOf(halfOf(held, on), a.add) : null, slowed = (track: readonly TrackNode[]): readonly TrackNode[] => (hold.brakes && hold.station ? brakedAll(hold.station, track) : track)
+    if (all) return finish(slowed(all), yes)
+    setHold({ before: slowed(withAdd(held.before, a.add)), ...(hold.glass ? { glass: false } : {}) })
     host.play('coaster.piece', 1, { count: hold.before.length })
     runOver(n)
     // While it is pulled along the pointer has the map; let go, the end is brought out (D333).
@@ -308,6 +308,17 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!host.act(lay)) return
     knows = true
     host.play('coaster.piece', 0.8, { count: lay.track[picked!]!.up })
+  }
+  /** A brake on one piece of the track that is open, drawn or in hand, or off it; without a piece, on every curve it takes too fast (day-7, D380). */
+  const brakes = (piece: number | null, on = true): void => {
+    const c = openOne(), station = c?.station ?? hold.station
+    if (!station) return
+    const slowed = (track: readonly TrackNode[]): readonly TrackNode[] => (piece === null ? brakedAll(station, track) : brakedAt(track, piece, on))
+    if (c) { if (!host.act({ type: 'coaster', do: 'lay', id: c.id, station, track: slowed(c.track) })) return; knows = true }
+    else if (whole) { whole = slowed(whole); hold = { ...hold, before: whole.slice(0, hold.before.length) }; keep() }
+    else if (inHand) setHold({ before: slowed(hold.before) })
+    else return
+    host.play('coaster.piece', 0.8)
   }
   /** A piece out of a standing one: the hand has both ends, and what lies between them to lay. */
   const takeOut = (i: number): void => {
@@ -340,6 +351,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     }
     return { x: p.x * M, z: p.y * M, y: p.h + 3 }
   }
+  /** Metres the arrows for the next piece's height stand over the track's end: off the ground he points at. */
+  const HANDLE_OVER = 16
   /** Pixels a label on a red piece takes, across and up. */
   const LABEL = { wide: 215, high: 26 } as const
   const marksNow = (): RideMark[] => {
@@ -363,13 +376,19 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
       if (inHand && n.kind === 'sight') return []
       const p = placeOf(s, n)
-      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
+      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says,
+        // By how much, and what would hold it, there: on what is laid, and not on what only hangs from the pointer.
+        ...(n.kind === 'rough' ? { text: n.pops, ...(n.piece !== undefined && (!inHand || n.piece < hold.before.length) ? { does: [{ name: COASTER_BRAKE.set, title: COASTER_BRAKE.does, go: () => brakes(n.piece!) }] } : {}) } : {}) }] : []
     })
     // The piece a whole drawing cannot be built for.
     const hung = inHand && aim?.fault?.code === 'glass' && aim.fault.why === 'cable' ? aim.fault : null, wrong = card === 'drawn' && whole ? stuck(whole) : hung ? { says: glassSays(s.on.park, hung), cell: hung.cell } : null
     if (wrong?.cell != null) { const p = s.reading.run.points.find((x) => cellOf(Math.floor(x.x), Math.floor(x.y)) === wrong.cell); out.push({ key: 'stuck', at: { x: (xOf(wrong.cell) + 0.5) * M, z: (yOf(wrong.cell) + 0.5) * M, y: (p?.h ?? 0) + 4 }, picture: 'crossed', worth: -1, text: '', says: wrong.says }) }
     const q = picked === null ? undefined : s.reading.run.pieces[picked]
-    if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m` }) }
+    const arrows = (go: (by: number) => void): NonNullable<RideMark['does']> => [{ name: COASTER_HEIGHT.up, title: COASTER_HEIGHT.higher, go: () => go(1) }, { name: COASTER_HEIGHT.down, title: COASTER_HEIGHT.lower, go: () => go(-1) }]
+    if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m`, does: arrows(lift) }) }
+    // While it is laid: how high the next piece goes, over the end it goes on from (D381).
+    const end = inHand && hold.station && !homing ? hold.before.at(-1) ?? endsOfStation(hold.station).out : null
+    if (end) out.push({ key: 'height', at: { x: (xOf(end.cell) + 0.5) * M, z: (yOf(end.cell) + 0.5) * M, y: metresOf(end.up) + HANDLE_OVER }, picture: null, worth: 1, text: COASTER_HEIGHT.next(metresOf(hold.wish)), does: arrows(wish) })
     return out
   }
   const middleOf = (c: FbCoaster): { x: number; z: number } => ({ x: (xOf(c.station.corner) + 1) * M, z: (yOf(c.station.corner) + 1) * M })
@@ -391,6 +410,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'build': if (whole) build(whole); return
         case 'mark': { const n = s && notesOf(s.on.park, s.reading)[Number(data.i)], p = n && placeOf(s!, n); if (n?.piece !== undefined) picked = n.piece; if (p) host.look(p.x, p.z); return }
         case 'lift': return lift(Number(data.by))
+        case 'brakes': return brakes(null)
+        case 'brake': if (picked !== null) brakes(picked, data.on === '1'); return
         case 'out': if (picked !== null) takeOut(picked); return
       }
       if (!c || !s) return
@@ -450,13 +471,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
-      piece: c && q ? { m: run.points[q.b]!.h, up: liftsTo(c, picked!, 1), down: liftsTo(c, picked!, -1), rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked) } : null,
+      piece: c && q ? { m: run.points[q.b]!.h, up: liftsTo(c, picked!, 1), down: liftsTo(c, picked!, -1), rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked), braked: q.to.brake === true } : null, rough: roughIn(run).filter((x) => !run.pieces[x.piece]!.to.brake).length,
       glass: c ? glassCard(park, c, r, true, asked) : null, hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
       drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: ((p) => (c && p ? { url: p.url, says: COASTER_CARD.photo(c.name, p.beside) } : null))(c && !q ? photos.get(c.id) : undefined),
     }
   }
 
-  // ---------------------------------------------------------------- higher and lower, by the wheel and two keys
+  // ---------------------------------------------------------------- higher and lower, by two keys and the arrows at the track's end; the wheel is the view's, as everywhere
 
   const wish = (by: number): void => {
     const up = Math.max(COASTER.up.least, Math.min(COASTER.up.most, hold.wish + by))
@@ -471,29 +492,20 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     setHold({ glass: !hold.glass })
     host.play('ui.click', 0.6)
   }
-  let wheel = 0
-  const onWheel = (e: WheelEvent): void => {
-    const raises = inHand && hold.station !== null, piece = !inHand && picked !== null && openOne() !== null
-    // The height is set wherever he points, past the zoo's edge too: that is where one is along the outermost fence.
-    if ((!raises && !(piece && host.pointer().plan)) || e.ctrlKey || e.metaKey) return
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    wheel += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
-    const steps = Math.trunc(wheel / 90)
-    if (!steps) return
-    wheel = 0
-    if (raises) wish(-Math.sign(steps) * Math.min(3, Math.abs(steps)))
-    else lift(-Math.sign(steps))
+  /** What is too fast gets a brake: of the track in hand what is laid and what comes, till it is pressed again; of one that is open or drawn, every curve. */
+  const holds = (): void => {
+    if (inHand && hold.station) { const on = !hold.brakes; setHold({ brakes: on, ...(on && hold.before.length ? { before: brakedAll(hold.station, hold.before) } : {}) }); return host.play('ui.click', 0.6) }
+    if (card !== null) brakes(null)
   }
   const onKey = (e: KeyboardEvent): void => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyG' && !e.repeat) return glazes()
+    if (e.code === 'KeyB' && !e.repeat) return holds()
     if (e.code !== 'KeyE' && e.code !== 'KeyQ') return
     const by = e.code === 'KeyE' ? 1 : -1
     if (inHand && hold.station) wish(by)
     else if (!e.repeat && picked !== null && openOne()) lift(by)
   }
-  window.addEventListener('wheel', onWheel, { capture: true, passive: false })
   window.addEventListener('keydown', onKey)
 
   let doesKept: { of: FbPark; aim: CoasterAim; does: LineDoes } | null = null
@@ -816,7 +828,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       return box && p && test && test.till === null ? { box, card: cardEl.el.getBoundingClientRect(), at: { x: p.x, y: p.y, z: p.z, half: RIDE.half } } : null
     },
     dispose() {
-      window.removeEventListener('wheel', onWheel, { capture: true })
       window.removeEventListener('keydown', onKey)
       cardEl.dispose()
       scene.dispose()
