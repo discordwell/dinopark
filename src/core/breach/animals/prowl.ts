@@ -472,7 +472,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
         if (drop !== undefined) return noticed(tick, at, spot(drop.at), pair, events, undefined, true)
       }
       if (calling) return at
-      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? (m.ends!.how === 'waits' || m.ends!.how === 'circles' ? fleesFrom(level, calmed(m), endNow(m.ends!.lead), here) : null) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
+      // R401: from a bang it is back to see, every second time.
+      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? (m.ends!.how === 'flees' && bangsOf(m, tick) > 0 && ((m.pack as number) + bangsOf(m, tick)) % 2 === 0 ? searching(tick, calmed(m), m.ends!.from, pair, events) : null) ?? (m.ends!.how === 'waits' || m.ends!.how === 'circles' ? fleesFrom(level, calmed(m), endNow(m.ends!.lead), here) : null) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
       if (at.up === true && liesAgain(round) && pair.every((a) => distance(a.at, homeSpot(level, round, a, tick)) <= 1.5)) {
         const { up: _up, ...lies } = at
         return { ...lies, knows: 'unaware', since: tick, lay: tick }
