@@ -14,7 +14,7 @@ export interface FieldMake {
   /** The round it takes on the ground, and how high it stands. */
   readonly radius: number
   readonly high: number
-  /** So far beside his way, the first that fits; 0: across it. */
+  /** So far beside his way, the first that fits; 0: across it. What is low and has no outline before the sky lies where he all but walks into it. */
   readonly aside: readonly number[]
   /** Its ground is as level as this over its foot, where not as `FIELD.level` has it: its posts go down so far. */
   readonly level?: number
@@ -40,7 +40,7 @@ export const FIELD_MAKES: Readonly<Record<FieldKind, FieldMake>> = {
   // Somebody's washing, out since before the storm.
   washing: { radius: 3.6, high: 2.1, aside: [7, 9, 6, 12], level: 1, sound: { name: 'field.washing', every: 1.7, metres: 46, loud: 1 }, bodies: [post(-3.2, 0, 2.1), post(3.2, 0, 2.1)] },
   // A stone trough with a pipe that runs into it, and the sky in it.
-  trough: { radius: 1.5, high: 0.95, aside: [4, 6, 8], sound: { name: 'field.trough', every: 1.9, metres: 34, loud: 0.8 }, bodies: [{ a: [-0.95, 0], b: [0.95, 0], thick: 0.72, high: 0.62 }, post(1.2, 0, 0.95, 0.08)], day: true },
+  trough: { radius: 1.5, high: 0.95, aside: [3, 4, 5], sound: { name: 'field.trough', every: 1.9, metres: 34, loud: 0.8 }, bodies: [{ a: [-0.95, 0], b: [0.95, 0], thick: 0.72, high: 0.62 }, post(1.2, 0, 0.95, 0.08)], day: true },
   // A rowing boat turned over on two trestles, the rain on its bottom.
   skiff: { radius: 2.3, high: 1.05, aside: [5, 7, 9], sound: { name: 'field.skiff', every: 1.3, metres: 26, loud: 0.8 }, bodies: [{ a: [-1.6, 0], b: [1.6, 0], thick: 1.1, high: 1 }] },
   // A gate in a piece of fence right across his way. It gives, and swings to behind him.
@@ -48,7 +48,7 @@ export const FIELD_MAKES: Readonly<Record<FieldKind, FieldMake>> = {
   // A balloon whose string has caught on what is left of a fence.
   balloon: { radius: 2.2, high: 2.6, aside: [5, 7, 4, 9], sound: { name: 'field.balloon', every: 3.7, metres: 20, loud: 0.7 }, bodies: [{ a: [-1.9, 0], b: [1.9, 0], thick: 0.16, high: 1.12 }] },
   // Three posts, and a small sun hat on the last: put there by whoever found it, for whoever comes back for it.
-  hat: { radius: 1.9, high: 1.35, aside: [4, 5, 6], bodies: [post(-1.6, 0, 1.15), post(0, 0, 1.2), post(1.6, 0, 1.2)] },
+  hat: { radius: 1.9, high: 1.35, aside: [3, 4], bodies: [post(-1.6, 0, 1.15), post(0, 0, 1.2), post(1.6, 0, 1.2)] },
   // A weathercock on a pole: one of the park's own, in iron.
   vane: { radius: 0.8, high: 5.2, aside: [9, 12, 7, 15], sound: { name: 'field.vane', every: 4.3, metres: 52, loud: 0.9 }, bodies: [post(0, 0, 5, 0.12)], day: true },
   // A hay rick under a sheet, a ladder against it.
@@ -58,13 +58,13 @@ export const FIELD_MAKES: Readonly<Record<FieldKind, FieldMake>> = {
   // A white dovecote on a post, and they are at home.
   doves: { radius: 0.9, high: 4.1, aside: [6, 8, 11, 5], sound: { name: 'field.doves', every: 4.9, metres: 22, loud: 0.8 }, bodies: [post(0, 0, 4, 0.13)], day: true },
   // Somebody's umbrella, open, that the wind turns over in the grass.
-  umbrella: { radius: 1.3, high: 1.2, aside: [4, 5, 7], sound: { name: 'field.umbrella', every: 2.7, metres: 26, loud: 0.8 }, bodies: [] },
+  umbrella: { radius: 1.3, high: 1.2, aside: [2.5, 3.5], sound: { name: 'field.umbrella', every: 2.7, metres: 26, loud: 0.8 }, bodies: [] },
   // On the one rise a road has: a bench, turned to the fires.
   bench: { radius: 1.2, high: 0.95, aside: [2.6], bodies: [{ a: [-0.75, 0], b: [0.75, 0], thick: 0.5, high: 0.9 }], day: true },
   // A two-wheeled hay cart let down on its tail, its shafts in the air, and one wheel that still gives a little.
   cart: { radius: 2.2, high: 2.7, aside: [6, 8, 10, 5], sound: { name: 'field.cart', every: 4.6, metres: 34, loud: 0.8 }, bodies: [{ a: [-0.75, -0.3], b: [0.75, -0.3], thick: 1.9, high: 1.3 }] },
   // Three paper windmills on sticks, in a row in the grass, as a child set them.
-  whirls: { radius: 1.2, high: 1.25, aside: [4, 5, 6], sound: { name: 'field.whirls', every: 1.4, metres: 24, loud: 0.7 }, bodies: [] },
+  whirls: { radius: 1.2, high: 1.45, aside: [2.5, 3.5], sound: { name: 'field.whirls', every: 1.4, metres: 24, loud: 0.7 }, bodies: [] },
   // A bird's cage as tall as a man on a pole, its door open.
   cage: { radius: 0.9, high: 2.5, aside: [5, 7, 9, 4], sound: { name: 'field.cage', every: 3.3, metres: 32, loud: 0.8 }, bodies: [post(0, 0, 2.4, 0.16)] },
 }
@@ -102,7 +102,7 @@ export const FIELD = {
   /** Tracks that cross his own: whose, so many, so far apart, a foot so far to each side. */
   tracks: { n: 15, step: 1.5, aside: 0.42 },
   /** Of his own animals so many a road at the most; so far beside his way, each with a tree over it. */
-  his: { most: 2, aside: [11, 14, 9, 17], radius: 4.6, /** No hunter's round begins or stops nearer to it. */ shuns: 30 },
+  his: { most: 2, aside: [10, 12, 8, 15], radius: 3.4, level: 1.7, /** Between these shares of a way out of the gate he comes from; and what each such way counts for that goes by it. */ from: 0.16, to: 0.84, met: 6000, /** No hunter's round begins or stops nearer to it. */ shuns: 30 },
 } as const
 
 /**

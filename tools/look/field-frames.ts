@@ -1,7 +1,7 @@
-// Usage: node tools/look/field-frames.ts OUT --night=FILE | --isle=SEED/LEG [--from=x,z] --to=GOAL [--many=6] [--near=13] [--bare] [--size=800x500]
+// Usage: node tools/look/field-frames.ts OUT --night=FILE | --isle=SEED/LEG [--from=x,z] --to=GOAL [--many=6] [--only=his,gate] [--near=13] [--bare] [--size=800x500]
 // What one sees who goes straight over the open land of a road of the night to the lit letters of a land (R434): of the walk tools/play/openLand.ts measures, a picture at each of `many` moments spread over it, some steps on from where he
 // first has what is there, with that before him; at every one the seconds he has walked. FILE: a player's kept night (SAVE{...}END, or its JSON), whose road is laid anew with what the open land has; LEG: 1 the road out of the landing, 2 the
-// next and so on. `--bare`: the same places without it. Every hunter is dead.
+// next and so on. `--only`: those alone whose name begins so (`his`, `down`, `a rise`, `tracks`, or a kind). `--bare`: the same places without it. Every hunter is dead.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -21,7 +21,7 @@ import { legsOfIsle } from '../play/islandLegs.ts'
 import { isleKept, thingsOf, walkOf, wayOf } from '../play/openLand.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
-const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'field-frames'), served = join(root, 'dist', 'look-states'), many = Number(flags.get('many') ?? 6), near = Number(flags.get('near') ?? 13)
+const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'field-frames'), served = join(root, 'dist', 'look-states'), many = Number(flags.get('many') ?? 6), NEAR = Number(flags.get('near') ?? 13)
 const [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
 
 /** The road, with what the open land has and without. */
@@ -42,7 +42,7 @@ const { full, bare } = roads(), { level } = full, road = level.road!, shown = fl
 const to = road.ends.find((e) => e.to === flags.get('to')) ?? road.ends[1]!, start = road.ends[0]!, from = flags.get('from')?.split(',').map(Number)
 const a: Vec2 = from === undefined ? { x: start.at.x - Math.sin(start.yaw) * 6, z: start.at.z - Math.cos(start.yaw) * 6 } : { x: from[0]!, z: from[1]! }, b: Vec2 = { x: to.at.x - Math.sin(to.yaw) * 6, z: to.at.z - Math.cos(to.yaw) * 6 }
 const places = wayOf(level, a, b), things = thingsOf(level), walk = walkOf(level, things, 'here', to.to!, places), field = new Set<string>([...road.field!.things.map((t) => t.kind), 'tracks', 'down, the letters gone', 'a rise'])
-const mine = walk.moments.filter((m) => m.how !== 'heard' && (field.has(m.what) || m.what.startsWith('his ')))
+const only = flags.get('only')?.split(','), mine = walk.moments.filter((m) => m.how !== 'heard' && (only === undefined ? field.has(m.what) || m.what.startsWith('his ') : only.some((o) => m.what.startsWith(o))))
 console.log(walk.moments.map((m) => `${m.s.toFixed(0)} ${m.how} ${m.what}`).join(', '))
 // Of what is there as many as were asked for, his own first, then spread over the walk.
 const first = mine.filter((m) => m.what.startsWith('his ')), rest = mine.filter((m) => !m.what.startsWith('his ')), left = Math.max(0, many - first.length)
@@ -50,7 +50,8 @@ const picked = [...first.slice(0, many), ...rest.filter((_, i) => rest.length <=
 
 const states = picked.map((m) => {
   const i0 = Math.round((m.s * 3) / 1.5), it = things.filter((t) => t.what === m.what && distance(t.at, places[Math.min(places.length - 1, i0)]!) < 70).sort((p, q) => distance(p.at, places[i0]!) - distance(q.at, places[i0]!))[0]
-  // On from there till it is so near, or as near as he comes to it.
+  // On from there till it is so near, what is low nearer, or as near as he comes to it.
+  const near = it !== undefined && it.high < 1.5 && it.lit !== true ? NEAR * 0.55 : NEAR
   let i = i0
   if (it !== undefined) while (i + 1 < places.length && distance(it.at, places[i]!) > near + (it.reach ?? 0) && distance(it.at, places[i + 1]!) < distance(it.at, places[i]!)) i++
   const p = places[Math.min(i, places.length - 1)]!, on = places[Math.min(places.length - 1, i + 8)]!, way = Math.atan2(-(on.x - p.x), -(on.z - p.z)), eye = it === undefined ? way : Math.atan2(-(it.at.x - p.x), -(it.at.z - p.z)), turn = Math.atan2(Math.sin(eye - way), Math.cos(eye - way))
