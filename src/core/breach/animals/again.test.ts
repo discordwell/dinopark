@@ -137,6 +137,15 @@ describe('the same one, that has had him before', () => {
     expect(came).toBeGreaterThan(0)
   }, 300_000)
 
+  it('breaks off as he turns to it, and is there again', () => {
+    const start = stage(11, { knows: 'searching', sure: 0.9, until: tickOf(9000) }), told: string[] = []
+    // He walks on and does not look round, until it comes; then he turns to it.
+    idle(start, 22, (act) => { const { m } = its(act), what = m.knows === 'ending' ? m.ends!.how : m.knows; if (told.at(-1) !== what) told.push(what); }, (act) => (its(act).m.knows === 'coming' && its(act).d > AGAIN.rings.breaks ? yawOf(act.breach.player.at, its(act).a.at) - act.breach.player.yaw : 0))
+    const first = told.indexOf('coming')
+    expect(first).toBeGreaterThan(0)
+    expect(told[first + 1]).toBe('rings')
+  }, 300_000)
+
   it('has it written down, as a number, that he got away, and it looks for him longer', () => {
     let had = 0, long: readonly number[] = []
     for (const mind of [{}, { had: 1 }]) {

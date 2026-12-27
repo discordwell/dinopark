@@ -491,7 +491,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   if (m.knows === 'ending' && m.ends!.how === 'rings') {
     const lead = pair[0]!, W = AGAIN.rings, d = distance(lead.at, player.at), last = input.trail?.at(-1)?.at, has = !hidden && (best !== null || (last !== undefined && distance(last, player.at) < 3 && d <= (player.stance === 'crouch' && stands ? W.still : W.nose)))
     const mind = has ? { ...at, sensed: you, hadYou: tick } : at, e = m.ends!, sees = inHisPicture(player.at, player.yaw, lead.at), turned_ = e.look !== undefined && Math.abs(wrap(player.yaw - e.look)) > W.turns * DEGREES
-    if (has && (input.same?.hands === true || d <= W.upon || (player.stance === 'sprint' && d <= P.hunt.runHeardMetres) || (!sees && e.leg >= W.patient))) return onHim(calmed(mind), lead, lead, lead.id)
+    if (has && (input.same?.hands === true || d <= W.upon || (player.stance === 'sprint' && d <= P.hunt.runHeardMetres) || (!sees && e.leg >= W.patient[player.stance === 'crouch' ? 'low' : 'upright']))) return onHim(calmed(mind), lead, lead, lead.id)
     if (!has && (tick as number) - ((m.hadYou ?? m.since) as number) > ticks(W.loses)) return m.sensed === undefined || hidden ? { ...calmed(m), knows: 'givingUp', since: tick } : searching(tick, m, m.sensed, pair, events, 'lost')
     // He has turned to it: round again, and it counts anew.
     if (has && (turned_ || (sees && e.flits === undefined)) && (tick as number) - (e.since as number) > ticks(0.4)) { const round = goesRound(level, mind, endNow(e.lead), here); if (round !== null) return round }

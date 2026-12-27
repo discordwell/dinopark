@@ -335,10 +335,10 @@ export const AGAIN = {
   /**
    * One alone that is sure of him keeps behind him, so far off, a step at a time to one of these sides of his back and to the other (radians), calling at every so many; so many steps at the most. As he turns to it, by more
    * than `turns` degrees, it goes round again, at `flits` where he has it in his picture (`picture` degrees to each side). It comes as he has his hands full, runs, or is as near as `upon`; and after so many steps in
-   * which he has not looked round. Its nose has him from `nose` metres, and one who lies still and low from `still`; without him for `loses` seconds, it looks for him. So much of being sure of him sends it round him, no
+   * which he has not looked round, more of them where he creeps. Its nose has him from `nose` metres, and one who lies still and low from `still`; without him for `loses` seconds, it looks for him. So much of being sure of him sends it round him, no
    * farther off than `from`; and coming, he turned to it before it was as near as `breaks` and had growled, it is off round him again: walking up to him before his eyes it was shot, 13 times in 14 (whose.ts `hunts`, 2026-12-27).
    */
-  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: 3, turns: 50, picture: 55, flits: 6.5, nose: 24, still: 7, loses: 5, sure: 0.4, from: 32, breaks: 5 },
+  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: { upright: 3, low: 5 }, turns: 50, picture: 55, flits: 8.5, nose: 24, still: 7, loses: 5, sure: 0.4, from: 32, breaks: 5 },
   /** Two of a kind that have lost each its other, he having left both behind, find each other: from no farther than this; within `together` they are two. */
   twos: { on: true as boolean, from: 230, together: 14 },
   /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
