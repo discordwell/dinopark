@@ -15,12 +15,13 @@ import { isFriend } from '../../core/areas/given.ts'
 import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { W, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
+import { W, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_GIVES, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, PRINT_HANGS, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 import type { Walker } from '../builder/crowd.ts'
+import type { InAir } from '../builder/lived.ts'
 import { standsOpen } from '../running/eveningCrowd.ts'
 import { LETTER_FROM } from './areasWords.ts'
 
@@ -45,17 +46,30 @@ export function partyOffer(isle: Isle): OfferView | null {
 /** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */
 export function partyNote(isle: Isle, p: Party): string {
   const s = kindOf(isle, p), names = partyNames(isle, p)
-  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${moneyDelta(p.paysM)} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
+  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
 }
 
+/** Of the ground seen from above: how much of a metre away from him is left on the page; the picture's width for its height; and the edge left round what it is of. */
+const SLOPE = 0.5, SHAPE = 1.6, EDGE = 1.08
+/** From where it is taken: their pens just fill it, and nothing else does. Metres of the area. */
+export function printOf(pens: readonly FbPen[]): InAir {
+  const ends = pens.flatMap((p) => { const x = xOf(p.corner) * M, z = yOf(p.corner) * M, n = sideOf(p) * M; return [[x, z], [x + n, z], [x, z + n], [x + n, z + n]] as const })
+  // Along the page and up it, as the view lies: a corner of the ground is at the top of both.
+  const [along, up] = [ends.map(([x, z]) => (x - z) / 2), ends.map(([x, z]) => (x + z) / 2)].map((all) => ({ mid: (Math.min(...all) + Math.max(...all)) / 2, half: ((Math.max(...all) - Math.min(...all)) / 2) * Math.SQRT2 })) as [{ mid: number; half: number }, { mid: number; half: number }]
+  return { x: up.mid + along.mid, y: 0, z: up.mid - along.mid, half: Math.max(along.half / SHAPE, up.half * SLOPE) * EDGE }
+}
+/** The picture somebody pays with (R419), as it comes: with what is written under it, and where it hangs from now on. */
+export const printNote = (url: string, says: string, hangs: boolean): string =>
+  `<div class="run-card party print"><img src="${esc(url)}" alt=""><p>${esc(says)}</p>${hangs ? `<p class="costs">${esc(PRINT_HANGS)}</p>` : ''}<div class="left"><i></i></div><button>OK</button></div>`
+
 /** Its row under the purse: while it is to be done, or is promised, or is on. `at`: what a click on it leads to, the first of those it is about. */
-export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string }
+export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string; /** What of it is no money (R419). */ readonly gives?: string }
 export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (!isDone(p) && !p.yes)) return null
   const at = p.who.length ? standing(isle, p.who[0]!) : null, m = isDone(p) ? missingOf(isle, p) : null
-  const name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
-  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(m ? { missing: PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the ')) } : {}) }
+  const name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? '', gives = PARTY_GIVES(p, partyNames(isle, p))
+  return { from: PARTY_FROM(p), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(m ? { missing: PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the ')) } : {}) }
 }
 
 /** The colours of the plane's tail, once the airline has the statue it asked for: that animal's body and its back, wherever it lives now; null: as it came. */
