@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { readIsle } from '../../core/areas/reading.ts'
 import { NOTHING } from '../../core/areas/looksFor.ts'
 import { pairOn, stepped } from '../../core/testing/nursery.ts'
+import { FOLDED } from '../../core/view/runWords.ts'
 import { stripHtml } from './breedUi.ts'
 import { youngTab, type YoungUse } from './broodUi.ts'
 import { nurseHtml } from './nurseUi.ts'
@@ -24,6 +25,13 @@ it('the doors of the strip are the last of it, whatever is said over them', () =
   const short = stripHtml(null, null, () => null, tabs, false, 0), long = stripHtml(want, null, () => null, tabs, true, 0, '<div>A long sentence of the nurse’s</div>', null, 'About nine days', 'Two that see each other')
   expect(doors(short)).toBe(doors(long))
   expect(doors(long)).toMatch(/^<div class="more"><button data-b="page" data-v="orders">.*<\/button><\/div>$/)
+})
+
+// D311: "the cards of offers cover the map's right side".
+it('whoever waits while something is in his hand is one row, by name', () => {
+  expect(FOLDED.who(['The Book of Records'])).toBe('The Book of Records')
+  expect(FOLDED.who(['A sculptor', 'The airline'])).toBe('A sculptor, and the airline')
+  expect(FOLDED.who(['A sculptor', 'The airline', 'Class 3b'])).toBe('A sculptor, and 2 more')
 })
 
 // D322: "'Find them good homes' is chosen by itself as soon as I ask for less".

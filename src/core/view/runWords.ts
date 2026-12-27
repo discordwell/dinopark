@@ -532,6 +532,8 @@ export const LOBBY_SAYS = {
   answer: (says: string): string => `“${says}”. They lost, so the zoo still has to close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
+/** The row the cards are folded to while something is in his hand (D311): whose they are. */
+export const FOLDED = { who: (from: readonly string[]): string => (from.length > 2 ? `${from[0]!}, and ${from.length - 1} more` : from.join(', and ').replace(/, and (An?|The|Two|Somebody)\b/g, (s) => s.toLowerCase())), when: 'When your hands are free.' } as const
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 
 /** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */

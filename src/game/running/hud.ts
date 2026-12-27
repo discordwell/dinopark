@@ -13,7 +13,7 @@ import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
 import { FURTHER_WORDS, type FurtherRow, type FurtherView } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
-import { BILL_NEXT, CLOCK_WORDS, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, FOLDED, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -98,6 +98,10 @@ const CSS = `
 .run-offer .two .yes.asks{background:#ed4034;color:#fff;border-color:#7a1410}
 .run-offer .left{grid-column:1/3;height:4px;border-radius:3px;background:#12384922;overflow:hidden}
 .run-offer .left i{display:block;height:100%;background:#123849;transform-origin:left}
+.run-fold{right:8px;width:206px;display:flex;gap:8px;align-items:center;padding:6px 9px;text-align:left;font:600 12.5px/1.25 system-ui,sans-serif;cursor:pointer}
+.run-fold[hidden]{display:none}
+.run-fold svg{flex:none;width:26px;height:20px}
+.run-fold b{display:block;font:700 13.5px/1.2 Georgia,serif;color:#136372}
 .run-post{position:absolute;right:8px;width:352px;pointer-events:none}
 .run-post .fb-letter{position:relative;left:auto;top:auto;transform:none;pointer-events:auto;margin-left:auto;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-post .fb-letter button.go{right:10px;bottom:-16px}
@@ -134,6 +138,7 @@ const CORNER = 50, STRIP = 122
 const OFFER_SECONDS = 7
 
 const PLAY = (n: number): string => `<svg viewBox="0 0 ${8 + n * 11} 16" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<path d="M${3 + i * 11} 1.5L${14 + i * 11} 8L${3 + i * 11} 14.5Z" fill="#123849"/>`).join('')}</svg>`
+const LETTER_ICON = '<svg viewBox="0 0 26 20" aria-hidden="true"><path d="M1.5 2h23v16h-23z" fill="#fffdf4" stroke="#123849" stroke-width="2"/><path d="M2 3l11 9 11-9" fill="none" stroke="#123849" stroke-width="2"/></svg>'
 const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h3.6v13H3zM9.4 1.5H13v13H9.4z" fill="#123849"/></svg>'
 
 /** One thing the post brings: how long it stays by itself, and whether the game slows while it does. */
@@ -147,6 +152,8 @@ export interface Note {
   readonly clears?: boolean
   /** It asks something, for as long as this holds: after that it is put away. */
   readonly holds?: () => boolean
+  /** Whose it is, for the row it is folded to. */
+  readonly from?: string
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -232,6 +239,8 @@ export interface HudHandlers {
   pass?(): void
   /** A button of the island's rows (HudView.foot), by its `data-do`. */
   other?(what: string): void
+  /** The row of folded cards was pressed: he wants to read them now. */
+  unfold?(): void
 }
 
 export interface Hud {
@@ -251,6 +260,11 @@ export interface Hud {
   empty(): boolean
   /** The post is out of sight and its time stands still, what is open with it: somebody else has the page for a moment (the animal he drew, R392: a letter that was open already lay over its card). */
   waits(on: boolean): void
+  /**
+   * While he has something in his hand whoever has written is one row under the purse: these, with the post that lies unread, by their names; null: nothing is folded. The cards lay over
+   * the ground he was building on (day-6, D311; the zoo puts them away since D279).
+   */
+  folds(who: readonly string[] | null): void
   /** A window onto a ride is open there, a hole in its card: what of the ask and the days would lie in it is not drawn (day-3: they covered its top). */
   clears(box: DOMRect | null): void
   putAway(): void
@@ -328,7 +342,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const post = Object.assign(document.createElement('div'), { className: 'run-post' })
   const offer = Object.assign(document.createElement('div'), { className: 'dp-panel run-offer', hidden: true })
   const came = Object.assign(document.createElement('div'), { className: 'run-came', hidden: true })
-  overlay.append(style, ask, cash, came, offer, post)
+  const fold = Object.assign(document.createElement('button'), { className: 'dp-panel run-fold', hidden: true })
+  fold.addEventListener('click', () => on.unfold?.())
+  overlay.append(style, ask, cash, came, offer, post, fold)
   /** The animal's offer was pressed once: named and painted, it is not one slip away from gone (play-run-1 sold Bramble with a click that missed "Bramble stays"). */
   const twice = createTwice()
   offer.addEventListener('click', (e) => {
@@ -414,8 +430,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   }
 
   return {
-    panels: [ask, cash, post, offer],
-    right: [cash, offer, post],
+    panels: [ask, cash, post, offer, fold],
+    right: [cash, offer, post, fold],
     frame(v, seconds) {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
       const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
@@ -462,6 +478,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
         el.style.right = beside ? `${cash.offsetWidth + 16}px` : ''
         return beside
       }
+      if (!fold.hidden) stand(fold, under + 12)
       const aside = o !== null && stand(offer, under + 12)
       postFrame(seconds)
       const top = o && !aside ? offer.offsetTop + offer.offsetHeight + 14 : under + 14
@@ -481,6 +498,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     offers: () => !offer.hidden,
     empty: () => up === null && queue.length === 0,
     waits(on) { waits = on; post.style.display = on ? 'none' : '' },
+    folds(who) {
+      const all = who && [...who, ...[...(up ? [up.note] : []), ...queue].flatMap((n) => n.from ?? [])]
+      fold.hidden = !all?.length
+      if (all?.length) set(fold, `${LETTER_ICON}<span><b>${esc(FOLDED.who(all))}</b>${esc(FOLDED.when)}</span>`)
+    },
     clears(box) {
       const r = box && ask.getBoundingClientRect(), into = r && box.top < r.bottom && box.bottom > r.top && box.left < r.right ? box.right - r.left : 0
       const clip = r && into > 0 ? `inset(-9px -9px -14px ${((into + 7) * ask.offsetWidth / r.width).toFixed(0)}px)` : ''
@@ -488,7 +510,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     },
     putAway,
     dispose() {
-      for (const el of [style, ask, cash, came, offer, post]) el.remove()
+      for (const el of [style, ask, cash, came, offer, post, fold]) el.remove()
     },
   }
 }
