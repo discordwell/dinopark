@@ -319,6 +319,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'jeep.cools': 'hot iron ticking as it cools',
   'jeep.struck': 'something heavy hitting sheet iron',
   'jeep.glass': 'a lamp breaking',
+  'jeep.sways': 'the open car door beside you, creaking on its hinge',
   'jeep.shuts': 'the car door banging shut beside you',
   'jeep.clicks': 'the latch of the car door, clicking home',
   'jeep.grips': 'your own hand tightening on the door handle',

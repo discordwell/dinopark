@@ -5,7 +5,7 @@
  */
 import { type Cut, random } from '../ink.ts'
 
-const glint = '#6f939b', wet = '#a9c3c0', dew = '#8ba5a5', deep = '#4d676c', white = '#cfe0da'
+const sky = '#33474f', glint = '#6f939b', wet = '#a9c3c0', dew = '#8ba5a5', deep = '#4d676c', white = '#cfe0da'
 
 /** The slanted front of the window, its foot and its head, and its back. */
 const W = { front: [0.03, 0.262], back: 1.235, foot: 0.262, head: 1.03 } as const
@@ -28,7 +28,7 @@ export function pane(m: Cut, s: number, state: 0 | 1 | 2): void {
     return
   }
   // The low sky lies on it in three slivers, and the rain in beads and short runs.
-  for (const [x, w] of [[0.42, 0.012], [0.47, 0.005], [0.93, 0.009]] as const) line(glint, [x, W.foot + 0.03], [x + 0.2, W.head - 0.05], w)
+  for (const [x, w] of [[0.42, 0.008], [0.455, 0.004], [0.93, 0.006]] as const) line(sky, [x, W.foot + 0.03], [x + 0.2, W.head - 0.05], w)
   for (let i = 0; i < 46; i++) {
     const y = W.foot + 0.03 + rand() * (W.head - W.foot - 0.08), x = frontAt(y) + 0.03 + rand() * (W.back - frontAt(y) - 0.06), w = 0.0035 + 0.004 * rand()
     m.quad(i % 4 ? glint : wet, [s * (x - w), y, z], [s * x, y - w * 1.5, z], [s * (x + w), y, z], [s * x, y + w * 1.2, z])
@@ -47,11 +47,13 @@ export function pane(m: Cut, s: number, state: 0 | 1 | 2): void {
 
 /** A breath on the glass, in fine drops: 0 as it comes, 1 half, 2 all of it. */
 export function breath(m: Cut, stage: 0 | 1 | 2): void {
-  const rand = random(311), n = [70, 150, 250][stage]!, [rx, ry] = [[0.07, 0.05], [0.105, 0.075], [0.135, 0.1]][stage] as [number, number]
-  for (let i = 0; i < n; i++) {
-    // Close together in the middle, thin at its edge, and lower than it is wide.
-    const r = Math.sqrt(rand()) * (0.75 + 0.35 * rand()), a = rand() * 2 * Math.PI, x = Math.cos(a) * r * rx, y = Math.sin(a) * r * ry - 0.012 * r, w = (0.0052 + 0.0035 * rand()) * (1.15 - 0.45 * r)
-    m.quad(r < 0.5 ? (i % 3 ? wet : white) : i % 2 ? dew : glint, [x - w, y - w, 0], [x + w, y - w, 0], [x + w, y + w, 0], [x - w, y + w, 0])
+  const rand = random(311), [rx, ry] = [[0.06, 0.045], [0.095, 0.07], [0.125, 0.095]][stage] as [number, number], step = 0.0056, h = 0.0021
+  // Fine as a mist, a drop to a dot of the picture at half a metre: close together in its middle, thin at its edge, ragged, and lower than it is wide.
+  for (let y = -ry * 1.2; y < ry * 1.2; y += step) for (let x = -rx * 1.2; x < rx * 1.2; x += step) {
+    const r = Math.hypot(x / rx, (y + 0.1 * ry) / ry) + 0.16 * Math.sin(5 * Math.atan2(y, x) + stage), full = 1.06 - r
+    if (rand() > full * 1.25) continue
+    const [u, v, w] = [x + step * 0.5 * (rand() - 0.5), y + step * 0.5 * (rand() - 0.5), h * (0.85 + 0.6 * rand())]
+    m.quad(full > 0.55 ? (rand() < 0.3 ? white : wet) : rand() < 0.5 ? dew : glint, [u - w, v - w, 0], [u + w, v - w, 0], [u + w, v + w, 0], [u - w, v + w, 0])
   }
 }
 

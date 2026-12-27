@@ -10,7 +10,11 @@ export const SHUT_CAR = {
    * The door. Held, E draws it to over `draws`, and it clicks; let go of before that it swings by itself, `swings` for all of its way, and bangs: heard so far. The nose of anything so near sees it shut.
    * The hand takes the leaf at `hand` where it stands open, and at `handle` once it is shut.
    */
-  door: { draws: 1.35, swings: 0.3, bang: 13, nose: 3, hand: { ahead: 0.42, right: -1.32, high: 1.12 }, handle: { ahead: 0.02, right: -0.86, high: 1.06 } },
+  door: { draws: 1.35, swings: 0.3, bang: 13, nose: 3, hand: { ahead: 0.58, right: -1.2, high: 1.18 }, handle: { ahead: 0.02, right: -0.86, high: 1.06 } },
+  /** While something comes and it stands open it goes a little on its hinge, so far (radians), and is heard so often. */
+  sways: { by: 0.075, every: 2.7 },
+  /** Nearer than this what is about it is heard through the glass as it is; the rest is dulled. */
+  near: 3.2,
   /** With somebody at the glass the key that gets him down has to be held so long: a tap is his hand closing on the handle. */
   out: 0.6,
   /**
@@ -73,5 +77,5 @@ export const ON_BONNET: readonly GlassKey[] = [
 /** By the same seconds: when the one goes from the bonnet's side, when the other goes from the window; the nose drawn in at the glass, its breath on it, and where along the window (`ahead`); the claws at the door. */
 export const SCENE_BEATS = {
   off: 12.6, leaves: 16,
-  sniffs: [0.5, 3.4, 4.7, 6], breath: [{ t: 3.6, ahead: -0.42 }, { t: 7.3, ahead: 0.36 }, { t: 10.6, ahead: 0.1 }], streak: { from: 3.2, to: 6.6 }, breathes: [7.2, 10.5, 12.2], claws: [14.1, 14.75, 15.4], up: 2.2, steps: [3.1, 5.2, 9.9], down: 12.1,
+  sniffs: [0.5, 3.4, 4.7, 6], breath: [{ t: 3.6, ahead: -0.3 }, { t: 7.3, ahead: 0.5 }, { t: 10.6, ahead: 0.4 }], streak: { from: 3.2, to: 6.6 }, breathes: [7.2, 10.5, 12.2], claws: [14.1, 14.75, 15.4], up: 2.2, steps: [3.1, 5.2, 9.9], down: 12.1,
 } as const

@@ -8,6 +8,7 @@ import type { JeepEvent } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { CARS, JEEP } from '../data/journey.ts'
+import { SHUT_CAR } from '../data/shutCar.ts'
 import { WARNING } from '../data/look.ts'
 import { REVOLVER } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -158,6 +159,8 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
   }
   ;(b.jeeps ?? []).forEach((n, id) => {
     const d = distance(n.at, b.player.at), mine = b.player.jeep?.id === id
+    // R430: the open door of one that does not go, on its hinge, while something comes.
+    if (mine && n.comes === true && (n.door?.shut ?? 0) === 0) beat(SHUT_CAR.sways.every, `sways:${id}`, 'jeep.sways', at3(level, onJeep(n, SHUT_CAR.door.hand), 1), 0.8)
     if (n.runs && d < 90) {
       const pace = Math.abs(n.road?.pace ?? 0)
       beat(pace > 6 ? 0.9 : pace > 1 ? 1.1 : 1.4, `motor:${id}`, pace > 6 ? 'jeep.drives' : pace > 1 ? 'jeep.rolls' : 'jeep.idles', at3(level, n.at, 1), mine ? 0.8 : 1)

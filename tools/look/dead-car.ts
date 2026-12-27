@@ -50,7 +50,7 @@ if (flags.has('film')) {
   }
 } else {
   let act = later(begun, 1.3)
-  add('comes', looking(act, 0.62, -0.06))
+  add('comes', looking(act, 0.62, -0.06)); add('straight', looking(act, 0, 0))
   act = later(act, 0.75, { use: true })
   add('door', looking(act, 0.75, -0.1))
   act = later(act, 1.2, { use: true })
@@ -60,6 +60,10 @@ if (flags.has('film')) {
   for (const [what, at, turn, pitch] of [...scene].sort((a, b) => a[1] - b[1])) { act = till(act, {}, (a) => u(a) >= at); add(what, looking(act, turn, pitch)) }
   add('looks-back', looking(till(act, {}, (a) => jeep(a).looks?.turns !== undefined, 40), 2.35, 0.02))
   quiet = true
+  // He stirs, once: they stop and look at him.
+  let stirred = till(begun, { use: true }, (a) => (jeep(a).door?.shut ?? 0) >= 1)
+  stirred = later(step(till(stirred, {}, (a) => u(a) >= 7.4), { yawDelta: 0.45 }), 0.6)
+  add('stares', looking(stirred, 0.55, -0.02)); add('stares-left', looking(stirred, 1.05, -0.08))
   // And found: he turns his head too quickly as they are at it.
   let found = till(begun, { use: true }, (a) => (jeep(a).door?.shut ?? 0) >= 1)
   found = step(till(found, {}, (a) => u(a) >= 9), { yawDelta: 1.3 })

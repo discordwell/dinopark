@@ -27,6 +27,7 @@ export const JEEP_SOUND = {
   struck: { level: 0.95 },
   glass: { level: 0.7, seconds: 0.9 },
   /** R430: its door by his own hand, the weight of one of them on it, claws, and a nose at the glass. */
+  sways: { level: 0.5 },
   shuts: { level: 0.85 },
   clicks: { level: 0.5 },
   grips: { level: 0.4 },

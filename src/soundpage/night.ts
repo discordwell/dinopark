@@ -294,6 +294,7 @@ const cueRows: readonly Row[] = [
   { id: 'jeep.stops', sound: 'jeep.stops', cue: ahead('jeep.stops', 1, 1), seconds: 3, tells: 'It goes no farther', event: 'jeep stops', reach: 'you, in it', deserves: 2 },
   { id: 'jeep.cools', sound: 'jeep.cools', cue: ahead('jeep.cools', 1, 2), seconds: 3, tells: 'It is dead, and hot', event: 'every 1.7 s for half a minute', reach: 'near it', deserves: 5 },
   { id: 'jeep.struck', sound: 'jeep.struck', cue: ahead('jeep.struck', 1, 15), seconds: 3, tells: 'They are at it', event: 'jeep struck', reach: '60 m', deserves: 2 },
+  { id: 'jeep.sways', sound: 'jeep.sways', cue: ahead('jeep.sways', 0.8, 1), seconds: 1, tells: 'The door beside me stands open', event: 'R430, every 2.7 s in one that does not go, while something comes', reach: 'you, in it', deserves: 5 },
   { id: 'jeep.shuts', sound: 'jeep.shuts', cue: ahead('jeep.shuts', 1, 1), seconds: 1, tells: 'It is shut, and that was heard', event: 'R430, jeep shuts: E let go of on the way', reach: '13 m, to an animal', deserves: 3 },
   { id: 'jeep.clicks', sound: 'jeep.clicks', cue: ahead('jeep.clicks', 0.8, 1), seconds: 1, tells: 'It is shut, and nobody heard it', event: 'jeep clicks: E held till it is to', reach: 'you, in it', deserves: 4 },
   { id: 'jeep.grips', sound: 'jeep.grips', cue: ahead('jeep.grips', 0.7, 1), seconds: 1, tells: 'My hand is on the handle; held, it opens', event: 'jeep grips: E tapped with one at the glass', reach: 'you, in it', deserves: 5 },

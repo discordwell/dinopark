@@ -53,12 +53,12 @@ export const isApart = (road: Pick<RoadLevel, 'jeeps'>, n: JeepNight, id: number
 
 export function shutCarEntities(level: BreachLevel, b: BreachState, n: JeepNight, id: number, within: boolean): EntityView[] {
   if (level.road === undefined || !isApart(level.road, n, id, within)) return []
-  const tips = tipsOf(b, n), k = doorShare(n), off = Math.PI / 2 - LEAF.open * (1 - k * k * (3 - 2 * k)), glass = n.broken !== undefined ? 2 : n.looks?.found !== undefined && secondsSince(b, n.looks.found as number) >= S.found.cracks ? 1 : 0
+  const tips = tipsOf(b, n), k = doorShare(n), sways = k === 0 && n.comes === true ? S.sways.by * (0.5 + 0.5 * exact.sin((2 * Math.PI * (b.tick as number)) / (TICK_HZ * S.sways.every))) : 0, off = Math.PI / 2 - LEAF.open * (1 - k * k * (3 - 2 * k)) + sways, glass = n.broken !== undefined ? 2 : n.looks?.found !== undefined && secondsSince(b, n.looks.found as number) >= S.found.cracks ? 1 : 0
   const out = [leans(entity(`jeep:door:${id}`, 'jeep.door', inTheCar(level, n, tips, LEAF), { facing: facingOf(n.yaw) + off, variant: glass }), tips, off)]
   if (k < 1 || n.broken !== undefined) return out
   const on = (key: string, ahead: number, high: number, variant: number): void => void out.push(leans(entity(`jeep:${key}:${id}`, 'jeep.part', inTheCar(level, n, tips, { ahead, right: LEAF.glass, high }), { facing: facingOf(n.yaw) + Math.PI / 2, variant }), tips, Math.PI / 2))
   // A breath comes in half a second and goes again, from its edge inward, over a quarter of a minute.
-  n.breath?.forEach((x, i) => { const t = secondsSince(b, x.at as number); if (t < 16) on(`breath:${i}`, x.ahead, 1.41 + 0.03 * (i % 2), t < 0.18 ? 5 : t < 0.42 ? 6 : t < 7 ? 7 : t < 12 ? 6 : 5) })
+  n.breath?.forEach((x, i) => { const t = secondsSince(b, x.at as number); if (t < 16) on(`breath:${i}`, x.ahead, 1.47 + 0.05 * (i % 2), t < 0.18 ? 5 : t < 0.42 ? 6 : t < 7 ? 7 : t < 12 ? 6 : 5) })
   const drawn = n.streak === undefined ? 0 : Math.round(n.streak.share * 7)
   for (let i = 0; i < drawn; i++) on(`streak:${i}`, -0.42 + i * 0.142, 1.335 + 0.05 * exact.sin(i * 1.15), 8 + (i % 3))
   return out
