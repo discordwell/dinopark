@@ -68,6 +68,15 @@ function learnt(was: PairMind, now: PairMind): PairMind {
   return { ...now, had: (now.had ?? 0) + 1, ...(was.sensed === undefined ? {} : { lost: was.sensed }) }
 }
 
+/** R431: one alone that has done with him, or been given up by him, does not walk home before his eyes: it is off at a run, as far as there is a way. */
+function slipsOff(level: BreachLevel, input: AnimalTickInput, was: PairMind, now: PairMind, pair: readonly Actor[], events: BreachEvent[]): PairMind {
+  const { player } = input, one = pair[0]!
+  if (now.knows !== 'givingUp' || was.knows === 'givingUp' || was.ends?.how === 'flees' || pair.length !== 1 || (one.standoff ?? 0) < 0 || roundOf(level, was)!.pen !== undefined || isLone(level, was.pack)
+    || player.underground !== null || player.inside !== null || distance(one.at, player.at) > AGAIN.rings.from) return now
+  const off = fleesFrom(level, calmed(now), { tick: input.tick, pair, pen: null, trail: input.trail ?? [], say: (a, what) => say(events, now, a, what), other: false }, { ...player.at, y: feetOf(level, player) })
+  return off === null ? now : { ...off, ends: { ...off.ends!, flits: true } }
+}
+
 /** Whether `pack` prowls. */
 export const prowls = (b: Pick<BreachState, 'prowl'>, pack: PackId | null): boolean => pack !== null && b.prowl !== undefined && b.prowl.some((m) => m.pack === pack)
 
@@ -214,7 +223,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    const known = kept(m, now, pair, player, loud, input.tick, hits, input.same !== undefined), mind_ = input.same === undefined ? known : learnt(m, known)
+    const known = kept(m, now, pair, player, loud, input.tick, hits, input.same !== undefined), mind_ = input.same === undefined ? known : slipsOff(level, input, m, learnt(m, known), pair, events)
     return isLone(level, m.pack) ? lonely(level, input.tick, m, mind_, pair[0]!, { at: player.at, out: player.underground === null && player.inside === null }, events) : mind_
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.
