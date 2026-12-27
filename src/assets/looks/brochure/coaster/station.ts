@@ -3,16 +3,18 @@ import { flat } from '../terrain.ts'
 import { COASTER_ART, type CoasterHand, type CoasterInks } from './seam.ts'
 
 const deck = COASTER_ART.station.deckM
-const postsAt = [-21, -9, 9, 21]
+const postsAt = [-18.6, -9, 9, 18.6]
 const sides = [-1, 1]
 const wood = '#cb8046', boards = '#f4bd78'
 
 // Three hills cut out of the skyline, with the high one over the stairs.
-const hills = [
-  [-23, 14.7], [-21, 17.3], [-17, 18.7], [-14, 18], [-11, 15], [-9, 14.4],
+const middle = [
+  [-17, 18.7], [-14, 18], [-11, 15], [-9, 14.4],
   [-7, 15.7], [-5, 19.5], [-2.8, 21.8], [0, 22.6],
-  [2.8, 21.8], [5, 19.5], [7, 15.7], [9, 14.4], [11, 15], [14, 18], [17, 18.7], [21, 17.3], [23, 14.7],
+  [2.8, 21.8], [5, 19.5], [7, 15.7], [9, 14.4], [11, 15], [14, 18], [17, 18.7],
 ] as const
+/** Where its two ends come down. By day it stops short of the deck, cut off high: a train that climbs out of the station goes through nothing (R405). */
+const ends = { whole: [[21, 17.3], [23, 14.7]], short: [[19.6, 18]] } as const
 const back = -21, front = 1.5
 
 function pennant(m: Cut, x: number, y: number, c: CoasterInks) {
@@ -44,8 +46,10 @@ function badge(m: Cut, c: CoasterInks) {
   })
 }
 
-/** The three hills of its roof on their own, over a deck at `COASTER_ART.station.deckM` (night.ts stands them over a platform of its own). */
-export function awning(m: Cut, c: CoasterInks) {
+/** The three hills of its roof on their own, over a deck at `COASTER_ART.station.deckM` (night.ts stands them whole over a platform of its own). */
+export function awning(m: Cut, c: CoasterInks, till: keyof typeof ends = 'whole', clear: Clear = () => true) {
+  const down = ends[till], hills = [...[...down].reverse().map(([x, y]) => [-x, y] as const), ...middle, ...down]
+  const [wide, eave] = down.at(-1)!
   const contrast = c.train === paper ? sea : paper
   const cloth = [c.train, contrast, c.train, contrast, c.train]
   const lamp = c.rails === paper ? gold : paper
@@ -63,14 +67,14 @@ export function awning(m: Cut, c: CoasterInks) {
     m.quad(cream, [x, y - 1.8, back], [u, v - 1.8, back], [u, v - 1.8, front], [x, y - 1.8, front])
   }
   for (const s of sides) {
-    const x = s * 23
-    m.quad(c.rails, [x, 12.9, back], [x, 12.9, front], [x, 14.7, front], [x, 14.7, back])
-    m.at([x + s * 0.04, 13.8, (back + front) / 2], s * Math.PI / 2, () => {
+    const x = s * wide
+    m.quad(c.rails, [x, eave - 1.8, back], [x, eave - 1.8, front], [x, eave, front], [x, eave, back])
+    m.at([x + s * 0.04, eave - 0.9, (back + front) / 2], s * Math.PI / 2, () => {
       for (let i = 0; i < 8; i++) m.panel(lamp, (i - 3.5) * 2.8, 0, 0, 0.61, 0.61)
     })
-    pennant(m, s * 17, 18.6, c)
+    if (clear(s * 17, -10, 18.6, 25)) pennant(m, s * 17, 18.6, c)
   }
-  pennant(m, 0, 22.5, c)
+  if (clear(0, -10, 22.5, 31)) pennant(m, 0, 22.5, c)
   badge(m, c)
 }
 
@@ -100,7 +104,8 @@ function upright(m: Cut, color: string, x: number, z: number, low: number, high:
   }
 }
 
-function platform(m: Cut, c: CoasterInks) {
+type Clear = (x: number, z: number, low: number, top: number) => boolean
+function platform(m: Cut, c: CoasterInks, clear: Clear) {
   // Two separate platforms with the loading gauge open between them.
   m.box(c.posts, 0, deck - 0.61, 1.6, 44, 1.2, 20.8)
   m.box(c.posts, 0, deck - 0.61, -18.1, 44, 1.2, 5.8)
@@ -125,9 +130,11 @@ function platform(m: Cut, c: CoasterInks) {
   for (const x of postsAt) {
     for (const z of [-19.4, -6.72, 10.6]) upright(m, wood, x, z, 0, 3.56, 1.45)
     m.box(c.posts, x, 1.94, -13.1, 1.2, 0.76, 14)
-    const y = Math.abs(x) === 9 ? 12.7 : 15.6
+    const y = Math.abs(x) === 9 ? 12.7 : 16.3
     m.box(c.posts, x, y - 0.24, -9.9, 1, 0.87, 21.4)
     for (const z of [-19.4, -7.39]) {
+      // None where a train comes in round a bend.
+      if (!clear(x, z, deck, y)) continue
       upright(m, c.posts, x, z, deck, y, 0.95)
       upright(m, c.rails, x, z, deck, deck + 1.4, 1.25)
       flat(m, c.rails, x, deck + 1.4, z, 1.25, 1.25)
@@ -143,8 +150,8 @@ function platform(m: Cut, c: CoasterInks) {
   m.box(paper, 0, deck + 1.66, -20.5, 43.4, 0.42, 0.4)
 }
 
-export const station: CoasterHand['station'] = (m, _style, c) => {
-  platform(m, c)
+export const station: CoasterHand['station'] = (m, _style, c, clear = () => true) => {
+  platform(m, c, clear)
   stairs(m, c)
-  awning(m, c)
+  awning(m, c, 'short', clear)
 }

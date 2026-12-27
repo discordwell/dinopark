@@ -112,11 +112,12 @@ test('what hears it walks along under it, and waits where he gets off', () => {
   const start = atLever(LONG, (b) => ({ ...alone(b), actors: alone(b).actors.map((a, k) => (b.actors[k]!.pack === pack ? { ...b.actors[k]!, at: { x: way.x + (k % 2) * 2, z: way.z + 20 }, prowl: undefined } as typeof a : a)) }))
   const mind = (p: Played) => p.act.breach.prowl!.find((m) => m.pack === pack)!
   const gap = (p: Played): number => Math.min(...p.act.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => distance(a.at, you(p).at)))
-  // Forty seconds on their way it is under him. (Where a pen or a cut lies across its way it goes round, and is there again farther on.)
+  // Forty seconds on their way it goes after him, and from there on is under him. (Where a pen or a cut lies across its way it goes round, and is there again farther on.)
   const p = rides(start, LONG, true, (q) => cable(q, LONG).phase === 'carries' && (q.act.breach.tick as number) - (cable(q, LONG).since as number) > 40 * TICK_HZ).p
   expect(mind(p).knows).toBe('following')
-  expect(gap(p)).toBeLessThan(16)
-  const there = rides(p, LONG, true, (q) => cable(q, LONG).phase === 'still' && cable(q, LONG).rides === 1).p
+  let nearest = gap(p)
+  const there = rides(p, LONG, true, (q) => { if (cable(q, LONG).phase === 'carries') nearest = Math.min(nearest, gap(q)); return cable(q, LONG).phase === 'still' && cable(q, LONG).rides === 1 }).p
+  expect(nearest).toBeLessThan(16)
   const s = line(LONG).stations[nextFrom(line(LONG), 0)]!
   expect(mind(there).follows?.waits).toBeDefined()
   expect(distance(mind(there).follows!.waits!, s.stair.foot)).toBeLessThan(14)

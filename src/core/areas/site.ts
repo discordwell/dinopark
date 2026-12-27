@@ -85,6 +85,8 @@ export function lent(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>, d
   const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
   return { ...area.site, day, cashM, about: aboutOf(area), terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
 }
+/** Metres to the top of what is lower than that by the rules and yet stands in a cabin's way, as the plan draws it: a stable yard's arch, a road's halt with its mast, a gate's lintel. */
+const DRAWN_M: { readonly halt: number; readonly gate: number } & Readonly<Partial<Record<string, number>>> = { rideYard: 12, jeepYard: 20, nursery: 16.5, halt: 20, gate: 13.5 }
 /** Metres of a heart's house from which no cable clears it: a low one never does, a high one hangs at 27 and sags. */
 const TALL = 10
 const abouts = new WeakMap<object, About>()
@@ -97,6 +99,11 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
   const young = area.brood?.young.length ?? 0, yardCells = yard ? yard.yard : pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells), saddled = area.site.pens.filter((p) => RIDE.saddles[p.species]).length
   out = {
     kept: new Set([...(area.ride ?? []), ...gateCells(area)]),
+    high: new Map([
+      ...pieces.flatMap((p) => { const m = DRAWN_M[p.what]; return m && p.highM < TALL ? pieceCells(p).map((c) => [c, m] as const) : [] }),
+      ...(area.id === 'landing' ? [] : squareCells(cellOf(HEART[area.id].halt.x, HEART[area.id].halt.y), 2) ?? []).map((c) => [c, DRAWN_M.halt] as const),
+      ...gateCells(area).map((c) => [c, DRAWN_M.gate] as const),
+    ]),
     tall: new Set([
       ...pieces.filter((p) => p.highM >= TALL || p.what === 'strip').flatMap(pieceCells), ...resorts.flatMap((r) => squareCells(r.corner, r.side) ?? []),
       ...(yard ? yard.room : []), ...(sky ? coveredBy(sky.masts) : []),

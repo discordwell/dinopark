@@ -95,6 +95,8 @@ export interface RideCardBase {
   readonly rode: string
   /** On the island: those who come to ride it there, and what else it is to the place; null in the zoo. */
   readonly here: { readonly guests: number; readonly says: string } | null
+  /** He may sit in it himself (R405): what the button says. Absent: there is no such thing, and no word of it. */
+  readonly seat?: string
 }
 export interface RideCardHandlers {
   act(action: string, data: DOMStringMap): void
@@ -119,6 +121,8 @@ export function fareRow(r: RideReading, per: number): string {
   const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
   return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? cannot(MOST.free) : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
 }
+/** The front seat, once he has one. */
+export const seatRow = (seat: RideCardBase['seat']): string => (seat ? `<div class="do"><button data-action="seat">${esc(seat)}</button></div>` : '')
 /** Of a ride with glass (R351): how those behind it bear it, its blinds, and whether it holds, once asked. */
 export const glassRow = (g: GlassCard | null): string => (g
   ? `${g.says ? `<div class="dim">${esc(g.says)}</div>` : ''}<div class="do"><button data-action="blinds" data-down="${g.down ? 0 : 1}" class="${g.down ? 'on' : ''}">${esc(g.down ? TUNNEL_CARD.up : TUNNEL_CARD.down)}</button><button data-action="holds" class="${g.asked ? 'on' : ''}">${esc(TUNNEL_CARD.ask)}</button></div>${g.asked ? `<div class="dim">${esc(TUNNEL_CARD.holds)}</div>` : ''}`

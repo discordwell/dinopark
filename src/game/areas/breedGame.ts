@@ -100,6 +100,8 @@ export interface BreedGame {
   /** Until when the animals for sale are those; and under one of them in hand, how long it is there, whether the like of it comes again and who would find one. */
   saleTill(): string
   saleFoot(species: SpeciesId): string
+  /** The nurse's wall is there, with its empty frame (R400). */
+  hasWall(): boolean
   /** With nothing else said: whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
   /** Something new of breeding, when it is its turn (core/areas/pace.ts): true when it was said. */
@@ -451,6 +453,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const tellJars = (): void => { for (const j of bred().jars.slice(jarsSeen)) if (j.of === null) tellJar(j); jarsSeen = bred().jars.length }
 
   return {
+    hasWall,
     tell(h) {
       const i = isle()
       switch (h.kind) {

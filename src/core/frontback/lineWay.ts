@@ -30,7 +30,7 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
   const animals = thingsOf(park).filter((t) => t.pen !== null).flatMap((t) => t.boxes)
   /** What the way from one spot to another weighs, or Infinity where no cable goes. */
   const weigh = (p: (typeof spots)[number], q: (typeof spots)[number]): number => {
-    if (!reaches(p.post, q.post, park) || cableFault(park, p.post, q.post)) return Infinity
+    if (!reaches(p.post, q.post, park) || cableFault(park, p.post, q.post, own)) return Infinity
     const long = Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)), n = Math.max(1, Math.ceil(long * 2))
     let works = 0
     const seen = new Set<number>()
@@ -62,5 +62,5 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
 }
 /** The same, low if it can and high where a house stands in the way, or the other way about. */
 export const towersToward = (park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null =>
-  reaches(from, to, park) && !cableFault(park, from, to) ? [] : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
+  reaches(from, to, park) && !cableFault(park, from, to, own) ? [] : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
 export const SPAN = LINE.reach

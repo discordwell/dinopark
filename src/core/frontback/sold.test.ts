@@ -8,11 +8,11 @@ import { reading } from './hand.ts'
 import { lastSold } from './sold.ts'
 
 /** A scripted builder's zoo with a gondola and a coaster, and money. */
-const { run } = playRunning(3, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' })
+const { run } = playRunning(4, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' })
 const zoo: FbPark = { ...settled(run), cashM: 200 }
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
 /** The ground, whose it is and where its ways lead, and all that stands on it. */
-const ground = (p: FbPark) => ({ kind: [...p.kind], owner: [...p.owner], path: [...p.pathParent], lane: [...p.laneParent], pens: p.pens, buildings: p.buildings, lines: p.lines, coasters: p.coasters, decor: [...(p.decor ?? [])].sort((a, b) => a.id - b.id), broken: p.broken })
+const ground = (p: FbPark) => ({ kind: [...p.kind], owner: [...p.owner], path: [...p.pathParent], lane: [...p.laneParent], pens: p.pens, buildings: p.buildings, lines: p.lines, coasters: p.coasters, decor: [...(p.decor ?? [])].sort((a, b) => a.id - b.id), broken: [...p.broken].sort() })
 
 describe('a sale taken back', () => {
   it('puts every animal, gondola and coaster of a zoo back as it was, for what it brought', () => {

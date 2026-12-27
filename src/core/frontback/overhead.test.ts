@@ -54,7 +54,7 @@ function refusedAllTheSame(park: FbPark, rides: number, seed: number): { readonl
 
 describe('a ride drawn under what passes there already', () => {
   it('is refused by its own check, and never by the rules alone', () => {
-    const { taken, refused } = refusedAllTheSame(hung(), 26, 3)
+    const { taken, refused } = refusedAllTheSame(hung(), 48, 3)
     expect(taken).toBeGreaterThan(20)
     expect(refused).toEqual([])
   }, 60_000)

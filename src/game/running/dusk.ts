@@ -58,7 +58,8 @@ export interface Dusk {
    * The hour on the zoo's clock, 0 to 24, what gives light on the ground, and how hard it rains, 0 to 1, `seconds` after the
    * last frame; `shining`: animals that give a light of their own (genes.ts, glow), where they stand now.
    */
-  frame(hour: number, lights: readonly Light[], rain: number, seconds: number, shining?: readonly Light[]): void
+  /** `inIt`: seen by somebody on the ground (R405): what stands before a light hides it. */
+  frame(hour: number, lights: readonly Light[], rain: number, seconds: number, shining?: readonly Light[], inIt?: boolean): void
   dispose(): void
 }
 
@@ -144,7 +145,8 @@ void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.x
   }
 
   return {
-    frame(hour, lights, rain, seconds, shining = []) {
+    frame(hour, lights, rain, seconds, shining = [], inIt = false) {
+      for (const m of [material, tinted, cold]) m.depthTest = inIt
       washAt(hour, wash)
       if (rain > 0) wash.multiply(from.set('#ffffff').lerp(to.set('#93a3b5'), rain))
       const { uniforms } = quad.material as ShaderMaterial

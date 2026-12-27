@@ -9,7 +9,8 @@ import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actio
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
-import { floorsOf, trackOver, wayDownOver } from './overhead.ts'
+import { CABIN_CLEAR, crossedBy } from './coasterAct.ts'
+import { cabinsAt, floorsOf, passedOf, trackOver, wayDownOver } from './overhead.ts'
 import { prune } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
@@ -52,6 +53,16 @@ export function doorsOfStation(corner: number, turn: Turn): readonly number[] {
 /** Metres of what of a gondola stands on a square, for a track that passes over it. */
 export const LINE_STANDS = { station: 23, low: 18, high: 30 } as const
 export const standsM = (p: LinePost): number => (p.what === 'mast' ? (p.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station)
+/** The same where it stands: a tower on a ridge has that under it. */
+export const standsOn = (park: Pick<FbPark, 'terrain'>, p: LinePost): number => standsM(p) + (p.what === 'mast' && park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
+/** The least of a straight way on, as the cosine of its turn, that a cable has at a mouth and at a tower: a cabin that turned more sharply went through the glass beside it, or the mast (R405). */
+const TURNS_BY = { mouth: 0.26, mast: -0.35 } as const
+/** Whether a line that comes from `a` and goes on to `b` turns more sharply at the post between them than a cabin can. */
+export function sharpAt(a: LinePost, post: LinePost, b: LinePost): boolean {
+  if (post.what === 'station') return false
+  const p = postAt(a), m = postAt(post), q = postAt(b), x1 = m.x - p.x, y1 = m.y - p.y, x2 = q.x - m.x, y2 = q.y - m.y
+  return x1 * x2 + y1 * y2 < TURNS_BY[post.what] * Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2))
+}
 /** Why a post cannot stand there, or null. `own`: the line being changed, whose own ground is free to it; `with`: posts it already has. */
 export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly LinePost[] = []): Refusal | null {
   const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
@@ -65,8 +76,9 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     // Trees go. A station wants flat, dry ground; a tower stands on a ridge, and in water on a pier.
     if (p.what === 'station' && (park.terrain[c] === 'ridge' || park.terrain[c] === 'water')) return { code: 'ground', cell: c }
     if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
-    const under = trackOver(park, c, standsM(p))
+    const under = trackOver(park, c, standsOn(park, p))
     if (under) return under
+    if (cabinsAt(park, c, own).some((o) => o.low < standsOn(park, p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
   }
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
@@ -75,6 +87,17 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     if (cachedField(park, 'path').dist[door] === Infinity) return { code: 'no-path', cell: door }
   }
   return null
+}
+/** A line that stands turns so already. */
+const turnsSo = (park: FbPark, own: number, a: LinePost, b: LinePost, c: LinePost): boolean => {
+  const line = lineById(park, own), posts = line?.posts ?? [], at = (i: number): LinePost | undefined => posts[i] ?? (line?.ring ? posts[(i + posts.length) % posts.length] : undefined)
+  return posts.some((p, i) => same(p, b) && ((same(at(i - 1) ?? p, a) && same(at(i + 1) ?? p, c)) || (same(at(i - 1) ?? p, c) && same(at(i + 1) ?? p, a))))
+}
+/** Whether the next post of a line would have its cabins turn more sharply at the last one than they can, or null. `own`: the line that is changed, which may go on turning as it does. */
+export function turnFault(park: FbPark, posts: readonly LinePost[], next: LinePost, own = -1): Refusal | null {
+  const [before, last] = posts.slice(-2)
+  if (!before || !last || !sharpAt(before, last, next) || (own >= 0 && turnsSo(park, own, before, last, next))) return null
+  return { code: 'turn', cell: postCells(next)[0]!, glass: last.what === 'mouth' }
 }
 /** What the path to a station's door would cost, nothing where it stands on one. */
 export const doorPathM = (park: FbPark, p: LinePost): number => (p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
@@ -88,21 +111,42 @@ export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>):
   return park.about.herds.some((g) => g.cells.includes(middle))
 }
 
-/** The first house a span's cabins would strike, or on the island what no cable passes over, or null. */
-export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
+/** Metres between the floors of the cabins of two lines where one goes over the other. */
+const CABINS_APART = 4.7
+/** The first house or ride a span's cabins would strike, or on the island what no cable passes over, or null. `own`: the line it is of, where that stands. */
+export const cableFault = (park: FbPark, a: LinePost, b: LinePost, own = -1): Refusal | null => groundFault(park, a, b) ?? ridesFault(park, a, b, own)
+/** The other rides a span's cabins would strike. Asked while one is laid, and not again of a cable that stands: whoever lays a ride by it asks for his own, and he is let a little nearer (`TRACK_SLACK`). */
+function ridesFault(park: FbPark, a: LinePost, b: LinePost, own: number): Refusal | null {
+  const others = (park.lines ?? []).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
+  if (!others.length && !tracks) return null
+  for (const { cell: c, low, high } of passedOf(park, a, b, true)) {
+    // Over the stations and towers of another line, and over its cabins or under them.
+    const line = park.kind[c] === KIND.building ? others.find((l) => l.id === park.owner[c]) : undefined, post = line?.posts.find((p) => p.what !== 'mouth' && postCells(p).includes(c))
+    if (post && low < standsOn(park, post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsOn(park, post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
+    for (const o of cabinsAt(park, c, own)) if (low < o.high + CABINS_APART && high > o.low - CABINS_APART) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: o.by }
+    // Over a train's riders, or under what its rails lie on; over the glass it is in, and the roof of its station.
+    for (const o of tracks?.get(c) ?? []) {
+      const over = o.roofM !== undefined ? o.roofM + CABIN_CLEAR.spare : o.glass ? o.high + CABIN_CLEAR.spare : o.high + CABIN_CLEAR.under
+      if (!o.cable && low < over && (o.glass || high > o.low - CABIN_CLEAR.over)) return { code: 'low', cell: c, needM: Math.ceil(over + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
+    }
+  }
+  return null
+}
+function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
   const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
-  for (const { cell: c, h } of floorsOf(park, a, b)) {
+  // What stands beside the middle of a cable stands in the way of a cabin as well as what is under it.
+  for (const { cell: c, low: h } of passedOf(park, a, b)) {
     if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
-    // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
-    if (down) {
+    const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined
+    if (h < stands + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(stands + CABIN_CLEAR.spare + LINE.hangM) }
+    if (house && h < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
+  }
+  // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
+  if (down) for (const { cell: c, h } of floorsOf(park, a, b)) {
       const k = park.kind[c]!, needM = home.has(placeAt(park, c)?.key) && placeAt(park, c) ? 0 : isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0
       if (h < needM) return { code: 'low', cell: c, needM: needM + LINE.hangM }
-    }
-    if (park.kind[c] !== KIND.building) continue
-    const house = buildingById(park, park.owner[c]!)
-    if (house && h < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
   }
   return null
 }
@@ -113,14 +157,16 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   const was = own < 0 ? null : lineById(park, own) ?? null, next = (of: readonly LinePost[], i: number, round: boolean): LinePost | undefined => of[i + 1] ?? (round ? of[0] : undefined)
   const stands = (a: LinePost, b: LinePost): boolean => was !== null && was.posts.some((p, i) => { const q = next(was.posts, i, was.ring); return q !== undefined && ((same(p, a) && same(q, b)) || (same(p, b) && same(q, a))) })
   for (let i = 0; i < posts.length; i++) {
-    const fault = postFault(park, posts[i]!, own, posts.slice(0, i))
+    const fault = postFault(park, posts[i]!, own, posts.slice(0, i)) ?? turnFault(park, posts.slice(0, i), posts[i]!, own)
     if (fault) return fault
   }
+  const home = ring ? turnFault(park, posts.slice(-2), posts[0]!, own) : null
+  if (home) return home
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
     const a = posts[i]!, b = posts[(i + 1) % posts.length]!
     if (stands(a, b)) continue
     if (!reaches(a, b, park)) return { code: 'span', cell: postCells(b)[0]! }
-    const fault = cableFault(park, a, b)
+    const fault = cableFault(park, a, b, own)
     if (fault) return fault
   }
   const rope = ropeOf(park, { posts, ring })
@@ -157,10 +203,10 @@ export function linesClear(park: FbPark, was?: FbPark): Refusal | null {
   for (const l of park.lines ?? []) {
     const old = was && lineById(was, l.id)
     for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
-      const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!, fault = cableFault(park, a, b)
+      const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!, fault = groundFault(park, a, b)
       if (!fault) continue
       const stood = old && old.posts.some((p, k) => { const q = old.posts[k + 1] ?? (old.ring ? old.posts[0] : undefined); return q !== undefined && ((same(p, a) && same(q, b)) || (same(p, b) && same(q, a))) })
-      if (stood && JSON.stringify(cableFault(was!, a, b)) === JSON.stringify(fault)) continue
+      if (stood && JSON.stringify(groundFault(was!, a, b)) === JSON.stringify(fault)) continue
       return { code: 'under-line', cell: 'cell' in fault ? fault.cell : -1 }
     }
   }
@@ -463,7 +509,7 @@ export function squaresInReach(park: FbPark, from: LinePost, high: boolean, own 
     const cell = cellOf(x, y)
     if (cell < 0) continue
     const post: LinePost = { what: 'mast', cell, high }
-    if (reaches(from, post, park) && !postFault(park, post, own, already) && !cableFault(park, from, post)) out.push(cell)
+    if (reaches(from, post, park) && !postFault(park, post, own, already) && !cableFault(park, from, post, own) && !turnFault(park, already, post, own)) out.push(cell)
   }
   return out
 }

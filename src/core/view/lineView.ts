@@ -9,7 +9,7 @@ import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, type LineAction } from '../frontback/lineAct.ts'
+import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
@@ -135,7 +135,7 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     cell = free
   }
   const post = stands(cell)
-  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post), station: false }
+  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
   const way = towersToward(park, last, post, high, own, posts)
   return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false }
@@ -215,7 +215,7 @@ export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'r
     return { post, says: LINE_STUCK.says(called(post), what, LINE_REFUSED[fault.code] ?? '') }
   }
   for (let i = 0; i < posts.length; i++) {
-    const fault = postFault(park, posts[i]!, -1, posts.slice(0, i))
+    const fault = postFault(park, posts[i]!, -1, posts.slice(0, i)) ?? turnFault(park, posts.slice(0, i), posts[i]!)
     if (fault) return at(i, fault)
   }
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
@@ -379,7 +379,7 @@ export interface Setting { readonly cells: readonly number[]; readonly x: number
 export function settingsFor(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean): readonly Setting[] {
   const n = line.posts.length, was = line.posts[i]!, rest = line.posts.filter((_, k) => fresh || k !== i)
   const near = [fresh ? was : i > 0 ? line.posts[i - 1] : line.ring ? line.posts[n - 1] : undefined, i < n - 1 ? line.posts[i + 1] : line.ring ? line.posts[0] : undefined].filter((p): p is LinePost => p !== undefined)
-  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post, park) && !cableFault(park, q, post))
+  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post, park) && !cableFault(park, q, post, own))
   if (!fresh && was.what === 'station') {
     return stationSpots(park, own, rest).filter((s) => joins(s.post)).map((s) => ({ cells: postCells(s.post), x: postAt(s.post).x, y: postAt(s.post).y, post: s.post }))
   }

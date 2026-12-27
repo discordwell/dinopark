@@ -57,7 +57,7 @@ export function ownGround(site: Parameters<typeof dayGround>[0]): (meadow: Meado
 }
 /** All that a site's still scenery is laid from: one key, one layout. */
 export const layoutKey = (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView | undefined, day: Ground): string =>
-  `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${meadow?.over?.length || meadow?.wears ? day.life.map((e) => e.key).join('|') : ''}`
+  `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${meadow?.over?.length || meadow?.wears ? day.life.map((e) => e.key).join('|') : ''}${meadow?.rides ? `#${meadow.rides.key}` : ''}`
 
 /**
  * Lays the day plan for a site, again only when what stands changes: `still` is the plan's still scenery
@@ -80,11 +80,12 @@ export function dayPlanner(site: Site): (still: readonly EntityView[], pens: rea
     // The meadow's scatter steps aside for the walk's life; ridges crossed by a walk or a road are cut (islandForms).
     const near = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
     const ring = wayIn(site, hallOf(still))
+    const clears = (all: readonly EntityView[]): readonly EntityView[] => meadow?.rides?.clears(all) ?? all
     last = {
       key,
-      park: [...islandForms(near), ...ring.filter((e) => e.asset !== 'ground.suburb')],
+      park: clears([...islandForms(near), ...ring.filter((e) => e.asset !== 'ground.suburb')]),
       island: [...ring.filter((e) => e.asset === 'ground.suburb'), ...day.flowers],
-      flags: day.flags,
+      flags: clears(day.flags),
       field: field.field,
     }
     return last
