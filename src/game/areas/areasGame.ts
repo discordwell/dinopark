@@ -1492,7 +1492,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = tool && place && partOf(tool)
     if (!tool || !place || !p) return []
     const s = areaSpec(active), over = (corner: number, side: number) => ({ x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }), side = partSide(p.part), gold = goldOf(tool), { makes } = place
-    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the tower' : gold === nearBy?.found ? 'The nearest' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place',...over(gold.corner, side) }]
+    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the tower' : gold === nearBy?.found ? 'The nearest' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place', ...over(gold.corner, side) }]
     if (!makes) return []
     const what = makes.what === 'yard' ? 'a yard' : makes.what === 'move' ? THING(areaOf(r.isle, active)!, makes.id) : ''
     return [...(makes.to ? [{ key: 'first', gold: false, text: `First ${what} here`, ...over(makes.to.corner, makes.to.side) }] : []), { key: 'then', gold: true, text: `Then ${callIt(tool).replace(/^a /, 'the ')} here`, ...over(makes.then.corner, side) }]
@@ -1781,8 +1781,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} would lay, if they saw each other</span>` : '<span class="dim">Two of a kind that see each other would lay</span>')
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} could see the yard: young of another kind would hide</span>`)
       } else if ('resort' in p.part) {
-        const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, seated = p.ignore < 0 ? seatsToo(r.isle, t) : null
-        lines.push(money2(t), ...(seated ? [`<span class="n">${seated}</span>`] : []),`<span class="n ${rs.loud ? 'bad' : 'good'}">${rs.rooms} rooms${rs.loud === 'strip' ? ': the planes' : rs.loud === 'guns' ? ': the guns' : ''}</span>`, rs.views.length ? `<span class="good">Its windows: ${WINDOWS(after!, rs).join(', ')}</span>` : `<span class="bad">${SAY.blindResort}</span>`,
+        const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, seated = p.ignore < 0 && !short ? seatsToo(r.isle, t) : null
+        lines.push(money2(t), ...(seated ? [`<span class="n">${seated}</span>`] : []), `<span class="n ${rs.loud ? 'bad' : 'good'}">${rs.rooms} rooms${rs.loud === 'strip' ? ': the planes' : rs.loud === 'guns' ? ': the guns' : ''}</span>`, rs.views.length ? `<span class="good">Its windows: ${WINDOWS(after!, rs).join(', ')}</span>` : `<span class="bad">${SAY.blindResort}</span>`,
           ...(rs.views.length < RESORT.viewsMost ? [`<span class="dim">${WINDOW_WANTS(rs.views.length, rs.rooms * RESORT.viewM)}</span>`] : []), ...worth(t).filter((l) => !l.includes('rooms')),
           ...(p.ignore < 0 && t.guests < 3 ? [`<span class="bad">${ROOMS_EMPTY(t.after.heldBy, Math.round(t.before.wanted), t.before.rooms, t.after.seats)}</span>`] : []))
         if (read.brood) lines.push(...others(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
