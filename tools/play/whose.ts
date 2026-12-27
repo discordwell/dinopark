@@ -30,7 +30,7 @@ import { isleOf, playNight } from './ways.ts'
 const KINDS = ['velociraptor', 'dilophosaurus'] as const
 interface Leg { readonly leg: string; readonly pairs: number; readonly heads: number; readonly kinds: readonly number[]; readonly over: number; readonly nobody: number; readonly open: number; readonly who: readonly string[] }
 interface Row { readonly isle: string; readonly day: number; readonly can: number; readonly named: readonly number[]; readonly range: readonly number[]; readonly legs: readonly Leg[] }
-interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number; readonly gap: number; readonly gapAll: number; readonly rings: number; readonly rung: number; readonly twos: number; readonly learnt: number }
+interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number; readonly gap: number; readonly gapAll: number; readonly rings: number; readonly rung: number; readonly twos: number; readonly learnt: number; /** Who hurt him, and on which leg. */ readonly hurtBy: readonly string[] }
 interface Leg1 { readonly leg: string; readonly minutes: number; readonly hurts: number; readonly again: number; readonly meets: number }
 const TRACE = process.argv.includes('--trace')
 /** So long out of it, a pair that is about him again has come again. */
@@ -112,6 +112,7 @@ export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean
 function play(way: string, seed: number, days: number): Played {
   const met = new Map<string, number>(), near = new Map<string, number>(), meets = new Map<number, number>()
   const same = sameOnes(), n = { gap: 0, gapAll: 0, rings: 0, rung: 0, twos: 0, learnt: 0 }, last = { pack: 0, any: 0 }
+  const hurtBy: string[] = []
   let was: BreachAct['breach'] | null = null
   const watch = (act: BreachAct, events: readonly { readonly kind: string }[], tick: number): void => {
     const { breach: b, journey } = act
@@ -127,6 +128,10 @@ function play(way: string, seed: number, days: number): Played {
     })
     if (was !== null && was.actors.length === b.actors.length) b.actors.forEach((a, k) => { if (a.own !== undefined && was!.actors[k]!.own === undefined) n.twos++ })
     was = b
+    for (const e of events as readonly { readonly kind: string; readonly by?: unknown }[]) if (e.kind === 'hurt' || e.kind === 'guardSaves') {
+      const a = typeof e.by === 'number' ? b.actors[e.by] : undefined, m = b.prowl?.find((x) => x.pack === a?.pack)
+      hurtBy.push(`${on} ${e.kind === 'hurt' ? '' : 'man '}${a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : `${whoIs(act.level, a)?.name ?? a.kind}${m?.had ? ` had ${m.had}` : ''}${b.actors.filter((x) => x.pack === a.pack && x.mode !== 'dead').length === 1 ? ' alone' : ' of two'}`}`)
+    }
     if (b.player.underground === null && act.level.bigOne !== undefined && distance(b.headline.at, b.player.at) < 45) last.any = tick
     n.gap = Math.max(n.gap, tick - last.pack)
     n.gapAll = Math.max(n.gapAll, tick - last.any)
@@ -144,7 +149,7 @@ function play(way: string, seed: number, days: number): Played {
     }
   }
   const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, TRACE ? (text) => console.error(text) : () => {}, undefined, undefined, undefined, watch) as unknown as Omit<Played, 'met' | 'kinds' | 'down'> & { readonly downAll: number; readonly legs: readonly Omit<Leg1, 'meets'>[] }
-  return { way, seed, ended: r.ended, minutes: r.minutes, hurts: r.hurts, again: r.again, fired: r.fired, found: r.found, down: r.downAll, met: met.size, kinds: KINDS.map((_, i) => [...met.values()].filter((k) => k === i).length), by: r.legs.map(({ leg, minutes, hurts, again }, i) => ({ leg, minutes, hurts, again, meets: [...meets.values()][i] ?? 0 })), wrong: same.wrong, went: same.went, came: same.came, ...n, gap: Math.round((n.gap / TICK_HZ / 60) * 10) / 10, gapAll: Math.round((n.gapAll / TICK_HZ / 60) * 10) / 10 }
+  return { way, seed, ended: r.ended, minutes: r.minutes, hurts: r.hurts, again: r.again, fired: r.fired, found: r.found, down: r.downAll, met: met.size, kinds: KINDS.map((_, i) => [...met.values()].filter((k) => k === i).length), by: r.legs.map(({ leg, minutes, hurts, again }, i) => ({ leg, minutes, hurts, again, meets: [...meets.values()][i] ?? 0 })), wrong: same.wrong, went: same.went, came: same.came, hurtBy, ...n, gap: Math.round((n.gap / TICK_HZ / 60) * 10) / 10, gapAll: Math.round((n.gapAll / TICK_HZ / 60) * 10) / 10 }
 }
 
 function table(rows: readonly (Row | Played)[]): void {

@@ -73,12 +73,14 @@ export function hisHunters(isle: Pick<Isle, 'areas'>, areas: readonly HeartId[],
     here, come,
     back: again.map(({ of }) => of),
     most: count('dilophosaurus') > count('velociraptor') ? 'dilophosaurus' : 'velociraptor',
-    ...(had.heads === undefined ? {} : { again: { rest: waits.filter((w, i) => !ahead.includes(w.a!) || waits.findIndex((x) => x.a === w.a) !== i).map(({ of }) => of), most: all - Math.min(held, at === null || here.length > 0 ? all : Math.max(0, all - 1)) } }),
+    ...(had.heads === undefined ? {} : { again: { rest: waits.filter((w, i) => !ahead.includes(w.a!) || waits.findIndex((x) => x.a === w.a) !== i).map(({ of }) => of), most: all - Math.min(held, at === null ? all : Math.max(0, all - Math.max(0, HERE - here.length))) } }),
   }
 }
 
 /** R431: with fewer of his than so many on their feet in the whole night those that were for sale come too. */
 const FEW = 4
+/** And of those that come so many are in an area before one is kept back for another. */
+const HERE = 3
 
 /** R431: what one with a look of its own has of him after this leg; null: nothing. */
 export function markOf(home: HomeOf, body: BreachState['actors'][number], b: Pick<BreachState, 'prowl'>): HunterMark | null {
