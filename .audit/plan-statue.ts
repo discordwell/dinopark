@@ -26,14 +26,14 @@ export async function plan(h: See): Promise<void> {
   const scroll = (): Promise<any> => h.js(() => { const p = document.querySelector('.fb-pal')!; return [p.scrollTop, p.scrollHeight, p.clientHeight] })
   h.log('before', JSON.stringify(await rows()), JSON.stringify(await scroll()))
   await h.shot('statue')
-  for (const i of names) { await h.click(`.fb-pal .under [data-action=whose][data-i="${i}"]`); await h.step(0.3); h.log('after', i, JSON.stringify(await rows()), JSON.stringify(await scroll()), '|', await h.says('.fb-pal .gd-lives')) }
+  for (const i of names) { await h.js((_r, k: string) => document.querySelector<HTMLElement>(`.fb-pal .under [data-action=whose][data-i="${k}"]`)!.click(), i); await h.step(0.3); h.log('after', i, JSON.stringify(await rows()), JSON.stringify(await scroll()), '|', await h.says('.fb-pal .gd-lives')) }
   // Out over the zoo and back: what the far hint does to it.
   for (let k = 0; k < 4; k++) { await h.page.mouse.move(700, 420); await h.page.mouse.wheel(0, 100); await h.step(0.2) }
   await h.step(0.4)
   h.log('from afar', JSON.stringify(await rows()), JSON.stringify(await scroll()), '|', await h.says('.fb-pal .gd-hint'))
   // A moment of Moss's: where the view goes.
   const moss = await h.js((run) => run.run().park.pens.find((p: any) => p.name === 'Moss')?.id)
-  await h.click(`.fb-pal .under [data-action=whose][data-i="${moss}"]`)
+  await h.js((_r, k: string) => document.querySelector<HTMLElement>(`.fb-pal .under [data-action=whose][data-i="${k}"]`)!.click(), String(moss))
   for (let k = 0; k < 5; k++) { await h.page.mouse.move(700, 420); await h.page.mouse.wheel(0, -100); await h.step(0.2) }
   await h.page.keyboard.down('s'); await h.step(1.2); await h.page.keyboard.up('s'); await h.step(0.2)
   const star = (): Promise<any> => h.js(() => { const b = [...document.querySelectorAll<HTMLElement>('.dp-edge:not([hidden])')][0]; return b && { cls: b.className, x: b.getBoundingClientRect().left + 15, y: b.getBoundingClientRect().top + 15 } })
