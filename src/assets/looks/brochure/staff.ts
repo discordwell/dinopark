@@ -357,7 +357,7 @@ export function staff(press: Press, kit: Staff) {
     // By day (R417): on a stool or a bench, knees bent, hands in his lap.
     const sits = keeper && clip === 'sit'
     if (sits) {
-      pelvis.position.y = .5 + .004 * Math.sin(a)
+      pelvis.position.y = .53 + .004 * Math.sin(a)
       body.rotation.x = .1
       head.rotation.x = .16
     }

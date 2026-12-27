@@ -38,8 +38,8 @@ const PIECES: readonly ((m: Cut) => void)[] = [
 ]
 
 export default define('keeper.day', (press, variant) => {
-  const m = new Cut(press)
+  const m = new Cut(press), draw = variant >= 10 ? LEFT[(variant - 10) % LEFT.length]! : PIECES[Math.max(0, variant) % PIECES.length]!
   m.surface = tile.enamel
-  ;(variant >= 10 ? LEFT[(variant - 10) % LEFT.length]! : PIECES[variant % PIECES.length]!)(m)
+  draw(m)
   return instance(m.finish(false))
 })
