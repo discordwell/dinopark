@@ -17,6 +17,7 @@ import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, throwsOf, trie
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
+import { huntOf } from './hunt.ts'
 import { fieldOf } from './night.ts'
 import { ownDayNow } from './ownDay.ts'
 import { parted } from './names.ts'
@@ -153,6 +154,8 @@ export function heldOn(r: IsleRun, area: HeartId, pen: number, kind: CaseKind): 
 /** It is over: the zoo's own account of it (running/escapes.ts endEscape) on the area's site, and the island's purse and talk. */
 export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   const { escape } = r, run = escape && walkOf(r, escape.area)
+  // Asked of the island as it stood: one that died has left its pen after it.
+  const hunt = escape && huntOf(r.isle, escape.area, result, r.tick)
   if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDay(r.isle.day + 1) })) return false
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
@@ -169,6 +172,7 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   run.park = area.site
   // R399: the keeper it went home behind was there.
   if (result.hurt === 0) r.isle = withDeeds(r.isle, result.animals.flatMap((a) => (a.led && a.at !== undefined ? [{ what: 'home' as const, area: escape.area, day: r.isle.day, pen: a.pen, at: a.at }] : [])))
+  if (hunt) r.isle = { ...r.isle, crew: { ...r.isle.crew!, hunt } }
   tell(r, { kind: 'back', area: escape.area, result })
   return true
 }

@@ -100,6 +100,8 @@ export interface PlanFrame {
   readonly roomTop?: number
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
   readonly pointing?: boolean
+  /** Something is in his hand, or he is about to click: the view does not go to frame what has grown till that is over. */
+  readonly still?: boolean
   /** The view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`: art's pages (src/lookspage). */
   readonly wayIn?: boolean
   /** Guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
@@ -498,8 +500,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const now = pointer.view()
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number) => {
-    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved()), first = framed === null
+  /** While the view is on its way to frame what has grown: what it framed before, for when that is cut short. */
+  let framedBefore: Framed | null = null
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number, still: boolean) => {
+    if (!gliding) framedBefore = null
+    if (still && framedBefore) { framed = framedBefore; framedBefore = gliding = null }
+    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still), first = framed === null, was = framed
     framed = next.framed
     if (!next.go) return
     const rect = stage.renderer.domElement.getBoundingClientRect()
@@ -510,16 +516,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       : roomIso(ground, rect.width, rect.height, { left: room, top }, { x: W / 2, z: D / 2 })
     // From one framing to the next, a glide: the player sees where the view went.
     if (first) place(to)
-    else glideTo(to, PLAN_LOOK.reframeSeconds)
+    else { glideTo(to, PLAN_LOOK.reframeSeconds); framedBefore = was }
   }
   const glideTo = (to: IsoView, seconds: number) => {
     // The glide starts from the view as it stands, the player's last move included.
+    framedBefore = null
     placed = pointer.view()
     gliding = { from: placed, to, t: 0, seconds }
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -535,7 +542,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
       room = Math.max(room, paletteRight)
       roomTop = Math.max(roomTop, top)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, roomTop)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, roomTop, handStill)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null

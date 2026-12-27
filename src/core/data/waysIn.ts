@@ -1,0 +1,79 @@
+/**
+ * R402, 2026-12-27 (playtest far-8, after the whole night: "the same job four times over makes it longer than its story is"): the way to the wheel is another one in each park. An area's
+ * house has a way down of its own, which is none of its pens' hatches: under the barn where the feed goes, through the nest, along the nets over the gorge. It is what the area is entered by who
+ * looks and listens at its gate; every pen's hatch is there still, for whoever looks for it on the map. The landing keeps the hatch in a pen, which teaches it.
+ *
+ * One table for all of them. A way lies where the hatch of the area's heart lies (contract/houses.ts HeartStall) and is laid by zones.ts as a tunnel is; `m` everywhere below is metres along
+ * it from the hall's door. Metres and seconds. Every number a [guess] that may be turned. Undo: WAY_OF empty.
+ */
+import type { HeartId } from './areas.ts'
+
+/** Under the barn's boards; through the burrow under the mother's nest; along the face of the gorge. In the order of the art's variants (src/assets/looks/brochure/ways). */
+export type WayIn = 'feed' | 'nest' | 'nets'
+export const WAY_IDS: readonly WayIn[] = ['feed', 'nest', 'nets']
+
+/** Whose hall has a way of its own. */
+export const WAY_OF: Readonly<Partial<Record<HeartId, WayIn>>> = { stables: 'feed', hatchery: 'nest', aviary: 'nets' }
+
+/** What the rules and the art share of a way: how high it is inside, and where its mouth's handle is, in the mouth's own frame (its front +Z, the opening in its middle). */
+export interface WayShape {
+  readonly high: number
+  readonly handle: { readonly x: number; readonly y: number; readonly z: number }
+}
+export const WAY_SHAPE: Readonly<Record<WayIn, WayShape>> = {
+  feed: { high: 2.2, handle: { x: 0, y: 0.95, z: 0.9 } },
+  nest: { high: 1.45, handle: { x: 0, y: 0.6, z: 0.95 } },
+  nets: { high: 2.7, handle: { x: 0.35, y: 1.05, z: 0.9 } },
+}
+
+/** The kinds of a way's bay in the art: plain ones, and the one where something may happen (a board gone, a hollow in the straw, a beam with hooks). */
+export const WAY_BAYS = { plain: [0, 1, 2], thing: 3 } as const
+
+export const WAY_LAID = {
+  /** The hall is laid no nearer to its own way's mouth than the first and no farther than the second, middle to mouth: so long is the passage, less the hall's half and a little more where it turns. */
+  reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  /** How many places the hall is tried on; and no nearer than this to either of its ends does it turn, where that can be had. */
+  tries: 14,
+  turnsFrom: 10,
+  /** So long it is to be, from the hall's door to its outer end: of the places the hall can stand and the ways it can face the one that comes nearest to that. */
+  long: { feed: [55, 92], nest: [34, 54], nets: [55, 92] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  /** One bay; its outer end and the square where it turns are pieces of their own, so far each from their middles. */
+  bay: 4,
+  foot: 1.5,
+  turn: 1.6,
+  /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end: along the nets he is to hear a gust come and go before he is under the first of them (walked on the page, 2026-12-27: struck in four seconds). */
+  every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayIn, number>>,
+  first: 2,
+  last: { feed: 1, nest: 1, nets: 4 } as Readonly<Record<WayIn, number>>,
+  /** Who sleeps there lies or hangs so far off its middle, along the nets by turns to either hand, and he goes round so much of them. */
+  aside: { feed: 0, nest: 1.15, nets: 0.82 } as Readonly<Record<WayIn, number>>,
+  body: { feed: 0, nest: 0.5, nets: 0.42 } as Readonly<Record<WayIn, number>>,
+} as const
+
+/** Its boards from the gate to the house (journey/waySigns.ts): metres along the way to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle they are tried; how far back along it whoever comes reads one; drawn so large; its posts, by its middle. */
+export const WAY_SIGN = { first: 24, every: 78, last: 30, off: [2.7, 3.3, 4, 4.8] as readonly number[], reads: 24, scale: 0.82, half: 0.87, post: 0.1, high: 3.8 } as const
+
+/** So far from sleep one that sleeps lifts its head: from there he has the longer part of it still to stop in (walked on the page, 2026-12-27: from its half on it was up in under a second). */
+export const WAY_LIFTS = 0.4
+/** What he does along any of them: how loud he is a second, by how he goes; standing still he is not heard. */
+export const WAY_LOUD = { crouch: 0.12, walk: 1, sprint: 3 } as const
+
+/**
+ * nets: who hangs asleep over the planks. `near`: how far along the way one hears him; asleep it takes `wakes` of his loudness in seconds to have it up, half of that and it lifts its head; still or low it settles, a share a
+ * second. The wind comes in gusts, `every` seconds, `blows` of them: in one nothing hears him. Awake it lets go, screams, and beats by him along the way: whoever stands upright within `strikes` is thrown down by its wing,
+ * hurt if he was whole; whoever is low has it over his back. Those within `rouses` of it are half awake by it.
+ */
+export const NETS = { near: 5, wakes: 2, settles: 0.3, every: 12.5, blows: 5.4, swells: 0.7, inGust: 0, strikes: 6, rouses: 9, roused: 0.55, goes: 3.2, calls: 70 } as const
+
+/**
+ * nest: the small ones asleep in heaps. He is on his knees the whole way. Going by within `near` wakes them, in `wakes` seconds of moving; held still they settle. A heap that is up cries for `cries` seconds. The second one that
+ * is up at once brings her: she stamps over him, the lamps go for `dark`, and what hunts overhead is called from `calls` metres. A heap is asleep again after `sleeps`.
+ */
+export const NEST = { near: 3.4, wakes: 2.8, settles: 0.45, cries: 9, sleeps: 24, dark: 4.5, treads: [0.5, 1.5, 2.7] as readonly number[], calls: 60, again: 30 } as const
+
+/**
+ * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it
+ * runs to the next place where a board is gone, at least `ahead` on the way he goes and one it is at `early` seconds before him, puts its head down through it and growls: `warns` seconds at the least before it can bite. Its head has whoever comes upright or running within `reach` of the
+ * hole, and whoever is low only right under it (`under`); it stays as long as he stirs within `stays`, and gives up after `lets` seconds in which he was still, or low and off from it. It is on the boards for `for` seconds in all, and gone.
+ */
+export const FEED = { after: 7, from: 11, walks: 1.7, keeps: 3.9, runs: 7.5, early: 0.9, hears: 8, wants: 1.1, settles: 0.22, ahead: 5, warns: 1.6, reach: 2.1, under: 0.75, stays: 13, lets: 3.6, most: 11, for: 75, rests: 9 } as const

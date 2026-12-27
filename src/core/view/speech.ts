@@ -88,6 +88,10 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         // R355: nobody says why there is a silence. He says the name into the end of it.
         out.push(e.lost === true ? say(`gone.${e.member}`, nameAfter(e.member)) : say(`there.${e.member}`, 0, { x: e.at.x, y: groundAt(act.level, e.at) + 1.6, z: e.at.z }))
         break
+      case 'townOwes':
+        // R403: to his face, what he said on the radio. The rest of what they do is done and not said.
+        if (e.how === 'says') out.push(say(`near.${e.member}`, 0, { x: e.at.x, y: groundAt(act.level, e.at) + 1.6, z: e.at.z }))
+        break
       case 'dryFire': {
         const nothing = b.rounds === 0 && b.hands.loose === 0 && (b.mapNight?.holstered?.rounds ?? 0) === 0
         if (nothing) out.push(say('you.dry', SPEECH.dryAfter))

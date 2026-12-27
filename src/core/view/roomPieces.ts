@@ -23,6 +23,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { DRESSES, dressesOf, type Dress } from './roomDress.ts'
 import { hallIndex } from './hallView.ts'
 import { railPieces } from './trolleyView.ts'
+import { footOf, mouthVariant, wayPieces } from './wayInView.ts'
 
 /** Which art stands for each piece. */
 export const ART = {
@@ -134,6 +135,7 @@ export function doorWords(level: BreachLevel, h: Pick<ZoneHatch, 'pen' | 'at' | 
 export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number): EntityView[] {
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
+    if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
     return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), clip: 'open', clipTime: up?.[i] ?? 0 })
   })
 }
@@ -280,6 +282,8 @@ export function freeBay(level: Pick<BreachLevel, 'rooms' | 'animals'>, h: RoomHa
 
 /** One tunnel: its bays from the wall to the hatch's foot round its corner, what stands along it, its lamps, the foot itself. `i`: which of its room's. */
 function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: boolean): EntityView[] {
+  // R402: an area's own way down is all its own.
+  if (h.own !== undefined) return wayPieces(h, key)
   const out: EntityView[] = []
   const T = ROOM_ART.tunnel
   const plate = plateOf(level, h)
@@ -324,6 +328,7 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: 
 
 /** The foot of a hatch with its ladder and its well, up to the ground at `top` over it; `free`: a small room with the ladder standing in it (ROOM_ART.foot). */
 export function shaftOf(level: BreachLevel, h: RoomHatch, key: string, top = 0, free = false): EntityView {
+  if (h.own !== undefined) return footOf(h, key, top)
   const last = legsOf(h).at(-1)!.dir
   return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(free ? 1 : 0, plateOf(level, h), h.pen) })
 }

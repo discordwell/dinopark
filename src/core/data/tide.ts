@@ -11,7 +11,12 @@ export const TIDE = {
    * `alone` is not. Every `heavy`th that calls is one of the heavy ones, and the ground gives under it. They are `ahead` of where the way goes out as he comes up and go on at `pace`, no farther than `most`; each to its own
    * side of the way (`wide`). From `least` on it is heard as from there and no nearer, at so much of its loudness (`loud`, falling to `loudLast` over `fades`).
    */
-  calls: { first: 1.2, gaps: [13, 21], answers: [1.7, 3.1], on: [22, 60], alone: 4, heavy: 3, ahead: 26, pace: 0.7, most: 190, wide: 46, near: 74, far: 118, loud: 3.4, loudLast: 1.9, fades: 260, treads: [0.9, 2.3] },
+  calls: { first: 1.2, gaps: [13, 21], answers: [1.7, 3.1], on: [22, 60], alone: 4, heavy: 3, ahead: 26, pace: 0.7, most: 190, wide: 46, near: 52, far: 165, loud: 3.4, loudLast: 1.9, fades: 260,
+    /**
+     * 408 (playtest far-8: "The heavy tread always comes with the same far call, always 0.225, wherever I am: after the third time I do not believe it"): the heavy one walks when it walks and calls when it calls: its
+     * steps so long before or after its call, two or three of them at its own pace, from where it is, so loud there, and from farther off than `most` not at all.
+     */
+    treads: { off: [5, 9.5], every: [1.35, 1.75], loud: 2.3, most: 175 } },
   /** On the road they are so far before him, whatever he does, till they leave it; and from so far off the town's gate on he hears no more of them. */
   road: { ahead: 105, pace: 1.1, leaves: 112, still: 104, aside: [9, 20, 33, 48], first: 5 },
   /** How they went over the ground: a trail's prints so many, a stride so long, so far to either hand; `size`: how long a print is, over the drawing's own metre. */

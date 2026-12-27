@@ -27,7 +27,7 @@ import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
-import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, calledDay, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
+import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, OPEN_TICKS, calledDay, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
@@ -54,6 +54,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { kinOf } from '../frontback/looksOver.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
+import { screenKind } from '../frontback/screen.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
@@ -351,8 +352,13 @@ function roomHelps(park: FbPark, id: number): string {
 }
 /** What a thought over a head means, and where it was had: `at`, in the park's metres. */
 export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { readonly x: number; readonly z: number }): string {
-  if (thought !== 'full') return POINTED.thoughts[thought]
   const here = (cell: number): number => (cell < 0 ? Infinity : hypot2((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
+  if (thought === 'works') {
+    // Whose guests, at whose rail, and what would mend it (day-6, D252: "never found who said it or about what").
+    const pen = [...run.park.pens].sort((a, b) => here(penEnds(a).front) - here(penEnds(b).front))[0], by = pen ? screenKind(run.park, pen.id) : null
+    return pen ? POINTED.works(pen.name, by) : POINTED.thoughts.works
+  }
+  if (thought !== 'full') return POINTED.thoughts[thought]
   const near = [...run.park.pens.map((p) => ({ id: p.id, ride: false, d: here(penEnds(p).front) })), ...ridesOf(run.park).map((r) => ({ id: r.id, ride: true, d: Math.min(...r.stops.map((d) => here(d.door))) }))].sort((a, b) => a.d - b.d)[0]
   return near ? [near.ride ? POINTED.thoughts.fullRide : POINTED.thoughts.full, roomHelps(run.park, near.id)].filter(Boolean).join(' ') : POINTED.thoughts.full
 }
@@ -439,6 +445,12 @@ export function offerView(run: Run): OfferView | null {
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
   return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
+
+/** Seconds a month's offer has to have been before him to be read. */
+const OFFER_READ = 6
+/** The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
+export const offerUnread = (run: Pick<Run, 'offer' | 'tick'>, seconds: number): boolean =>
+  run.offer !== null && run.offer.taken === undefined && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
 
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */
@@ -702,9 +714,10 @@ function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview 
 
 /**
  * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
- * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it.
+ * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `golden`: the gold square is
+ * on the plan, and can be spoken of (R407).
  */
-export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false): HandLine[] {
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, golden = true): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
@@ -714,14 +727,14 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
-      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay).slice(1)]
+      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, golden).slice(1)]
     }
     const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
     const kin = held.kind === 'part' && held.part.type === 'pen' ? penById(park, park.owner[middleCell(hand)] ?? -1) : undefined, own = kin && held.kind === 'part' && held.part.type === 'pen' && kin.species === held.part.species ? ONE_A_PEN(kin.name) : null
-    return [line(null, own ?? blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(park, held, near))]
+    return [line(null, own ?? blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(park, held, near, golden))]
 )]
   }
   if (held.kind === 'stake') return []
@@ -737,7 +750,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     // What another way round would give it, where the player holds it to this one.
     const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
     if (park.round >= STAR_ROUND.kept) {
-      const { reach } = FB_SPECIES[mine.pen.species], gold = !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
+      const { reach } = FB_SPECIES[mine.pen.species], gold = golden && !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
       // What is wrong and what mends it are one line.
       if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear) : litFor(park, held, TURNS).near.length ? (mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
     }

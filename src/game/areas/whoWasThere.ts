@@ -6,26 +6,14 @@
 import type { EntityView } from '../../contract/view.ts'
 import type { DeedKind, SeenWhy } from '../../core/areas/deeds.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { KIND, cellOf, type FbPark } from '../../core/frontback/park.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import { remembers, whoRemembers } from '../../core/view/deedWords.ts'
-import { standsOpen } from '../running/eveningCrowd.ts'
+import { besideIt } from './standing.ts'
 
-/** Metres from the thing he stands, the nearest first; and to which side of it, those first where neither hides the other from the view. */
-const OUT = [8, 11, 14] as const, SIDES = [[1, -1], [-1, 1], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [-1, -1]] as const
 /** Half the view's height within which he is near enough, how long he stands there first, and how long his words stay: a man reading them aloud takes six. */
 const NEAR = 190, FIRST = 1.6, STAYS = 8
 /** From so far up a man is a few points on the page: he may come and go. */
 const FAR = 240
-
-/** Where one of the park's own may stand: where guests do, and on the keepers' lanes, where they do not (a bench with nothing but lanes about it had nobody, looked at 2026-12-27). */
-export const stands = (site: FbPark, x: number, z: number): boolean => { const c = cellOf(Math.floor(x / M), Math.floor(z / M)); return standsOpen(site, x, z) || (c >= 0 && site.kind[c] === KIND.lane) }
-
-/** A place beside a thing, to stand at it: the nearest first. Null: there is none. */
-export function besideIt(site: FbPark, at: { readonly x: number; readonly z: number }): { readonly x: number; readonly z: number } | null {
-  for (const out of OUT) for (const [dx, dz] of SIDES) { const k = out / Math.hypot(dx, dz), x = at.x + dx * k, z = at.z + dz * k; if (stands(site, x, z)) return { x, z } }
-  return null
-}
 
 export interface Now {
   /** Who would stand in the area in view; null for nobody, or where no area is in view from near. */

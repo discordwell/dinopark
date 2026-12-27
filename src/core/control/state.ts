@@ -119,6 +119,9 @@ export interface Beast {
   marked: boolean
   /** It went home behind a keeper's feed, nobody having shot at it (R399). */
   led?: true
+  /** The unit whose last dart or round it was, and the one that roped it, loaded it or walked it home, or -1 (R412: who brought it home is said by name). No rule reads them. */
+  tookBy: number
+  fetchedBy: number
 }
 
 export type UnitMode = 'post' | 'board' | 'ride' | 'down' | 'stand' | 'walk' | 'load' | 'lead' | 'lift' | 'fly' | 'back' | 'fill'
@@ -155,6 +158,9 @@ export interface Unit {
   noiseAt: number
   moved: number
   used: boolean
+  /** Volleys it has fired, and those that hit: told afterwards by who was in it (R412); no rule reads them. */
+  fired: number
+  hits: number
 }
 
 /** `clear`: getting away from what is out, `hide`: getting or keeping behind something from it, `freeze`: stock still. */

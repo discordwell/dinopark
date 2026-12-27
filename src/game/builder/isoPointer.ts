@@ -100,7 +100,8 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   let pointer: { x: number; y: number } | null = null
   /** The mouse anywhere in the window, for panning at its edges. */
   let mouse: { x: number; y: number } | null = null
-  let press: { id: number; x: number; y: number; grab: Vec2 | null; dragging: boolean; line: Cell[] | null } | null = null
+  /** `on`: what lay under the pointer as it went down. */
+  let press: { id: number; x: number; y: number; grab: Vec2 | null; dragging: boolean; line: Cell[] | null; readonly on: Hover | null } | null = null
   const fingers = new Map<number, { x: number; y: number }>()
   let pinch: { gap: number } | null = null
   let wheel = 0
@@ -163,7 +164,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     pointer = { x: e.clientX, y: e.clientY }
     const grab = groundAt(pointer)
     const inPark = grab && grab.x >= bounds.min.x && grab.x < bounds.max.x && grab.z >= bounds.min.z && grab.z < bounds.max.z
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, grab, dragging: false, line: inPark && draws?.() ? [cellOf(grid, grab)] : null }
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, grab, dragging: false, line: inPark && draws?.() ? [cellOf(grid, grab)] : null, on: inPark ? { point: grab, cell: cellOf(grid, grab) } : null }
   }
   const onMove = (e: PointerEvent) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -201,11 +202,12 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     if (fingers.size < 2) pinch = null
     if (e.button !== 0 || !press || press.id !== e.pointerId) return
     const click = !press.dragging
-    const line = press.line
+    const { line, on } = press
     press = null
     updateHover()
     if (!click && line) onDraw?.(line, true)
-    if (click && hovered) onPick?.(hovered)
+    // It is for what lay under the pointer as the button went down (D263): whoever asks where the pointer is while it is dealt with hears of that place.
+    if (click && on) { hovered = on; onPick?.(on); updateHover() }
   }
   /** The browser took the press over (a system gesture): it is no click. */
   const onCancel = (e: PointerEvent) => {

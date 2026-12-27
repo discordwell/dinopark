@@ -20,6 +20,7 @@ import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
+import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
 import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
@@ -70,6 +71,8 @@ export interface AreasScene {
     readonly tail?: readonly [string, string] | null
     /** Those who fell on a road, and where. */
     readonly fell?: Isle['fell']
+    /** What the big night left lying, as it is now. */
+    readonly lies?: readonly LitterNow[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
     /** By day the jeeps drive and the riders ride. */
@@ -99,6 +102,8 @@ export interface AreasScene {
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): { x: number; z: number } | null
+  /** Metres the ground is drawn over the lawn at a place of the area in view, in its own metres. */
+  up(x: number, z: number): number
   /** The active area's stage: where its animals stand. */
   stageOf(id: HeartId): AreaStage | undefined
   /** An area's signs, in the island's metres and where each is drawn on the page. */
@@ -253,6 +258,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     island.add(plane.root)
     tailed = is
   }
+  let shut = false
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
@@ -323,7 +329,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const drive = (areas: readonly AreaReading[], open: boolean): void => {
     const goes = areas.filter((a) => open && a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
     const total = goes.reduce((n, g) => n + g.n, 0)
-    const want = Math.min(jeeps.length, Math.ceil(total / 9))
+    // What the night left on the roads is not driven through (looked at, 2026-12-27).
+    const want = shut ? 0 : Math.min(jeeps.length, Math.ceil(total / 9))
     jeeps.forEach((j, i) => {
       j.root.visible = i < want
       if (i >= want) return
@@ -357,11 +364,13 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, town, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
+      roadside.lies(lies ?? [])
+      shut = roadsShut(lies ?? [])
       theTown.set(town ?? null)
       lived += life
       shownNow = active
@@ -425,6 +434,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     },
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
+    up: (x, z) => (shownNow ? stages.get(shownNow)?.up(x, z) ?? 0 : 0),
     stageOf: (id) => stages.get(id),
     boards: (id) => boardsOnPage(stages.get(id)?.boards() ?? [], stage, camera).map((b) => ({ ...b, x: b.x + base.x, z: b.z + base.z })),
     parts() {

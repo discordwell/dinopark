@@ -8,6 +8,8 @@ import { RUN_KEEPERS } from '../data/running.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
+import type { Brought } from '../areas/hunt.ts'
+import { broughtHome } from './crewWords.ts'
 import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
@@ -326,6 +328,14 @@ export const REFUSED_ALL: Readonly<Partial<Record<keyof typeof REFUSED_WHY, stri
   'back-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
   'door-blocked': 'It wants a free square before its door.',
 }
+/** The gold steps back (R407): the assistant, once, and what stands on his button from then on. */
+export const OWN_WAY = {
+  get says() { return `You do not need me for this. Call me (${KEY.ask}).` },
+  where: 'Where would you put it?',
+  which: 'Which would you buy?',
+  /** Once he has been asked: from now on without being asked. */
+  always: 'Show me every time',
+} as const
 /** What is in the way of what is in hand, by name, and the nearest ground that takes it (view/nearFit.ts). */
 export const IN_THE_WAY = {
   stands: (thing: string): string => `${thing} is in the way.`,
@@ -401,14 +411,18 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
 /**
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = []): string => {
+  const named = new Set(by.flatMap((b) => b.animals))
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
-  const home = of(['home', 'carried']), shot = of(['shot'])
+  const home = of(['home', 'carried']).filter((n) => !named.has(n)), shot = of(['shot'])
   const hurt = r.hurt + r.menHurt
   return [
-    ...(home.length ? [`${both(home)} ${are(home)} home${hurt ? '.' : ', and nobody was hurt.'}`] : []),
+    ...broughtHome(by),
+    ...(home.length ? [`${both(home)} ${are(home)} home${hurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
+    ...(by.length && !hurt ? ['Nobody was hurt.'] : []),
     ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
@@ -417,10 +431,13 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...(out ? [SENT_OUT(out, r.hurt)] : []),
   ].join(' ')
 }
-/** After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"). */
-const SENT_OUT = ({ billM, spared }: Evacuated, hurt: number): string =>
+/**
+ * After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"), as the escape played again without it
+ * has it. No fault of anybody's: at "This time it changed nothing" far-8 felt it had sent them into its way (D293, 2026-12-26).
+ */
+const SENT_OUT = ({ billM, spared, fewer }: Evacuated, hurt: number): string =>
   (spared > 0 ? `Sending everybody out was right: it kept ${count(spared, 'guest')} from being hurt.`
-    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. This time ${hurt ? 'it changed nothing' : 'nobody needed it'}.`)
+    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. ${!hurt ? 'This time nobody needed it.' : fewer > 0 ? 'Nobody could have known which way it would run.' : hurt > 1 ? 'It would have caught as many without that.' : 'It would have caught somebody without that too.'}`)
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
@@ -489,6 +506,10 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
 export const GIFT_BACK = 'No, it comes with us'
 /** "On to next month" with a yes pressed once and not again. */
 export const STILL_ASKS = 'They still wait for a yes or a no.'
+/** The assistant, as the month goes out over an offer he has hardly had before him (day-6, D267: "do not let a cheap offer pass unread"). */
+export const OFFER_GOES = 'Somebody has been waiting for a yes or a no all month, and goes home tonight.'
+/** Under the price of what goes for half of it, in the list. */
+export const SALE_TILL = 'this month'
 /** The advisor, at the first of DinoTopia's animals. */
 export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month. It can go straight into a crate and come with us: it is in the list of what goes.`
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
@@ -603,6 +624,8 @@ export const POINTED = {
   lab: 'The lab. The purple light shows which building the zoo is run from.',
   /** A square crossed out in red ("never understood": day-2, by the lab). */
   crossed: (pen: string, by: Screen | null): string => `Crossed out: guests at ${pen}’s rail can see this. ${by ? `Behind ${SCREENS[by]} they would not.` : 'Only its pen turned or moved would mend that.'}`,
+  /** The crossed eye over a guest who has been at a rail. */
+  works: (pen: string, by: Screen | null): string => `They came to see ${pen}, and all they saw from its rail was our lanes and yards.${by ? ` ${SCREENS[by].charAt(0).toUpperCase()}${SCREENS[by].slice(1)} between would hide them.` : ''}`,
   tower: (sees: string): string => `The coin and the arrow: this tower earns less than it could. ${sees}`,
   thoughts: {
     lovely: 'They liked what they saw.',

@@ -385,6 +385,12 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
     // The dark joint under each course.
     m.quad('#2c2820', at(-0.02, y - 0.02, 0), at(1.02, y - 0.02, 0), at(1.02, y + 0.03, out), at(-0.02, y + 0.03, out))
   }
+  // 433, 350 (three players with their nose on a black wall for twenty seconds, outside a pen's gate: "walls unreadable"): a hand's breadth of limewash runs along both walls of a sunk way at a man's hip, as wet as the lip of a
+  // drop. It says nothing of where to go: whoever stands before a wall sees that it goes on to either side of him, and where it ends.
+  if (e.pen === undefined && mouth === undefined && e.high - e.low > 1.6) {
+    m.surface = tile.lip
+    m.quad(INK.painted, at(-0.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.15, 0.17), at(-0.02, e.low + 1.15, 0.17))
+  }
   // The earth behind the stones, on the line itself, where one metre's end is the next one's beginning: at a bend the courses stand
   // proud of it to either side and part, and the sky showed between them (2026-12-23).
   m.surface = tile.land
@@ -767,7 +773,7 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
       const boards = Math.max(2, Math.round(long / 0.34))
       for (let i = 0; i < boards; i++) m.box(INK.timber[(i * 5 + 1) % 3]!, x, 0.54, z0 + ((i + 0.5) * long) / boards, 0.05, 0.98 - 0.05 * (i % 3), long / boards - 0.03)
     }
-    for (const t of trestlesOf(c)) {
+    for (const t of trestlesOf(c, g.land.ways)) {
       const z = -l / 2 + t * l
       const deep = c.upper - c.lower + 0.4
       for (const s of [-1, 1]) {

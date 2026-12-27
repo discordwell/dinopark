@@ -22,7 +22,7 @@ const CSS = `
 .run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
 .run-said[hidden]{display:none}
 .run-said svg{width:28px;height:28px;flex:none}
-.run-said::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
+.run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
 .run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .run-held svg{width:24px;height:24px;flex:none}
 .run-count{font-size:12px;color:#45616a}
@@ -127,6 +127,22 @@ const ROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, 
 /** Money at one place is gathered this long before it is shown as one sum. */
 const GATHER_SECONDS = 1.3
 
+/**
+ * Where a bubble `w` by `h` goes over a head at `p`, and how far along it its point is: in the middle over it, or to one side by as much as a panel beside it asks for. Null where it would lie
+ * on a panel all the same: what somebody by a hotel says lay over the title of the hotel's open card. Put away whole at the first corner on a panel, two of the four said nothing beside an
+ * open letter (looked at, 2026-12-27).
+ */
+export function besidePanels(p: { readonly x: number; readonly y: number }, { w, h }: { readonly w: number; readonly h: number }, wide: number, covered: (x: number, y: number) => boolean): { readonly x: number; readonly y: number; readonly tail: number } | null {
+  const y = Math.max(8, p.y - h - 16), most = w / 2 - POINT
+  for (const by of [0, -0.5, 0.5, -1, 1]) {
+    const x = Math.min(wide - w - 8, Math.max(8, p.x - w / 2 + by * most))
+    if (![0, 0.5, 1].some((u) => [y, y + h].some((v) => covered(x + u * w, v)))) return { x, y, tail: Math.min(w - POINT, Math.max(POINT, p.x - x)) }
+  }
+  return null
+}
+/** Pixels a bubble's point keeps from its rounded ends. */
+const POINT = 18
+
 /** Where a tip goes for a thing on a panel, so that it lies beside the panel and not over what stands under the thing (day-4, D144: over the ride's Thrill and View while he drew it). */
 export function besidePanel(on: Element): { readonly x: number; readonly y: number } {
   let panel: Element = on
@@ -155,6 +171,8 @@ export interface Overheads {
   /** A rocket goes up from the ground and opens over it. */
   rocket(x: number, z: number, n: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
+  /** Whether it stood on the page in the last frame, where it can be read. */
+  saying(): boolean
   /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over; `life`: seconds the thoughts grow older, none while the clock stands. */
   frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[], life?: number): void
   dispose(): void
@@ -179,6 +197,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   const handEl = Object.assign(document.createElement('div'), { className: 'run-hand', hidden: true })
   el.append(handEl)
   handEl.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('button'); if (b?.dataset.action) asked(b.dataset.action) })
+  /** What somebody says stood on the page in the last frame, to be read. */
+  let shown = false
   /** The panels that show, as boxes on the page. */
   const boxesOf = (which: string): Box[] => [...overlay.querySelectorAll(which)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }))
   const tipEl = Object.assign(document.createElement('div'), { className: 'run-tip', hidden: true })
@@ -367,13 +387,13 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
-        const w = wide(saidEl), h = tall(saidEl), x = p ? Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)) : 0, y = p ? Math.max(8, p.y - h - 16) : 0
-        // What somebody by a hotel says lay over the title of the hotel's open card.
-        saidEl.style.visibility = p && ![[x, y], [x + w, y], [x, y + h], [x + w, y + h]].some(([a, b]) => covered(a!, b!)) ? '' : 'hidden'
-        saidEl.style.left = px(x)
-        saidEl.style.top = px(y)
+        const at = p && besidePanels(p, { w: wide(saidEl), h: tall(saidEl) }, innerWidth, covered)
+        saidEl.style.visibility = at ? '' : 'hidden'
+        if (at) { saidEl.style.left = px(at.x); saidEl.style.top = px(at.y); saidEl.style.setProperty('--at', px(at.tail)) }
       }
+      shown = line !== null && said !== null && saidEl.style.visibility !== 'hidden'
     },
+    saying: () => shown,
     dispose() {
       style.remove()
       el.remove()

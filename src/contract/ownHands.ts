@@ -71,6 +71,8 @@ export interface OwnHands {
   readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number } | null
   /** R381: the hand lamp at the strap of his coat: whether it burns, and seconds since its key was pressed (his left hand is at it for a moment); `asks`: its key is still to be told. Absent: he has none. */
   readonly lamp?: { readonly on: boolean; readonly seconds: number; readonly asks: boolean }
+  /** R404: the key that winds the dressing in his coat round his arm is told him now, for the first time he is hurt with one and quiet enough to use it. Absent: not. */
+  readonly asks?: true
   /** A dressing wound round the right forearm by the left hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
   readonly binding: number | null
   /** It is on: the right sleeve wears it. */
@@ -139,6 +141,8 @@ export interface HandsState {
   readonly binding?: number
   /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
   readonly arm?: number
+  /** R404: ticks the line that names the wound's key has stood before him, in the whole night; as many as BIND_ASKS and it never stands again. Absent: it has not. */
+  readonly asked?: number
   /** One is on it, for the rest of the night. Absent: none. */
   readonly bound?: true
   /** A dressing in the coat, taken out of a hut's box or a pack while he was whole; he winds it on himself once he is hurt (src/core/breach/aid.ts). Absent: none. */
@@ -149,6 +153,10 @@ export interface HandsState {
   /** R372: what those that hunt him have learnt of his guns by `at`: one for each that fell to them, over all the night's areas, the older ones counting for less (animals/learned.ts). Absent: nothing. */
   readonly fell?: number
   readonly fellAt?: Tick
+  /** R401: a shot of his has hit an animal tonight. Absent: none has. */
+  readonly hurtOne?: true
+  /** R401: how many shots of his that hit nobody have gone off of late, and when the last did (data/prowl.ts `BANG`): all that hunt him have heard them, one by one or from one another. Absent: none. */
+  readonly bangs?: { readonly n: number; readonly at: Tick }
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }

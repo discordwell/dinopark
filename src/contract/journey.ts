@@ -30,6 +30,8 @@ export interface Journey {
   readonly areas: readonly HeartId[]
   /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
   readonly big?: BigOut
+  /** 420: the guests that were on the island as the night began, and how many of them were gone by the town road before its gate was shut: the rest nobody has found (the morning has them: MORNING.guests). Absent: a night left by an older version, or no guests. */
+  readonly guests?: { readonly on: number; readonly out: number }
   /** Every area that is his, for the paper's second sheet. */
   readonly owns: readonly HeartId[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
@@ -49,6 +51,8 @@ export interface Journey {
   readonly crossed?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
   readonly stood?: readonly number[]
+  /** R409: what lies about in the areas and on the roads he has been over. */
+  readonly litter?: readonly LitterThing[]
   /** R399, of the area he is in (core/journey/deeds.ts): the rounds he has fired in it, the squares he has gone over on foot, and the pens whose animal stood before him while his gun was loaded. */
   readonly shots?: number
   readonly trod?: readonly number[]
@@ -75,6 +79,8 @@ export interface LedInto { readonly pen: number; readonly slept: boolean; readon
 /** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
 export type Deed = 'lamp' | UnaskedWhat
 
+/** R409: something that lay about on his way, at its place on the island's map, metres; `turn`: its front, radians from +Z toward +X (a tree lies along its own X). */
+export interface LitterThing { readonly what: 'helicopter' | 'jeep' | 'tree'; readonly x: number; readonly z: number; readonly turn: number }
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
   /** R389: the pens whose animals know him since: he has stood by them at their fence, or one bit him and he let it live. Absent: none. */
@@ -266,6 +272,8 @@ export interface UnaskedNight {
 /** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
+/** R389, 407: the young one of the hatchery's hall as he is with it (core/breach/youngOne.ts): where it stands, and the way it looks (an entity's facing); how long he has been down by it, seconds; whether it goes a step; he has been by it (`met`); since when it lies asleep beside him. */
+export interface YoungNight { readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick }
 /**
  * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
  * lives; and the area it is rung from, null: the town.
@@ -326,8 +334,9 @@ export interface TownEnd {
   /** The dry stone walls beside it, a bay each, seen from the way's side. */
   readonly walls: readonly { readonly a: Vec2; readonly b: Vec2 }[]
   readonly lamp: Vec2
-  /** Where each of his men stands by the lamp, by roster place. */
+  /** Where each of his men stands by the lamp, by roster place, and where once he is among them (R403). */
   readonly stand: readonly Vec2[]
+  readonly among: readonly Vec2[]
 }
 
 /** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */

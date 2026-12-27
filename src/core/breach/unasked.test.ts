@@ -2,7 +2,7 @@
  * R389 (playtest day-4: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and nobody asks of him. It is within his reach,
  * it takes its time, let go of it falls back, and the animal answers it.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed, Tick } from '../../contract/ids.ts'
@@ -19,10 +19,13 @@ import { spoken } from '../view/speech.ts'
 import { pipeAt, pipeIn, withHallPipe } from './knocker.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { withOneNight } from './oneNight.ts'
-import { clearBelow } from './roomPlace.ts'
+import { NETS } from '../data/halls.ts'
+import { clearBelow, hallPoint } from './roomPlace.ts'
 import { unaskedAt, unaskedIn } from './unaskedAt.ts'
 import { usableOf } from './usable.ts'
 
+// A hall takes some seconds to lay, and half a minute on a machine that is busy.
+vi.setConfig({ testTimeout: 180_000 })
 const nights = new Map<HeartId, BreachAct>()
 /** The compact park as the area `hall` of a journey, as it is laid. */
 const hallOf = (hall: HeartId): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }
@@ -120,6 +123,15 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
   }
 }, 180_000)
+
+it('the cliffs: at neither of the barred windows does his head go through', () => {
+  const { level } = hallOf('aviary'), room = level.rooms!.find((r) => r.hall === 'aviary')!, at = (x: number, z: number) => hallPoint(room, { x, z })
+  for (const s of [-1, 1]) for (const x of [NETS.bars.from + 0.3, (NETS.bars.from + NETS.bars.to) / 2, NETS.bars.to - 0.3]) {
+    expect(clearBelow(room, at(s * x, 11.6)), `${s * x}, at the bars`).toBe(false)
+    expect(clearBelow(room, at(s * x, 11.3)), `${s * x}, an arm's length off`).toBe(false)
+  }
+  expect(clearBelow(room, at(4.8, 10.8))).toBe(true)
+})
 
 it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {
   const from = at('landing'), z = from.level.unasked!.zone!

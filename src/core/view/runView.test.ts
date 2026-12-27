@@ -8,13 +8,13 @@ import { preview, reading } from '../frontback/hand.ts'
 import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
-import { ofDay, tickAt } from '../running/clock.ts'
+import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { threatNow } from '../running/escapes.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
-import { animalView, crossedOut, handSays, penSays, thoughtSays, threatView } from './runView.ts'
+import { animalView, crossedOut, handSays, offerUnread, penSays, thoughtSays, threatView } from './runView.ts'
 import { POINTED, ROOM_HELPS } from './runWords.ts'
 import { towerCard, type HandFrame } from './fbView.ts'
 
@@ -138,6 +138,24 @@ it('says with a thought of no room what would hold more, where that can be had',
   expect(thoughtSays(few, 'full', at(door))).toBe(`${POINTED.thoughts.fullRide} ${ROOM_HELPS.cabins}`)
   const says = thoughtSays(run, 'full', at(penEnds(pen).front)), can = act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen.id }).ok
   expect(says).toBe(`${POINTED.thoughts.full} ${can ? ROOM_HELPS.tower : ROOM_HELPS.towerLater}`)
+}, 60_000)
+
+// day-6, 2026-12-26 (D267): "Do NOT let a cheap offer pass unread: offers time out while the game runs."
+it('knows an offer that is going home unread, late in its month and not before', () => {
+  const offer = { kind: 'buyer', month: 2, until: 0, pen: 1, species: 'stegosaurus', m: 12, nth: 0 } as const, at = (hour: number) => 20 * DAY_TICKS + tickAt(hour)
+  expect(offerUnread({ offer, tick: at(12) }, 0)).toBe(false)
+  expect(offerUnread({ offer, tick: at(18) }, 0)).toBe(true)
+  expect(offerUnread({ offer, tick: at(18) }, 9)).toBe(false)
+  expect(offerUnread({ offer: { ...offer, taken: 'Bramble' }, tick: at(18) }, 0)).toBe(false)
+  expect(offerUnread({ offer: null, tick: at(18) }, 0)).toBe(false)
+})
+
+// day-6, 2026-12-26, s1698 (D252): "All they saw was lanes and yards." "Never found who said it or about what."
+it('says with a crossed eye whose guests they are', () => {
+  const { run } = playRunning(4, 'optimiser', { days: 5 }), pen = run.park.pens.at(-1)!, door = penEnds(pen).front
+  const says = thoughtSays(run, 'works', { x: (xOf(door) + 0.5) * CELL_WORLD_METRES, z: (yOf(door) + 0.5) * CELL_WORLD_METRES })
+  expect(says).toContain(`They came to see ${pen.name}`)
+  expect(says).toContain('from its rail')
 }, 60_000)
 
 // day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds four lines of some thirty letters (.run-held, animalCard.ts).

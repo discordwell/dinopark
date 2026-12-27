@@ -46,6 +46,8 @@ const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => als
 
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
+/** Whoever is drawn this high, metres, is no longer on the ground: in a cabin, a car of a coaster, on a platform. */
+const OVER_GROUND = 2
 
 /** What is held over the area before a click: laid on its own layer, so the still scenery is not laid again. */
 export interface Held {
@@ -82,6 +84,8 @@ export interface AreaStage {
   draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
+  /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
+  up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
   /** Where a young one in the yard is now, by its key, in the site's metres. */
@@ -200,6 +204,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     banks = on
     if (on) root.add(on.group)
   }
+  const up = (x: number, z: number): number => banks?.up(x, z) ?? 0
+  /** Whoever and whatever is on the ground stands on it as it is drawn, bank or lawn (D287: the four stood in it to the hair); who rides over it in a cabin or a car does not. */
+  const lift = (x: number, y: number, z: number): number => (y < OVER_GROUND ? y + up(x, z) : y)
+  const onGround = (e: EntityView): EntityView => { const y = lift(e.at.x, e.at.y, e.at.z); return y - e.at.y < 0.05 ? e : { ...e, at: { ...e.at, y } } }
+  const onFeet = (w: Walker): Walker => { const was = w.y ?? 0, y = lift(w.x, was, w.z); return y - was < 0.05 ? w : { ...w, y } }
 
   return {
     root,
@@ -270,16 +279,16 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       const planted = all.filter(isGarden)
-      garden.draw(fbMeadow(stands).rides?.clears(planted) ?? planted, wall, half)
+      garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half)
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
-      movers.sync(moving, 0, about?.out.length ? 2 : Infinity)
+      movers.sync(banks ? moving.map(onGround) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
       heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       heldPieces(held?.pieces ?? [])
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open) || smallChanged
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open) || smallChanged
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -295,8 +304,9 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (walking && walking.still.parent !== stillRoot) { stillRoot.add(walking.still); movingRoot.add(walking.moving) }
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
-      const crowdChanged = guests.draw(near ? about?.guests ?? [] : [], time, guestScale(half))
-      const keepersChanged = keepers.draw(near ? about?.keepers ?? [] : [], time, guestScale(half))
+      const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
+      const crowdChanged = guests.draw(feet(about?.guests), time, guestScale(half))
+      const keepersChanged = keepers.draw(feet(about?.keepers), time, guestScale(half))
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
         pass.still = swap(pass.still, stillRoot)
@@ -317,6 +327,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     riding: () => herds.riding(),
     chasing: () => herds.chasing(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    up,
     youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,

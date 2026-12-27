@@ -48,7 +48,7 @@ export function townEnd(gate: Gate): TownEnd {
     return Array.from({ length: n }, (_, k) => ({ a: add(a, scale({ x: b.x - a.x, z: b.z - a.z }, k / n)), b: add(a, scale({ x: b.x - a.x, z: b.z - a.z }, (k + 1) / n)) }))
   })
   const walls = [1, -1].flatMap((hand) => Array.from({ length: bays }, (_, k) => ({ a: beside(k, hand), b: beside(k + 1, hand) })))
-  return { gate: { at: gate.at, yaw: gate.yaw }, way, lanes, houses, walls: [...walls, ...between], lamp: put(T.lamp.s, T.lamp.side), stand: T.stand.map(([s, side]) => put(s, side)) }
+  return { gate: { at: gate.at, yaw: gate.yaw }, way, lanes, houses, walls: [...walls, ...between], lamp: put(T.lamp.s, T.lamp.side), stand: T.stand.map(([s, side]) => put(s, side)), among: T.among.stand.map(([s, side]) => put(s, side)) }
 }
 
 /** What of a house stops a body: its outline, round its own middle turned as it is drawn (its front along its +Z). */

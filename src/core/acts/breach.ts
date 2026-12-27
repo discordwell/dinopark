@@ -27,7 +27,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
-import { usableOf } from '../breach/usable.ts'
+import { armWants, usableOf } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
@@ -43,6 +43,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
@@ -52,6 +53,7 @@ import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAl
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
+import { roundSleepers, stepWayIn, wayInput } from '../breach/wayIn.ts'
 import { rideInput } from '../breach/rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
 import { stepPens } from '../breach/animals/holders.ts'
@@ -67,13 +69,14 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
+import { knowsOfOne, stepArm, stepAsked, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
 import { stepPalm } from '../breach/treats.ts'
+import { stepYoung } from '../breach/youngOne.ts'
 import { knocks } from '../breach/knocker.ts'
 import { manNear } from '../breach/hits.ts'
 import { offLook } from '../breach/usable.ts'
@@ -145,7 +148,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   ;[b, input] = turnsOn(b, input)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
-  input = stepsUp(level, b, roomsInput(b, input))
+  input = stepsUp(level, b, roomsInput(b, wayInput(level, b, input)))
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   // R294: his gondola first: what it carries him by is no step of his.
@@ -161,7 +164,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   if (b.glass !== undefined) player = asideOfTrain(level, b, player)
-  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundTrolley(level, b, before.at, roundCart(level, b, before.at, roundYoung(level, b, before.at, player)))
+  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundTrolley(level, b, before.at, roundCart(level, b, before.at, roundSleepers(level, b, before.at, roundYoung(level, b, before.at, player))))
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {
@@ -193,6 +196,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
     b = layTrolley(level, stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events))
+    // R402: what lives in the area's own way down.
+    b = stepWayIn(level, b, before, events)
     player = b.player
   }
 
@@ -341,7 +346,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
-    ...(b.hands !== undefined && b.hands.shotAt === undefined && b.armed ? { quiet: true as const } : {}),
+    ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
@@ -390,11 +395,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, act.journey, events)
   b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
+  b = stepYoung(level, b, before.at)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
   if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
+  // R401: and that he has hurt one is known of him, not that he has fired.
+  if ((shotHit !== null || shotBigOne) && b.hands !== undefined && b.hands.hurtOne !== true) b = { ...b, hands: { ...b.hands, hurtOne: true } }
+  else if (shotFrom !== null && shotHit === null && !shotBigOne && b.hands !== undefined) b = { ...b, hands: { ...b.hands, bangs: { n: bangsNow(b.hands, b.tick) + 1, at: b.tick } } }
   // R351: the glass he is in, and what it has taken; one that goes is heard about the park.
   if (b.glass !== undefined) {
     const from = events.length
@@ -444,6 +453,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...mended.events)
   const bled = b.hurt !== undefined
   b = stepArm(stepBinding(b, events), input.use && (onArm || usableOf(level, b)?.kind === 'arm'), events)
+  b = stepAsked(b, b.hurt !== undefined && armWants(b))
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
   // ---- relays (r77, R19) and the strongpoint door (r75)

@@ -122,6 +122,17 @@ export function nowKnowsToSlide(): void {
   slid = true
   if (kept) try { window.localStorage.setItem(SLID, '1') } catch { /* for this page */ }
 }
+/** R407: how often he has set an animal down by himself and done well by it, or that he wants the gold square for good (src/game/running/ownWay.ts). */
+const OWN = 'dinopark.ownWay'
+let own: number | 'always' | null = null
+export function ownWayKept(): number | 'always' {
+  if (own === null && kept) try { const v = window.localStorage.getItem(OWN); own = v === 'always' ? v : Math.max(0, Math.floor(Number(v ?? 0)) || 0) } catch { /* never, then */ }
+  return own ?? 0
+}
+export function keepOwnWay(now: number | 'always'): void {
+  own = now
+  if (kept) try { window.localStorage.setItem(OWN, String(now)) } catch { /* for this page */ }
+}
 export function hasNowBeen(what: Been): void {
   if (hasBeen(what)) return
   farthest = BEEN_IN.indexOf(what)

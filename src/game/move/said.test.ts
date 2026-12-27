@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { HEARTS, areaSpec } from '../../core/data/areas.ts'
 import { MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
 import { saidInOrder } from './said.ts'
@@ -19,6 +20,10 @@ describe('what is said of the move (R148 step 4, R150)', () => {
 
   it('answers "no dice; they\'re confirmed" with the notice confirmed in its picture, not in words', () => {
     expect(saidInOrder(['noDice'])).toEqual([{ chat: { id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' } }])
+  })
+
+  it('names the price of the next piece of the island as it is there', () => {
+    expect(MOVE_WORDS.nextPieceM).toBe(Math.min(...HEARTS.flatMap((id) => areaSpec(id).priceM || [])))
   })
 
   // Round twenty-two: the resorts card opened first and the lease waited in the chat until it was put away.

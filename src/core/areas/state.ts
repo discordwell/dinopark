@@ -24,6 +24,7 @@ import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
 import type { OwnDay } from './ownDay.ts'
+import type { Litter } from './litter.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
 import type { StoneAsked } from './stone.ts'
@@ -318,6 +319,8 @@ export interface Isle {
   readonly parties?: readonly PartyOutcome[]
   /** Where one of the men fell on a road between two areas (R394), metres of the island. */
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
+  /** What the big night left lying about, till it is towed away (litter.ts, R409). */
+  readonly litter?: readonly Litter[]
   /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
   readonly crew?: Crew
   /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */

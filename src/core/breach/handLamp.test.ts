@@ -111,6 +111,8 @@ describe('the animals over the doors', () => {
     for (const area of ['landing', 'hatchery', 'stables', 'aviary'] as const) {
       const { level } = laid.get(area)!, spots = nameSpots(level), beasts = spots.filter((s) => s.animal !== undefined)
       for (const h of level.rooms!.at(-1)!.hatches) {
+        // R402: an area's own way down has its own board over its end, and nobody's name.
+        if (h.own !== undefined) continue
         const whose = h.whose?.pen ?? h.pen, here = beasts.filter((s) => s.pen === whose)
         // Over its door, on the board, at the ladder, and on both walls of its tunnel.
         expect(here.length, `${area} ${h.pen}`).toBeGreaterThanOrEqual(3)

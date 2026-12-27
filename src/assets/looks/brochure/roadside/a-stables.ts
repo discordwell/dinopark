@@ -112,6 +112,11 @@ function steps(m: Cut, r: Rand) {
       m.quad(bottom ? hide : black, [l, h - .188, a], [u, h - .188, a], [u, h - .188, b], [l, h - .188, b])
     }
     m.box(bottom ? oak : sky, s * 2.373, y + 2.651, 0, 1.44, .338, 3.334)
+    // 439 (playtest far-9: eight seconds along the landing's rail in the dark for the way down): the edge of the landing where a flight goes down is painted, as wet as the lip of a drop, and so are the two posts it goes down between.
+    m.surface = tile.lip
+    m.box('#efe6c8', s * 1.66, y + 2.826, z, .13, .02, 1.5)
+    for (const t of sides) m.box('#efe6c8', s * 1.62, y + 3.42, z + t * .8, .1, 1.16, .1)
+    m.surface = bottom ? held : tile.wicket
     for (const t of sides) {
       const u = z + t * .752
       m.beam(bottom ? hide : black, [-3 * s, y + .144, u], [1.72 * s, y + 2.71, u], .323)

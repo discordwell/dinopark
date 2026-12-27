@@ -852,10 +852,36 @@ caught that went home behind a keeper's bucket; words of his by one that hatched
 true can be said nobody comes. Nothing points to him, no line at the foot of the page, no money, no count; he stands there only when the view comes that way, and speaks when nobody else does. Undo: `whoWasThere` giving null.
 `src/core/view/deedWords.ts` has the words, `src/game/areas/whoWasThere.ts` how he stands there.
 
+**R401. What they know of him is whether he has hurt one.** The coordinating session's (2026-12-27, `home/unasked`), reversible; a playtester who has worked with dogs for eleven years and does not shoot at animals (far-9), bitten by two
+raptors: "I pointed the rifle straight up and FIRED ONE SHOT AT THE SKY. BOTH RAN. ... BEST MOMENT so far." Until then whoever had fired once was known by no pair within hearing any more, and no pair of the island needed less of him
+for it. Now that his gun has spoken is no matter; that it has hurt an animal is, to all who hear that shot and for the whole night. A shot that misses one close by its head (`BANG.misses`) is as if it had hit, for that pair: it was looked
+at down a barrel, and what went by was meant for it. A bang that hits nobody frightens: the pair that is about him near by runs, and begins its count of him again. At the first it runs up to twenty-eight metres, at the next within seven
+minutes, whichever pair it is, nine; after that none of them minds it, and every second time it is back to see what that was. It is as loud as ever and calls whoever hunts within its hearing; those he has taught what his gun does (R372)
+lie in wait for it as they did. Bites a night, over nine islands (`tools/play/hidden.ts`): one who never fires 4.9; one who fires at the sky once when he is bitten 6.6 before and 5.1 now; one who does so at every growl 6.7 before, and 4.2
+now with sixteen shots. With a longer run and each pair counting for itself that last one had 1.9: then the sky was the answer to everything. Undo: `BANG.runs` empty; `HandsState.hurtOne` set by any shot.
+
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
 On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
 game and into its file. Undo: `hasWall` false in `breedGame.ts`. `src/game/areas/hisWall.ts`, `src/game/app/gameSave.ts` (`Hung`).
+
+**R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
+or word. That is the worst thing about the morning". So one of those who came home says good morning, with his own face, before a letter comes and before anybody speaks of money: who is with him, and who is not ("Okafor was in the room with
+you as it began"). From then on, for as long as the island stands, each works at a guard station (a keepers' yard where there is none), whose card has his name and face; he can be seen before its door and pointed at; and of an afternoon one of
+them goes to the stone or the wreath of somebody who did not come back. Who died is spoken of by them and by nobody else: with none of them alive nobody says good morning. An animal's card tells for eight days that it was out in that night, and
+what it was to him; and the strip says how many were hurt, or that it was the night. Undo: `Isle.crew` never set. `src/core/areas/crew.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`.
+
+**R409. What the night left lies there.** The coordinating session's (2026-12-27, `home/late`), reversible; the same playtester: "I saw no wreck and no siren." The wrecked helicopters lie on the airfield in the morning, the smashed jeeps by
+the roads, the jeep he left where it stopped, and the trees across a road, each where it lay. The day after the first a lorry comes for each jeep and tree, one after another, stands by it, and tows it along the island's roads to the landing; the
+helicopters have a day more. What stood below ground nobody sees by day. By the town's gate its lamp stands, and the street behind it has its walls. Undo: `LITTER.lies` 0 and no `litter` in the morning's entry. `src/core/areas/litter.ts`,
+`src/core/journey/leavesLying.ts`.
+
+**R412. They were the ones in the truck.** The coordinating session's (2026-12-27, `home/after`), reversible; a playtester set the station on an animal that was out, the second dart hit, and it went to the four "to thank them: nobody on the
+grass ... Not a line about the hunt from any of them. A little let down." So the report of an escape says who brought it home, by name, where men of the four work at the house that went ("Reyes and Marsh brought Sprout home."), and only what
+they did: put to sleep by them and fetched by the keepers is said so. When they are back all of them stand before their door till the next morning, and each pointed at tells his part of it once: who had the wheel, who the darts, what it did.
+Where people were hurt or it died none of them makes light of it; nothing is a reproach, and nothing is advice. By day there is always somebody before a door they work at, in sight and not behind their house; one who works alone goes to the
+stone or the wreath in the evening. While the truck is out the house's card says "Out with the truck." Nothing of it is pointed to. Whoever stands on a slope stands on it, and so does what the player sets there. Undo: `huntOf` null.
+`src/core/areas/hunt.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`, `src/game/areas/standing.ts`.
 
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
@@ -908,6 +934,23 @@ had been a rail with a wheel on it. So: from standing or at a walk it comes roun
 backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
 heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
 
+**R402. Never the same way twice.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; a playtester who had gone through the whole night and loved it (far-8): "the same job four times over makes it longer than its story is";
+three others before him said the same in their words. The wheel wound by hand in every keepers' room is the owner's and stays, and so does the first park's way: the hatch in a pen, which teaches it. In every other area the way TO the wheel is
+another: its own house has a way down that is no hatch, made of what stands there, with somebody living in it, something one can do wrong in it, and one thing it gives that no other does. He is to see and hear at the gate that this area is
+another one: a board with a picture of its way, one after another to the house, lit, with no word and no arrow; and one sound that carries. On the paper the house has that picture and the way is drawn under the ground as a gallery is on a
+plan. The pens' hatches are all there, and lead down as ever, for whoever looks for them on the map: only the lanterns of their gates are out. The keepers' rooms are never broken into (R179), and nothing comes into these ways either: a head
+through a hole in the boards, a wing past the net, her weight on the roof; each warns first, whoever is hurt is no worse for a second one, and nobody dies there. He says nothing at a later gate: no recorded line is true there. Built so far:
+under the barn at the stables, through the nest at the hatchery, along the nets at the cliffs. Undo: `WAY_OF` empty (src/core/data/waysIn.ts).
+
+**R403. Under the lamp he has them for as long as he stands there.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; it goes on from R355. The same player: "I had come an hour for these four, and I got four steps and no word
+more." Come among them, their names said, he has them turn to him and make room, half a ring round him; where one is dead there is a gap in it. Then each who has something of this night to say or do does it: one takes the lamp up off the ground;
+who knocked in the tunnels knocks on the lamp's post as he did on the pipe; whoever was heard on the radio says it again to his face, in the recorded words; one takes the gun out of his hand. Nobody says what he did not say that night, and no
+word is new. It grows dark when he goes on down the street between them, and they with him, and not before. Stood long enough, one of them goes some steps on and looks back. Their voices come from where they stand. The card says of the guests
+what is known that night: how many there were, how many had got out by the town road before its gate was shut, and how many nobody has found. Undo: `TOWN_END.among.metres` and `one` to 0 leaves them standing; `Journey.guests` left out.
+
+**R404. The key that binds a wound is named once.** The coordinating session's (2026-12-27, `home/ways-in`), reversible. The same player carried a bandage for three hours and found its key "by guessing", on the last road. The first time he is hurt
+and has one, and his hand would go to his arm, one line names the key, as one names the map's and one the lamp's, and never again; and it stands on the sign every night opens with and every pause shows. Undo: `BIND_ASKS` 0.
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought
@@ -922,6 +965,8 @@ found: it is the one of his men who is near in that area, the same who comes whe
 from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else. Where he has not gone back to it, the knocks come again in the hall of each later area, a little after
 he has come in, until he has. What goes on by itself where somebody has just been (a tap, a kite, a tune) stops as he comes once in a night, the first he comes to, and no other does (far-8: "the fifth of the kind"). A telephone that rings
 rings till he answers it, and somebody is there: one of his men he has not heard of yet, by the recorded line; or else the sound of the next place he comes to, and steps that go away from it; or, where none of them lives, breath.
+The young one of the hatchery's hall answers whoever comes to it before he has found its lamp (far-8: "it stands like a statue, no reply to anything"): it turns to him, is quiet while he is down by it, comes close, goes some steps after
+him as he goes, and lies down by him where he stays. And no leg of a footbridge stands before a stair out of a sunk way (far-9, held there three times: "I saw the stairs and could not step on them"): `tools/play/ups.ts`.
 Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null; `withHallPipe` as given; `phoneAt` null; `canStop` false.
 
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
@@ -959,6 +1004,18 @@ Watched and heard on 2026-12-26 (`home/evening`), when it had been seen on still
 where they are seen best, comes with the last of them to its stand and travels without a jolt (`lineFocus`, `gfx/rigs/follow.ts`); it is evening from the first step on, and light makes what it falls on brighter
 in its own colours in place of white (`LIT_UP`); the rockets of the end open in the picture; it has a waltz of its own that ends as the photograph is taken (`core/data/eveningTune.ts`), and the zoo's tune, the
 stations' and the till are silent for it; the photograph is held up through the night, and the panels and the next letter come with the morning.
+
+**R406. Whoever is ahead of a letter is asked whether he would go further.** The coordinating session's (2026-12-26, `home/own-way`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and for day-6, who knows such
+games and met every ask of the zoo two to four days early: "is this a phone game?", "nice, funny, probably done by tonight". Under a stamp set before the letter's own day its party says, in its own voice, what it would come to see on that day,
+and three sums: what comes now, what the morning after if it is there, what if it is not. The founders would see all three kinds they have hatched, or stand before one; the Welfare Board a pool, shade and a post at every rail, or company for
+one that has none of its kind; the investors one kind more from one ride, or a hundred more still here at seven (`running/further.ts`, `view/furtherWords.ts`; what each asks and why: `round-15/further.md`). The money now is what "OK" is, and saying
+nothing; the next letter comes the next morning either way. Measured over forty zoos and three scripted builders (`tools/play/wise/further.ts`): going further was right in 38, 55 and 67 of a hundred for the three letters, more often for whoever
+had money lying about (51, 63, 75) than for whoever had none (25, 47, 58), and what they wanted was there in 69, 95 and 79. Undo: `FURTHER.pays` empty.
+
+**R407. The gold steps back for whoever does well without it.** The coordinating session's (2026-12-26, `home/own-way`), reversible; day-6: "The gold square and the gold frame play the game for me if I let them." Whoever has set three animals
+down elsewhere than on the assistant's gold square and was no worse off for it (as well fed, as clear a view, nine tenths of the guests for the money) no longer sees the square, nor the gold frame round the animal he would buy: "You do not need
+me for this. Call me." His key (F), held, or his button under the list has both back at once, for what is in hand, and pressed once more for good. One set on the gold takes one back from the count, so whoever goes by it never sees a difference
+(`game/running/ownWay.ts`, `view/goodSpot.ts` `judged`). It goes with the browser, as the keys do. Undo: `OWN_TIMES` Infinity.
 
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
