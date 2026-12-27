@@ -72,6 +72,17 @@ function pool(m: Cut) {
     m.surface = tile.pond
     m.disc('#3a848e', 0, .942, 0, 1.24, 1.24, 16)
     m.surface = tile.enamel
+    for (const s of sides) {
+      m.at([0, 0, 0], s * PI / 4, () => {
+        for (let i = 0; i < 5; i++) streak(m, -.21 + i * .09, .83, 1.368, .064, .82, '#446b77')
+      })
+    }
+  })
+}
+
+/** The rain that comes down the shaft into the basin: a piece of its own, for it stops when something stands over it (R418; keeper.own.hall). */
+export function rainfall(m: Cut) {
+  m.at([0, 0, BASIN.z], 0, () => {
     const rand = random(72)
     // Little crowns and broken rings. Rain is in two layers, pale where
     // the drops pass the sky and darker where they pass in front of rock.
@@ -91,11 +102,6 @@ function pool(m: Cut) {
           }
           lit(m, () => m.tri(sky, [-.052, .95, 0], [.038, .95, 0], [.061, 1 + rand() * .17, 0]))
         }
-      })
-    }
-    for (const s of sides) {
-      m.at([0, 0, 0], s * PI / 4, () => {
-        for (let i = 0; i < 5; i++) streak(m, -.21 + i * .09, .83, 1.368, .064, .82, '#446b77')
       })
     }
   })
@@ -224,7 +230,8 @@ export const high: Room = {
     lamp(0, 4.15, BASIN.z, 'sky', 3.5 - 3 * shade),
     ...(shade < .62 ? [lamp(0, 1.92, BASIN.z, 'sky', 1.8)] : []),
     lamp(2.36, 2.46, 6.62, 'brood', 1.8),
-    lamp(5.95, 2.48, -5.99, 'sky', 1.35), lamp(-5.95, 2.48, 5.99, 'sky', 1.35),
+    // What of the shaft's light lies in the corners goes with it (R418).
+    lamp(5.95, 2.48, -5.99, 'sky', 1.35 - .95 * shade), lamp(-5.95, 2.48, 5.99, 'sky', 1.35 - .95 * shade),
   ],
   local: own => own === 0 ? [lamp(0, 2.23, .83, 'ember')] : [],
   work(p) {

@@ -6,7 +6,7 @@
 import type { JeepWant, RoadBlock, RoadJeep, RoadSpec } from '../../contract/journey.ts'
 import type { LandStand, LandThing } from '../../contract/land.ts'
 import type { LyingDead } from '../../contract/level.ts'
-import { JEEP, ROAD_JEEPS as J, ROAD_LIES } from '../data/journey.ts'
+import { CARS, JEEP, ROAD_JEEPS as J, ROAD_LIES } from '../data/journey.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
@@ -45,7 +45,8 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
     let along = between(J.along)
     while (!dry(pointAlong(line, along).at)) along += 4
     const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), ROAD_LIES.half - 0.4)), yaw = yawAlong(q.along) - 0.12
-    const could = J.wants[late]! as readonly JeepWant[], what = could.length === 0 ? undefined : could[rng.int(could.length)]
+    // R418: it is the second he drives tonight that dies under his hand, once, on whichever road that is.
+    const could = spec.cars === undefined ? (J.wants[late]! as readonly JeepWant[]) : spec.cars.drove === 1 && spec.cars.died !== true ? (['battery'] as const) : [], what = could.length === 0 ? undefined : could[rng.int(could.length)]
     kept.push({ at, radius: 3.4 })
     let wants: RoadJeep['wants']
     if (what !== undefined) {
@@ -62,13 +63,18 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   // ---- what stops one, on every arm
   const free = createRng(spec.seed).fork('through')
   const blocks = lies.lines.map((l, arm): RoadBlock => {
-    const through = free.next() < J.through && spec.to[arm] !== 'town'
+    // R418: the third car's road ends, whichever arm he takes, at a large one that feeds across it, and what is left of it on foot is short. Not on the road to the town, which has the night's big one.
+    const feeds = spec.cars?.drove === 2 && !spec.to.includes('town')
+    const through = free.next() < J.through && spec.to[arm] !== 'town' && !feeds
     let along = metresOf(l) * between(J.block)
+    if (feeds) along = metresOf(l) - CARS.feeds.ends
     while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26)) along -= 5
-    const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
+    const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = feeds ? 'feeds' as const : through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
     if (through) along = metresOf(l) - J.gate
     const q = pointAlong(l, along), across = right(q.along)
-    if (what !== 'gate') kept.push({ at: q.at, radius: 5.4 })
+    if (what !== 'gate') kept.push({ at: q.at, radius: what === 'feeds' ? CARS.feeds.room : 5.4 })
+    // A bough with its leaves on, off a tree beyond: what it feeds on, and a person goes by on either hand of it.
+    if (what === 'feeds') stands.push({ id: `block:${arm}:bough`, kind: 'thicket', at: add(add(q.at, scale(q.along, CARS.feeds.beyond)), scale(across, CARS.feeds.bough)), radius: 1.5, top: 1.15, yaw: 0 })
     if (what === 'mast') {
       // A great tree, down across it, its crown in the ditch: round its root end there is room for a person.
       const yaw = exact.atan2(-across.z, across.x) + lean

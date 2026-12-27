@@ -35,7 +35,7 @@ export type ClipName =
   | 'earn' | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
-  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
+  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent'
 
 export interface AssetSpec {
@@ -229,8 +229,9 @@ export const ASSETS = [
   { name: 'keeper.own.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: "Four metres of that hall's wall, front +Z into it." },
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number." },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
+  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
-  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },
+  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's siren holds." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },
   { name: 'keeper.board', size: [3.5, 4, 0.35], pivot: 'base', clips: ['on', 'dead'], what: "The board of the zone's pens. 0 the board; 1000 + a tunnel variant one pen's tag, its lamp red (on) or pale (dead)." },
   { name: 'keeper.bench', size: [3.1, 2.6, 1.5], pivot: 'base', clips: [], what: "The keepers' workbench: kettle, mugs, lamp, wireless, a chair with a jacket over it." },
@@ -276,7 +277,7 @@ export const ASSETS = [
   // R340, R341: the night across the island (src/assets/looks/brochure/journey).
   { name: 'jeep.road', size: [2.4, 2.1, 4.5], pivot: 'base', clips: [], what: 'The jeep on a road at night that runs, by its variant: its door open or shut, seen from its seat, its lamps, what was done to it.' },
   { name: 'jeep.wheel', size: [0.44, 0.44, 0.08], pivot: 'base', clips: ['turn'], what: 'Its steering wheel, its hub at the pivot, turned by the clip: half a turn of the clock is straight ahead.' },
-  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right.' },
+  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right; 4 the wiper before its wheel, standing up from its pivot.' },
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
   { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
@@ -304,6 +305,8 @@ export const ASSETS = [
   { name: 'prop.half-mast', size: [19, 37, 3], pivot: 'base', clips: [], what: 'One still black ribbon flag at half staff for a door with losses, on the morning plan only.' },
   { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
   { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
+  { name: 'prop.steam', size: [2.4, 2.2, 1.5], pivot: 'base', clips: ['on'], what: 'R418: what goes up from the straw a large animal lay in till a moment ago, `on` the seconds since; thin after some six, and then none.' },
+  { name: 'prop.ball', size: [0.72, 0.72, 0.72], pivot: 'base', clips: ['on'], what: "R418: an animal's play ball, rolling toward +Z: `on`, how far round, radians. Canvas in six pieces of two colours, a seam closed by hand, creased where it is carried in a mouth." },
   { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },

@@ -274,7 +274,8 @@ export function entityLights(e: EntityView): Light[] {
   const bays = span ? Math.max(1, Math.round(e.length! / width)) : 1
   const bay = (e.length ?? width) / bays
   posed.position.set(e.at.x, e.at.y, e.at.z)
-  posed.rotation.set(0, e.facing, 0)
+  // A lamp that hangs and swings (R418) throws its light from where it is.
+  posed.rotation.set(-(e.tilt ?? 0), e.facing, e.roll ?? 0, 'YXZ')
   posed.scale.set(span || e.length === null ? e.scale : e.length / width, e.scale, e.scale)
   if (!span) return worldLights(posed, lights)
   const row: Light[] = []
@@ -295,7 +296,7 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
       if (!which(e.asset)) return []
       // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
       const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
-      const state = [e.asset, e.clip, e.variant, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0].join('|')
+      const state = [e.asset, e.clip, e.variant, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0, e.tilt, e.roll].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
       const points = entityLights(e)
@@ -319,7 +320,7 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
   // The keepers' lamps, drawn with the zone you are under (home/rooms).
   'keeper.lamp', 'keeper.along', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench',
-  'keeper.own.hall', 'keeper.own.piece', 'keeper.own.thing', 'keeper.happens', 'keeper.rails', 'keeper.handcar', 'keeper.chest',
+  'keeper.own.hall', 'keeper.own.piece', 'keeper.own.thing', 'keeper.behind', 'keeper.happens', 'keeper.rails', 'keeper.handcar', 'keeper.chest',
   'keeper.way.bay', 'keeper.way.mouth', 'keeper.way.door', 'keeper.way.sign',
   // The lamp by the pipe somebody knocks on (R389).
   'prop.unasked'])

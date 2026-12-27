@@ -19,6 +19,8 @@ export const JEEP_SOUND = {
   verge: { level: 1, hz: 420, seconds: 1.1, thuds: 6, thudHz: 84 },
   /** R375: two reeds a third apart, as old jeeps have them. */
   horn: { level: 0.95, hz: [349, 440], seconds: 0.62 },
+  /** R418: a stroke of its one wiper over the wet glass, its rubber worn. */
+  wipes: { level: 0.5, hz: [980, 1420, 860], seconds: 0.92, rubHz: 720, knockHz: 210 },
   brakes: { level: 0.42, hz: [820, 610], seconds: 0.7 },
   stops: { level: 0.7, seconds: 1.8 },
   cools: { level: 0.3, hz: [1900, 3400], seconds: 1.5 },

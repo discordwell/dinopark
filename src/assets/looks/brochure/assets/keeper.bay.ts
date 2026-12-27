@@ -3,6 +3,7 @@ import { K, stencil } from '../keeper.ts'
 import calf from './animal.triceratops.ts'
 import hunter from './animal.velociraptor.ts'
 import type { Light } from '../press.ts'
+import { STIRS, stirsAt } from '../../../../core/data/sirens.ts'
 import { UNASKED } from '../../../../core/data/unasked.ts'
 
 // The treatment bay behind its glass, eight metres along the room's wall and five deep: the one white place down here. Origin on
@@ -247,6 +248,15 @@ export default define('keeper.bay', (press, variant) => {
     body.root.rotation.y = -PI / 2 + 0.06
     root.add(body.root)
     const neck = body.root.getObjectByName('neck'), sling = cloth.finish(false), turns = handle.finish(false), S = UNASKED.sling
+    // Its eyes are shut (548): two lids over them, in the head's own frame (animal.triceratops.ts `eyes`), that go up into the brow.
+    const skin = new Cut(press), hide = press.night ? '#2c8f77' : '#12b698'
+    for (const s of [-1, 1]) skin.at([s * 0.68, -0.2, 0.593], s * 0.85, () => {
+      for (const [col, y0, y1, w0, w1] of [[hide, 0, 0.2, 0.25, 0.23], ['#1d5c50', -0.03, 0, 0.2, 0.25], [hide, -0.2, -0.03, 0.12, 0.2]] as const) skin.quad(col, [-w0, y0, 0.105], [w0, y0, 0.105], [w1, y1, 0.105], [-w1, y1, 0.105])
+    })
+    const lids = skin.finish(false)
+    lids.position.y = 0.207
+    body.root.getObjectByName('head')?.add(lids)
+    const opens = (eye: number): void => { lids.scale.y = 1 - 0.86 * eye }
     turns.position.set(S.hand.x, S.hand.high, 0.25)
     root.add(sling, turns)
     const put = (breath: number, high: number): void => {
@@ -254,23 +264,33 @@ export default define('keeper.bay', (press, variant) => {
       body.root.scale.set(0.56 * (1 + 0.018 * breath), 0.56, 0.56)
     }
     /** Asleep on its feet in the canvas: the head hangs, the sling takes the weight of each breath; let down by `share`. */
-    const hangs = (breath: number, share: number): void => {
+    const hangs = (breath: number, share: number, up = 0, t = 0): void => {
       body.setPose('idle', 0.4)
-      if (neck) neck.rotation.x += 0.62
-      body.root.position.x = -0.3
+      if (neck) { neck.rotation.x += 0.62 - 0.5 * up; neck.rotation.y += 0.34 * up }
+      // It shifts in the canvas, and the canvas with it.
+      body.root.position.x = sling.position.x = 0.03 * up * Math.sin(5.3 * t)
+      body.root.position.x -= 0.3
       body.root.position.z = -2.7
       body.root.rotation.y = -PI / 2 + 0.06
+      opens(0)
       put(breath, 0.42 * (1 - share))
       sling.position.y = -0.42 * share
       turns.rotation.z = -2 * PI * 9 * share
     }
-    const bay = instance(root, { idle: 2.5, hold: 1, on: 600 }, (clip, t) => {
+    const bay = instance(root, { idle: 2.5, hold: 1, on: 600, stir: STIRS.over }, (clip, t) => {
       const breath = Math.sin(((clip === 'hold' ? 0 : t) / 2.5) * 2 * PI)
       if (clip === 'idle') return hangs(breath, 0)
+      if (clip === 'stir') {
+        // 548: the siren stands: its head comes up and round to the glass, an eye opens, and it sinks back.
+        const { up, eye } = stirsAt(t)
+        hangs(Math.sin(1.6 * PI * t) * up + breath * (1 - up), 0, up, t)
+        return opens(eye)
+      }
       if (clip === 'hold') return hangs(0, Math.max(0, Math.min(1, t)))
       // R389: its feet are down. It wakes and lifts its head; steps out of the canvas and round to the glass; stands there with its brow against it; and lies down by it at last.
       hangs(breath, 1)
       const ease = (from: number, to: number): number => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * (3 - 2 * k) }
+      opens(ease(S.wakes, S.wakes + 0.7) * (1 - ease(S.lies, S.lain)))
       const up = ease(S.wakes, S.wakes + 1.2), round = ease(S.walks, S.there), low = ease(S.there, S.there + 1.5)
       body.setPose(t > S.walks && t < S.there ? 'walk' : 'idle', t > S.walks && t < S.there ? (t - S.walks) * 0.9 : t)
       if (neck) neck.rotation.x += 0.62 * (1 - up) + 0.3 * low
@@ -294,17 +314,20 @@ export default define('keeper.bay', (press, variant) => {
     for (const x of [-1.98, -1.82, -1.66]) muzzle.box(K.steel, x, 1.12, -2.6, 0.05, 0.26, 0.3)
     muzzle.box(K.steel, -1.82, 1.27, -2.6, 0.42, 0.04, 0.08)
     root.add(muzzle.finish(false))
-    return asleep(root, (breath) => {
+    const skull = body.root.getObjectByName('skull')
+    return asleep(root, (breath, up) => {
       body.setPose('sleep', 0)
-      body.root.scale.set(0.92 * (1 + 0.024 * breath), 0.92, 0.92)
+      // 548: strapped down it gets no farther than this.
+      if (skull) skull.rotation.x -= 0.2 * up
+      body.root.scale.set(0.92 * (1 + (0.024 + 0.02 * up) * breath), 0.92, 0.92)
     })
   }
   return asleep(root, () => {})
 }, (_clip, _t, variant) => LIGHTS[variant >= 1 && variant <= 4 ? variant : 0]!)
 
-/** Its breath, two and a half seconds in and out. */
-function asleep(root: ReturnType<Cut['finish']>, pose: (breath: number) => void) {
-  const bay = instance(root, { idle: 2.5 }, (_, t) => pose(Math.sin((t / 2.5) * 2 * PI)))
+/** Its breath, two and a half seconds in and out; `up`: how far it is out of its sleep while the siren stands. */
+function asleep(root: ReturnType<Cut['finish']>, pose: (breath: number, up: number) => void) {
+  const bay = instance(root, { idle: 2.5, stir: STIRS.over }, (clip, t) => { const up = clip === 'stir' ? stirsAt(t).up : 0; pose(Math.sin((t / (up > 0.5 ? 1.25 : 2.5)) * 2 * PI), up) })
   bay.setPose('idle', 0)
   return bay
 }
