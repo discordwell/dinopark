@@ -133,8 +133,8 @@ function wokenTo(area: Area, report: NightReport, day: string, today: number): A
   // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
   const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
   const ranges = area.ranges.map((g): Range => {
-    const what = g.pack ? 'pack' : 'prey', lives = g[what], left = lives && Math.max(namedIn(g)[what], lives.n - dead(g.id))
-    // Of those with a name none is told of among a range's dead, and none is gone (R425).
+    const what = g.pack ? 'pack' : 'prey', lives = g[what], left = lives && Math.max(namedIn(g)[what], lives.n - dead(g.id) - (g.named ?? []).reduce((n, w) => n + Math.max(0, dead(w.id) - 1), 0))
+    // Whoever has a name and led a pack of it is stunned and brought home like a pen's animal, and those who fell beside it are the range's (R425).
     return !lives || left === lives.n ? g : settledRange({ ...g, [what]: left ? { ...lives, n: left } : null })
   })
   // R389, 332: seen by day, and never said: whoever knows him since the night stands and looks at him; whoever he did something for is there yet.
@@ -147,5 +147,6 @@ function wokenTo(area: Area, report: NightReport, day: string, today: number): A
   const pens = knew.map((p) => { const thatNight = { day: today + 1, ...(out.has(p.id) ? { out: true as const } : {}), ...(had(report.seen, p.id) ? { met: true as const } : {}), ...(had(report.held, p.id) ? { held: true as const } : {}), ...(had(report.struck, p.id) ? { struck: true as const } : {}) }; return Object.keys(thatNight).length > 1 && !dead_.has(p.id) ? { ...p, thatNight } : p })
   // The one under the lamp is the youngest there is, or the next that hatches.
   const { brood } = area, lamp = did.includes('lamp') && brood !== undefined ? { ...brood, lamp: brood.young.reduce<number>((k, y) => Math.max(k, y.key), -1) >= 0 ? Math.max(...brood.young.map((y) => y.key)) : brood.next } : brood
-  return { ...area, ranges, ...(lamp === undefined ? {} : { brood: lamp }), ...(small.length === 0 && area.small === undefined ? {} : { small: [...new Set([...(area.small ?? []), ...small])] }), site: { ...site, pens, broken, fallen } }
+  const loose = ranges.map((r): Range => (r.named?.length ? { ...r, named: (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), [...r.named]) } : r))
+  return { ...area, ranges: loose, ...(lamp === undefined ? {} : { brood: lamp }), ...(small.length === 0 && area.small === undefined ? {} : { small: [...new Set([...(area.small ?? []), ...small])] }), site: { ...site, pens, broken, fallen } }
 }
