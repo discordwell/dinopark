@@ -75,6 +75,11 @@ export interface OwnHands {
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
   readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number; /** 430: not taken: his own, out of his coat, to see that he has one. */ readonly own?: true } | null
+  /**
+   * R433: a feeding bottle in his free hand, the gun down meanwhile: how many of its parts have milk in them, seconds since he took it; and, held out, where its teat is and the way it points, a unit long or so (eye space),
+   * and how far out it is, 0 as he carries it to 1. Absent: he has none.
+   */
+  readonly bottle?: { readonly parts: number; readonly took: number; readonly held?: { readonly at: Vec3; readonly way: Vec3; readonly share: number } }
   /** R381: the hand lamp at the strap of his coat: whether it burns, and seconds since its key was pressed (his left hand is at it for a moment); `asks`: its key is still to be told. Absent: he has none. */
   readonly lamp?: { readonly on: boolean; readonly seconds: number; readonly asks: boolean }
   /** R404: the key that winds the dressing in his coat round his arm is told him now, for the first time he is hurt with one and quiet enough to use it. Absent: not. */
@@ -97,7 +102,7 @@ export interface OwnHands {
 /** What the free hand goes out to, as the view has it: where in the world, before the screen turns it into eye space. */
 export type WorldReach = Omit<Reach, 'share'>
 /** The hands as the view writes them (`FirstPersonView.hands`): the screen eases the free hand out and turns its place into eye space. */
-export type OwnHandsView = Omit<OwnHands, 'reach'> & { readonly reach: WorldReach | null }
+export type OwnHandsView = Omit<OwnHands, 'reach' | 'bottle'> & { readonly reach: WorldReach | null; readonly bottle?: Omit<NonNullable<OwnHands['bottle']>, 'held'> & { readonly held?: { readonly at: Vec3; readonly way: Vec3 } } }
 
 // ---------------------------------------------------------------- the rules' side (src/core/breach/ownHands.ts)
 

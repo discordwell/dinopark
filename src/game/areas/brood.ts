@@ -36,6 +36,16 @@ const PLACES: readonly Spot[] = [
 ]
 /** R389, 332: where the one of the night's lamp has its straw and the lamp over it, by day and by night (areas/state.ts `Brood.lamp`), and how large that is drawn. */
 const LAMP = { x: -45, z: 5, facing: 1.2, scale: 3 }
+/**
+ * R433: one that had a bottle from him in the night (Young.knows) comes to the corner of the rail nearest to him, who looks from the south-east, once he has looked into the yard from near for a moment; it stands there and
+ * looks at him, longer than one stands for anybody, and after a while it does so again. Metres from the yard's middle; half the view's height, and how far from the yard's middle the view's is.
+ */
+const RAIL = { x: 48, z: 36.5, facing: Math.PI / 4, half: 95, within: 62, after: 1.4, stays: 24, again: 19 } as const
+/** Whether it is there, `seconds` after he began to look. */
+export const atTheRail = (seconds: number): boolean => seconds > RAIL.after && (seconds - RAIL.after) % (RAIL.stays + RAIL.again) < RAIL.stays
+/** Whether he looks into a yard about `mid`, `k` as large as the hatchery's, from near: `looks` the middle of his view, `half` half its height. */
+export const looksIn = (mid: { readonly x: number; readonly z: number }, k: number, looks: { readonly x: number; readonly z: number; readonly half: number } | null): boolean =>
+  looks !== null && looks.half <= RAIL.half && Math.hypot(looks.x - mid.x, looks.z - mid.z) <= RAIL.within * k
 /** The mouth of their sleeping hut. */
 const HUT = { x: -38, z: -25 }
 interface Spot { readonly x: number; readonly z: number; readonly facing: number; readonly clip: 'walk' | 'idle' | 'call' }
@@ -77,8 +87,8 @@ function groundOf(a: AreaReading): Ground | null {
 }
 export const yardMid = (area: AreaReading): { x: number; z: number } | null => groundOf(area)
 
-/** `open`: by day. At dusk the young go into their hut, and the keeper home. */
-export interface Yard { draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean; /** Where a young one is now, by its key, in the site's metres. */ at(key: number): { readonly x: number; readonly z: number } | null; dispose(): void }
+/** `open`: by day. At dusk the young go into their hut, and the keeper home. `looks`: the middle of his view, in the site's metres, and half its height; null: nobody looks on. */
+export interface Yard { draw(area: AreaReading, seconds: number, grow: number, open: boolean, looks?: { readonly x: number; readonly z: number; readonly half: number } | null): boolean; /** Where a young one is now, by its key, in the site's metres. */ at(key: number): { readonly x: number; readonly z: number } | null; dispose(): void }
 
 export function createYard(parent: Object3D): Yard {
   const root = new Group()
@@ -87,7 +97,7 @@ export function createYard(parent: Object3D): Yard {
   let young: One[] = [], eggs: { readonly key: string; readonly clutch: number; readonly root: Object3D; readonly asset: AssetInstance }[] = []
   let keeper: AssetInstance | null = null, bed: AssetInstance | null = null
   let batch: ReturnType<typeof batchCopies> | null = null
-  let made = '', clock = 0
+  let made = '', clock = 0, looked = 0
   const clear = (): void => {
     batch?.root.removeFromParent(); batch?.dispose(); batch = null
     for (const y of young) y.asset.dispose()
@@ -134,11 +144,12 @@ export function createYard(parent: Object3D): Yard {
   }
   const ring = (u: number): { x: number; z: number; facing: number } => ({ x: Math.sin(u) * RING.x, z: Math.cos(u) * RING.z, facing: Math.atan2(Math.cos(u) * RING.x, -Math.sin(u) * RING.z) })
   return {
-    draw(a, seconds, grow, open) {
+    draw(a, seconds, grow, open, looks = null) {
       if (!a.brood) return false
       const changed = sync(a)
       clock += seconds
       const mid = groundOf(a)!, { k } = mid
+      looked = looksIn(mid, k, looks) ? looked + seconds : 0
       const t = clock % LAP, lap = Math.floor(clock / LAP), walking = t < WALK
       const u = lap * 2 * Math.PI + (Math.min(t, WALK) / WALK) * 2 * Math.PI
       const lead = ring(u)
@@ -156,8 +167,9 @@ export function createYard(parent: Object3D): Yard {
         const call = row.calls === null ? -1 : callAt(row.calls, clock)
         let to: Spot
         const lamp = bed !== null && row.young.key === a.area.brood?.lamp
+        if (row.young.knows === true && open && atTheRail(looked)) to = { x: RAIL.x, z: RAIL.z, facing: RAIL.facing, clip: 'idle' }
         // It goes round with the others behind their keeper; whenever they are let go, and all night, it is under its lamp.
-        if (lamp && (!open || !walking)) to = { x: LAMP.x, z: LAMP.z, facing: LAMP.facing + Math.PI, clip: 'idle' }
+        else if (lamp && (!open || !walking)) to = { x: LAMP.x, z: LAMP.z, facing: LAMP.facing + Math.PI, clip: 'idle' }
         else if (!open) to = { ...HUT, facing: 0, clip: 'idle' }
         else if (caller && call >= CALL.walk * 0.6) {
           // To the rail nearest the one that calls, side by side.

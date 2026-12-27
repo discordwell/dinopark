@@ -29,6 +29,7 @@ import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
+import { bottleAt, offered } from './bottleAt.ts'
 import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
@@ -95,9 +96,11 @@ export type RoomUsable =
   | { readonly kind: 'trolley'; readonly pen: PenId; readonly at: Vec3 }
   /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
+  /** R433: a feeding bottle on its shelf (bottleAt.ts); `slot` null: the one in his hand, held out to the young one, which wants no key. */
+  | { readonly kind: 'bottle'; readonly slot: number | null; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -171,8 +174,14 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (trolley !== null) {
     const u: Usable = { kind: 'trolley', pen: trolley.pen, at: { x: trolley.at.x, y: trolley.high, z: trolley.at.z } }
     if (trolley.does === 'leaves') return [{ u, off: -1 }]
-    add(u, ARM.half.gate, false)
+    // 619: any of it before his eyes is it before his eyes, and not its bar alone.
+    const off = Math.min(...trolley.body.map((p) => Math.max(0, offLook(at, yaw, p) - exact.atan2(ARM.half.trolley, gap(at, p)))))
+    if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
+  // R433: a bottle; and with one held out to the young one there is nothing else for that hand.
+  const teat = offered(level, b), bottle = bottleAt(level, b)
+  if (teat !== null) add({ kind: 'bottle', slot: null, at: teat }, 0, true)
+  if (bottle !== null) add({ kind: 'bottle', slot: bottle.slot, at: bottle.at }, 0, false)
   const own = hallWorkAt(level, b)
   if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)
   const x = hatchAt(level, b.player)

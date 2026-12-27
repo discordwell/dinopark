@@ -171,10 +171,10 @@ import { createReads, createSixByDay, lanesOf } from '../running/sixByDay.ts'
 import { asPen, livingBy, livingIn, looseBy, looseIn, looseWho } from '../../core/areas/roamers.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
-import { ledLastNight, rodeLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { fedLastNight, ledLastNight, rodeLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
-import { LED, RODE } from '../../core/view/deedWords.ts'
+import { AT_THE_BOTTLES, LED, RODE } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -1013,6 +1013,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     look(pen)
     sound('ui.card', 0.7)
   }
+  /** And to a young one in its yard. */
+  const findYoung = (area: HeartId, key: number): void => { setActive(area); glideTo({ ...localOf(area, yardOf(areaOf(r.isle, area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: key } }
   /** An animal's card opened: what the player looks at counts at night (R150). */
   const look = (pen: number): void => {
     lastSet.to({ card: pen })
@@ -1447,7 +1449,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     find(at) {
       if (at.kind === 'pen' || at.kind === 'range') find(at.area, at.pen)
-      else if (at.kind === 'young') { setActive(at.area); glideTo({ ...localOf(at.area, yardOf(areaOf(r.isle, at.area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: at.key } } else { tab = 'animals'; hold({ kind: 'crate', key: at.key }) }
+      else if (at.kind === 'young') findYoung(at.area, at.key); else { tab = 'animals'; hold({ kind: 'crate', key: at.key }) }
     },
   })
   const townCard = createTownCard(overlay, {
@@ -2595,14 +2597,22 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
     }
-    // R438: and when that has been said, or there is nothing of it, the one of them who heard his coaster go.
-    const rode = !led && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? rodeLastNight(isle) : null
+    // R433: he fed the one that cried in the hatchery's hall, and the head nurse has found a bottle empty. The line leads to whoever had it.
+    const fed = !led && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? fedLastNight(isle) : null
+    if (fed) {
+      const { area, young } = fed
+      say(area, AT_THE_BOTTLES, 9, undefined, undefined, 'The head nurse')
+      if (young !== null) leads = { text: AT_THE_BOTTLES, go: () => findYoung(area, young) }
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'bottle' } })
+    }
+    // R438: and when those have been said, or there is nothing of them, the one of his men who heard his coaster go.
+    const rode = !led && !fed && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? rodeLastNight(isle) : null
     if (rode) {
       say(rode.area, RODE, 9, undefined, undefined, rode.by)
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'rode' } })
     }
     // Once, on a quiet morning after his night: one of them tells him of the seat in his own ride, and the line leads to its card (D326).
-    const tells = !led && !rode && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
+    const tells = !led && !fed && !rode && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')

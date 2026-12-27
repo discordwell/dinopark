@@ -57,6 +57,7 @@ import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
 import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
+import { takeBottle, withBottle } from '../breach/bottles.ts'
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
@@ -168,6 +169,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   b = stepLamp(b, input, events)
   input = rideInput(b, input)
+  ;[b, input] = withBottle(level, b, input, events)
   ;[b, input] = fillsOn(b, input)
   b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
@@ -252,7 +254,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/no-screen (R238): with your own hands the hammer falls on nothing first; they change guns at the click (stepOwnHands).
   if (b.hands !== undefined) {
     b = stepOwnHands({ ...b, player }, input, {
-      busy: waking || b.boarding !== undefined || atJob || lowered || b.hands.binding !== undefined,
+      busy: waking || b.boarding !== undefined || atJob || lowered || b.hands.binding !== undefined || b.bottles?.held !== undefined,
       moving: player.walkedMetres > before.walkedMetres,
       pressed,
       seed: level.seed,
@@ -432,7 +434,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, act.journey, events)
   b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
-  b = stepYoung(level, b, before.at)
+  b = stepYoung(level, b, before.at, events)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
   if (rides) b = springsAtHim(level, b, trains, events as BreachEvent[])
@@ -620,6 +622,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const took = takeLoose(level, b, events)
   // R381: the press that takes the hand lamp works nothing beside it (taken from behind the cold tub, it pulled the tub's cord as well).
   if (took !== null) return took.hands!.took!.what === 'lamp' ? { ...took, useDone: true } : took
+  const bottle = takeBottle(level, b, events)
+  if (bottle !== null) return { ...bottle, useDone: true }
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
   const u = usableOf(level, b)

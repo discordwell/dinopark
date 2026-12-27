@@ -30,7 +30,8 @@ export interface HallHand {
   /** Four metres of its wall, X -2 to 2, five high, its face at Z 0 and no more than 0.25 out from it; one bay meets the next. At most 260 triangles. */
   wall(m: Cut, hall: Drawn): void
   /** Its pieces (HALLS' `pieces` by `own`), each with its back on the wall at Z 0, its front +Z, inside its `wide` and `deep`. At most 1600 triangles. */
-  piece(m: Cut, hall: Drawn, own: number): void
+  /** `gone`: what he has taken off it, a bit for each (R433: the hatchery's bottles). */
+  piece(m: Cut, hall: Drawn, own: number, gone?: number): void
   /** The lamps of a piece, if it has any (one at the most). */
   pieceLamps(hall: Drawn, own: number): readonly Light[]
   /**
