@@ -2,8 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
+import { inHut } from '../../level/hutTurn.ts'
+import { AID } from '../data/breach.ts'
 import { LAND_ENDS } from '../data/wild.ts'
 import { collidersIn } from '../geom/colliders.ts'
+import { moveCircle } from '../geom/move.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
@@ -27,6 +30,21 @@ describe('a clipped hedge', () => {
       for (const t of [0.12, 0.3, 0.5, 0.7, 0.88]) expect(high(act, { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }, /^land:hedge/), `${h.id} at ${t}`).toBeGreaterThan(h.top - 0.45)
     }
     expect(slopes, 'some of them on a slope').toBeGreaterThan(0)
+  }, 60_000)
+})
+
+describe('the desk in a security hut', () => {
+  it('stops him, and what he comes in for is still in his reach', () => {
+    const { level } = oneNight('sprawling'), huts = level.stations.filter((s) => s.cell !== level.strongpoint)
+    expect(huts.length).toBeGreaterThan(0)
+    for (const h of huts) {
+      const from = inHut(level, h.cell, 1.2, 0.8), to = inHut(level, h.cell, 1.2, -1.2), set = worldOf(level).set
+      const walk = moveCircle(set, from, { x: to.x - from.x, z: to.z - from.z }, 0.3, (c) => c.blocksMove && c.id.startsWith(`stationBody:${h.cell}#`)).position
+      expect(Math.hypot(walk.x - from.x, walk.z - from.z)).toBeLessThan(1.4)
+      // In at the door and up to the box with the bandages nothing of it is in the way.
+      const box = inHut(level, h.cell, AID.box.x, -1), desk = level.geometry.colliders.find((c) => c.id === `stationBody:${h.cell}#desk`)!
+      expect(signedDistance(desk.shape, box).distance).toBeGreaterThan(1)
+    }
   }, 60_000)
 })
 
