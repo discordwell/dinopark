@@ -1307,6 +1307,10 @@ another comes; one rides the wooden beast and others sit in the sand. Whoever ca
 laugh are heard, very low. Parties of three and more are drawn with their children wherever they go. It is found by looking: no line, no card, no letter, no number, and nothing is earned by it. By night the player's own swing stands where he set it and goes to and
 fro in the gusts, without a sound; the one by the road is untouched. Undo: the three out of `SHED.first` and `SCENERY`; `plays` in `running/guests.ts` giving false. `src/core/running/playground.ts` (`PLAY` in `src/core/data/scenery.ts`),
 `src/assets/looks/brochure/garden/play.ts`, `src/game/running/children.ts`, `src/game/builder/playParts.ts`; `tools/look/play-pieces.ts` has the pieces in seconds, `tools/look/children.ts` the page.
+And the telescope that turns by itself by a road at night (651, the same player: "somebody was going to look at stars. Tried E: nothing"): E puts his eye to it, and he has the round picture, trembling a little, the rain's drops on the glass: the moon, large,
+while she is out; or one of the night's own hunters, where one stands in plain sight from there and is not after him, its nose down, then its head up, then turned to the glass (and where it does come for him it looks up at that moment, and then the place is
+empty); or the fire over an area; or, where nothing burns, the low sky over the land. By turns, where there is a hunter and a fire. His hands and his lamp are not in it, he hears as he heard, and the night goes on: a step, a gun, the paper, the lamp, E again
+or a blow takes his eye from it. By day there is none (R442). Undo: `scopeAt` giving null. `src/core/data/scope.ts`, `src/core/breach/scope.ts`, `src/core/view/scopeView.ts`; `tools/look/scope.ts` has the pictures.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
