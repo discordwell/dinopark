@@ -1063,6 +1063,11 @@ map, and may write a line under it (72 letters, as a plate takes; 44 until day-7
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
 
+**R424. Once a night the cloud opens.** The coordinating session's (2026-12-27, `home/see-moon`), reversible; of the four ways tried for R416 the moon on the water was the finest single picture, and no light for a whole night. Once in a night, on a road between
+two areas, for half a minute at the most, the cloud tears before him and a moon's light goes slowly over the land: over water if he has any before him, else, late in the night, over open ground. Everything that walks there has a shadow, he too, and who stands in the
+light is seen, he and they: the rules have the same light and the same shadows as the picture. It comes with nothing after him and nothing near him, slowly enough to stop or to run, never where there is nothing to go behind and never on a bridge, and nobody says a
+word. Undo: `MOON.on` false in `src/core/data/moon.ts`.
+
 **R416. Between the lamps, something behind them.** The coordinating session's (2026-12-27, `home/see`), reversible; three players running saw next to nothing there ("everything dark grey on black outside: I steer by letters and lamps
 only"; "the path's edge dark on dark: fell"; "twenty seconds with my nose on a black wall"). Out of doors the picture is as dark as it was, or darker, and tells the ground from the bank from the water, shows a way going on, and shows that something stands
 there before it shows what. Not by more light on things: a narrow strip of sky is left under the cloud; what is wet and smooth gives it back, a way first, its gutters most, then water; a bank and whatever is upright stand black before it. Where something

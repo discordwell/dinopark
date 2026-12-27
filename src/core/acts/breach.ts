@@ -46,6 +46,7 @@ import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { inMoon, stepMoon } from '../breach/moon.ts'
 import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
@@ -369,7 +370,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
     ...((chair) => (chair === undefined ? {} : { chair }))(chairOver(level, b)),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick) || inMoon(level, b, topOfYou(level, player))) } : {}),
     ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
@@ -519,6 +520,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // R266: what you meet for the first time.
   b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  b = stepMoon(level, b, act.journey)
   // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
   b = stepOfTheirs(level, b, events)
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.

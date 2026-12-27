@@ -8,14 +8,20 @@
  */
 import * as T from 'three'
 import type { FirstPersonView, SceneryView } from '../../contract/view.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
+import { topsOf } from '../../core/breach/moon.ts'
+import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { MOON } from '../../core/data/moon.ts'
 import { alongWay, groundOf, surfaceAt, walled } from '../../core/land/ground.ts'
 
 /** Bearings the light of far fires and lamps is told by, a turn. */
 export const BEARINGS = 24
 /** How far a distance to a way or to water is told, metres. */
 const AWAY = 12
+/** Where a way turns by so much within some eight metres, radians, water stands on it, and all of it by so much. */
+const TURNS = { from: 0.3, whole: 0.8 } as const
 
-/** Red: metres out of the nearest way (inside it below 0). Green: metres out of the nearest water. Blue: how far the ground lies under its surroundings. `heights`: the ground's own, a metre to a texel (earth.ts). */
+/** Red: metres out of the nearest way (inside it below 0). Green: metres out of the nearest water. Blue: how far the ground lies under its surroundings. Alpha: how high what stands there stands over it, or below 0, to -1, where a way turns. `heights`: the ground's own, a metre to a texel (earth.ts). */
 export function layOf({ land }: Pick<SceneryView, 'land'>, heights: Float32Array): T.DataTexture {
   const box = land?.bounds ?? { min: { x: 0, z: 0 }, max: { x: 1, z: 1 } }
   const cols = Math.round(box.max.x - box.min.x) + 1, rows = Math.round(box.max.z - box.min.z) + 1
@@ -26,10 +32,19 @@ export function layOf({ land }: Pick<SceneryView, 'land'>, heights: Float32Array
     const [j0, j1] = [Math.max(0, Math.ceil(Math.min(a[1], b[1]) - reach - box.min.z)), Math.min(rows - 1, Math.max(a[1], b[1]) + reach - box.min.z)]
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * cols + i; field[k] = Math.min(field[k]!, alongWay(one, box.min.x + i, box.min.z + j).d - w.half) }
   }
-  const data = new Uint16Array(cols * rows * 4), half = T.DataUtils.toHalfFloat
+  const turns = new Float32Array(cols * rows)
+  for (const w of land?.ways ?? []) if (w.kind !== 'stream' && !walled(w)) w.at.forEach(([x, z], i) => {
+    // Which way it comes and which way it goes, each over four metres and more.
+    const from = w.at.slice(0, i).reverse().find(([a, b]) => Math.hypot(a - x, b - z) >= 4), to = w.at.slice(i + 1).find(([a, b]) => Math.hypot(a - x, b - z) >= 4)
+    if (from === undefined || to === undefined) return
+    const by = Math.abs(Math.atan2((x - from[0]) * (to[1] - z) - (z - from[1]) * (to[0] - x), (x - from[0]) * (to[0] - x) + (z - from[1]) * (to[1] - z))), much = Math.min(1, (by - TURNS.from) / (TURNS.whole - TURNS.from)), r = w.half + 0.5
+    if (much > 0) for (let j = Math.max(0, Math.ceil(z - r - box.min.z)); j <= Math.min(rows - 1, z + r - box.min.z); j++) for (let c = Math.max(0, Math.ceil(x - r - box.min.x)); c <= Math.min(cols - 1, x + r - box.min.x); c++) turns[j * cols + c] = Math.max(turns[j * cols + c]!, much)
+  })
+  const data = new Uint16Array(cols * rows * 4), half = T.DataUtils.toHalfFloat, tops = land === undefined ? null : topsOf(land).high
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
     data[k * 4] = half(way[k]!)
     data[k * 4 + 1] = half(water[k]!)
+    if (tops !== null) data[k * 4 + 3] = half(tops[k]! > 0 ? tops[k]! : -turns[k]!)
     // Its surroundings: the mean of eight places three metres off.
     if (i >= 3 && j >= 3 && i < cols - 3 && j < rows - 3) data[k * 4 + 2] = half((heights[k - 3]! + heights[k + 3]! + heights[k - 3 * cols]! + heights[k + 3 * cols]! + heights[k - 2 - 2 * cols]! + heights[k + 2 - 2 * cols]! + heights[k - 2 + 2 * cols]! + heights[k + 2 + 2 * cols]!) / 8 - heights[k]!)
   }
@@ -72,17 +87,13 @@ export function laneAt(into: T.Vector2, { land }: Pick<SceneryView, 'land'>, x: 
   into.x += ((rim > -Infinity ? 1 : 0) - into.x) * Math.min(1, seconds * 2)
 }
 
-/**
- * What a thing says of itself to `dark` in the frame's fourth number, which no eye sees (1 else): `shines`, a letter that burns, and by how much more than that it gives way to another, to `gone`; `lives`, a body: it stays as it is
- * drawn, black before the strip, and no rain runs down it as down a wall. A drop of rain before either takes a little of it.
- */
-export const SAYS = { shines: 0.5, gone: 0.9, lives: 0.95 } as const
-
 /** What `dark` may read; `Here`: a point of the picture. */
 export const darkHeadGLSL = `
       uniform sampler2D layMap;
       uniform float glows[${BEARINGS}];
       uniform vec2 lane; // whether he stands in a keepers' lane, 0 to 1, and how high its rim lies
+      uniform vec3 moonAt; // R424: where the middle of the moon's light lies, and how far the cloud is open, 0 to 1
+      uniform vec3 moonTo; // the way to the moon
       struct Here {
         vec3 at;      // where it is, metres
         vec3 ray;     // the way there, of length 1
@@ -98,6 +109,8 @@ export const darkHeadGLSL = `
         float clock;  // seconds
       };
       vec3 layAt(vec2 xz){ return texture2D(layMap,(xz-earthFrame.xy)*earthFrame.zw).rgb; }
+      // How high what stands there is, metres; or, below 0, that a way turns there.
+      float standsAt(vec2 xz){ return texture2D(layMap,(xz-earthFrame.xy)*earthFrame.zw).a; }
       float glowAt(vec3 dir){
         float a=fract(atan(dir.x,dir.z)/6.2831853)*${BEARINGS}.;
         int i=int(floor(a)); float t=a-floor(a); t=t*t*(3.-2.*t);
@@ -173,19 +186,56 @@ export const darkGLSL = `
         float burns=glowAt(h.ray), streak=.115*burns*burns*smoothstep(.34,.60,ripple*.8+.2*swell)*(1.-smoothstep(.10,.42,altitude));
         return vec3(.72,.97,1.06)*(sheen*smoothstep(.10,.34,altitude)+.11*line)+vec3(1.32,.86,.46)*streak;
       }
+      // R424: a moon's light through the one tear of the night, on whatever is not in the shadow of the land or of what stands on it. The rules have the same light and the same shadows (core/breach/moon.ts).
+      vec3 moonOn(Here h, float pool){
+        float gap=smoothstep(${(MOON.radius + 4).toFixed(1)},${(MOON.radius - 4).toFixed(1)},distance(h.at.xz,moonAt.xy)+6.*(heaps(h.at.xz/9.)-.5))*moonAt.z;
+        if(gap<=0.) return vec3(0.);
+        // Whoever walks in it has a shadow (storm.ts), and he: from his feet away from the moon, as long as he stands high.
+        vec2 off=-normalize(moonTo.xz), v=h.at.xz-origin.xz;
+        float tall=(origin.y-lie(origin.xz).r+.12)*${(MOON.high.along / MOON.high.up / 2).toFixed(3)}, across=dot(v,vec2(-off.y,off.x))/.27, along=(dot(v,off)-tall)/(tall+.15);
+        if(h.ground) gap*=smoothstep(.45,1.,across*across+along*along);
+        for(int i=0;i<count;i++){
+          vec2 w=h.at.xz-shadows[i].xy, axis=shadows[i].zw;
+          float side=dot(w,normalize(vec2(-axis.y,axis.x)))*widths[i], on=dot(w,axis);
+          if(h.ground) gap*=smoothstep(.2,.9,side*side+on*on);
+        }
+        vec3 from=h.at+vec3(0.,.1,0.)+(h.ground || pool>0. ? h.up*.15 : moonTo*1.2);
+        for(int i=1;i<=${MOON.steps.count};i++){
+          float s=${MOON.steps.near.toFixed(2)}*float(i)+${MOON.steps.far.toFixed(2)}*float(i*i);
+          vec3 q=from+moonTo*s;
+          gap*=1.-smoothstep(-.1,.2,lie(q.xz).r+max(0.,standsAt(q.xz))-q.y);
+        }
+        vec3 n=pool>.5 ? vec3(0.,1.,0.) : h.ground ? h.up : dot(h.face,h.ray)>0. ? -h.face : h.face;
+        vec4 loam=texture2D(soil,h.at.xz/4.4), fine=texture2D(soil,h.at.zx/1.7+.011*floor(h.clock*9.));
+        float falls=max(0.,dot(n,moonTo)), stone=1.-smoothstep(.05,.4,h.lie.z), bare=1.-smoothstep(.5,.95,h.lie.z);
+        float gives=mix(h.ground ? mix(mix(.42+.75*loam.g*loam.r+.2*loam.r,.9,bare),1.1,stone) : .36,.10,pool);
+        // A bank's side to the light is bright and its other black: the slope counts twice.
+        vec3 light=vec3(.270,.344,.375)*(h.ground ? pow(falls,1.6)*1.5 : falls)*gives;
+        vec3 wave=normalize(vec3((fine.r-.5)*.42,1.,(fine.g-.5)*.42)), between=normalize(moonTo-h.ray);
+        if(h.ground || pool>0.) light+=vec3(.42,.49,.52)*pow(max(0.,dot(wave,between)),mix(24.,42.,pool))*mix(.2*stone+.1*bare,1.,pool);
+        return light*gap;
+      }
+      // The moon itself, and the edges of the cloud about it.
+      vec3 moonSky(vec3 ray, float clock){
+        float to=max(0.,dot(ray,moonTo)), thin=smoothstep(.62,.38,heaps(ray.xz/(.18+max(0.,ray.y))*1.9+vec2(clock*.03,clock*.013)));
+        return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*smoothstep(.99940,.99972,to)*(.25+.75*thin));
+      }
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;
         vec2 bearing=h.ray.xz/max(length(h.ray.xz),.0001);
         vec3 light=skyFrom(h.ray,bearing);
+        if(moonAt.z>0. && h.sky && h.ray.y>0.) light+=moonSky(h.ray,h.clock);
         // Under the horizon the land goes on, and is darker than the strip it ends at.
         // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
         vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
-        if(own.a<${(SAYS.gone + 0.02).toFixed(2)}) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp((${SAYS.gone.toFixed(2)}-own.a)*${(1 / (SAYS.gone - SAYS.shines)).toFixed(2)},0.,1.));
-        bool lives=own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
+        if(own.a<${((SAYS.gone + SAYS.far) / 2).toFixed(4)}) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp((${SAYS.gone.toFixed(2)}-own.a)*${(1 / (SAYS.gone - SAYS.shines)).toFixed(2)},0.,1.));
+        bool beyond=own.a<${((SAYS.lost + SAYS.lives) / 2).toFixed(4)}, lives=!beyond && own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
         // Down in a keepers' lane its walls stand before the strip: there it stays as it was, under the sky it had.
         float feet=lie(origin.xz).r;
+        // Under the horizon the land goes on, and is darker than the strip it ends at.
+        vec3 end=light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.);
         if(h.sky){
-          vec3 sky=laid(light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.));
+          vec3 sky=laid(end);
           return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),max(lane.x,bolt));
         }
         // And while lightning stands over the land, which lights all of it and throws shadows, nothing is laid on them.
@@ -211,7 +261,9 @@ export const darkGLSL = `
           float verge=h.lay.x+.31*(grain-.5), way=1.-smoothstep(.025,.16,verge), stone=1.-smoothstep(.12,.52,h.lie.z), slope=1.-smoothstep(.90,.965,h.up.y), hard=max(way,stone);
           // The rain stands along a way's two edges, broken where they are not low, and in what is worn down between.
           stands=exp(-pow((h.lay.x+.62)/.42,2.))*smoothstep(.38,.58,heaps(h.at.xz/2.2))+.7*smoothstep(-.5,-1.,h.lay.x)*smoothstep(.55,.70,heaps(h.at.xz/3.4+4.));
-          float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.74*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
+          // And where it turns: he sees from afar that it goes on, and which way.
+          stands=max(stands,clamp(-standsAt(h.at.xz)*1.3,0.,1.)*smoothstep(.30,.52,heaps(h.at.xz/2.8+1.7)));
+          float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.70*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
           float paving=(.056+.084*wetPatch)*(1.-.26*slope);
           float grass=mix(.118,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
           // The dark soil at the foot of a bank.
@@ -220,7 +272,7 @@ export const darkGLSL = `
           bounce=mix(grass*exposure,mix(wetRoad,paving,stone),hard)*mix(vec3(.78,.91,.81),vec3(.66,.95,1.04),hard);
           if(pool>0.){ bounce=mix(bounce,waterOf(h,bearing,r),pool); air*=1.-.58*pool; }
           // The ground about him is no lighter than it was: what hides him hides him. Only a way's gutters come nearer, and show him its edge.
-          bounce*=smoothstep(3.8,mix(9.,mix(7.2,5.4,min(1.,stands)),way*(1.-stone)),r);
+          bounce*=smoothstep(3.8,mix(9.,mix(7.2,5.2,min(1.,stands)),way*(1.-stone)),r);
         } else {
           // Rain runs in long dark streaks down stone; only what turns up gives a little of the strip back.
           float upright=1.-smoothstep(.02,.17,abs(h.face.y)), run=bumps(vec2(h.at.x*.94+h.at.z*1.31,h.at.y*.38));
@@ -231,7 +283,12 @@ export const darkGLSL = `
         }
         // Far off the ground gives back whatever burns there.
         bounce=mix(bounce,bounce*vec3(1.6,.96,.52),.85*(1.-pool)*smoothstep(.40,.88,glowAt(h.ray))*smoothstep(9.,24.,r));
+        // What is drawn ends ${NIGHT_PRINT.far} m before him, by a plane: a tree whose trunk stands past it had the near half of its crown in the sky and nothing under it. So all that stands goes over into the air
+        // well before that, the slower the taller it may be; what only stands for a thing farther off (SAYS.far) does not.
+        float z=metresAt(h.uv)*34./far, ends=beyond ? clamp((own.a-${SAYS.far.toFixed(3)})*${(1 / (SAYS.lost - SAYS.far)).toFixed(1)},0.,1.) : smoothstep(h.ground || pool>0. ? 26. : 17.,33.6,z);
         vec3 seen=max(base,laid((bounce*(1.-.68*drift-.31*farRain)+air)*open));
+        seen=mix(seen,laid(end),ends);
+        if(moonAt.z>0.) seen+=laid(moonOn(h,pool)*open*(1.-.5*farRain));
         return mix(seen,c+airBefore(h,feet)*open*(1.-bolt),keep);
       }
       /*:dark*/`
