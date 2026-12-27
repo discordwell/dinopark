@@ -4,7 +4,7 @@
  */
 import { Group, type Object3D } from 'three'
 import { Cut, instance, type V } from '../../assets/looks/brochure/ink.ts'
-import { lookStock, wreathName } from '../../assets/looks/brochure/index.ts'
+import { lookStock, wreathOf } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -63,7 +63,7 @@ export function createRoadside(): Roadside {
       laid = all
       clear()
       wreaths = (all ?? []).map(({ name, x, z }) => {
-        const w = getAsset('prop.wreath', assetSpec('prop.wreath').size, wreathName(name), 'builder'), at: Object3D = w.root
+        const w = getAsset('prop.wreath', assetSpec('prop.wreath').size, wreathOf(name), 'builder'), at: Object3D = w.root
         const p = atTheEdge({ x, z })
         at.position.set(p.x, 0.1, p.z)
         at.rotation.y = Math.PI / 4

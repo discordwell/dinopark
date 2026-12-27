@@ -173,6 +173,23 @@ describe('the night across the island', () => {
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
   })
 
+  it('leaves him his hands beyond a gate: he binds his arm there, looks into the gun and changes it, and no shot is fired', () => {
+    // Playtest far-9, 2026-12-27, bitten a moment before the stables' gate: "my hand came up but e (held 5 s, 7.5 s), q and r did nothing at all".
+    const out = goneOut(landing), { goes: _goes, ...stands } = out.journey!.through!, b = out.breach
+    const night = { ...b.mapNight!, gun: 'pistol' as const, holstered: { gun: 'rifle' as const, rounds: 2 } }
+    const from: BreachAct = { ...out, journey: { ...out.journey!, through: stands }, breach: { ...b, rounds: 2, mapNight: night, hurt: { at: (b.tick - 60 * TICK_HZ) as typeof b.tick, by: 'headline' }, hands: { ...b.hands!, roll: true } } }
+    const held = (act: BreachAct, input: Partial<typeof IDLE_INPUT>, seconds: number): BreachAct => { for (let i = 0; i < seconds * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, ...input }); return act }
+    const bound = held(from, { use: true }, 7)
+    expect([bound.breach.hurt, bound.breach.hands!.roll], 'the arm is bound with what he carries').toEqual([undefined, undefined])
+    // 386 has the road begin by itself: not from under his hands, and at once when they are done.
+    const mid = held(from, { use: true }, 3)
+    expect([mid.breach.hurt === undefined, mid.journey!.through?.goes], 'it waits for his hands').toEqual([false, undefined])
+    expect(bound.journey!.through?.goes, 'and goes on once the arm is bound').toBeDefined()
+    expect(held(from, { open: true }, 1).breach.hands!.open, 'the cylinder swings out').toBeGreaterThan(0)
+    expect(held(step(from, { ...IDLE_INPUT, swap: true }), {}, 3).breach.mapNight!.gun, 'the other gun').toBe('rifle')
+    expect(held(from, { fire: true }, 2).breach.rounds, 'nothing is fired there').toBe(2)
+  })
+
   // far-7, 2026-12-26, 1549: "one black picture ... A cut without a word: for a moment I did not know if I had been moved".
   it('has his steps go on through the dark between two legs, whatever he holds, and no farther', () => {
     let act = goneOut(landing)

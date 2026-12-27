@@ -12,6 +12,7 @@ export { dropUnready, journeyOn, layIsleAhead, layIsleLeft, layOneNight, layOnIs
 export { legsOf } from './journeyLegs.ts'
 export { startJourney } from '../../core/journey/areas.ts'
 export { cutJourney, layingOf } from '../../core/journey/legs.ts'
+export { nightDeeds } from '../../core/journey/deeds.ts'
 export { allTheFallen, morningsOf } from '../../core/journey/morning.ts'
 
 /** How a night in play is kept: `keep` hears it as it stands, and never its ending. */

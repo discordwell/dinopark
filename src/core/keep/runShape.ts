@@ -29,7 +29,7 @@ const order: Shape<Order> = either<'kind', Order>('kind', {
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, hurt: num, kind: caseKind, rain: bool, seconds: num, menHurt: num, sentHome: num,
-  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), hurt: bool, at: maybe(num) })),
+  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num) })),
 })
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
@@ -44,7 +44,7 @@ const penDay = thing<PenDay>({
 const tally = thing<DayTally>({
   day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))),
 })
-export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str })
+export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag })
 export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })
 const offer = thing<Offer>({ kind: offerKind, month: num, until: num, pen: num, species, m: num, nth: num, taken: maybe(str) })
 const sealed = thing<Sealed>({ round: num, opensOn: num })

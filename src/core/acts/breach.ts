@@ -14,6 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { standClear } from '../breach/animals/standClear.ts'
 import { goesAbout } from '../breach/animals/knowsHim.ts'
+import { begunAgain, doneBy } from '../journey/deeds.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -300,6 +301,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // An early press counts: E pressed a step before a thing is in reach takes it as it comes to hand, while it is held (day-4, 2026-12-26, a rifle on its
   // rack: "Holding E down did nothing, letting go and pressing again did; four seconds lost with raptors coming"). Only what is taken with one press.
   const reach = input.use ? (usableOf(level, b)?.kind ?? null) : null
+  // What E was pressed for it stays with: a lid left ajar over the foot of its ladder took it from his arm on the very next tick, and who had come down bitten held E there for
+  // five seconds with a dressing in his pocket and believed he had none (far-9, 2026-12-27).
+  const onArm = reach === 'arm'
   const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
   if (input.use && (!b.useHeld || early)) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
@@ -426,7 +430,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     }
     const again = nightLost(hit.state, level)
     events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
-    return { ok: true, state: { ...act, breach: again }, events }
+    return { ok: true, state: { ...act, breach: again, ...(act.journey === undefined ? {} : { journey: begunAgain(act.journey) }) }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   // R160: a man down is seen dead only once his body stands in your frame.
@@ -442,7 +446,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = mended.state
   events.push(...mended.events)
   const bled = b.hurt !== undefined
-  b = stepArm(stepBinding(b, events), input.use && usableOf(level, b)?.kind === 'arm', events)
+  b = stepArm(stepBinding(b, events), input.use && (onArm || usableOf(level, b)?.kind === 'arm'), events)
   b = stepAsked(b, b.hurt !== undefined && armWants(b))
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
@@ -529,7 +533,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
-  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: stoodBefore(act.journey, b) }) }, events }
+  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: doneBy(act.journey, stoodBefore(act.journey, b), level, b, events) }) }, events }
 }
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */

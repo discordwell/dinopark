@@ -304,6 +304,7 @@ function lead(e: Escape, u: Unit): void {
   } else b.pace = 0
   if (home && far(b.at, b.gate) < 14) {
     b.fate = 'home'
+    if (u.kind === 'keepers' && b.darts === 0 && b.rounds === 0) b.led = true
     u.beast = -1
     u.aim = null
     go(u, 'stand')
