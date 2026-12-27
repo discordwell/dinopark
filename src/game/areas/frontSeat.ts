@@ -78,6 +78,8 @@ const SAYS = { first: 1.6, lasts: 5.2, hint: 5 }
 const RATTLE = { m: 0.016, turn: 0.0028, v: 24 }
 /** Seconds from one pull of the chain to the next, one rush of the wheels to the next, and one tick of a cabin's grip to the next. */
 const HEARS = { chain: 0.95, rush: 1.1, grip: 2.6 }
+/** How much louder the ride is to one who sits in it than to one who looks at it from above, for whom its voices were made. */
+const IN_IT = 2.5
 
 const CSS = `
 .overlay.seated>:not(.run-seat){visibility:hidden!important;pointer-events:none!important}
@@ -191,6 +193,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   }
   /** The ride as it sounds from in it: at him, and not somewhere. */
   const hear = (c: CarNow): void => {
+    const sound = (name: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => host.cue({ sound: name, at: null, volume: volume * IN_IT, ...more })
     if (c.stands) { heard.fell = false; return }
     if (c.kind === 'train') {
       if (c.chain && clock - heard.chainAt > HEARS.chain) { heard.chainAt = clock; sound('coaster.chain', 0.85) }
