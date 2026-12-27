@@ -197,7 +197,8 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const atBack = add(first, add(scale(out, -P.half), scale(front, P.to - 2)))
   const plan: Plan = {
     ...rails, of, at: { x: first.x, z: first.z }, out, front, side, deck, stairRun: deck / K.stair.slope, walk: { at: walk, half: W.half, side }, top, main, between,
-    down: spots.find((s) => room(s.foot)) ?? null, back: { foot: add(atBack, scale(out, -off)), top: { ...add(atBack, scale(out, 0.7)), y: deck } },
+    // R438: nor where whoever rides below would have it before his face.
+    down: spots.find((s) => room(s.foot) && !inTheWay(park, of, path, crest, s.top.y, s.foot)) ?? null, back: { foot: add(atBack, scale(out, -off)), top: { ...add(atBack, scale(out, 0.7)), y: deck } },
   }
   plans.set(of, { grid: level.grid, plan })
   return plan
@@ -292,8 +293,9 @@ export function clearOfTrains(level: BreachLevel, park: ParkState, land: LandLev
     })
   }
   const along = (at: Vec2, half: number, yaw: number): Vec2[] => (half === 0 ? [at] : [-1, -0.5, 0, 0.5, 1].map((k) => ({ x: at.x + exact.cos(yaw) * half * k, z: at.z - exact.sin(yaw) * half * k })))
-  const stands = land.stands.filter((s) => s.kind === 'mark' || s.kind === 'place' || !along(s.at, s.half ?? 0, s.yaw).some((p) => struck(p, s.radius, s.top)))
-  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h + 0.6) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 0.7, assetSpec('prop.lamp').size[1]))
+  // A bush's leaves and a lamp's head are drawn somewhat over what they are measured by.
+  const stands = land.stands.filter((s) => s.kind === 'mark' || s.kind === 'place' || !along(s.at, s.half ?? 0, s.yaw).some((p) => struck(p, s.radius + 0.2, s.top + 0.5)))
+  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h + 0.6) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 1, assetSpec('prop.lamp').size[1] + 1))
   return stands.length === land.stands.length && things.length === land.things.length && lamps.length === land.lamps.length ? land : { ...land, stands, things, lamps }
 }
 
