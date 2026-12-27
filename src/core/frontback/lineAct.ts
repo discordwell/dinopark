@@ -90,8 +90,8 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
 }
 /** A line that stands turns so already. */
 const turnsSo = (park: FbPark, own: number, a: LinePost, b: LinePost, c: LinePost): boolean => {
-  const posts = lineById(park, own)?.posts ?? []
-  return posts.some((p, i) => same(p, b) && ((same(posts[i - 1] ?? p, a) && same(posts[i + 1] ?? p, c)) || (same(posts[i - 1] ?? p, c) && same(posts[i + 1] ?? p, a))))
+  const line = lineById(park, own), posts = line?.posts ?? [], at = (i: number): LinePost | undefined => posts[i] ?? (line?.ring ? posts[(i + posts.length) % posts.length] : undefined)
+  return posts.some((p, i) => same(p, b) && ((same(at(i - 1) ?? p, a) && same(at(i + 1) ?? p, c)) || (same(at(i - 1) ?? p, c) && same(at(i + 1) ?? p, a))))
 }
 /** Whether the next post of a line would have its cabins turn more sharply at the last one than they can, or null. `own`: the line that is changed, which may go on turning as it does. */
 export function turnFault(park: FbPark, posts: readonly LinePost[], next: LinePost, own = -1): Refusal | null {
@@ -160,6 +160,8 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
     const fault = postFault(park, posts[i]!, own, posts.slice(0, i)) ?? turnFault(park, posts.slice(0, i), posts[i]!, own)
     if (fault) return fault
   }
+  const home = ring ? turnFault(park, posts.slice(-2), posts[0]!, own) : null
+  if (home) return home
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
     const a = posts[i]!, b = posts[(i + 1) % posts.length]!
     if (stands(a, b)) continue

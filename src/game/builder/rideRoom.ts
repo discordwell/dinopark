@@ -14,6 +14,8 @@ import { slotsOf, type Slot } from './rideWays.ts'
 const GRID = 12
 /** Metres left between a ride and what steps aside for it, and the shortest bit of a fence that is still set. */
 const SPARE = 0.35, BIT = 0.8
+/** Half as thick as the post a fence ends at. */
+const END = 0.5
 /** In glass nothing stands from wall to wall. */
 const IN_GLASS = TUNNEL_ART.halfM - 0.7
 /** Metres to the top of a viewing deck with its roof, and without it; how far it reaches from its middle, and how deep it is; and the least it is drawn at. */
@@ -69,7 +71,7 @@ function made(park: FbPark): RideRoom {
       const reach = alongX > 0.05 ? Math.min(side / alongX, side * alongX + s.half.z * alongZ + side) : s.half.z
       // On the fence's own line, where the ride's middle crosses it.
       const cross = alongX > 0.2 ? u - v * ((zx * ax + zz * az) / (zx * -az + zz * ax)) : u
-      gaps.push([cross - reach, cross + reach])
+      gaps.push([cross - reach - END, cross + reach + END])
     }
     if (!gaps.length) return null
     gaps.sort((a, b) => a[0] - b[0])

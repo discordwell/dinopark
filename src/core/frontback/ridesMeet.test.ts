@@ -60,6 +60,9 @@ describe('where a cable is, and a tower', () => {
     expect(turnFault(park, posts, mast(5, 11))?.code).toBe('turn')
     expect(turnFault(park, posts, mast(10, 14))).toBeNull()
     expect(turnFault(park, posts, mast(15, 9))).toBeNull()
+    // And not where a round one comes home either.
+    expect(lineFault(park, [station(3, 8), mast(9, 8), mast(12, 12)], true)?.code).toBe('turn')
+    expect(lineFault(park, [station(3, 8), mast(9, 8), mast(10, 13), mast(5, 14)], true)?.code).not.toBe('turn')
   })
 })
 
