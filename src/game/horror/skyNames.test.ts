@@ -13,14 +13,17 @@ it.each(['THE ROAD', 'HATCHERY', 'CLIFFS', 'STABLES'])('%s: from where its strok
 })
 it('near by it is as large as it is and looks where it looks', () => {
   const { dot } = lettered('THE ROAD'), near = fromAfar(25, dot, 0.4, 1.2)
-  expect(near).toEqual({ scale: 1, turn: 0.4 })
+  expect(near).toEqual({ scale: 1, turn: 0.4, behind: false })
 })
 it('it grows and turns without a jump as he walks up to it', () => {
   const { dot } = lettered('THE ROAD')
   let was = fromAfar(200, dot, 0, 1)
   for (let away = 199.5; away > 5; away -= 0.5) { const now = fromAfar(away, dot, 0, 1); expect(Math.abs(now.turn - was.turn)).toBeLessThan(0.06); expect(Math.abs(now.scale / away - was.scale / (away + 0.5)) * away).toBeLessThan(0.12); was = now }
 })
-it('from behind it is read from behind, as a sign is', () => {
-  const { dot } = lettered('THE ROAD'), { turn } = fromAfar(200, dot, 0, Math.PI - 0.3)
-  expect(Math.cos(Math.PI - 0.3 - turn)).toBeLessThan(-0.99)
+it('from behind he sees its second face, and it does not swing round as he comes by its line', () => {
+  const { dot } = lettered('THE ROAD'), before = fromAfar(200, dot, 0, Math.PI / 2 - 0.01), after = fromAfar(200, dot, 0, Math.PI / 2 + 0.01)
+  expect([before.behind, after.behind]).toEqual([false, true])
+  // The one face to him, then the other: the same plane.
+  expect(Math.abs(Math.sin(before.turn - after.turn))).toBeLessThan(0.05)
+  expect(Math.cos(Math.PI / 2 + 0.01 - after.turn)).toBeLessThan(-0.99)
 })

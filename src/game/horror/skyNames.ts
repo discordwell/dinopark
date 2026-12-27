@@ -29,11 +29,12 @@ const UP = 0.047
 const PIXEL = (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360)) / NIGHT_PRINT.rows
 /**
  * How many times as large as they are the letters stand, `away` metres off, a dot of them `dot` metres: as large as they are till that is one of the picture's own, and so large to the eye from there on. And how far they have turned
- * to it by then, `facing` theirs and `to` the way to the eye: from behind too they are read from behind.
+ * to it by then, `facing` theirs and `to` the way to the eye. A gate's name has two faces: an area
+ * reaches farther than its gate's own line, and from there it was read backwards (405); `behind`: he sees the second.
  */
-export function fromAfar(away: number, dot: number, facing: number, to: number): { readonly scale: number; readonly turn: number } {
+export function fromAfar(away: number, dot: number, facing: number, to: number): { readonly scale: number; readonly turn: number; readonly behind: boolean } {
   const want = (away * PIXEL) / dot, share = Math.max(0, Math.min(1, (want - 0.7) / 0.5)), off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing)), side = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off
-  return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share) }
+  return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share), behind: Math.abs(off) > Math.PI / 2 }
 }
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
@@ -121,6 +122,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
         const as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
         mesh.scale.setScalar(k * size * as.scale)
+        if (as.behind && !turn) mesh.scale.x *= -1
         mesh.rotation.y = as.turn
       }
     },
