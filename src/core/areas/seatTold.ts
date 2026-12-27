@@ -21,6 +21,9 @@ export function rideToTell(isle: Pick<Isle, 'areas'>): HisRide | null {
 }
 const mayTell = (isle: Isle): boolean => typeof isle.big?.came === 'number' && isle.day > isle.big.came && isle.sat === undefined && !isle.seat?.said && rideToTell(isle) !== null
 
+/** That word is still to come. */
+export const seatWaits = mayTell
+
 /** Dawn. `quiet`: this morning brings nothing else. */
 export function seatDawn(isle: Isle, quiet: boolean): Isle {
   if (!mayTell(isle)) return isle

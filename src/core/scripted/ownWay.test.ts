@@ -18,12 +18,19 @@ import { atTheDoor } from '../testing/cut.ts'
 import { NIGHT_PLAYERS } from '../testing/night.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
 
-/** Its stables have somebody asleep in the stall; on half the islands nobody is. */
-const isle = playIsle(10, landingZoo(10), 'sensible', 14, { desk: 'good' }).isle
-const cut = cutJourney(isle)!, landed = onToLeg(isle, { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }, 0), first = landed.journey!.areas[0]!
-const j: Journey = { ...landed.journey!, areas: [first, 'stables'], seen: [first, 'stables'], done: [first], leg: { kind: 'area', area: 'stables' } }
-/** The stables as he comes to them second, with what he had on the landing. */
-const laid = stepInto({ ...landed, journey: { ...j, seen: [first] } }, layLeg(isle, j))
+/** The stables of an island as he comes to them second, with what he had on the landing. */
+function stables(seed: number): BreachAct {
+  const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { desk: 'good' }).isle
+  const cut = cutJourney(isle)!, landed = onToLeg(isle, { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }, 0), first = landed.journey!.areas[0]!
+  const j: Journey = { ...landed.journey!, areas: [first, 'stables'], seen: [first, 'stables'], done: [first], leg: { kind: 'area', area: 'stables' } }
+  return stepInto({ ...landed, journey: { ...j, seen: [first] } }, layLeg(isle, j))
+}
+/** Somebody sleeps in the stall on half the islands only, and on which of them changes with whatever is bought by day: the first where it does. */
+const laid = [10, 11, 12, 13, 14, 15, 16, 17].reduce<BreachAct | null>((found, seed) => {
+  if (found) return found
+  const l = stables(seed), way = ownWay(l.level)
+  return way && l.breach.actors.some((a) => a.mode !== 'dead' && keptPenOf(l.level, a)?.at === way.h) ? l : null
+}, null)!
 const { zone, hatch, h } = ownWay(laid.level)!
 
 /** Him before the stall's half door, and nobody about but whoever sleeps in it. */

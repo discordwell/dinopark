@@ -721,6 +721,8 @@ export interface BreachState extends BreachSnapshot {
   readonly useDone?: true
   /** What E, held, has been put to since it went down (breach/usable.ts `handIsAt`): by the same press his hand begins nothing else that is worked by holding it. Absent: nothing yet, or it is not held. */
   readonly useOn?: string
+  /** Since when. */
+  readonly useFrom?: Tick
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
   /**
@@ -936,6 +938,8 @@ export type BreachEvent =
   | { readonly kind: 'stooped'; readonly down: boolean }
   /** 494: he has begun to climb over something low that stands in his way (player.ts). */
   | { readonly kind: 'climbs' }
+  /** 592: E tapped at what wants it held: his hand has had hold of it, and is off it again. */
+  | { readonly kind: 'handSlips' }
   | StirEvent
   /** 2026-12-23: your hand on what looks as if it could be used and cannot (src/core/breach/locked.ts); `again`: not the first time. */
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }

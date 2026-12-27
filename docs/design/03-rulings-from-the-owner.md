@@ -915,6 +915,18 @@ rules count with what is drawn: a cable against another line's, its stations and
 round empty, before the gates. Nobody sits in front. I thought of you." A press on it opens that ride's card; never again once he has sat there (`src/core/areas/seatTold.ts`).
 Undo: `hasSeat` false in `src/core/areas/frontSeat.ts`; the rest of it stands by itself. `src/game/areas/frontSeat.ts`, `around.ts`, `seatAnswers.ts`; `src/game/builder/rideWays.ts`; `tools/play/struck.ts`.
 
+**R429. He may look out of a hatch by day.** The coordinating session's (2026-12-27, `home/hatch`), reversible; it goes on from R405, R31 and R32. A playtester (day-6), fourteen hours in and by night under its own park for the first time, looked up at its own
+animal's knees: "I want to know what a pen looks like from its hatch before I place the next one: where the hatch, the gate and the shed stand is something I never once thought about, and tonight it was life or death. And I want to go and see Juniper by day." So
+from the same morning on as the front seat, and with **not a word of it before**, a pen's card has one more plain button, "Look out from its hatch". He stands on the ladder with the lid a hand's breadth up on his arm, as by night, and outside it is day. The pen's
+animals are then as large as life: from above the plan draws them up to six times that. A grazer comes past him within some ten seconds and eats beside him; the longest goes right over him, its shadow first; a hunter finds him, puts its nose to the gap, and that is
+all it does; so does one that knows him from the night (R389), whatever it eats. What is heard is what is near: chewing, a step that goes through the ground and into the lid, the nose, the guests a murmur far off, who look at the animal and not at him, but for one
+child. The island goes at the front seat's pace, the mouse turns his head, Space takes a picture for the frame of R400, Esc shuts the lid.
+**And a pen shows where they stand.** From then on a pen in his hand, new, moved or turned, has three small things on its ground as the day draws: its hatch, its keepers' gate and its animal's bed under its lamp (the night's pen has no shed; the bed is its third
+thing), and so has a pen that stands while its card is open. No word, no number. The places are the night's own: `hatchesUnder` lays the rooms of a night on the area as it is, or as it would be, beside the page (0.3 to 0.8 s), so what is shown moves with the rules. A
+pen that the night digs no tunnel to, about one in ten, has no such button and shows nothing; one whose animal the night brings to a stall shows the hatch it has on a night that leaves it at home. Which pens stand broken open by night, and with that a place or two, still depends on the order he goes in.
+Nothing is asked of him, nothing pays, no letter speaks of it. One of the men who came home with him says once, with a pen's card open, three days after that night at the soonest and three after the word about the front seat: "The hatch is by the fence there. I
+thought you would want to know, now." Undo: `hatchesNow` empty in `src/game/areas/areasGame.ts`. `src/core/areas/hatches.ts`, `hatchTold.ts`; `src/game/areas/underLid.ts`, `atLid.ts`, `hatchMarks.ts`, `hatchAsk.ts`, `perch.ts`.
+
 **R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
 or word. That is the worst thing about the morning". So one of those who came home says good morning, with his own face, before a letter comes and before anybody speaks of money: who is with him, and who is not ("Okafor was in the room with
 you as it began"). From then on, for as long as the island stands, each works at a guard station (a keepers' yard where there is none), whose card has his name and face; he can be seen before its door and pointed at; and of an afternoon one of
@@ -1227,6 +1239,10 @@ once, as a step is. A cut's edge he looks over he gets up on (`HEIGHTS.clamber.l
 Pushed at, a wall or a fence is heard once and not four times a second. What he creeps into is leaves, and no closed shell that has an inside. A gap beside a fence that is wide enough to look open lets him through, though he looks a little
 into the fence. Hunters go by none of these ways. The class is held by `src/core/ground/sills.test.ts`, every opening of every house from both sides; `tools/play/sills.ts` walks at those of an island as it is laid. Undo: `HEIGHTS.sill.wide` 99,
 `looksOver` 0.95, each by itself.
+And three things it said of its own stables the same day. A gate's letters say, from either side, what lies beyond them: from the road STABLES, from within THE ROAD (`gateNames` `behind`). A tap at what is worked by holding E has his hand
+close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths of a second is still a tap, and his hands go on by themselves. In the barns ("dark as a sack") the dark stays, and there is one thing to go to: a small lantern on
+a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
+`src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

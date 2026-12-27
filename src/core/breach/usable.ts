@@ -304,6 +304,8 @@ export function handIsAt(u: Usable): string {
  */
 const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['crank', 'wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
 export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind)
+/** 592: at which of them a tap does nothing: a hatch's wheel his hands turn on by themselves (rooms.ts turnsOn), and a ladder answers a press. */
+export const wantsHold = (u: Usable): boolean => (heldFor(u) && u.kind !== 'wheel' && u.kind !== 'ladder') || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
 
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {

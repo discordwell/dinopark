@@ -27,7 +27,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
-import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
+import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
@@ -98,7 +98,7 @@ import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEy
 import { feetOf, groundAt } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
-import { ARM } from '../data/ownHands.ts'
+import { ARM, SLIPS } from '../data/ownHands.ts'
 import { GRAZE } from '../data/prowl.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
@@ -148,9 +148,17 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // And what E was put to it stays with: from the stove's damper the same press went on to the siren, and in the stables as he turned round (far-9, 2026-12-27: twice it "began a siren I did not mean to").
   if (input.use && b.useDone !== true && b.hands !== undefined) {
     const at = usableOf(level, b), on = at === null ? null : handIsAt(at)
-    if (on !== null && b.useOn === undefined) b = { ...b, useOn: on }
+    if (on !== null && b.useOn === undefined) b = { ...b, useOn: on, useFrom: b.tick }
     else if (on !== null && on !== b.useOn && heldFor(at!)) b = { ...b, useDone: true }
-  } else if (!input.use && b.useOn !== undefined) { const { useOn: _on, ...free } = b; b = free }
+  } else if (!input.use && b.useOn !== undefined) {
+    const { useOn, useFrom, ...free } = b, at = usableOf(level, free), tapped = useFrom !== undefined && b.tick - useFrom <= SLIPS.within * TICK_HZ && b.useDone !== true
+    b = free
+    // 592: tapped at what wants it held.
+    if (tapped && at !== null && b.hands !== undefined && wantsHold(at) && handIsAt(at) === useOn) {
+      b = { ...b, hands: { ...b.hands, slips: b.tick } }
+      events.push({ kind: 'handSlips' })
+    }
+  }
   if (b.useDone === true) {
     if (input.use) input = { ...input, use: false }
     else { const { useDone: _let, ...free } = b; b = free }

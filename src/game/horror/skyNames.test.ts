@@ -1,7 +1,9 @@
 /** 438, 405 (playtest far-9: the letters of far signs "flicker and garble", "mirrored at a distance"): from afar no stroke of a name is thinner than a line of the picture, from whichever side one comes. */
+import type { Mesh } from 'three'
+import { Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { clearOnSky, fromAfar, lettered, type OnSky } from './skyNames.ts'
+import { clearOnSky, fromAfar, lettered, skyNames, type OnSky } from './skyNames.ts'
 
 const PIXEL = (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360)) / NIGHT_PRINT.rows
 /** How many of the picture's dots a dot of the name is wide, seen from `to` (the way from it to the eye). */
@@ -44,4 +46,15 @@ it('from behind he sees its second face, and it does not swing round as he comes
   // The one face to him, then the other: the same plane.
   expect(Math.abs(Math.sin(before.turn - after.turn))).toBeLessThan(0.05)
   expect(Math.cos(Math.PI / 2 + 0.01 - after.turn)).toBeLessThan(-0.99)
+})
+
+// Playtest day-6, 2026-12-27 (591): "the arch reads STABLES from both sides": twenty seconds not knowing whether it stood within or without, and then 45 seconds along the road the wrong way.
+it('a gate read from behind says where it leads from there, and not backwards', () => {
+  const names = skyNames([{ text: 'Stables', behind: 'The road', at: { x: 0, y: 0, z: 0 }, facing: 0, fails: false }, { text: 'Range', at: { x: 60, y: 0, z: 0 }, facing: 0, fails: false }]), [gate, other] = names.object.children as Mesh[]
+  const letters = (m: Mesh): number => m.geometry.getAttribute('position').count, count = (says: string): number => lettered(says).position.length / 3
+  names.frame(new Vector3(0, 1.6, 20), 0, false)
+  expect([letters(gate!), letters(other!), Math.sign(gate!.scale.x)]).toEqual([count('Stables'), count('Range'), 1])
+  names.frame(new Vector3(0, 1.6, -20), 0.1, false)
+  expect([letters(gate!), letters(other!), Math.sign(gate!.scale.x)]).toEqual([count('The road'), count('Range'), -1])
+  names.dispose()
 })
