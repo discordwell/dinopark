@@ -13,7 +13,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { barAt, barDown, carPose, hidesInSeat, inCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
-import { ALONGSIDE } from '../data/ownNight.ts'
+import { ALONGSIDE, GLASS_NIGHT, GLASS_STANDS } from '../data/ownNight.ts'
+import { alongGlass } from '../breach/tunnels.ts'
 import { coastersOf, trainFronts } from '../breach/train.ts'
 import { COMFORT } from './comfort.ts'
 import { boltAt } from './liftView.ts'
@@ -106,14 +107,19 @@ export function springsSeen(level: BreachLevel, b: BreachState, all: EntityView[
 export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
   const s = ridesIt(b) ? seated(level, b) : null, by = s?.n.bites, t = by === undefined ? Infinity : ((b.tick as number) - (by.at as number)) / TICK_HZ
   if (s === null || by === undefined || t >= BITES.seconds) return all
-  const key = by.by === null ? 'headline' : `actor:${by.by}`, k = t / BITES.seconds, out = Math.max(0, Math.min(1, k < 0.25 ? k * 4 : (1 - k) * 1.4))
+  const key = by.by === null ? 'headline' : `actor:${by.by}`, lands = ALONGSIDE.his.bites.seconds, g = level.own!.glass![by.glass]!
+  const kind = by.by === null ? (level.bigOne?.species ?? level.headline.species) : b.actors[by.by]!.kind, stands = (GLASS_NIGHT.stands as Partial<Record<string, number>>)[kind] ?? BITES.stands
+  // It draws back first, and as the pane goes it stands where its jaws are at it, and not through it; then it goes back to its own place.
+  const there = t < lands ? t / lands : Math.max(0, Math.min(1, (BITES.seconds - t) / (BITES.seconds - lands - 0.2))), draws = t < lands ? BITES.draws * exact.sin((Math.PI * t) / lands) : 0
   return all.map((e) => {
     if (e.key !== key) return e
-    const to = { x: s.car.at.x - e.at.x, z: s.car.at.z - e.at.z }, far = Math.max(1e-6, exact.hypot2(to.x, to.z))
-    return { ...e, at: v3(e.at.x + (to.x / far) * BITES.metres * out, e.at.y, e.at.z + (to.z / far) * BITES.metres * out), facing: exact.atan2(to.x, to.z), clip: 'attack', clipTime: 0.25 + t }
+    const to = { x: s.car.at.x - e.at.x, z: s.car.at.z - e.at.z }, far = Math.max(1e-6, exact.hypot2(to.x, to.z)), off = Math.max(1e-6, Math.abs(alongGlass(g, { x: e.at.x, z: e.at.z }).off))
+    const on = far * (1 - (GLASS_STANDS.half + (stands - BITES.leans) * (e.scale ?? 1)) / off) * there - draws
+    return { ...e, at: v3(e.at.x + (to.x / far) * on, e.at.y, e.at.z + (to.z / far) * on), facing: exact.atan2(to.x, to.z), clip: 'attack', clipTime: 0.25 + t }
   })
 }
-const BITES = { seconds: 1.3, metres: 1.4 } as const
+/** How long it is at it; metres it draws back before; how much nearer the glass it is with its head thrown at it than where it stands to strike at one who walks there (GLASS_NIGHT.stands); and that for one with no place of its own. */
+const BITES = { seconds: 1.3, draws: 0.4, leans: 1.1, stands: 4 } as const
 /**
  * The lamp at the foot of the glass where that is struck: it burns up once, a third of a second, and what is over it is lit from beneath, teeth, eye and wet pane; then it is dark again. His tunnels have one at every fourth rib of each
  * side (assets/looks/brochure/tunnel/a.ts footlight), dead tonight but for their glasses; it is the one nearest the pane.
@@ -127,8 +133,8 @@ export function footLamp(level: BreachLevel, b: BreachState): LampView | null {
   const power = FOOT_LAMP.power * (k < 0.12 ? k / 0.12 : k > 0.42 && k < 0.5 ? 0.45 : k > 0.86 ? (1 - k) / 0.14 : 1)
   return { key: 'lamp:own:foot', at: v3(at.x, r.y, at.z), lightY: r.y + FOOT_LAMP.high, colour: 0xffb866, on: true, light: { power, pool: 'hall' } }
 }
-/** Seconds after the blow has begun, and how long; how far off the middle of the glass and how high over its floor, metres. */
-const FOOT_LAMP = { after: 0.07, seconds: 0.4, off: 3.7, high: 0.7, power: 17 } as const
+/** Seconds after she has begun, and how long: it catches as her head comes, and goes out as her jaws are at the glass (ALONGSIDE.his.bites.seconds) and it is all cracks; how far off the middle of the glass and how high over its floor, metres. */
+const FOOT_LAMP = { after: ALONGSIDE.his.bites.seconds - 0.3, seconds: 0.36, off: GLASS_STANDS.half + 0.2, high: 0.4, power: 38 } as const
 /** Whether an animal of the night stands or runs in what light his train throws before it. */
 export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   const up = seatOf(b)
