@@ -10,7 +10,9 @@ import type { CableEvent, CableNight, ChairNight, UnderChair } from '../../contr
 import { SKY, UNDER as U } from '../data/chair.ts'
 import { SPECIES } from '../data/species.ts'
 import { TICK_HZ, TICK_SECONDS as DT } from '../data/scale.ts'
-import { distance, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { CABIN } from '../data/ownNight.ts'
+import { add, distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { intoCabin, type Pose } from './cabin.ts'
 import { cabinNow } from './cableways.ts'
 import { isLift, type LiftLine } from './chair.ts'
 import { hatchOfPen, penGround } from './roomPlace.ts'
@@ -68,6 +70,17 @@ export function chairOver(level: BreachLevel, b: Pick<BreachState, 'cables' | 'p
   return { actor: u.actor, at: { x, z } }
 }
 
+/**
+ * Where on the edge it gets hold: on the side he looks to, a hand's breadth clear of the middle of it toward where it stands. He is to see what has hold of him: over the side it stood at he never did (tools/look/lift-frames.ts
+ * `claws`, 2026-12-27).
+ */
+function gripOn(pose: Pose, its: Vec2, his: Pick<PlayerState, 'at' | 'yaw'>): Vec2 {
+  const me = intoCabin(pose, his.at), at = intoCabin(pose, its), ahead = intoCabin(pose, add(his.at, forward(his.yaw))), look = { x: ahead.x - me.x, z: ahead.z - me.z }, { half, wall } = CABIN
+  const within = (v: number, most: number): number => Math.max(-most, Math.min(most, v))
+  if (Math.abs(look.z) >= Math.abs(look.x)) return { x: within(me.x + (at.x >= me.x ? 0.5 : -0.5), half.x - 0.35), z: Math.sign(look.z) * (half.z - wall / 2) }
+  return { x: Math.sign(look.x) * (half.x - wall / 2), z: within(me.z + (at.z >= me.z ? 0.4 : -0.4), half.z - 0.35) }
+}
+
 /** One tick of what is under it and what it knows, of the sky, and of a blow. `before`: him as he was. */
 export function stepUnder(level: BreachLevel, given: BreachState, before: Pick<PlayerState, 'at'>, events: GameEvent[]): BreachState {
   const here = inTheLift(level, given)
@@ -112,7 +125,7 @@ export function stepUnder(level: BreachLevel, given: BreachState, before: Pick<P
       break
     case 'warns':
       if (knows < U.eases) to('looks')
-      else if (knows >= 1 && since >= U.warned) { to('strikes'); say('draws', a.at, pose.y - 2) }
+      else if (knows >= 1 && since >= U.warned) { to('strikes', { grip: gripOn(pose, a.at, b.player) }); say('draws', a.at, pose.y - 2) }
       break
     case 'strikes': {
       if (since < U.draws) break

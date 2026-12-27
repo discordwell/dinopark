@@ -149,6 +149,15 @@ describe("the high land's cable (R402)", () => {
     // The sky shows it to him before that: it had done so only to one who sat dark and still (tools/look/lift-frames.ts, 2026-12-27).
     expect(when('sky')).toBeLessThan(when('draws'))
     expect(went.act.breach.hurt).toBeDefined()
+    // And he sees what has hold of the cabin: beside his hands, not over the side at his hip (2026-12-27: it was under his view).
+    const seen: number[] = []
+    goes(hanging(night), 12, (a) => {
+      const grip = breachView(a, []).entities.find((e) => e.asset === 'line.claws'), p = a.breach.player
+      if (grip !== undefined) seen.push(Math.abs(turn(p.yaw, yawTo(p.at, grip.at))))
+      return seen.length > 20 || chair(a).does === 'goes' ? null : at(a, 'crank')
+    })
+    expect(seen.length / TICK_HZ, 'seconds of its claws on the edge').toBeGreaterThan(0.4)
+    expect(Math.max(...seen), 'radians from the middle of his look').toBeLessThan(0.7)
     // Hurt already he is no worse for another, and nobody dies of it.
     const again = goes({ ...hanging(night), breach: { ...hanging(night).breach, hurt: went.act.breach.hurt! } }, 12, (a) => (chair(a).does === 'goes' ? null : at(a, 'crank')))
     expect(again.did.some((d) => d.what === 'knock')).toBe(true)

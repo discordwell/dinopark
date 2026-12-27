@@ -334,6 +334,8 @@ export interface UnderChair {
   readonly calm: number
   readonly blows: number
   readonly struck?: Tick
+  /** Where on the cabin's edge the last one got hold, in the cabin's own frame: on the side he looked to as it drew back. */
+  readonly grip?: Vec2
 }
 /** What of it his hands work: in the cabin, and on the deck the `gate` of the stair. */
 export type ChairPart = 'brake' | 'lamp' | 'crank' | 'gate'

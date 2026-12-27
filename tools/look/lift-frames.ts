@@ -67,7 +67,7 @@ function ridden(): Map<string, BreachAct> {
     if (u0 !== undefined && by !== undefined) {
       const to = yawTo(p.at, by.at) - p.yaw
       if (u0.does === 'warns' && b.tick - u0.since === Math.round(1.5 * TICK_HZ)) keep('warns', to, -Math.atan2((p.feet ?? 0) + 1.62 - groundAt(level, by.at) - 1.2, distance(p.at, by.at)))
-      if (u0.struck !== undefined && b.tick - u0.struck === 2) keep('claws', to, -0.45)
+      if (u0.struck !== undefined && b.tick - u0.struck === 2) keep('claws', 0, -0.25)
     }
     let input: FirstPersonInput = IDLE_INPUT
     if (p.up === undefined && p.underground === null) input = { ...IDLE_INPUT, yawDelta: look(yawTo(p.at, pose)), moveZ: 1 }

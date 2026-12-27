@@ -20,7 +20,7 @@ import { OWN_SOUND } from '../data/ownSound.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { COMFORT } from './comfort.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -110,18 +110,32 @@ function claws(b: BreachState, now: LiftNow, pose: Pose, sway: { readonly across
   if (u === undefined || a === undefined) return []
   const from = u.does === 'strikes' ? (b.tick - u.since) / TICK_HZ - (UNDER.draws - CLAWS.up) : u.struck === undefined ? Infinity : (b.tick - u.struck) / TICK_HZ + CLAWS.up
   if (from < 0 || from > CLAWS.up + CLAWS.stays) return []
-  const at = intoCabin(pose, a.at), me = intoCabin(pose, b.player.at), side = at.x >= 0 ? 1 : -1, up = Math.min(1, from / CLAWS.up) - Math.max(0, (from - CLAWS.up - CLAWS.stays * 0.6) / (CLAWS.stays * 0.4))
-  const p = hung(pose, sway, side * (CABIN.half.x - CABIN.wall / 2), CABIN.side + 0.05 - (1 - up) * 0.7, Math.max(-0.9, Math.min(0.9, me.z)))
-  return [entity(`own:claws:${now.line}`, 'line.claws', p, { facing: pose.facing - side * (Math.PI / 2), variant: u.kind === 'velociraptor' ? 0 : u.kind === 'dilophosaurus' ? 1 : 2 })]
+  const up = Math.min(1, from / CLAWS.up) - Math.max(0, (from - CLAWS.up - CLAWS.stays * 0.6) / (CLAWS.stays * 0.4)), g = gripOf(u.grip), p = hung(pose, sway, g.x, CABIN.side + 0.05 - (1 - up) * 0.7, g.z)
+  return [entity(`own:claws:${now.line}`, 'line.claws', p, { facing: pose.facing + g.in, variant: u.kind === 'velociraptor' ? 0 : u.kind === 'dilophosaurus' ? 1 : 2 })]
 }
-const CLAWS = { up: 0.22, stays: 0.75 } as const
+const CLAWS = { up: 0.22, stays: 0.75, /** One of a pair comes up with them: so long, seconds, and so far out from the edge and under it, metres. */ leaps: 0.4, out: 0.75, under: 1.5 } as const
+/** Where on the edge it has hold (UnderChair.grip), which way out is from there, and which way in faces, all in the cabin's own frame. */
+function gripOf(grip: Vec2 = { x: 0, z: -CABIN.half.z }): { readonly x: number; readonly z: number; readonly out: Vec2; readonly in: number } {
+  const end = Math.abs(grip.z) > CABIN.half.z - 0.2, out = end ? { x: 0, z: Math.sign(grip.z) } : { x: Math.sign(grip.x), z: 0 }
+  return { ...grip, out, in: exact.atan2(-out.x, -out.z) }
+}
 
 /** What is under it as it warns and rears: its head up at him, in its warning, for as long as that lasts. */
 export function underSeen(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
   const now = liftNow(level, b), u = now?.n.chair!.under
-  if (now === null || u === undefined || (u.does !== 'warns' && u.does !== 'strikes')) return all
+  if (now === null || u === undefined) return all
+  // One of a pair comes up to the edge with its claws, and is down again when they let go.
+  const struck = u.struck === undefined ? Infinity : (b.tick - u.struck) / TICK_HZ, into = u.does === 'strikes' ? (b.tick - u.since) / TICK_HZ - (UNDER.draws - CLAWS.leaps) : -1
+  const share = u.pen !== undefined ? 0 : into >= 0 ? Math.min(1, into / CLAWS.leaps) : struck < CLAWS.stays ? 1 : Math.max(0, 1 - (struck - CLAWS.stays) / CLAWS.leaps)
+  if (u.does !== 'warns' && u.does !== 'strikes' && share <= 0) return all
   const at = cabinNow(now.c, now.n, now.n.cabin), key = `actor:${u.actor}`
-  return all.map((e) => (e.key !== key ? e : { ...e, facing: exact.atan2(at.x - e.at.x, at.z - e.at.z), clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }))
+  return all.map((e) => {
+    if (e.key !== key) return e
+    const facing = exact.atan2(at.x - e.at.x, at.z - e.at.z)
+    if (share <= 0) return { ...e, facing, clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }
+    const g = gripOf(u.grip), to = outOfCabin(at, { x: g.x + g.out.x * CLAWS.out, z: g.z + g.out.z * CLAWS.out }), s = share * share * (3 - 2 * share), y = Math.max(e.at.y, at.y + CABIN.side - CLAWS.under)
+    return { ...e, at: v3(e.at.x + (to.x - e.at.x) * s, e.at.y + (y - e.at.y) * s, e.at.z + (to.z - e.at.z) * s), facing: exact.atan2(at.x - to.x, at.z - to.z), clip: 'leap', clipTime: 0.3 + 0.2 * share }
+  })
 }
 
 /** Its eyes, up at him while it knows of him; they go out as it loses him, before it goes. In place of whatever `all` has for it. */
