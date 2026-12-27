@@ -8,7 +8,8 @@ import type { LandLevel, LandSide } from '../../contract/land.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { H, KIND, W, type FbPark } from '../frontback/park.ts'
-import { cellOfSpot, spotsOf } from '../frontback/pieces.ts'
+import { SPOT } from '../data/scenery.ts'
+import { cellOfSpot, spotsOf, sxOf, syOf } from '../frontback/pieces.ts'
 import { groundOf } from '../land/ground.ts'
 
 /** Metres between two heights: the ground's own grid is of one metre, and from as high as the day looks four are as good. */
@@ -18,6 +19,8 @@ const STEP = 4
  * looks down at thirty degrees, and a steeper one would stand before the path behind it.
  */
 const EDGE = { path: 5, slope: 0.5, most: 12 } as const
+/** Metres round a spot of the garden that are level with it: from there to the next height no bank comes into it. */
+const ROUND_SPOT = STEP / 2
 /** Lower than this it is lawn. */
 export const LEAST = 0.3
 
@@ -35,8 +38,11 @@ export interface Relief {
 export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, level: readonly number[] = []): Relief {
   const g = groundOf(land)
   const cols = (W * M) / STEP + 1, rows = (H * M) / STEP + 1
-  // His own hedges and beds stand on level ground too.
-  const kept = new Set([...level, ...(park.decor ?? []).flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot))])
+  // His own hedges and beds stand on level ground too: the whole square of them, and beside a walk or a lane, whose squares are level along their paving only, the spots themselves
+  // and what a height reaches round them (D287: the bench far-8 set by a lane's end stood half in the bank).
+  const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), kept = new Set([...level, ...spots.map(cellOfSpot)])
+  const set = new Map<number, (readonly [number, number, number, number])[]>()
+  for (const s of spots) { const c = cellOfSpot(s), x = sxOf(s) * SPOT.metres, z = syOf(s) * SPOT.metres, r = SPOT.metres; set.set(c, [...(set.get(c) ?? []), [x - ROUND_SPOT, z - ROUND_SPOT, x + r + ROUND_SPOT, z + r + ROUND_SPOT]]) }
   const isWay = (c: number): boolean => park.kind[c] === KIND.path || park.kind[c] === KIND.lane
   const isFlat = (c: number): boolean => park.kind[c] !== KIND.free || kept.has(c) || (park.terrain[c] !== 'open' && park.terrain[c] !== 'forest')
   /** Each cell's own flat ground, as boxes in metres: all of it, or a way's paving out to each neighbour it goes on in. */
@@ -46,7 +52,7 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
     if (!isWay(c)) return [[x0, z0, x1, z1]]
     const e = EDGE.path
     const goes = (dx: number, dy: number): number => (x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < H && isFlat(c + dx + dy * W) ? 0 : e)
-    return [[x0 + goes(-1, 0), z0 + e, x1 - goes(1, 0), z1 - e], [x0 + e, z0 + goes(0, -1), x1 - e, z1 - goes(0, 1)]]
+    return [[x0 + goes(-1, 0), z0 + e, x1 - goes(1, 0), z1 - e], [x0 + e, z0 + goes(0, -1), x1 - e, z1 - goes(0, 1)], ...(set.get(c) ?? [])]
   })
   const height = new Float32Array(cols * rows)
   for (let j = 1; j < rows - 1; j++) for (let i = 1; i < cols - 1; i++) {
@@ -73,14 +79,22 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
   return { step: STEP, cols, rows, height, drops }
 }
 
-/** Metres over the lawn at a place. */
+/** A square of it: the heights of its corners round from the north-west one, and whether it is drawn folded from that one to the south-east, or the other way: along the shorter way over, so that a crest is a line and not a saw. Null where it is lawn. */
+export function squareOf(r: Relief, i: number, j: number): { readonly a: number; readonly b: number; readonly c: number; readonly d: number; readonly folds: 'ac' | 'bd' } | null {
+  const k = j * r.cols + i, a = r.height[k]!, b = r.height[k + r.cols]!, c = r.height[k + r.cols + 1]!, d = r.height[k + 1]!
+  return Math.max(a, b, c, d) < LEAST ? null : { a, b, c, d, folds: Math.abs(a - c) < Math.abs(b - d) ? 'ac' : 'bd' }
+}
+
+/** Metres over the lawn at a place, on the very faces the day draws (game/builder/dayRelief.ts): whoever stands there neither sinks nor floats. */
 export function reliefAt(r: Relief, x: number, z: number): number {
   const u = x / r.step, v = z / r.step
   const i = Math.floor(u), j = Math.floor(v)
   if (i < 0 || j < 0 || i >= r.cols - 1 || j >= r.rows - 1) return 0
-  const k = j * r.cols + i, s = u - i, t = v - j
-  const at = (n: number): number => r.height[n]!
-  return (at(k) * (1 - s) + at(k + 1) * s) * (1 - t) + (at(k + r.cols) * (1 - s) + at(k + r.cols + 1) * s) * t
+  const q = squareOf(r, i, j)
+  if (!q) return 0
+  const { a, b, c, d } = q, s = u - i, t = v - j
+  if (q.folds === 'ac') return t >= s ? a + (b - a) * t + (c - b) * s : a + (d - a) * s + (c - d) * t
+  return s + t <= 1 ? a + (d - a) * s + (b - a) * t : c + (b - c) * (1 - s) + (d - c) * (1 - t)
 }
 
 /** The day's scenery on it: what grows or stands on a bank at its height, and no fence where guests look in over a drop. */

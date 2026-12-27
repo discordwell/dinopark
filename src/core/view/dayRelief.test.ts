@@ -7,7 +7,9 @@ import { nightOf } from '../frontback/night.ts'
 import { KIND, W } from '../frontback/park.ts'
 import { groundOf } from '../land/ground.ts'
 import { referencePark } from '../testing/referenceParks.ts'
-import { onRelief, reliefAt, reliefOf } from './dayRelief.ts'
+import { SPOT } from '../data/scenery.ts'
+import { SW, cornerSpot, sxOf, syOf } from '../frontback/pieces.ts'
+import { onRelief, reliefAt, reliefOf, squareOf } from './dayRelief.ts'
 
 const { park, seed } = referencePark('sprawling')
 const land = landUnder(nightOf(park, seed as Seed).act)!
@@ -38,6 +40,31 @@ describe('the day\'s ground', () => {
       const at = middle(c)
       // Up the line of sight from the path's middle: a bank under it hides nothing.
       for (let d = 2; d < 20; d += 2) expect(reliefAt(relief, at.x + d * Math.SQRT1_2, at.z + d * Math.SQRT1_2)).toBeLessThan(d * Math.tan(Math.PI / 6))
+    }
+  })
+
+  it('is level under what he sets beside a lane or a walk: far-8\'s bench stood half in the bank at a lane\'s end (D287)', () => {
+    const S = SPOT.metres, over = (r: typeof relief, spot: number): number => { let most = 0; for (let dx = 0; dx <= S; dx++) for (let dz = 0; dz <= S; dz++) most = Math.max(most, reliefAt(r, sxOf(spot) * S + dx, syOf(spot) * S + dz)); return most }
+    // The spots of the ways' own squares that have the most ground over them, one in each of six squares.
+    const steep = cells.filter(({ kind }) => kind === KIND.path || kind === KIND.lane).flatMap(({ c }) => { const at = [...Array(16).keys()].map((i) => cornerSpot(c) + (i % 4) + (i >> 2) * SW).sort((a, b) => over(relief, b) - over(relief, a))[0]!; return [{ spot: at, up: over(relief, at) }] }).sort((a, b) => b.up - a.up).slice(0, 6)
+    for (const { up } of steep) expect(up).toBeGreaterThan(1.5)
+    const decor = steep.map(({ spot }, i) => ({ id: 9000 + i, kind: 'bench' as const, spot, turn: 'south' as const, look: 0, ink: 0, day: 0 })), after = reliefOf(land, { ...park, decor })
+    for (const { spot } of steep) expect(over(after, spot)).toBe(0)
+  })
+
+  it('has whoever stands on it on the very faces that are drawn', () => {
+    // Every square of it, at nine places: between the heights of its corners, and on one of the two faces it is folded into.
+    for (let j = 0; j + 1 < relief.rows; j += 3) for (let i = 0; i + 1 < relief.cols; i += 3) {
+      const q = squareOf(relief, i, j)
+      for (const s of [0.2, 0.5, 0.8]) for (const t of [0.2, 0.5, 0.8]) {
+        const at = reliefAt(relief, (i + s) * relief.step, (j + t) * relief.step)
+        if (!q) { expect(at).toBe(0); continue }
+        const [p, e, f] = q.folds === 'ac' ? (t >= s ? [[0, 0, q.a], [0, 1, q.b], [1, 1, q.c]] : [[0, 0, q.a], [1, 1, q.c], [1, 0, q.d]]) : s + t <= 1 ? [[0, 0, q.a], [0, 1, q.b], [1, 0, q.d]] : [[0, 1, q.b], [1, 1, q.c], [1, 0, q.d]]
+        // By the weights of the three corners of its face.
+        const [ax, ay, ah] = p as [number, number, number], [bx, by, bh] = e as [number, number, number], [cx, cy, ch] = f as [number, number, number], whole = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        const u = ((by - cy) * (s - cx) + (cx - bx) * (t - cy)) / whole, v = ((cy - ay) * (s - cx) + (ax - cx) * (t - cy)) / whole
+        expect(at).toBeCloseTo(u * ah + v * bh + (1 - u - v) * ch, 5)
+      }
     }
   })
 

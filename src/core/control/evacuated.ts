@@ -11,10 +11,12 @@ export interface Evacuated {
   readonly billM: number
   /** Guests who would have been hurt without it, more than were. */
   readonly spared: number
+  /** Guests who were hurt and would not have been without it, by the count alone. */
+  readonly fewer: number
 }
 /** Null where nobody was sent out. */
 export function evacuationOf(e: Escape): Evacuated | null {
   if (!e.evacuated) return null
   const without = playEscape(e.park, e.case, e.orders.filter((o) => o.order.kind !== 'evacuate'))
-  return { billM: e.paidOut * BILL.sentHome, spared: Math.max(0, without.guestsHurt - e.guestsHurt) }
+  return { billM: e.paidOut * BILL.sentHome, spared: Math.max(0, without.guestsHurt - e.guestsHurt), fewer: Math.max(0, e.guestsHurt - without.guestsHurt) }
 }
