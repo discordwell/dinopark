@@ -15,13 +15,15 @@ export async function plan(h: See): Promise<void> {
   const look = (x: number, z: number, half: number): Promise<void> => h.js((run, v: any) => { run.look(v); for (let i = 0; i < 3; i++) run.step(0.2) }, { x: o[0] + x, z: o[1] + z, half } as any)
   const cut = (at: readonly [number, number], w: number, hi: number) => ({ x: Math.max(0, Math.min(1280 - w, at[0] - w / 2)), y: Math.max(0, Math.min(800 - hi, at[1] - hi * 0.6)), width: w, height: hi })
   if (!night) {
-    await hour(17.5)
+    await hour(15.6)
     const six = await h.js((run) => run.six()) as any[]
     h.log('six', JSON.stringify(six))
-    for (const m of six.slice(0, 3)) {
-      await look(m.x, m.z, 26)
-      const now = (await h.js((run) => run.six()) as any[]).find((x) => x.who === m.who)
-      if (!now?.on) continue
+    for (const m of six) {
+      // Till he stands.
+      let now: any = m
+      for (let k = 0; k < 40; k++) { await look(now.x, now.z, 26); now = (await h.js((run) => run.six()) as any[]).find((x) => x.who === m.who); if (!now || !now.moves) break }
+      if (now) { await look(now.x, now.z, 26); now = (await h.js((run) => run.six()) as any[]).find((x) => x.who === m.who) }
+      if (!now?.on) { h.log(m.who, 'not on the page'); continue }
       await h.click([now.on.x, now.on.y - 10])
       await h.step(0.4)
       h.log(m.who, 'says', await h.says('.run-said'))
@@ -38,10 +40,15 @@ export async function plan(h: See): Promise<void> {
     const crew = await h.js((run) => run.crew()) as any[], said: string[] = []
     for (const m of crew) {
       await look(m.x, m.z, 40)
-      const p = await h.js((run, q: any) => run.pageOf(q[0], q[1]), [o[0] + m.x, o[1] + m.z]) as any
-      if (!p) continue
-      await h.page.mouse.move(p.x, p.y - 12)
-      await h.step(2.6)
+      let p: any = null
+      for (let k = 0; k < 14; k++) {
+        const now = (await h.js((run) => run.crew()) as any[]).find((x) => x.name === m.name)
+        p = now && await h.js((run, q: any) => run.pageOf(q[0], q[1]), [o[0] + now.x, o[1] + now.z])
+        if (!p) break
+        await h.page.mouse.move(p.x, p.y - 12)
+        await h.step(0.2)
+      }
+      if (!p) { said.push(`${m.name}?`); continue }
       said.push(await h.says('.run-said'))
       if (/glasses|cook for six|It did it again/.test(said.at(-1)!)) await h.shot(`after-${m.name.toLowerCase()}-${d}`, cut([p.x, p.y], 620, 420))
     }

@@ -151,6 +151,10 @@ describe('after the night', () => {
     expect(said).not.toContain('after.plates')
     expect(said).toContain('after.slices')
   })
+  it('comes before what the player has built since, and turn about with it', () => {
+    const { heard } = goes(LINDQVIST, 4, () => [stands(1, 'Moss', { dress: '', egg: '' })], night([MARSH]), all)
+    expect(heard.slice(all.length).map((h) => h.line.startsWith('after.'))).toEqual([true, false, true, false])
+  })
   it('waits some days with it', () => {
     expect(goes(REYES, 3, () => [stands(1, 'Moss')], { after: { speaks: false, lost: [], theirs: () => null } }, all).said).toEqual([null, null, null])
   })

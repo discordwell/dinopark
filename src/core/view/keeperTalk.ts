@@ -122,7 +122,8 @@ export function saysToday(t: Talk, who: number, at: { readonly on: Where; readon
   const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, t.after.theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1)?.id
   // While she stands beside him he does not say yet that she came.
   const visit = visitOn(t.heard), waits = !t.after && who === VISIT.who && next === VISIT.came && visit !== null && (visit > t.day || (visit === t.day && t.hour < 12))
-  const last = t.heard.findLast((h) => h.who === who), answered = last !== undefined && last.line !== 'none' && (isDeed(last.line) || isAbout(last.line))
+  // Turn about; and after the night what they have to say of that goes first.
+  const last = t.heard.findLast((h) => h.who === who), answered = t.after ? !last?.line.startsWith('after.') : last !== undefined && last.line !== 'none' && (isDeed(last.line) || isAbout(last.line))
   if (deed && (next === undefined || waits || !answered)) return says(words(who, deed.s, deed.x)!, told(deed.x, deed.s))
   return next === undefined || waits ? null : says(lineOf(next)!, told(next, with_))
 }
