@@ -160,6 +160,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   a thorn ring, a knoll, what whoever worked there left). `WILD_PLACES` has what stops a body and an eye in each: one goes into the head, the crate, the rings and the stump. Creep ditches run from one to the next.
 - **What lies at a light** (R386; `src/core/journey/atLights.ts`): each lamp that burns on a tall thing by a road has something at its foot, and the others are dead: five of ten things that are still going (`STILL_KINDS`; `prop.still`) and
   stop as he comes within five metres, two broods, one light with one round. By each stands the battery lamp of whoever left it. The tall things that do not say what they are have a keepers' board (`MARK_NAMES`).
+  Since R432 four of the ten (kettle, gramophone, easel, kite) belong to people who sit there of an evening by day, and lie at the last tall thing before a gate, one to a gate, on every arm that leads to it (`camps.ts`,
+  `RoadSpec.camps`); a road has three of the other six beside them.
 - **Where a road parts** (R386; `src/core/journey/roadTurns.ts`) each arm's name stands in lit letters at its own mouth, and nothing between them and the road.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
   or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles

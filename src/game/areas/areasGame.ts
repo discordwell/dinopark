@@ -178,6 +178,7 @@ import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
 import { campsNow, pictureComes } from '../../core/areas/campsOut.ts'
 import { createCamps } from './camps.ts'
+import { TIMES } from './roadside.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
@@ -1391,8 +1392,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const talkNow = (): ReturnType<typeof isleTalk> => isleTalk(r.isle, r.tick, r.escape?.case.pens.map((pen) => ({ area: r.escape!.area, pen })))
   const heardOut = ({ told }: Sentence): void => { if (told) enterNow({ tick: r.tick, kind: 'act', act: { do: 'heard', told } }) }
   const six = createSixByDay(heardOut), reads = createReads(heardOut)
-  // Those who sit by the roads of an evening (R432).
-  const camps = createCamps(guestScale)
+  // Those who sit by the roads of an evening (R432): from near as large as the tall thing they sit by, which is over its size; at a guest's own they were ants beside it (looked at, 2026-12-27).
+  const camps = createCamps((half) => Math.max(TIMES.mark, guestScale(half)))
   const crewWalk = createCrewWalk((man) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldHunt', man } }), { says: (who) => saysToday(talkNow(), who, null), heard: heardOut })
   // He is greeted before a letter comes, and before anybody speaks of money.
   if (morn) own.quiet(16)

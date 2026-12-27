@@ -18,7 +18,7 @@ import type { LitterNow } from '../../core/areas/litter.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
 /** How many times the night's they are drawn, as every house here is drawn over its size: the ribs as wide as the road wants. */
-const TIMES = { mark: 2.7, garden: 3.6 } as const
+export const TIMES = { mark: 2.7, garden: 3.6 } as const
 const PLANK = ['#c99a62', '#b98a55', '#d6aa72'] as const, RAIL = '#8a6a45', STREAM = ['#5fd9d2', '#2cbccb'] as const
 
 /** A flat bridge over a brook, the road's own width between its rails; +Z the way the road runs. */
