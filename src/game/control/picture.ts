@@ -51,6 +51,9 @@ export const threatsOf = (e: Escape): readonly Threat[] => e.beasts.map((beast) 
   return { beast, danger, stop, late: danger !== null && danger.kind !== 'out' && danger.guests.length > 0 && danger.seconds < (stop?.seconds ?? 8) }
 })
 
+/** How far over its feet an animal's body goes, in pixels at 720 high: its name stands there, and a click anywhere on it is a click on it. */
+export const tallOf = (b: Beast): number => (b.wild.large ? 58 : 40)
+
 export interface Picture {
   /** What the last tick did, to be drawn for as long as it shows. */
   take(events: readonly Happening[], now: number): void
@@ -89,7 +92,6 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     c.drawImage(f.sheet, f.x, f.y, f.side, f.side, p.x - w / 2, p.y - w * f.foot, w, w)
     return { x: p.x - w / 2, y: p.y - w * f.foot, w }
   }
-  const tallOf = (b: Beast): number => (b.wild.large ? 58 : 40)
 
   return {
     before(e) {

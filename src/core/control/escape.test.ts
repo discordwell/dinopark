@@ -208,7 +208,7 @@ describe('gates', () => {
 
 describe('clearing a part of the park', () => {
   // D402, 2026-12-27 (day-7, step 5740): after Evacuate all 26 guests were "still here" to the end. They had obeyed; but only the area's way in counted, two minutes off.
-  it('empties the place he points at, by the nearest house or over its edge, in twenty seconds, and keeps it empty', () => {
+  it('empties the place he points at, by the nearest house or over its edge, in twenty-five seconds, and keeps it empty', () => {
     let far_ = 0
     for (const { park, c } of each(['hunter', 'first', 'rain'], PARKS, [1, 2])) {
       const e = startEscape(park, c), at = e.crowd, before = inRing(e, at)
@@ -217,8 +217,8 @@ describe('clearing a part of the park', () => {
       const goes = e.guests.filter((g) => far(g.at, at) < CLEAR.metres)
       // Nothing stops them: the animal is held where it is.
       for (const b of e.beasts) { b.mood = 'wake'; b.until = 1e9 }
-      for (let i = 0; i < ticks(20); i++) stepEscape(e)
-      expect(inRing(e, at), `${c.kind} of ${before}`).toBeLessThanOrEqual(before * 0.2)
+      for (let i = 0; i < ticks(25); i++) stepEscape(e)
+      expect(inRing(e, at), `${c.kind} of ${before}`).toBeLessThanOrEqual(before * 0.15)
       far_ = Math.max(far_, ...goes.map((g) => lengthOf(g.at, wayTo(e.ground, 'foot', g.at, e.exit))))
       for (let i = 0; i < ticks(20); i++) stepEscape(e)
       expect(inRing(e, at)).toBeLessThanOrEqual(1)

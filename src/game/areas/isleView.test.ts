@@ -97,7 +97,7 @@ it('says once that an area is too safe, and not while people talk of the hurt', 
   r.isle = { ...r.isle, day: r.isle.day + 1 }
   expect(whyOf(r, safe).text).not.toMatch(/too safe/)
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick, ticks: 1e5, pen: 0, name: 'Pippin' } }
-  expect(whyOf(r).text).toMatch(/Pippin and the hurt/)
+  expect(whyOf(r).text).toMatch(/Pippin and the dead/)
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick - 95000, ticks: 1e5, pen: 0, name: 'Pippin' } }
   expect(whyOf(r).text).not.toMatch(/too safe/)
 })

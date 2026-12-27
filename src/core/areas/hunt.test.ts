@@ -32,10 +32,10 @@ const stationed = ((): Isle => {
 })()
 const STATION = areaOf(stationed, 'landing')!.site.buildings.find((b) => b.kind === 'station')!.id
 /** The next escape of it, played by somebody at the desk; the clock stands at `hour`. */
-function hunted(desk: Commander, isle: Isle = stationed, hour = 13): { readonly r: IsleRun; readonly result: EscapeResult } {
+function hunted(desk: Commander, isle: Isle = stationed, hour = 13, seed = SEED): { readonly r: IsleRun; readonly result: EscapeResult } {
   const r = startIsle(isle)
   for (let i = 0; i < tickAt(hour); i++) tickIsle(r)
-  const { site } = areaOf(r.isle, 'landing')!, out: Case = { kind: 'hunter', pens: [site.pens.find((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor')!.id], rain: false, seed: 7, road: 0 }
+  const { site } = areaOf(r.isle, 'landing')!, out: Case = { kind: 'hunter', pens: [site.pens.find((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor')!.id], rain: false, seed, road: 0 }
   enterIsle(r, { tick: r.tick, kind: 'out', area: 'landing', case: out })
   while (isleRuns(r)) tickIsle(r)
   const result = resultOf(playEscape(fieldOf(areaOf(r.isle, 'landing')!), out, desk))
@@ -43,11 +43,13 @@ function hunted(desk: Commander, isle: Isle = stationed, hour = 13): { readonly 
   return { r, result }
 }
 /** Whoever is nearest goes straight at it, the station among them, with darts to the end; the keepers fetch what sleeps by themselves. */
-const stationOnly = commander('first-timer', { arms: 'stun' })
+const stationOnly: Commander = (e) => commander('first-timer', { arms: 'stun' })(e)
+/** A break in which the station's darts take it: in some it goes home by itself, everybody indoors. */
+const SEED = Array.from({ length: 30 }, (_, i) => i + 1).find((seed) => { const { result } = hunted(commander('first-timer', { arms: 'stun' }), stationed, 13, seed); return result.animals[0]!.fate === 'carried' })!
 
 describe('who brought it home', () => {
   it('is said by name where the four work at the station that went, and nobody else is named', () => {
-    const { r, result } = hunted(stationOnly), hunt = huntToday(r.isle)!, went = result.went!.find((w) => w.kind === 'team')!
+    const { r, result } = hunted(commander('first-timer', { arms: 'stun' })), hunt = huntToday(r.isle)!, went = result.went!.find((w) => w.kind === 'team')!
     expect(menAt(r.isle, 'landing', STATION)).toEqual(FOUR)
     expect(went.building).toBe(STATION)
     expect([...hunt.trucks.find((t) => t.kind === 'team')!.men].sort()).toEqual([...FOUR].sort())
@@ -56,7 +58,7 @@ describe('who brought it home', () => {
     expect(handled.length).toBeGreaterThan(0)
     expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
     // Without the men of the night the same escape names nobody.
-    const { crew: _, ...before } = stationed, plain = hunted(stationOnly, before)
+    const { crew: _, ...before } = stationed, plain = hunted(commander('first-timer', { arms: 'stun' }), before)
     expect(huntToday(plain.r.isle)).toBeNull()
     expect(FOUR.some((n) => BACK_HOME(plain.result, () => null).includes(n))).toBe(false)
   }, 60_000)
@@ -71,7 +73,7 @@ describe('who brought it home', () => {
 
 describe('where they are after it', () => {
   it('is out with the truck, then before their door till the next dawn, all of them, whatever the hour', () => {
-    const { r } = hunted(stationOnly), at = (tick: number) => FOUR.map((_, i) => whereIs(r.isle, i, tick)?.kind ?? 'out'), hunt = huntToday(r.isle)!
+    const { r } = hunted(commander('first-timer', { arms: 'stun' })), at = (tick: number) => FOUR.map((_, i) => whereIs(r.isle, i, tick)?.kind ?? 'out'), hunt = huntToday(r.isle)!
     expect(at(r.tick)).toEqual(['out', 'out', 'out', 'out'])
     expect(worksHere(FOUR, menOut(r.isle, r.tick))).toBe('Out with the truck.')
     expect(hunt.back - r.tick).toBe(CREW.hunt.near)

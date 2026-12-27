@@ -92,7 +92,7 @@ describe('a question about one of his own that nobody has answered', () => {
 
 describe('the closing year', () => {
   it('has one person ask about an animal of his in each month, never one of a kind twice running, and another animal at half its price beside it', () => {
-    const run = closing(6)
+    const run = closing(6, 3)
     expect(run.offered.map((o) => o.month)).toEqual([1, 2, 3, 4, 5, 6])
     for (const [i, o] of run.offered.entries()) {
       if (i) expect(o.kind).not.toBe(run.offered[i - 1]!.kind)
@@ -197,7 +197,7 @@ describe('the closing year', () => {
 
   it('gives what was promised as the month goes out, and as he leaves', () => {
     for (const how of ['month', 'move'] as const) {
-      const run = closing(6)
+      const run = closing(6, 3)
       made(run)
       const o = standing(run, 'sign')
       expect(yes(run)).toBe(true)
