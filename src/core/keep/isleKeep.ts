@@ -3,6 +3,7 @@
  * they stand, the guests and keepers of every area on their feet, the escape in the middle of it, and the night just over.
  */
 import type { Fight } from '../control/escape.ts'
+import { crewSince } from '../areas/crew.ts'
 import * as areas from '../data/areas.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { penById, type FbPen } from '../frontback/park.ts'
@@ -106,6 +107,8 @@ export function openIsle(text: string): IsleOpened | null {
     try {
       if (!same && !lives(readFile(file, alone).run)) continue
       const { run, gone, night } = readFile(file, alone)
+      // Not while its night is ahead: the morning after that makes them.
+      if (!run.cut) run.isle = crewSince(run.isle, night !== undefined)
       return { run, gone, night, fight: run.escape ? maybe(fightShape).read(file.fight, TODAY) : undefined, savedAt: Number(file.savedAt) }
     } catch { /* with nobody on it, then; or not at all */ }
   }

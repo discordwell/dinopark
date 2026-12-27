@@ -21,6 +21,15 @@ export function goodMorning(crew: Pick<Crew, 'men' | 'lost'>, by: number): { rea
   ].join(' ') }
 }
 
+/** The same on a later morning, of a night from before they were kept: only what is known of it. */
+export function lateMorning(crew: Pick<Crew, 'men' | 'lost'>, by: number): { readonly by: string; readonly text: string } | null {
+  const { men, lost } = crew, me = men[by % Math.max(1, men.length)]
+  if (!me) return null
+  const others = men.filter((m) => m !== me).map((m) => m.name)
+  const here = others.length ? `Morning. ${me.name} here, with ${row(others)}. We ought to have come by sooner.` : `Morning. ${me.name} here. I ought to have come by sooner.`
+  return { by: me.name, text: lost.length ? `${here} ${row(lost.map((l) => l.name))} did not come back.` : here }
+}
+
 /** Where one is pointed at. `days`: since that night; `nth`: which of them he is, for another sentence each; `with_`: those who work where he does; `of`: whose stone or wreath he stands at. */
 export function crewSays(name: string, days: number, nth: number, with_: readonly string[], of: readonly string[] | null, stone: boolean): string {
   if (of) {
@@ -41,7 +50,7 @@ export function crewSays(name: string, days: number, nth: number, with_: readonl
   const later = [
     'Quiet. I have come to like quiet.',
     mate ? `${mate} wants to teach me cards. I think I am being robbed.` : 'I water the flowers by the door now. Nobody asked me to.',
-    'The children ask whether I am afraid of them. I say yes. They like that.',
+    'Children ask me whether I am afraid of the animals. I say yes. They like that.',
     'If you ever go down there again, call me first.',
   ]
   const all = days <= 3 ? fresh : later
