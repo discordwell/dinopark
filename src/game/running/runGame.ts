@@ -1537,7 +1537,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
     const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? need.pen : null, screen.spoilt()) : []
     crossing = crossed
-    const ahead = free ? lanesAhead() : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
+    // The lanes to come lie on the ground while they are spoken of, and while an animal is held whose place they decide: else they were brown squares in the grass, and nobody knew of what (day-7, D307).
+    const lanes = free ? lanesAhead() : null, ahead = lanes && (saying?.text === lanes.says || (held !== null && held.kind !== 'stake')) ? lanes : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
     const planting = free ? garden.frame(screen.pointer()) : null
     garden.card()
     const seen_ = control ? undefined : seenNow(dial)
