@@ -5,11 +5,12 @@ import { CABLE } from '../../../../core/data/ownNight.ts'
 import { define } from '../definition.ts'
 import { Cut, instance } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
+import { handA } from './a.ts'
 import { plain } from './plain.ts'
 import type { LiftHand } from './seam.ts'
 
 export { plain }
-export const hand: LiftHand = plain
+export const hand: LiftHand = handA
 
 /** Its fittings, hung from the cable as its cabin is and swinging with it: the same clip and the same clock. Variant 1: its lamp burns. */
 const liftWorks: LitDef = define('line.works', (press, variant) => {
