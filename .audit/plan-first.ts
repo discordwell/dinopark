@@ -8,6 +8,8 @@ export async function plan(h: See): Promise<void> {
   const pen = (species: string, corner: number, turn: string): Promise<boolean> => h.js((run, a: any) => run.act({ type: 'pen', species: a.species, fence: 'wire', corner: a.corner, turn: a.turn }), { species, corner, turn })
   h.log('two pens', await pen('stegosaurus', 361, 'south'), await pen('triceratops', 396, 'west'))
   const till = (what: string): Promise<unknown> => h.js((run, w: string) => { for (let i = 0; i < 4000; i++) { const r = run.run(); if (r.events.some((e: any) => e.kind === w)) break; run.skip(5); run.step(0.01) } run.step(0.4); return { day: run.run().park.day + 1, tick: run.run().tick % 1080, further: run.run().further } }, what)
+  await h.click('.run-post button')
+  await h.step(1)
   h.log('met', JSON.stringify(await till('stamp')))
   await h.step(1.2)
   await h.shot('question')

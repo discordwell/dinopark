@@ -946,6 +946,18 @@ where they are seen best, comes with the last of them to its stand and travels w
 in its own colours in place of white (`LIT_UP`); the rockets of the end open in the picture; it has a waltz of its own that ends as the photograph is taken (`core/data/eveningTune.ts`), and the zoo's tune, the
 stations' and the till are silent for it; the photograph is held up through the night, and the panels and the next letter come with the morning.
 
+**R406. Whoever is ahead of a letter is asked whether he would go further.** The coordinating session's (2026-12-26, `home/own-way`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and for day-6, who knows such
+games and met every ask of the zoo two to four days early: "is this a phone game?", "nice, funny, probably done by tonight". Under a stamp set before the letter's own day its party says, in its own voice, what it would come to see on that day,
+and three sums: what comes now, what the morning after if it is there, what if it is not. The founders would see all three kinds they have hatched, or stand before one; the Welfare Board a pool, shade and a post at every rail, or company for
+one that has none of its kind; the investors one kind more from one ride, or a hundred more still here at seven (`running/further.ts`, `view/furtherWords.ts`; what each asks and why: `round-15/further.md`). The money now is what "OK" is, and saying
+nothing; the next letter comes the next morning either way. Measured over forty zoos and three scripted builders (`tools/play/wise/further.ts`): going further was right in 38, 58 and 67 of a hundred for the three letters, more often for whoever
+had money lying about (51, 63, 75) than for whoever had none (25, 53, 58), and what they wanted was there in 69, 95 and 79. Undo: `FURTHER.pays` empty.
+
+**R407. The gold steps back for whoever does well without it.** The coordinating session's (2026-12-26, `home/own-way`), reversible; day-6: "The gold square and the gold frame play the game for me if I let them." Whoever has set three animals
+down elsewhere than on the assistant's gold square and was no worse off for it (as well fed, as clear a view, nine tenths of the guests for the money) no longer sees the square, nor the gold frame round the animal he would buy: "You do not need
+me for this. Call me." His key (F), held, or his button under the list has both back at once, for what is in hand, and pressed once more for good. One set on the gold takes one back from the count, so whoever goes by it never sees a difference
+(`game/running/ownWay.ts`, `view/goodSpot.ts` `judged`). It goes with the browser, as the keys do. Undo: `OWN_TIMES` Infinity.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
