@@ -23,6 +23,7 @@ import { KIND, cellOf, penById, xOf, yOf, type CoasterHead, type CoasterStation,
 import { blindsDown } from '../../core/frontback/tunnel.ts'
 import type { Placed } from './gondolaScene.ts'
 import { glassWays, layFrames, panesOf } from './tunnelScene.ts'
+import { frontIs, seatTrial } from '../areas/seatTrial.ts'
 
 /** A coaster only drawn, or a standing one while a piece of it is out. */
 export interface DrawnTrack {
@@ -186,7 +187,7 @@ export function createCoasterScene(): CoasterScene {
         if (!heads.has(hk)) { const { asset: name } = SPECIES[head!.species]; heads.set(hk, headPiece(getAsset(name, assetSpec(name).size, 0, 'builder', head!.genes ? lookOf(head!.species, head!.genes) : undefined), head!.coat ?? null)) }
         const geometry = heads.get(hk)
         // Its own copy: a car that goes takes what it wears with it.
-        if (geometry) { const worn = new Mesh(geometry.clone(), stock.stock); worn.position.set(...coaster.nose); asset.root.add(worn) }
+        if (geometry && seatTrial()?.head !== 0) { const worn = new Mesh(geometry.clone(), stock.stock), k = seatTrial()?.head ?? 1; worn.position.set(...coaster.nose); if (k !== 1) { worn.scale.setScalar(k); worn.position.set(0, 1.42, 1.72) } asset.root.add(worn) }
       }
       return { key: `${i ? 'car' : `front${hk}`}:${Object.values(ink).join()}`, asset }
     }))
@@ -315,13 +316,13 @@ export function createCoasterScene(): CoasterScene {
       }))
 
       // The trains.
-      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}`).join('|')
+      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}${seatTrial()?.head ?? ''}`).join('|')
       if (ck !== (cars?.key ?? '')) { dropCars(cars); cars = running.length ? carsFor(ck, running.flatMap((c) => Array.from({ length: c.trains }, () => ({ ink: inksOf(c.ink), head: headFor(park, c.head) })))) : null }
       const size = sizeOf(m.half)
       let k = 0
       for (const c of running) {
         const run = runFor(c)!
-        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.s + STANDS_AHEAD, j, size) }
+        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); if (seatTrial()) frontIs(c.id, i, cars!.copies[k]!.root, t.s, t.stands); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.s + STANDS_AHEAD, j, size) }
       }
       cars?.batch.update()
 
@@ -337,6 +338,8 @@ export function createCoasterScene(): CoasterScene {
       return { still: key, moving: `${(['laid', 'held', 'rest', 'ends', 'picked'] as const).map((p) => parts[p]?.key ?? '').join('#')}#${ck}#${tk}` }
     },
     seat(id, train, k) {
+      const mine = seatTrial()
+      if (mine && mine.ride === id && mine.train === train) k += 2
       if (!model || model.resting.has(id)) return null
       let from = 0
       for (const c of model.coasters) {

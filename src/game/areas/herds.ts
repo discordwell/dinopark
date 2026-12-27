@@ -208,7 +208,7 @@ export function createHerds(parent: Object3D): Herds {
   return {
     root,
     riding: () => riding,
-    chasing: () => flocks.some((f) => clock < f.chase),
+    chasing: () => { ;(globalThis as { __movers?: unknown }).__movers = flocks.flatMap((f) => f.movers.map((m) => ({ range: f.range, kind: m.kind, x: m.x, z: m.z }))); return flocks.some((f) => clock < f.chase) },
     draw(a, seconds, grow, half, open, loose = [], trains = []) {
       const changed = sync(a)
       clock += seconds

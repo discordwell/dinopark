@@ -304,6 +304,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
       } else pass.moving?.update()
+      ;(globalThis as { __bodies?: unknown }).__bodies = Object.fromEntries([...bodies].map(([k, b]) => [k.split(':')[1], { x: b.x, z: b.z, tall: b.tall }]))
       seated = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(seated as Object3D[], half, high)
       const seat = occupied && HEART[heart].control ? occupiedGlow(site) : null

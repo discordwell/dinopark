@@ -16,6 +16,7 @@ import { cabinAt, roundFor, type CabinAt } from '../../core/frontback/cabins.ts'
 import { headM, postAt, postersOf, sagOf as hangs } from '../../core/frontback/line.ts'
 import { blindsDown, inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
 import { layFrames, mouthWays, panesOf } from './tunnelScene.ts'
+import { frontIs, seatTrial } from '../areas/seatTrial.ts'
 import type { FbLine, FbPark, LinePost, Turn } from '../../core/frontback/park.ts'
 
 type Land = Pick<FbPark, 'terrain'>
@@ -236,6 +237,7 @@ export function createGondolaScene(): GondolaScene {
         const round = roundFor(park, l), at: Placed[] = []
         for (let i = 0; i < l.cabins; i++) {
           const c = cabinAt(round, l, i, m.clock), p = cabinPlace(park, l, c), o = cars!.copies[k++]!.root
+          if (seatTrial()) frontIs(l.id, i, o, c.s, c.stand !== null)
           at.push(p)
           o.position.set(p.x, p.y, p.z)
           // It swings a little as it goes, and stands still in a station.
