@@ -23,6 +23,7 @@ import { usableOf } from '../../src/core/breach/usable.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { clear } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
@@ -76,6 +77,16 @@ function ridden(): Map<string, BreachAct> {
   return kept
 }
 const rides = ridden(), PLACES = ['gate', 'board', 'stair', 'deck', 'play', 'far']
+// `pair`: the first lightning, out over the side with the most open ground, two of the night's hunters set down in it 45 metres off and four apart: whether he can count them. Where on the picture they are is said.
+{
+  const from = rides.get('sky-left') ?? rides.get('sky'), two = from?.breach.actors.filter((a) => a.pack !== null && a.mode !== 'dead').slice(0, 2) ?? []
+  if (from !== undefined && two.length === 2) {
+    const p = from.breach.player, eye = { x: p.at.x, y: (p.feet ?? 0) + 1.62, z: p.at.z }, open = (yaw: number): Vec2[] => [-2, 2].map((by) => add(p.at, add(scale(forward(yaw), 45), scale(forward(yaw - Math.PI / 2), by))))
+    const free = (at: Vec2): boolean => clear(level, eye, { ...at, y: groundAt(level, at) + 0.6 }, 'line:')
+    const yaw = Array.from({ length: 36 }, (_, k) => (k * Math.PI) / 18).filter((y) => open(y).every(free)).sort((a, b) => Math.abs(Math.atan2(Math.sin(a - p.yaw), Math.cos(a - p.yaw))) - Math.abs(Math.atan2(Math.sin(b - p.yaw), Math.cos(b - p.yaw))))[0]
+    if (yaw !== undefined) { const at = open(yaw); rides.set('pair', { ...from, breach: { ...from.breach, player: { ...p, yaw, pitch: -0.27 }, actors: from.breach.actors.map((a) => { const k = two.findIndex((t) => t.id === a.id); return k < 0 ? a : { ...a, at: at[k]!, feet: groundAt(level, at[k]!) } }) } }) }
+  }
+}
 for (const at of [...ats]) if (!PLACES.includes(at) && !rides.has(at)) { console.log(`${at}: it did not come to that on this ride`); ats.splice(ats.indexOf(at), 1) }
 function stood(at: string): BreachAct {
   const { stair } = station
