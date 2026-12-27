@@ -641,7 +641,12 @@ function run(m: Cut, g: Ground, w: LandRun): void {
   if (w.kind === 'deep') return
   if (w.kind === 'crag' || w.kind === 'wire') {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
-    m.at([x, surfaceAt(g, x, z), z], yaw, () => (w.kind === 'crag' ? wild.crag(m, long, w.half, w.top, n) : wild.wire(m, long, w.top, n, n % 6 === 0)))
+    m.at([x, surfaceAt(g, x, z), z], yaw, () => {
+      if (w.kind === 'wire') return wild.wire(m, long, w.top, n, n % 6 === 0)
+      if (w.both !== true) return wild.crag(m, long, w.half, w.top, n)
+      // Two of them back to back, each half as deep.
+      for (const [turn, k] of [[0, n], [Math.PI, (n + 41) % 997]] as const) m.at([0, 0, turn === 0 ? w.half / 2 : -w.half / 2], turn, () => wild.crag(m, long, w.half / 2, w.top, k))
+    })
     return settle(m, from, (px, pz) => surfaceAt(g, px, pz), w.kind === 'crag' ? () => 0 : (px, pz) => surfaceAt(g, px, pz) - surfaceAt(g, x, z), 0.42)
   }
   m.at([x, surfaceAt(g, x, z), z], yaw, () => {

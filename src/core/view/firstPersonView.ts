@@ -1411,11 +1411,11 @@ function pristineMapOf(act: BreachAct): MapView | null {
   }
 }
 
-/** The town's wall round its gate and the guests' way in (breach/townWall.ts), a bay of the moat pens' for each of its lengths. */
+/** The wall a great gate stands in (breach/townWall.ts), a bay of the moat pens' for each of its lengths, with a white board along both its faces (variant 2). */
 const townWallPieces = (level: BreachLevel): EntityView[] => level.geometry.colliders.flatMap((c) => {
   if (!c.id.startsWith('way:wall:') || c.shape.kind !== 'wall') return []
   const { a, b } = c.shape
-  return [entity(c.id, 'fence.heavy', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: exact.hypot2(b.x - a.x, b.z - a.z) })]
+  return [entity(c.id, 'fence.heavy', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: exact.hypot2(b.x - a.x, b.z - a.z), variant: 2 })]
 })
 
 /**

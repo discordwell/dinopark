@@ -122,6 +122,8 @@ export interface LandRun {
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
   readonly half: number
   readonly top: number
+  /** 614: rock one comes to from either side; else it has a face to the land and a back that is only an outline against the sky. */
+  readonly both?: true
 }
 
 /** A way of earth out of a pit, from its `foot` inside to its `head` on the wall's line: behind a pen's big gate, or a stretch of wall that fell (`fallen`). */

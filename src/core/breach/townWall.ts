@@ -4,6 +4,8 @@
  * one could walk round it to the town's side. From each end of it the wall now runs to the visitor centre's ground, round that, and to the site's edge behind it, or, where the site goes
  * on, along its back: who is inside has come through the gate. Laid on the one night alone, after an area's houses and before the land, which keeps its roads and yards off it.
  * Drawn as the moat pens' wall (view/firstPersonView.ts `townWallPieces`).
+ * 597 (playtest far-11, 2026-12-27; one who mends lifts: "I walked ROUND its post, 5 m, and was already on the outer side. A gate four metres high with nothing beside it"): so stands every great gate of the night
+ * across the island, an area's and a road's (`roadWalls`), and not the town's alone. src/core/testing/roundGates.ts asks whether anybody gets round one.
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
@@ -11,8 +13,8 @@ import type { RoadEnd } from '../../contract/journey.ts'
 import { SITE } from '../data/scale.ts'
 import { add, distance, forward, right, scale, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { boundsOf } from '../land/place/site.ts'
-import { signedDistance, type Collider } from '../geom/shapes.ts'
-import { cellX, cellY } from '../ids.ts'
+import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
+import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells } from '../park/footprint.ts'
 
 export const TOWN_WALL = {
@@ -70,13 +72,19 @@ export function townWall(level: BreachLevel, park: ParkState): Collider[] {
   const G = TOWN_WALL.gate
   const [left, rightmost] = [Math.min(-G, ...corners.map((c) => c[1])), Math.max(G, ...corners.map((c) => c[1]))]
   const edge = Math.max(...[[0, 0], [SITE.width * m, 0], [0, SITE.height * m], [SITE.width * m, SITE.height * m]].map(([a, b]) => of({ x: a!, z: b! })[0]))
-  const open = edge - far > 1
-  const lines: (readonly [number, number])[][] = [
-    [[0, -G], [near, -G], [near, left], [far, left]],
-    [[0, G], [near, G], [near, rightmost], [far, rightmost]],
-    ...(open ? [[[far, left], [far, rightmost]] as (readonly [number, number])[]] : []),
-  ]
-  const on = ([u, v]: readonly [number, number]): Vec2 => add(at, add(scale(out, u), scale(side, v)))
+  const open = edge - far > 1, on = ([u, v]: readonly [number, number]): Vec2 => add(at, add(scale(out, u), scale(side, v)))
+  /** Whether a square beside the gate, `u` out from its line and next to it on one hand, has nothing in it: no walk, no hut, no pen, nothing of his. */
+  const bare = (u: number, hand: number): boolean => {
+    const mid = on([u, hand * 2 * G]), c = cellOfWorld(mid, m)
+    return c !== null && level.grid[c] === 'open' && !level.geometry.colliders.some((q) => { if (!q.blocksMove || /^(trunk|water|body|site):/.test(q.id)) return false; const b = shapeBounds(q.shape); return b.max.x > mid.x - m / 2 && b.min.x < mid.x + m / 2 && b.max.z > mid.z - m / 2 && b.min.z < mid.z + m / 2 })
+  }
+  // 597: one sees from before the gate that it stands in a wall: on each hand it runs on from the gate's own line for a square, where nothing stands there, and goes back from there. Else it goes back from the gate's end.
+  const back = open ? far : edge, sides = ([[-1, left], [1, rightmost]] as const).map(([hand, wide]) => {
+    if (Math.abs(wide) > G) return bare(0, hand) ? { wide, line: [[0, hand * G], [0, wide], [far, wide]] } : { wide, line: [[0, hand * G], [near, hand * G], [near, wide], [far, wide]] }
+    const all = Array.from({ length: Math.ceil((back - m / 2) / m) + 1 }, (_, k) => k * m).every((u) => bare(u, hand)), w = all ? hand * (G + m) : wide
+    return { wide: w, line: all ? [[0, hand * G], [0, w], [far, w]] : [[0, w], [far, w]] }
+  }) as { readonly wide: number; readonly line: (readonly [number, number])[] }[]
+  const lines = [...sides.map((s) => s.line), ...(open ? [[[far, sides[0]!.wide], [far, sides[1]!.wide]] as (readonly [number, number])[]] : [])]
   const solids = level.geometry.colliders.filter((c) => c.blocksMove && c.id.startsWith('built:') && (c.band === undefined || (c.band.from < 0.4 && c.band.to > 2.2)))
   const bays = lines.flatMap((line) => line.slice(1).flatMap((b, i) => {
     const [p, q] = [on(line[i]!), on(b)]
