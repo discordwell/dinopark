@@ -5,7 +5,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, LampView, OpeningMoment, SceneryView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, LampView, NameSpot, OpeningMoment, SceneryView, Vec3 } from '../../contract/view.ts'
 import { movesTonight, moversOf } from '../breach/houseMovers.ts'
 import { HOUSE_MOVES } from '../data/houses/moves.ts'
 import { KEEPER_GATE } from '../data/room.ts'
@@ -26,6 +26,15 @@ import { entity, v3 } from './parkPlan.ts'
 export function houses(level: Pick<BreachLevel, 'houses'>): EntityView[] {
   return (level.houses?.houses ?? []).map((h) => entity(`built:${h.key}`, 'built.house', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) }))
 }
+
+/** The boards over their doors, on those he gave a name by day (D363). */
+export const houseNames = (level: Pick<BreachLevel, 'houses'>): NameSpot[] =>
+  (level.houses?.houses ?? []).flatMap((h) => {
+    const { board } = planOf(h)
+    if (board === undefined || h.name === undefined) return []
+    const at = placed(h, board.at)
+    return [{ pen: -1, at: v3(at.x, board.y, at.z), facing: turnOf(h), width: board.width, height: board.height, door: { name: h.name, kind: null, home: null } }]
+  })
 
 /** The houses' roofs and upper floors, for the rain (SceneryView.roofs): not a glasshouse's ribs. */
 export const roofsOf = (level: Pick<BreachLevel, 'houses'>): NonNullable<SceneryView['roofs']> =>

@@ -93,20 +93,20 @@ export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it s
 
 /** When a pair lays next. The island's first clutch comes within the day, sooner than any after it: "tomorrow" stood there, and the eggs came the same afternoon (day-1, step 3526). */
 export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.brood!.next === 1 && p.inDays <= 1 ? 'soon' : when(p.inDays))
-/** A pair in the young's tab: how long until its egg, or what stops it. */
-export const pairSays = (a: AreaReading, p: PairReading): Line => {
+/** A pair in the young's tab: how long until its egg, or what stops it. `full`: they rest by themselves, while the yard is full (hatchery.ts restsNow). */
+export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
-  return p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
+  return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
       : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('They rest, until you say otherwise') : bad(`They wait: ${TAKEN(a.brood!)}`)
 }
 
 /** A pen's card: what it is to the nests. */
-export function parentSays(a: AreaReading, id: number): Line[] {
+export function parentSays(a: AreaReading, id: number, full: (p: PairReading) => boolean = () => false): Line[] {
   const b = a.brood!, me = b.parents.find((p) => p.pen === id), pair = b.pairs.find((p) => p.pens.includes(id))
   if (!me) return []
   const out: Line[] = []
-  if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }) }
+  if (pair) { const s = pairSays(a, pair, full(pair)); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }) }
   else if (me.unseen !== null) out.push(bad(`${whoIs(a, me.unseen)} is here, and the two cannot see each other.`))
   // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
   else out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'The others of its kind here are paired already.' : 'No other of its kind here.'))
@@ -121,12 +121,23 @@ export const youngSays = (a: AreaReading, y: YoungReading, his = false): Line =>
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 
+/** Two that lay together, and he has eggs enough of them for now (D254, D377): one press on their row, their card or their page, and one to have them lay again. */
+export const SAY_REST = {
+  full: 'They rest: the yard is full',
+  rest: 'Let them rest', lay: 'Let them lay',
+  /** On their row, where there is little room. */
+  short: { rest: 'Rest', lay: 'Lay' },
+  does: { rest: 'No eggs until you say so', lay: 'Eggs again, as before', full: 'Even though the yard is full' },
+} as const
+
 export const SAY_BROOD = {
   about: `Two of a kind that see each other lay here, ${NURSERY.nests} pairs at a time. The lamp keeps the eggs warm, and the yard holds ${NURSERY.room} young ones.`,
   gold: (name: string, b: BroodReading): string => `Gold is the ground ${name} can see. ${nestsFull(b) ? `Stand it there and the two are a pair. They would wait to lay: ${TAKEN(b)}.` : 'Stand it there and the two will lay.'}`,
   red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,
   grown: (name: string): string => `${name} is grown. Stand it in a pen, here or in another area, or let a buyer have it.`,
   full: 'The yard is full. The next egg waits until somebody leaves.',
+  /** The first time some of them rest by themselves for it (day-7, D377). `pairs`: the two of each. */
+  resting: (pairs: readonly (readonly [string, string])[]): string => `There is a head in every bowl. I let ${pairs.length === 1 ? pairs[0]!.join(' and ') : 'the parents'} rest until somebody leaves. What is on the lamp stays on the lamp.`,
   crate: (name: string): string => `${name} is in its crate. Stand it here, or in any other area: it goes by road.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const

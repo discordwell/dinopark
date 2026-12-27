@@ -9,8 +9,10 @@ export const SKYLINE = {
   rails: { every: 9, thick: 0.75 }, posts: { every: 18, thick: 0.4 }, cable: { over: 3.1, thick: 0.28, sag: 0.05 }, mast: { thick: 1.1 },
   /** So many windows burn in a house where people slept, one in the others he can see; and a lamp at every so many of the decks he set by his pens. */
   windows: { slept: 3, else: 1 }, decks: { every: 2, high: 5.5 },
-  /** Nothing is drawn farther off than this, and nothing less high to the eye than from `as` metres, up to `most` times what it is. */
-  far: 1100, as: 230, most: 2.2,
+  /**
+   * Nothing is drawn farther off than this. What is farther than `as` metres stands higher than it is, by the root of its distance over that (journey/skyline.ts standsHigher): still seen, and whatever he walks towards grows all the way. (603, playtest far-11, 2026-12-27: it was held as high to the eye as from 230 m as far as 506, and for a minute "houses that never come nearer: like painted on a wall".)
+   */
+  far: 1100, as: 230,
   /**
    * 575 (playtest day-6, 2026-12-27, driving to the stables in its own night: "huge black wedges stand over the road, and when I drive into one everything is black"): an area is wider than the island's roads lie apart, and
    * rocks of the cliffs stood on the road before the stables' gate. What would stand within `clear` metres of a road is not seen from it; and what is left goes into the air as he comes near, from the second of `near` on and

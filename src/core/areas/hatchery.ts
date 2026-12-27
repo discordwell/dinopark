@@ -19,7 +19,7 @@ import { enrolled, newsOf } from './bred.ts'
 import { nudged, samples, withJars } from './laboratory.ts'
 import { screens, sees } from './sight.ts'
 import { freeName, groundOf, nurseryCells, pieceCells } from './site.ts'
-import type { Area, Bred, Brood, Clutch, Egg, Happened, Want, Young } from './state.ts'
+import type { Area, Bred, Brood, Clutch, Courting, Egg, Happened, Want, Young } from './state.ts'
 
 export const isHunter = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hunter')
 
@@ -179,6 +179,19 @@ export function readBrood(area: Area, site: ParkReading, drawn: SpeciesId | null
     watched: watchers[0]?.id ?? null, room: holds.room - brood.young.length, wanted: young.reduce((n, y) => n + y.guests, 0),
   }
 }
+/** Every place in the yard has a young one in it. */
+export const yardFull = (area: Pick<Area, 'id' | 'brood'>): boolean => (area.brood?.young.length ?? 0) >= housing(area).room
+/**
+ * Whether two that would lay rest by themselves (day-7, D377: the eggs "begin to come round like a bus ... a coop fills up with animals I have names for and no time for"): while the yard is
+ * full. They are ready as soon as somebody leaves it, and what is on the lamp stays there. Those whose eggs he waits for do not rest: the kind of the animal he drew, a pair he asked to see
+ * all of, two he has told to lay all the same.
+ */
+export function restsNow(bred: Pick<Bred, 'want' | 'looks'>, area: Area, p: PairReading): boolean {
+  if (!p.lays || !yardFull(area) || bred.want?.species === p.species || courtingOf(area, p)?.lays) return false
+  const [a, b] = p.pens.map((id) => area.site.pens.find((q) => q.id === id)?.who)
+  return !bred.looks?.pairs.some((two) => a !== undefined && b !== undefined && two.includes(a) && two.includes(b))
+}
+export const courtingOf = (area: Pick<Area, 'brood'>, p: Pick<PairReading, 'pens'>): Courting | undefined => area.brood?.courting.find((c) => c.a === p.pens[0] && c.b === p.pens[1])
 const callsFarther = (g: Genes): number => shown(g, 'voice').reduce((n, s) => n + (s.copy === 'deep' ? s.n : 0), 0)
 
 // ---------------------------------------------------------------- a clutch
@@ -235,9 +248,9 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   const lie: Clutch[] = [], laid: Clutch[] = []
   const courting = read.pairs.map((p) => {
     const [a, b] = p.pens, first = tally.bred.clutches === 0 ? HATCHERY.seasonDays - HATCHERY.soonDays - EGGS.firstDays : 0
-    const days = HATCHERY.seasonDays - p.inDays + (p.lays ? STEP : 0)
-    const before = was.courting.find((c) => c.a === a && c.b === b), paid = before?.nudge
-    if (before?.rests || days + first < HATCHERY.seasonDays) return { a, b, days, ...(paid ? { nudge: paid } : {}), ...(before?.rests ? { rests: true as const } : {}) }
+    const resting = restsNow(tally.bred, area, p), days = Math.min(HATCHERY.seasonDays - p.inDays + (p.lays ? STEP : 0), resting ? HATCHERY.seasonDays - STEP : Infinity)
+    const before = was.courting.find((c) => c.a === a && c.b === b), paid = before?.nudge, stays = before?.lays ? { lays: true as const } : {}
+    if (before?.rests || resting || days + first < HATCHERY.seasonDays) return { a, b, days, ...(paid ? { nudge: paid } : {}), ...(before?.rests ? { rests: true as const } : {}), ...stays }
     const key = next++, one = pen(a), other = pen(b)
     // The island's first is three to choose one from, whatever its parents' throats.
     const usual = tally.bred.clutches === 0 ? CLUTCH : p
@@ -246,7 +259,7 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
     laid.push({ key, species: p.species, parents: [one.name, other.name], of: [one.who ?? 0, other.who ?? 0], eggs: eggs.map((genes) => ({ genes })), ...(news.length ? { news } : {}), keep: usual.keep, kept: [], settled: false, days: 0, needs: HATCHERY.hatchDays })
     tally.bred = { ...tally.bred, ...(news.length ? { seen } : {}), clutches: tally.bred.clutches + 1, met: met ? [...tally.bred.met, met] : tally.bred.met }
     happened.push({ kind: 'laid', area: id, key, species: p.species, parents: [one.name, other.name], ...(met ? { met } : {}) })
-    return { a, b, days: 0 }
+    return { a, b, days: 0, ...stays }
   })
   const young: Young[] = was.young.map((y) => {
     if (y.days < HATCHERY.growDays && y.days + STEP >= HATCHERY.growDays) {

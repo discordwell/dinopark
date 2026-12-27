@@ -10,7 +10,8 @@ import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
-import { YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
+import type { PairReading } from '../../core/areas/hatchery.ts'
+import { SAY_REST, YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
 export const EGG = `<svg viewBox="0 0 32 32"><path d="M3 24Q7 18 16 18t13 6q-3 6-13 6T3 24Z" fill="#edb635" stroke="#123849" stroke-width="2"/><path d="M16 3q8 7 8 14t-8 8-8-8 8-14Z" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ac44b7"/><circle cx="19" cy="17" r="2.4" fill="#ac44b7"/><circle cx="14" cy="20" r="1.5" fill="#ac44b7"/><path d="M4 25q12-4 24 0" fill="none" stroke="#123849" stroke-width="1.6"/></svg>`
 const tone = (l: Line): string => (l.good === null ? 'dim' : l.good ? 'good' : 'bad')
@@ -19,6 +20,7 @@ export const tipHtml = (l: Line): string => `<span class="${tone(l)}">${esc(l.te
 
 export const BROOD_CSS = `
 .ar .brood{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:36px}
+.ar .couple{display:flex;gap:4px}.ar .couple .brood{flex:1;min-width:0}.ar .couple .lets{flex:none;width:42px;padding:0;font-size:12px}
 .ar .brood .ic{width:28px;height:28px;flex:none}.ar .brood .two{display:flex;flex:none}.ar .brood .two .ic:last-child{margin-left:-11px}
 .ar .brood.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box;min-height:44px}
 .ar .brood.todo{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
@@ -38,15 +40,24 @@ export interface YoungUse {
   readonly looks: () => string | null
   /** Whether two of them have a page together: what may come of them. */
   readonly pages: () => boolean
+  /** How a pair rests; null for two that have no numbers among the kin. */
+  readonly rests: (a: AreaReading, p: PairReading) => Resting | null
+}
+/** Two that lay together: by their numbers among the kin, and whether they rest now, as he said or because the yard is full (D377). */
+export interface Resting { readonly who: string; readonly now: 'his' | 'full' | null }
+/** One press lets them rest, and one has them lay again. `cls`: the card's button is as wide as the card, a row's as narrow as its word. */
+export const restButton = (r: Resting, cls: 'wide' | 'lets' | ''): string => {
+  const what = r.now ? 'lay' as const : 'rest' as const, does = SAY_REST.does[r.now === 'full' ? 'full' : what]
+  return `<button class="${cls}" data-b="rest" data-v="${r.who}" data-on="${r.now !== null}" title="${esc(`${SAY_REST[what]}. ${does}`)}">${cls === 'lets' ? SAY_REST.short[what] : SAY_REST[what]}${cls === 'wide' ? `<small>${esc(does)}</small>` : ''}</button>`
 }
 
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
 export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[]): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
-    const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
+    const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], rests = use.rests(a, p), full = rests?.now === 'full', s = pairSays(a, p, full)
     // A row of two opens the page of the two (day-6, D310), once there has been a clutch to know anything of eggs by.
-    return `<button class="brood" ${use.pages() ? `data-b="match" data-area="${a.area.id}" data-id="${x.id}" data-mate="${y.id}"` : `data-a="inspect" data-kind="pen" data-id="${x.id}"`}><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
+    return `<div class="couple"><button class="brood"${use.pages() ? `data-b="match" data-area="${a.area.id}" data-id="${x.id}" data-mate="${y.id}"` : `data-a="inspect" data-kind="pen" data-id="${x.id}"`}><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays && !full ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>${rests ? restButton(rests, 'lets') : ''}</div>`
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled && use.calls(c)
@@ -63,7 +74,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
   })
-  const laying = b.pairs.filter((p) => p.lays).length, looks = use.looks()
+  const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
   return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +

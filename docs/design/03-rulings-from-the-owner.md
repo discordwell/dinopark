@@ -821,7 +821,10 @@ for, all the eggs of a pair, or none for now. Then she calls him only for a clut
 the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
 every clutch is his to choose from, as it was; she offers it once, after ten clutches. On the same card he can have her find a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and
 then word comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants. Until he says so
-they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card; since 2026-12-27 (`home/thorns`, day-7, D377: the eggs "begin to come round like a bus")
+with one press on their row, on the card of either or on their page, and one press has them lay again; nobody draws fewer guests for it. While every place in the yard is taken pairs rest by themselves, which she says once, and are ready the moment one is
+free; not those of the kind he has drawn, nor a pair he asked to see all of, nor two he has told to lay all the same (`restsNow`, `src/core/areas/hatchery.ts`). What lies on a lamp stays there. The clock goes back to its first speed for eggs he
+is called to, and for whoever writes about an animal of his (D356, `src/game/areas/underWay.ts`). Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
 
 **R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
 bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
@@ -834,7 +837,9 @@ guests for $55M. The television people had wanted 485 the week before, the airli
 same animal, riding by. So from the second week on one letter more counts guests and no other, the Book of Records', and that only once three hundred are here. In the place of the rest come, with the noon plane, those whose wish he has met
 before, about the same animal ("I said that I would come again, and I have brought my brother. He is eighty-three. Two benches, please: one of them is for his hat"), and by turns with them the three great houses that used to count. Each asks
 for something he sets with his own hand by an animal of his, or for a ride that goes past it; nothing of his has to be moved, where each thing stands is his, and it is seen afterwards: who asked stands there for two days, the lamps burn, the
-plane's tail wears the animal's colours. Nobody writes the same letter twice. Who wants two of his seen together takes a statue of the one beside the other for half ("I uproot nobody for a calendar"). On a day on which nobody writes the strip
+plane's tail wears the animal's colours. Nobody writes the same letter twice. Who wants two of his seen together takes a statue of the one beside the other for half ("I uproot nobody for a calendar"):
+no further from the other's rail than a second animal's rail may be, wherever the one it is of lives by now; one that is meant for it and stands too far off is said in his row, with the squares, and as he goes home (2026-12-27, `home/thorns`,
+day-7, D359, D370: a golden Hazel had stood there for three days, and nobody "told why not"). On a day on which nobody writes the strip
 says "Nobody wants anything today. Build what you like." Undo: `LETTER_ONCE.from` to a very large number. `src/core/areas/setBy.ts`, `partyAsks.ts`, `src/core/view/partyWords.ts`; `tools/areas/post.ts` counts them.
 
 **R419. A small thing is worth a small thing.** The coordinating session's (2026-12-27, `home/hand`), reversible; a playtester, eleven hours in: "Money falls from the sky for things a child could do: five lamps 35M, six trees 12M, a statue
@@ -1137,6 +1142,9 @@ nothing, and from its card it is fetched home, into the hand. One of another kin
 the range for it that nobody knows by name; it takes from those alone, and how many a night is said before he lets it in. By night whoever ran on a range is found there under its name: on the map and on the boards along the
 fence, in what its keeper says, and by whoever waits at its piece of the ground; a named hunter leads a pack of that range; and there are as many bodies as before. Games from before it have theirs back (`src/core/keep/namedKeep.ts`):
 whom the herd takes after for certain, and whoever else of its kind nobody can account for, rather one too many than one lost. One of the keepers says so, once. The rules are `src/core/areas/roamers.ts`; undo: `found` as it was in `src/core/areas/acts.ts`.
+A house where people sleep has a name as well (2026-12-27, `home/thorns`; day-7, D363: "Cannot give it a name, pity. That a house is placed by what one sees from its windows, that is MY kind of game"): each resort comes with one of its own, and he
+writes another on its card; it stands in large letters over the roof, is what the hotel manager, a refusal and a day of his own call it by, and by night it is on the printed map and on the board over its door. The hotel is the hotel until he names it.
+A range of his is called by who runs on it, never "the open range", which is an area (D365). `src/core/areas/resortNames.ts`; undo: `freeResortName` giving none.
 
 **R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
 

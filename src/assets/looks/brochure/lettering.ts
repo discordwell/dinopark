@@ -122,6 +122,9 @@ const strokes: Record<string, string> = {
   "'": '3826',
   '?': '07185867653432 3031',
   '.': '3031',
+  ',': '3120',
+  '!': '3833 3031',
+  '&': '601628484602104063',
   '…': '0001 3031 6061',
   '$': '67180705145463615001 3038',
   K: '0008 680460',
@@ -138,6 +141,9 @@ const strokes: Record<string, string> = {
   W: '0810345068',
   Y: '083468 3430',
 }
+/** Words he has written himself in the letters there are: large, without their accents, and with a gap for what the masters have no letter for. */
+export const inLetters = (text: string): string => [...text.normalize('NFKD').replace(/\p{M}/gu, '').toUpperCase().replace(/[’‘]/g, "'")].map((c) => (c in strokes ? c : ' ')).join('').replace(/ +/g, ' ').trim()
+
 /**
  * The strokes of `text` in the lettering's own frame, metres: `w` wide and `h` tall about its middle (x across, y up), each
  * stroke as `lettering` lays it, from one point of a letter's master to the next (`u`, `v` the stroke's middle in the

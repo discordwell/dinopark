@@ -120,6 +120,8 @@ export interface Plan {
   readonly parts: readonly Part[]
   readonly lamps?: readonly PlanLamp[]
   readonly movers?: readonly Mover[]
+  /** Where the name the player gave it hangs, by its middle, its face to the front (+z). */
+  readonly board?: { readonly at: Vec2; readonly y: number; readonly width: number; readonly height: number }
   /** What the player places by day that brings it (the owner: everything that shapes the ground at night was there by day). */
   readonly day: string
 }
@@ -132,6 +134,8 @@ export interface House {
   readonly plan: string
   readonly at: Vec2
   readonly turn: 0 | 1 | 2 | 3
+  /** The name on the board over its door (`Plan.board`): what the player called it by day. */
+  readonly name?: string
 }
 
 /** An opening in the wall round the houses: its middle, and the way out through it (a unit step along x or z). */

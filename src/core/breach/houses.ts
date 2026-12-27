@@ -49,7 +49,7 @@ function stood(s: ParkStand, night: PieceNight, m: number): Heart {
     pens: {}, gates: {},
     area: [{ min: { x: s.x * m, z: s.y * m }, max: { x: (s.x + s.w) * m, z: (s.y + s.d) * m } }],
     doors: night.doors.map((d) => ({ at: at(d.at), out: step(d.out) })),
-    houses: night.houses.map((h) => ({ key: `${s.key}:${h.key}`, plan: h.plan, at: at(h.at), turn: ((h.turn + f.turn) % 4) as House['turn'] })),
+    houses: night.houses.map((h) => ({ key: `${s.key}:${h.key}`, plan: h.plan, at: at(h.at), turn: ((h.turn + f.turn) % 4) as House['turn'], ...(s.name === undefined ? {} : { name: s.name }) })),
     rounds: (night.rounds ?? []).slice(0, own ? undefined : 1).map((r) => ({ ...r, stops: r.stops.map((p) => ({ ...p, at: { ...at(p.at), y: p.at.y }, looks: p.looks.map((l) => l + turnOf(f)) })) })),
     feeds: own ? (night.feeds ?? []).map((p) => ({ ...at(p), y: p.y })) : [],
     stalls: own ? (night.stalls ?? []).map((x) => ({ ...x, key: `${s.key}:${x.key}`, box: box(x.box), ...(x.walks === undefined ? {} : { walks: box(x.walks) }), gate: at(x.gate), out: step(x.out), hatch: at(x.hatch), ...(x.faces === undefined ? {} : { faces: step(x.faces) }), bed: at(x.bed) })) : [],
