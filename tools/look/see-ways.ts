@@ -1,31 +1,34 @@
 // Other ways to light the dark between the lamps (R416), tried on frames tools/look/see.ts kept: the night's own last pass with another `dark` in it (src/game/horror/dark.ts), on the same
 // points, with no game running; and how each reads, in numbers. Seconds, on any machine.
-//   node tools/look/see-ways.ts KEPT.json.gz OUT [--ways=now,a,b,c,d] [--only=NAME,NAME] [--scale=2] [--clock=SECONDS] [--rows] [--watch] [--from=FOLDER]
-// A way is a file tools/look/see-ways/NAME.glsl that holds `vec3 dark(vec3 c, Here h)`; it is given the frame without the night's own air and mist. `now` is the night as it is.
+//   node tools/look/see-ways.ts KEPT.json.gz OUT [--ways=was,now,game,NAME] [--was=KEPT.json.gz] [--from=FOLDER] [--only=NAME,NAME] [--scale=2] [--clock=SECONDS] [--rows] [--watch]
+// `now`: the pass as it was kept; `game`: with this checkout's `dark`; `was`: the same places as another checkout kept them (--was); any other: with FOLDER/NAME.glsl, which holds `vec3 dark(vec3 c, Here h)`.
 // Writes OUT/NAME-WAY.png and OUT/NAME.png, all ways of a place on one sheet; --rows: OUT/sheet-WAY.png, all places of a way on one.
 // --watch: stays, and draws a way again whenever its file changes; what it says goes to OUT/told-WAY.txt too, the last line `done` and the hour.
-// --from: the ways' files lie there, and not in tools/look/see-ways.
 // The numbers (lightness is CIE L*, 0 black to 100 white; five apart is plainly seen):
 //   mean     of all points, 0 to 255, and how many of a hundred are under 32
 //   edges    how far what stands within 25 m is from what is behind it, the middle one of all edges; how many of a hundred are five or more; of those, how many are dark before light
 //   ground   the same where one kind of ground meets another (a way, its verge, a bank, water), from 3 to 20 m
 //   way      to how many metres the way is told from what is beside it
 //   animal   how far its outline is from what is behind it
+//   letters  how far the names over the gates are from what is behind them
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
+import { darkGLSL } from '../../src/game/horror/dark.ts'
 import { png } from './cut-view.ts'
 
 interface Texture { readonly texture: string; readonly kind: 'half' | 'byte' | 'float'; readonly width: number; readonly height: number; readonly linear: boolean; readonly repeat: boolean; readonly mips: boolean }
 interface Kept { readonly width: number; readonly height: number; readonly frame: string; readonly depth: string; readonly uniforms: Record<string, unknown>; readonly shader: string }
-interface View { readonly name: string; readonly leg: number; readonly animal: readonly [number, number] | null; readonly picture: string; readonly now: Kept; readonly bare: Kept }
+interface View { readonly name: string; readonly leg: number; readonly animal: readonly [number, number] | null; readonly picture: string; readonly kept: Kept }
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const [file, out] = process.argv.slice(2).filter((a) => !a.startsWith('--')) as [string, string]
-const { views, maps } = JSON.parse(gunzipSync(readFileSync(file)).toString()) as { views: View[]; maps: Record<string, Texture> }
-const ways = (flags.get('ways') ?? 'now,a,b,c').split(','), only = flags.get('only')?.split(','), scale = Number(flags.get('scale') ?? 2)
+interface File { readonly views: readonly View[]; readonly maps: Record<string, Texture> }
+const read = (f: string): File => JSON.parse(gunzipSync(readFileSync(f)).toString()) as File
+const { views, maps } = read(file), before = flags.has('was') ? read(flags.get('was')!) : { views: [], maps: {} }
+const ways = (flags.get('ways') ?? (flags.has('was') ? 'was,now' : 'now')).split(','), only = flags.get('only')?.split(','), scale = Number(flags.get('scale') ?? 2)
 const shown = views.filter((v) => only === undefined || only.includes(v.name))
 mkdirSync(out, { recursive: true })
 
@@ -34,13 +37,13 @@ const between = (s: string, from: string, to: string, put: string): string => {
   if (a < 0 || b < 0) throw new Error(`the kept pass has no ${from}`)
   return s.slice(0, a) + put + s.slice(b + to.length)
 }
-const fileOf = (way: string): string => { const own = join(flags.get('from') ?? '', `${way}.glsl`); return flags.has('from') && way !== 'shared' ? own : join(import.meta.dirname, 'see-ways', `${way}.glsl`) }
-const passOf = (v: View, way: string): string => way === 'now' ? v.now.shader : between(v.bare.shader, '/*dark:*/', '/*:dark*/', ['shared', way].map((n) => readFileSync(fileOf(n), 'utf8')).join('\n'))
+const fileOf = (way: string): string => join(flags.get('from') ?? '.', `${way}.glsl`), own = (way: string): boolean => way === 'was' || way === 'now' || way === 'game'
+const passOf = (v: View, way: string): string => way === 'was' ? before.views.find((q) => q.name === v.name)!.kept.shader : way === 'now' ? v.kept.shader : between(v.kept.shader, '/*dark:*/', '/*:dark*/', way === 'game' ? darkGLSL : readFileSync(fileOf(way), 'utf8'))
 
 /** In the page: one frame through one pass; its points, the lowest row first. */
-function drawIt({ name, bare, shader, clock }: { name: string; bare: boolean; shader: string; clock: number | null }): string {
+function drawIt({ name, shader, clock }: { name: string; shader: string; clock: number | null }): string {
   const held = window as unknown as { maps: Record<string, Texture>; views: Record<string, View>; gl?: WebGL2RenderingContext; laid?: Map<string, WebGLTexture>; made?: { shader: string; program: WebGLProgram } }
-  const { maps, views } = held, kept = bare ? views[name]!.bare : views[name]!.now
+  const { maps, views } = held, { kept } = views[name]!
   const gl = held.gl ??= document.createElement('canvas').getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })!, textures = held.laid ??= new Map()
   gl.canvas.width = kept.width; gl.canvas.height = kept.height
   const bytes = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -82,8 +85,8 @@ function drawIt({ name, bare, shader, clock }: { name: string; bare: boolean; sh
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, t.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE)
   }
   const sized = { width: kept.width, height: kept.height, repeat: false, mips: false }
-  lay('frame', `${name} ${bare} frame`, () => ({ ...sized, kind: 'half', linear: true, data: new Uint16Array(bytes(kept.frame).buffer) }))
-  lay('depth', `${name} ${bare} depth`, () => ({ ...sized, kind: 'float', linear: false, one: true, data: new Float32Array(bytes(kept.depth).buffer) }))
+  lay('frame', `${name} frame`, () => ({ ...sized, kind: 'half', linear: true, data: new Uint16Array(bytes(kept.frame).buffer) }))
+  lay('depth', `${name} depth`, () => ({ ...sized, kind: 'float', linear: false, one: true, data: new Float32Array(bytes(kept.depth).buffer) }))
   const uniforms: Record<string, unknown> = { ...kept.uniforms, ...(clock === null ? {} : { clock }) }
   for (const [name, v] of Object.entries(uniforms)) {
     if (v !== null && typeof v === 'object' && !Array.isArray(v) && 'map' in v) {
@@ -135,10 +138,12 @@ const middle = (xs: readonly number[]): number => (xs.length === 0 ? NaN : [...x
 const PLAIN = 5
 
 /** What lies at each point of a kept frame: how far, and of what kind of ground (0 none, 1 a way, 2 its verge or a meadow, 3 a bank, 4 water), and whether it is the animal. */
-function placesOf(v: View): { readonly far: Float32Array; readonly kind: Uint8Array; readonly body: Uint8Array } {
-  const k = v.now, u = k.uniforms as Record<string, number & number[] & { map: string }>, W = k.width, H = k.height, raw = Buffer.from(k.depth, 'base64'), depth = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
+function placesOf(v: View): { readonly far: Float32Array; readonly kind: Uint8Array; readonly body: Uint8Array; readonly burns: Uint8Array } {
+  const k = v.kept, u = k.uniforms as Record<string, number & number[] & { map: string }>, W = k.width, H = k.height, raw = Buffer.from(k.depth, 'base64'), depth = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
   const earth = reader(maps[u.earthMap!.map]!, u.earthFrame!), lay = reader(maps[u.layMap!.map]!, u.earthFrame!), B = u.basis! as number[], O = u.origin! as number[], near = Number(u.near), farther = Number(u.far)
   const far = new Float32Array(W * H), kind = new Uint8Array(W * H), body = new Uint8Array(W * H)
+  // What burns of itself says so in the frame's fourth number (skyNames.ts).
+  const lit = Buffer.from(k.frame, 'base64'), burns = Uint8Array.from({ length: W * H }, (_, i) => Number(halfOf(lit.readUInt16LE(i * 8 + 6)) < 0.8))
   for (let j = 0, i = 0; j < H; j++) for (let x = 0; x < W; x++, i++) {
     const m = (near * farther) / (farther - depth[i]! * (farther - near)), a = Number(u.span) * ((x + 0.5 - W / 2) / H), b = Number(u.span) * ((j + 0.5 - H / 2) / H)
     const ray = [0, 1, 2].map((c) => B[c]! * a + B[3 + c]! * b - B[6 + c]!), at = ray.map((q, c) => O[c]! + q * m), r = Math.hypot(...ray) * m
@@ -150,13 +155,13 @@ function placesOf(v: View): { readonly far: Float32Array; readonly kind: Uint8Ar
     const [way, water] = lay(at[0]!, at[2]!), dx = earth(at[0]! + 0.8, at[2]!)[0]! - earth(at[0]! - 0.8, at[2]!)[0]!, dz = earth(at[0]!, at[2]! + 0.8)[0]! - earth(at[0]!, at[2]! - 0.8)[0]!
     kind[i] = water! < 0 ? 4 : way! < 0 ? 1 : Math.hypot(dx, dz) / 1.6 > 0.2 ? 3 : 2
   }
-  return { far, kind, body }
+  return { far, kind, body, burns }
 }
 
 const placed = new Map<string, ReturnType<typeof placesOf>>()
 function told(v: View, seen: Uint8Array): Record<string, number> {
   if (!placed.has(v.name)) placed.set(v.name, placesOf(v))
-  const { width: W, height: H } = v.now, { far, kind, body } = placed.get(v.name)!, light = new Float32Array(W * H)
+  const { width: W, height: H } = v.kept, { far, kind, body, burns } = placed.get(v.name)!, light = new Float32Array(W * H)
   let sum = 0, dark = 0
   for (let i = 0; i < W * H; i++) {
     const [r, g, b] = [seen[i * 4]!, seen[i * 4 + 1]!, seen[i * 4 + 2]!], y = 0.299 * r + 0.587 * g + 0.114 * b
@@ -180,9 +185,15 @@ function told(v: View, seen: Uint8Array): Record<string, number> {
       if (kind[a] === 1 || kind[b] === 1) bins[Math.floor((far[a]! - 3) / 3.3)]?.push(d)
     }
   }
+  const names: number[] = [], behind: number[] = []
+  for (let j = 4; j < H - 4; j++) for (let x = 4; x < W - 4; x++) {
+    const i = j * W + x
+    if (burns[i] === 1) names.push(light[i]!)
+    else if ([-3, -2, 2, 3].some((d) => burns[i + d] === 1 || burns[i + d * W] === 1)) behind.push(light[i]!)
+  }
   let reach = 3
   for (const [i, b] of bins.entries()) { if (b.length < 4) continue; if (middle(b) < 3) break; reach = 3 + (i + 1) * 3.3 }
-  return { mean: sum / (W * H), 'under 32': (100 * dark) / (W * H), edges: middle(edges), 'plain %': (100 * edges.filter((e) => e >= PLAIN).length) / Math.max(1, edges.length), 'dark first %': (100 * before.reduce((p, q) => p + q, 0)) / Math.max(1, before.length), ground: middle(meets), way: reach, animal: v.animal === null ? NaN : middle(outline) }
+  return { mean: sum / (W * H), 'under 32': (100 * dark) / (W * H), edges: middle(edges), 'plain %': (100 * edges.filter((e) => e >= PLAIN).length) / Math.max(1, edges.length), 'dark first %': (100 * before.reduce((p, q) => p + q, 0)) / Math.max(1, before.length), ground: middle(meets), way: reach, animal: v.animal === null ? NaN : middle(outline), letters: names.length < 12 ? NaN : middle(names) - middle(behind) }
 }
 
 // ---------------------------------------------------------------- the pictures
@@ -194,19 +205,19 @@ async function pictureOf(v: View): Promise<Uint8Array> {
   const s = await page.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d')!; g.drawImage(i, 0, 0); return Array.from(g.getImageData(0, 0, i.width, i.height).data) }, v.picture)
   return Uint8Array.from(s)
 }
-await page.evaluate((m) => { Object.assign(window, { maps: m, views: {} }) }, maps)
-for (const v of shown) await page.evaluate((q) => { (window as unknown as { views: Record<string, unknown> }).views[q.name] = q }, { ...v, leg: 0 } as unknown as { name: string })
-const drawn = async (v: View, way: string): Promise<Uint8Array> => new Uint8Array(Buffer.from(await page.evaluate(drawIt, { name: v.name, bare: way !== 'now', shader: passOf(v, way), clock: flags.has('clock') ? Number(flags.get('clock')) : null }), 'base64'))
+await page.evaluate((m) => { Object.assign(window, { maps: m, views: {} }) }, { ...maps, ...before.maps })
+for (const v of [...shown, ...before.views.map((q) => ({ ...q, name: `${q.name} was` }))]) await page.evaluate((q) => { (window as unknown as { views: Record<string, unknown> }).views[q.name] = q }, { ...v, leg: 0 } as unknown as { name: string })
+const drawn = async (v: View, way: string): Promise<Uint8Array> => new Uint8Array(Buffer.from(await page.evaluate(drawIt, { name: way === 'was' ? `${v.name} was` : v.name, shader: passOf(v, way), clock: flags.has('clock') ? Number(flags.get('clock')) : null }), 'base64'))
 const under = new Map<string, { readonly whole: Uint8Array; readonly plain: Uint8Array; readonly over: Uint8Array }>()
 for (const v of shown) {
-  const { width: W, height: H } = v.now, whole = await pictureOf(v), plain = await drawn(v, 'now'), over = new Uint8Array(W * H)
+  const { width: W, height: H } = v.kept, whole = await pictureOf(v), plain = await drawn(v, 'now'), over = new Uint8Array(W * H)
   for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const [i, k] = [(H - 1 - j) * W + x, j * W + x]; if ([0, 1, 2].some((c) => Math.abs(whole[k * 4 + c]! - plain[i * 4 + c]!) > 10)) over[i] = 1 }
   under.set(v.name, { whole, plain, over })
   console.log(`${v.name}: the pass run here gives the page's own picture but for ${over.reduce((a, b) => a + b, 0)} of ${W * H} points (far lights, letters, eyes)`)
 }
 async function draw(way: string): Promise<void> {
   for (const v of shown) {
-    const { width: W, height: H } = v.now, { whole, plain, over } = under.get(v.name)!, seen = way === 'now' ? plain.slice() : await drawn(v, way), rgb = new Uint8Array(W * H * 3 * scale * scale)
+    const { width: W, height: H } = v.kept, { whole, plain, over } = under.get(v.name)!, seen = way === 'now' ? plain.slice() : await drawn(v, way), rgb = new Uint8Array(W * H * 3 * scale * scale)
     for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const [i, k] = [(H - 1 - j) * W + x, j * W + x]; if (over[i] === 1) for (let c = 0; c < 3; c++) seen[i * 4 + c] = whole[k * 4 + c]! }
     for (let j = 0; j < H * scale; j++) for (let x = 0; x < W * scale; x++) for (let c = 0; c < 3; c++) rgb[(j * W * scale + x) * 3 + c] = seen[((H - 1 - Math.floor(j / scale)) * W + Math.floor(x / scale)) * 4 + c]!
     writeFileSync(join(out, `${v.name}-${way}.png`), png(rgb, W * scale, H * scale))
@@ -214,7 +225,7 @@ async function draw(way: string): Promise<void> {
     if (at >= 0) rows.splice(at, 1)
     rows.push({ way, name: v.name, told: told(v, seen) })
   }
-  if (flags.has('rows')) execFileSync('magick', ['montage', ...shown.map((v) => join(out, `${v.name}-${way}.png`)), '-tile', '3x', '-filter', 'point', '-geometry', `${shown[0]!.now.width}x${shown[0]!.now.height}+3+3`, '-background', '#303030', join(out, `sheet-${way}.png`)], { stdio: 'ignore' })
+  if (flags.has('rows')) execFileSync('magick', ['montage', ...shown.map((v) => join(out, `${v.name}-${way}.png`)), '-tile', '3x', '-filter', 'point', '-geometry', `${shown[0]!.kept.width}x${shown[0]!.kept.height}+3+3`, '-background', '#303030', join(out, `sheet-${way}.png`)], { stdio: 'ignore' })
 }
 const pad = (s: string, n = 13): string => s.padStart(n)
 function say(of: readonly string[]): string {
@@ -224,7 +235,7 @@ function say(of: readonly string[]): string {
   for (const way of of) { const all = rows.filter((q) => q.way === way && q.name !== 'lamp'); lines.push(`${'TWELVE'.padEnd(13)}${way.padEnd(5)}${names.map((n) => { const xs = all.map((q) => q.told[n]!).filter((x) => !Number.isNaN(x)); return num(xs.reduce((p, q) => p + q, 0) / xs.length) }).join('')}`) }
   return lines.join('\n')
 }
-for (const way of ways) if (way === 'now' || existsSync(fileOf(way))) await draw(way)
+for (const way of ways) if (own(way) || existsSync(fileOf(way))) await draw(way)
 console.log(say(ways.filter((w) => rows.some((r) => r.way === w))))
 if (!flags.has('rows')) for (const v of shown) execFileSync('magick', ['montage', ...ways.map((w) => join(out, `${v.name}-${w}.png`)).filter((f) => existsSync(f)), '-tile', '2x', '-geometry', '+4+4', '-background', '#303030', join(out, `${v.name}.png`)], { stdio: 'ignore' })
 if (flags.has('watch')) {
@@ -232,7 +243,7 @@ if (flags.has('watch')) {
   for (;;) {
     await new Promise((done) => setTimeout(done, 700))
     for (const way of ways) {
-      if (way === 'now' || !existsSync(fileOf(way)) || statSync(fileOf(way)).mtimeMs === was.get(way)) continue
+      if (own(way) || !existsSync(fileOf(way)) || statSync(fileOf(way)).mtimeMs === was.get(way)) continue
       was.set(way, statSync(fileOf(way)).mtimeMs)
       let words: string
       try { await draw(way); words = say(['now', way].filter((w) => rows.some((r) => r.way === w))) } catch (e) { words = `NOT DRAWN: ${e instanceof Error ? e.message : String(e)}` }

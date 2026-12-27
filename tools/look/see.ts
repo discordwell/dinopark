@@ -1,8 +1,10 @@
 // What he sees between the lamps (R416), from twelve places of far-10's night (see-places.ts), each at the same second, on the built page.
-//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@]'] [--no-keep]
-// Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts), with its air and
-// without it (`bare`), for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures.
+//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@][#NAME]'] [--no-keep] [--strip=NAME,NAME]
+// Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
+// for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
 //   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter twenty metres on the way there
+//   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
+//            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -41,10 +43,10 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'see')
 const only = flags.get('only')?.split(',')
 const also = (flags.get('also') ?? '').split(';').filter(Boolean).map((t, i): Place => {
-  const [leg, rest] = t.split(':') as [string, string], met = rest.endsWith('@'), [a, b] = rest.replace('@', '').split('>').map((q) => q.split(',').map(Number)) as [number[], number[]]
-  return { name: `also-${String(i).padStart(2, '0')}`, leg: Number(leg), from: [a[0]!, a[1]!], to: [b[0]!, b[1]!], ...(b[2] === undefined ? {} : { high: b[2] }), ...(met ? { met } : {}) }
+  const [leg, rest] = t.split(':') as [string, string], [line, called] = rest.split('#') as [string, string?], met = line.endsWith('@'), [a, b] = line.replace('@', '').split('>').map((q) => q.split(',').map(Number)) as [number[], number[]]
+  return { name: called ?? `also-${String(i).padStart(2, '0')}`, leg: Number(leg), from: [a[0]!, a[1]!], to: [b[0]!, b[1]!], ...(b[2] === undefined ? {} : { high: b[2] }), ...(met ? { met } : {}) }
 })
-const places = [...PLACES, ...also].filter((p) => only === undefined || only.includes(p.name) || p.name.startsWith('also-'))
+const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also]
 
 function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { readonly act: BreachAct; readonly eye: { x: number; y: number; z: number; yaw: number; pitch: number }; readonly at: P | null } {
   const act = legOf(LEGS[leg]!), { level, breach: b } = act, land = level.land!, g = groundOf(land), feet = groundAt(level, { x, z }), y = feet + 1.62, l = Math.hypot(tx - x, tz - z)
@@ -80,18 +82,35 @@ await driveBuild(3600, async (page, url) => {
     await page.evaluate((e) => { Object.assign(window, { __fpEye: e }); window.__dino!.step(1 / 30); window.__dino!.step(0) }, eye)
     // The letters on the sky are the map's own type, fetched as it is.
     await page.waitForTimeout(1200)
-    type Page = { __fpKeep(): { uniforms: Record<string, unknown> }; __fpBareAir?: boolean }
     const shown = await page.evaluate((keep) => {
-      const w = window as unknown as Page
       window.__dino!.step(1 / 30); window.__dino!.step(0)
-      const canvas = document.querySelector('canvas')!, picture = canvas.toDataURL('image/png'), now = keep ? w.__fpKeep() : null
-      w.__fpBareAir = true; window.__dino!.step(0)
-      const bare = keep ? w.__fpKeep() : null
-      w.__fpBareAir = false; window.__dino!.step(0)
-      return { picture, now, bare }
+      return { picture: document.querySelector('canvas')!.toDataURL('image/png'), kept: keep ? (window as unknown as { __fpKeep(): { uniforms: Record<string, unknown> } }).__fpKeep() : null }
     }, !flags.has('no-keep'))
     await writeFile(join(out, `${p.name}.png`), Buffer.from(shown.picture.split(',')[1]!, 'base64'))
-    if (shown.now !== null) views.push({ ...p, eye, animal: at, picture: shown.picture, now: apart(shown.now), bare: apart(shown.bare!) })
+    if (shown.kept !== null) views.push({ ...p, eye, animal: at, picture: shown.picture, kept: apart(shown.kept) })
+    if (flags.get('strip')?.split(',').includes(p.name)) {
+      const said: string[] = [], pictures: string[] = []
+      for (const how of ['still', 'turns', 'walks', 'strip'] as const) {
+        const r = await page.evaluate(({ how, e }) => {
+          const w = window as unknown as { __fpEye: unknown }, canvas = document.querySelector('canvas')!, seen = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d', { willReadFrequently: true })!, pictures: string[] = []
+          let was: Uint8ClampedArray | null = null, changed = 0, frames = 0
+          for (let k = 0; k < (how === 'strip' ? 91 : 25); k++) {
+            const t = k / 30, on = how === 'walks' || how === 'strip' ? 1.5 * t : 0, turn = how === 'turns' ? (k * 0.5 * Math.PI) / 180 : how === 'strip' ? 0.45 * Math.sin((Math.PI * t) / 3) ** 2 : 0
+            w.__fpEye = { ...e, x: e.x - Math.sin(e.yaw) * on, z: e.z - Math.cos(e.yaw) * on, yaw: e.yaw - turn }
+            window.__dino!.step(1 / 30)
+            if (how === 'strip') { if (k % 10 === 0) pictures.push(canvas.toDataURL('image/png')); continue }
+            seen.drawImage(canvas, 0, 0)
+            const now: Uint8ClampedArray = seen.getImageData(0, 0, canvas.width, canvas.height).data
+            if (was !== null) { frames++; for (let i = 0; i < now.length; i += 4) if (Math.abs(now[i]! - was[i]!) > 9 || Math.abs(now[i + 1]! - was[i + 1]!) > 9 || Math.abs(now[i + 2]! - was[i + 2]!) > 9) changed++ }
+            was = now
+          }
+          return { pictures, share: frames === 0 ? 0 : (400 * changed) / frames / was!.length }
+        }, { how, e: eye })
+        if (how === 'strip') pictures.push(...r.pictures); else said.push(`${how} ${r.share.toFixed(1)}`)
+      }
+      const files = await Promise.all(pictures.map(async (d, i) => { const f = join(out, `strip-${p.name}-${i}.png`); await writeFile(f, Buffer.from(d.split(',')[1]!, 'base64')); return f }))
+      console.log(`${p.name}: changes from frame to frame, points of a hundred: ${said.join(', ')}; ${files.length} pictures of its strip`)
+    }
     console.log(`${p.name}: ${LEGS[p.leg]} from ${p.from} to ${p.to}, ${((Date.now() - began) / 1000).toFixed(0)} s`)
   }
 })

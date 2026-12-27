@@ -9,6 +9,7 @@ import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
+import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
@@ -96,9 +97,10 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
+        ${stripGLSL}
         uniform float clock, far, fails, dims, reach, back; uniform vec3 tube; varying vec3 world; varying float of;
         void main() {
-          vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
+          vec3 eye=normalize(world-cameraPosition), air=stripAt(eye);
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
           if (of<-.5 && far<=${N.whole.toFixed(1)}) discard;
           vec3 c=of<.5 ? vec3(.02,.026,.03) : mix(tube*(.12+.88*on),vec3(.02,.026,.03),back);
@@ -107,7 +109,8 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           if (of>-.5 && of<.5 && far>${N.whole.toFixed(1)}) discard;
           // Darker than the air before them till they are gone in it with the name.
           if (of<-.5) haze=.35+.65*smoothstep(${N.whole.toFixed(1)},reach,far);
-          gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
+          // Lit, it says so to the last pass, which then lays no air on it (dark.ts).
+          gl_FragColor=vec4(screen(mix(c,air,haze),.5),of>.5 && back<.5 ? .5 : 1.);
         }`,
     })
     const mesh = new T.Mesh(geometry, material)
