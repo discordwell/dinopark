@@ -43,7 +43,7 @@ export function lampIn(level: Pick<BreachLevel, 'rooms'>, zone: number): LooseRo
  * side the rails leave free, at his chest, burning low before a pale board, where he has it before him as he turns from the rungs and his hand goes to it: whichever pen he goes down by, some ten minutes into his night, he comes by one. The dark over the ground before that is as it was
  * (R416), and so is what it gives.
  */
-const HANGS = { /** So far on from where he stands at the ladder's foot, the first that is clear: in the picture, and in reach of his hand, as he turns from the rungs; how high over the floor; how far off the wall. */ before: [1.7, 1.55, 1.8, 1.3], high: 1.18, off: 0.17 } as const
+const HANGS = { /** So far on from where he stands at the ladder's foot, the first that is clear: in the picture, and in reach of his hand, as he turns from the rungs; how high over the floor; how far off the wall. */ before: [1.7, 1.55, 1.8, 1.3], high: 1.18, off: 0.2 } as const
 const hung = new WeakMap<ZoneRoom, readonly LooseRounds[]>()
 function lampsBy(level: BreachLevel, zone: number): readonly LooseRounds[] {
   const room = level.rooms![zone]!, known = hung.get(room)
@@ -53,7 +53,7 @@ function lampsBy(level: BreachLevel, zone: number): readonly LooseRounds[] {
     const { dir } = alongTunnel(h, tunnelMetres(h)), free = scale(railSide(dir), -1)
     const spots = HANGS.before.map((m) => { const at = add(h.at, scale(dir, -m)); return { at: add(at, scale(free, ROOM.tunnelWidthMetres / 2 - HANGS.off)), before: add(at, scale(free, 0.5)) } })
     const s = spots.find((q) => clearBelow(room, q.before))
-    return s === undefined ? [] : [{ id: LAMP_ID + 50 + (zone * 12 + i) % 50, at: s.at, zone, on, facing: exact.atan2(-free.x, -free.z), what: 'lamp', rounds: 0 }]
+    return s === undefined ? [] : [{ id: LAMP_ID + 50 + (zone * 12 + i) % 50, at: s.at, zone, on, facing: exact.atan2(dir.x, dir.z), what: 'lamp', rounds: 0 }]
   })
   hung.set(room, all)
   return all
