@@ -18,7 +18,6 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, forward, lerp, right, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { lampBurns } from './landView.ts'
-import { boltAt } from './liftView.ts'
 import { crownOf, headAt, mixed, plus, unit, v3 } from './headAt.ts'
 import { SET } from './openingSet.ts'
 
@@ -101,13 +100,17 @@ function headOf(level: BreachLevel, out: OpeningOut, n: OutNight, you: Vec2): He
 export function liesThere(level: BreachLevel, out: OpeningOut): { readonly lamp: Vec3; readonly radio: Vec3; readonly facing: number } {
   const run = { x: (out.mark.x - out.stands.x) / O.bolts.metres, z: (out.mark.z - out.stands.z) / O.bolts.metres }, off = right(exact.atan2(-run.x, -run.z))
   const at = (along: number, side: number): Vec3 => { const p = { x: out.mark.x + run.x * along + off.x * side, z: out.mark.z + run.z * along + off.z * side }; return { ...p, y: groundAt(level, p) } }
-  return { lamp: at(-0.5, 0.7), radio: at(-1.1, -0.35), facing: exact.atan2(run.x, run.z) }
+  // His lamp rolls to the side he is seen from, and shines up on them.
+  const door = level.opening.door, near = (door.x - out.mark.x) * off.x + (door.z - out.mark.z) * off.z > 0 ? 1 : -1
+  return { lamp: at(-0.6, 1.5 * near), radio: at(-1.1, -0.35 * near), facing: exact.atan2(run.x, run.z) }
 }
 /** The lamp as he has it in his hand, and from when it falls out of it. */
 function lampAt(level: BreachLevel, out: OpeningOut, n: OutNight): { readonly at: Vec3; readonly facing: number; readonly tilt: number } {
   const t = sinceHad(n), man = manAt(out, n), lies = liesThere(level, out)
   // It swings in his hand as he turns, and wildly as he runs.
-  const swings = man.runs === null ? 0.5 * exact.sin(2.3 * n.seconds) : 1.1 * exact.sin(14 * man.runs), yaw = man.yaw + 0.5 * swings, f = forward(yaw), hand: Vec3 = { x: man.at.x + f.x * 0.42, y: groundAt(level, man.at) + 1.12 + 0.16 * Math.abs(swings), z: man.at.z + f.z * 0.42 }
+  const swings = man.runs === null ? 0.5 * exact.sin(2.3 * n.seconds) : 1.1 * exact.sin(14 * man.runs), yaw = man.yaw + 0.5 * swings, f = forward(yaw), d = level.opening.door, l = distance(d, man.at)
+  // In the hand on that side, where it lights him.
+  const hand: Vec3 = { x: man.at.x + f.x * 0.28 + ((d.x - man.at.x) / l) * 0.42, y: groundAt(level, man.at) + 1.12 + 0.16 * Math.abs(swings), z: man.at.z + f.z * 0.28 + ((d.z - man.at.z) / l) * 0.42 }
   if (t < 0) return { at: hand, facing: facingOfYaw(yaw), tilt: -0.15 + 0.3 * swings }
   const k = clamp(t / 0.5), roll = 1 - exact.dies(4 * Math.max(0, t - 0.5))
   const down = { ...mixed(hand, lies.lamp, k), y: mix(hand.y, lies.lamp.y, k * k) + 0.7 * k * (1 - k) }
@@ -165,18 +168,12 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
 }
 
 const HIS = { colour: 0xffe2b0, power: 7 } as const
-const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'torch' } })
+const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'exit' } })
 export function outLamps(level: BreachLevel, o: OpeningState): LampView[] {
   const { out } = level.opening
   if (out === undefined || o.out === undefined) return []
   const y = groundAt(level, out.lamp.at) + LAND.lamp.head, power = O.lamp * (1 - smooth(sinceOver(o.out) / O.over_.goes))
   return [burning(lampAt(level, out, o.out).at, HIS.power), ...(power > 0 ? [{ key: 'lamp:over', at: { ...out.lamp.at, y }, lightY: y - 0.2, colour: 0xffd7a0, on: true, far: true as const, light: { power } }] : [])]
-}
-
-/** How bright lightning stands behind it (FirstPersonView.sky). */
-export function outSky(o: OpeningState): number {
-  const n = o.out
-  return n === undefined || n.comes !== undefined ? 0 : boltAt(sinceHad(n), O.bolt.beats)
 }
 
 /** How much farther one sees over the open ground while it plays (OUT_THERE.over_). */
@@ -218,7 +215,6 @@ export function outMoments(level: BreachLevel, o: OpeningState): OpeningMoment[]
     push('cries', -O.bolts.before + 0.08, [{ sound: 'member.shout', at: at(out.stands, 1.6), volume: 1 }])
     for (let k = 0; k < 4; k++) push(`feet${k}`, -O.bolts.before + 0.12 + k * 0.29, [{ sound: 'member.step', at: at(lerp(out.stands, out.mark, k / 4), 0), volume: 1 }])
     push('has', 0.02, [its('eat.takes', 1.1, at(out.mark, 1.2)), { sound: 'member.die', at: at(out.mark, 1.4), volume: 0.9 }])
-    push('thunder', O.bolt.thunder, [{ sound: 'lift.thunder', at: null, volume: 0.7 }])
     push('lamp', 0.5, [{ sound: 'lamp.falls', at: liesThere(level, out).lamp, volume: 0.9 }])
     if (how === 'swallows') { push('gulp', 1.68, [its('eat.swallows', 1, at(out.mark, 5))]); push('gulp2', 2.3, [its('eat.swallows', 0.85, at(out.mark, 5))]) }
     if (how === 'carries') for (const [k, u] of [0.66, 0.94, 1.22, 1.5].entries()) push(`shakes${k}`, u, [its('eat.shakes', 0.9 - 0.12 * k, at(out.mark, 2.2))])

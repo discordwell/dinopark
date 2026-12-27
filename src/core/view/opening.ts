@@ -19,7 +19,7 @@ import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, runsFor
 import { SET } from './openingSet.ts'
 import { noseOf } from '../data/animals.ts'
 import { domeLampBurns, gapLamps, roomEntities, shutterMoments, shuttersShake, sitsLower } from './shuttersView.ts'
-import { outAir, outEntities, outLamps, outLeft, outMoments, outSky } from './outThereView.ts'
+import { outAir, outEntities, outLamps, outLeft, outMoments } from './outThereView.ts'
 import { WAKE } from '../data/breach.ts'
 import { SHUTTERS, TEARS } from '../data/openingNight.ts'
 import { CHOMP, DOGS, DOOR_TRIES, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
@@ -553,7 +553,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   }
   // R446: the clock of the scene that begins again stands below nothing by as much as his death takes to be seen.
   const dark = WAKE.holdSeconds + WAKE.darkSeconds, since = o === null ? Infinity : o.shutters === undefined ? (o.deaths > 0 ? o.sinceCut - GRAB_AT : Infinity) : o.out !== undefined ? (o.out.deaths > 0 ? o.out.seconds + dark : Infinity) : o.deaths > 0 ? o.sinceCut - TEARS.blows[0] + dark : Infinity
-  const caught = clamp01(1 - since / SET.caughtSeconds), air = o === null ? 0 : outAir(o), sky = o === null ? 0 : outSky(o)
+  const caught = clamp01(1 - since / SET.caughtSeconds), air = o === null ? 0 : outAir(o)
   const pair = o ? stagedPair(level, o) : null
   const opening: OpeningView = {
     beat: o?.beat ?? 'inHand',
@@ -573,7 +573,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const { jobLights, litAhead, mends, ...rest } = base
   const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
   const lights = outdoors ? { ...(jobLights ? { jobLights } : {}), ...(litAhead ? { litAhead } : {}), ...(mends ? { mends } : {}) } : {}
-  return { ...rest, ...lights, ...(air > 0 ? { over: Math.max(base.over ?? 0, air) } : {}), ...(sky > 0 ? { sky } : {}), camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
+  return { ...rest, ...lights, ...(air > 0 ? { over: Math.max(base.over ?? 0, air) } : {}), camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
 }
 
 // ---------------------------------------------------------------- the one instruction
