@@ -52,7 +52,9 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
-export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.' } as const
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.',
+  /** Before the first of them has a place (R421). */
+  cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
   met: (paid) => `${paid}. More post in the morning.`,
@@ -399,6 +401,8 @@ export const SAY = {
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
 
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
+  /** The money's panel on the first day, till what a day costs has stood in his way (R421): a press shows all of it. */
+  dayCosts: 'What a day costs',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
@@ -530,7 +534,7 @@ export const SAY = {
     looks: (rooms: number): string => `${rooms} rooms look out on it.`,
     known: (n: number, area: string): string => `${n} come the long way to ${area.replace(/^The /, 'the ')} for it.`,
   },
-  feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
+  feeds: (names: readonly string[]): string => `Feeds ${names.join(', ')}`,
   loop: 'Out by the red arch and home by the blue. Click the way it goes. Right-click takes the last click back, Escape all of it.',
   /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
   loopFrom: 'Out by the red arch, home by the blue',

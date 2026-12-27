@@ -1093,10 +1093,18 @@ of its zoo in its save and is told nothing. In money it is little: $2.5M to $3.9
 `gardenOf` in `src/core/frontback/brought.ts` empty, and `leftBehind` in `src/game/running/runGame.ts` giving null. `src/core/areas/brought.ts`, `src/core/view/broughtWords.ts`, `src/game/running/leftPicture.ts`, `src/game/areas/townPost.ts`;
 `tools/look/garden-comes.ts` walks through all of it on the built page.
 
+**R421. The island begins with who came.** The coordinating session's (2026-12-27, `home/garden`), reversible; the same playtester, on its first sight of the island: "Words: rooms, planes, loan, '-$2.9M a day'. My heart sank a little: this smells of a
+business. Then the list 'Off the plane' with my thirteen names, and it was all right." So as the page opens the names stand there at once, each on its crate, over the ground they could have, and the strip says how many of his came over with him.
+What the rest of the island costs is on it once he looks at the whole of it, and what can be bought stands under the crates once the first of them has a place. Then the council writes (after a minute and a half in any case), and the letter is the
+same. Rooms, what holds guests back and the hotel manager's wish for a resort are not spoken of on that first day until somebody finds no room or no seat, or every crate is empty; what a day costs, the bills and the bank are one small button in the
+money's panel, which opens all of it, until the money runs short or the second day begins. No new window and no lesson: less than there was, in another order. The assistant's word that it needs resorts is the owner's and stays, and one of
+ours stands beside it: "They are still your animals, and it is your ground." Undo: `onlyThey` false and `tellsMoney`, `tellsRooms` true in `src/game/areas/arrival.ts`.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
-after it, and nothing waits for that; two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
+after it, and nothing waits for that; its sign comes down as the van's doors shut, and the card of its place hangs it up again with one press (2026-12-27, D341: "after Tansy left, her empty pen kept its sign");
+two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
 hotel's hall and is not told again. One without a name or a statue is stock, and goes as stock does. In the zoo and on the island. Undo: leave `to` off the sales (`sell` in `runGame.ts`, `areasGame.ts`, `offers.ts`, `areas/acts.ts`).
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and

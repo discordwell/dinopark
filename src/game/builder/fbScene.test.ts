@@ -29,12 +29,15 @@ const ok = (p: FbPark, a: Action): FbPark => {
 const centre = (c: number) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
 // Seen on the page, 2026-12-26: the fence stood, and its floor, its trees and its pond were gone in one frame, which is what day-5 had wept over (R391).
-it('draws the place one he made something of has left as it was, all but the animal', () => {
+it('draws the place one he made something of has left as it was, all but the animal and its sign, and that too once he hangs it up again (D341)', () => {
   const park = parkAtRound(9, 'follower', STAR_ROUND.scenes + 1), pen = { ...park.pens[0]!, named: true as const }, had = { ...park, pens: park.pens.map((p) => (p.id === pen.id ? pen : p)) }
   const out = act(had, { type: 'sell', id: pen.id, to: { kind: 'park', nth: 0 } })
   if (!out.ok) throw new Error(out.refusal.code)
   const keys = (p: typeof park): string[] => fbEntities(p).map((e) => e.key).filter((k) => k !== `pen:${pen.id}:animal`).sort()
-  expect(keys(out.park)).toEqual(keys(had))
+  expect(keys(out.park)).toEqual(keys(had).filter((k) => k !== `pen:${pen.id}:sign`))
+  const signed = act(out.park, { type: 'placeSign', id: pen.id, up: true })
+  if (!signed.ok) throw new Error(signed.refusal.code)
+  expect(keys(signed.park)).toEqual(keys(had))
   expect(fbEntities(out.park).some((e) => e.key === `pen:${pen.id}:animal`)).toBe(false)
   const floor = (p: typeof park) => fbPenPlans(p).map(({ pen: id, species, x, z, span }) => [id, species, x, z, span])
   expect(floor(out.park)).toEqual(floor(had))
