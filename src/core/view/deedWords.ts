@@ -9,6 +9,8 @@ export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'm
 export const LED = (name: string, slept: boolean, hatch: boolean): string =>
   `${name} ${slept ? 'slept through it' : 'is well'}; there are ${hatch ? 'claw marks on its hatch' : 'strange tracks in its pen'}.`
 
+/** R434, 650: the head groom, the morning after he met the one that somebody had ridden away on: this sentence and no more, as it was asked for (2026-12-27). Who that was nobody knows, and nobody says. */
+export const RODE = 'She came home by herself, with the saddle on.'
 /** R435, her own keeper, the morning after he took her the dinner nobody had brought her: this sentence and no more, as it was asked for (2026-12-27). He does not know who it was. */
 export const SEEN_TO = 'Somebody had seen to her dinner.'
 /** R433, the head nurse, the morning after he fed the young one of the hatchery's hall: this sentence and no more, as it was asked for (2026-12-27). She does not know who it was. */
