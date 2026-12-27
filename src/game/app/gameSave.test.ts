@@ -79,9 +79,15 @@ describe('three games in one browser', () => {
     expect(save.ownDay).toBeNull()
     save.keeps(kept)
     save.keepsOwnDay(own)
-    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own })
+    // And the town's picture of the zoo he left, till its morning (R420).
+    const left = { url: jpeg, says: 'The town keeps your old zoo for a park. Somebody waters the blossom.' }
+    expect(save.left).toBeNull()
+    save.keepsLeft(left)
+    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own, left })
     expect(games.putIn(3, games.file(1)!)).toBe(true)
-    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own })
+    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own, left })
+    save.keepsLeft(null)
+    expect(openGames(() => {}).play(1).left).toBeNull()
     // With the place on the island where he has stood it (D295), and without one that is none.
     const stood = { ...kept, at: { area: 'stables', x: 210.5, z: 96 } }
     save.keeps(stood)
@@ -93,6 +99,7 @@ describe('three games in one browser', () => {
     games.clear(3)
     expect(shelf.getItem('dinopark.keepsake.3')).toBeNull()
     expect(shelf.getItem('dinopark.ownday.3')).toBeNull()
+    expect(shelf.getItem('dinopark.left.3')).toBeNull()
     // One that finds no room is no reason to say that nothing is saved.
     shelf.room = 40
     save.keeps(kept)

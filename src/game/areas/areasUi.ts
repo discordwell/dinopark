@@ -51,6 +51,7 @@ import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse 
 import { SAY_BROOD } from './broodWords.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
+import { TOWN_CSS, TOWN_WORDS } from './townPost.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
@@ -122,6 +123,8 @@ export interface UiModel {
   readonly hoverArea: AreaId | null
   readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
+  /** Something hangs on his wall (R400, R420): the hotel leads there, for whoever has no nurse yet. */
+  readonly pictures: boolean
   /** The garden's hand or a ride's holds something. */
   readonly busy: boolean
   /** Pixels from the window's top that the panels at the right end at: the wishes stand under them. */
@@ -343,7 +346,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS + BROOD_CSS + LOST_CSS
+  style.textContent = CSS + BROOD_CSS + LOST_CSS + TOWN_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
@@ -724,7 +727,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             (r.loud ? `<div class="bad">${r.loud === 'strip' ? 'The planes keep half of them away.' : 'The guns keep half of them away.'} ${r.resort.given ? 'It stands where it stands: a resort of our own, out of their noise, fills.' : 'Moved out of their noise, off the red ground, it fills.'}</div>` : '') +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
-            (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
+            (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
       } else if (i.kind === 'range') {
         const r = a.ranges.find((q) => q.range.id === i.id)

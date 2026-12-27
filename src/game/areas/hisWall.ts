@@ -22,13 +22,13 @@ export const WALL_CSS = `
 .his-wall figcaption{font:italic 600 14.5px/1.3 Georgia,serif;text-align:center;min-height:19px;overflow-wrap:anywhere}
 .his-wall .big{grid-column:1/-1}.his-wall .big .fr{max-width:560px}.his-wall .two{display:flex;gap:8px}
 `
-/** What hangs there, in its order, and the empty frame. `drawn`: the animals he drew that are here, with their pictures; `shows`: the one he looks at from near. */
-export function wallHtml(drawn: readonly { readonly name: string; readonly picture: string | null }[], hung: readonly Hung[], shows: number | null, sure: boolean): string {
+/** What hangs there, in its order, and the empty frame. `drawn`: the animals he drew that are here, with their pictures; `shows`: the one he looks at from near; `frame`: there is one for him yet. */
+export function wallHtml(drawn: readonly { readonly name: string; readonly picture: string | null }[], hung: readonly Hung[], shows: number | null, sure: boolean, frame: boolean): string {
   const one = shows === null ? undefined : hung[shows]
   if (one) return `<div class="his-wall"><figure class="big"><button class="fr" data-b="wallOne" data-v=""><img src="${esc(one.url)}" alt=""></button><figcaption>${esc(one.says)}</figcaption><div class="two"><button data-b="wallDown" data-v="${shows}" class="${sure ? 'sure' : ''}">${esc(sure ? SAY_WALL.sure : SAY_WALL.down)}</button></div></figure></div>`
   return `<div class="his-wall">${drawn.map((d) => `<figure class="drawn"><div class="fr">${d.picture ? `<img src="${d.picture}" alt="">` : ''}</div><figcaption>${esc(d.name)}</figcaption></figure>`).join('')}` +
     `${hung.map((h, i) => `<figure><button class="fr" data-b="wallOne" data-v="${i}" aria-label="${esc(h.says) || 'A picture'}"><img src="${esc(h.url)}" alt=""></button><figcaption>${esc(h.says)}</figcaption></figure>`).join('')}` +
-    '<figure><button class="fr none" data-b="wallFrame" aria-label="An empty frame"></button><figcaption></figcaption></figure></div>'
+    `${frame ? '<figure><button class="fr none" data-b="wallFrame" aria-label="An empty frame"></button><figcaption></figcaption></figure>' : ''}</div>`
 }
 
 const CSS = `

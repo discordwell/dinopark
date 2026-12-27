@@ -2,7 +2,7 @@
 import { SCENERY, SCENERY_KINDS, type SceneryKind } from '../data/scenery.ts'
 import { grows } from '../frontback/brought.ts'
 import type { Brought } from '../frontback/park.ts'
-import { INK_NAME, LOOK_NAME, PIECE_NAME, capital } from './gardenWords.ts'
+import { INK_NAME, LOOK_NAME, PIECE_NAME } from './gardenWords.ts'
 
 const and = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
 const MANY: Readonly<Partial<Record<SceneryKind, string>>> = { bench: 'Benches', lamp: 'Lamps', wall: 'Walls', stall: 'Stalls', fountain: 'Fountains', arch: 'Arches', roof: 'Roofs' }
@@ -50,5 +50,3 @@ export function townKeeps(plant: Pick<Brought, 'kind' | 'look' | 'ink'> | null, 
   const does = plant ? `Somebody waters ${plantOf({ key: 0, turn: 'south', n: 1, ...plant })[0]}.` : 'Somebody sweeps the walks.'
   return couple ? `The two with ${couple}’s old sign write: “We walk there on Sundays. The town keeps it. ${does}”` : `The town keeps your old zoo for a park. ${does}`
 }
-/** What the assistant says as the picture comes. */
-export const TOWN_WRITES = (couple: string | null): string => capital(couple ? 'a picture came with the post, from the two with your old sign.' : 'a picture came with the post, from the town.')
