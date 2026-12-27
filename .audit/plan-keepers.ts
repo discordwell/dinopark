@@ -4,7 +4,7 @@ import type { See } from './see.ts'
 export async function plan(h: See): Promise<void> {
   await h.step(1)
   // In the second zoo there is a yard of its own.
-  if (h.page.url().includes('seed=2')) h.log('yard', JSON.stringify(await h.js((run) => { for (const turn of [0, 1, 2, 3]) for (let c = 0; c < run.run().park.kind.length; c++) if (run.run().park.kind[c] === 0 && run.act({ type: 'building', kind: 'yard', corner: c, turn })) return [c, turn]; return null })))
+  if (h.page.url().includes('seed=2')) h.log('yard', JSON.stringify(await h.js((run) => { for (const turn of ['north', 'east', 'south', 'west']) for (let c = 0; c < run.run().park.kind.length; c++) if (run.run().park.kind[c] === 0 && run.act({ type: 'building', kind: 'yard', corner: c, turn })) return [c, turn]; return null })))
   const met = await h.js((run) => { for (let i = 0; i < 9000 && !run.run().carers; i++) { const r = run.run(); if (r.sealed) run.enter({ kind: 'open' }); if (r.escape) void run.answer(); run.skip(5); if (i % 40 === 0) run.step(0.01) } run.step(0.2); const r = run.run(); return { day: r.park.day + 1, yards: r.park.buildings.filter((b: any) => b.kind === 'yard').length, pens: r.park.pens.map((p: any) => `${p.name} ${p.species}`) } })
   h.log('morning', JSON.stringify(met))
   for (let i = 0; i < 10 && (await h.says('.run-post button')); i++) { await h.click('.run-post button'); await h.step(0.6) }

@@ -180,6 +180,8 @@ export interface RunHooks {
   watchWalker(i: number, step: number): void
   /** Where one of the six is on the page, on the morning they stand at the yard. */
   keeperAt(who: number): { x: number; y: number } | null
+  /** The view to the first page at the gate, and where that hangs, metres (R411). */
+  toBoard(step: number): { readonly x: number; readonly z: number } | null
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
   /** The photograph of the town's last day; null while there is none. */
@@ -1826,6 +1828,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
+    toBoard(step) { const at = pageAt.at(); if (at) screen.look(at.x, at.z, step); return at },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
       screen.look(middle(xOf) + east, middle(yOf) + south, step)

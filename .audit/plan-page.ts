@@ -26,14 +26,17 @@ export async function plan(h: See): Promise<void> {
   h.log('assistant', await h.says('.dp-advisor .say'))
   await h.shot('gate-far')
   const gate = await h.js((run) => {
-    const kind = run.run().park.kind as Uint8Array, pens = [...kind.keys()].filter((i) => kind[i] === 4), mean = (of: (i: number) => number): number => pens.reduce((n, i) => n + of(i), 0) / pens.length
-    const c = run.run().park.buildings.find((b: any) => b.kind === 'visitorCenter').corner
-    run.look((c % 30 + 1 - mean((i) => i % 30)) * 24, (Math.floor(c / 30) + 1 - mean((i) => Math.floor(i / 30))) * 24, 2)
+    const c = run.run().park.buildings.find((b: any) => b.kind === 'visitorCenter').corner, at = run.toBoard(3)
     for (let i = 0; i < 4; i++) run.step(0.4)
-    return run.screenAt(c)
+    return { gate: [(c % 30 + 1) * 24, (Math.floor(c / 30) + 1) * 24], board: at && [Math.round(at.x), Math.round(at.z)] }
   })
   h.log('gate', JSON.stringify(gate))
   await h.shot('gate')
+  // Pressed, it is laid open.
+  await h.click([640, 372])
+  await h.step(0.4)
+  h.log('pressed', (await h.says('.run-page')).slice(0, 120))
+  await h.page.keyboard.press('Escape')
   // On to the Ministry's letter.
   await h.js((run) => { for (let i = 0; i < 2000 && run.run().stage === 'rounds'; i++) { const r = run.run(); if (r.sealed) run.enter({ kind: 'open' }); if (r.escape) void run.answer(); run.skip(10); if (i % 20 === 0) run.step(0.01) } run.step(0.3) })
   for (let i = 0; i < 12 && !(await h.says('.run-card .pinned')); i++) { h.log('card', (await h.says('.run-post')).slice(0, 160)); if (await h.says('.run-post button')) await h.click('.run-post button'); await h.step(1) }

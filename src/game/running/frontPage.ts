@@ -23,7 +23,8 @@ const CSS = `
 .fpage .under{font:700 17px/1.22 Georgia,serif;text-align:center;min-height:21px;overflow-wrap:anywhere}
 .run-page{z-index:4;width:352px;box-sizing:border-box;padding:9px 10px 10px;display:flex;flex-direction:column;gap:8px}
 .run-page[hidden]{display:none!important}
-.run-page .names{display:flex;flex-wrap:wrap;gap:4px}
+/* Room for the letters that are left, which come up under the field. */
+.run-page .names{display:flex;flex-wrap:wrap;gap:4px;margin-top:17px}
 .run-page .names button{font-size:12.5px;padding:3px 9px}
 .run-page .names button.on{background:var(--gold)}
 .run-page input{font:700 16px/1.2 Georgia,serif;text-align:center;box-sizing:border-box;width:100%;border:1.5px dashed #8a7c55;border-radius:4px;background:#fffdf4;color:#1d2a30;padding:4px 6px}
