@@ -301,8 +301,9 @@ export const makeHorror: MakeHorror = (stage) => {
         }
         r.traverseVisible(dress)
       }
-      // R402: by lightning, from over the high land, each stands on its shadow however far off it is.
-      if (seen && metres < ((view?.over ?? 0) > 3 ? 150 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
+      // R402: by lightning, from over the high land, each throws its shadow however far off it is.
+      const bolt = (view?.sky ?? 0) > 0.2
+      if (seen && metres < (bolt ? 150 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, bolt ? Math.min(9, assetSpec(e.asset).size[1] * e.scale * 1.9) : undefined)
       trail(e, r, hip, seen)
     },
     person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),

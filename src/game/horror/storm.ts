@@ -13,7 +13,8 @@ import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 interface Shadows {
   readonly ground: Earth
   clear(): void
-  shade(root: T.Object3D, width: number, length: number): void
+  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning throws from it, metres. */
+  shade(root: T.Object3D, width: number, length: number, thrown?: number): void
 }
 
 /** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
@@ -26,7 +27,9 @@ const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 
 /** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
 /** R402, lightning over the high land at its brightest: what it adds to the light that lies on everything and to the light from above that gives the ground its shape, and to the air far off. The ground is to be pale under it and whoever walks there dark. */
-const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095] } as const
+const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** Where it stands: its shadows lie this way, radians. */ from: 0.9 } as const
+/** So many shadows lie on the ground at once: a night's hunters, by lightning. */
+const SHADES = 14
 /** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
 function carried(own: { readonly power: number; readonly spread: number; readonly by: number }, flash: number, k: number) {
   const B = LAMP.beam, mix = (a: number, b: number): number => a + (b - a) * k
@@ -58,8 +61,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const bolt = { value: 0 }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
-  const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
-  const widths = { value: new Float32Array(8) }
+  const shadows = { value: Array.from({ length: SHADES }, () => new T.Vector4()) }
+  const widths = { value: new Float32Array(SHADES) }
   const count = { value: 0 }
   /** How far his hand lamp burns (lampOf). */
   const lantern = { value: 0 }
@@ -70,10 +73,12 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     clear() {
       count.value = 0
     },
-    shade(root, width, length) {
-      if (count.value >= 8) return
-      const { x, z } = root.position
-      const angle = root.rotation.y
+    shade(root, width, length, thrown) {
+      if (count.value >= SHADES) return
+      // R402: by lightning, which stands low over the land, the shadow lies all to one side, several times as long as whoever throws it is high: from up there one counts those and not the bodies.
+      const x = root.position.x + (thrown === undefined ? 0 : Math.sin(BOLT.from) * thrown), z = root.position.z + (thrown === undefined ? 0 : Math.cos(BOLT.from) * thrown)
+      if (thrown !== undefined) length = thrown + length * 0.5
+      const angle = thrown === undefined ? root.rotation.y : BOLT.from
       shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)
       widths.value[count.value++] = 1 / width
     },
@@ -103,7 +108,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...(lantern.value > 0 ? { eye: carried({ power: EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value) } : typeof base.eye === 'object' ? { eye: { ...base.eye, from: EYE.from, widens: EYE.widens } } : {}),
     } : ({
       ...base,
-      fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003 + BOLT.air[0] * (view.sky ?? 0), 0.006 + BOLT.air[1] * (view.sky ?? 0), 0.009 + BOLT.air[2] * (view.sky ?? 0)] },
+      fog: { near: 8 + 9 * (view.over ?? 0) + BOLT.clears * (view.sky ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003 + BOLT.air[0] * (view.sky ?? 0), 0.006 + BOLT.air[1] * (view.sky ?? 0), 0.009 + BOLT.air[2] * (view.sky ?? 0)] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
       // R326: from the head of his coaster's climb, higher than any tower, the land lies in the sky's own light under him.
       ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : (landed ? 0.027 : 0.013) + (view.sky === undefined ? 0.026 * Math.max(0, (view.over ?? 0) - 1) : BOLT.ambient * view.sky),
@@ -188,8 +193,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform vec4 lamps[16], tint[16];
       uniform vec4 falloff[16];
       uniform float dyed[16];
-      uniform vec4 shadows[8];
-      uniform float widths[8];
+      uniform vec4 shadows[${SHADES}];
+      uniform float widths[${SHADES}];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
         vec3 ray = basis * vec3(span * spot,-1.);
         float r = length(ray)*metres;
@@ -271,7 +276,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
               vec2 axis=shadows[i].zw;
               float across=dot(v,normalize(vec2(-axis.y,axis.x)))*widths[i];
               float along=dot(v,axis);
-              c*=.34+.66*smoothstep(.05,.79,across*across+along*along);
+              c*=mix(mix(.34,.06,bolt),1.,smoothstep(.05,.79,across*across+along*along));
             }
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
