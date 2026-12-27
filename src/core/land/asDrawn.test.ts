@@ -12,6 +12,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { hedgeTop } from './lay.ts'
 
 /** How high over the ground at `p` something of these stands there, whatever is under a man's knee left out. */
 function high({ level }: BreachAct, p: Vec2, of: RegExp): number {
@@ -20,16 +21,24 @@ function high({ level }: BreachAct, p: Vec2, of: RegExp): number {
 }
 
 describe('a clipped hedge', () => {
-  it('stands as high over the ground at its ends as at its middle, on a slope too', () => {
+  it('stands as high over the ground as its leaves all along it, on a slope too, and no higher where they sink into a bank', () => {
     const act = oneNight('sprawling'), hedges = act.level.land!.runs.filter((r) => r.kind === 'hedge')
     expect(hedges.length).toBeGreaterThan(10)
-    let slopes = 0
+    let slopes = 0, sunk = 0
     for (const h of hedges) {
       const ys = [0.12, 0.5, 0.88].map((t) => groundAt(act.level, { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }))
       if (Math.max(...ys) - Math.min(...ys) > 0.4) slopes++
-      for (const t of [0.12, 0.3, 0.5, 0.7, 0.88]) expect(high(act, { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }, /^land:hedge/), `${h.id} at ${t}`).toBeGreaterThan(h.top - 0.45)
+      const drawn = hedgeTop(h, (p) => groundAt(act.level, p))
+      for (const t of [0.12, 0.3, 0.5, 0.7, 0.88]) {
+        const p = { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }, leaves = Math.min(h.top, drawn(p) - groundAt(act.level, p)), body = high(act, p, /^land:hedge/)
+        if (leaves < h.top - 0.45) sunk++
+        // What is lower than a knee stops nobody either way.
+        if (leaves > 0.6) expect(body, `${h.id} at ${t}`).toBeGreaterThan(leaves - 0.45)
+        expect(body, `${h.id} at ${t}`).toBeLessThan(Math.max(leaves, 0) + 0.45)
+      }
     }
     expect(slopes, 'some of them on a slope').toBeGreaterThan(0)
+    expect(sunk, 'and some with an end in a bank').toBeGreaterThan(0)
   }, 60_000)
 })
 
