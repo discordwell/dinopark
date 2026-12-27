@@ -115,8 +115,8 @@ export function drawPanel(c: SheetContext, area: Box): void {
   // What a night is spent looking for comes first (2026-12-23): the ways up, the hatches and their gates, a station.
   const up = paper.lines.find((l) => l.kind === 'steps')
   if (up) row('Way up', ([mx, my]) => void stairs(ctx, [mx - 6.5, my], [1, 0]), 17)
-  const own = paper.buildings.find((b) => b.own !== undefined)?.own
-  if (own) row("Keepers' way", (m) => void wayMark(ctx, m, own.way, 9), 21)
+  const own = paper.buildings.find((b) => b.own !== undefined)?.own?.way ?? (paper.rides?.some((r) => r.posts.some((p) => p.way)) ? 'cable' : undefined)
+  if (own) row("Keepers' way", (m) => void wayMark(ctx, m, own, 9), 21)
   if (pens.some((p) => p.hatch)) row("Keepers' hatch", (m) => void hatch(ctx, m, 7), 17)
   if (pens.some((p) => p.gates.some((g) => g.for === 'keepers'))) row("Keepers' gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'keepers'))
   row('Security hut', ([mx, my]) => void stand(c, { asset: 'station.security', turn: 0, pitch: 40, clip: 'staffed' }, [mx - 2, my], 21, { middle: true }), 25)
