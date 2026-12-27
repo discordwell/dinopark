@@ -861,6 +861,16 @@ minutes, whichever pair it is, nine; after that none of them minds it, and every
 lie in wait for it as they did. Bites a night, over nine islands (`tools/play/hidden.ts`): one who never fires 4.9; one who fires at the sky once when he is bitten 6.6 before and 5.1 now; one who does so at every growl 6.7 before, and 4.2
 now with sixteen shots. With a longer run and each pair counting for itself that last one had 1.9: then the sky was the answer to everything. Undo: `BANG.runs` empty; `HandsState.hurtOne` set by any shot.
 
+**R423. A round in the tail does not kill.** The coordinating session's (2026-12-27, `home/graze`), reversible; two players of one night, neither knowing of the other: "the sights were NOT on it, only its tail there, yet it died. Not
+sure I believe it" (far-11); "shot past the tail killed it" (far-10). What a round meets decides what it does. The trunk, the neck, the head, a thigh: as before. The tail behind the hips, or a foot below the knee: it screams and throws
+itself round, its head at him, once, close, and does not bite; then it runs, bleeding, drags itself on and lies down somewhere. It is out of that hunt. Its other hears it as it hears a death, and stays. Whoever follows the drops by his
+lamp finds it lying there, and it gets up and goes farther. After four minutes and more, once he is nowhere near, it is one of its pair again: lame on that foot or its tail hanging for the rest of the night, it leaves the first bite to
+the other, keeps farther off, and alone it goes about him out of his sight. The large ones are stunned as ever, wherever they are met. Nothing says a word about it. And he sees where the round went in: dust and dark fly off it there, and
+the dark stays there; until then the picture put that mark on the flank he saw, whichever part he had shot. Behind it lay R135 (2): a round also met an animal where it had stood at any moment of the quarter second before, so that behind the
+tail of one that ran by it met its breast. Now it is the last of those moments at which it meets anything of it. What that costs (`tools/feel/late-one-night.ts`): a hand that has the breast of a running raptor under its sight and presses a
+tenth of a second late fells it as before; a quarter of a second late, at ten metres and less, it fells none of a hundred where it felled every one, and wounds them all. Numbers: `GRAZE` in `src/core/data/prowl.ts`; the rule:
+`src/core/breach/animals/grazed.ts`. Undo: `GRAZE.on` false (any part of it kills); for R135 (2) as it was, the nearest of all moments in `fireRay`.
+
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
 On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
