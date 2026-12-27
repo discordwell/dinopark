@@ -153,7 +153,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         return { x: on.x + (dx / l) * 2.2 - (dz / l) * across, y: 0, z: on.z + (dz / l) * 2.2 + (dx / l) * across, facing: Math.atan2(dx, dz) }
       }
       if (piece?.kind === 'statue') { const far = 5.4 + (p.id % 3) * 1.5; return { x: c.x + fx * far + fz * across * 1.3, y: 0, z: c.z + fz * far + fx * across * 1.3, facing: Math.atan2(-fx, -fz) } }
-      if (piece?.kind === 'bench' && k < 2) return children.seated(piece, p, k)
+      if (piece?.kind === 'bench' && k < 2) return children.seated(piece, across)
       const out = piece?.kind === 'bench' ? 2 : 3.6 + (p.id % 2) * 1.2
       return { x: c.x + fx * out + fz * across, y: 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }

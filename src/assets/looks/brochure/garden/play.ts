@@ -77,7 +77,7 @@ export function seesawPlank(m: Cut, col: string): void {
 export function sandpit(m: Cut, col: string): void {
   const trim = trimOf(col), r = 2.68
   m.disc(SAND, 0, 0.24, 0, r, r, 16)
-  for (const [x, z, w] of [[-1.7, 0.4, 0.6], [1.9, 0.2, 0.5], [0, 1.9, 0.55]] as const) m.lathe('#f6dba4', [[0.22, w, w * 0.8, x, z], [0.46, w * 0.35, w * 0.3, x, z]], 7, false)
+  for (const [x, z, w] of [[-1.7, 0.4, 0.6], [1.9, 0.2, 0.5], [0, 1.9, 0.55]] as const) m.lathe('#f6dba4', [[0.22, w, w * 0.8, x, z], [0.46, w * 0.2, w * 0.16, x, z]], 7)
   // Its rim: short round posts in two colours, side by side.
   for (let i = 0; i < 20; i++) { const a = (i * tau) / 20; m.post(i % 2 ? col : paper, Math.sin(a) * r, 0.24, Math.cos(a) * r, 0.33, i % 4 === 1 ? 0.62 : 0.48, 0.3, 6) }
   // The beast: planks round a barrel, four stout legs, a neck to hold on by and a tail to come down.
@@ -101,11 +101,14 @@ export function sandpit(m: Cut, col: string): void {
   m.shadowShape((c) => { c.box(dark, 0, 1.1, -0.55, 2.4, 1, 0.9); c.beam(dark, [0.9, 1.2, -0.55], [1.9, 2.7, -0.55], 0.3); c.post(dark, 0, 0.24, 0, r, 0.45, r, 12) })
 }
 
-/** The children's coats, over the back and on the seat of a bench, one on another. */
+/** The children's coats, thrown over the back of a bench: a red one and a yellow one, their sleeves hanging. Its top is where the bench's is. */
 export function coats(m: Cut): void {
-  m.box('#ed4034', 0, 0.09, 0.02, 0.62, 0.17, 0.44)
-  m.box('#ffcf3f', 0.16, 0.22, -0.06, 0.5, 0.13, 0.38)
-  m.box('#fff5d5', 0.16, 0.22, 0.14, 0.09, 0.14, 0.03)
-  m.beam('#ed4034', [-0.26, 0.12, 0.16], [-0.44, -0.24, 0.32], 0.15)
-  m.beam('#ffcf3f', [0.36, 0.2, 0.08], [0.5, -0.16, 0.3], 0.13)
+  for (const [x, col, deep, lining] of [[-0.24, '#ed4034', '#b92a22', '#ffd9a8'], [0.26, '#ffcf3f', '#d99a1c', '#fff5d5']] as const) {
+    m.box(col, x, 0.05, 0, 0.44, 0.12, 0.26)
+    m.box(col, x, -0.2, 0.14, 0.44, 0.46, 0.07)
+    m.box(deep, x, -0.17, -0.14, 0.42, 0.4, 0.06)
+    m.box(lining, x, 0.12, 0.03, 0.2, 0.05, 0.16)
+    for (const s of [-1, 1]) m.beam(deep, [x + s * 0.19, 0.02, 0.17], [x + s * 0.25, -0.42, 0.2], 0.1)
+    for (let i = 0; i < 3; i++) m.box(lining, x, -0.06 - i * 0.13, 0.18, 0.05, 0.05, 0.02)
+  }
 }

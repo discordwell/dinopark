@@ -85,8 +85,8 @@ export interface Children {
   /** Where the child on place `k` of its party is, or grown one `k`. */
   child(p: Party, k: number): Placed | null
   grown(p: Party, k: number): Placed | null
-  /** Whoever sits on a bench, of a party its first or second, before the first frame nobody. */
-  seated(bench: FbPiece, p: Party, k: number): Placed
+  /** Whoever sits on a bench, so many metres to the side of its middle: his hip on its boards, however large he is drawn. */
+  seated(bench: FbPiece, across: number): Placed
 }
 
 export function createChildren(): Children {
@@ -97,9 +97,8 @@ export function createChildren(): Children {
     const m = middleOf(piece), f = FACING[piece.turn], by = afar(at!.half), c = Math.cos(f), s = Math.sin(f)
     return { x: m.x + (x * c + z * s) * by, y: y * by, z: m.z + (z * c - x * s) * by }
   }
-  /** The first or the second of a party on a bench, a little to one side or the other of its middle as each party likes. */
-  const seated = (bench: FbPiece, p: Party, k: number): Placed => {
-    const seat = over(bench, (k - 0.5) * 1.3 + ((p.id % 3) - 1) * 0.5, 0.72, 0.1)
+  const seated = (bench: FbPiece, across: number): Placed => {
+    const seat = over(bench, across, 0.72, 0.1)
     return { ...seat, y: seat.y - HIP * guestScale(at!.half), facing: FACING[bench.turn], clip: 'sit' }
   }
   /** On the way over the grass between the walk and `to`. */
@@ -124,7 +123,8 @@ export function createChildren(): Children {
         const piece = p.doing === 'rest' && p.play && now >= p.play.from && now < p.play.to ? pieceOf(p) : undefined, bench = piece && benchBy(run.park, piece)
         if (!bench || hung.has(bench.id)) continue
         hung.add(bench.id)
-        const lies = over(bench, 1.2, 0.74, -0.05)
+        // Over the bench's back, between the two families.
+        const lies = over(bench, 0, 1.46, -0.6)
         coats.push({ key: `coats:${bench.id}`, asset: 'garden.coats', at: lies, facing: FACING[bench.turn], variant: 0, clip: null, clipTime: 0, scale: afar(half), length: null, tint: 'none' })
       }
       return { sways: byPlace, coats }
@@ -142,7 +142,7 @@ export function createChildren(): Children {
       if (piece.kind === 'swing') {
         const { bar, rope, seats } = PLAY_SHAPE.swing, a = sway?.[place] ?? 0, seat = over(piece, seats[place]!, bar - rope * Math.cos(a), rope * Math.sin(a))
         // Seated he hangs on under the bar as his ropes do: his feet are farther along them than the seat.
-        const down = hip * Math.sin(a)
+        const down = hip * Math.sin(a) - 0.06
         return { x: seat.x + Math.sin(f) * down, y: seat.y + 0.05 - hip * Math.cos(a), z: seat.z + Math.cos(f) * down, facing: f, tilt: a, clip: 'hold', clipTime: 0.5 + 0.5 * Math.cos(phase(at.seconds, place)), on: true }
       }
       if (piece.kind === 'seesaw') {
@@ -157,8 +157,10 @@ export function createChildren(): Children {
     grown(p, k) {
       const piece = pieceOf(p)
       if (!at || !piece || !p.play) return null
-      const bench = benchBy(at.run.park, piece)
-      if (bench && k < 2) return between(p, piece, seated(bench, p, k), 1)
+      const bench = benchBy(at.run.park, piece), { run } = at
+      // Two families have room on a bench, one at either end; whoever comes after them stands by his child.
+      const before = bench ? run.parties.filter((q) => q.play && q.doing === 'rest' && q.id < p.id && benchBy(run.park, run.park.decor!.find((d) => d.id === q.seat) ?? piece)?.id === bench.id).length : 2
+      if (bench && before < 2 && k < 2) return between(p, piece, seated(bench, (before === 0 ? -0.86 : 0.86) + (k - 0.5) * 0.74), 1)
       // With no bench he stands behind the swing, where one gives it a push, or beside whatever else it is.
       const f = FACING[piece.turn], place = p.play.places[0]!
       return between(p, piece, piece.kind === 'swing' && k === 0
