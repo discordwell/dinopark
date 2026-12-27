@@ -7,9 +7,9 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, ScopeView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { moonNow } from '../breach/moon.ts'
+import { moonNow, topsOf } from '../breach/moon.ts'
 import { letsHimBe } from '../breach/scope.ts'
-import { clear } from '../ground/sight.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
 import { MOON } from '../data/moon.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { SCOPE as S } from '../data/scope.ts'
@@ -23,15 +23,26 @@ const DEGREES = 180 / Math.PI
 /** The look from one place to another, as the eye's yaw and pitch. */
 const toward = (from: Vec3, to: Vec3): { readonly yaw: number; readonly pitch: number } => { const [x, y, z] = [to.x - from.x, to.y - from.y, to.z - from.z]; return { yaw: exact.atan2(-x, -z), pitch: exact.atan2(y, exact.hypot2(x, z)) } }
 
+const seenFrom = new WeakMap<Vec3, { readonly yaw: number; readonly at: Vec3 }>()
 /**
- * From where a far thing is seen that way: past what stands beside the telescope, the lamp and the tall thing it was left under, which filled the picture (looked at on the page), where some metres on nothing stands before it. He
- * cannot tell: it is hundreds of metres off.
+ * From where a far thing is seen that way: past what stands beside the telescope, the lamp and the tall thing it was left under, which filled the picture (looked at on the page), and over what stands farther on: of so many places
+ * and heights the first from which nothing on the land comes up before it, or the one from which least does. He cannot tell: it is hundreds of metres off.
  */
-function past(level: BreachLevel, eye: Vec3, yaw: number, pitch: number): Vec3 {
-  const [x, z] = [-exact.sin(yaw), -exact.cos(yaw)], rise = exact.sin(pitch) / exact.cos(pitch)
-  const at = (m: number): Vec3 => { const p = { x: eye.x + x * m, z: eye.z + z * m }; return { ...p, y: Math.max(eye.y, groundAt(level, p) + S.past.high) } }
-  const on = S.past.metres.find((m) => { const p = at(m); return clear(level, p, { x: p.x + x * S.past.clear, y: p.y + rise * S.past.clear, z: p.z + z * S.past.clear }) })
-  return on === undefined ? eye : at(on)
+function past(level: BreachLevel, eye: Vec3, yaw: number): Vec3 {
+  const { land } = level, had = seenFrom.get(eye)
+  if (land === undefined) return eye
+  if (had?.yaw === yaw) return had.at
+  const P = S.past, g = groundOf(land), { cols, rows, high } = topsOf(land), [x, z] = [-exact.sin(yaw), -exact.cos(yaw)]
+  const top = (px: number, pz: number): number => { const [i, j] = [Math.round(px - land.bounds.min.x), Math.round(pz - land.bounds.min.z)]; return surfaceAt(g, px, pz) + (i < 0 || j < 0 || i >= cols || j >= rows ? 0 : high[j * cols + i]!) }
+  let best: { readonly at: Vec3; readonly before: number } | null = null
+  for (const up of P.high) for (const m of P.metres) {
+    const at = { x: eye.x + x * m, y: 0, z: eye.z + z * m }, y = Math.max(eye.y, surfaceAt(g, at.x, at.z) + up)
+    let before = 0
+    for (let a = 0; a <= P.clear; a += 1.5) for (const side of [-P.wide, 0, P.wide]) if (top(at.x + x * a - z * side * a, at.z + z * a + x * side * a) > y + P.low * a - (a < 3 ? 0.6 : 0)) before++
+    if (best === null || before < best.before) best = { at: { ...at, y }, before }
+  }
+  seenFrom.set(eye, { yaw, at: best!.at })
+  return best!.at
 }
 
 /** What it is turned on, and from where it is seen; undefined: his eye is not at it. */
@@ -49,11 +60,11 @@ export function scopeOf(level: BreachLevel, b: Night): ScopeView | undefined {
   if (fire !== undefined) {
     // Its flames in the lower half and the smoke over them, however far it is.
     const far = distance(fire.at, eye), { yaw } = toward(eye, fire.at), pitch = exact.atan2(S.fire.up, far)
-    return { shows: 'fire', seconds, at: past(level, eye, yaw, pitch), yaw, pitch, degrees: Math.min(S.sees.fire, exact.atan2(S.fire.half, far) * DEGREES) }
+    return { shows: 'fire', seconds, at: past(level, eye, yaw), yaw, pitch, degrees: Math.min(S.sees.fire, exact.atan2(S.fire.half, far) * DEGREES) }
   }
   // Low over the land, where the sky is palest.
   const yaw = (level.finds?.[s.find]?.facing ?? 0) + Math.PI, pitch = S.low
-  return { shows: 'cloud', seconds, at: past(level, eye, yaw, pitch), yaw, pitch, degrees: S.sees.cloud }
+  return { shows: 'cloud', seconds, at: past(level, eye, yaw), yaw, pitch, degrees: S.sees.cloud }
 }
 
 /** The hunter in it, as it stood when he put his eye to it: its nose down, then its head up, then turned to him. Once it comes for him, or is far from there, the place is empty. */
