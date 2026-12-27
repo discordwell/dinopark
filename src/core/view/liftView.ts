@@ -4,8 +4,8 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { CableNight } from '../../contract/ownPark.ts'
-import type { EntityView, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
+import type { CableNight, ChairNight } from '../../contract/ownPark.ts'
+import type { EntityView, Glint, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { intoCabin, outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
 import { deckGate } from '../breach/deckGate.ts'
 import { cabinNow } from '../breach/cableways.ts'
@@ -48,6 +48,29 @@ export const liftClip = (n: CableNight): { readonly clip: 'on' | 'open' | 'dead'
   }
 }
 
+/** What stands under it leans on it, so many seconds after it came: a claw or a horn drawn along the boards under his feet, and the cabin swings a little; nothing comes of it. */
+const LEANS = { at: [8.5, 19], /** Where in its swing that leaves it (breach/cabin.ts `swayOf`): at rest, and going over by two thirds of a stop's. */ clock: 5.61 } as const
+/** The last thing that set it swinging as it hangs: ticks, and where in the swing it began. */
+function pushed(x: ChairNight, tick: number): { readonly tick: number; readonly clock: number; readonly hard: number } | null {
+  const u = x.under, ways = u === undefined || x.does !== 'hangs' ? [] : [
+    ...(u.struck === undefined ? [] : [{ tick: u.struck as number, clock: 0, hard: 1 }]),
+    ...(u.came === undefined ? [] : LEANS.at.map((s) => ({ tick: (u.came as number) + Math.round(s * TICK_HZ), clock: LEANS.clock, hard: 0.2 }))),
+  ].filter((w) => w.tick <= tick)
+  return ways.sort((a, z) => z.tick - a.tick)[0] ?? null
+}
+/** The clock its cabin swings by, seconds. */
+export function liftClock(n: CableNight, tick: number): number {
+  if (!liftClip(n).since) return tick / TICK_HZ
+  const x = n.chair!, by = pushed(x, tick)
+  return by === null ? (tick - (x.since as number)) / TICK_HZ : by.clock + (tick - by.tick) / TICK_HZ
+}
+/** What a knock from below does to his look, radians up and down: it goes through his feet, and is over in half a second. */
+export function liftJolt(level: BreachLevel, b: BreachState): number {
+  const by = b.player.up?.on !== 'cabin' ? null : pushed(liftNow(level, b)?.n.chair ?? ({} as ChairNight), b.tick), t = by === null ? 1 : (b.tick - by.tick) / TICK_HZ
+  return t >= JOLT.seconds ? 0 : COMFORT.shake * by!.hard * JOLT.much * (1 - t / JOLT.seconds) ** 2 * exact.cos(t * JOLT.often)
+}
+const JOLT = { much: 0.075, seconds: 0.55, often: 34 } as const
+
 /** A place of its frame as it hangs now, leaning with it. */
 function hung(pose: Pose, sway: { readonly across: number; readonly along: number }, x: number, y: number, z: number) {
   // About the grip over it: across, what is over the floor goes one way; along, the other.
@@ -59,7 +82,7 @@ function hung(pose: Pose, sway: { readonly across: number; readonly along: numbe
 export function liftEntities(level: BreachLevel, b: BreachState, heads: number): EntityView[] {
   const now = liftNow(level, b)
   if (now === null) return []
-  const { c, n, line } = now, x = n.chair!, pose = cabinNow(c, n, n.cabin), { clip, since } = liftClip(n), clipTime = since ? ((b.tick as number) - (x.since as number)) / TICK_HZ : b.tick / TICK_HZ, sway = swayOf(clip, clipTime)
+  const { c, n, line } = now, x = n.chair!, pose = cabinNow(c, n, n.cabin), { clip } = liftClip(n), clipTime = liftClock(n, b.tick), sway = swayOf(clip, clipTime)
   const pull = x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0, out = [
     entity(`own:works:${line}`, 'line.works', v3(pose.x, pose.y, pose.z), { facing: pose.facing, variant: x.lit ? 1 : 0, clip, clipTime }),
     entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: BRAKE.on + (BRAKE.off - BRAKE.on) * pull }),
@@ -101,11 +124,35 @@ export function underSeen(level: BreachLevel, b: BreachState, all: EntityView[])
   return all.map((e) => (e.key !== key ? e : { ...e, facing: exact.atan2(at.x - e.at.x, at.z - e.at.z), clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }))
 }
 
+/** Its eyes, up at him while it knows of him; they go out as it loses him, before it goes. In place of whatever `all` has for it. */
+export function underEyes(level: BreachLevel, b: BreachState, all: Glint[]): Glint[] {
+  const u = liftNow(level, b)?.n.chair!.under
+  if (u === undefined || u.does === 'comes' || u.does === 'gone' || b.player.up?.on !== 'cabin') return all
+  const key = `actor:${u.actor}`, rest = all.filter((g) => g.key !== key)
+  return u.does === 'looks' && u.knows < EYES_OUT ? rest : [...rest, { key, kind: u.does === 'looks' ? 'look' : 'marked' }]
+}
+/** Knowing less than this of him it looks elsewhere. */
+const EYES_OUT = 0.12
+
+/** The half minute it stands under him: its breath, quick as it knows him and long as it loses him, and twice something of it along the boards. */
+function underMoments(level: BreachLevel, b: BreachState, n: CableNight, low: number): OpeningMoment[] {
+  const u = n.chair!.under, a = u === undefined ? undefined : b.actors.find((x) => x.id === u.actor), out: OpeningMoment[] = []
+  if (u === undefined || a === undefined || u.came === undefined || (u.does !== 'looks' && u.does !== 'warns')) return out
+  const at = v3(a.at.x, Math.min(low - 0.4, groundAt(level, a.at) + BREATHES.high), a.at.z), came = (b.tick - u.came) / TICK_HZ
+  // As it comes there it has breathed already (cableView.ts, `looks`); as it warns it growls.
+  const every = u.knows < 0.25 ? BREATHES.every.calm : u.knows < 0.5 ? BREATHES.every.looks : BREATHES.every.sure, k = Math.floor(came / every)
+  if (u.does === 'looks' && k > 0 && came - k * every < WARNING.momentWindow) out.push({ key: `lift:breath:${u.came}:${every}:${k}`, cue: { sound: 'animal.breath', at, volume: 0.65 + 0.5 * u.knows, by: u.kind } })
+  for (const s of LEANS.at) if (came >= s && came - s < WARNING.momentWindow) out.push({ key: `lift:leans:${u.came}:${s}`, cue: { sound: 'lift.leans', at: v3(b.player.at.x, low, b.player.at.z), volume: 1, by: u.kind } })
+  return out
+}
+/** Seconds from one breath to the next, and how high its head is, metres. */
+const BREATHES = { every: { calm: 4.1, looks: 2.9, sure: 1.7 }, high: 1.6 } as const
+
 /** The lamp in it, over the ground and under it. */
 export function liftLamp(level: BreachLevel, b: BreachState): LampView[] {
   const now = liftNow(level, b)
   if (now === null || !now.n.chair!.lit) return []
-  const { c, n, line } = now, { clip, since } = liftClip(n), pose = cabinNow(c, n, n.cabin), at = hung(pose, swayOf(clip, since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : b.tick / TICK_HZ), HANDS.lamp.x, HANDS.lamp.y, HANDS.lamp.z)
+  const { c, n, line } = now, { clip } = liftClip(n), pose = cabinNow(c, n, n.cabin), at = hung(pose, swayOf(clip, liftClock(n, b.tick)), HANDS.lamp.x, HANDS.lamp.y, HANDS.lamp.z)
   return [{ key: `lamp:own:cabin:${line}`, at: v3(at.x, pose.y, at.z), lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' } }]
 }
 
@@ -119,6 +166,7 @@ export function liftMoments(level: BreachLevel, b: BreachState, seconds: number)
   const over = v3(at.x, at.y + CABLE.hangM, at.z)
   if (n.speed > 0.3 && (x.does === 'goes' || x.does === 'held')) beat(S.lift.runs.every, 'runs', () => ({ sound: 'lift.runs', at: over, volume: mine ? 0.8 : 1, count: 1 + 4 * Math.min(1, n.speed / (c.lift.pace * CHAIR.slope.down)) }))
   if (x.does === 'lowers' || x.does === 'rises') beat(S.lift.lowers.every, 'lowers', () => ({ sound: 'lift.lowers', at: over, volume: 0.8 }))
+  out.push(...underMoments(level, b, n, at.y))
   const high = b.player.underground !== null || !mine ? 0 : Math.max(0, Math.min(1, (at.y - groundAt(level, at) - 4) / 8))
   if (high > 0.2) beat(S.train.wind.every, 'wind', () => ({ sound: 'train.wind', at: null, volume: 0.35 + 0.65 * high }))
   return out
@@ -158,8 +206,8 @@ export function liftBelow(level: BreachLevel, b: BreachState, heads: number): En
   const { c, n, line } = now, { shaft } = c.lift, x = n.chair!, opens = -ROOM.floorDepthMetres - depthUnder(level, level.rooms![0]!) + LIFT.opens, long = shaft.y - opens
   const well = entity('lift:well', 'line.well', v3(shaft.at.x, shaft.y, shaft.at.z), { facing: shaft.facing, variant: Math.max(1, Math.round(long * 100)) })
   if (x.does !== 'lowers' && x.does !== 'there' && x.does !== 'rises') return [well]
-  const pose = cabinNow(c, n, n.cabin), { clip, since } = liftClip(n), { ink } = c.line
-  return [well, entity(`own:cabin:${line}:${n.cabin}`, 'line.cabin', v3(pose.x, pose.y, pose.z), { facing: pose.facing, clip, clipTime: since ? ((b.tick as number) - (x.since as number)) / TICK_HZ : b.tick / TICK_HZ, variant: LIFT_CABIN + CABIN_KINDS.indexOf(c.line.cabin) * 64 + LINE_INKS.indexOf(ink.cabins) * 8 + LINE_INKS.indexOf(ink.lamps) }), ...liftEntities(level, b, heads)]
+  const pose = cabinNow(c, n, n.cabin), { clip } = liftClip(n), { ink } = c.line
+  return [well, entity(`own:cabin:${line}:${n.cabin}`, 'line.cabin', v3(pose.x, pose.y, pose.z), { facing: pose.facing, clip, clipTime: liftClock(n, b.tick), variant: LIFT_CABIN + CABIN_KINDS.indexOf(c.line.cabin) * 64 + LINE_INKS.indexOf(ink.cabins) * 8 + LINE_INKS.indexOf(ink.lamps) }), ...liftEntities(level, b, heads)]
 }
 
 /** How far the grate over the hall's shaft stands open for it, seconds of its going down (looks/brochure/assets/prop.unasked.ts); null: it is shut, or as he has let it out himself. */

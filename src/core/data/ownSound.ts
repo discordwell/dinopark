@@ -32,6 +32,7 @@ export const OWN_SOUND = {
     lowers: { level: 0.75, every: 0.62, clacks: 4, hz: 430, lowHz: 66 },
     lands: { level: 0.8 },
     knock: { level: 1.2, hz: 92, seconds: 0.8 },
+    leans: { level: 0.75, seconds: 1.3, seams: 6 },
     thunder: { level: 0.95, seconds: 5.2, after: 0.55 },
   },
   /** R326, his coaster (src/core/view/trainView.ts). `law`: how far the loud of it carries, for it is heard across the park (engine.ts hearCue). */

@@ -120,6 +120,28 @@ describe("the high land's cable (R402)", () => {
     expect(on.did.some((d) => d.what === 'warns' || d.what === 'knock')).toBe(false)
   }, 60_000)
 
+  it('tells him without a word how much it knows of him: its eyes are up at him and go out before it goes, and its breath grows longer', () => {
+    const eyes: number[] = [], breaths: number[] = [], leans: number[] = []
+    let t = 0
+    const said = new Set<string>()
+    goes(hanging(night, { lit: false }), 60, (a) => {
+      const u = chair(a).under
+      if (u?.does === 'gone') return null
+      t += 1 / TICK_HZ
+      if (u?.does === 'looks') {
+        const v = breachView(a, [])
+        if (v.glints.some((g) => g.key === `actor:${u.actor}`)) eyes.push(t)
+        for (const m of v.moments ?? []) if (!said.has(m.key)) { said.add(m.key); if (m.key.startsWith('lift:breath')) breaths.push(t); if (m.key.startsWith('lift:leans')) leans.push(t) }
+      }
+      return { crouch: true }
+    })
+    expect(eyes.length / TICK_HZ, 'seconds of its eyes on him').toBeGreaterThan(8)
+    expect(t - eyes.at(-1)!, 'seconds between its eyes going out and its going').toBeGreaterThan(5)
+    expect(breaths.length).toBeGreaterThan(5)
+    expect(breaths.at(-1)! - breaths.at(-2)!).toBeGreaterThan(breaths[1]! - breaths[0]! + 0.5)
+    expect(leans).toHaveLength(2)
+  }, 60_000)
+
   it('winding loud on his feet he is warned three seconds and more before its claws are on the edge, and is hurt once', () => {
     const went = goes(hanging(night), 12, (a) => (chair(a).does === 'goes' ? null : at(a, 'crank'))), when = (what: CableEvent['what']): number => went.did.find((d) => d.what === what)?.at ?? NaN
     expect(when('knock') - when('warns')).toBeGreaterThanOrEqual(UNDER.warned)

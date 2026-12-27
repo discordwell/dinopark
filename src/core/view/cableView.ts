@@ -20,7 +20,7 @@ import { cabinNow } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
-import { LIFT_CABIN, liftClip, liftLamp, shaftLamp } from './liftView.ts'
+import { LIFT_CABIN, liftClip, liftClock, liftLamp, shaftLamp } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** Cabins farther than this are not in the frame. */
@@ -41,7 +41,7 @@ export function cableEntities(level: BreachLevel, b: BreachState): EntityView[] 
     const own = n.chair === undefined ? undefined : liftClip(n)
     return [
       ...Array.from({ length: c.line.cabins }, (_, k) => ({ k, at: cabinNow(c, n, k) })).filter(({ at }) => distance(at, b.player.at) < DRAWN).map(({ k, at }) => {
-        if (own !== undefined && k === n.cabin) return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip: own.clip, clipTime: own.since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : seconds, variant: variant + LIFT_CABIN })
+        if (own !== undefined && k === n.cabin) return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip: own.clip, clipTime: liftClock(n, b.tick), variant: variant + LIFT_CABIN })
         const clip = k !== n.cabin ? 'dead' : n.phase === 'stuck' ? 'hold' : doorOpenOf(n, k) ? 'open' : cabinLit(n, k) ? 'on' : 'dead'
         return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip, clipTime: clip === 'open' || clip === 'hold' ? since : seconds + swing(n, k), variant })
       }),

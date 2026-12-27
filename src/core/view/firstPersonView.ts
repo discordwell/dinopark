@@ -98,7 +98,7 @@ import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
-import { deckGateEntity, liftBelow, liftEntities, liftLamp, liftMoments, liftSees, skyLit, underSeen } from './liftView.ts'
+import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2386,7 +2386,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
@@ -2401,7 +2401,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...((sky) => (sky > 0 ? { sky } : {}))(b.cables === undefined ? 0 : skyLit(level, b)),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
-    glints,
+    glints: b.cables === undefined ? glints : underEyes(level, b, glints),
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
     ...takenBy(level, b, happened),

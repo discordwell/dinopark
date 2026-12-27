@@ -314,6 +314,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'lift.lowers': 'a chain paid out link by link',
   'lift.lands': 'something heavy set down',
   'lift.knock': 'a heavy knock on the boards from below',
+  'lift.leans': 'something drawn slowly along the boards under your feet',
   'lift.thunder': 'thunder, near',
   'cable.horn': 'a horn, very loud',
   'cable.starts': 'a big motor starting',

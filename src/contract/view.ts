@@ -225,7 +225,7 @@ export type SoundName =
   | 'way.hoist' | 'way.brood' | 'way.bells' | 'way.claw' | 'way.gust' | 'way.scream' | 'way.beats' | 'way.treads' | 'way.straw'
   // The high land's, over it by cable: its wheel in the wind, heard as far as the gate; the cabin's own wheels as it runs (count: how fast, 1 to 5), its brake let go and biting, out of its way and hanging, a tooth of its crank, let down the
   // shaft, at its foot; something under it against its floor; thunder, near.
-  | 'lift.wheel' | 'lift.runs' | 'lift.lets' | 'lift.bites' | 'lift.hangs' | 'lift.tooth' | 'lift.lowers' | 'lift.lands' | 'lift.knock' | 'lift.thunder'
+  | 'lift.wheel' | 'lift.runs' | 'lift.lets' | 'lift.bites' | 'lift.hangs' | 'lift.tooth' | 'lift.lowers' | 'lift.lands' | 'lift.knock' | 'lift.leans' | 'lift.thunder'
   | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.

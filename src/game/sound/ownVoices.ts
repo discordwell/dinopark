@@ -233,6 +233,13 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'lift.lowers': (s) => { const i = into(s, L.lowers.level), gap = L.lowers.every / L.lowers.clacks; for (let k = 0; k < L.lowers.clacks; k++) { const c = later(i, k * gap + s.rng() * 0.01); clang(c, L.lowers.hz * (k % 2 ? 0.93 : 1.04), 0.1, 0.5); thud(c, L.lowers.lowHz * 1.7, L.lowers.lowHz, 0.09, 0.6) } },
   'lift.lands': (s) => { const i = into(s, L.lands.level); thud(i, 82, 34, 0.5, 1); clang(i, 118, 0.9, 0.7); creak(later(i, 0.3), O.creak.hz, 0.8, 0.5) },
   'lift.knock': (s) => { const i = into(s, L.knock.level); thud(i, L.knock.hz, 36, L.knock.seconds * 0.6, 1); clang(i, 148, 0.4, 0.5); creak(later(i, 0.12), [90, 150], L.knock.seconds, 0.8) },
+  // Points drawn slowly over boards: a tick at each seam, and the wood giving under the weight.
+  'lift.leans': (s) => {
+    const i = into(s, L.leans.level)
+    hiss(i, L.leans.seconds, 0.22, 1400)
+    for (let k = 0; k < L.leans.seams; k++) thud(later(i, (L.leans.seconds * (k + 0.5 * s.rng())) / L.leans.seams), between(s.rng, [210, 260]), 150, 0.05, 0.5)
+    creak(later(i, L.leans.seconds * 0.55), [80, 126], 1.2, 0.8)
+  },
   'lift.thunder': (s) => thunder(into(s, L.thunder.level)),
   'train.off': (s) => { const i = into(s, T.off.level); clang(i, 150, 0.4, 0.9); thud(i, 95, 40, 0.3, 1); hiss(later(i, 0.05), T.off.seconds, 0.8, 3200) },
   'train.bell': (s) => bell(into(s, T.bell.level)),
