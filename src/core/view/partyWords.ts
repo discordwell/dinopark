@@ -179,6 +179,8 @@ export function CAME_TO_SEE(said: PartyOutcome['said']): { readonly heads: Heads
   const v = said && (said.startsWith('again:') || said.startsWith('great:')) ? saidBy(said as Said) : null
   return v?.stand ? { heads: v.stand, there: v.there ?? [] } : null
 }
+/** The cruise line's, who have missed the boat, as it has come back for them (D399). */
+export const THE_SHIP = 'There it is! Wait for us!'
 
 /** So many of a thing, as a sentence has them, in the words of the garden's list. */
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {

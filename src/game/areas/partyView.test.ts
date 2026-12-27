@@ -8,7 +8,7 @@ import { TURNS, cellOf, cheb, penEnds, sideOf, type FbPen } from '../../core/fro
 import { SH, SW } from '../../core/frontback/pieces.ts'
 import { PARTY_SAYS, PARTY_STANDS } from '../../core/view/partyWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
-import { atTheRail, partyLacks, printOf } from './partyView.ts'
+import { atTheRail, heardThere, partyLacks, printOf, shipFor, type Ship } from './partyView.ts'
 
 it('takes the picture somebody pays with so that the pens just fill it, one or two (R419)', () => {
   const pen = (x: number, y: number): FbPen => ({ ...areaOf(islands().next().value!, 'landing')!.site.pens[0]!, corner: cellOf(x, y) })
@@ -55,6 +55,24 @@ it('says of a statue he has set for one of two how far it is, and of the animals
     expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s rail: 3 at most` : 'Hazel is in no pen yet')
   }
   expect(said.size).toBeGreaterThan(1)
+})
+
+/** day-7, 2026-12-27 (D399): "'My ship'-guest still there an hour after the ship", which the cruise line had said it was sending back for them. */
+it('whoever missed the boat goes with the one that is sent back, and says so', () => {
+  let some = 0
+  for (const isle of islands()) {
+    const on: Isle = { ...isle, given: [], parties: [{ kind: 'sets', day: isle.day + 1, how: 'met', who: [isle.areas[0]!.site.pens[0]!.who!], said: 'great:cruise' }] }, site = areaOf(on, 'landing')!.site
+    const there = (ship: Ship, i = on, open = true): readonly [number, boolean] => [atTheRail(i, 'landing', site, 3, open, ship).length, Array.from({ length: 60 }, (_, t) => heardThere(i, 'landing', site, t, open, ship)?.text).some((x) => x !== undefined)]
+    if (!there('waits')[0]) continue
+    some++
+    expect(there('waits')).toEqual([11, true])
+    expect(heardThere(on, 'landing', site, 0, true, 'comes')?.text).toBe('There it is! Wait for us!')
+    // Gone with it; at nightfall at the latest, and nobody is heard who is not there; and not there again the next day.
+    for (const left of [there('gone'), there('waits', on, false), there('waits', { ...on, day: on.day + 1 })]) expect(left).toEqual([0, false])
+  }
+  expect(some).toBeGreaterThan(5)
+  const HOUR = 70
+  expect([shipFor(null, 900), shipFor(500, 500 + HOUR), shipFor(500, 500 + 2.6 * HOUR), shipFor(500, 500 + 3 * HOUR)]).toEqual(['waits', 'waits', 'comes', 'gone'])
 })
 
 it('has as many at a rail as the letter says, on the day it says so', () => {
