@@ -134,7 +134,7 @@ import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
-import { goodMorning } from '../../core/view/crewWords.ts'
+import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
@@ -503,6 +503,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const his = hisOwnIn(h, r.isle)
     if (his) ownComes(his)
     switch (h.kind) {
+      // Before anything else that morning brings: no letter comes till it is said.
+      case 'greets': { const m = lateMorning(r.isle.crew!, r.isle.seed); if (m) { line$ = null; say(null, m.text, 14, undefined, undefined, m.by); own.quiet(clock + 15) } break }
       case 'dawn':
         sound('park.chime', 0.7)
         morning = undefined
