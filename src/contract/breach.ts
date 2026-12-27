@@ -279,6 +279,8 @@ export interface Actor {
    * way it has to come. Absent: here.
    */
   readonly gone?: { readonly until?: Tick }
+  /** R431: the pair it was laid with, by which it is who it is: its other fell, and it goes with one that was alone as it was, in that one's pair (`pack`). Absent: it is with its own. */
+  readonly own?: PackId
 }
 
 /** R423: what a round has met of an animal: its trunk, neck or head, or a thigh (`trunk`), its tail behind the hips, or a foot below the knee, the one on its own left or right. */
@@ -1199,8 +1201,13 @@ export interface Learned {
   readonly lit: (at: Spot) => boolean
 }
 
+/** R431: what the same ones go by on a night on which they come again: he has his hands full (a wheel, a crank, his gun open, a dressing); his lamp burns; and fewer of them than four are on their feet on this ground. */
+export interface SameOnes { readonly hands: boolean; readonly lamp: boolean; readonly few: boolean }
+
 export interface AnimalTickInput {
   readonly tick: Tick
+  /** Absent: a night from before R431, or no journey. */
+  readonly same?: SameOnes
   readonly player: PlayerState
   /** R351: his tunnels' glass as it is. Absent: he has none. */
   readonly glass?: readonly GlassNight[]

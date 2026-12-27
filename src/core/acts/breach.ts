@@ -15,7 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { standClear } from '../breach/animals/standClear.ts'
 import { goesAbout } from '../breach/animals/knowsHim.ts'
 import { begunAgain, doneBy } from '../journey/deeds.ts'
-import { stepAgain } from '../breach/animals/again.ts'
+import { sameOnes, stepAgain } from '../breach/animals/again.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -358,6 +358,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
   const stepped = stepPackAnimals(level, {
     tick: b.tick,
+    ...(act.journey?.hunters?.heads === undefined ? {} : { same: sameOnes(level, b) }),
     player,
     from: before.at,
     shotFrom,

@@ -61,10 +61,13 @@ const LEAST = 3
  */
 function filled(places: readonly Place[], come: Coming, his: HisHunters): readonly RoadPair[] {
   const again = comingOf([his.back], null), rest = comingOf([his.again?.rest ?? []], null), alone = his.again !== undefined
+  /** R431: so many of those that come, and no more: the others are for the areas still to come. */
+  let left = his.again?.most ?? Infinity
+  const some = (next: () => Head | null): Head | null => { const h = left > 0 ? next() : null; if (h !== null) left--; return h }
   const leads: (Head | null)[] = places.map((p) => p.lead ?? null), led = (): number => leads.filter((l, i) => l !== null && places[i]!.kept !== true).length
   // Where he has too few for all of them the pens' are the last to have somebody.
   for (const i of places.map((_, k) => k).sort((a, b) => (alone ? Number(places[a]!.kept === true) - Number(places[b]!.kept === true) : 0) || a - b))
-    leads[i] ??= (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next() ?? (places[i]!.kept !== true && led() < LEAST ? rest.next() : null)
+    leads[i] ??= some(() => (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next()) ?? (places[i]!.kept !== true && led() < LEAST ? rest.next() : null)
   /** What nobody is at yet is laid for the largest of those that are free on this ground, so that each of them has room there. */
   const most: PackSpecies = !alone ? his.most : leads.some((l, i) => l?.species === 'dilophosaurus' && places[i]!.kept !== true) ? 'dilophosaurus' : 'velociraptor'
   const turn = (i: number): number => (places[i]!.shut ? 2 : leads[i]?.is.name === undefined ? 1 : 0), out: RoadPair[] = []
@@ -72,7 +75,7 @@ function filled(places: readonly Place[], come: Coming, his: HisHunters): readon
     const lead = leads[i] ?? null, species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]
     if (lead === null && alone) { out[i] = { species, who: [] }; continue }
     while (who.length < places[i]!.count) {
-      const other = come.next(species)
+      const other = some(() => come.next(species))
       // Nobody of its own kind is his any more: one with a name goes alone.
       if (other === null && (alone || lead?.is.name !== undefined)) break
       who.push(other?.is ?? null)

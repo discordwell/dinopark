@@ -95,6 +95,8 @@ export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 export type OwnEnd = 'waits' | 'circles' | 'mourns' | 'flees'
   /** 266 (animals/knowsHim.ts): it has gone by him before and nobody shot: it walks up to him, looks at him, has its nose at him, and goes. */
   | 'greets'
+  /** R431: one alone goes round and round him, out of his reach and heard, and comes as he has his hands full, or runs, or has had his back to it for too long. */
+  | 'rings'
 
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
 export interface EndLeg {
@@ -131,6 +133,10 @@ export interface PairMind {
   readonly pack: PackId
   /** R431: the place it has taken since: the round of this number, of the open ones or of another pair, and not its own. Absent: it is on its own. */
   readonly on?: PackId
+  /** R431: how often it has had him before it tonight, and he got away: from the first on it has learnt (`AGAIN.learnt`). Absent: never, or a night from before that. */
+  readonly had?: number
+  /** R431: where it lost him the last time, on this ground: by the thing he hid by it looks first. */
+  readonly lost?: Spot
   /** R431: the last tick it was about him: it knew of him, or he could have seen or heard it. Absent: not since this ground began, or on a night whose places all have their pair. */
   readonly about?: Tick
   readonly knows: Knows

@@ -317,15 +317,29 @@ export const AGAIN = {
   ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
   /** By a road he is on it within so many metres. */
   offRoad: 40,
-  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net. */
-  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 40000,
+  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net, no farther than `hop` at a time. */
+  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 14000, hop: 230,
   /** There it stands so many seconds before it takes up the round. */
   stands: 2,
   /** One that has lost him is wary for so long. */
   waryMinutes: 12,
+  /**
+   * One that has had him before it, and he got away, has learnt: it notices him from so many times as far, by eye and by ear; looks for him so many times as long, behind so many things more, and first behind the one he hid by
+   * the last time, where that is within `near` of there; and his lamp shows him to it from every side. How it warns before it strikes is as it was.
+   */
+  learnt: { farther: 1.33, longer: 1.5, things: 2, near: 24 },
+  /**
+   * One alone that is sure of him goes round him, so far off, a step of so many radians at a time, calling at every so many; so many steps at the most. It comes as he has his hands full, runs, or is as near as `upon`;
+   * and after so many steps as it has his back. Out of its nose and eyes for `loses` seconds, it looks for him.
+   */
+  rings: { on: true as boolean, metres: [8.5, 11.5], step: 1.1, calls: 2, most: 16, upon: 4.2, patient: 4, backDegrees: 95, nose: 24, loses: 5 },
+  /** Two of a kind that are alone, he having left both behind, find each other: from no farther than this; within `together` they are two. */
+  twos: { on: true as boolean, from: 230, together: 14 },
+  /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
+  fewUp: 0.5,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,
-} as const
+}
 
 /**
  * 266 (animals/knowsHim.ts): what a pair does that finds him, has had him by it `times` before (within `byMetres` with nothing of him on its mind, and off again past `offMetres`; or after him and given him

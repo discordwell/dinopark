@@ -9,7 +9,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, End, EndLeg, PairMind, Prowling } from '../../../contract/prowl.ts'
 import { BINDING } from '../../data/ownHands.ts'
-import { KNOWS_HIM as K, PROWLERS, TEMPERS } from '../../data/prowl.ts'
+import { AGAIN, KNOWS_HIM as K, PROWLERS, TEMPERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
@@ -146,6 +146,23 @@ function circled(level: BreachLevel, now: EndNow, from: Spot): Order | null {
   return { to: [at, mate === undefined ? null : beside(level, mate, at, from)], does: ['looks', 'looks'], quick: true, wide: true }
 }
 
+/** R431: one alone, a step on round him, out of his reach; its feet are heard, and now and again its call. */
+function ringed(level: BreachLevel, now: EndNow, from: Spot, leg: number): Order | null {
+  const lead = now.pair[0]!, W = AGAIN.rings, side = (lead.id as number) % 2 === 0 ? 1 : -1, own = yawOf(from, lead.at)
+  for (const metres of W.metres) {
+    const at = placeOff(level, lead, from, metres, [W.step, W.step + 0.5, W.step - 0.5].map((a) => own + side * a))
+    if (at === null) continue
+    if (leg % W.calls === 0) now.say(lead, 'contact')
+    return { to: [at], does: ['looks'], quick: true, wide: true }
+  }
+  return null
+}
+/** R431: it begins to go round him. Null: there is no way round him from here. */
+export function goesRound(level: BreachLevel, m: PairMind, now: EndNow, him: Spot): PairMind | null {
+  const order = ringed(level, now, him, 0)
+  return order === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'rings', him, now.pair[0]!, 0, now.tick, order)
+}
+
 /** R386: its own way once it has had its blood and run off (temper.ts). Null: from here it goes home. */
 export function ownWay(level: BreachLevel, m: PairMind, now: EndNow, how: AfterBite): PairMind | null {
   const from = nosed(level, m, now)
@@ -217,6 +234,8 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
       return next === 1 ? stand(['listens', 'listens'], tick, TEMPERS.waits.seconds) : null
     case 'circles':
       return next < TEMPERS.circle.legs ? circled(level, now, nosed(level, m, now)) : null
+    case 'rings':
+      return next < AGAIN.rings.most ? ringed(level, now, nosed(level, m, now), next) : null
     case 'mourns': {
       const by = e.along!, S = TEMPERS.stays
       if (next === 1) return { ...stand(['listens', 'listens'], tick, S.listensSeconds), along: by }
@@ -296,7 +315,7 @@ export function thinkEnds(level: BreachLevel, m: PairMind, now: EndNow): PairMin
   const done = e.until === undefined ? spent > 0 && (now.pair.every((a, i) => there(e, a, i)) || waited(e, now.pair, now.tick)) : now.tick >= e.until
   if (!done && spent < ticks(e.until === undefined ? E.legSeconds : 60)) return m
   const order = goesOn(level, m, now)
-  return order === null ? null : begun(m, e.how, e.how === 'greets' ? hisPlace(level, m, now) : e.from, now.pair[0]!, e.leg + 1, now.tick, order)
+  return order === null ? null : begun(m, e.how, e.how === 'greets' ? hisPlace(level, m, now) : e.how === 'rings' ? nosed(level, m, now) : e.from, now.pair[0]!, e.leg + 1, now.tick, order)
 }
 
 /** One tick of one of it; `walk` takes it a step down a way (prowl.ts `down`), `turn` turns it at its ease. */
