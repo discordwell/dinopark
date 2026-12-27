@@ -2584,20 +2584,27 @@ function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
   }) }
 }
 
+/** No steeper than something lies without rolling. */
+const steep = (rise: number): number => Math.max(-0.8, Math.min(0.8, rise))
+
 /**
  * 523 (playtest far-10, 2026-12-27, 2999 to 3066: "the dead raptor was gone from the lit passage"): it is drawn thrown back by the shot, and one shot a step
  * before a wall of boards lay on the wall's other side for the rest of the night.
  */
-function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'thrown'> {
-  const thrown: Record<string, number> = {}
+function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'thrown' | 'lands'> {
+  const thrown: Record<string, number> = {}, lands: Record<string, { readonly up: number; readonly slope: Vec2 }> = {}
   for (const e of happened) {
     const a = e.kind === 'shot' && e.hit !== null ? b.actors[e.hit] : undefined
     if (e.kind !== 'shot' || a?.mode !== 'dead') continue
     const out = sub(a.at, e.from), metres = exact.hypot2(out.x, out.z), way = metres > 0 ? { x: out.x / metres, z: out.z / metres } : forward(a.facing)
     const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + HIT_READ.bodyHigh }, way, 0, HIT_READ.throwMetres + HIT_READ.bodyHalf, (c) => c.blocksMove && !isEdge(c), false)
-    thrown[`actor:${a.id}`] = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf))
+    const back = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf)), stood = feetOf(level, a)
+    thrown[`actor:${a.id}`] = back
+    // 572 (far-11, 2026-12-27, 2250 to 2256: "the dead raptor was gone half a second later"): thrown back at the height it had stood at, it lay in the bank that rose behind it.
+    const at = { x: a.at.x + way.x * back, z: a.at.z + way.z * back }, h = HIT_READ.bodyHalf, high = (x: number, z: number): number => groundAt(level, { x: at.x + x, z: at.z + z })
+    if (b.player.underground === null && Math.abs(stood - groundAt(level, a.at)) < 0.2) lands[`actor:${a.id}`] = { up: high(0, 0) - stood, slope: { x: steep((high(h, 0) - high(-h, 0)) / (2 * h)), z: steep((high(0, h) - high(0, -h)) / (2 * h)) } }
   }
-  return Object.keys(thrown).length === 0 ? {} : { thrown }
+  return Object.keys(thrown).length === 0 ? {} : { thrown, ...(Object.keys(lands).length === 0 ? {} : { lands }) }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */

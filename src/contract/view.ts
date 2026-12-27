@@ -676,6 +676,8 @@ export interface FirstPersonView {
   readonly struck?: readonly string[]
   /** 523: how far each of them that this frame's rounds killed can be thrown back along the shot before something solid, metres (HIT_READ.throwMetres at most). Absent: none killed. */
   readonly thrown?: Readonly<Record<string, number>>
+  /** 572: and how the ground lies where that leaves each: so far over where it stood, metres, and how it rises along X and Z. Absent: level with it. */
+  readonly lands?: Readonly<Record<string, { readonly up: number; readonly slope: Vec2 }>>
   /** 2026-12-24: the rounds that flew in this frame's events, on the one night: from where to where and into what, for the screen to show there. Absent: none. */
   readonly flights?: readonly RoundEnds[]
   /**
