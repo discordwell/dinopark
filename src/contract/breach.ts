@@ -465,6 +465,22 @@ export interface BreachSnapshot {
 }
 
 /** A lethal hit and who took it (r84, r87). Survives reloads, so the ending card counts deaths. */
+/**
+ * R413: `said`, the lines (data/speech.ts, without who says them where any of the six can: 'own.2', 'mine', 'saw', 'minute', 'was'); `last`, when one was; `until`, when somebody else has
+ * done speaking; `aims`, whose animal his gun is at his eye on now; `mine`, that he was told whose it is, by whom, since when the gun is down again and whether he fired; `fell`, that one of
+ * a man's has fallen to him.
+ */
+export interface TheirsNight {
+  readonly said: readonly string[]
+  readonly last?: Tick
+  readonly until?: Tick
+  readonly aims?: PenId
+  readonly mine?: { readonly pen: PenId; readonly by: number; readonly at: Tick; readonly down?: Tick; readonly shot?: true }
+  readonly fell?: { readonly by: number; readonly at: Tick }
+  /** A man has just heard his own call, and has not had a moment to say so. */
+  readonly heard?: { readonly by: number; readonly at: Tick }
+}
+
 export interface Hit {
   readonly tick: Tick
   readonly cause: Cause
@@ -768,6 +784,8 @@ export interface BreachState extends BreachSnapshot {
    * each leg goes on from the one before (journey/legs.ts `stepInto`). Absent: not asked yet.
    */
   readonly men?: { readonly since: Tick; readonly calm: Tick; readonly heard: readonly number[] }
+  /** R413: what his men have said tonight of the animals they look after by day (breach/ofTheirs.ts). The night's and no area's, as `men`. Absent: nobody says anything of them, for the night began without it. */
+  readonly theirs?: TheirsNight
   /** R389, 357: he has knocked on the pipe the knocks came from: when, and which of his men is in it, by roster place; null: nobody of his (breach/knocker.ts); `away`: it was on a leg before. Absent: not. */
   readonly pipe?: { readonly at: Tick; readonly by: number | null; readonly away?: true }
   /** R389, 407: the young one in the hatchery's hall, once he has come near it. Absent: he has not. */

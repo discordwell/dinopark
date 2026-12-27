@@ -347,6 +347,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('door.barred', ground(event.at))]
     // His own words, or his man's, are all of it (view/speech.ts).
     case 'manHeard':
+    case 'ofTheirs':
     case 'clearLetGo':
     // R389: heard from what goes on of it (view/unaskedView.ts).
     case 'unasked':

@@ -59,7 +59,13 @@ const smallOne = (press: Press) => staff(press, {
   },
 })
 
-/** `variant` 1, by night: there is a dressing in the pack, red with the white cross on it; the others carry a canvas satchel with nothing in it (far-4: "it looks like the very thing I need"). */
+/** R413: a driver's jacket, of brown leather, and what is worn with it. */
+const LEATHER = '#5f4331', DENIM = '#39424f', FLEECE = '#b8a888'
+/**
+ * By night whoever lies by a jeep, on a road or in an area is one of the park's drivers and hands, in a jacket (R413): by day there are six keepers, each with a face, and none
+ * of them lies there. `variant` 1, by night: there is a dressing in the pack, red with the white cross on it; the others carry a canvas satchel with nothing in it (far-4: "it
+ * looks like the very thing I need").
+ */
 export default define('person.keeper', (press, variant) => {
   if (!press.night && variant === SMALL_ONE) return smallOne(press)
   const v = press.night ? -1 : variant - KEEPER_SIX, own = roster[v]
@@ -67,12 +73,15 @@ export default define('person.keeper', (press, variant) => {
     size: own ? [own[3], own[4], 0.82] : [0.939, 0.97, 0.762],
     hair: own?.[1] ?? '#60372e',
     skin: own?.[0] ?? '#d18155',
-    trousers: sea,
-    shirt: gold,
-    accent: own?.[2] ?? cream,
+    trousers: press.night ? DENIM : sea,
+    shirt: press.night ? LEATHER : gold,
+    accent: own?.[2] ?? (press.night ? FLEECE : cream),
     beard: v === 3 || v === 5,
+    jacket: press.night,
     hat(m) {
       if (own) return HEADS[v]!(m, own[1], own[2])
+      // His cap is wherever he lost it.
+      if (press.night) { m.post('#60372e', 0, 0.075, -0.03, 0.141, 0.172, 0.142); return }
       m.post('#60372e', 0, 0.031, -0.063, 0.128, 0.164, 0.134)
       m.post(cream, 0, 0.098, 0, 0.234, 0.029, 0.227, 10)
       m.post(gold, 0, 0.156, 0, 0.15, 0.109, 0.123)
@@ -80,14 +89,24 @@ export default define('person.keeper', (press, variant) => {
       m.panel(ink, 0, 0.153, 0.148, 0.067, 0.047)
     },
     gear(m) {
-      // Teal dungarees, crossed braces and the red field pack stay visible
-      // from overhead even when the keeper's face is pressed to the ground.
-      m.box(sea, 0, 0.158, 0.099, 0.276, 0.251, 0.073)
-      m.panel(paper, 0, 0.192, 0.139, 0.133, 0.065)
-      for (const s of sides) {
-        m.beam(sea, [s * 0.131, 0.445, -0.096], [s * 0.113, 0.278, 0.147], 0.066)
-        m.beam(sea, [s * 0.128, 0.462, -0.073], [-s * 0.106, 0.186, -0.129], 0.059)
-        m.box(gold, s * 0.112, 0.293, 0.154, 0.048, 0.044, 0.019)
+      if (press.night) {
+        // The jacket stands open, its collar of fleece turned up, a pocket on each side.
+        m.box(FLEECE, 0, 0.47, -0.075, 0.292, 0.092, 0.075)
+        for (const s of sides) {
+          m.beam(FLEECE, [s * 0.128, 0.478, -0.04], [s * 0.066, 0.36, 0.142], 0.058, 0.034)
+          m.beam(LEATHER, [s * 0.069, 0.4, 0.138], [s * 0.077, 0.02, 0.139], 0.075, 0.03)
+          m.box(ink, s * 0.128, 0.1, 0.141, 0.088, 0.016, 0.016)
+        }
+      } else {
+        // Teal dungarees, crossed braces and the red field pack stay visible
+        // from overhead even when the keeper's face is pressed to the ground.
+        m.box(sea, 0, 0.158, 0.099, 0.276, 0.251, 0.073)
+        m.panel(paper, 0, 0.192, 0.139, 0.133, 0.065)
+        for (const s of sides) {
+          m.beam(sea, [s * 0.131, 0.445, -0.096], [s * 0.113, 0.278, 0.147], 0.066)
+          m.beam(sea, [s * 0.128, 0.462, -0.073], [-s * 0.106, 0.186, -0.129], 0.059)
+          m.box(gold, s * 0.112, 0.293, 0.154, 0.048, 0.044, 0.019)
+        }
       }
       // By night only a pack with a dressing in it is the red one: a red box on a dead man's back that could not be opened was "his worst so far" (far-6, 540, R374).
       // The others' is a canvas satchel, slack and turned out, its flap hanging.

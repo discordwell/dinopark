@@ -20,6 +20,8 @@ export interface Staff {
   release?: boolean
   rifle?: T.Mesh
   beard?: boolean
+  /** Sleeves down to the wrist, bare hands, and no brass at the belt (R413). */
+  jacket?: boolean
 }
 const boot = '#242838'
 const cloth = '#3a6874'
@@ -55,7 +57,7 @@ export function staff(press: Press, kit: Staff) {
     ],
     8,
   )
-  vest.box(gold, 0, 0, 0.136, 0.099, 0.055, 0.02)
+  vest.box(kit.jacket ? '#6d675a' : gold, 0, 0, 0.136, 0.099, 0.055, 0.02)
   for (const s of sides) {
     vest.box(trousers, s * 0.179, 0.005, -0.031, 0.085, 0.116, 0.126)
     vest.beam(accent, [s * 0.119, 0.472, 0.095], [s * 0.028, 0.361, 0.145], 0.048, 0.03)
@@ -147,7 +149,7 @@ export function staff(press: Press, kit: Staff) {
     hand = new Cut(press)
   if (kit.release) sleeve.surface = tile.scotchlite
   sleeve.lathe(
-    (_, j) => [skin, accent, shirt, shirt][j]!,
+    (_, j) => (kit.jacket ? shirt : [skin, accent, shirt, shirt][j]!),
     [
       [-0.316, 0.052, 0.052],
       [kit.release ? -.25 : -.212, 0.072, 0.072],
@@ -158,7 +160,7 @@ export function staff(press: Press, kit: Staff) {
     7,
   )
   hand.lathe(
-    (_, j) => [keeper ? gold : boot, keeper ? cream : boot, skin, skin][j]!,
+    (_, j) => (kit.jacket ? [skin, accent, shirt, shirt] : [keeper ? gold : boot, keeper ? cream : boot, skin, skin])[j]!,
     [
       [-0.346, 0.047, 0.05],
       [-0.235, 0.058, 0.052],
@@ -168,7 +170,7 @@ export function staff(press: Press, kit: Staff) {
     ],
     6,
   )
-  hand.box(keeper ? gold : boot, 0, -0.296, 0.037, 0.071, 0.076, 0.062)
+  hand.box(kit.jacket ? skin : keeper ? gold : boot, 0, -0.296, 0.037, 0.071, 0.076, 0.062)
   for (const part of [sleeve, hand]) part.shadowShape((p) => p.panel(ink, 0, -0.148, 0, 0.148, 0.32))
   const arms = twins(press, body, [sleeve, hand])
   const down = new T.Vector3(0, -1, 0),

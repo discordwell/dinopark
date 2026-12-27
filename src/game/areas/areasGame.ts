@@ -16,6 +16,7 @@ import { HEART, HEARTS, HOLD, ISLE_DAY, LETTERS, OURS, RANGE, RESORT, RIDE, TOWN
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
+import { acrossLane } from '../../core/view/laneWay.ts'
 import { FETCHED } from '../../core/view/runWords.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
 import type { AnimalPose } from '../builder/roam.ts'
@@ -60,7 +61,7 @@ import { isRide } from '../../core/frontback/rides.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
-import { byNow, gateSays, guestSays, pathSays, thoughtSays, wellOf, type Says } from '../../core/view/runView.ts'
+import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
@@ -161,7 +162,7 @@ import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
-import { animalOf, askOf, calendarOf, senderOf, threatOf, whyOf } from './isleView.ts'
+import { animalOf, askOf, calendarOf, senderOf, threatOf, wellAt, whyOf } from './isleView.ts'
 
 export interface AreasStart {
   readonly seed: number
@@ -580,7 +581,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const name = nameOf(h.area, h.pen)
         // Seen where the view is on it (life.ts, a spark where it meets the wire); said wherever he is.
         if (h.area === active && view.half <= WHOLE_FROM) of(lives, h.area, createLife).tries(h.pen)
-        else { sound('relay.breaker', 0.4); say(null, [FENCE_HELD(name), wellOf(areaOf(r.isle, h.area)!.site, [h.pen], 'wanted') ?? ''].join(' ').trim(), 7) }
+        else { sound('relay.breaker', 0.4); say(null, [FENCE_HELD(name), wellAt(r.isle, h.area, [h.pen], 'wanted') ?? ''].join(' ').trim(), 7) }
         break
       }
       case 'back': {
@@ -1691,7 +1692,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         lines.push(money2(t), ...(asks_ ? [`<span class="${asks_.good ? 'good' : 'bad'}">${esc(asks_.text)}</span>`] : []), ...(crated_?.strong && !crated_.fence ? [`<span class="warn">${SAY.wireHere(r.isle.day === 0 || !crated_.at)}</span>`] : []), ...(shows ? [shows] : []), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
         // What it lacks, and the one thing that would give it: another way round where the player holds it to this one, else other ground.
         const other = turnsItself || fresh.lack === null ? null : bestWay(waysOf(TURNS), turn), reach = FB_SPECIES[fresh.pen.species].reach
-        if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, reach) : SAY.noKeepers}</span>`, other?.fed ? SAY.turnFed : gold ? SAY.toGold : fits.lit.near.length ? SAY.toLight : place ? SAY.atLeft : '')
+        const across = fresh.lack === 'bowl' ? acrossLane(area.site, fresh.pen) : null
+        if (fresh.lack === 'bowl') lines.push(`<span class="bad">${across ? SAY.acrossLane(esc(across)) : fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, reach) : SAY.noKeepers}</span>`, other?.fed ? SAY.turnFed : gold ? SAY.toGold : fits.lit.near.length ? SAY.toLight : place ? SAY.atLeft : '')
         else lines.push(`<span class="dim">${SAY.fedFrom(fresh.keeperSteps, reach)}</span>`)
         if (fresh.lack === 'eye') lines.push(`<span class="bad">${turnsItself || !other?.clear ? SAY.worksAll : SAY.works}</span>`, ...(other?.clear ? [SAY.turnClear] : []))
         if (row.walk < 0.9) lines.push(`<span class="bad">${Math.round((1 - row.walk) * 100)}% would turn back: a long walk from their beds</span>`)
@@ -2239,7 +2241,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const p = penById(areaOf(isle, active)!.site, s.pen), at = { x: areaSpec(active).x + s.x, y: 2, z: areaSpec(active).z + s.z }
       over_.spark(s.x, s.z)
       cues.push({ sound: 'relay.breaker', at, volume: 0.8 }, { sound: 'park.gasp', at: null, volume: 0.35 })
-      if (p) { cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) }); say(null, [FENCE_HELD(p.name), wellOf(areaOf(isle, active)!.site, [p.id], 'wanted') ?? ''].join(' ').trim(), 7) }
+      if (p) { cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) }); say(null, [FENCE_HELD(p.name), wellAt(isle, active, [p.id], 'wanted') ?? ''].join(' ').trim(), 7) }
     }
     for (const k of lived?.knocks() ?? []) cues.push({ sound: KNOCKS[k.how].sound, at: { x: areaSpec(active).x + k.x, y: 2, z: areaSpec(active).z + k.z }, volume: 0.6, count: KNOCKS[k.how].heavy })
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })

@@ -10,7 +10,8 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { deserialize, serialize } from 'node:v8'
-import type { BreachAct } from '../../src/contract/game.ts'
+import type { FirstPersonInput } from '../../src/contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
@@ -66,7 +67,7 @@ function things(l: BreachLevel): readonly Vec2[] {
     ...(road === undefined ? [] : [...road.jeeps.map((j) => j.at), ...road.blocks.map((b) => b.at), ...(road.fork === null ? [] : [road.fork])])]
 }
 
-function isleOf(seed: number, days: number, keep: string | undefined): Isle {
+export function isleOf(seed: number, days: number, keep: string | undefined): Isle {
   const file = keep === undefined ? null : `${keep}/isle-${seed}-${days}.bin`
   if (file !== null && existsSync(file)) return deserialize(readFileSync(file)) as Isle
   const { isle } = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' })
@@ -74,7 +75,8 @@ function isleOf(seed: number, days: number, keep: string | undefined): Isle {
   return isle
 }
 
-export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}): JourneyRow {
+/** `hear`: told of every tick, as it was before it and with what happened in it; `hand`: what else his hands do in it. */
+export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}, hear?: (act: BreachAct, events: readonly GameEvent[]) => void, hand?: (act: BreachAct) => Partial<FirstPersonInput>): JourneyRow {
   const cut = cutJourney(isle)
   if (cut === null) return { seed, days, policy, areas: [], legs: [], minutes: 0, hurts: 0, again: 0, slowest: 0, ended: 'no night' }
   let t0 = Date.now()
@@ -93,9 +95,11 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     let input
     { const s = nextDriverStep(act, 0.7, mind, policy === 'driver'); mind = s.mind; input = s.input }
+    if (hand !== undefined) input = { ...input, ...hand(act) }
     const t = performance.now(), next = advanceBreach(act, input)
     slowest = Math.max(slowest, performance.now() - t)
     if (!next.ok) throw new Error('the rules refused a step')
+    hear?.(act, next.events)
     leg.ticks++
     let told = false
     for (const e of next.events) {

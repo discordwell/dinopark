@@ -92,6 +92,45 @@ const SIX: readonly Voice[] = [
   },
 ]
 
+/**
+ * What a keeper says of one of his that goes for its fence where nothing is wrong with it (R387), on THREAT's card and on its own: before it has tried, and for a day after.
+ * That it is well comes first, whoever says it. Two each, one for every other animal of his: day-7 had "the keeper with one sentence for all of them" (D304, 2026-12-27).
+ * Abara's first two are the coordinating session's own (R387), and are kept as given.
+ */
+const WELLS: readonly { readonly wants: readonly [string, string]; readonly wanted: readonly [string, string] }[] = [
+  {
+    wants: ['It has eaten. Now it wants to know what the neighbours are having.', 'The bucket was empty. It is not food it is looking for out here.'],
+    wanted: ['It has had its look round. It has not missed a meal.', 'I filled the bucket as on any other day, and it came.'],
+  },
+  {
+    wants: ['I tell it what goes on out here. That may have been a mistake.', 'I said there was nothing out here worth seeing. It did not believe me.'],
+    wanted: ['I asked what it wanted out here. It is thinking about it.', 'I told it everything it had missed out here. It yawned.'],
+  },
+  {
+    wants: ['It has seen all there is to see in there. That is all it is.', 'Horses do this too. The best grass is always over the fence.'],
+    wanted: ['It only wanted a look. Let it be for today.', 'I stayed with it a while. There was nothing to put right.'],
+  },
+  {
+    wants: ['It is on time for every meal, and in between it looks at the fence.', 'It wants to go out. I have told it what the hours are.'],
+    wanted: ['It has seen what there is to see. Breakfast is at eight all the same.', 'None of this was in the plan for today.'],
+  },
+  {
+    wants: ['It wants to see the other side.', 'It watches where people go when they have seen it. I wonder about that too.'],
+    wanted: ['It only wanted to see the other side.', 'We sat by the fence for a while afterwards. Neither of us said anything.'],
+  },
+  {
+    wants: ['It looks past me now. I am not sure that is better.', 'It has walked all the way round the fence, on its side. I stayed on mine.'],
+    wanted: ['So am I, thank you. Nobody asked.', 'I have looked, from here.'],
+  },
+]
+/** Before they have names it is one or another of them who says it, and of each animal another, in this order: Abara's first. */
+const NOBODY = [4, 0, 1, 2, 3, 5] as const
+/** `who`: whoever looks after it, or undefined while nobody does; `nth`: which of his it is, or which of the zoo's. */
+export function wellSays(who: number | undefined, nth: number, name: string, how: 'wants' | 'wanted'): string {
+  const k = who ?? NOBODY[nth % 6]!, second = (who === undefined ? Math.floor(nth / 6) : nth) % 2
+  return `${ROSTER[who ?? -1] ?? 'A keeper'}: “${name} is well. ${WELLS[k]![how][second]}”`
+}
+
 /** How an animal is his no more: fetched, for whoever bought it or was given it; sold with no van that anybody saw; dead in an escape; or got away from one. */
 export type Parted = 'fetched' | 'sold' | 'dead' | 'off'
 interface Part { readonly a: string; /** The hour. */ readonly when: string; readonly hunts: boolean }

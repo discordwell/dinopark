@@ -449,6 +449,8 @@ export const SAY = {
   offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
   front: (turn: string): string => `Its front looks ${turn}. ${KEY.turn} turns it`,
   noKeepers: 'No keeper yard feeds it here',
+  /** D299: a yard is near enough, and `thing` lies between. */
+  acrossLane: (thing: string): string => `Not fed: ${thing} is in the lane’s way`,
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry its food ${reach}`,
   fedFrom: (steps: number, reach: number): string => `Fed from ${steps} squares off. They carry its food ${reach}`,
   /** The one thing that would mend a place (R312). */

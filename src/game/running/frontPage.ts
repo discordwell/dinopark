@@ -8,7 +8,7 @@ import { PAGE_MAX, type FirstPage } from '../../core/running/firstPage.ts'
 import type { Run } from '../../core/running/state.ts'
 import { penById } from '../../core/frontback/park.ts'
 import { PAGE, underIt } from '../../core/view/pageWords.ts'
-import { createPanel, esc } from '../builder/panels.ts'
+import { createPanel, esc, lettersOf, roomFor } from '../builder/panels.ts'
 import { px } from '../front/words.ts'
 
 /** The picture on it, in pixels of the page. */
@@ -77,7 +77,12 @@ export function createFrontPage(overlay: HTMLElement, host: FrontPageHost): Fron
     return (penById(run.park, of.pen)?.name === of.name ? photoOf(of.pen) : null) ?? `data:image/svg+xml,${encodeURIComponent(animalHead(of.species, null))}`
   }
   const choose = (pen: number): void => { if (chosen !== pen) { chosen = pen; host.play('pick') } }
-  const send = (): void => { if (chosen !== null && host.print(chosen, line)) { open = false; host.play('print') } }
+  const send = (): void => {
+    // Too long for the page: back into the line, at its end, and how many letters are too many is said again (D313).
+    const box = lettersOf(line) > PAGE_MAX ? panel.el.querySelector('input') : null
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); box.dispatchEvent(new InputEvent('input', { bubbles: true })) }
+    else if (chosen !== null && host.print(chosen, line)) { open = false; host.play('print') }
+  }
   const panel = createPanel(overlay, 'run-page', (action, data) => {
     if (action === 'x') open = false
     else if (action === 'who') choose(Number(data.pen))
@@ -111,7 +116,7 @@ export function createFrontPage(overlay: HTMLElement, host: FrontPageHost): Fron
       // What he has said already is there to be changed.
       if (chosen === null && page.of) { chosen = page.of.pen; line = page.of.line }
       if (chosen === null || !penById(run.park, chosen)) chosen = run.park.pens[0]!.id
-      panel.set(sheet(page.on + 1, photoOf(chosen), `<input type="text" maxlength="${PAGE_MAX}" value="${esc(line)}" placeholder="${esc(PAGE.yours)}" aria-label="${esc(PAGE.yours)}">`)
+      panel.set(sheet(page.on + 1, photoOf(chosen), `<input type="text" ${roomFor(PAGE_MAX)} value="${esc(line)}" placeholder="${esc(PAGE.yours)}" aria-label="${esc(PAGE.yours)}">`)
         + `<div class="names">${run.park.pens.map((p) => `<button class="${p.id === chosen ? 'on' : ''}" data-action="who" data-pen="${p.id}">${esc(p.name)}</button>`).join('')}</div>`
         + `<div class="do"><button data-action="x">${esc(PAGE.close)}</button><button class="go" data-action="print">${esc(PAGE.print)}</button></div>`)
     },

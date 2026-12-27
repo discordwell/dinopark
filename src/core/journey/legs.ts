@@ -33,6 +33,7 @@ import { offLine } from './roadLine.ts'
 import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
 import { passingOf, withPassing } from './passing.ts'
+import { keptIn, nearFirst } from './kept.ts'
 import { lovedIn } from './loved.ts'
 import { withUnasked } from '../breach/unaskedAt.ts'
 import { withHallPipe } from '../breach/knocker.ts'
@@ -43,7 +44,7 @@ import { withWaySigns } from './waySigns.ts'
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
   const journey = startJourney(isle)
   const cut = cutArea(isle, journey.areas[0]!)
-  return cut === null ? null : { act: { ...cut.act, level: { ...awayFrom(cut.act), loved: lovedIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
+  return cut === null ? null : { act: { ...cut.act, level: { ...awayFrom(cut.act), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
@@ -72,7 +73,7 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = { ...plain, level: { ...withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area) }) } }
+  const act = { ...plain, level: { ...withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area) }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act
@@ -149,10 +150,12 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   // 7885, "'MARSH. Still here.' MARSH? I saw him die at the landing ... If it forgot, it spoils the best sad thing it had".)
   const waiting = fresh.breach.waiting.map((w) => ({ ...w, members: [] }))
   const him = {
-    player, armed, rounds, withYou, waiting, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
+    player, armed, rounds, withYou: nearFirst(withYou, level.kept), waiting, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     // 387: how long he has heard of nobody goes on.
     ...(was.men === undefined ? {} : { men: moved(was.men, ['since', 'calm'], by) }),
+    // R413: what has been said of theirs is said; what one of them was about to say of an animal he has left behind is not said any more.
+    ...(was.theirs === undefined ? {} : { theirs: { said: was.theirs.said, ...(was.theirs.last === undefined ? {} : { last: tickOf(was.theirs.last - by) }) } }),
     // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
     ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
