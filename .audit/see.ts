@@ -27,7 +27,8 @@ await driveBuild(1500, async (page, url) => {
   const isle = query.startsWith('areas=1')
   await page.goto(url(`index.html?${isle ? '' : 'day=run&'}${query}&headless=1`))
   await page.waitForFunction(() => { const w = window as any; if (w.__areas && !w.__run) w.__run = w.__areas; return w.__run !== undefined }, undefined, { timeout: 600_000 })
-  let n = 0
+  // FROM=20 numbers a second run's pictures apart: `boat-run.sh get` takes a file by its bare name.
+  let n = Number(process.env.FROM ?? 0)
   const h: See = {
     page,
     js: (f, arg) => page.evaluate(`(${f.toString()})(window.__run, ${JSON.stringify(arg ?? null)})`) as never,
