@@ -34,6 +34,10 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   round1: { open: 1, loose: 4, chambers: ['live', 'live', 'empty', 'empty', 'empty', 'empty'], loading: { of: 'round', share: 0.4, chamber: 2 } },
   round2: { open: 1, loose: 4, chambers: ['live', 'live', 'empty', 'empty', 'empty', 'empty'], loading: { of: 'round', share: 0.75, chamber: 2 } },
   mixed: { open: 1, loose: 1, chambers: ['live', 'live', 'live', 'empty', 'empty', 'empty'] },
+  // 592: tapped at and not held: it has hold of it, and slides off.
+  ...Object.fromEntries((['lever', 'crank'] as const).flatMap((grip) => ([['Holds', 1, 0], ['Slides', 0.4, 0.6], ['Off', 0, 1]] as const).map(([name, g, slip]) => [`${grip}${name}`, { reach: { grip, at: at(-0.12, -0.13, -0.7), share: 1, done: null, strain: 0.6 * g, tries: { grip: g, slip, pull: 0 } } }]))),
+  // 555: laid on the edge of what holds him.
+  lean: { reach: { grip: 'lean', at: at(-0.17, -0.5, -0.42), share: 1, done: null, strain: 0 } },
   lever0: { reach: { grip: 'lever', at: at(-0.12, -0.13, -0.85), share: 1, done: null, strain: 0 } },
   lever1: { reach: { grip: 'lever', at: at(-0.1, -0.3, -0.7), share: 1, done: 0.3, strain: 1 } },
   lever2: { reach: { grip: 'lever', at: at(-0.1, -0.42, -0.62), share: 1, done: 0.6, strain: 0.3 } },
