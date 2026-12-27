@@ -1,5 +1,5 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
-import type { Crew, CrewMan, Hunt, Hunted, LostMan, Post, Truck } from '../areas/crew.ts'
+import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Home } from '../areas/homes.ts'
 import type { Litter } from '../areas/litter.ts'
@@ -45,7 +45,7 @@ const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, 
 const area = thing<Area>({
   id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery), small: maybe(list(namesOf<SmallOne>({ sling: 1, hollow: 1, net: 1, crate: 1, coat: 1 }))),
 })
-const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
 const crate = thing<Crate>({ key: num, ...animal, at: maybe(heart) })
 const lost = thing<Lost>({
   key: num, animal: thing<Lost['animal']>(animal), from: thing<Lost['from']>({ area: heart, pen: num }), day: num, due: num,
@@ -71,7 +71,7 @@ const hunt = thing<Hunt>({
   day: num, back: num, hurt: num, told: list(str), animals: list(thing<Hunted>({ name: str, species, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), by: orNull(oneOf('team', 'keepers')) })),
   trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, hits: num, took: list(num), brought: list(num) })),
 })
-const crew = thing<Crew>({ hunt: maybe(hunt), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag })
+const crew = thing<Crew>({ hunt: maybe(hunt), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag, passed: maybe(thing<Passed>({ animal: str, was: str, now: str })) })
 type Did<K extends DeedKind> = Extract<Deed, { readonly what: K }>
 const deed: Shape<Deed> = either<'what', Deed>('what', {
   lamp: thing<Did<'lamp'>>({ what: oneOf('lamp'), area: heart, day: num, young: species }), held: thing<Did<'held'>>({ what: oneOf('held'), area: heart, day: num, who: num, by: str }),

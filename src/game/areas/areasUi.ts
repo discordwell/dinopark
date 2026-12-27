@@ -377,6 +377,22 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let cashNow = 0
   const htmls = new Map<HTMLElement, string>()
   const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html && !isPressed(p)) { htmls.set(p, html); p.innerHTML = html } }
+  /**
+   * The list at the left stays where he has scrolled it, each tab's by itself: written anew, shorter by a row and longer again, it had moved under his hand, and he had a raptor in it for a
+   * T. rex (day-6, D298). Only he moves it; and the tile under the pointer stays under it.
+   */
+  const scrolled = new Map<string, number>()
+  let listed = ''
+  const setList = (p: HTMLElement, tab: string, html: string): void => {
+    if (htmls.get(p) === html || isPressed(p)) return
+    const keyOf = (t: HTMLElement): string => `${t.dataset.a ?? t.dataset.action}|${t.dataset.v ?? t.dataset.id ?? ''}`, held = listed === tab ? p.querySelector<HTMLElement>('.tile:hover') : null, was = held?.getBoundingClientRect().top
+    set(p, html)
+    listed = tab
+    p.scrollTop = scrolled.get(tab) ?? 0
+    const now = held && [...p.querySelectorAll<HTMLElement>('.tile')].find((t) => keyOf(t) === keyOf(held))
+    if (now) { p.scrollTop += now.getBoundingClientRect().top - was!; scrolled.set(tab, p.scrollTop) }
+  }
+  for (const kind of ['wheel', 'pointerup', 'touchend', 'keyup'] as const) tools.addEventListener(kind, () => requestAnimationFrame(() => { if (listed) scrolled.set(listed, tools.scrollTop) }), { passive: true })
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
 
   el.addEventListener('click', (e) => {
@@ -489,7 +505,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${tabsOf(m.isle, a).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.tool?.kind === 'pen' ? m.saleFoot(m.tool.species) : ''}${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${esc(m.room.text)}${m.room.good ? '<button data-a="showRoom">Show me</button>' : m.room.button ? `<button data-a="makeRoom">${esc(m.room.button)}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>${esc(KEY.turn)}</kbd></button></div>` : ''}`)
+    setList(tools, m.tab, `<div class="tabs">${tabsOf(m.isle, a).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.tool?.kind === 'pen' ? m.saleFoot(m.tool.species) : ''}${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${esc(m.room.text)}${m.room.good ? '<button data-a="showRoom">Show me</button>' : m.room.button ? `<button data-a="makeRoom">${esc(m.room.button)}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>${esc(KEY.turn)}</kbd></button></div>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */

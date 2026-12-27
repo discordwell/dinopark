@@ -46,6 +46,21 @@ describe('R333: the huts of the one night', () => {
     expect(stationHolds(level, act.breach, hut.cell), 'the box is empty').toBe(false)
     step({}, 6 * TICK_HZ)
     expect(said, 'whole, he keeps it').toEqual([])
+    // 430 (far-9, at two boxes: "my hand goes to it, a tin lid clicks, it stays shut and nothing comes into my hand", "I now think: I carry one already. Would be plain if it told me").
+    const full = { ...act, breach: { ...act.breach, aidUsed: [] as typeof act.breach.aidUsed, hands: { ...act.breach.hands!, tried: [] as string[] } } }, before = act
+    act = full
+    step({})
+    expect(breachView(act, []).hands!.reach, 'at a second one his hand goes to it').not.toBeNull()
+    step({ use: true })
+    expect(breachView(act, []).hands!.took, 'and he sees that he has his own').toMatchObject({ what: 'roll', own: true })
+    expect([act.breach.hands!.roll, aidAt(level, act.breach, hut.cell)], 'he has one, and that one stays in its box').toEqual([true, true])
+    step({}, 4 * TICK_HZ)
+    expect([breachView(act, []).hands!.took, breachView(act, []).hands!.reach], 'once it has shown him, his hand does not go there again').toEqual([null, null])
+    act = { ...act, breach: { ...act.breach, hands: { ...act.breach.hands!, roll: undefined } as typeof act.breach.hands } }
+    step({})
+    step({ use: true })
+    expect([act.breach.hands!.roll, act.breach.hands!.took?.own, aidAt(level, act.breach, hut.cell)], 'his own used, that one is his').toEqual([true, undefined, false])
+    act = before
     act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const } } }
     const goesTo = (): string | undefined => breachView(act, []).hands!.reach?.grip
     step({}, 2 * TICK_HZ)

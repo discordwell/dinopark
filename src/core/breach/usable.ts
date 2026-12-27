@@ -25,7 +25,7 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { boltedDoor, handOn, lockedOf, nearIt } from './locked.ts'
+import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -275,6 +275,27 @@ export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player
   b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
+/** Which thing it is, for whoever asks whether E is still held at the same one: a hatch's wheel, its lid and the ladder under it are one. */
+export function handIsAt(u: Usable): string {
+  switch (u.kind) {
+    case 'wheel': case 'ladder': return `hatch:${u.x.zone}:${u.x.hatch}`
+    case 'gate': return `gate:${u.x.zone}:${u.x.hatch}`
+    case 'crank': case 'own': return `${u.kind}:${u.zone}`
+    case 'lever': return `lever:${u.relay.id}`
+    case 'cable': return `cable:${u.line}:${u.station}`
+    case 'brake': return `brake:${u.coaster}`
+    case 'locked': return `locked:${u.thing.id}`
+    case 'rounds': return `rounds:${u.rounds.id}`
+    default: return u.kind
+  }
+}
+/**
+ * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: the siren's crank first of all, a hatch's wheel, a lever, the thing of a hall,
+ * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
+ */
+const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['crank', 'wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
+export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind)
+
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.hands === undefined) return null
@@ -302,6 +323,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'unasked', at: his }, off })
   }
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
+  /** 430: whole, and with a dressing in his coat: another is nothing he can use, and his hand shows him why. */
+  const has = b.hurt === undefined && b.hands.roll === true
   // Behind everything that can be used (its `off` a half turn more).
   const locked = (t: LockedThing): void => {
     const p = handOn(t, at)
@@ -327,6 +350,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
       const off = offLook(at, yaw, use.at)
       if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })
     }
+    for (const r of looseNow(level, b)) if (has && r.what === 'roll' && r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id)) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z }, zone))
     for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && !(r.what === 'roll' && b.hands.roll === true) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()
   }
@@ -377,7 +401,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
   for (const r of looseNow(level, b)) {
-    if (r.zone !== undefined || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
+    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
+    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
     add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
   }
   return best()

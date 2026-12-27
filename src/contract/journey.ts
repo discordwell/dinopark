@@ -455,6 +455,8 @@ export interface InJeep {
   /** From where he got in, or where he gets down to. */
   readonly door: Vec2
   readonly leaves?: Tick
+  /** 450 (far-9: "from the seat I saw only black, because I was still crouched in the car"): he was down as he got in, and sits up in it until he asks to be down again. Absent: he has. */
+  readonly sits?: true
 }
 
 /** He has come to one of an area's finds (`BreachLevel.finds`). */

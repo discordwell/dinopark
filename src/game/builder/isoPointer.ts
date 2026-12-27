@@ -18,6 +18,8 @@ export interface IsoPointer {
   /** Pans for held keys and, unless `atEdges` is false, the window's edges over `seconds`, then places the camera and the highlight. */
   frame(seconds: number, atEdges?: boolean): void
   view(): IsoView
+  /** The step he can zoom in to, till told otherwise: on an animal's evening by lamplight three presses of the wheel had left him one leg of it (day-6, D297). */
+  nearest(step: number): void
   /** How often he has slid the view himself: by pulling the ground, with a key, at the window's edge. */
   slid(): number
   hover(): Hover | null
@@ -143,8 +145,12 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       highlight.position.set(c.x, 0.5, c.z)
     }
   }
-  /** Moves the view by `by` steps about the ground under a page point. */
-  const zoomAt = (by: number, at: { x: number; y: number }) => {
+  let nearest = 0
+  /** Moves the view by so many steps about the ground under a page point. */
+  const zoomAt = (wants: number, at: { x: number; y: number }) => {
+    // Out as he likes, and in no nearer than there is something to see.
+    const by = wants < 0 ? Math.min(0, Math.max(wants, nearest - view.step)) : wants
+    if (by === 0) return
     const about = groundAt(at) ?? view.target
     show(zoomAbout(view, by, about, bounds))
   }
@@ -304,6 +310,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       }
     },
     view: () => view,
+    nearest(step) { nearest = step },
     slid: () => slid,
     hover: () => hovered,
     focus(target, step) {

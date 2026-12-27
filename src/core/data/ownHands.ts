@@ -19,6 +19,8 @@ export const REVOLVER = {
   againSeconds: 0.62,
   /** A press this long before the gun is down again still counts, seconds; an earlier one is lost. Undo: 1. */
   earlySeconds: 0.13,
+  /** 465: a press that waits for the gun, coming down from a shot or up to the eye, waits so long and no longer; and not once he has turned so far from where he pressed it. */
+  kept: { seconds: 0.2, degrees: 5 },
   /** Held at the eye this long with nothing pulled, the thumb draws the hammer back, in `cockSeconds`: the next pull falls at once and does not drag the sights. */
   cockAfterSeconds: 0.35,
   cockSeconds: 0.22,
@@ -170,14 +172,16 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string): number => (what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+/** 430 (far-9, twice: "I now think: I carry one already. Would be plain if it told me"): at a dressing he has no room for, his hand goes into his coat and comes up with his own, and that one stays where it lies. In shares of so many seconds: in, up, down again. */
+export const OWN_ROLL = { seconds: 2.8, in: 0.2, up: 0.42, down: 0.76 } as const
 
 /**
  * R381: the hand lamp (breach/handLamp.ts): `asks`: from its being in his coat its key stands on the picture so long, or till he presses it; `hand`: his left hand is at it as he does, and it
  * lights or dies at the press. `beam`: over the light every eye carries (src/game/horror/storm.ts), its strength in the middle, how quickly that falls off to the side, and where it begins to fail
  * and is gone, metres.
  */
-export const LAMP = { asks: { after: 1.9, seconds: 12 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
+export const LAMP = { /** 442 (far-9: it stood there till he pressed it): a few seconds, and once a night. */ asks: { after: 1.9, seconds: 6 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
 
 /**
  * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let
@@ -197,5 +201,10 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
 export const BIND_ASKS = 14
 /** R404: that line (playtest far-8, 2026-12-27, who had carried a bandage for three hours: "found by guessing"). */
 export const bindSays = (key: string): string => `Hold ${key} to bind the wound.`
+/**
+ * 461 (2026-12-27, far-10, who believed that a click had shut the night's first door, clicked at the next thing with a wheel, and "FIRED THE GUN through the bars"): the key that works everything is named
+ * where it is first wanted, for as long as he stands at that door and does not hold it (DOOR_TRIES.tells).
+ */
+export const doorSays = (key: string): string => `Hold ${key} to shut the door.`
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
 export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`

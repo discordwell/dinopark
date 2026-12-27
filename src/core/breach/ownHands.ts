@@ -22,7 +22,9 @@ import * as exact from '../geom/exactMath.ts'
 import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
+import { wrapAngle } from './player.ts'
 import { triedAs } from './locked.ts'
+import { aidAt } from './power.ts'
 import { TREATS } from '../data/unasked.ts'
 import { usableOf } from './usable.ts'
 
@@ -223,14 +225,20 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
 
   // ---- the trigger
   const cooldown = state.player.cooldown
-  const pressed = !open && !t.busy && t.pressed
+  // 465 (far-10, 887: "pressed again, gun not ready; the shot went off 0.6 s later when it had already turned its head away; it died. I did not want that one any more"): a press that waits is
+  // forgotten in a moment, and at once where the gun has been taken off what it was on.
+  const { kept: was, ...free } = h, kept = input.fire || was === undefined ? { since: b.tick, yaw: state.player.yaw, pitch: state.player.pitch } : was
+  h = free
+  const gone = !input.fire && (b.tick - kept.since > ticks(REVOLVER.kept.seconds) || exact.hypot2(wrapAngle(state.player.yaw - kept.yaw), state.player.pitch - kept.pitch) > (REVOLVER.kept.degrees * Math.PI) / 180)
+  const waits = (): void => { state = { ...state, player: { ...state.player, fireHeld: true } }; h = { ...h, kept } }
+  const pressed = !open && !t.busy && t.pressed && !gone
   if (h.pull === undefined && pressed) {
     // 2026-12-23 (playtest one-2, 136: "the gun goes off late if you click too early"): a press while the gun is still coming down is a press
     // on a trigger that has not come back, and nothing is kept of it; only one in the last moment is, and goes with the next.
-    if (cooldown > 0) state = cooldown > ticks(REVOLVER.earlySeconds) ? state : { ...state, player: { ...state.player, fireHeld: true } }
+    if (cooldown > 0) { if (cooldown <= ticks(REVOLVER.earlySeconds)) waits() }
     // 2026-12-24 (far-4, 83 and 90: "a click given while the sights come up", one of his last two rounds into a stone, and a second one for the second click): pressed on the way up to the eye it
     // waits for the sights, and however often it is pressed it is one. The gun let down again before that, it is none.
-    else if (up && raised < 1) state = { ...state, player: { ...state.player, fireHeld: true } }
+    else if (up && raised < 1) waits()
     else if (!up && raised > 0 && !input.fire) { /* let down */ }
     else if (gun === 'rifle') return falls({ ...state, hands: h }, t, events)
     // Cocked, it falls at once; hammer down, the finger lifts it first and the cylinder turns with it.
@@ -343,6 +351,10 @@ export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [Brea
 
 // ---------------------------------------------------------------- the free hand
 
+/** What the picture has told him of his hands' keys (R404, 442) he knows, whatever else a night begun again takes from him. */
+export const knowsStill = (was: HandsState | undefined, hands: HandsState): HandsState =>
+  was === undefined ? hands : { ...hands, ...(was.asked === undefined ? {} : { asked: was.asked }), ...(was.lampTold === undefined ? {} : { lampTold: true as const }) }
+
 /** Use pressed at rounds lying in the night: they go in the coat. Null: none there. */
 export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
   const u = usableOf(level, b)
@@ -355,7 +367,7 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
   // R381: it burns as he takes it up, so that he sees what he has.
   if (what === 'lamp') {
     events.push({ kind: 'lamp', on: true })
-    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick }, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick, ...(b.hands.lampTold === true ? { told: true as const } : {}) }, lampTold: true, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
   // R389: a paper bag of them off the counter of the stables' store.
   if (what === 'treats') {
@@ -373,7 +385,10 @@ export function tryLocked(level: BreachLevel, b: BreachState, events: GameEvent[
   const tried = b.hands.tried ?? []
   const as = triedAs(u.thing), again = tried.includes(as)
   events.push({ kind: 'tried', what: u.thing.what, at: u.at, ...(again ? { again: true as const } : {}) })
-  return again ? b : { ...b, hands: { ...b.hands, tried: [...tried, as] } }
+  // 430: there is a dressing in it, and he has one: he takes his own out and looks at it, at every press.
+  const { took } = b.hands, full = u.thing.what === 'aid' && b.hands.roll === true && (u.thing.lies === true || (u.thing.station !== undefined && aidAt(level, b, u.thing.station)))
+  const shows = full && (took?.own !== true || b.tick - took.tick >= ticks(tookFor('roll', true))) ? { took: { tick: b.tick, what: 'roll' as const, rounds: 0, own: true as const } } : {}
+  return { ...b, hands: { ...b.hands, ...shows, ...(again ? {} : { tried: [...tried, as] }) } }
 }
 
 /** How far a job's bar has come after one more tick of leaning on it, `seconds` of the pull already made (LEVER_FIGHTS): it sticks at each of its sticks. */

@@ -114,10 +114,16 @@ function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | nu
   return { at: on.at, up: 0, facing: exact.atan2(on.dir.x, on.dir.z), runs: true }
 }
 
+/**
+ * Whether he is too far off for anything of it to be seen or heard: from where it was, and from whoever goes with him since. (2026-12-27, playtest far-9, 5000 to 5028: sixty metres from its tree the chick at his heel was
+ * drawn no more. He went back for it with the lamp: "nothing, no peep. It hurt". It stood a step and a half from him.)
+ */
+const tooFar = (u: Unasked, b: BreachState): boolean => distance(u.at, b.player.at) > 60 && (b.unasked?.small === undefined || distance(b.unasked.small.at, b.player.at) > 60)
+
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
 export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const u = level.unasked
-  if (u === undefined || u.what === 'sling' || distance(u.at, b.player.at) > 60) return []
+  if (u === undefined || u.what === 'sling' || tooFar(u, b)) return []
   const n: UnaskedNight = b.unasked ?? { share: 0 }, t = since(b, n), foot = floorOf(level, u), seconds = b.tick / TICK_HZ
   if (u.what === 'hollow') {
     const out = ahead(u.facing), back = add(u.at, scale(out, -U.hollow.hand.out)), H = U.hollow
@@ -174,7 +180,7 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
 /** What is heard of it. `within`: he is near enough to. */
 export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const u = level.unasked
-  if (u === undefined || distance(u.at, b.player.at) > 60) return []
+  if (u === undefined || tooFar(u, b)) return []
   if (u.zone !== undefined && b.player.underground === null) return []
   const n: UnaskedNight = b.unasked ?? { share: 0 }, t = since(b, n), foot = floorOf(level, u), out: OpeningMoment[] = [], hand = v3(u.at.x, foot + u.high, u.at.z)
   const say = (name: string, sound: SoundCue['sound'], at: Vec3, volume: number, more: Partial<SoundCue> = {}): void => void out.push({ key: `unasked:${name}`, cue: { sound, at, volume, ...more } })

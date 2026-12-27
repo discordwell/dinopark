@@ -37,6 +37,8 @@ export interface Ground {
   readonly pen: Int16Array
   /** Whether a square is guest path (guests walk there), not keeper lane. */
   readonly path: Uint8Array
+  /** Whether a square is the ground of a yard or a runway of the island's, with no road on it: a truck goes round it (D292). */
+  readonly yard: Uint8Array
   /** Middles of the clumps of trees on open ground, for the picture. */
   readonly groves: readonly Spot[]
 }
@@ -124,7 +126,9 @@ export function groundOf(park: FbPark): Ground {
     for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) if (dy * 3 + dx !== [0, 2, 6, 8][cut]) { const i = (y + dy) * FW + x + dx; if (kind[i] === GROUND.open) kind[i] = GROUND.trees }
     groves.push({ x: (x + 1.5) * FINE, y: (y + 1.5) * FINE })
   }
-  const made = { kind, pen, path, groves }
+  const yard = new Uint8Array(FW * FH)
+  for (const c of floor) each(c, (i) => { if (kind[i] === GROUND.open) yard[i] = 1 })
+  const made = { kind, pen, path, yard, groves }
   grounds.set(park, made)
   return made
 }
@@ -181,6 +185,13 @@ const PACE: Readonly<Record<Walker, readonly number[]>> = {
 }
 export const paceOn = (g: Ground, who: Walker, s: Spot): number => PACE[who][g.kind[squareAt(s)]!]!
 export const goes = (g: Ground, who: Walker, i: number, own = -1): boolean => COST[who][g.kind[i]!]! > 0 || (own >= 0 && g.pen[i] === own)
+
+/**
+ * What a square costs who goes over it, against a road. far-8, 2026-12-26 (D292): "The truck crawls over the lawn of the young at a walking pace, maddening", with six people hurt meanwhile:
+ * over somebody's yard it goes only where the way round would take it a good deal longer.
+ */
+const YARD = 4
+const costOf = (g: Ground, who: Walker, i: number): number => (who === 'truck' && g.yard[i] ? YARD : COST[who][g.kind[i]!]! || 1)
 
 /** Places to keep away from: a square within `metres` of `at` costs `more` times as much. */
 export interface Shun {
@@ -253,7 +264,7 @@ function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: n
     const s = steps === 0 ? a : { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }
     const at = squareAt(s)
     if (!goes(g, who, at, own)) return false
-    const c = COST[who][g.kind[at]!]! || 1
+    const c = costOf(g, who, at)
     if (c > most) return false
     for (const z of shun) if (far(z.at, s) < z.metres) return false
   }
@@ -266,7 +277,6 @@ function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: n
  */
 export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, shun: readonly Shun[] = []): Spot[] {
   const start0 = footing(g, who, from, own), end = footing(g, who, to, own)
-  const cost = COST[who]
   if (who !== 'truck' && who !== 'creep' && straight(g, who, start0, end, own, who === 'foot' ? 1.3 : Infinity, shun)) return start0 === from ? [end] : [start0, end]
   const start = squareAt(start0), goal = squareAt(end)
   stamp++
@@ -291,7 +301,7 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
       const n = ny * FW + nx
       if (!goes(g, who, n, own)) continue
       if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx, own) || !goes(g, who, ny * FW + x, own))) continue
-      let c = cost[g.kind[n]!]! || 1
+      let c = costOf(g, who, n)
       for (const z of shun) if (far(z.at, middleOf(n)) < z.metres) c *= z.more
       const total = so + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1)
       if (seenBy[n] === stamp && costTo[n]! <= total) continue
@@ -317,7 +327,7 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
     let next = at + 1
     let most = 0
     for (let k = at + 1; k < points.length && k <= at + 24; k++) {
-      most = Math.max(most, cost[g.kind[squares[k]!]!]! || 1)
+      most = Math.max(most, costOf(g, who, squares[k]!))
       if (straight(g, who, here, points[k]!, own, most + 1e-9, shun)) next = k
     }
     here = points[next]!

@@ -1485,8 +1485,17 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
  * toward the door. The drawn look-up ends `lookEndsAfterSeconds` after the rules' (the kit turns the
  * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
+ *
+ * 446 (2026-12-27): what he saw there stays there (breach/biteStage.ts). `falls`: where the small one lies when it is let go of, metres to the right of the mark
+ * and toward the door, and how far it lies turned; `ground`: what is kept free of cover, ditches and stalls, so many metres round points so far across from the
+ * mark, the large one's side the farther; `left`: how the post creaks in the wind afterwards (radians, seconds a swing), and how far off the prints are drawn.
  */
-export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
+export const BITE_STAGE = {
+  markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7,
+  falls: { bird: [-0.64, 0.31], small: [-0.13, 0.31], turn: 0.38 },
+  ground: [{ across: 0, radius: 7 }, { across: 6, radius: 6.5 }],
+  left: { swing: 0.022, seconds: 3.7, seen: 30 },
+} as const
 
 /**
  * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no

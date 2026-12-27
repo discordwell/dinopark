@@ -2,6 +2,13 @@
 
 export interface Rect { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
+/**
+ * Whether one of these panels lies over a point of the page, or so near that words there would touch it. One with nothing in it covers nothing: the empty post, a
+ * line 352 pixels long and none high, had kept from the page whatever was said with a corner by it (seen on the page, 2026-12-27).
+ */
+export const underPanel = (panels: readonly Rect[], x: number, y: number): boolean =>
+  panels.some((r) => r.right > r.left && r.bottom > r.top && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10)
+
 /** Pixels between a box and what it keeps clear of, and from the window's edge. */
 const GAP = 10, EDGE = 6
 

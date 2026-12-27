@@ -13,6 +13,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { CHAIR } from '../data/chair.ts'
+import { DOOR_TRIES } from '../data/opening.ts'
+import { doorTry } from './opening.ts'
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
@@ -113,7 +115,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
   if (cap === undefined || cap.at === null || b.opening === null) return null
   const done = b.useHeld || (shut !== null && shut > 0) ? (shut ?? hold ?? 0) : null
-  return { grip: 'wheel', at: cap.at, done, strain: done === null ? 0 : 0.4 }
+  const tries = done === null ? doorTry(b.opening) : null
+  return { grip: 'wheel', at: cap.at, done, strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
 }
 
 const secondsSince = (b: BreachState, tick: number | undefined): number | null => (tick === undefined ? null : (b.tick - tick) / TICK_HZ)
@@ -159,7 +162,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
     reach: paper || binding !== null || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
-    took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
+    took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },

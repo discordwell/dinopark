@@ -137,7 +137,8 @@ function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLev
     rings: road !== undefined ? [] : [{ kind: 'town', cell: placeCell(level, way!, 'town'), crossed: false, since: now }, ...doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: false, since: now }))],
     wrecksFound: kept.wrecksFound ?? tickOf(-1), gateFound: tickOf(-1),
     // What holds the gates he has known since the landing; it is not said again.
-    lockdown: { at: lockdown?.at ?? 'town', tick: tickOf((lockdown?.tick ?? by - 3000) - by) },
+    // 475: nor as he stands in at the next area's gate, which is behind him then (far-10, 1108: "3rd time, I minded: I KNOW IT").
+    lockdown: { at: lockdown?.at ?? 'town', tick: tickOf((lockdown?.tick ?? by - 3000) - by) }, gateToldAt: now,
     // R335: the town's opens as he comes up to it.
     ...(town ? { gateUnlocked: tickOf(-1) } : {}),
   }

@@ -45,6 +45,11 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   tookroll: { took: { seconds: 0.4, what: 'roll', rounds: 0 } },
   tookrollon: { took: { seconds: 1, what: 'roll', rounds: 0 } },
   tookrollaway: { took: { seconds: 1.5, what: 'roll', rounds: 0 } },
+  // 430: not taken but his own, out of his coat: in, up, looked at, and back.
+  ownrollin: { took: { seconds: 0.5, what: 'roll', rounds: 0, own: true } },
+  ownrollup: { took: { seconds: 0.95, what: 'roll', rounds: 0, own: true } },
+  ownroll: { took: { seconds: 1.7, what: 'roll', rounds: 0, own: true } },
+  ownrollaway: { took: { seconds: 2.5, what: 'roll', rounds: 0, own: true } },
   hurt: { hurt: true },
   ...Object.fromEntries([0.12, 0.22, 0.33, 0.45, 0.58, 0.7, 0.8, 0.86, 0.94].map((t) => [`bind${Math.round(t * 100)}`, { drawn: 0, binding: t, bound: t > 0.84, hurt: t < 0.84 }])),
   boundhand: { bound: true, reach: { grip: 'take', at: at(-0.05, -0.3, -0.9), share: 1, done: null, strain: 0 } },

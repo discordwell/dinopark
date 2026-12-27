@@ -77,7 +77,7 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
   picture: (photo) => save.picture(photo),
   wall: () => save.wall,
   hangs: (all) => save.hangs(all),
-  ownDay: () => save.ownDay, keepsOwnDay: (kept) => save.keepsOwnDay(kept),
+  ownDay: () => save.ownDay, keepsOwnDay: (kept) => save.keepsOwnDay(kept), keeps: (kept) => save.keeps(kept),
 })
 
 /** What the title says of a zoo. */

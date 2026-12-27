@@ -23,13 +23,13 @@ export const fencesMet = (stands: FenceKind, comes: FenceKind | undefined): { re
   (fenceM(comes) > fenceM(stands) ? { fence: comes!, backM: fenceM(stands) } : { fence: stands, backM: fenceM(comes) })
 
 /** What was made for an animal, which goes where it goes (R329): how its pen looks, and the statues of it nobody has stood up yet. */
-export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly Cast[] | undefined; readonly wood?: number | undefined; readonly had?: readonly Had[] | undefined }): { readonly look?: PenLook; readonly casts?: readonly Cast[]; readonly wood?: number; readonly had?: readonly Had[] } => ({ ...(x.had?.length ? { had: x.had } : {}), ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}), ...(x.wood ? { wood: x.wood } : {}) })
+export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly Cast[] | undefined; readonly wood?: number | undefined; readonly had?: readonly Had[] | undefined; readonly carer?: number | undefined }): { readonly look?: PenLook; readonly casts?: readonly Cast[]; readonly wood?: number; readonly had?: readonly Had[]; readonly carer?: number } => ({ ...(x.carer === undefined ? {} : { carer: x.carer }), ...(x.had?.length ? { had: x.had } : {}), ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}), ...(x.wood ? { wood: x.wood } : {}) })
 
 /** Whoever moves into a pen: out of a crate, the nursery's yard, or bought. */
-export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood' | 'had'>
+export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood' | 'had' | 'carer'>
 /** The pen as it stands with somebody else in it from this day on, and what the fence it brought along is worth. */
 export function housed(pen: FbPen, who: Mover, day: number): { readonly pen: FbPen; readonly backM: number } {
-  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, had: _h, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
+  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, had: _h, carer: _k, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
   return { backM, pen: { ...stands, stands: day, fence, species: who.species, name: who.name, ...(who.coat ? { coat: who.coat } : {}), ...(who.genes ? { genes: who.genes } : {}), ...(who.who === undefined ? {} : { who: who.who }), ...(who.zoo ? { zoo: true as const } : {}), ...theirs(who) } }
 }
 /** Whether it is a pen of the size this animal needs. */

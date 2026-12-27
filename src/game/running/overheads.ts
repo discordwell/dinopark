@@ -11,6 +11,7 @@ import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
+import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 
 const CSS = `
 .run-over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -19,9 +20,9 @@ const CSS = `
 @keyframes run-pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
 .run-float{position:absolute;left:0;top:0;font:800 14px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #fff8e0,0 -1px 0 #fff8e0,1px 0 0 #fff8e0,-1px 0 0 #fff8e0}
 .run-float.in{color:#0b6b3a}.run-float.out{color:#c0341f}
-.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
+.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;pointer-events:none;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
 .run-said[hidden]{display:none}
-.run-said svg{width:28px;height:28px;flex:none}
+.run-said svg{width:28px;height:28px;flex:none}.run-said i svg{display:block;width:44px;height:44px}
 .run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
 .run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .run-held svg{width:24px;height:24px;flex:none}
@@ -170,7 +171,8 @@ export interface Overheads {
   spark(x: number, z: number): void
   /** A rocket goes up from the ground and opens over it. */
   rocket(x: number, z: number, n: number): void
-  say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
+  /** `who`: one of the six says it (R410): his face stands before it. */
+  say(line: { readonly icon: SaysIcon; readonly text: string; readonly who?: string } | null): void
   /** Whether it stood on the page in the last frame, where it can be read. */
   saying(): boolean
   /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over; `life`: seconds the thoughts grow older, none while the clock stands. */
@@ -345,7 +347,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (next?.text === line?.text && next?.icon === line?.icon) return
       line = next
       saidEl.hidden = next === null
-      saidEl.innerHTML = next ? `${picture(next.icon)}<span>${esc(next.text)}</span>` : ''
+      saidEl.innerHTML = next ? `${next.who ? `<i>${keeperFace[next.who] ?? ''}</i>` : picture(next.icon)}<span>${esc(next.text)}</span>` : ''
     },
     frame(seconds, at, said, covered, names = [], life = seconds) {
       for (let i = thoughts.length - 1; i >= 0; i--) {

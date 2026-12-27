@@ -30,9 +30,12 @@ export interface Crew {
   readonly lost: readonly LostMan[]
   /** Nobody has said good morning yet: their night was before they were kept (crewSince), and one of them does with the next morning. */
   readonly owes?: true
+  /** An animal one of the lost had looked after, and who does from this morning on (R410). */
+  readonly passed?: Passed
   /** The last time something got out by day, and what they did about it (hunt.ts, R412). */
   readonly hunt?: Hunt
 }
+export interface Passed { readonly animal: string; readonly was: string; readonly now: string }
 
 /** A truck or a cart with some of the four in it. */
 export interface Truck {
@@ -64,8 +67,7 @@ export interface Hunt {
 export const huntToday = (isle: Pick<Isle, 'crew' | 'day'>): Hunt | null => (isle.crew?.hunt?.day === isle.day ? isle.crew.hunt : null)
 /** Whether he is still out with the truck; and all who are. */
 export const isOut = (hunt: Hunt | null, name: string, tick: number): boolean => hunt !== null && tick < hunt.back && hunt.trucks.some((t) => t.men.includes(name))
-export const menOut = (isle: Isle, tick: number): readonly string[] => { const hunt = huntToday(isle); return hunt && tick < hunt.back ? hunt.trucks.flatMap((t) => t.men) : [] }
-/** What the night says of them. */
+export const menOut = (isle: Isle, tick: number): readonly string[] => { const hunt = huntToday(isle); return hunt && tick < hunt.back ? hunt.trucks.flatMap((t) => t.men) : [] }/** What the night says of them. */
 export type CameHome = Pick<Crew, 'lost'> & { readonly men: readonly string[] }
 
 /** Who came home and who did not, off the night's card: whoever stood in the town under its lamp lives, whatever the cut's books make of him (morning.ts). */

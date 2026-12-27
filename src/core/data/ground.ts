@@ -24,7 +24,10 @@ export const HEIGHTS = {
    * What stands about in the dark (breach/pastThings.ts): he gets up on what is no higher than `clamber.metres` after he has leaned on it for `leans` metres of his walk; is led to its end where that
    * is within `roundMetres`; and goes through a gap that leaves him `slim` to each side of his middle, no longer than `throughMetres`, at `pace`.
    */
-  past: { /** What stands by itself, no higher than this of its own and its top no higher over his feet than `upTo`, he gets over too: a packing case, a bed on a bank. */ over: 1.25, upTo: 1.75, leans: 0.05, roundMetres: 1.5, slim: 0.2, throughMetres: 2.4, pace: 0.55, /** How finely a gap's middle is looked for. */ fine: 0.05 },
+  past: { /** What stands by itself, no higher than this of its own and its top no higher over his feet than `upTo`, he gets over too: a packing case, a bed on a bank;
+    * 447, 452 (2026-12-27; it was 1.25): to his chest, a hedge he sees over and a hotel's desk with them. */ over: 1.42, upTo: 1.75, leans: 0.05,
+    /** Aslant at it he slides, and after so many metres of that is up on it as well, unless he goes along it: the share of his step that still goes the way he walks. */ along: 0.4, aslant: 0.87,
+    /** From what he stands on that is no higher than this he lets himself down, at this speed: no edge to him, and no fall one hears. */ down: { metres: 1.5, speed: 3 }, roundMetres: 1.5, slim: 0.2, throughMetres: 2.4, pace: 0.55, /** How finely a gap's middle is looked for. */ fine: 0.05 },
   /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
   netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */

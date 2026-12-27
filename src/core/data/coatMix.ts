@@ -15,5 +15,5 @@ export const coatOf = ({ body, back }: CoatParts): string | undefined => (body =
 
 export const isMixed = (coat: string | null | undefined): boolean => { const p = coatParts(coat); return p.body !== p.back }
 
-/** Painting an animal of two colours paints its body: what it has from its other parent stays on its back. */
-export const repainted = (coat: string | null | undefined, paint: string): string => (isMixed(coat) ? coatOf({ body: paint, back: coatParts(coat).back })! : paint)
+/** Painting an animal of two colours paints its body: what it has from its other parent stays on its back. With no paint, '', all of it is to be as it came. */
+export const repainted = (coat: string | null | undefined, paint: string): string => (paint && isMixed(coat) ? coatOf({ body: paint, back: coatParts(coat).back })! : paint)

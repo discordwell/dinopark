@@ -20,6 +20,8 @@ export const PLAN_LOOK = {
    * 158 m wide; the site is 720 m across, so the steps run from that near view out to the whole site.
    */
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
+  /** The nearest of them on an animal's evening by lamplight: it, its pen and those at its rail (D297). */
+  eveningNearest: 2,
   /** Pens are named on the map only while the view is at most this many metres half-height. */
   penNamesWithin: 70,
   /**
