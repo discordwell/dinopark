@@ -13,8 +13,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { CHAIR } from '../data/chair.ts'
-import { DOOR_TRIES } from '../data/opening.ts'
-import { doorTry } from './opening.ts'
+import { DOGS, DOOR_TRIES } from '../data/opening.ts'
+import { doorTry, doorWheel, wheelTurned, winds } from './opening.ts'
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
@@ -111,12 +111,14 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
     const look = forward(b.player.yaw)
     return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
   }
+  // 531: the opening's door shut, he winds its wheel.
+  if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim }
   // The opening's door: what the other nights drew an E on.
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
   if (cap === undefined || cap.at === null || b.opening === null) return null
-  const done = b.useHeld || (shut !== null && shut > 0) ? (shut ?? hold ?? 0) : null
+  const done = b.useHeld || (shut !== null && shut > 0) ? (shut === null ? (hold ?? 0) : wheelTurned(b.opening)) : null
   const tries = done === null ? doorTry(b.opening) : null
-  return { grip: 'wheel', at: cap.at, done, strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
+  return { grip: 'wheel', at: cap.at, done, rim: DOGS.rim, strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
 }
 
 const secondsSince = (b: BreachState, tick: number | undefined): number | null => (tick === undefined ? null : (b.tick - tick) / TICK_HZ)

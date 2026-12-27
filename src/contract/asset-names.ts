@@ -181,6 +181,7 @@ export const ASSETS = [
   { name: 'opening.dome', size: [16.4, 8.2, 16.4], pivot: 'base', clips: ['idle', 'breached'], what: "The command center's domed room, 8 m in radius, origin at the floor's centre: whole, then torn open above the console where the claw comes through (breached)." },
   { name: 'opening.tunnel', size: [7.2, 3.6, 24], pivot: 'base', clips: [], what: 'The 24 m tunnel, 2.4 m wide inside, at the back of the dome that you entered by, origin at the middle of its floor; outside, an earth berm with the doorway at its end.' },
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
+  { name: 'opening.wheel', size: [0.76, 0.76, 0.26], pivot: 'centre', clips: [], what: "The wheel on the outer face of that door, which turns under his hand: its hub at the origin, its face to +Z." },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 

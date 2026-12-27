@@ -585,6 +585,8 @@ export interface OpeningState {
   readonly raptor: SceneAnimal | null
   /** How far the door is shut, 0 open to 1 shut. */
   readonly doorShut: number
+  /** 531 (DOGS): how far he has turned its wheel since, 0 to 1: till then he stands at it, and what followed him comes to its window. Absent: it is open yet, or a night on which it only falls shut. */
+  readonly dogs?: number
   /** R51 `outside`: the game owns the view; your yaw goes from `fromYaw` to `toYaw`, `share` of the way so far. Null otherwise. */
   readonly view: { readonly fromYaw: number; readonly toYaw: number; readonly lookAt: Vec2; readonly share: number } | null
   /** R41 beat 5: the large animal taking the small one, from the `outside` beat on. Null before. */

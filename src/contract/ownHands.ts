@@ -32,6 +32,8 @@ export interface Reach {
   readonly strain: number
   /** 445: it tries a wheel by itself and is not strong enough: `grip` how far shut on the rim, `slip` how far slid off it, `pull` how far it has drawn it, each 0 to 1. Absent: it only waits, or works it. */
   readonly tries?: { readonly grip: number; readonly slip: number; readonly pull: number }
+  /** 531, on a wheel: how far from `at`, its hub, the hand has its rim, metres; `done` is then its turns, and the hand goes with it. Absent: a small one's. */
+  readonly rim?: number
 }
 
 export interface OwnHands {

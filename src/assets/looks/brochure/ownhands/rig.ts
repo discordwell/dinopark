@@ -656,7 +656,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       // By himself (445) he has it, draws it round as far as it comes, and slides off it down and toward him, his fingers opening.
       const turns = (r.done ?? 0) * 6, T = r.tries
       const a = 0.9 - (turns % 1) * (tau / 6) * (working ? 1 : 0) - 0.5 * (T?.pull ?? 0)
-      const rim = at.clone().add(v(Math.sin(a) * 0.175, Math.cos(a) * 0.175, 0))
+      const out = r.rim ?? 0.175, rim = at.clone().add(v(Math.sin(a) * out, Math.cos(a) * out, 0))
       along = v(dir.x * 0.3 + 0.32, 0.72, -0.7)
       palm = v(0.25, -0.6, -0.75)
       wrist = rim.add(v(-0.045, -0.075, 0.07))

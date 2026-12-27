@@ -196,6 +196,13 @@ export const OPENING_HUNT = {
 } as const
 
 /**
+ * 531 (2026-12-27, far-11, who mends lifts: "the game turned me round and put my hand on it; the wheel was not turned by me, hand only lay on it; I would have wanted to dog it"): the wheel turns under his hand.
+ * It comes `pull` of a turn round as he draws the leaf to by it; and shut, he winds it `turns` farther, which drives its bolts home: as long as he holds E in `seconds`, and once he has let go his own arm does it, in
+ * `ownArmSeconds`. Nothing can reach him any more, and what followed him has its face at the little window meanwhile. `rim`: how far out from the hub his hand has it, metres.
+ */
+export const DOGS = { pull: 1 / 6, turns: 0.5, seconds: 1.1, ownArmSeconds: 1.7, rim: 0.29 } as const
+
+/**
  * 445 (2026-12-27, far-10: "my hand hangs frozen on the wheel 6 s like a glove", and "4 s not knowing the wheel waits for me"): while he stands at the open door and E is not held, his hand tries the
  * wheel by itself, over and over, and it is not enough: it closes on the rim, he throws his weight on it, the leaf comes a hand's breadth and groans, his grip slides off and the leaf falls back, and his hand
  * shakes till it has it again. So it is seen what is to be done and that it wants him. Seconds into each try of `every`: `grips` closed, `heaves` at its farthest, `slips` off the rim, `again` near it once more.

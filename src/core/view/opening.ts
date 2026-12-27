@@ -18,7 +18,7 @@ import { guardSceneSeconds, guardShots } from '../guardScene.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, runsFor, type PlanPoint } from '../breach/opening.ts'
 import { SET } from './openingSet.ts'
 import { LONG } from '../data/animals.ts'
-import { CHOMP, DOOR_TRIES, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
+import { CHOMP, DOGS, DOOR_TRIES, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
 import { PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { TIDE } from '../data/tide.ts'
 import { biteStage } from '../breach/biteStage.ts'
@@ -285,6 +285,10 @@ export function doorTry(o: OpeningState): DoorTry | null {
 const asksForTheDoor = (o: OpeningState): boolean => { const t = doorTry(o); return t !== null && (t.nth > 0 || (t.nth === 0 && o.sinceCut - t.from >= DOOR_TRIES.tells)) }
 /** How far shut the leaf is drawn: as far as the rules have it, or as far as his own hand has it for the moment. */
 const leafOf = (o: OpeningState): number => (o.doorShut > 0 ? o.doorShut : (doorTry(o)?.leaf ?? 0))
+/** 531 (DOGS): how far round its wheel has come under his hand, in turns: tried, drawn to by it, wound home. */
+export const wheelTurned = (o: OpeningState): number => (o.doorShut > 0 ? DOGS.pull * o.doorShut + DOGS.turns * (o.dogs ?? (o.doorShut >= 1 ? 1 : 0)) : ((0.5 / (2 * Math.PI)) * (doorTry(o)?.leaf ?? 0)) / DOOR_TRIES.leaf)
+/** Whether he stands at the shut door yet, winding its wheel. */
+export const winds = (o: OpeningState | null): o is OpeningState => o !== null && o.beat === 'outside' && o.dogs !== undefined && o.dogs < 1
 
 /** The eye at the door: stepping out through the doorway and turning to face back in, by `doorTurnSeconds`. */
 function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<CameraView, 'at' | 'yaw'> {
@@ -338,6 +342,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   // The door: open until use is held at it, swung shut by how far, then shaking for a while as the raptor hits it.
   const slam = o?.raptor?.clip === 'attack' && o.doorShut >= 1 ? o.raptor.clipSeconds : 0, leaf = o === null ? 1 : leafOf(o)
   out.push(entity('opening:door', 'opening.door', at(level, { u: 0, v: 0 }), { facing, clip: leaf > 0 ? 'closed' : 'open', clipTime: o === null ? DOOR_AT_REST : leaf >= 1 ? 1 + slam : leaf }))
+  out.push(entity('opening:wheel', 'opening.wheel', doorWheel(level, leaf, slam), { facing: facing + leafAngle(leaf, slam), roll: 2 * Math.PI * (o === null ? DOGS.pull + DOGS.turns : wheelTurned(o)) }))
   if (o === null) return out
 
   const hole = openingPoint(level, OPENING_PLAN.hole)
@@ -443,12 +448,19 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   // Each time his own hand has the wheel and it is not enough, the iron groans and gives back (DOOR_TRIES).
   const tried = doorTry(o)
   if (tried !== null && tried.nth >= 0) push(`door-try${tried.nth}`, tried.from + DOOR_TRIES.grips, [cue('lever.stick', doorWheel(level, tried.leaf), 0.6)])
+  // 531: the wheel's ratchet under his hand, a hold at a time, and its bolts going home as the look is taken from it; and what came after him throws itself at the leaf meanwhile.
+  if (winds(o)) {
+    const hold = Math.floor((o.dogs! * DOGS.turns) / DOGS.pull)
+    out.push({ key: `door-dogs${hold}`, cue: { ...cue('hatch.ratchet', doorWheel(level, 1), 0.8), share: o.dogs! } })
+    if (o.raptor?.clip === 'attack') push('door-blow', o.sinceCut - o.raptor.clipSeconds, [cue('animal.charge', at(level, { u: 0, v: 0 }, 1))])
+  }
   if (o.doorShut > 0 && o.beat === 'door') push('door',o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('door.open', at(level, { u: 0, v: 0 }, 1), 0.7)])
   const outside = pairSeconds(o)
   const pair = stagedPair(level, o)
   const after = (name: string, then: number, cues: readonly SoundCue[]) => {
     if (o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door' && recent(outside, then)) cues.forEach((c, i) => out.push({ key: `${name}:${i}`, cue: c }))
   }
+  if (o.dogs === 1) after('door-bolts', 0, [cue('hall.bolts', doorWheel(level, 1), 0.7)])
   // What followed him comes to the shut door later than he shut it: its blow on it, as it comes.
   if (o.raptor?.clip === 'attack' && outside - o.raptor.clipSeconds > 0.05) after('door-blow', outside - o.raptor.clipSeconds, [cue('animal.charge', at(level, { u: 0, v: 0 }, 1))])
   if (pair) {
@@ -592,10 +604,13 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
   }
 }
 
+/** How far the leaf stands off its frame, radians, as opening.door.ts swings it: shut as far as `shut`, and shaking for `blow` seconds since what is behind it threw itself at it. */
+const leafAngle = (shut: number, blow = 0): number => (1 - smooth01(shut)) * ((DOOR_WHEEL.openDegrees * Math.PI) / 180) + (shut >= 1 ? 0.035 * exact.sin(blow * 47) * dies(3 * blow) : 0)
+/** e to the minus `t`, by products alone, whose bits are the same on every machine. */
+const dies = (t: number): number => { let k = Math.max(0, 1 - t / 64); for (let i = 0; i < 6; i++) k *= k; return k }
 /** The door's wheel in the world, on its leaf as far swung shut as `shut` (DOOR_WHEEL; the door's u is its x, its v is -z). */
-export function doorWheel(level: BreachLevel, shut: number): Vec3 {
-  const t = Math.min(1, Math.max(0, shut))
-  const angle = ((1 - t * t * (3 - 2 * t)) * DOOR_WHEEL.openDegrees * Math.PI) / 180
+export function doorWheel(level: BreachLevel, shut: number, blow = 0): Vec3 {
+  const angle = leafAngle(shut, blow)
   const { onLeaf: w, hinge } = DOOR_WHEEL
   const x = hinge.x + w.x * exact.cos(angle) + w.z * exact.sin(angle)
   const z = hinge.z - w.x * exact.sin(angle) + w.z * exact.cos(angle)
