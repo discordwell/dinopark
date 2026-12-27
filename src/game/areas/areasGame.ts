@@ -505,7 +505,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (his) ownComes(his)
     switch (h.kind) {
       // Before anything else that morning brings: no letter comes till it is said.
-      case 'greets': { const m = lateMorning(r.isle.crew!, r.isle.seed); if (m) { line$ = null; say(null, m.text, 14, undefined, undefined, m.by); own.quiet(clock + 15) } break }
+      case 'greets': { const m = lateMorning(r.isle.crew!, r.isle.seed); if (m) { speak({ who: null, line: m.text, seconds: 14, as: m.by }); own.quiet(clock + 15) } break }
       case 'dawn':
         sound('park.chime', 0.7)
         morning = undefined
