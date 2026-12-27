@@ -137,13 +137,13 @@ const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] 
 
 /**
  * 657 (playtest day-6, 2026-12-27: "the counter of the hut lets me climb into the ceiling"): a hut's roof, to his head. The rules knew of none: off the ammunition chest before its counter he walked on to that with his eye a hand's
- * breadth deep in the roof. Now he ducks under it, over the counter (ground/sills.ts), or is held. No animal asks it.
+ * breadth deep in the roof. Now he ducks under it, over the counter (ground/sills.ts), or is held. No animal asks it. Named as a deck's floor is, so that whoever looks for walls looks past it.
  */
 const hutRoofs = (level: BreachLevel): Collider[] => {
   const huts = new Set(level.geometry.colliders.map((c) => c.id))
   return level.stations.filter((s) => huts.has(counterId(s.cell))).map(({ cell }) => {
     const c = cellCentreWorld(cell, level.cellWorldMetres), y = groundAt(level, c), { from, to } = NIGHT_BODIES.hutRoof
-    return { id: `stationBody:${cell}#roof`, shape: { kind: 'box', ...hutBox(c, turnOfHut(level, cell), ...NIGHT_BODIES.hut) }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }
+    return { id: `seen:station:${cell}:over:roof`, shape: { kind: 'box', ...hutBox(c, turnOfHut(level, cell), ...NIGHT_BODIES.hut) }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }
   })
 }
 
@@ -200,5 +200,5 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
   const laid = [...colliders, ...drawn]
   const its = new Set(level.geometry.colliders)
   const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !its.has(c))])
-  return { ...level, geometry: { ...level.geometry, colliders: [...laid.filter((c) => !c.id.endsWith('#roof')), ...seen, ...overhead(level, scenery.entities), ...hutRoofs(level)] } }
+  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities), ...hutRoofs(level)] } }
 }
