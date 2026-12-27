@@ -74,7 +74,7 @@ const year = thing<YearLeft>({
 })
 
 /** What of a zoo's clock is kept. What has happened is not: the screen has shown it, and no rule reads it. */
-export type RunKept = Omit<Run, 'move' | 'offers' | 'events' | 'told'> & { readonly year: YearLeft | null }
+export type RunKept = Omit<Run, 'move' | 'offers' | 'events' | 'told' | 'did'> & { readonly year: YearLeft | null }
 
 const walking = {
   seed: num, tick: num, flowM: num, endsAt: orNull(num), parties: list(party), nextParty: num, owed: num, draw: mapOf(num, thing<Draw>({ now: num, word: num })), shut: mapOf(num, num), keepers: list(keeper), nextKeeper: num,

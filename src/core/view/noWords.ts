@@ -32,6 +32,8 @@ const sum = (m: number): string => (m < 0.0995 ? `$${Math.max(1, Math.ceil(m * 1
 /** While an animal is out the zoo's letters and sums wait. */
 export const NO_NOW = 'Not just now. It has to wait until everybody is home.'
 export const NOTHING_BACK = 'There is nothing to take back.'
+/** The last thing he did today stands under something that came after it. */
+export const BACK_STUCK = 'That cannot be taken back any more: something that came after it needs it.'
 /** Beside a box for a name that has all the letters it may have, as one more is typed (day-4, D242). */
 export const NAME_FULL = (most: number): string => `The sign has room for ${most} letters.`
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */

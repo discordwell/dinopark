@@ -41,7 +41,7 @@ import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../.
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { clickOf, goneOn, numberOf, setBy, takenBack, turnedRound, type Stood } from '../../core/areas/undo.ts'
+import { clickOf, goneOn, lastStep, numberOf, numbered, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
@@ -64,6 +64,7 @@ import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '..
 import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
+import { squareOf } from '../../core/frontback/since.ts'
 import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
 import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
@@ -78,7 +79,7 @@ import { wheelThrough } from '../builder/wheelThrough.ts'
 import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
-import { MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
+import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
@@ -661,18 +662,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // ---------------------------------------------------------------- the clock, the zoo's (R272)
   /** When he last did anything to the island, on the page's clock. */
   let didAt = 0
-  /** What he did since the clock last moved, each with the island before it, and the island after the last (core/areas/undo.ts, R359). */
+  /** What he did today, each with the island before it, and the island after the last (core/areas/undo.ts, R359, D319). */
   let done: Stood | null = null
-  /** Seconds the clock may still go on before that is no longer to be taken back: as for a ride just built (running/lineHand.ts). */
+  /** Seconds the clock may still go on before what he set down is no longer offered on its card to be turned or taken back: as for a ride just built (running/lineHand.ts). Z goes back all day. */
   let backFor = 0
   /** What R turns with nothing in the hand (lastSet.ts). */
   const lastSet = createLastSet()
   const BACK_SECONDS = 12
   const enterNow = (e: IsleEntry): boolean => {
-    const was = r.isle, clicks = done?.tick === r.tick && done.isle === was ? done.clicks : []
+    const was = r.isle, clicks = (done && goneOn(done, was, r.tick))?.clicks ?? []
     if (!enterIsle(r, e)) return false
     didAt = clock
-    done = e.kind === 'act' ? { tick: r.tick, clicks: [...clicks, { act: e.act, before: was }], isle: r.isle } : null
+    // What he did not do himself, an animal out among it, is the clock's.
+    done = e.kind === 'act' ? { tick: r.tick, clicks: [...clicks, { act: e.act, before: was }], isle: r.isle } : clicks.length && e.kind !== 'big' ? { tick: r.tick, clicks, isle: was } : null
     const stood = e.kind === 'act' ? setBy({ act: e.act, before: was }) : null
     if (stood) lastSet.set(stood.id)
     backFor = BACK_SECONDS
@@ -764,8 +766,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One he made something of is fetched (R391): sold off its card, or sent to whoever wrote for one.
     const went = a.do === 'site' && a.action.type === 'sell' ? { area: a.area, pen: a.action.id } : a.do === 'send' && a.from.kind === 'pen' ? { area: a.from.area, pen: a.from.pen } : null
     if (went) isFetched(went.area as HeartId, went.pen)
-    if (a.do === 'site' && a.action.type === 'sell') { saleLast = true; soldIn = a.area; const s = soldNow(); if (s) sold.show(s) }
-    else if (a.do === 'site' && a.action.type === 'decor' && a.action.put.length) saleLast = false
+    if (a.do === 'site' && a.action.type === 'sell') { soldIn = a.area; const s = soldNow(); if (s) sold.show(s) }
     if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
     news()
     // Who has left the yard already is not to be found a place in a line that waited its turn.
@@ -782,8 +783,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = left.empty.pen, was = area === active ? stoodAt.get(`pen:${pen}:animal`) : undefined, half = (sideOf(p) * M) / 2, f = fetchOf(site, p, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(p.corner) * M + half, z: yOf(p.corner) * M + half, facing: 0 })
     if (f) { fetches.push({ area, of: f, tick: r.tick, t: 0 }); say(null, FETCHED(p.name, left.empty.to), 9) }
   }
-  /** Where the last sale was, and that it was later than the last thing laid. */
-  let saleLast = false, soldIn: HeartId | null = null
+  /** Where the last sale was. */
+  let soldIn: HeartId | null = null
   const soldNow = (): Sold | null => { const a = soldIn && areaOf(r.isle, soldIn); return a ? lastSold({ sold: a.site.sold, day: r.isle.day }) : null }
   /** What it costs to have it back on this ground: an animal brings what its own build is worth, and its fence (core/areas/acts.ts). */
   const soldM = (): number => { if (!soldIn || !soldNow()) return 0; const out = tryAct({ ...r.isle, cashM: LENT_M }, { do: 'site', area: soldIn, action: { type: 'unsell' } }); return out.ok ? out.priceM : soldNow()!.priceM }
@@ -799,7 +800,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Which of the clicks since the clock last moved is spoken of: the one that set down what is looked at, or the last that set anything down here. */
   const setNow = (): number => {
-    if (!done || done.tick !== r.tick || done.isle !== r.isle || r.escape || r.cut || control) return -1
+    if (!done || backFor <= 0 || done.tick !== r.tick || done.isle !== r.isle || r.escape || r.cut || control) return -1
     const { clicks } = done, i = inspect && 'id' in inspect ? clickOf(clicks, active, inspect.id) : -1
     if (i >= 0) return i
     const last = clicks.findLast((d) => setBy(d) !== null), s = last && setBy(last)
@@ -807,14 +808,40 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Whether R turns it: his card is open, or he has turned to nothing else since. */
   const turnsNow = (): boolean => lastSet.atIt() || (inspect !== null && 'id' in inspect && done !== null && clickOf(done.clicks, active, inspect.id) >= 0)
-  /** The last thing done goes back, whichever it was: "There is nothing to take back" stood beside a button that offered it (day-3, D204). */
+  /**
+   * The last thing he did today goes back, whichever it was, and with the next press the one before it (D319): day-6 had taken fountains for lamps, five of them, and only the last went
+   * back; and "There is nothing to take back" stood beside a button that offered it (day-3, D204).
+   */
   const undo = (): void => {
-    if (saleLast && soldNow()) return unsell()
-    const d = done?.clicks.findLast((c) => setBy(c) !== null || (c.act.do === 'site' && c.act.action.type === 'decor'))
-    if (d && setBy(d) && justSet() && setAgain('back')) return
-    if (garden.hand.undo()) return
-    if (justSet() && setAgain('back')) return
-    unsell()
+    const today = done && !r.escape && !r.cut && !control ? goneOn(done, r.isle, r.tick) : null, i = today ? lastStep(today.clicks) : -1
+    if (!today || i < 0) return unsell()
+    const step = today.clicks[i]!, { act: a } = step
+    if (a.do === 'site' && a.action.type === 'sell') { soldIn = a.area; return unsell() }
+    const out = takenBack(today.clicks, i)
+    if (!out || out.isle.cashM < Math.min(0, r.isle.cashM)) return no.say(BACK_STUCK)
+    madeSo(out, step, 'back')
+  }
+  /** The square a click was about, for what is said over it and for the view. */
+  const cellFor = (step: Done): { readonly area: HeartId; readonly cell: number } | null => {
+    const s = setBy(step), { act: a, before: was } = step
+    if (a.do === 'site') { const cell = squareOf(a.action, areaOf(was, a.area)!.site); return cell >= 0 ? { area: a.area, cell } : null }
+    const cell = s ? areaOf(r.isle, s.area)!.site.owner.indexOf(s.id) : -1
+    return s && cell >= 0 ? { area: s.area, cell } : null
+  }
+  /** The island is as these clicks make it, one of them turned or gone. */
+  const madeSo = (out: Undone, step: Done, how: 'turn' | 'back'): void => {
+    const isle = numbered(out.isle, r.isle), m = isle.cashM - r.isle.cashM, at = cellFor(step), set_ = setBy(step)
+    restood(r, isle)
+    done = { tick: r.tick, clicks: out.done, isle }
+    if (at && how === 'back' && !looking && view.half <= WHOLE_FROM) {
+      if (at.area !== active) setActive(at.area)
+      const p = localOf(at.area, at.cell), q = scene.toScreen(p.x, p.z, 0)
+      if (q.x < 0 || q.y < 0 || q.x > innerWidth || q.y > innerHeight) glideTo({ ...p, half: view.half }, 0.7)
+    }
+    if (Math.abs(m) >= 0.05 && at) float(localOf(at.area, at.cell), moneyDelta(m), m > 0)
+    if (how === 'back') { if (set_ && inspect && 'id' in inspect && inspect.id === set_.id) { inspect = null; staying = null } watch = null; sound(Math.abs(m) >= 0.05 ? 'ui.cash' : 'ui.pick') } else sound('ui.turn', 0.7)
+    hand = null
+    keep()
   }
   /** What it would be to take it back, worked out anew only when something was done. */
   let backKept: { readonly of: unknown; readonly n: number; readonly at: number; readonly is: UiModel['justSet'] } | null = null
@@ -832,15 +859,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const setAgain = (how: 'turn' | 'back', id?: number): boolean => {
     const i = setNow() < 0 ? -1 : id === undefined ? setNow() : clickOf(done!.clicks, active, id)
     if (i < 0) return false
-    const { clicks, tick } = done!, out = how === 'turn' ? turnedRound(clicks, i) : takenBack(clicks, i)
-    if (!out) { no.say(MOST.turn); return true }
-    const { isle } = out, m = isle.cashM - r.isle.cashM, s = setBy(clicks[i]!)!, at = areaOf(r.isle, s.area)!.site.owner.indexOf(s.id)
-    restood(r, isle)
-    done = { tick, clicks: out.done, isle }
-    if (Math.abs(m) >= 0.05 && at >= 0) float(localOf(s.area, at), moneyDelta(m), m > 0)
-    if (how === 'back') { inspect = null; staying = null; watch = null; sound('ui.cash') } else sound('ui.turn', 0.7)
-    hand = null
-    keep()
+    const { clicks } = done!, out = how === 'turn' ? turnedRound(clicks, i) : takenBack(clicks, i)
+    if (!out) { no.say(how === 'turn' ? MOST.turn : BACK_STUCK); return true }
+    madeSo(out, clicks[i]!, how)
     return true
   }
   /** Every event since the last time, told. */
@@ -2104,7 +2125,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The first letter comes when it has been said where we are, and not over the ground while a crate is being set down.
     if (fresh_ && !greeted && clock > readFor(SAY.landed) + 1 && (!tool || clock > GREETS)) { greeted = true; letterUp() }
     const life = runClock(seconds)
-    if (done && (done.tick !== r.tick || done.isle !== r.isle)) { backFor -= seconds; done = backFor > 0 && !r.escape ? goneOn(done, r.isle, r.tick) : null }
+    if (done && (done.tick !== r.tick || done.isle !== r.isle)) { backFor -= seconds; done = goneOn(done, r.isle, r.tick) }
     news()
     draw(seconds, life)
     giveEscape()

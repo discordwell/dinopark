@@ -113,8 +113,6 @@ export interface GardenHand {
   click(point: Point | null): boolean
   /** The press moved, or was let go. */
   drawn(point: Point | null, done: boolean): void
-  /** The last thing laid, taken back; false when there is none. */
-  undo(): boolean
   /** Opens the card of a piece that stands. */
   open(id: number): void
   /** A bare plate stands out on this piece, to be clicked, until its card has been opened (R362); null: on none. */
@@ -188,8 +186,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const keyOf = (h: Had): string => `${h.what}:${h.when}:${h.ride ?? ''}`
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
-  /** What the last click laid, and when, for the one step back. */
-  let last: { readonly ids: readonly number[]; readonly crate?: true } | null = null
+  /** What the last click laid. */
+  let last: readonly number[] = []
   let looked: number | null = null
   /** The kinds he has seen in the tab, so that one that came since stands there as new; those of a zoo gone on with are none of them new. */
   let known: Set<SceneryKind> | null = null
@@ -328,7 +326,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const park = host.park(), kind = held
     // Over what was laid a moment ago nothing is in hand: it would only say that something stands there.
     const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
-    if (on && last?.ids.includes(on.id)) return null
+    if (on && last.includes(on.id)) return null
     // What was given to him is moved as it is, through its crate.
     const out_ = boxed(park) ?? (moving && GIVEN.has(moving.kind) ? moving : undefined), rowed = line !== null && line.length > 1 && EVERY[kind] !== undefined && !out_
     // Where the gold is, the piece goes on it: a spot is a few pixels from high up, and the hand had slid past them (zoo-2, 25 tries).
@@ -413,12 +411,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
     return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [...(sold.length ? [{ icon: 'money' as const, text: `+${small(back)}`, bad: false }] : []), ...(dear.length ? [{ icon: null, text: CRATED.will(cratedNames(park, dear), dear.length), bad: false }] : [])] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
   }
-  /** `back`: what was laid a moment ago is had back for what it cost, unless he has written on it since. */
-  const takeUp = (ids: readonly number[], back = false): void => {
+  const takeUp = (ids: readonly number[]): void => {
     if (!ids.length) return
-    const dear = !back || host.park().decor?.some((p) => ids.includes(p.id) && p.plate !== undefined)
-    if (host.act({ type: 'decor', put: [], take: ids, ...(dear ? { crate: 'dear' as const } : {}) })) host.play('ui.pick')
-    last = null
+    if (host.act({ type: 'decor', put: [], take: ids, crate: 'dear' })) host.play('ui.pick')
+    last = []
   }
 
   const place = (point: Point): void => {
@@ -427,7 +423,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const from = host.park().nextPiece ?? 1, out = p.action.put[0]!.crate
     if (!host.act(p.action)) return
     host.play('ui.place')
-    last = out === undefined ? { ids: p.action.put.map((_, i) => from + i) } : { ids: [out || from], crate: true }
+    last = out === undefined ? p.action.put.map((_, i) => from + i) : [out || from]
     // The next of them out of its crate, or nothing: a click more had bought a new one.
     if (out !== undefined) { moving = null; box = boxes(host.park(), held)[0]?.id ?? null; if (box === null) held = null; return }
     // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
@@ -610,12 +606,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const s = spotUnder(point.x, point.z)
       if (s >= 0) line = drawTo(line ?? [], { i: sxOf(s), j: syOf(s) })
       if (done) { place(point); line = null }
-    },
-    undo() {
-      if (!last) return false
-      const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
-      if (last.crate && ids.length) { if (host.act({ type: 'decor', put: [], take: ids, crate: true })) host.play('ui.pick'); last = null } else takeUp(ids, true)
-      return ids.length > 0
     },
     open(id) { held = moving = null; looked = id; if (id === invited) invited = null },
     invite(id) { invited = id },

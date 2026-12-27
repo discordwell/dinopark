@@ -19,6 +19,7 @@ import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.t
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay, tickAt } from './clock.ts'
+import { didNow } from './back.ts'
 import { carersEvening, carersMorning } from './carers.ts'
 import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
@@ -274,8 +275,8 @@ export function datesTick(run: Run): void {
 
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
-  const before = run.park.sale, was = run.park
-  const out = act(settled(run), action)
+  const before = run.park.sale, was = run.park, from = settled(run)
+  const out = act(from, action)
   if (!out.ok) return out
   // Nobody buys what is not in its pen: sold in the moment before the men went out, there was no pen to get out of, and the page stood still for good (2026-12-23).
   if (run.escape?.case.pens.some((id) => !out.park.pens.some((p) => p.id === id))) return { ok: false, refusal: { code: 'out' } }
@@ -290,6 +291,7 @@ export function actNow(run: Run, action: Action): Outcome {
     setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })
     tell(run, { kind: 'shed', piece })
   }
+  didNow(run, action, from)
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

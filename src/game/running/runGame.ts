@@ -47,7 +47,9 @@ import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { CARERS, carerParts } from '../../core/view/carerWords.ts'
 import { needAt } from '../../core/view/needAt.ts'
-import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
+import { BACK_STUCK, NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
+import { squareOf } from '../../core/frontback/since.ts'
+import { backNow } from '../../core/running/back.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
@@ -333,9 +335,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     acted = true
     if (action.type === 'pen') pictured = true
-    // What was sold can be had back (D68): on a card that says so, and by the key that takes back what was last laid, whichever of the two was later.
-    if (action.type === 'sell') { saleLast = true; const s = lastSold(run.park); if (s) sold.show(s) }
-    else if (action.type === 'decor' && action.put.length) saleLast = false
+    // What was sold can be had back (D68): on a card that says so, and by the key that takes back whatever he did last.
+    if (action.type === 'sell') { const s = lastSold(run.park); if (s) sold.show(s) }
     // No van comes for one he made nothing of (fetchedNow), and nothing of its pen is left: its keeper stands on that ground (R410). Had back, it is his again.
     const went = action.type === 'sell' ? penById(before, action.id) : undefined
     if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'sold', run.tick), { x: (xOf(went.corner) + sideOf(went) / 2) * M, z: (yOf(went.corner) + sideOf(went) / 2) * M, facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) })
@@ -364,8 +365,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const p = farPen === null ? undefined : penById(run.park, farPen), s = p && screen.reacting() === LINE_FOR_FAR(p.name) ? stationBy(run.park, p.id) : null
     return s ? squareCells(s.post.corner, LINE.side) ?? [] : []
   }
-  /** The last thing he did that can be taken back is a sale, and not something laid. */
-  let saleLast = false
   const unsell = (): void => {
     const s = lastSold(run.park)
     if (!s) return no.say(NOTHING_BACK)
@@ -377,7 +376,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
   }
   // A ride that is drawn or open is what he is at: "There is nothing to take back" was said over a tower he had just pulled out of the cable (day-6, D250).
-  const undo = (): void => { if (rides.undo()) return; if (saleLast && lastSold(run.park)) unsell(); else if (!garden.undo()) unsell() }
+  // Else the last thing he did today goes back, and with the next press the one before it (D319).
+  const undo = (): void => {
+    if (rides.undo()) return
+    const next = backNow(run)
+    if (!next || next.type === 'sell') return unsell()
+    const cell = squareOf(next, run.park), at = cell >= 0 ? cellCentre(cell) : null, had = cashOf(run)
+    if (!take({ tick: run.tick, kind: 'back' })) return no.say(BACK_STUCK)
+    acted = true
+    const m = cashOf(run) - had
+    if (at && Math.abs(m) >= 0.05) over_.money(`back:${run.told}:${cell}`, at.x, at.z, m)
+    sound?.play(Math.abs(m) >= 0.05 ? 'ui.cash' : 'ui.pick')
+  }
   /** Anything lifted is the core's pickUp (04 8.4), sent only where it does something. */
   const lift = (): boolean => {
     const out = act({ ...run.park, cashM: cashOf(run) }, { type: 'pickUp' })
