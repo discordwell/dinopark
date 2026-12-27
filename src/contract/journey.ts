@@ -43,6 +43,8 @@ export interface Journey {
   readonly did?: readonly { readonly area: HeartId; readonly what: Deed }[]
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
+  /** R394: the men who fell on the roads he has been over, each at its place on the island, metres: a wreath lies there by day. */
+  readonly fell?: readonly { readonly name: string; readonly at: Vec2 }[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
   readonly crossed?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */

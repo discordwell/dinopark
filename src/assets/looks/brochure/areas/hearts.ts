@@ -135,7 +135,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number }
+export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string] }
 
 export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
 
@@ -156,7 +156,7 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'jeepYard': jeepYard(m); break
     case 'gunRoom': gunRoom(m); break
     case 'halt': halt(m); break
-    case 'plane': plane(m, false); break
+    case 'plane': plane(m, false, v.tail); break
     case 'jeep': taxi(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break

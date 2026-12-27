@@ -3,7 +3,7 @@
  * has answered letters or had guests enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
-import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
+import { BIG_ONE, HEARTS, MORNING, type HeartId } from '../data/areas.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
@@ -35,8 +35,8 @@ export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
 export function ripe(isle: Isle): boolean {
   const built = isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built)
   if (isle.day + 1 >= BIG_ONE.late && hunters(isle) >= BIG_ONE.hunters && built.some((a) => a.id === chairIn(isle))) return true
-  const grown = isle.letter.open >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
-  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+  const grown = isle.letter.decided.length >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
+  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.day + 1 >= BIG_ONE.late)
 }
 
 /** Days from the dawn it is ripe, more for the island's middling safety. */
@@ -97,7 +97,8 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   if (!r.cut) return false
   // They talk of the one the siren named, not of the first pen that broke (day-3, D166: "Juniper and the hurt", when it was Basil who got out).
   const chair = chairIn(r.isle), out = (r.escape?.case ?? bigCase(r.isle))?.pens[0], leader = ((site) => [out, report.broken[0]].map((id) => site.pens.find((p) => p.id === id)).find((p) => p) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
-  let isle = r.isle
+  const out_ = [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.flatMap((f) => (f.road ? [{ name: f.name, x: f.road.x, z: f.road.z }] : [])))
+  let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
   for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1)))
   r.isle = {
@@ -121,7 +122,7 @@ function wokenTo(area: Area, report: NightReport, day: string): Area {
   const homes = new Set(site.pens.map((p) => p.id))
   const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
   const room = (buildingsOf(site, 'control')[0] ?? site.buildings[0]!).id
-  const fallen = [...site.fallen, ...report.fallen.map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
+  const fallen = [...site.fallen, ...report.fallen.filter((f) => !f.road).map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
   // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
   const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
   const ranges = area.ranges.map((g): Range => {

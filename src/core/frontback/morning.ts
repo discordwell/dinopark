@@ -32,7 +32,7 @@ export interface NightReport {
    * `cut` (gameplay round nineteen, R160): one the cut took before the night's first frame, the day's price, on no card
    * and in no row of the night: the morning's to say. Absent: a man who died in the player's frame.
    */
-  readonly fallen: readonly { readonly name: string; readonly building: number; readonly cut?: true }[]
+  readonly fallen: readonly { readonly name: string; readonly building: number; readonly cut?: true; /** Out on a road between two areas, metres of the island (R394): his wreath lies there. */ readonly road?: { readonly x: number; readonly z: number } }[]
   /** R389, on the island: the pens whose animals know him since the night; and what he did for one there that nobody asked of him. Absent: none, nothing. */
   readonly knows?: readonly number[]
   readonly did?: readonly Deed[]

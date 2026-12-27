@@ -14,7 +14,7 @@ const TIMBER = ['#5c4b39', '#6b5842', '#7a664c', '#4f4132'] as const
 const STONE = ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'] as const
 const YELLOW = '#c9952f'
 /** Stone, leaf and iron against the sky: printed as they are, whatever lamp burns (tile.wicket). */
-const SKY = { leaf: ['#14201a', '#1b2a20', '#111b17'], stone: ['#1d2322', '#262c2a', '#191f1f'], iron: ['#20282a', '#29322f', '#1a2122'], bone: ['#4a4a40', '#53523f', '#434439'] } as const
+const SKY: Inks = { leaf: ['#14201a', '#1b2a20', '#111b17'], stone: ['#1d2322', '#262c2a', '#191f1f'], iron: ['#20282a', '#29322f', '#1a2122'], bone: ['#4a4a40', '#53523f', '#434439'] }
 const LEAF = ['#123f33', '#1c5a3b', '#2f7a42', '#4d9646'] as const
 
 /** A clipped hedge along X, `long` metres of it, `half` deep to each side, its ends rounded off. */
@@ -159,38 +159,41 @@ export function rubble(m: Cut, half: number, long: number, drop: number, seed: n
 
 // ---------------------------------------------------------------- each zone's one tall thing
 
-export function mark(m: Cut, of: LandCharacter, seed: number): void {
-  if (of === 'garden') return ribs(m)
-  if (of === 'wood') return deadTree(m, seed)
-  if (of === 'quarry') return pillar(m, seed)
-  if (of === 'works') return hopper(m)
-  if (of === 'water') return pump(m)
-  return digger(m)
+/** `inks`: by night against the sky; by day, beside the island's roads (DAY_INKS, R394), the same things in the sun. */
+export function mark(m: Cut, of: LandCharacter, seed: number, inks: Inks = SKY): void {
+  if (of === 'garden') return ribs(m, inks)
+  if (of === 'wood') return deadTree(m, seed, inks)
+  if (of === 'quarry') return pillar(m, seed, inks)
+  if (of === 'works') return hopper(m, inks)
+  if (of === 'water') return pump(m, inks)
+  return digger(m, inks)
 }
+type Inks = { readonly [k in 'leaf' | 'stone' | 'iron' | 'bone']: readonly [string, string, string] }
+export const DAY_INKS: Inks = { leaf: ['#8a7159', '#9b8168', '#7b644e'], stone: ['#c8b795', '#d6c6a4', '#b7a582'], iron: ['#7f9aa3', '#94aeb6', '#6b858e'], bone: ['#fff0cf', '#f7e3ba', '#ecd6a8'] }
 
 /** Three pairs of ribs over the ground, as a park plants them for a gate. */
-function ribs(m: Cut): void {
+function ribs(m: Cut, S: Inks): void {
   for (const [k, z] of [-1.7, 0, 1.7].entries()) for (const s of [-1, 1]) {
     const p = (t: number): V => [s * (3.4 * cos(t * 1.32) ** 0.8), 0.1 + 6.4 * sin(t * 1.57) - k * 0.2, z + 0.5 * t]
     m.surface = tile.wicket
     for (let j = 0; j < 7; j++) {
       const w = 0.36 - j * 0.035
-      m.beam(SKY.bone[(j + k) % 3]!, p(j / 7), p((j + 1.05) / 7), w, w * 0.7)
+      m.beam(S.bone[(j + k) % 3]!, p(j / 7), p((j + 1.05) / 7), w, w * 0.7)
     }
     m.surface = tile.outcrop
     m.box('#7d776c', s * 3.4, 0.22, z, 0.8, 0.5, 0.8)
   }
   m.surface = tile.wicket
-  m.beam(SKY.bone[1], [0, 6.35, -2.1], [0, 5.9, 2.7], 0.34, 0.26)
+  m.beam(S.bone[1], [0, 6.35, -2.1], [0, 5.9, 2.7], 0.34, 0.26)
 }
 
 /** A tree killed standing: a split trunk and bare arms, higher than anything green. */
-function deadTree(m: Cut, seed: number): void {
+function deadTree(m: Cut, seed: number, S: Inks): void {
   const r = random(97 + seed)
   m.surface = tile.wicket
   const limb = (from: V, dir: V, long: number, w: number, deep: number): void => {
     const to: V = [from[0] + dir[0] * long, from[1] + dir[1] * long, from[2] + dir[2] * long]
-    m.beam(pick(SKY.leaf, deep + seed), from, to, w)
+    m.beam(pick(S.leaf, deep + seed), from, to, w)
     if (deep === 0) return
     for (let k = 0; k < (deep > 2 ? 3 : 2); k++) {
       const a = r() * 2 * PI
@@ -209,7 +212,7 @@ function deadTree(m: Cut, seed: number): void {
 }
 
 /** What the quarry left standing: a leaning stack of beds with a cap wider than its neck. */
-function pillar(m: Cut, seed: number): void {
+function pillar(m: Cut, seed: number, S: Inks): void {
   const r = random(23 + seed)
   const beds: readonly (readonly [number, number, number])[] = [[0, 2.1, 1.5], [1.4, 1.8, 1.3], [2.6, 1.45, 1.2], [3.7, 1.15, 1.3], [4.9, 1.35, 0.9], [5.7, 1.95, 1.1]]
   for (const [i, [y, w, h]] of beds.entries()) {
@@ -223,20 +226,20 @@ function pillar(m: Cut, seed: number): void {
     m.surface = i > 2 ? tile.wicket : tile.outcrop + HOLDS
     for (let j = 0; j < sides; j++) {
       const k = (j + 1) % sides
-      m.quad(i > 2 ? pick(SKY.stone, i + j) : STONE[(i + j) % 4]!, under[k]!, under[j]!, lip[j]!, lip[k]!)
-      m.quad(i > 2 ? SKY.stone[1] : '#c9bda2', lip[k]!, lip[j]!, top[j]!, top[k]!)
+      m.quad(i > 2 ? pick(S.stone, i + j) : STONE[(i + j) % 4]!, under[k]!, under[j]!, lip[j]!, lip[k]!)
+      m.quad(i > 2 ? S.stone[1] : '#c9bda2', lip[k]!, lip[j]!, top[j]!, top[k]!)
     }
-    for (let j = 1; j < sides - 1; j++) m.tri(i > 2 ? SKY.stone[1] : '#5f7a45', top[0]!, top[j + 1]!, top[j]!)
+    for (let j = 1; j < sides - 1; j++) m.tri(i > 2 ? S.stone[1] : '#5f7a45', top[0]!, top[j + 1]!, top[j]!)
   }
 }
 
 /** The feed hopper: a banded bin with a cone for a foot on four legs, its ladder, its spout. */
-function hopper(m: Cut): void {
+function hopper(m: Cut, S: Inks): void {
   m.surface = tile.wicket
-  m.post(SKY.iron[0], 0, 5.9, 0, 1.55, 3.2, 1.55, 10)
-  for (const y of [4.5, 5.6, 6.7]) m.post(SKY.iron[1], 0, y, 0, 1.6, 0.14, 1.6, 10)
-  m.post(SKY.iron[2], 0, 3.75, 0, 0.42, 1.2, 1.5, 10)
-  m.post(SKY.iron[1], 0, 7.85, 0, 1.6, 0.75, 0.25, 10)
+  m.post(S.iron[0], 0, 5.9, 0, 1.55, 3.2, 1.55, 10)
+  for (const y of [4.5, 5.6, 6.7]) m.post(S.iron[1], 0, y, 0, 1.6, 0.14, 1.6, 10)
+  m.post(S.iron[2], 0, 3.75, 0, 0.42, 1.2, 1.5, 10)
+  m.post(S.iron[1], 0, 7.85, 0, 1.6, 0.75, 0.25, 10)
   m.surface = tile.enamel + HOLDS
   for (const x of [-1.25, 1.25]) for (const z of [-1.25, 1.25]) m.beam('#4a5654', [x * 1.15, 0, z * 1.15], [x, 4.5, z], 0.17)
   for (const s of [-1, 1]) {
@@ -249,7 +252,7 @@ function hopper(m: Cut): void {
 }
 
 /** A wind pump on a lattice: its wheel of blades stopped, two of them gone, its tail out. */
-function pump(m: Cut): void {
+function pump(m: Cut, S: Inks): void {
   m.surface = tile.enamel + HOLDS
   const at = (x: number, z: number, y: number): V => [x * (1.35 - y * 0.145), y, z * (1.35 - y * 0.145)]
   const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const
@@ -258,11 +261,11 @@ function pump(m: Cut): void {
     m.surface = tile.enamel + HOLDS
     m.beam('#4a5654', at(x, z, 0), at(x, z, 4), 0.13)
     m.surface = tile.wicket
-    m.beam(SKY.iron[1], at(x, z, 4), at(x, z, 7.6), 0.12)
+    m.beam(S.iron[1], at(x, z, 4), at(x, z, 7.6), 0.12)
     for (const y of [0.2, 2, 3.8, 5.6]) {
       m.surface = y < 3.5 ? tile.enamel + HOLDS : tile.wicket
-      m.beam(y < 3.5 ? '#4a5654' : SKY.iron[0], at(x, z, y), at(u, v, y + 1.7), 0.06)
-      m.beam(y < 3.5 ? '#4a5654' : SKY.iron[0], at(x, z, y + 1.7), at(u, v, y + 1.7), 0.07)
+      m.beam(y < 3.5 ? '#4a5654' : S.iron[0], at(x, z, y), at(u, v, y + 1.7), 0.06)
+      m.beam(y < 3.5 ? '#4a5654' : S.iron[0], at(x, z, y + 1.7), at(u, v, y + 1.7), 0.07)
     }
   }
   m.surface = tile.wicket
@@ -270,11 +273,11 @@ function pump(m: Cut): void {
     if (i === 3 || i === 9) continue
     const a = (i / 14) * 2 * PI + 0.2
     const [s, c] = [sin(a), cos(a)]
-    m.quad(pick(SKY.iron, i), [s * 0.4 - c * 0.09, 7.7 + c * 0.4 + s * 0.09, 0.62], [s * 0.4 + c * 0.09, 7.7 + c * 0.4 - s * 0.09, 0.7], [s * 1.75 + c * 0.26, 7.7 + c * 1.75 - s * 0.26, 0.78], [s * 1.75 - c * 0.26, 7.7 + c * 1.75 + s * 0.26, 0.56])
+    m.quad(pick(S.iron, i), [s * 0.4 - c * 0.09, 7.7 + c * 0.4 + s * 0.09, 0.62], [s * 0.4 + c * 0.09, 7.7 + c * 0.4 - s * 0.09, 0.7], [s * 1.75 + c * 0.26, 7.7 + c * 1.75 - s * 0.26, 0.78], [s * 1.75 - c * 0.26, 7.7 + c * 1.75 + s * 0.26, 0.56])
   }
-  m.beam(SKY.iron[2], [0, 7.7, 0.7], [0, 7.75, -1.9], 0.1)
-  m.quad(SKY.iron[1], [0, 7.3, -1.7], [0, 7.4, -2.9], [0, 8.4, -2.9], [0, 8.1, -1.7])
-  m.quad(SKY.iron[1], [0, 8.1, -1.7], [0, 8.4, -2.9], [0, 7.4, -2.9], [0, 7.3, -1.7])
+  m.beam(S.iron[2], [0, 7.7, 0.7], [0, 7.75, -1.9], 0.1)
+  m.quad(S.iron[1], [0, 7.3, -1.7], [0, 7.4, -2.9], [0, 8.4, -2.9], [0, 8.1, -1.7])
+  m.quad(S.iron[1], [0, 8.1, -1.7], [0, 8.4, -2.9], [0, 7.4, -2.9], [0, 7.3, -1.7])
   // Its trough, brim full.
   m.surface = tile.outcrop
   m.box('#8a7e6b', 0, 0.3, 1.9, 2.6, 0.6, 1)
@@ -283,7 +286,7 @@ function pump(m: Cut): void {
 }
 
 /** A digger where its driver left it: tracks, cab, the arm up over its heap and the bucket hanging. */
-function digger(m: Cut): void {
+function digger(m: Cut, S: Inks): void {
   m.surface = tile.enamel + HOLDS
   for (const s of [-1, 1]) {
     m.box('#2b2b28', s * 0.95, 0.42, 0, 0.55, 0.8, 3.1)
@@ -294,10 +297,10 @@ function digger(m: Cut): void {
   m.box('#b9862c', -0.55, 2.35, 0.1, 0.95, 1.25, 1.25)
   m.surface = tile.wicket
   m.panel('#1a2122', -0.55, 2.45, 0.735, 0.74, 0.8)
-  m.beam(SKY.iron[1], [0.35, 1.7, 0.6], [0.45, 5.7, 2.1], 0.42)
-  m.beam(SKY.iron[1], [0.45, 5.7, 2.1], [0.5, 7.2, 3.9], 0.36)
-  m.beam(SKY.iron[0], [0.5, 7.2, 3.9], [0.5, 4.3, 5], 0.3)
-  m.beam(SKY.iron[2], [0.2, 2.6, 0.9], [0.3, 5.2, 2.5], 0.14)
+  m.beam(S.iron[1], [0.35, 1.7, 0.6], [0.45, 5.7, 2.1], 0.42)
+  m.beam(S.iron[1], [0.45, 5.7, 2.1], [0.5, 7.2, 3.9], 0.36)
+  m.beam(S.iron[0], [0.5, 7.2, 3.9], [0.5, 4.3, 5], 0.3)
+  m.beam(S.iron[2], [0.2, 2.6, 0.9], [0.3, 5.2, 2.5], 0.14)
   m.surface = tile.enamel + HOLDS
   m.box('#5a5148', 0.5, 3.85, 5, 1.05, 0.8, 0.85)
   for (let i = 0; i < 4; i++) m.box('#c9bda2', 0.12 + i * 0.25, 3.36, 5.35, 0.1, 0.26, 0.12)

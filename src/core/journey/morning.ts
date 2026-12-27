@@ -34,7 +34,7 @@ function nearest(isle: Pick<Isle, 'areas'>, area: HeartId, at: Vec2 | null): num
 export function morningsOf(isle: Pick<Isle, 'areas'>, journey: Journey, card: EndingCard): readonly AreaMorning[] {
   const named = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
   const first = card.fates.filter((f) => card.there?.includes(f.member) !== true && (f.fate === 'culled' || (f.fate === 'died' && !named.has(f.name))))
-    .map((f) => ({ name: f.name, building: -1, ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }))
+    .map((f) => ({ name: f.name, building: -1, ...((at) => (at ? { road: at } : {}))(journey.fell?.find((x) => x.name === f.name)?.at), ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }))
   return journey.past.map((p, i): AreaMorning => ({
     area: p.area,
     report: { ending: card.ending, broken: p.broken, dead: p.dead, ...(p.seen ? { seen: p.seen } : {}), fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))], ...(p.knows === undefined ? {} : { knows: p.knows }), ...((did) => (did.length === 0 ? {} : { did }))((journey.did ?? []).filter((d) => d.area === p.area).map((d) => d.what)) },

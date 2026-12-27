@@ -50,7 +50,7 @@ it('says why fewer want to come than this morning, and why rooms stand empty', (
   expect(fewerOf(morning, readIsle(without(without(r.isle, best!.pen), least!.pen)))).toContain(`${name} is not in its pen`)
   expect(fewerOf(morning, morning)).toBeNull()
   // The landing's own hotel stands beside the runway.
-  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toMatch(/for 20 rooms\. 20 more stand empty: the planes are too loud/)
+  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toMatch(/for 20 rooms\. 20 more stand empty: the planes are too loud for the hotel at the landing/)
 })
 
 const RICH = { cashM: 900, crates: [] } as const

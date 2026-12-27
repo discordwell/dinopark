@@ -19,6 +19,7 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
+import { SAY_NURSE } from './nurseUi.ts'
 import { COPY_NAME, ORDER_FROM, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
@@ -31,7 +32,7 @@ export const BREED_CSS = `
 .lampcard .step{display:inline-block;font:700 12px/1.3 system-ui,sans-serif;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:#fffaea;border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
-.breed button.on{background:#ffb928;border-color:#123849}
+.breed button.on{background:#ffb928;border-color:#123849}.breed button.on:hover:not(:disabled){background:#ffcb5c;border-color:#123849}
 .breed .x{border:0;background:none;font-size:16px;padding:0 5px;margin-left:auto}
 .breed .good{color:#007b4f}.breed .bad{color:#b3261e}.breed .dim{color:#123849a6}
 .breed h3{margin:0;font:700 19px Georgia,serif}
@@ -90,7 +91,7 @@ export const BREED_CSS = `
 .note h4{margin:0;font:700 16px Georgia,serif;color:#136372}.note q{font:italic 600 14px/1.35 Georgia,serif;quotes:none}
 .note .like{flex:1;min-height:84px;display:flex;align-items:center;justify-content:center;overflow:hidden}.note .like img{width:172px;margin:-22px 0}
 .note .want{font-weight:800;font-size:15px}.note .pay{font-weight:700}.note .go{margin-top:auto;display:flex;flex-direction:column;gap:5px}
-.note .who{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:3px 7px}.note .who svg{width:28px;height:28px;flex:none}.note .who span{flex:1;line-height:1.15}.note .who small{display:block;font-weight:600;color:#123849a6}
+.note .nay{align-self:center;background:none!important;border-color:transparent!important;font-weight:600;font-size:13px;color:#45616a;text-decoration:underline;text-underline-offset:2px}.note .who{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:3px 7px}.note .who svg{width:28px;height:28px;flex:none}.note .who span{flex:1;line-height:1.15}.note .who small{display:block;font-weight:600;color:#123849a6}
 .jars{display:flex;flex-wrap:wrap;gap:8px;background:#6953ce;border:2px solid #123849;border-radius:9px;padding:12px 10px 4px;box-shadow:inset 0 -9px 0 #40347f}
 .jar{position:relative;width:74px;border:0!important;background:none!important;padding:0!important;display:flex;flex-direction:column;align-items:center;color:#fff!important;font-size:12px!important;line-height:1.15;margin-bottom:12px}
 .jar>i{display:block;width:44px;height:52px;border:2px solid #123849;border-radius:7px 7px 12px 12px;background:linear-gradient(#ffffffcc 0 34%,var(--c) 34%);position:relative;box-shadow:inset 6px 0 0 #ffffff55}
@@ -136,13 +137,14 @@ export function shellHtml(species: SpeciesId, genes: Genes, picture: Picture): s
 const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[]): string => rowsOf(species, genes, met).map((r) => `<li>${esc(r.text)}</li>`).join('') || '<li class="dim" style="color:#fff3d099">Like any other</li>'
 
 /** The eggs of one clutch, to choose from. */
-export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture): string {
+/** `told`: what he has told the nurse stands, and whether she called him for this clutch; null: she calls for every one. `button`: the way to tell her. */
+export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture, told: { readonly called: boolean } | null = null, button = ''): string {
   const { lamp } = SAY_BREED, left = c.keep - c.kept.length, gone = c.eggs.length - c.keep
   // Of three, the one that is nearest to the animal he drew says so in words; the others have its marks beside them.
   const near = c.eggs.map((e) => { const t = towards(want, c.species, e.genes); return t?.it ? Infinity : t?.has ?? 0 }), most = Math.max(...near)
   return `<div class="hd"><h3>${esc(lamp.title(c.parents[0], c.parents[1]))}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
-    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
-    `<div class="ft dim">${c.settled ? 'It hatches when it is ready.' : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</div>`
+    `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, met)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(want!.name, most === Infinity))}</span></div>` : told && c.news?.some((n) => n.egg === i) ? `<div><span class="step">${esc(SAY_NURSE.unseen)}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
+    `<div class="ft dim"><span>${c.settled ? 'It hatches when it is ready.' : told && !told.called ? esc(SAY_NURSE.others(money(eggPriceM(c.species)))) : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</span>${button}</div>`
 }
 
 const ARROW = { 1: '&#9650;', 0: '&#8211;', '-1': '&#9660;' } as const
@@ -243,7 +245,7 @@ export function ordersHtml(rows: readonly { readonly o: Order; readonly picture:
   if (!rows.length) return `<div class="dim" style="padding:30px;text-align:center;font-weight:600">${SAY_ORDER.empty}</div>`
   return `<div class="board${rows.length > 3 ? ' four' : ''}">${rows.map(({ o, who, picture, drawn }) => {
     const f = ORDER_FROM[o.id]!, kind = o.whom === 'any' || o.whom === 'hunter' || o.whom === 'grazer' ? 'triceratops' : o.whom, full = orderPaysM(o)
-    return `<div class="note"><h4>${esc(f.from)}</h4><q>${esc(f.says)}</q><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'A jar of something, and its price' : esc(SAY_ORDER.over(money(full)))}</div><div class="like">${img(picture)}</div><div class="go">${drawn && !who.some((w) => w.share === 1) ? `<div class="good" style="font-size:12.5px">${esc(SAY_ORDER.drawn(drawn))}</div>` : ''}${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' on' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Send ${esc(w.who.name)} away?` : esc(w.who.name)}<small>${w.share < 1 ? 'a little of it' : 'just what they want'}</small></span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">Shown all over it pays in full.</div>' : '') : drawn ? '' : `<div class="dim">${SAY_ORDER.none}</div><button data-b="wantThis" data-order="${o.key}">Breed one</button>`}</div></div>`
+    return `<div class="note"><h4>${esc(f.from)}</h4><q>${esc(f.says)}</q><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'A jar of something, and its price' : esc(SAY_ORDER.over(money(full)))}</div><div class="like">${img(picture)}</div><div class="go">${drawn && !who.some((w) => w.share === 1) ? `<div class="good" style="font-size:12.5px">${esc(SAY_ORDER.drawn(drawn))}</div>` : ''}${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' on' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Send ${esc(w.who.name)} away?` : esc(w.who.name)}<small>${w.share < 1 ? 'a little of it' : 'just what they want'}</small></span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">Shown all over it pays in full.</div>' : '') : drawn ? '' : `<div class="dim">${SAY_ORDER.none}</div><button data-b="wantThis" data-order="${o.key}">Breed one</button>`}<button class="nay" data-b="noOrder" data-order="${o.key}">${esc(SAY_ORDER.no)}</button></div></div>`
   }).join('')}</div>`
 }
 

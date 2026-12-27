@@ -2,7 +2,7 @@
  * Who writes with a wish for something else than guests, and when (R378, parties.ts). Everything they ask can be had as they ask it: the way to do it is found first, and the
  * letter is written from it, with what it costs.
  */
-import { FRIEND_SEES, PARTY, RESORT, RIDE, type PartyKind, type SeenHow } from '../data/areas.ts'
+import { AGAIN, FRIEND_SEES, GREAT, GREAT_PAYS, LETTER_ONCE, PARTY, RESORT, RIDE, SETS, type AgainKey, type GreatKey, type PartyKind, type SeenHow } from '../data/areas.ts'
 import { attentionOf } from '../frontback/attention.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { stepsWithFood } from '../frontback/facing.ts'
@@ -12,17 +12,19 @@ import { tryAct, type AreaAct } from './acts.ts'
 import type { Passed } from './day.ts'
 import { fitCorners } from './fits.ts'
 import { lent } from './site.ts'
-import { oneRail, seenSo, standing, without, type Standing } from './parties.ts'
+import { nextWho, oneRail, seenSo, standing, statueFor, without, type Standing } from './parties.ts'
+import { ridesOver, setsAct, type Sets } from './setBy.ts'
 import { lookedAt, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { isFriend } from './given.ts'
-import { letterNow, type Area, type Crate, type Friend, type Isle, type Party } from './state.ts'
+import { letterNow, type Area, type Crate, type Friend, type Isle, type Party, type Said } from './state.ts'
 
 export interface WayTo { readonly act: AreaAct; readonly priceM: number; readonly by: NonNullable<Party['way']> }
 /** Places tried whole for one way, after the ground alone has said that they may do. */
 const TRIED = 16
 const LENT = 1e4
 /** The cheapest click that makes it stand so, or null where none was found: one of the animals moved, a resort moved, or a new one. */
-export function wayTo(isle: Isle, p: Pick<Party, 'who' | 'how'>, seed: number): WayTo | null {
+export function wayTo(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>, seed: number): WayTo | null {
+  if (p.sets) return setsWay(isle, p, seed)
   const rich: Isle = { ...isle, cashM: LENT }, rng = createRng(isle.seed).fork(`way:${seed}`), about = p.who.map((w) => standing(isle, w))
   if (about.includes(null)) return null
   let best: WayTo | null = null
@@ -98,24 +100,79 @@ function friends(isle: Isle): { readonly at: Standing; readonly friend: Friend; 
   })
 }
 
+/** From the second week on (R395). */
+const isLate = (isle: Isle): boolean => isle.day + 1 >= LETTER_ONCE.from
+/** The cheapest click by which it stands as one of them asks who wants something set there; for a ride, the pen moved beside one. */
+function setsWay(isle: Isle, p: Pick<Party, 'who' | 'sets'>, seed: number): WayTo | null {
+  const at = standing(isle, p.who[0]!), rich: Isle = { ...isle, cashM: LENT }
+  if (!at || !p.sets) return null
+  const tried = (act: AreaAct | null, by: NonNullable<Party['way']>): WayTo | null => { const t = act && tryAct(rich, act); return t?.ok && seenSo(t.isle, p) ? { act: act!, priceM: t.priceM, by } : null }
+  if (p.sets.piece !== 'ride') return tried(setsAct(isle, at, p.sets), 'set')
+  const { area, pen } = at, rng = createRng(isle.seed).fork(`ride:${seed}`), beside = new Set(ridesOver(area, isle.day)), side = sideOf(pen)
+  const near = TURNS.flatMap((turn) => fitCorners(area, { pen: pen.species, genes: pen.genes }, turn, pen.id).filter((corner) => (squareCells(corner, side) ?? []).some((c) => beside.has(c))).map((corner) => ({ corner, turn, at: rng.next() })))
+  let best: WayTo | null = null
+  for (const { corner, turn } of near.sort((x, y) => x.at - y.at).slice(0, TRIED)) { const w = tried({ do: 'site', area: area.id, action: { type: 'move', id: pen.id, corner, turn } }, 'animal'); if (w && (!best || w.priceM < best.priceM)) best = w }
+  return best
+}
+/**
+ * Who writes for something he is to set by his own hand: by turns one of the great houses, about whoever he has done most with, and one whose wish he has met before, about the
+ * same animal. Null where nobody is left, or nothing could be had as they would ask it.
+ */
+function asksToSet(isle: Isle): Party | null {
+  const day = isle.day + 1, past = isle.parties ?? [], wrote = new Set(past.map((p) => p.said)), all = known(isle), n = past.filter((p) => p.kind === 'sets').length
+  const make = (a: Standing, said: Said, sets: Sets, paysM: (priceM: number) => number, ride?: string): Party | null => {
+    const p = { who: [a.pen.who!], sets }
+    if (seenSo(isle, p)) return null
+    const way = setsWay(isle, p, n * 31 + a.pen.id)
+    return way && { kind: 'sets', nth: n, on: day, by: day + SETS.days, paysM: Math.round(paysM(way.priceM)), costM: way.priceM, way: way.by, said, ...p, ...(ride ? { ride } : {}) }
+  }
+  const great = (): Party | null => {
+    for (const key of Object.keys(GREAT) as GreatKey[]) {
+      if (wrote.has(`great:${key}`)) continue
+      const { piece, n: many, at, paysM } = GREAT[key], pays = (): number => paysM * Math.min(GREAT_PAYS.most, Math.max(1, isle.guests / GREAT_PAYS.at))
+      for (const a of all.slice(0, 6)) {
+        // Of a ride they speak by its name: one that stands where the animal lives, and goes by without it.
+        const ride = piece === 'ride' ? [...(a.area.site.coasters ?? []).filter((c) => c.open !== undefined), ...(a.area.site.lines ?? []).filter((l) => l.open)].at(-1)?.name : undefined
+        if (piece === 'ride' && !ride) continue
+        const p = make(a, `great:${key}`, { piece, n: many, at }, pays, ride)
+        if (p) return p
+      }
+    }
+    return null
+  }
+  const again = (): Party | null => {
+    for (const was of past) {
+      if (was.how !== 'met' || !was.said || !(was.said in AGAIN) || day < was.day + SETS.after || wrote.has(`again:${was.said as AgainKey}`)) continue
+      const key = was.said as AgainKey, a = was.who.length ? standing(isle, was.who[0]!) : all[0]
+      const p = a && a.pen.who !== undefined && !a.area.site.broken.includes(a.pen.id) ? make(a, `again:${key}`, { ...AGAIN[key], at: 'pen' }, (m) => m + SETS.overM + SETS.guestM * isle.guests) : null
+      if (p) return p
+    }
+    return null
+  }
+  return n % 2 ? again() ?? great() : great() ?? again()
+}
+
 /** What one guest leaves here in a day, $M. */
 const perGuest = (read: IsleReading): number => (read.guests > 0 ? read.takesM / read.guests : 0)
 const half = (m: number): number => Math.round(m * 2) / 2
 
 /** Who writes this morning with a wish of this kind; null where nothing of his is as they would need it. */
 function asksFor(isle: Isle, kind: PartyKind): Party | null {
-  const day = isle.day + 1, all = known(isle), read = readIsle(isle), letter = letterNow(isle), n = isle.parties?.length ?? 0, nth = (isle.parties ?? []).filter((p) => p.kind === kind).length, back = friends(isle)
+  const day = isle.day + 1, all = known(isle), read = readIsle(isle), letter = letterNow(isle), n = isle.parties?.length ?? 0, nth = (isle.parties ?? []).filter((p) => p.kind === kind).length, back = friends(isle), late = isLate(isle)
   if (kind === 'sees') {
     let left = ASKED
     const top = all.slice(0, 7)
     /** Somebody who wants `a` seen so, with one of `others` where it takes two. */
     const sees = (a: Standing, how: SeenHow, others: readonly Standing[], friend?: Friend): Party | null => {
+      // Nobody writes the same letter twice: a tailor's coat had to be seen again nine days later (R395).
+      const who = friend ? nth : nextWho(isle, how)
+      if (who === null) return null
       for (const b of how === 'water' || how === 'loop' ? [null] : others.filter((x) => x.pen.species !== a.pen.species)) {
         const p = { who: [a.pen.who!, ...(b ? [b.pen.who!] : [])], how }
-        if (seenSo(isle, p)) continue
+        if (seenSo(isle, p) || statueFor(isle, p)) continue
         if (left-- <= 0) return null
         const way = wayTo(isle, p, n * 97 + left)
-        if (way) return { kind, nth, on: day, by: day + PARTY.sees.days, paysM: Math.round(way.priceM + PARTY.sees.overM + PARTY.sees.guestM * isle.guests), costM: way.priceM, way: way.by, ...p, ...(friend ? { friend } : {}) }
+        if (way) return { kind, nth: who, on: day, by: day + PARTY.sees.days, paysM: Math.round(way.priceM + PARTY.sees.overM + PARTY.sees.guestM * isle.guests), costM: way.priceM, way: way.by, ...p, ...(friend ? { friend } : {}) }
       }
       return null
     }
@@ -128,19 +185,23 @@ function asksFor(isle: Isle, kind: PartyKind): Party | null {
   if (kind === 'rail') {
     // On the letter's own last day: while one lies open they write only as that is near, so that a yes is a day taken from it (D107: "an easy yes"). With none, the day after tomorrow.
     const last = letter !== null && isle.letter.by > day && isle.letter.by <= day + ASK_AHEAD, by = last ? isle.letter.by : day + 2
-    if (letter && !last) return null
+    // The one letter that counts guests late in the island's life lies there for two weeks: nobody waits for its last day.
+    if (letter && !last && !late) return null
     const fewer = ({ area, pen }: Standing): number => { const a = read.areas.find((x) => x.area.id === area.id)!; return Math.round(read.guests - without(read, { area: a, guests: a.pens.find((x) => x.pen === pen.id)!.guests })) }
     // Somebody he has met, about the one he knows; else, of those he has done most with, the one that most would stay away for.
     const met = back.map((f) => ({ ...f, fewer: fewer(f.at) })).find((f) => f.fewer > 0)
-    const top = met ?? all.slice(0, 5).map((at) => ({ at, fewer: fewer(at), friend: undefined })).sort((x, y) => y.fewer - x.fewer).find((x) => x.fewer >= PARTY.rail.guests)
+    const who = nextWho(isle, 'day')
+    const top = met ?? (who === null ? [] : all).slice(0, 5).map((at) => ({ at, fewer: fewer(at), friend: undefined })).sort((x, y) => y.fewer - x.fewer).find((x) => x.fewer >= PARTY.rail.guests)
     if (!top) return null
     const costM = half(top.fewer * perGuest(read))
-    return { kind, nth, on: day, by, paysM: Math.round(costM * PARTY.rail.pays + (last ? letter.paysM * PARTY.rail.letter : PARTY.rail.overM)), who: [top.at.pen.who!], costM, fewer: top.fewer, ...(top.friend ? { friend: top.friend } : {}) }
+    return { kind, nth: top.friend ? nth : who!, on: day, by, paysM: Math.round(costM * PARTY.rail.pays + (last ? letter.paysM * PARTY.rail.letter : PARTY.rail.overM)), who: [top.at.pen.who!], costM, fewer: top.fewer, ...(top.friend ? { friend: top.friend } : {}) }
   }
-  // Two quiet days that end with the letter's last: whoever wants both has to be there first.
-  if (!letter || isle.letter.by < day + PARTY.quiet.days || isle.letter.by > day + ASK_AHEAD) return null
+  // Two quiet days that end with the letter's last: whoever wants both has to be there first. Late, with no such letter near its end, the day after tomorrow and the next.
+  const ends = letter !== null && isle.letter.by >= day + PARTY.quiet.days && isle.letter.by <= day + ASK_AHEAD
+  const who = nextWho(isle, 'quiet')
+  if ((!ends && !late) || who === null) return null
   const most = Math.round((isle.guests * PARTY.quiet.share) / 5) * 5, fewer = Math.round(isle.guests - most), costM = Math.round(fewer * perGuest(read) * PARTY.quiet.days)
-  return fewer < 10 ? null : { kind, nth, on: day, by: isle.letter.by - PARTY.quiet.days + 1, paysM: Math.round(costM + PARTY.quiet.letter * letter.paysM), who: [], costM, fewer, most }
+  return fewer < 10 ? null : { kind, nth: who, on: day, by: ends ? isle.letter.by - PARTY.quiet.days + 1 : day + 2, paysM: Math.round(costM + (ends ? PARTY.quiet.letter * letter.paysM : PARTY.late.quietM)), who: [], costM, fewer, most }
 }
 /** How they want to see what is his, in turn. */
 const SEEN = ['rail', 'water', 'loop', 'window'] as const
@@ -155,10 +216,16 @@ export function partyComes(isle: Isle): Passed {
   if (isle.party || isle.day < PARTY.first || isle.letter.from === isle.day || isle.areas.reduce((n, a) => n + a.site.pens.length, 0) < PARTY.animals) return none
   const last = isle.parties?.at(-1)
   if (last && isle.day + 1 < last.day + PARTY.every) return none
-  const n = isle.parties?.length ?? 0
+  // Those who come at noon are not of these turns; and nobody wants a day of him twice running.
+  const n = (isle.parties ?? []).filter((p) => p.kind !== 'sets').length
   for (let i = 0; i < PARTY.turns.length; i++) {
-    const party = asksFor(isle, PARTY.turns[(n + i) % PARTY.turns.length]!)
+    const kind = PARTY.turns[(n + i) % PARTY.turns.length]!, party = kind !== 'sees' && last?.kind === kind ? null : asksFor(isle, kind)
     if (party) return { isle: { ...isle, party }, happened: [{ kind: 'party', party, how: 'comes' }] }
   }
   return none
+}
+/** The noon plane of the later weeks: somebody he has met is on it, or a letter from one of the great houses (R395). */
+export function partyNoon(isle: Isle): Passed {
+  const last = isle.parties?.at(-1), party = isle.party || !isLate(isle) || (last && isle.day + 1 <= last.day) ? null : asksToSet(isle)
+  return party ? { isle: { ...isle, party }, happened: [{ kind: 'party', party, how: 'comes' }] } : { isle, happened: [] }
 }

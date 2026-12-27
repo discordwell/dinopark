@@ -814,6 +814,35 @@ the name on the drawing. As it hatches and again as it is grown the clock goes b
 goes along with it. The same once for an egg that has all of it: laid so, the nurse only bids him come to the lamp, for what is in the shell he finds himself; written so in the laboratory, she says it there. No other hatching has any of
 this, a second like it among them. Under a small one stands no price; the one he drew is never sold at one press. Undo: `hisOwnIn` in `src/game/areas/hisOwn.ts` never anything; `drawn` false in `broodStep`.
 
+**R393. The eggs are not a duty.** The coordinating session's (2026-12-26, `home/late`), reversible; three players of three had come to dread the lamps by the island's third week ("I click without looking, which I had sworn I would
+not. A bit ashamed"; "the young ones have become stock"). The head nurse can be told once what he looks for, on a card of her own and in words he would use: what he drew and any step to it, a colour, small or big, what somebody has written
+for, all the eggs of a pair, or none for now. Then she calls him only for a clutch with something of it in a shell, and says what ("Fern and Basil have laid, and there is violet in one of those shells"), or for one nobody has ever seen
+the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
+every clutch is his to choose from, as it was; she offers it once, after ten clutches. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+
+**R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
+bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
+hopper, over the way into the town the ribs of something large), a bridge where a road crosses water, and the town's gate with its name. They are small beside an area's houses, nothing on them can be clicked and nobody speaks of them. At
+night the last tall thing before an area's gate, and the first as he comes out of one, is that same thing. Where one of the men fell on a road a wreath lies there by day, with his name. Undo: `LANDMARKS` empty; `at_` in `roadMarks.ts`
+giving null. `src/core/data/landmarks.ts`, `src/game/areas/roadside.ts`.
+
+**R395. No letter asks for what the last one asked.** The coordinating session's (2026-12-26, `home/late`), reversible; it amends R281 and R378. A playtester put the game away for good on the island's day 32 over "the cruise line ... wants 485
+guests for $55M. The television people had wanted 485 the week before, the airline 440, the investors 345"; what all three of the third week had laughed at and done at once was the forty with their tents, who came a third time to sing to the
+same animal, riding by. So from the second week on one letter more counts guests and no other, the Book of Records', and that only once three hundred are here. In the place of the rest come, with the noon plane, those whose wish he has met
+before, about the same animal ("I said that I would come again, and I have brought my brother. He is eighty-three. Two benches, please: one of them is for his hat"), and by turns with them the three great houses that used to count. Each asks
+for something he sets with his own hand by an animal of his, or for a ride that goes past it; nothing of his has to be moved, where each thing stands is his, and it is seen afterwards: who asked stands there for two days, the lamps burn, the
+plane's tail wears the animal's colours. Nobody writes the same letter twice. Who wants two of his seen together takes a statue of the one beside the other for half ("I uproot nobody for a calendar"). On a day on which nobody writes the strip
+says "Nobody wants anything today. Build what you like." Undo: `LETTER_ONCE.from` to a very large number. `src/core/areas/setBy.ts`, `partyAsks.ts`, `src/core/view/partyWords.ts`; `tools/areas/post.ts` counts them.
+
+**R397. Whose place?** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who builds a home for animals she names: "Tumble fits nowhere here yet. With Bramble in a crate there would be room", the child in its
+father's place, and an order's "Basil, just what they want, +$11.6M". For one that has no place here the panel looks for a yard or a house to move, then for a place of its own in another area of his, then in one for sale; that somebody goes
+into a crate comes last, and never a parent of it, nor one with a name, a coat or a stone he gave it, nor one he drew (`src/core/areas/dear.ts`). "In X's place" stays the button it is, under "In a new pen". No order names one of those,
+the yard's "Sell" for those nobody has a use for leaves them out, and every order can be told "No, thank you". Undo: `isHis` and `keepsPlace` false.
+
+**R398. The town he owns opens.** `home/late`'s (2026-12-26), not the owner's word, reversible; two playtesters of two who bought the town for 604M found that it "cannot be entered", and after it "money was a score". A click on it brings
+him there, with a card: what it is called (on the map, and on the gate where the island's road ends), the colour of its roofs, and which of his animals stands on its square, cast as it is that day. It costs nothing, pays nothing, and nobody
+asks for it. The gate of the night keeps its letters. Undo: no `ourTown` in `areasGame.ts`; the town is drawn as it was. `src/core/areas/ourTown.ts`, `src/game/areas/ourTown.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and

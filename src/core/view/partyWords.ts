@@ -3,10 +3,11 @@
  * it, in plain figures, by nobody in particular. `a` and `b` are his own animals by name.
  */
 import { lastDayOf, type Missing } from '../areas/parties.ts'
-import type { Friend, Party } from '../areas/state.ts'
-import type { HeartId, SeenHow } from '../data/areas.ts'
+import type { Sets } from '../areas/setBy.ts'
+import type { Friend, Party, PartyOutcome, Said } from '../areas/state.ts'
+import type { AgainKey, GreatKey, HeartId, SeenHow } from '../data/areas.ts'
 
-interface About { readonly a: string; readonly b: string; readonly day: number; readonly to: number; readonly most: number }
+interface About { readonly a: string; readonly b: string; readonly day: number; readonly to: number; readonly most: number; /** A ride of his. */ readonly ride: string }
 interface Voice {
   readonly from: string
   readonly says: (x: About) => string
@@ -53,6 +54,41 @@ const QUIET: readonly Voice[] = [
   { from: 'Thirty bad sleepers', says: ({ most, day, to }) => `We have not slept since spring, and we hear that your island has no traffic. No more than ${most} others with us on days ${day} and ${to}.`, thanks: () => 'We are told that we slept through lunch. Both of them.' },
 ]
 /**
+ * Letters that remember him (R395), by data/areas.ts AGAIN and GREAT: those whose wish he has met write once more about the same animal, and know what came of the first; and the
+ * three great houses. Each asks for something he sets with his own hands. Some of them come and stand there when it is done.
+ */
+const AGAIN_SAYS: Readonly<Record<AgainKey, Omit<Voice, 'from'>>> = {
+  'water:0': { says: ({ a }) => `The picture of ${a} is sold, and so is my bed. For the next one I want flowers round ${a}, eight beds of them, and I shall get up for it.`, thanks: () => 'I got up. Tell nobody.', stand: { all: 1 }, there: [() => 'So this is the morning.'] },
+  'water:1': { says: ({ a }) => `The book is out, and they write that I made ${a} up. A statue of ${a} by its own rail, and I send every one of them to you.`, thanks: () => 'They have seen both. Now they say that I was too modest.' },
+  'water:2': { says: ({ a }) => `My wife sleeps so well by ${a} that she will not get up. I should like a bench out there while I wait, and one for my feet.`, thanks: ({ a }) => `I sat down by ${a} on Tuesday. What day is it?`, stand: { all: 1 }, there: [(a) => `Steady as she goes, ${a}.`] },
+  'window:0': { says: ({ a }) => `I sat and looked at ${a} for a week, as I said I would. It has an itch. Forty years, and nobody ever asked me. Give it a post.`, thanks: ({ a }) => `${a} leaned on it and shut both eyes. So did I.`, stand: { all: 1 }, there: [() => 'Left a bit. There.'] },
+  'window:1': { says: ({ a }) => `She says that nobody could cut ${a} out of a bush. I say that three would do it, if one stood them by the pen. We have a week’s wages on it.`, thanks: () => 'I have won. She says that it was the light.', stand: { all: 2 }, there: [() => 'That one has your nose.', () => 'It has not.'] },
+  'window:2': { says: ({ a }) => `I found for both of them, and ${a} has appealed. Put up a statue of ${a} by its rail, and I think that the matter can be closed.`, thanks: () => 'The appeal is withdrawn.' },
+  'rail:0': { says: ({ a }) => `The calendar is sold out. It is always ${a} that hangs open, even in May. For next year I want trees about ${a}: six of them.`, thanks: ({ a }) => `${a} is March now. And April.`, stand: { all: 1 }, there: [(a) => `Chin down, ${a}. Lovely.`] },
+  'rail:1': { says: ({ a }) => `Miss says that each of us may name a flower after ${a}. That is forty flowers, and we have nowhere to put them. Six beds, please, near ${a}.`, thanks: ({ a }) => `They are all called ${a}. It makes the watering quite simple.`, stand: { all: 41, small: 40 }, there: [(a) => `Mine is called ${a}!`, (a) => `Mine is called ${a} as well!`] },
+  'rail:2': { says: ({ a }) => `They write that they could hear ${a} breathe, and what was missing was water. Is there a fountain you could put by ${a}?`, thanks: () => 'Nobody has turned it off since. They tell me that they only listen.', stand: { all: 1 }, there: [() => 'Hush. We are on the air.'] },
+  'loop:0': { says: ({ a }) => `Our girls have won a cup. They say it was ${a} who taught them to sit still, and they want to walk in to ${a} under an arch.`, thanks: () => 'They went under it four times, and once backwards.', stand: { all: 12, small: 11 }, there: [(a) => `Three cheers for ${a}!`] },
+  'loop:1': { says: ({ a }) => `I said that I would come again, and I have brought my brother. He is eighty-three. Two benches by ${a}, please: one of them is for his hat.`, thanks: () => 'He has not said a word since. At home he never stops.', stand: { all: 2 }, there: [() => 'Well?', () => 'Hm.'] },
+  'loop:2': { says: ({ a }) => `Forty coats in the colours of ${a}, gone in a week. If there were a stall beside ${a}, I could stop running after people.`, thanks: () => 'Sold out by noon. One of them went to a gentleman who had come about the drains.' },
+  'day:0': { says: ({ a }) => `The clay is dry, and it is ${a} to the life, but for one foot. A statue of ${a} should stand where ${a} can see it. I want to know what it thinks.`, thanks: ({ a }) => `${a} looked at it for an hour, and then at me. I have been forgiven the foot.`, stand: { all: 1 }, there: [() => 'It is only the one foot.'] },
+  'day:1': { says: ({ a }) => `We have a second piece for ${a}. It is a nocturne. Four lamps round ${a}, please, or we cannot read it.`, thanks: ({ a }) => `${a} fell asleep in the right place.`, stand: { all: 4 }, there: [() => 'And softer still.'] },
+  'day:2': { says: ({ a }) => `My son asks every night whether ${a} has anywhere to stand when it rains. If there were a tree in there for shade, we could all go to bed.`, thanks: () => 'I have told him. Now he wants to know what the tree is called.', stand: { all: 2, small: 1 }, there: [(a) => `It is under it! ${a} is under it!`] },
+  'day:3': { says: ({ a }) => `Everybody wants the coat that ${a} took a bite out of. We need ${a} before a painted wall this time, four pieces of it, and nothing within its reach.`, thanks: ({ a }) => `${a} has eaten the label. We are leaving it so.`, stand: { all: 9 }, there: [() => 'Who left the hat there?'] },
+  'quiet:0': { says: ({ a }) => `It has come back, and this time there are two of them. They sit on ${a}. Six trees by ${a}, and they may stay for good.`, thanks: () => 'Three eggs. We are none of us fit to speak.', stand: { all: 5 }, there: [() => 'Ssh. Up there.'] },
+}
+const GREAT_SAYS: Readonly<Record<GreatKey, Voice>> = {
+  television: { from: 'The television people', says: ({ a }) => `We go out live at dusk, and all they see at home is a dark field that breathes. Five lamps round ${a}, please, so that they can see who it is.`, thanks: ({ a }) => `Nine million people watched ${a} go to sleep. Nobody changed the channel.`, stand: { all: 7 }, there: [(a) => `And behind me, ladies and gentlemen: ${a}.`, () => 'Are we on? We are on.'] },
+  airline: { from: 'The airline', says: ({ a }) => `They all ask our pilots which one is ${a}, and our pilots guess. Stand a statue of ${a} by the hall where they get off, and nobody need ask.`, thanks: ({ a }) => `They know ${a} now before they know where their bags are. We have painted the tail of the plane to match.` },
+  cruise: { from: 'The cruise line', says: ({ a, ride }) => `Eleven of our passengers rode ${ride}, and have talked of nothing else. But it goes past everybody except ${a}. Would you have a ride that does?`, thanks: ({ a }) => `They waved to ${a} all the way round, and have missed the boat. We are sending it back for them.`, stand: { all: 11 }, there: [(a) => `Again! We did not see ${a} from the left.`, () => 'Was that our ship?'] },
+}
+/** Who wrote first, by the same key. */
+function firstOf(key: AgainKey): Voice {
+  const [how, i] = key.split(':') as [SeenHow | 'day' | 'quiet', string]
+  return (how === 'day' ? RAIL : how === 'quiet' ? QUIET : SEES[how])[Number(i)]!
+}
+const saidBy = (said: Said): Voice => { const [what, ...key] = said.split(':'); return what === 'great' ? GREAT_SAYS[key[0] as GreatKey] : { from: firstOf(key.join(':') as AgainKey).from, ...AGAIN_SAYS[key.join(':') as AgainKey] } }
+
+/**
  * Those he met in the zoo's last year (runWords.ts OFFER_SAYS) and who have turned up here since (givenWords.ts), about the animal they came for: its rail for a day, and what
  * they want to see (data/areas.ts FRIEND_SEES). By who asked first of his kind, and who after.
  */
@@ -89,14 +125,15 @@ const FRIENDS: Partial<Readonly<Record<Friend['kind'], readonly Friends[]>>> = {
     { from: 'The choir', rail: { says: ({ a, day }) => `Nobody listens as ${a} does. We make our record on day ${day}, at that rail, and nobody may cough.`, thanks: ({ a }) => `You can hear ${a} breathe between the verses. We left it in.`, stand: { all: 16 }, there: [(a) => `Shall we, for ${a}?`, () => 'Sopranos, not so near the fence.'] }, sees: { water: { says: ({ a }) => `We practise in bed. A window with ${a} in it, and water, does more for the voice than honey.`, thanks: ({ a }) => `${a} came to the window at every high note.` } } },
   ],
 }
-function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): Voice {
+function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): Voice {
+  if (p.said) return saidBy(p.said)
   const met = p.friend && FRIENDS[p.friend.kind], one = met && met[Math.min(p.friend!.nth, met.length - 1)]!, said = one && (p.kind === 'rail' ? one.rail : p.how && one.sees[p.how])
   if (one && said) return { from: one.from, ...said }
   const all = p.kind === 'sees' ? SEES[p.how!] : p.kind === 'rail' ? RAIL : QUIET
   return all[p.nth % all.length]!
 }
-const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '', b: names[1] ?? '', day: p.by, to: lastDayOf(p), most: p.most ?? 0 })
-export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): string => voiceOf(p).from
+const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '', b: names[1] ?? '', day: p.by, to: lastDayOf(p), most: p.most ?? 0, ride: p.ride ?? '' })
+export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): string => voiceOf(p).from
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
 /** Of those who have a rail for a day, how many stand at it. */
@@ -104,6 +141,22 @@ export const PARTY_STANDS = (p: Party): Heads => voiceOf(p).stand ?? { all: 6 }
 /** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */
 export const FRIENDS_STAND = (g: Friend): Heads | null => { const met = FRIENDS[g.kind], one = met?.[Math.min(g.nth, met.length - 1)]; return g.kind === 'sign' || g.kind === 'class' || g.kind === 'camp' ? one?.rail.stand ?? null : null }
 export const PARTY_THERE = (p: Party): readonly ((a: string) => string)[] => voiceOf(p).there ?? []
+/** Those who come to look at what he set for them, for a day or two after: how many stand there, and what is heard of them. */
+export function CAME_TO_SEE(said: PartyOutcome['said']): { readonly heads: Heads; readonly there: readonly ((a: string) => string)[] } | null {
+  const v = said && (said.startsWith('again:') || said.startsWith('great:')) ? saidBy(said as Said) : null
+  return v?.stand ? { heads: v.stand, there: v.there ?? [] } : null
+}
+
+/** So many of a thing, as a sentence has them, in the words of the garden's list. */
+const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
+  flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
+  arch: ['arch over a walk', 'arches over a walk'], topiary: ['bush of the topiary', 'bushes of the topiary'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['post to scratch on', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
+}
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const thingsOf = (s: Sets): string => (s.n === 1 ? `${/^[aeiou]/.test(THINGS[s.piece][0]) ? 'an' : 'a'} ${THINGS[s.piece][0]}` : `${COUNT[s.n] ?? s.n} ${THINGS[s.piece][1]}`)
+/** Where it has to stand to count. */
+const whereOf = (s: Sets, a: string): string => { const of = s.piece === 'statue' ? `of ${a} ` : ''; return s.at === 'landing' ? `${of}near the arrivals hall` : inPen(s) ? `for ${a}` : of ? `${of}by its pen` : `by ${a}’s pen` }
+const inPen = (s: Sets): boolean => s.piece === 'shade' || s.piece === 'post'
 
 const sum = (m: number): string => `$${m < 10 ? m.toFixed(1) : Math.round(m)}M`
 /** Within a sentence. */
@@ -114,10 +167,14 @@ export interface Counts { readonly from: string; readonly ask: number; readonly 
 /** What it costs him, in plain figures. */
 export function PARTY_COSTS(p: Party, letter: Counts | null): string {
   const guests = `${p.fewer} ${p.fewer === 1 ? 'guest' : 'guests'}`
+  // Where two are to be seen together, a statue of the one will stand in for it (parties.ts statueFor).
+  const statue = p.who.length > 1 ? ' If you would rather move neither, a statue of the one beside the other will do, for half of it.' : ''
   switch (p.kind) {
-    case 'sees': return p.how === 'rail' ? `They stand too far apart now. One of them moved beside the other is about ${sum(p.costM)}.`
+    case 'sets': return p.sets!.piece === 'ride' ? `Any ride that goes past it will do. Its pen moved beside one is about ${sum(p.costM)}, or a ride is drawn past it.`
+      : `${inPen(p.sets!) ? 'Inside its fence, from the garden’s list.' : p.sets!.at === 'landing' ? 'Anywhere near the arrivals hall.' : 'Anywhere within a square and a half of its fence.'} ${p.costM < 0.05 ? 'It costs nothing.' : `About ${sum(p.costM)}.`}`
+    case 'sees': return p.how === 'rail' ? `They stand too far apart now. One of them moved beside the other is about ${sum(p.costM)}.${statue}`
       : p.how === 'loop' ? `The loop does not go by there now. The pen moved beside it is about ${sum(p.costM)}, or the loop is drawn anew.`
-      : `No window has that now. ${p.way === 'animal' ? 'An animal moved before one' : p.way === 'resort' ? 'A resort moved to where it would' : 'A resort built where it would'} is about ${sum(p.costM)}.`
+      : `No window has that now. ${p.way === 'animal' ? 'An animal moved before one' : p.way === 'resort' ? 'A resort moved to where it would' : 'A resort built where it would'} is about ${sum(p.costM)}.${statue}`
     case 'rail': return `${p.fewer} fewer ${p.fewer === 1 ? 'guest' : 'guests'} would come that day, about ${sum(p.costM)} less.${letter?.by === p.by ? ` And it is the last day of ${low(letter.from)}: ${letter.ask} guests by that night.` : ''}`
     case 'quiet': return `The night plane takes ${guests} home: about ${sum(p.costM)} less in the two days.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by day ${letter.by}. Have them here before day ${p.by}, or it is one or the other.` : ''}`
   }
@@ -129,6 +186,7 @@ export const PARTY_NO = (p: Party): string => (p.kind === 'quiet' ? 'We stay ope
 export function PARTY_SHORT(p: Party, names: readonly string[], today: number): string {
   const [a, b] = names
   switch (p.kind) {
+    case 'sets': return p.sets!.piece === 'ride' ? `A ride that goes past ${a}, by day ${p.by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by day ${p.by}`
     case 'sees': return `${p.how === 'water' ? `${a} and water, out of one window` : p.how === 'window' ? `${a} and ${b}, out of one window` : p.how === 'loop' ? `The riding loop past ${a}` : `${a} and ${b}, seen from one rail`}, by day ${p.by}`
     case 'rail': return today === p.by ? `${a}’s rail is theirs today` : `${a}’s rail is theirs on day ${p.by}`
     case 'quiet': return today < p.by ? `No more than ${p.most} guests on days ${p.by} and ${lastDayOf(p)}` : `No more than ${p.most} guests till ${today === lastDayOf(p) ? 'tonight' : 'tomorrow night'}`
@@ -147,6 +205,9 @@ export const PARTY_HAND = {
   not: (from: string): string => `Not as ${low(from)} wants it: on the violet it is`,
   none: (from: string): string => `No ground here is as ${low(from)} wants it`,
 } as const
+/** With one of the things somebody asks for in the hand: how many there would be with it; and where it does not count, where it would. */
+export const PARTY_COUNTS = (p: Party, has: number): string => (p.sets!.n === 1 ? `${PARTY_FROM(p)} would have it so: +${sum(p.paysM)}` : `For ${low(PARTY_FROM(p))}: ${Math.min(has, p.sets!.n)} of ${p.sets!.n}`)
+export const PARTY_VIOLET = (p: Party): string => `Not for ${low(PARTY_FROM(p))} there: on the violet it counts`
 /** In its row: what is still missing (day-4, D151: "the two stand side by side and nothing happens, do not know what is missing"). `name`: by its number among the kin; `area`: the heart's name. */
 export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (id: HeartId) => string): string {
   switch (m.what) {
@@ -155,6 +216,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
     case 'far': return `Their rails are ${m.squares} squares apart: ${m.most} at most`
     case 'window': return m.wants === 'water' ? `A window has ${name(m.has!)} in it, and no water` : m.has === null ? `No window has ${name(m.wants)} in it` : `A window has ${name(m.has)} in it, not ${name(m.wants)}`
     case 'loop': return `The loop does not go by ${name(m.who)}`
+    case 'sets': return m.n === 1 ? '' : `${m.has} of ${m.n} so far`
   }
 }
 /** On its card while its rail is somebody's. */

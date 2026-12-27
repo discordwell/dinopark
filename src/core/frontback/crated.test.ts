@@ -10,6 +10,8 @@ import { packingOf } from './packing.ts'
 import { stationSpots } from './lineAct.ts'
 import { KIND, N, W, squareCells, type FbPark } from './park.ts'
 import { castIs, cornerSpot, refusedAt } from './pieces.ts'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { zooLeft } from '../areas/zoo.ts'
 
 const PLATE = 'He only wanted a ride'
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
@@ -56,5 +58,19 @@ describe('a statue something is built over', () => {
   it('goes along with its animal, plate and all', () => {
     const crated = does(zoo, over), { casts } = packingOf(crated).animals.find((a) => a.pen === pen!.id)!
     expect(castIs(pen!, casts.at(-1)!)).toMatchObject({ look: 1, plate: PLATE })
+  })
+
+  it('stands on the island with his words on it (day-4, D243: BIG KEV\'s gold one had lost them)', () => {
+    const isle = landIsle(3, zooLeft(zoo, 400)), crate = isle.crates.find((c) => c.name === pen!.name)!
+    const at = Array.from({ length: N }, (_, c) => c).find((c) => areaAct(isle, { do: 'uncrate', area: 'landing', crate: crate.key, corner: c, turn: 'south' }).ok)!, out = areaAct(isle, { do: 'uncrate', area: 'landing', crate: crate.key, corner: at, turn: 'south' })
+    if (!out.ok) throw new Error(out.refusal.code)
+    const site = out.isle.areas[0]!.site, his = site.pens.find((p) => p.name === pen!.name)!, words: (string | undefined)[] = []
+    let now = site
+    for (let i = 0; i < his.casts!.length; i++) {
+      const free = Array.from({ length: N }, (_, c) => cornerSpot(c)).find((s) => !refusedAt(now, { kind: 'statue', spot: s, turn: 'south' }))!
+      now = does(now, { type: 'decor', take: [], put: [{ kind: 'statue', spot: free, turn: 'south', look: 0, ink: 0, of: his.id }] })
+      words.push(now.decor!.at(-1)!.plate)
+    }
+    expect(words).toContain(PLATE)
   })
 })

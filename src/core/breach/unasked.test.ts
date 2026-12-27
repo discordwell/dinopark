@@ -123,6 +123,7 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
   }
 }, 180_000)
+<<<<<<< HEAD
 
 it('the cliffs: at neither of the barred windows does his head go through', () => {
   const { level } = hallOf('aviary'), room = level.rooms!.find((r) => r.hall === 'aviary')!, at = (x: number, z: number) => hallPoint(room, { x, z })
@@ -132,6 +133,8 @@ it('the cliffs: at neither of the barred windows does his head go through', () =
   }
   expect(clearBelow(room, at(4.8, 10.8))).toBe(true)
 })
+=======
+>>>>>>> origin/main
 
 it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {
   const from = at('landing'), z = from.level.unasked!.zone!
