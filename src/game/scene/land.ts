@@ -389,7 +389,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   // drop. It says nothing of where to go: whoever stands before a wall sees that it goes on to either side of him, and where it ends.
   if (e.pen === undefined && mouth === undefined && e.high - e.low > 1.6) {
     m.surface = tile.lip
-    m.quad(INK.painted, at(-0.02, e.low + 1.02, 0.17), at(1.02, e.low + 1.02, 0.17), at(1.02, e.low + 1.17, 0.17), at(-0.02, e.low + 1.17, 0.17))
+    m.quad(INK.painted, at(-0.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.15, 0.17), at(-0.02, e.low + 1.15, 0.17))
   }
   // The earth behind the stones, on the line itself, where one metre's end is the next one's beginning: at a bend the courses stand
   // proud of it to either side and part, and the sky showed between them (2026-12-23).
