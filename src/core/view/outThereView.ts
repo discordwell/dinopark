@@ -140,20 +140,25 @@ function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head 
   return entity('opening:man', asset, feet, { facing: across, tilt, roll, clip, clipTime, ...own })
 }
 
+/** Whatever waits its turn is there from the night's first picture, under the ground: made in the picture that first shows it, it would hold that picture up. */
+const WAITS = -44
 /** The scene's animal, its man, his lamp and his radio, the walk lamp over them. */
 export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState): EntityView[] {
   const { out } = level.opening, n = o.out
   if (out === undefined) return []
+  const under = { ...level.opening.door, y: WAITS }, kind = SPECIES[out.eater.species].asset, waits = (key: string, asset: AssetName, more: Partial<EntityView> = {}): EntityView => entity(key, asset, under, more)
   const list = [entity('opening:post', 'prop.lamp', { ...out.lamp.at, y: groundAt(level, out.lamp.at) }, { facing: out.lamp.facing, clip: 'on' })]
-  if (n === undefined) return list
+  const his = waits('opening:man', out.man === null ? 'person.guest' : 'person.detail', { clip: 'idle', variant: out.man === null ? 3 : (out.man as number) })
+  if (n === undefined) return [...list, waits('opening:eater', kind, { clip: 'idle' }), his, waits('opening:lamp', 'prop.handlamp'), waits('opening:radio', 'prop.radio')]
   const a = eaterAt(out, n), head = headOf(level, out, n, b.player.at), man = manEntity(level, out, n, head, b.player.at), lamp = lampAt(level, out, n), t = sinceHad(n)
   if (a !== null) {
     const crown = head === null ? null : crownOf(head.nose, head.roll)
     list.push(entity('opening:eater', SPECIES[a.kind as keyof typeof SPECIES].asset, { ...a.at, y: groundAt(level, a.at) }, { facing: facingOfYaw(a.facing), clip: a.clip, clipTime: a.clipSeconds, ...(head === null ? {} : { over: headAt(out.eater.species, head.mouth, head.nose, crown!, head.gape, clamp(0.9 - (head.mouth.y - groundAt(level, a.at)) / 4)) }) }))
   }
-  if (man !== null) list.push(man)
+  else list.push(waits('opening:eater', kind, { clip: 'idle' }))
+  list.push(man ?? his)
   list.push(entity('opening:lamp', 'prop.handlamp', lamp.at, { facing: lamp.facing, tilt: lamp.tilt }))
-  if (t > 0.35) list.push(entity('opening:radio', 'prop.radio', liesThere(level, out).radio, { facing: liesThere(level, out).facing + 0.9 }))
+  list.push(t > 0.35 ? entity('opening:radio', 'prop.radio', liesThere(level, out).radio, { facing: liesThere(level, out).facing + 0.9 }) : waits('opening:radio', 'prop.radio'))
   return list
 }
 

@@ -116,8 +116,10 @@ function eyeAtTheGap(level: BreachLevel, b: BreachState, o: OpeningState): Entit
   if (t < T.eye - 0.35 || t > T.looked + 0.3) return null
   const h = between(level, kind, t), into = forward(level.opening.outward), at = plus(eyeOf(kind, h.mouth, 1, h.nose, crownOf(h.nose, h.roll)), v3(into.x, 0, into.z), 0.02), you = b.player.at
   const blinks = Math.max(0, 1 - Math.abs(t - T.eye - 1.75) / 0.11), found = smooth((t - T.eye - 0.95) / 0.22), open = smooth((t - T.eye + 0.3) / 0.6) * (1 - blinks)
-  return entity('opening:eye', 'opening.eye', at, { facing: facingOf({ x: you.x - at.x, z: you.z - at.z }), clip: 'open', clipTime: open < 1 ? open : 1 + 0.9 * found, scale: EYE[kind], variant: SPECIES[kind].builder.diet === 'herb' ? 1 : 0 })
+  return entity('opening:eye', 'opening.eye', at, { facing: facingOf({ x: you.x - at.x, z: you.z - at.z }), clip: 'open', clipTime: open < 1 ? open : 1 + 0.9 * found, scale: EYE[kind], variant: slitOf(kind) })
 }
+/** In one that eats plants it lies. */
+const slitOf = (kind: SpeciesId): number => (SPECIES[kind].builder.diet === 'herb' ? 1 : 0)
 
 // ---------------------------------------------------------------- the two
 
@@ -148,11 +150,16 @@ function dropsAt(level: BreachLevel, o: OpeningState): { readonly at: Vec3; read
 
 /** The room's dome, its shutters, the animal, the two. `facing`: as the set stands (view/opening.ts). */
 export function roomEntities(level: BreachLevel, b: BreachState, o: OpeningState, facing: number): EntityView[] {
+  // What waits its turn is there from the first picture, under the floor: made in the picture that first shows it, it would hold that picture up.
+  const under = (key: string, asset: AssetName, more: Partial<EntityView>): EntityView => entity(key, asset, on(level, { u: 0, v: SET.domeCentre }, -44), more)
   const s = o.shutters!, dome = on(level, { u: 0, v: SET.domeCentre }), past = s.through === undefined ? 0 : Math.max(0, o.sinceCut - s.through), its = breaker(level, b, o)
   return [
     entity('opening:dome', 'opening.dome', dome, { facing, clip: 'idle', variant: 1 }),
     entity('opening:shutters', 'opening.shutters', dome, { facing, clip: 'torn', clipTime: Math.min(T.through + 3, s.torn + past), variant: VARIANT[TOOLS[breakerOf(level)]] }),
-    ...[its, eyeAtTheGap(level, b, o)].filter((e) => e !== null), ...two(level, o),
+    its ?? under('opening:breaker', SPECIES[breakerOf(level)].asset, { clip: 'idle' }), eyeAtTheGap(level, b, o) ?? under('opening:eye', 'opening.eye', { clip: 'open', variant: slitOf(breakerOf(level)) }), ...two(level, o),
+    ...(s.ran === undefined ? [under('opening:mug', 'opening.mug', { clip: 'drops' })] : []),
+    // One that comes down the tunnel after him is drawn as he meets it there (view/opening.ts).
+    ...(fitsTheTunnel(level) && o.raptor === null ? [under('opening:raptor', SPECIES[breakerOf(level)].asset, { clip: 'idle' })] : []),
   ]
 }
 

@@ -346,7 +346,8 @@ function sceneEntities(level: BreachLevel, b: BreachState, held: boolean): Entit
   // R446: the room with its shutters, till the door is shut on it.
   const night = o?.shutters !== undefined, indoors = o !== null && o.beat !== 'outside' && o.beat !== 'map'
   if (night && indoors) out.push(...roomEntities(level, b, o, facing))
-  else out.push(o === null || night ? entity('opening:dome', 'building.bunker', dome, { facing, clip: 'breached' }) : entity('opening:dome', 'opening.dome', dome, { facing, clip: torn ? 'breached' : 'idle' }))
+  else if (night) out.push(entity('opening:dome', 'opening.dome', dome, { facing, clip: 'idle', variant: 1 }))
+  else out.push(o === null ? entity('opening:dome', 'building.bunker', dome, { facing, clip: 'breached' }) : entity('opening:dome', 'opening.dome', dome, { facing, clip: torn ? 'breached' : 'idle' }))
   // The door: open until use is held at it, swung shut by how far, then shaking for a while as the raptor hits it.
   const slam = o?.raptor?.clip === 'attack' && o.doorShut >= 1 ? o.raptor.clipSeconds : 0, leaf = o === null ? 1 : leafOf(o)
   out.push(entity('opening:door', 'opening.door', at(level, { u: 0, v: 0 }), { facing, clip: leaf > 0 ? 'closed' : 'open', clipTime: o === null ? DOOR_AT_REST : leaf >= 1 ? 1 + slam : leaf }))
@@ -395,7 +396,7 @@ function sceneEntities(level: BreachLevel, b: BreachState, held: boolean): Entit
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(level))
   }
-  if (night && !indoors) out.push(...outEntities(level, b, o))
+  if (night) out.push(...outEntities(level, b, o))
   // lane/way (R175 (1)): under the map's night no map lies at your feet; it hangs at the checkpoint (FirstPersonView.way).
   if (!held && level.way === undefined) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
