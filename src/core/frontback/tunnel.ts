@@ -106,6 +106,8 @@ type Way = readonly { readonly x: number; readonly y: number; readonly s: number
 const under = (p: { readonly x: number; readonly y: number }): number => cellOf(Math.floor(p.x), Math.floor(p.y))
 /** Lower than this over the ground, metres, a tunnel stands on it and in the way of whoever walks there. */
 const LOW = 5
+/** Squares from its middle to its walls, but for a hand's breadth. */
+const WALL = 0.2
 /**
  * The one place a stretch of ride goes through, and how far; or why there is none. `stands`: it is there already, and what has been laid under it since is no fault of its own (playtest day-4,
  * 2026-12-26: a keepers' lane went under the end of a tunnel; from then on every change to that ride was refused, and the tunnel counted for nothing).
@@ -115,6 +117,11 @@ function through(park: FbPark, way: Way, own: number, stands = false): { readonl
   let low = Infinity
   for (let i = 1; i < way.length; i++) {
     const p = way[i]!, q = way[i - 1]!, c = under({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }), place = places.get(c)
+    // Its walls want room too: past the corner of a house it stood in that (R405).
+    if (!stands && p.h < LOW) {
+      const long = Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)) || 1, ax = (-(p.y - q.y) / long) * WALL, ay = ((p.x - q.x) / long) * WALL
+      for (const s of [-1, 1]) { const b = under({ x: p.x + ax * s, y: p.y + ay * s }); if (b >= 0 && b !== c && park.kind[b] === KIND.building && !(own >= 0 && park.owner[b] === own)) return { code: 'glass', why: 'strikes', cell: b } }
+    }
     if (place) { across.set(place, (across.get(place) ?? 0) + p.s - q.s); low = Math.min(low, p.h); continue }
     if (c < 0) return { code: 'off-site' }
     // Paths and lanes are nobody's, and a ride that is only drawn has no number yet: until 2026-12-26 the two were taken for the same, and it struck none of them until it stood.

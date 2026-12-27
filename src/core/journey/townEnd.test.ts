@@ -6,7 +6,8 @@ import type { MemberId, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { callOf, darkFor } from '../breach/townRoad.ts'
+import { callOf, darkFor, doorAt, doorOpenFor, manAt } from '../breach/townRoad.ts'
+import { wrapAngle } from '../breach/player.ts'
 import { MORNING } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
@@ -110,6 +111,60 @@ describe("down from the town's gate (R355)", () => {
       expect(offLine(line, p).d).toBeLessThan(3.4)
     }
   })
+
+  // far-9, 2026-12-27 (471): "I walked straight through the first of the four people, or slid past him; he stood before me and then he was behind me. At that moment of all moments."
+  it('nobody goes through anybody: one he walks at steps aside or he stops, as they come round him and as they go on', () => {
+    let near = Infinity, apart = Infinity, fastest = 0
+    const last = new Map<number, { x: number; z: number }>(), to = town.stand.filter((_, m) => all.includes(m as MemberId))
+    const looks = (a: BreachAct): void => {
+      if (a.breach.leaving?.calls === undefined) return
+      const at = a.breach.withYou.map((m) => ({ m, at: manAt(town, a.breach, m).at }))
+      for (const [i, x] of at.entries()) {
+        near = Math.min(near, distance(x.at, a.breach.player.at))
+        for (const y of at.slice(i + 1)) apart = Math.min(apart, distance(x.at, y.at))
+        const p = last.get(x.m)
+        if (p !== undefined) fastest = Math.max(fastest, distance(p, x.at) * TICK_HZ)
+        last.set(x.m, x.at)
+      }
+    }
+    // At each of them in turn, straight, at a run and at a walk; then on.
+    for (const sprint of [false, true]) {
+      let n = 0
+      last.clear()
+      walked(atTheGate([]), (a, t) => {
+        looks(a)
+        const him = a.breach.player, l = a.breach.leaving
+        if (l?.calls === undefined || n >= to.length * 2 * TICK_HZ || t > 100) return walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }
+        const m = a.breach.withYou[Math.floor(n++ / (2 * TICK_HZ))]!, at = manAt(town, a.breach, m).at
+        return { ...IDLE_INPUT, moveZ: 1, sprint, yawDelta: wrapAngle(Math.atan2(-(at.x - him.at.x), -(at.z - him.at.z)) - him.yaw) }
+      })
+    }
+    expect(near).toBeGreaterThan(0.6)
+    expect(near).toBeLessThan(0.95)
+    expect(apart).toBeGreaterThan(0.5)
+    expect(fastest).toBeLessThan(3.2)
+  }, 120_000)
+
+  // The same (473): "18 s of not knowing, once back the way I had come ... I did not know that this was the thing to do."
+  it('everything said, one of them goes ahead at once to the last door, which opens, and looks back at him from it', () => {
+    let gone = 0, seen: BreachAct | undefined
+    const w = walked(atTheGate([]), (a) => {
+      const l = a.breach.leaving, on = walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }
+      if (l?.calls === undefined || distance(a.breach.player.at, pastGate(town.gate, 92.2, -3.2)) > 1.2) return on
+      if (doorOpenFor(a.breach) < 1) { gone++; return IDLE_INPUT }
+      seen ??= a
+      return on
+    }), done = w.at.townOwes!.at(-1)!, opens = w.at.townDoor!
+    expect(opens).toHaveLength(1)
+    expect(opens[0]! - done).toBeGreaterThan(3)
+    expect(opens[0]! - done).toBeLessThan(11)
+    const b = seen!.breach, first = b.withYou.map((m) => ({ m, d: distance(manAt(town, b, m).at, doorAt(town)) })).sort((p, q) => p.d - q.d)
+    expect(first[0]!.d).toBeLessThan(1.7)
+    expect(first[1]!.d).toBeGreaterThan(6)
+    const man = breachView(seen!, []).entities.find((e) => e.key === `town:man:${first[0]!.m}`)!, at = manAt(town, b, first[0]!.m).at
+    expect(Math.abs(wrapAngle(man.facing - Math.atan2(b.player.at.x - at.x, b.player.at.z - at.z)))).toBeLessThan(0.1)
+    expect(gone / TICK_HZ).toBeLessThan(40)
+  }, 120_000)
 
   // far-4, 2026-12-24: "The card says Okafor is alive. I had seen him gone in the first seconds ... It also names a Lindqvist. I had never heard of a Lindqvist."
   it('names on the card whom the claw took as dead, and nobody he has not heard of', () => {

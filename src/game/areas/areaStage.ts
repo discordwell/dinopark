@@ -27,6 +27,7 @@ import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
+import { clearInside } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -275,9 +276,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? banks.on(views) : views)
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
+      clearInside(stillRoot, fbMeadow(stands).rides ?? null)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
-      garden.draw(on(all.filter(isGarden)), wall, half)
+      const planted = all.filter(isGarden)
+      garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half)
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       movers.sync(banks ? moving.map(onGround) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null

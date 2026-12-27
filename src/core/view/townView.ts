@@ -8,7 +8,7 @@ import type { EntityView, LampView, OpeningMoment, TownScene, TownView } from '.
 import { assetSpec } from '../../contract/asset-names.ts'
 import { heavy } from '../breach/gateLeave.ts'
 import { gateParted } from '../breach/gateWay.ts'
-import { airOver, amongFor, darkFor, manAt, owedOf, paneAt, townLampOn, townOf, wokeFor } from '../breach/townRoad.ts'
+import { airOver, amongFor, darkFor, doorOpenFor, manAt, owedOf, paneAt, townLampOn, townOf, wokeFor } from '../breach/townRoad.ts'
 import { WALK_LAMP, WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TOWN_SOUND } from '../data/townSound.ts'
@@ -56,8 +56,8 @@ const LAMP_INK = 0xffd7a0
 /** Seconds since each window was opened, below nothing for one that is shut; and since the door was. */
 export function townViewOf(level: BreachLevel, b: BreachState): TownView | undefined {
   if (townOf(level) === undefined) return undefined
-  const woke = wokeFor(b), door = b.withYou.length === 0 && b.leaving?.calls !== undefined ? (b.tick - b.leaving.calls) / TICK_HZ : -1
-  return { panes: T.windows.map(([, , at]) => Math.max(-1, woke - at)), door }
+  const woke = wokeFor(b)
+  return { panes: T.windows.map(([, , at]) => Math.max(-1, woke - at)), door: Math.max(-1, doorOpenFor(b)) }
 }
 
 /** The light a window throws down before it, and an open door. */
@@ -87,7 +87,7 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
       if (town.stand[m] === undefined) continue
       const { at: p, goes } = manAt(town, b, m)
       const up = { x: town.gate.at.x - p.x, z: town.gate.at.z - p.z }, near = distance(p, b.player.at) < 34 ? { x: b.player.at.x - p.x, z: b.player.at.z - p.z } : up
-      entities.push(entity(`town:man:${m}`, 'person.detail', v3(p.x, 0, p.z), { facing: goes !== null ? exact.atan2(goes.x, goes.z) : exact.atan2(near.x, near.z), clip: goes !== null ? 'walk' : 'idle', clipTime: b.tick / TICK_HZ + m * 1.7, variant: m }))
+      entities.push(entity(`town:man:${m}`, 'person.detail', v3(p.x, 0, p.z), { facing: goes !== null && distance(p, b.player.at) > T.among.steps.ahead ? exact.atan2(goes.x, goes.z) : exact.atan2(near.x, near.z), clip: goes !== null ? 'walk' : 'idle', clipTime: b.tick / TICK_HZ + m * 1.7, variant: m }))
     }
   }
   T.windows.forEach(([house, window, at], i) => {

@@ -193,7 +193,8 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
    * R372, 2026-12-25 (far-5: "I never knew how my bandage worked. It winds itself, at some huts, at some gates, and once on an open path"): a wound lasts until he has seen to it. E held on his
    * arm winds the dressing he carries, so long, the gun down and his eyes on it; let go of, it is undone. Without one the hand only presses on it, and no drop falls meanwhile.
    */
-  own: { seconds: 6, /** His look comes down to it, radians and how quickly, and turns so much less. */ pitch: -0.5, comes: 0.07, turns: 0.3, /** On its feet and so near, one of them is heard. */ hearsMetres: 14 },
+  own: { seconds: 6, /** His look comes down to it, radians and how quickly, and turns so much less. */ pitch: -0.5, comes: 0.07, turns: 0.3, /** On its feet and so near, one of them is heard. */ hearsMetres: 14,
+    /** 486 (playtest far-10, 2026-12-27: "I let go of E half a second early, the winding starts again from nothing"): so much of it done, it stays round his arm for so long, and is gone on with. */ stays: { from: 0.62, seconds: 4 } },
   /** While he bleeds a drop lies at every so many metres of his way; so many metres of it are kept, and drawn so near. */
   drops: { every: 2, points: 96, seenMetres: 26 } } as const
 

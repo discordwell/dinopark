@@ -70,6 +70,8 @@ export function penDisplay(
   }
 }
 
+/** A viewing deck without its awning, where a ride goes low over it (R405). */
+export const OPEN_DECK = 9000
 /** Local +Z is the pen. Move up to four stopped guests from the walk
  * batch onto this deck in that same batch. Keep their outfits and clips. */
 export function deckPlace(

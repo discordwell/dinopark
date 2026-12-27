@@ -1,7 +1,7 @@
 // The gondola (R288): its pieces, its inks by name, and its cable.
 export { gondola } from './pieces.ts'
 export { themeBoard } from './themed.ts'
-export { span, wayPast, type HungAt } from './cable.ts'
+export { run, span, wayPast, type HungAt } from './cable.ts'
 export { GONDOLA, type CabinLook, type GondolaHand, type LineInks } from './seam.ts'
 /** The rules name a line's colours (src/core/data/gondola.ts LINE_INKS); these are they. */
 export const lineInk = {

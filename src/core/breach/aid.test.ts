@@ -79,6 +79,29 @@ describe('R333: the huts of the one night', () => {
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
 
+  // far-10, 2026-12-27 (486): "Needed a second go: I let go of E half a second early, the winding starts again from nothing."
+  it('let go of when it is nearly round, it stays so for a moment and is gone on with; left longer, it is begun again', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, whole = Math.round(BINDING.own.seconds * BINDING.tightAt * TICK_HZ)
+    const night: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...b.hands!, roll: true, taken: begun.level.loose!.map((r) => r.id) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const })) } }
+    /** Ticks of E it takes from where he let go, `away` seconds after it. */
+    const again = (away: number): number => {
+      let act = night, held = 0
+      const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+        const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
+        if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+        act = r.state
+      } }
+      for (let s = 0; s < 40 && breachView(act, []).hands!.reach?.grip !== 'arm'; s++) step({}, TICK_HZ)
+      step({ use: true }, whole - TICK_HZ / 2)
+      step({}, away * TICK_HZ)
+      expect(act.breach.hurt).toBeDefined()
+      while (act.breach.hurt !== undefined && held < 10 * TICK_HZ) { step({ use: true }); held++ }
+      return held
+    }
+    expect(again(1)).toBeLessThan(TICK_HZ)
+    expect(again(BINDING.own.stays.seconds + 1)).toBeGreaterThanOrEqual(whole - 1)
+  }, 60_000)
+
   // far-8, 2026-12-27: "I took the first at 10:36 and did not know what it was. I learned to use one on the very last road, by trying keys."
   it('names the key that binds a wound the first time he is hurt with a bandage on him, and never again (R404)', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, calm = b.actors.map((a) => ({ ...a, mode: 'dead' as const })), hands = { ...b.hands!, taken: begun.level.loose!.map((r) => r.id) }

@@ -11,7 +11,7 @@ import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, longOf, metresOf, runFor } from './coaster.ts'
 import { needsAt, stationCells } from './coasterAct.ts'
 import { footOf, goesOn, headOf, stands, waysToAny, type Half } from './coasterWay.ts'
-import { cableFault, postCells, postFault, reaches } from './lineAct.ts'
+import { cableFault, postCells, postFault, reaches, sharpAt } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { towersToward } from './lineWay.ts'
 import { H, KIND, W, cellOf, xOf, yOf, type FbPark, type LinePost, type TrackNode, type Way8 } from './park.ts'
@@ -82,7 +82,7 @@ function serversOf(park: FbPark, mouth: number, own: number): readonly LinePost[
     if (far > SERVES || (park.kind[cell] !== KIND.free && !(own >= 0 && park.owner[cell] === own))) continue
     for (const high of [false, true]) {
       const post: LinePost = { what: 'mast', cell, high }
-      if (postFault(park, post, own) || cableFault(park, post, m)) continue
+      if (postFault(park, post, own) || cableFault(park, post, m, own)) continue
       all.push({ post, rank: far + (high ? 1.5 : 0) })
       break
     }
@@ -107,20 +107,23 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
     found.push({ a, b, rank: off * 2.2 + gap(from, p) * 0.5 - gap(from, q) * 0.22 + within * 0.5 })
   }
   found.sort((x, y) => x.rank - y.rank || x.a - y.a || x.b - y.b)
-  const serves = (c: number, but: readonly LinePost[]): LinePost | undefined => serversOf(park, c, own).find((t) => t.what === 'mast' && !taken.has(t.cell) && !but.some((x) => x.what !== 'station' && x.cell === t.cell))
+  // Somewhere the cable can go on to from there, without turning more sharply than a cabin does.
+  const serves = (c: number, but: readonly LinePost[], A: LinePost, B: LinePost): LinePost | undefined => serversOf(park, c, own).find((t) => t.what === 'mast' && !taken.has(t.cell) && !but.some((x) => x.what !== 'station' && x.cell === t.cell) && !sharpAt(A, B, t))
   const goes = (A: LinePost, B: LinePost, way: readonly LinePost[]): boolean => {
+    const seq = [...already.filter((p) => p !== last).slice(-1), last, ...way, A, B]
+    if (seq.some((p, i) => i > 1 && sharpAt(seq[i - 2]!, seq[i - 1]!, p))) return false
     const all = lineTunnels(park, { posts: [last, ...way, A, B], ring: false }, own)
     if ('code' in all) { if (all.code === 'glass' && all.why === 'long') long = true; if (all.code === 'glass' && all.why === 'cable') hung ??= all; return false }
-    return all.length === 1 && all[0]!.place.key === place.key && serves((B as { cell: number }).cell, [...way, A]) !== undefined
+    return all.length === 1 && all[0]!.place.key === place.key && serves((B as { cell: number }).cell, [...way, A], A, B) !== undefined
   }
   let tries = 0
   for (const { a, b } of found) {
     if (++tries > 40) break
     const A: LinePost = { what: 'mouth', cell: a }, B: LinePost = { what: 'mouth', cell: b }
-    if (reaches(last, A) && !cableFault(park, last, A)) { if (goes(A, B, [])) return { add: [A, B] }; continue }
+    if (reaches(last, A) && !cableFault(park, last, A, own)) { if (goes(A, B, [])) return { add: [A, B] }; continue }
     // By one tower more, that stands where the cable comes down right; or by as many as the way there takes.
     const by = serversOf(park, a, own).filter((t) => t.what === 'mast' && !taken.has(t.cell)).slice(0, 14)
-    const near = by.filter((t) => reaches(last, t) && !cableFault(park, last, t)).sort((p, q) => gap(from, postAt(p)) - gap(from, postAt(q)))[0]
+    const near = by.filter((t) => reaches(last, t) && !cableFault(park, last, t, own)).sort((p, q) => gap(from, postAt(p)) - gap(from, postAt(q)))[0]
     if (near && goes(A, B, [near])) return { add: [near, A, B] }
     if (near || tries > 10 || !by[0]) continue
     const way = towersToward(park, last, by[0], high, own, [...already, A, B])

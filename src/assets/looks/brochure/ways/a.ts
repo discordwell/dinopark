@@ -3,7 +3,7 @@ import type { WayBelow } from '../../../../core/data/waysIn.ts'
 import { K } from '../keeper.ts'
 import type { WayHand } from './seam.ts'
 import { lamp, part, shine, sides, type Passage } from './a-common.ts'
-import { badge, sign, signLamps } from './a-signs.ts'
+import { badge, lantern, lanternLamp, sign, signLamps } from './a-signs.ts'
 import { feed } from './a-feed.ts'
 import { nets, beyond } from './a-nets.ts'
 import { nest } from './a-nest.ts'
@@ -17,8 +17,12 @@ export const handA: WayHand = {
   corner: (m, way, plus) => passages[way].corner(m, plus),
   foot: (m, way) => passages[way].foot(m),
   lamps: (way, at, kind, seconds, flash) => passages[way].lamps(at, kind, seconds, flash),
-  mouth: (press, way) => passages[way].mouth(press),
-  mouthLamps: way => [passages[way].mouthLamp],
+  mouth(press, way) {
+    const mouth = passages[way].mouth(press)
+    part(mouth.root, press, [0, 0, 0], m => lantern(m, way))
+    return mouth
+  },
+  mouthLamps: way => [passages[way].mouthLamp, lanternLamp(way)],
   sign, signLamps,
   door(press, way) {
     const root = new Group(), drape = passages[way].curtain(press)

@@ -12,7 +12,7 @@ import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { COASTER, COASTER_RUN } from '../../core/data/coaster.ts'
+import { COASTER, COASTER_RUN, feetApart } from '../../core/data/coaster.ts'
 import { lookOf } from '../../core/data/genes.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -21,7 +21,9 @@ import { WAY, endsOfStation, pointAt, restOf, runFor, sameEnd, stretchesOf, trai
 import { stationCells } from '../../core/frontback/coasterAct.ts'
 import { KIND, cellOf, penById, xOf, yOf, type CoasterHead, type CoasterStation, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../../core/frontback/park.ts'
 import { blindsDown } from '../../core/frontback/tunnel.ts'
-import type { Placed } from './gondolaScene.ts'
+import type { RideRoom } from '../../contract/view.ts'
+import { rideRoomOf } from './rideRoom.ts'
+import { spotsOf, type Placed } from './rideWays.ts'
 import { glassWays, layFrames, panesOf } from './tunnelScene.ts'
 
 /** A coaster only drawn, or a standing one while a piece of it is out. */
@@ -55,6 +57,8 @@ export interface CoasterModel {
   readonly clock: number
   /** A train going round by itself, on a standing coaster or on the drawn one: squares along it. */
   readonly test: { readonly coaster: number | null; readonly s: number } | null
+  /** The train he sits in himself (R405): its front car is drawn as from in it, and his guests sit behind him. */
+  readonly mine?: { readonly coaster: number; readonly train: number; /** Where it is, squares along, when it goes out for him alone. */ readonly s?: number } | null
   /** A piece of a standing one that is picked, to be changed. */
   readonly picked?: { readonly coaster: number; readonly piece: number } | null
   /** Half the view's height in metres. */
@@ -69,33 +73,31 @@ export const SPEED_INKS: readonly (readonly [number, string])[] = [[0, '#2a6f97'
 export const speedInk = (v: number): string => SPEED_INKS.reduce((ink, [from, i]) => (v >= from ? i : ink), SPEED_INKS[0]![1])
 const inksOf = (ink: FbCoaster['ink']): CoasterInks => ({ train: lineInk[ink.train], rails: lineInk[ink.rails], posts: lineInk[ink.posts] })
 
-/** How far the track leans into a curve: as far as a rider needs not to slide, nearly. */
-const LEAN = { share: 0.75, most: 0.95 }
-/** A place on the track as the art wants it, `lean` in radians to the right. */
-function spotAt(p: Pick<TrackPoint, 'x' | 'y' | 'h'>, dir: Vector3, lean: number): TrackSpot {
-  const ahead = dir.clone().normalize(), right = new Vector3().crossVectors(ahead, new Vector3(0, 1, 0)).normalize(), up = new Vector3().crossVectors(right, ahead)
-  const c = Math.cos(lean), s = Math.sin(lean), r = right.clone().multiplyScalar(c).addScaledVector(up, -s), u = up.multiplyScalar(c).addScaledVector(right, s)
-  return { at: [p.x * M, p.h, p.y * M], ahead: ahead.toArray() as V, right: r.toArray() as V, up: u.toArray() as V }
+/** Metres between two heights at which a leg is asked whether a ride goes through it. */
+const LEG = { every: 1.2, wide: 1.5 }
+/** Whether what holds a track up at a place stands in no ride's way, its own track lower down among them: across it from leg to leg, and up to under its rails. */
+function legClear(room: RideRoom, p: TrackPoint, before: TrackPoint, ground: number, look: CoasterStyle): boolean {
+  const dx = p.x - before.x, dz = p.y - before.y, l = Math.hypot(dx, dz) || 1, ax = -dz / l, az = dx / l, foot = feetApart(look, p.h - ground), head = look === 'timber' ? 2.07 : 0.4, top = p.h - 2.4
+  for (let y = ground + 0.8; y < top; y += LEG.every) {
+    const out = foot + ((head - foot) * (y - ground)) / Math.max(1, p.h - ground)
+    for (const k of [-1, -0.5, 0, 0.5, 1]) if (room.strikes(p.x * M + ax * out * k, p.y * M + az * out * k, LEG.wide, y - 0.8, Math.min(top, y + 0.8))) return false
+  }
+  return true
 }
-/** Every point of a track as a place, each leaning a little less sudden than the curve begins. */
-export function spotsOf(points: readonly TrackPoint[], ring: boolean): TrackSpot[] {
-  const n = points.length, lean = points.map((p) => Math.max(-LEAN.most, Math.min(LEAN.most, Math.atan2(p.v * p.v * p.bend, COASTER_RUN.g) * LEAN.share)))
-  return points.map((p, i) => {
-    const a = points[i > 0 ? i - 1 : ring ? n - 2 : 0]!, b = points[i < n - 1 ? i + 1 : ring ? 1 : n - 1]!
-    let sum = 0, of = 0
-    for (let k = -4; k <= 4; k++) { const q = lean[i + k]; if (q !== undefined) { sum += q * (5 - Math.abs(k)); of += 5 - Math.abs(k) } }
-    return spotAt(p, new Vector3((b.x - a.x) * M, b.h - a.h, (b.y - a.y) * M), sum / of)
-  })
-}
-
-/** Where along a track it is held up: by the squares it may stand on, timber often and steel seldom. Nobody's walk, lane or pen has a leg in it. */
-function propsOf(park: FbPark, id: number, station: CoasterStation, points: readonly TrackPoint[], look: CoasterStyle): number[] {
+const propsKept = new WeakMap<readonly TrackPoint[], { readonly look: CoasterStyle; readonly id: number; readonly room: RideRoom | null; readonly kind: FbPark['kind']; readonly owner: FbPark['owner']; readonly out: readonly number[] }>()
+/** Where along a track it is held up: by the squares it may stand on, timber often and steel seldom. Nobody's walk, lane or pen has a leg in it, and no ride goes through one. */
+function propsOf(park: FbPark, id: number, station: CoasterStation, points: readonly TrackPoint[], look: CoasterStyle): readonly number[] {
+  // Asked in every frame: told again while nothing under it has changed.
+  const room = rideRoomOf(park), known = propsKept.get(points)
+  if (known && known.look === look && known.id === id && known.room === room && known.kind === park.kind && known.owner === park.owner) return known.out
   const mine = new Set(stationCells(station)), every = look === 'timber' ? 2.9 / 8 : 1, out: number[] = []
+  propsKept.set(points, { look, id, room, kind: park.kind, owner: park.owner, out })
   let next = 0.6
   points.forEach((p, i) => {
     if (p.s < next || (p.piece < 0 && p.s < 0.6) || p.glass) return
     const c = cellOf(Math.floor(p.x), Math.floor(p.y))
     if (c < 0 || mine.has(c) || (park.kind[c] !== KIND.free && park.owner[c] !== id)) return
+    if (room && !legClear(room, p, points[i - 1] ?? points[i + 1]!, groundAt(park, p), look)) return
     out.push(i)
     next = p.s + every
   })
@@ -122,6 +124,8 @@ export interface CoasterScene {
   frame(m: CoasterModel, seconds: number): { readonly still: string; readonly moving: string }
   /** Where a person in a train sits, `k` of its seats; null when that coaster is not drawn. */
   seat(coaster: number, train: number, k: number): Placed | null
+  /** The front car of a train; null when it is not drawn. */
+  front(coaster: number, train: number): Object3D | null
   /** The front car of the train that goes round by itself. */
   testAt(): Placed | null
   dispose(): void
@@ -148,7 +152,10 @@ export function createCoasterScene(): CoasterScene {
   const spotsKept = new WeakMap<TrackRun, readonly TrackSpot[]>()
   const spotsFor = (run: TrackRun): readonly TrackSpot[] => { let s = spotsKept.get(run); if (!s) spotsKept.set(run, (s = spotsOf(run.points, run.whole))); return s }
 
-  const stationAt = (m: Cut, st: CoasterStation, look: CoasterStyle, ink: CoasterInks): void => m.at([(xOf(st.corner) + 1) * M, 0, (yOf(st.corner) + 1) * M], YAW[st.turn], () => coaster.station(m, look, ink))
+  const stationAt = (m: Cut, st: CoasterStation, look: CoasterStyle, ink: CoasterInks, room: RideRoom | null = null): void => {
+    const x0 = (xOf(st.corner) + 1) * M, z0 = (yOf(st.corner) + 1) * M, c = Math.cos(YAW[st.turn]), s = Math.sin(YAW[st.turn])
+    m.at([x0, 0, z0], YAW[st.turn], () => coaster.station(m, look, ink, (x, z, low, top) => !room?.strikes(x0 + x * c + z * s, z0 - x * s + z * c, 0.6, low, top)))
+  }
   const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)) }
   const props = (m: Cut, park: FbPark, id: number, st: CoasterStation, points: readonly TrackPoint[], spots: readonly TrackSpot[], look: CoasterStyle, ink: CoasterInks): void => {
     for (const i of propsOf(park, id, st, points, look)) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
@@ -171,7 +178,7 @@ export function createCoasterScene(): CoasterScene {
     if (parts[part]) moving.add(parts[part]!.asset.root)
   }
 
-  interface Dress { readonly ink: CoasterInks; readonly head: CoasterHead | null }
+  interface Dress { readonly ink: CoasterInks; readonly head: CoasterHead | null; /** Seen from its front seat. */ readonly seated?: boolean }
   /** The front car's head: whose, as it is painted and was born, or as it was when it stood here last. */
   const headFor = (park: FbPark, h: CoasterHead | undefined): CoasterHead | null => {
     const p = h && penById(park, h.pen)
@@ -180,15 +187,15 @@ export function createCoasterScene(): CoasterScene {
   const headKey = (h: CoasterHead | null): string => (h ? `${h.species}:${h.coat ?? ''}:${JSON.stringify(h.genes ?? '')}` : '')
   const heads = new Map<string, BufferGeometry | null>()
   const carsFor = (key: string, trains: readonly Dress[]): Cars => {
-    const copies = trains.flatMap(({ ink, head }) => Array.from({ length: COASTER_RUN.cars }, (_, i) => {
-      const asset = coaster.car(stock, i === 0, ink), hk = i ? '' : headKey(head)
+    const copies = trains.flatMap(({ ink, head, seated = false }) => Array.from({ length: COASTER_RUN.cars }, (_, i) => {
+      const own = seated && i === 0, asset = own ? coaster.seat(stock, ink) : coaster.car(stock, i === 0, ink), hk = i ? '' : headKey(head)
       if (hk) {
         if (!heads.has(hk)) { const { asset: name } = SPECIES[head!.species]; heads.set(hk, headPiece(getAsset(name, assetSpec(name).size, 0, 'builder', head!.genes ? lookOf(head!.species, head!.genes) : undefined), head!.coat ?? null)) }
         const geometry = heads.get(hk)
         // Its own copy: a car that goes takes what it wears with it.
-        if (geometry) { const worn = new Mesh(geometry.clone(), stock.stock); worn.position.set(...coaster.nose); asset.root.add(worn) }
+        if (geometry) { const worn = new Mesh(geometry.clone(), stock.stock); if (own) lowBefore(worn); else worn.position.set(...coaster.nose); asset.root.add(worn) }
       }
-      return { key: `${i ? 'car' : `front${hk}`}:${Object.values(ink).join()}`, asset }
+      return { key: `${i ? 'car' : `${own ? 'seat' : 'front'}${hk}`}:${Object.values(ink).join()}`, asset }
     }))
     const batch = batchCopies(copies)
     moving.add(batch.root)
@@ -233,7 +240,7 @@ export function createCoasterScene(): CoasterScene {
         if (stood.get(c.id)?.key === k) continue
         drop(stood.get(c.id)?.asset ?? null)
         const ink = inksOf(c.ink), spots = spotsFor(run)
-        const asset = cut((q) => { stationAt(q, c.station, c.look, ink); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink); if (c.glass) layFrames(q, park, glassWays(run.points), framesOf(ink), blindsDown(park, c)) })
+        const asset = cut((q) => { stationAt(q, c.station, c.look, ink, rideRoomOf(park)); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink); if (c.glass) layFrames(q, park, glassWays(run.points), framesOf(ink), blindsDown(park, c)) })
         if (c.glass) glazed(asset, park, run.points)
         stood.set(c.id, { key: k, asset })
         still.add(asset.root)
@@ -316,13 +323,13 @@ export function createCoasterScene(): CoasterScene {
       }))
 
       // The trains.
-      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}`).join('|')
-      if (ck !== (cars?.key ?? '')) { dropCars(cars); cars = running.length ? carsFor(ck, running.flatMap((c) => Array.from({ length: c.trains }, () => ({ ink: inksOf(c.ink), head: headFor(park, c.head) })))) : null }
+      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}${m.mine?.coaster === c.id ? `@${m.mine.train}` : ''}`).join('|')
+      if (ck !== (cars?.key ?? '')) { dropCars(cars); cars = running.length ? carsFor(ck, running.flatMap((c) => Array.from({ length: c.trains }, (_, i) => ({ ink: inksOf(c.ink), head: headFor(park, c.head), seated: m.mine?.coaster === c.id && m.mine.train === i })))) : null }
       const size = sizeOf(m.half)
       let k = 0
       for (const c of running) {
         const run = runFor(c)!
-        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.s + STANDS_AHEAD, j, size) }
+        for (let i = 0; i < c.trains; i++) { const s = (m.mine?.coaster === c.id && m.mine.train === i ? m.mine.s : undefined) ?? trainAt(run, c.trains, i, m.clock).s; for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, s + STANDS_AHEAD, j, size) }
       }
       cars?.batch.update()
 
@@ -343,11 +350,24 @@ export function createCoasterScene(): CoasterScene {
       for (const c of model.coasters) {
         if (model.resting.has(c.id)) continue
         if (c.id === id) {
+          // He has the front bench to himself: whoever sat there sits behind him, and for the last two there is no seat.
+          if (model.mine?.coaster === id && model.mine.train === train) k += 2
+          if (k >= COASTER_RUN.cars * COASTER_RUN.seats) return NOWHERE
           const car = cars?.copies[from + train * COASTER_RUN.cars + Math.floor(k / COASTER_RUN.seats)]?.root, seat = coaster.seats[k % COASTER_RUN.seats]!
           if (!car) return null
           const p = new Vector3(...seat).applyMatrix4(car.matrixWorld), ahead = new Vector3(0, 0, 1).transformDirection(car.matrixWorld)
           return { x: p.x, y: p.y, z: p.z, facing: Math.atan2(ahead.x, ahead.z) }
         }
+        from += c.trains * COASTER_RUN.cars
+      }
+      return null
+    },
+    front(id, train) {
+      if (!model || model.resting.has(id)) return null
+      let from = 0
+      for (const c of model.coasters) {
+        if (model.resting.has(c.id)) continue
+        if (c.id === id) return cars?.copies[from + train * COASTER_RUN.cars]?.root ?? null
         from += c.trains * COASTER_RUN.cars
       }
       return null
@@ -361,6 +381,20 @@ export function createCoasterScene(): CoasterScene {
       still.removeFromParent(); moving.removeFromParent()
     },
   }
+}
+/** Out of every sight, under the ground: for somebody a train has no seat for. */
+const NOWHERE: Placed = { x: 0, y: -60, z: 0, facing: 0 }
+/**
+ * The head on the bow as he sees it who sits behind it: from the back and low, so that no more of it than its crown, its frill or its horns stands over the
+ * lower edge of what he sees. `eye`: metres his eyes are over the rails and before the middle of the car; `under`: how far down, for each metre ahead, it has to stay.
+ */
+const LOW = { scale: 0.62, z: 2.05, eye: { y: 2.45, z: -0.25 }, under: 0.52 } as const
+function lowBefore(worn: Mesh): void {
+  const p = worn.geometry.getAttribute('position')
+  let y = Infinity
+  for (let i = 0; i < p.count; i++) y = Math.min(y, LOW.eye.y - LOW.under * (LOW.z + p.getZ(i) * LOW.scale - LOW.eye.z) - p.getY(i) * LOW.scale)
+  worn.scale.setScalar(LOW.scale)
+  worn.position.set(0, y, LOW.z)
 }
 /** Squares the front of a standing train is ahead of the middle of the station. */
 const STANDS_AHEAD = 0.35

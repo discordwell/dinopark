@@ -152,12 +152,16 @@ export default define('ground.exhibit', (press, variant) => {
   // Reverse the bank on alternate repeats. The north/south clearance is
   // unchanged. The complete seed, not just the layout, drives the details.
   const mirror = mirrored(id)
-  const shadows: [V, number, number][] = []
+  const shadows: [V, number, number][] = [], parts: number[] = []
   const pos = (x: number, z: number, y = 0): V => [(x - 50) * unit, y, (z - 50) * unit]
   const blocked = (x: number, z: number) =>
     reserved(Math.floor(((mirror > 0 ? x : 100 - x) * side) / 100), Math.floor((z * side) / 100))
   const low = (x: number, z: number, y: number, draw: () => void, angle = 0, scale: number | V = 1) => {
-    if (m.surface === tile.paddock || !blocked(x, z)) m.at(pos(x, z, y), angle, draw, scale)
+    if (m.surface !== tile.paddock && blocked(x, z)) return
+    // Where each thing in it begins and ends: a ride that goes through takes out what is in its way (game/builder/rideRoom.ts).
+    parts.push(m.vertexCount)
+    m.at(pos(x, z, y), angle, draw, scale)
+    parts.push(m.vertexCount)
   }
   const cast = (x: number, z: number, y: number, w: number, d: number) => {
     if (!blocked(x, z)) shadows.push([pos(x, z, y), w, d])
@@ -679,5 +683,7 @@ export default define('ground.exhibit', (press, variant) => {
       [mirror / side, 1 / side, 1 / side],
     ),
   )
-  return instance(m.finish())
+  const mesh = m.finish()
+  mesh.geometry.userData.parts = parts
+  return instance(mesh)
 })
