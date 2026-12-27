@@ -4,7 +4,7 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the day give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HEART, LOAN, PLANES, RANGE, type HeartId, type WishId } from '../data/areas.ts'
+import { HEART, HOST, LOAN, PLANES, RANGE, RESORT, type HeartId, type WishId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -12,6 +12,8 @@ import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type
 import { breederClick, type Breeds } from './breeders.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { emptyPens, fitsIn } from './empty.ts'
+import { hostKeepsM, hostSees, planesWanted } from './host.ts'
+import { bedsWanting, maySpeakOfBeds, newResort, offerNow } from './hostOffer.ts'
 import { fetchM } from './lost.ts'
 import { partyClick } from './partyPlayers.ts'
 import { isHunter } from './hatchery.ts'
@@ -242,6 +244,14 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
   const said = partyClick(isle)
   if (said) return said
+  // Where the hotel manager sees to the beds (R422) the resort is the one he offers, on the ground he shows.
+  if (hostSees(isle)) {
+    // He borrows for it as he did when he counted himself; the hotel manager never does, so for planes he borrows first and lets him order them.
+    const lentM = loanMostM(isle) - isle.loanM, borrows = isle.loanM + LOAN.stepM <= loanMostM(isle), larger = planesWanted(isle)
+    if (larger && borrows && isle.cashM < larger.priceM + hostKeepsM(isle)) return { do: 'loan', take: true }
+    const offer = offerNow({ ...isle, cashM: isle.cashM + lentM }), act = offer && newResort().act(offer.area, offer.place.corner, offer.place.turn)
+    if (act) return areaAct(isle, act).ok ? act : { do: 'loan', take: true }
+  }
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
     const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player], isle.cashM)
@@ -253,7 +263,8 @@ export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none
     const short = readIsle(isle).heldBy === 'beds' && isle.cashM < resortPriceM(isle) + 1 && isle.loanM + LOAN.stepM <= loanMostM(isle)
     return short ? { do: 'loan', take: true } : choose(isle, player)
   }
-  const act = choose({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
+  // Nothing is borrowed while the hotel manager saves for planes: he pays out of what is there.
+  const act = choose(savesForPlanes(isle) ? isle : { ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
   if (!act) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : null
   const out = areaAct(isle, act)
   return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
@@ -263,10 +274,15 @@ const SAVES = 2
 /** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
 const IDLE = 20
 
-function choose(isle: Isle, player: IslePlayer): AreaAct | null {
+/** The seats hold people back, and the hotel manager sees to them. */
+const savesForPlanes = (isle: Isle): boolean => hostSees(isle) && planesWanted(isle) !== null
+
+function choose(purse: Isle, player: IslePlayer): AreaAct | null {
+  const sees = hostSees(purse), r = readIsle(purse)
+  // What the hotel manager is about to spend on planes is not his to spend.
+  const isle = savesForPlanes(purse) ? { ...purse, cashM: purse.cashM - planesWanted(purse)!.priceM - hostKeepsM(purse) } : purse
   const rng = createRng(isle.seed).fork(`${player}:${isle.day}:${Math.round(isle.cashM)}:${isle.areas.map((a) => a.site.nextId).join()}`)
   const tries = TRIES[player]
-  const r = readIsle(isle)
   const pays = (c: Choice | null): AreaAct | null => (c && c.tried.priceM <= isle.cashM ? c.act : null)
   // The crates come first: the animals are ours.
   if (isle.crates.length) {
@@ -281,8 +297,10 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   const next = nextArea(isle), last = isle.areas.at(-1)!
   const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2 || isle.day - last.since >= 4)
   if (player === 'sensible' && ready && isle.cashM < next.priceM + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM + 3) return null
-  if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
-  if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
+  if (r.heldBy === 'beds' && !sees) return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
+  // Beds wanting, and not the money for them yet: he saves for them all the same.
+  if (r.heldBy === 'beds' && bedsWanting(isle) >= RESORT.beds * HOST.fills && !maySpeakOfBeds(isle)) return null
+  if (r.heldBy === 'seats' && !sees) { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
     if (next && ready && isle.cashM >= next.priceM + 3) return { do: 'buy', area: next.id }

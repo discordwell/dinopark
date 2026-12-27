@@ -158,7 +158,9 @@ gone on tomorrow, and this is what had annoyed them.
   month *Shut the gate and pack* is there. Before the island is named the months till then go by in crates, with nothing earned, and
   the owner's lines are read on cards after; the lobbyists still bring it three months nearer. Each month one person asks about one
   animal: a rancher, two who got engaged at its rail and want its sign, a film crew, the museum for its statue, a school class, people
-  with tents, a small zoo with a lonely one. The buses, which were about no animal, are gone.
+  with tents, a small zoo with a lonely one. The buses, which were about no animal, are gone. Whoever asks for the animal itself, its sign
+  or its statue waits for a yes or a no for as long as he is here, on a small button by the purse; the others go with their month, and it is
+  said (2026-12-27, D339: day-7 "wanted to give it", and the museum had gone).
 - **On the control screen** the lab's men walk up to an animal asleep and rope it. They had stood at a dart's reach till it woke, in 14 of
   15 scripted escapes.
 

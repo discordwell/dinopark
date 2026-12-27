@@ -20,6 +20,8 @@ export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
 export const MOVE_NOTE = {
   notice: 'The park must shut down within a year.',
   options: "I'm looking for options.",
+  /** Beside his word about resorts, which "puts me off a little: I don't want a resort, I want my eight" (day-7, 2026-12-27; R421): what stays. */
+  yours: 'They are still your animals, and it is your ground.',
 } as const
 
 export const MOVE_WORDS = {

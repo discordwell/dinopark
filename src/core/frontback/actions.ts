@@ -29,7 +29,7 @@ import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
 import { likeIt } from './brought.ts'
 import { unsell, withSold } from './sold.ts'
-import { emptied, emptyOf, isDearToHim, type GoneTo } from './left.ts'
+import { emptied, emptyOf, isDearToHim, withSign, type GoneTo } from './left.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, castIs, castOf, costNothing, hasCome, isDear, isKept, refusedAt, remembered, settled, settledSince, worthM, type Settled, type Unfit } from './pieces.ts'
 
@@ -80,6 +80,8 @@ export type Action =
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
   /** R362: his own words on a plate, on a piece that stands; none takes it off. Free. */
   | { readonly type: 'plate'; readonly id: number; readonly text: string }
+  /** D341: the name of one that lives elsewhere now hung over its old gate again, or taken down. */
+  | { readonly type: 'placeSign'; readonly id: number; readonly up: boolean }
   /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
   | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
   /** The last thing sold today put back as it was, for what it brought (sold.ts). */
@@ -664,6 +666,10 @@ function rule(park: FbPark, action: Action): Outcome {
       if ((on.plate ?? '') === text) return refuse({ code: 'same' })
       const { plate: _, ...bare } = on
       return { ok: true, park: { ...park, decor: park.decor!.map((p) => (p === on ? (text ? { ...bare, plate: text } : bare) : p)) }, priceM: 0, laid: NONE }
+    }
+    case 'placeSign': {
+      const grounds = withSign(park.grounds, action.id, action.up)
+      return grounds ? { ok: true, park: { ...park, grounds }, priceM: 0, laid: NONE } : refuse({ code: 'same' })
     }
     case 'wood': {
       const of = action.ahead ? park.ahead?.find((a) => a.key === action.id) : park.pens.find((p) => p.id === action.id)
