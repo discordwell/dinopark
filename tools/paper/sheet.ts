@@ -2,6 +2,8 @@
 // printed back. Served by the tool's own Vite; it is no page of the game's build.
 import { WebGLRenderer } from 'three'
 import type { ParkPaper } from '../../src/contract/paper.ts'
+import { slantBox } from '../../src/core/paper/slant.ts'
+import { dayPicture } from '../../src/game/paper/dayPicture.ts'
 import { createPictures, type PictureOf } from '../../src/game/paper/pictures.ts'
 import { brochure } from '../../src/game/paper/brochure.ts'
 import { registerAssets } from '../../src/assets/registry.ts'
@@ -43,6 +45,14 @@ const api = {
     }
     ctx.drawImage(source, x * source.width, y * source.height, w * source.width, h * source.height, 0, 0, canvas.width, canvas.height)
     return canvas.toDataURL('image/png')
+  },
+  /** The area as the day drew it, put into ink, and nothing written on it: `out` pixels across. */
+  async day(paper: ParkPaper, pixels: number, out: number): Promise<{ readonly ms: number; readonly url: string }> {
+    const { width, height } = paper.site, box = slantBox(width, height), room = 46, wide = box.right - box.left + 24, began = performance.now()
+    const canvas = await dayPicture(renderer, paper.asLeft!, { left: box.left - 12, top: -room, wide, high: box.foot + room + 12, scale: pixels / wide }, paper.site, () => new Promise((done) => setTimeout(done)))
+    const ms = performance.now() - began
+    last = { canvas, printed: { words: [], things: [] } }
+    return { ms, url: api.part(0, 0, 1, 1, out) }
   },
   /** One of the kit's pictures alone, on grey. */
   picture(of: PictureOf): string {

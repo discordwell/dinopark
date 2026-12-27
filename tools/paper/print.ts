@@ -45,6 +45,12 @@ for (const park of flag('pictures', '') === '' ? parks : []) {
   const paper = paperNamed(park)
   const { printed, ms, width, height } = await page.evaluate(([p, px]) => window.__paper!.print(p, px), [paper, pixels] as const)
   const name = park.replace('+', '-')
+  if (process.argv.includes('--day')) {
+    const { ms: took, url } = await page.evaluate(([p, px]) => window.__paper!.day(p, px, 2048), [paper, pixels] as const)
+    save(`${name}-day.png`, url)
+    console.log(`${name}: the day's picture in ${took.toFixed(0)} ms`)
+    continue
+  }
   writeFileSync(join(out, `${name}.json`), JSON.stringify({ ms, width, height, printed }, null, 1))
   save(`${name}-whole.png`, await page.evaluate(() => window.__paper!.part(0, 0, 1, 1, 2048)))
   save(`${name}-far720.png`, await page.evaluate(() => window.__paper!.part(0, 0, 1, 1, 816)))

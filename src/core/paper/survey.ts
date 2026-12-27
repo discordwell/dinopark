@@ -109,6 +109,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
 
   const land = groundOnPaper(level)
   return {
+    ...(built?.asLeft === undefined ? {} : { asLeft: built.asLeft }),
     site: { width: SITE.width * m, height: SITE.height * m, cell: m },
     pens,
     paths: land?.paths ?? paths,

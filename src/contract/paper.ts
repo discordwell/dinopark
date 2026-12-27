@@ -16,9 +16,13 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { WayIn } from '../core/data/waysIn.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
+import type { Area, Breed } from '../core/areas/state.ts'
 
 /** What the map takes from the builder's park the night was cut from, plain enough to be saved with it: names and coats, what lies where, what each paved cell is. */
-export type MapSource = Pick<FbPark, 'pens' | 'grounds' | 'terrain'> & { readonly kind: ArrayLike<number> }
+export type MapSource = Pick<FbPark, 'pens' | 'grounds' | 'terrain'> & { readonly kind: ArrayLike<number>; readonly asLeft?: PaperDay }
+
+/** R445: the area as he left it, at the cut: what the sheet is a picture of, from the builder's own angle. `seed`: the island's, by which its ground lies. */
+export interface PaperDay { readonly seed: number; readonly area: Area; readonly breeds: readonly Breed[] }
 
 export type PaperFence = 'wire' | 'electric' | 'moat'
 
@@ -141,6 +145,8 @@ export interface PaperTrack {
 export interface PaperGlass { readonly at: readonly Vec2[]; readonly ink: OwnTunnel['ink'] }
 
 export interface ParkPaper {
+  /** Absent: the zoo's own night, which no player comes to; its sheet lies in plan. */
+  readonly asLeft?: PaperDay
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
   readonly pens: readonly PaperPen[]

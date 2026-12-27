@@ -9,6 +9,7 @@
  */
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
+import type { PaperDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
 import type { PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
@@ -154,12 +155,12 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: PaperDay } }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
   const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
-  const level = { ...cut.act.level, packs: ownPacks(isle, areaOf(isle, heart)!, cut.act.level.packs) }
-  return { ...cut, park: night.park, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
+  const area = areaOf(isle, heart)!, level = { ...cut.act.level, packs: ownPacks(isle, area, cut.act.level.packs) }
+  return { ...cut, park: { ...night.park, asLeft: { seed: isle.seed, area, breeds: isle.bred.breeds } }, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
 }
 
 const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])

@@ -11,6 +11,7 @@ import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
+import { journeyIn } from '../../src/core/keep/nightKeep.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -44,6 +45,14 @@ export function paperNamed(name: string): ParkPaper {
     const items = JSON.parse(readFileSync(process.env.SAVE!, 'utf8').replace(/^SAVE/, '').replace(/END\s*$/, '')) as Record<string, string>
     const cut = cutArea(openIsle((JSON.parse(items['dinopark.game']!) as { stands: { isle: string } }).stands.isle)!.run.isle, own[1] as HeartId)!
     return withOneNight(atTheDoor(cut.act), { built: cut.park }).level.paper!
+  }
+  // `his-1`: the second area of the kept night's own journey, as it is laid when he comes to it (1: the first after the landing, 0).
+  const his = /^his-(\d+)$/.exec(name)
+  if (his) {
+    const text = readFileSync(process.env.SAVE!, 'utf8'), items = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('END'))) as Record<string, string>
+    const { stands } = JSON.parse(items['dinopark.game']!) as { stands: { isle: string; night: string } }, own = openIsle(stands.isle)!.run.isle, j = journeyIn(stands.night, own)!, n = Number(his[1])
+    const order = [...j.seen, ...j.areas.filter((a) => !j.seen.includes(a))]
+    return layLeg(own, { ...j, seen: order.slice(0, n + 1), done: order.slice(0, n), leg: { kind: 'area', area: order[n]! } }).level.paper!
   }
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
   if (isle) {
