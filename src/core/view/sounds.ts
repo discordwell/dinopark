@@ -438,6 +438,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'townLamp':
     case 'townName':
       return []
+    // R403: three knocks on the lamp's post, as on the pipe; the lamp taken up off the stones; the gun out of his hand.
+    case 'townOwes':
+      return event.how === 'knocks' ? [cue('way.knock', ground(event.at), 0.8)] : event.how === 'lamp' ? [cue('lamp.on', ground(event.at))] : event.how === 'gun' ? [cue('rack.take')] : []
     case 'gateStruck':
       return event.heavy
         ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.from), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]

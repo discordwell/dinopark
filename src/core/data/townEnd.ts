@@ -89,11 +89,25 @@ export const TOWN_END = {
   lampAt: 5.9,
   lampStutters: [[0.1, 0.34], [0.5, 0.6]] as readonly (readonly [number, number])[],
   /** They call their names as he comes this near the lamp, no sooner after it is lit than this. Between two names so long. */
-  call: { metres: 28, after: 0.9, gap: 0.45 },
+  call: { metres: 19, after: 0.9, gap: 0.45 },
   /** Nobody left: the door of this house opens as he comes this near the lamp. */
   door: { house: 4, metres: 19, seconds: 0.9 },
-  /** So near the lamp, in the street, he is in its light, and it grows dark, once the last but `left` of the names is said, or `since` seconds after the door; and wherever he has gone past it. */
-  light: { metres: 7.6, aside: 5.5, left: 1, sinceDoor: 2.6 },
+  /** With nobody left: so near the lamp, in the street, he is in its light, and it grows dark `sinceDoor` seconds after the door; and wherever he has gone past it. */
+  light: { metres: 7.6, aside: 5.5, sinceDoor: 2.6 },
+  /**
+   * R403 (playtest far-8: "I had come an hour for these four, and I got four steps and no word more"): he has them for as long as he stands there. Come so near the middle of them (`middle`, `metres`), or one of them (`one`), the last name
+   * called, he is among them: they turn to him and make room, each to his own place (`stand`, by roster place, as `stand` above; where one is dead there is the gap), in `turns` seconds, two rows with
+   * the street open between them. Then, `first` seconds after and `every` seconds apart, each who has a thing of this night to say or do does it (breach/townRoad.ts `owedOf`): who knocked on the pipe knocks thrice, who was heard on the radio
+   * says it again to his face; one takes the lamp up off the ground, one takes the gun out of his hand. It grows dark when he goes on down the street between them, past `past`, and not before: they go with him, `pace` metres a second. Stood `waits` seconds with nothing
+   * more to come, one of them goes some steps down the street, looks back, and stands there.
+   */
+  among: {
+    middle: { s: 94.6, side: -3.2 }, metres: 3.6, one: 2.4, turns: 1.9,
+    stand: [[93.6, -0.9], [95.5, -6.1], [95.2, -0.5], [97, -1.5], [93.9, -5.7], [97.1, -6.6]] as readonly (readonly [number, number])[],
+    first: 2.4, every: 2.7,
+    past: 100.4, pace: 1.5,
+    waits: 16, leads: { s: 101.5, side: -7.4, seconds: 3.6 },
+  },
   /** To black over the first, and black for the rest, before the card. */
   fade: { black: 1.7, card: 3.1 },
   /** He goes no farther: the last of the street, and to each side of its middle where no house stands before that. */

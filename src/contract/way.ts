@@ -370,6 +370,8 @@ export interface GateLeave {
   readonly wakes?: Tick
   /** R355: when his men by its first lamp began to call their names; or, with none of them left, when a door opened. */
   readonly calls?: Tick
+  /** R403: when he came among them, their names said. Absent: he has not, or none is left. */
+  readonly among?: Tick
 }
 
 // ---------------------------------------------------------------- events (for sound)
@@ -411,6 +413,8 @@ export type WayEvent =
   | { readonly kind: 'townWindow'; readonly at: Vec2; readonly nth: number }
   | { readonly kind: 'townLamp'; readonly at: Vec2 }
   | { readonly kind: 'townName'; readonly member: MemberId; readonly at: Vec2; readonly lost?: true }
+  /** R403: he stands among them: this one says again what he said on the radio, or knocks on the lamp's post as he did on the pipe, or takes the lamp up, or the gun from his hand. */
+  | { readonly kind: 'townOwes'; readonly member: MemberId; readonly how: 'says' | 'knocks' | 'lamp' | 'gun'; readonly at: Vec2 }
   | { readonly kind: 'townDoor'; readonly at: Vec2 }
   /**
    * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with

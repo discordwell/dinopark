@@ -34,7 +34,7 @@ import { bentBy, filter, gain, noise, seeded, struckNow, type Strike } from './s
 import { createTune, type Tune } from './tune.ts'
 import { createTells } from './tells.ts'
 import { createSpeech } from './speech.ts'
-import { SPEECH_SOUND } from '../../core/data/speech.ts'
+import { outLoud, SPEECH_SOUND } from '../../core/data/speech.ts'
 import { EARS_RING } from '../../core/data/ownHands.ts'
 import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf, type Surface, type AnimalKind } from './voices.ts'
 
@@ -79,7 +79,7 @@ export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): 
   // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
   // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND). R326: his coaster's train, heard across the park.
-  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : { nearMetres: PLACE.nearMetres, power: 1 })
+  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : cue.line !== undefined && outLoud(cue.line) ? SPEECH_SOUND.thereLaw : { nearMetres: PLACE.nearMetres, power: 1 })
   // What is over you has less of a side the more it is over you.
   const off = cue.over === undefined ? metres : Math.hypot(metres, cue.over)
   return {
@@ -393,6 +393,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const speech = createSpeech(ctx)
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
+  /** The cue each line was asked for by: one said out loud by somebody who stands there is told of from where he stands (423: "right in my ear while they stand forty metres off"), every other at you. */
+  const saidBy = new Map<string, SoundCue>()
+  const saidNow = (l: { readonly line: string; readonly at: number; readonly broken?: true }): HeldStart => {
+    const key = `voice.say:${l.line}${l.broken ? ':stop' : ''}`, from = saidBy.get(l.line)
+    return { ...(from?.at && outLoud(l.line) ? heldAt(key, hearCue(from, listener)) : heldAtYou(key, 1)), at: l.at }
+  }
   let hissing: Sounding[] = []
   // Sound eight: one animal's hiss rests, and a chitter rests the less the nearer it is (rests.ts).
   const hissRest = createHissRest()
@@ -584,7 +590,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // R334: the set on the desk asks for the man just taken, whatever stands over it, and what you say when it is over.
           if (scene.kind === 'room' && scene.speaks) {
             void speech.prepare()
-            for (const l of speech.update(false, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}`, 1), at: l.at })
+            for (const l of speech.update(false, now, until)) started.push(saidNow(l))
           }
           break
         case 'night': {
@@ -724,7 +730,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             // R265: and nobody talks over an animal (SPEECH_SOUND.yields). Below ground they are through the roof, and cannot come: he may talk.
             if (scene.speaks) {
               const taken = scene.below === undefined && (worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres))))
-              for (const l of speech.update(taken, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}${l.broken ? ':stop' : ''}`, 1), at: l.at })
+              for (const l of speech.update(taken, now, until)) started.push(saidNow(l))
             }
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
@@ -811,6 +817,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       if (cue.sound.startsWith('player.')) speech.overtakes(cue.sound, now)
       if (cue.sound === 'voice.say') {
         const { node } = place(cue)
+        if (cue.line !== undefined) saidBy.set(cue.line, cue)
         if (cue.line !== undefined) speech.say(cue.line, { ctx, out: node, t: at, rng }, spokenInto)
         // It is heard, and told of, when it is said (update).
         return null

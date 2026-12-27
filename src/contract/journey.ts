@@ -309,8 +309,9 @@ export interface TownEnd {
   /** The dry stone walls beside it, a bay each, seen from the way's side. */
   readonly walls: readonly { readonly a: Vec2; readonly b: Vec2 }[]
   readonly lamp: Vec2
-  /** Where each of his men stands by the lamp, by roster place. */
+  /** Where each of his men stands by the lamp, by roster place, and where once he is among them (R403). */
   readonly stand: readonly Vec2[]
+  readonly among: readonly Vec2[]
 }
 
 /** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */
