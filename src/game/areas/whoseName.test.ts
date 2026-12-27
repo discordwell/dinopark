@@ -46,7 +46,7 @@ it.each(ISLES)('on the card of an animal nobody is spoken of but that one: %s', 
       const told = saysToday(talk, p.carer!, on)?.told
       if (told) isle = { ...isle, heard: hears(isle.heard, told, isle.day) ?? isle.heard ?? [] }
       if (day > 0) continue
-      const card = loose ? looseOf(r, a.id, p.id, null) : animalOf(r, a.id, p.id, null), usual = loose ? null : carerSays({ park: a.site, holds: isle.holds?.filter((h) => h.area === a.id) }, a.site.pens.find((q) => q.id === p.id)!)
+      const card = loose ? looseOf(r, a.id, p.id, null) : animalOf(r, a.id, p.id, null), usual = loose ? null : carerSays({ park: a.site }, a.site.pens.find((q) => q.id === p.id)!)
       for (const [at, text] of [...leaves(card), ['.usual', usual?.text ?? ''] as const]) {
         if (!strange(text, p.name).length) continue
         if (OF_BOTH.includes(at)) both.add(`${at} on the card of ${p.name}: ${text}`)

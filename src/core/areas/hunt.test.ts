@@ -53,14 +53,14 @@ describe('who brought it home', () => {
     expect(menAt(r.isle, 'landing', STATION)).toEqual(FOUR)
     expect(went.building).toBe(STATION)
     expect([...hunt.trucks.find((t) => t.kind === 'team')!.men].sort()).toEqual([...FOUR].sort())
-    const by = broughtBy(hunt), text = BACK_HOME(result, () => null, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
+    const by = broughtBy(hunt), text = BACK_HOME(result, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
     expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
     // Without the men of the night the same escape names nobody.
     const { crew: _, ...before } = stationed, plain = hunted(commander('first-timer', { arms: 'stun' }), before)
     expect(huntToday(plain.r.isle)).toBeNull()
-    expect(FOUR.some((n) => BACK_HOME(plain.result, () => null).includes(n))).toBe(false)
+    expect(FOUR.some((n) => BACK_HOME(plain.result).includes(n))).toBe(false)
   }, 60_000)
   it('is nobody of them where the station was not sent', () => {
     const { r, result } = hunted(commander('idle'))
@@ -111,7 +111,7 @@ describe('what they tell of it', () => {
     expect(new Set(says).size).toBe(4)
     expect(says[FOUR.indexOf(men[0]!)]).toMatch(/^I had the wheel\./)
     expect(says[FOUR.indexOf(men[3]!)]).toContain(`${men[0]} drove, and ${men[1]} had the darts.`)
-    expect(BACK_HOME(result, () => null, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
+    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
   })
   it('makes no light of it where people were hurt or it died, and nobody is a reproach to him', () => {
     const light = told({}, {}, 'carried', [cart([pen])]).says, grave = told({ killed: 2 }, {}, 'carried', [cart([pen])]).says, dead = told({ rounds: 'lethal' }, { fired: 1 }, 'dead').says

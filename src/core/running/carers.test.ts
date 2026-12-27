@@ -85,10 +85,10 @@ it('nothing they say by day points anywhere, and each says something of his own'
   const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = run.park.pens[0]!, dressed = { ...run.park, pens: run.park.pens.map((p) => ({ ...p })) }
   const all: string[] = [CARERS.there(true), CARERS.there(false), CARERS.by, CARERS.done, ...Array.from({ length: 12 }, (_, n) => CARERS.asks(n + 1))]
   for (let who = 0; who < ROSTER.length; who++) for (const species of ['stegosaurus', 'velociraptor'] as const) {
-    const p = { ...pen, species, carer: who }, held = [{ pen: p.id, tick: 5000, kind: 'first' as const, met: 0 }]
+    const p = { ...pen, species, carer: who }
     all.push(carerSelf(who, { pens: [p] }), carerTakes(who, p), ...[0, 1].flatMap((n) => [wellSays(who, n, p.name, 'wants'), wellSays(who, n, p.name, 'wanted')]))
-    for (const [had, holds, evenings] of [[undefined, undefined, undefined], [undefined, held, undefined], [[{ what: 'out', on: 'zoo', when: 'Day 5' }], undefined, undefined], [undefined, undefined, [{ pen: p.id, guests: 900 }]]] as const) {
-      const says = carerSays({ park: dressed, holds, evenings: evenings as never }, { ...p, ...(had ? { had: had as never } : {}) })!
+    for (const [had, evenings] of [[undefined, undefined], [[{ what: 'out', on: 'zoo', when: 'Day 5' }], undefined], [undefined, [{ pen: p.id, guests: 900 }]]] as const) {
+      const says = carerSays({ park: dressed, evenings: evenings as never }, { ...p, ...(had ? { had: had as never } : {}) })!
       expect(says.name).toBe(ROSTER[who])
       all.push(says.text)
     }

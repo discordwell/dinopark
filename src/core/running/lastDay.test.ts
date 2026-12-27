@@ -113,16 +113,17 @@ describe('the town\'s last day', () => {
     expect(now.paidM).toBeCloseTo(lastDayM(run.park, { ...a, sky: a.sky.filter((id) => id !== gone!.pen) }), 6)
   }, 60_000)
 
-  it('has no animal go for its fence, in any hour of it, however long all was quiet', () => {
+  it('has no animal go for its fence, in any hour of it, however restless they are', () => {
     const run = zoo()
     name(run, asked(run))
     until(run, run.park.day + 1)
-    expect(threatNow(run, Infinity)).toBe(0)
+    expect(threatNow(run)).toBe(0)
     let tries = 0
-    while (lastDayNow(run)) { if (dueEscape(run, 1e9)) tries++; tickRun(run) }
+    run.unrest = new Map(run.park.pens.map((p) => [p.id, 5]))
+    while (lastDayNow(run)) { if (dueEscape(run)) tries++; tickRun(run) }
     expect(tries).toBe(0)
     // The day after they can again.
-    expect(threatNow(run, Infinity)).toBeGreaterThan(0)
+    expect(threatNow(run)).toBeGreaterThan(0)
   }, 60_000)
 
   it('is paid back where he leaves before they have set out, and not after', () => {

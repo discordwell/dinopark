@@ -469,6 +469,8 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly str
   /** All of them fed and behind fences high enough. */
   calm: 'None of them wants out.',
 }
+/** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
+const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
 const NEXT_OUT = (p: readonly string[], months: number): string => `Next to get out: ${both(p)}, ${whenSays(months)}.`
 /**
  * 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of two that go for their fence together where nothing is wrong with them, and no more than

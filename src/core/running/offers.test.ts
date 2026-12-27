@@ -226,10 +226,10 @@ describe('the closing year', () => {
       const rich = { ...settled(run), cashM: 1e6 }, out = penOptions(rich, [s], () => 'wire', 200, false, false).map((a) => act(rich, a)).find((x) => x.ok)
       if (out?.ok) run.park = out.park
     }
-    const before = threatNow(run, Infinity)
+    const before = threatNow(run)
     standing(run, 'camp')
     expect(yes(run)).toBe(true)
-    expect(threatNow(run, Infinity)).toBeGreaterThan(Math.min(0.99, before))
+    expect(threatNow(run)).toBeGreaterThan(Math.min(0.99, before))
   })
 
   it('brings everybody once when the town is told goodbye, and fewer the month after than a zoo that says nothing', () => {

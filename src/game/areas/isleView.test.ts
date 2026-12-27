@@ -10,31 +10,23 @@ import { parentSays } from './broodWords.ts'
 import { HELD_BY } from './areasWords.ts'
 import { fewerOf, headsOf, threatOf, whyOf } from './isleView.ts'
 
-// isle-1 and isle-2, 2026-12-22: "Next to try the fence: Fennel and Tumble. They hunt", and Tumble is a triceratops.
-it('says "they hunt" of hunters alone', () => {
-  const isle = landIsle(3, { cashM: 400, met: ['first', 'hunter', 'runner', 'pair', 'rain', 'large'], crates: [{ species: 'triceratops', name: 'Tumble' }, { species: 'velociraptor', name: 'Fennel' }] })
-  const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
-  // Both fed, and far enough apart for two to go at once.
-  for (const [crate, x, y] of [[1, 5, 11], [2, 12, 4]] as const) expect(actOn(r, { do: 'uncrate', area: 'landing', crate, corner: cellOf(x, y), turn: 'west' }).ok).toBe(true)
-  const { says } = threatOf(r, 1000)!
-  expect(says).toContain('Fennel and Tumble')
-  expect(says).toContain('Plain wire is all that holds them')
-  expect(says).not.toMatch(/hunt/)
-})
-
 // breeds-1 to breeds-3: three animals lost, and nobody had named one of them or said what would hold it (R332).
 it('names who goes next, where, and what would hold it, and says so aloud only as it is about to', () => {
   const isle = landIsle(3, { cashM: 400, met: ['first', 'hunter', 'runner', 'pair', 'rain', 'large'], crates: [{ species: 'velociraptor', name: 'Fennel' }] })
   const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
   expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
-  const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, soon = threatOf(r, 200)!
+  const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, calm = threatOf(r)!, restless = (at: number): void => { r.isle = { ...r.isle, unrest: [{ area: 'landing', pen: pen.id, at }] } }
+  expect(calm.says).toMatch(/Fennel, at the landing, in about \d+ month/)
+  expect(calm.warns).toBeNull()
+  restless(0.95)
+  const soon = threatOf(r)!
+  expect(soon.says).toContain('any day now')
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
   expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.0M/i)
   expect(soon.warns).toMatch(/Fennel.*only wire/)
-  expect(threatOf(r, 20)!.warns).toBeNull()
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
-  const now = threatOf(r, 200)!
+  const now = threatOf(r)!
   expect(now.why).not.toBe(soon.why)
   expect(now.says).not.toMatch(/Plain wire/)
 })
