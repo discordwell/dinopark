@@ -46,7 +46,7 @@ export function partyOffer(isle: Isle): OfferView | null {
 /** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */
 export function partyNote(isle: Isle, p: Party): string {
   const s = kindOf(isle, p), names = partyNames(isle, p)
-  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))}, by the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
+  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
 }
 
 /** From where it is taken: all of their pens in it, metres of the area. */

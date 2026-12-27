@@ -5,6 +5,7 @@
  * src/core/view/runView.ts reads and decides nothing.
  */
 import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
@@ -21,6 +22,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
+import { inARead, standsAt, tallest } from '../builder/steadyCards.ts'
 
 const CSS = `
 .run-ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;color:#123849;font:15px Arial,sans-serif;pointer-events:none}
@@ -76,6 +78,7 @@ const CSS = `
 .run-money .act button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;padding:5px 8px;background:var(--gold);border-color:var(--ink)}
 .run-money .act button svg{width:24px;height:24px}
 .run-money .act button.plain{background:#fffaea}
+.run-money .act button.waits{font-size:12.5px;line-height:1.2;padding:4px 7px;text-align:left}.run-money .act button.waits.on{background:var(--gold)}
 .run-money .act small{font-size:12px;color:#45616a;text-align:center;line-height:1.2}
 .run-money.paused .now::after{content:''}
 /* Money the post brought, held out beside the purse. */
@@ -114,6 +117,7 @@ const CSS = `
 /* The print gives way where the year's buttons stand over the card: its own button lay under the sound's at 800 px. */
 .run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:clamp(64px,calc(var(--room,600px) - 250px),190px);border-radius:8px}
 .run-post .run-card p{margin:0}
+.run-post .run-card>.left{margin-top:auto}
 .run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
 .run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.print img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;box-sizing:border-box;border:7px solid #fffdf4;box-shadow:0 1px 4px #0326336b;margin-bottom:7px}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
 /* Under the stamp's sheet, whose OK hangs over its edge. */
@@ -154,6 +158,8 @@ export interface Note {
   readonly holds?: () => boolean
   /** Whose it is, for the row it is folded to. */
   readonly from?: string
+  /** One of several read one after the other: their buttons stand in one place (builder/steadyCards.ts). */
+  readonly chain?: true
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -205,7 +211,9 @@ export interface HudView {
   readonly lastDay?: { readonly can: boolean; readonly says: string | null; /** On the island: what the button is called there. */ readonly title?: string } | null
   /** The closing year's month: what it offers. */
   readonly offer: OfferView | null
-  /** What the landing leaves of the cash, said under the move's button. */
+  /** Those of months gone by that wait for a yes or a no, a small button each under the purse (D339); `on`: whose card is up. */
+  readonly waits?: readonly { readonly month: number; readonly says: string; readonly on: boolean }[]
+/** What the landing leaves of the cash, said under the move's button. */
   readonly landing: string | null
   /** Money that came with the post, for as long as it is said. */
   readonly came: { readonly m: string; readonly for: string } | null
@@ -230,8 +238,10 @@ export interface HudHandlers {
   further?(come: boolean): void
   lobby(): void
   move(): void
-  /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. */
-  offer(take: boolean): void
+  /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. `later`: neither, he may be asked again. */
+  offer(take: boolean, later: boolean): void
+  /** One that waits yet from that month: its card up, or away again. */
+  waits?(month: number): void
   lastDay?(): void
   /** A night by lamplight: its card, opened or put away. */
   evening?(): void
@@ -351,7 +361,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
     if (!twice.pressed(b.dataset.do ?? '', b.dataset.do === 'yes' && b.dataset.asks !== undefined)) return
-    on.offer(b.dataset.do === 'yes')
+    on.offer(b.dataset.do === 'yes', b.dataset.do === 'later')
   })
   /** Seconds the month's offer has been up. */
   let offered = 0
@@ -370,6 +380,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'threat') on.threat()
     else if (b.dataset.do === 'lobby') { if (twice.pressed('lobby', true)) on.lobby() }
     else if (b.dataset.do === 'move') on.move()
+    else if (b.dataset.do === 'waits') on.waits?.(Number(b.dataset.month))
     else if (b.dataset.do === 'lastDay') on.lastDay?.()
     else if (b.dataset.do === 'pass') on.pass?.()
     else if (b.dataset.do === 'evening') on.evening?.()
@@ -406,6 +417,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     }
   }
   let waits = false
+  /** How tall the cards of one read stand, all of them. */
+  let stands = 0
   const postFrame = (seconds: number): void => {
     if (waits) return
     if (goingFor > 0 && (goingFor -= seconds) <= 0) {
@@ -417,7 +430,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const note = queue.shift()!
       up = { note, left: note.seconds }
       hurried = false
+      if (!note.chain) stands = 0
+      else if (!stands) stands = tallest(post, inARead(note, queue).map((n) => n.html), '.run-card')
       post.innerHTML = note.html
+      standsAt(post, '.run-card', stands)
       fitLines(post, [['.fb-letter strong', 326], ['.fb-letter .says', 334]])
       note.shown?.()
     }
@@ -457,18 +473,19 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const comes = v.comes ? `<div class="bill comes${v.comes.there ? ' there' : ''}" title="${esc(v.comes.title)}"><span>${esc(`Day ${v.comes.day}: ${v.comes.what}`)}</span><b>${esc(v.comes.has)}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}</b></div>` : ''
       const lamps = v.evening &&(v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay"${v.lastDay.title ? ' class="plain"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${(v.waits ?? []).map((w) => `<div class="act"><button class="plain waits${w.on ? ' on' : ''}" data-do="waits" data-month="${w.month}">${esc(w.says)}</button></div>`).join('')}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : o.kind === 'stone' ? GARDEN_ICON.stone : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button>${o.yes === null ? '' : `<button class="${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button>`}</div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : o.kind === 'stone' ? GARDEN_ICON.stone : o.kind === 'host' ? buildIcon('resort') : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}${o.later ? `<button data-do="later">${esc(o.later)}</button>` : ''}<button data-do="no">${esc(o.no)}</button>${o.yes === null ? '' : `<button class="${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button>`}</div>${o.patient ? '' : LEFT}`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds
-        offer.querySelector<HTMLElement>('.left i')!.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`
+        const bar = offer.querySelector<HTMLElement>('.left i')
+        if (bar) bar.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`
       }
       const under = cash.offsetTop + cash.offsetHeight, foot = cash.offsetParent!.clientHeight - CORNER
       /** Under the purse where it fits over the corner's buttons, beside it where it does not. */

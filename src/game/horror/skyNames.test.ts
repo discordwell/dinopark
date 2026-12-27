@@ -26,6 +26,13 @@ it('no name stands behind another: the nearer has that piece of the sky, a hut\'
   expect(clearOnSky([name(0, 100), name(0.2, 200), name(0.4, 300)])).toEqual([true, false, true])
   expect(clearOnSky([name(0, 60, { after: true, half: 0.01 }), name(0.05, 300)])).toEqual([false, true])
 })
+// 559 (far-11, 2026-12-27, from the jeep's seat at a fork): "sometimes the same word twice at two places: looks like a fault".
+it('says a word once: the nearer sign has it, and the far gate again as he is past that sign', () => {
+  const name = (to: number, away: number, says?: string): OnSky => ({ to, away, half: 0.1, low: 0.05, high: 0.09, ...(says === undefined ? {} : { says }) })
+  expect(clearOnSky([name(0, 40, 'STABLES'), name(0.8, 300, 'STABLES'), name(1.4, 280, 'HATCHERY')])).toEqual([true, false, true])
+  // From behind the arm's sign has a dark back and says nothing.
+  expect(clearOnSky([name(0, 40), name(0.8, 300, 'STABLES')])).toEqual([true, true])
+})
 it('it grows and turns without a jump as he walks up to it', () => {
   const { dot } = lettered('THE ROAD')
   let was = fromAfar(200, dot, 0, 1)

@@ -842,7 +842,7 @@ says "Nobody wants anything today. Build what you like." Undo: `LETTER_ONCE.from
 the price once more, and never more than it paid before. The rest of the pay is no money and can be seen, and the letter says it first: the tail of their plane in Wren's colours; a film of Wren, that night (at nightfall the television people's
 thanks stand there, and a press on them shows the lamps he set, as they see them in somebody's front room); all six of them come to look; or a picture of what he did for them, which hangs on his wall if there is a wall. What they write and how
 they thank him stays word for word. What needs an animal bred, land, a plan of days or a day without noise pays as it did, and so does a letter about guests or a wish. **Nobody who needs it loses it**: whoever has less, with what the last day left
-him, than such a letter paid before is paid that. Undo: `SMALL.overM` to a very large number. `src/core/areas/worth.ts`, `src/game/areas/film.ts`; `tools/play/wise/worth.ts` measured it, 24 islands to day 25, before and after:
+him, than such a letter paid before is paid that. Undo: `SMALL.overM` to a very large number. `src/core/areas/worth.ts`, `src/game/areas/film.ts`; `tools/play/wise/worth.ts` measured it on version 225, 24 islands to day 25, before and after, in millions:
 
 | who plays | television | airline | again | a view | taken in all | days in the red | the town's price in hand |
 |---|---|---|---|---|---|---|---|
@@ -879,6 +879,18 @@ at down a barrel, and what went by was meant for it. A bang that hits nobody fri
 minutes, whichever pair it is, nine; after that none of them minds it, and every second time it is back to see what that was. It is as loud as ever and calls whoever hunts within its hearing; those he has taught what his gun does (R372)
 lie in wait for it as they did. Bites a night, over nine islands (`tools/play/hidden.ts`): one who never fires 4.9; one who fires at the sky once when he is bitten 6.6 before and 5.1 now; one who does so at every growl 6.7 before, and 4.2
 now with sixteen shots. With a longer run and each pair counting for itself that last one had 1.9: then the sky was the answer to everything. Undo: `BANG.runs` empty; `HandsState.hurtOne` set by any shot.
+
+**R423. A round in the tail does not kill.** The coordinating session's (2026-12-27, `home/graze`), reversible; two players of one night, neither knowing of the other: "the sights were NOT on it, only its tail there, yet it died. Not
+sure I believe it" (far-11); "shot past the tail killed it" (far-10). What a round meets decides what it does. The trunk, the neck, the head, a thigh: as before. The tail behind the hips, or a foot below the knee: it screams and throws
+itself round, its head at him, once, close, and does not bite; then it runs, bleeding, drags itself on and lies down somewhere. It is out of that hunt. Its other hears it as it hears a death, and stays. Whoever follows the drops by his
+lamp finds it lying there, and it gets up and goes farther. After four minutes and more, once he is nowhere near, it is one of its pair again: lame on that foot or its tail hanging for the rest of the night, it leaves the first bite to
+the other, keeps farther off, and alone it goes about him out of his sight. The large ones are stunned as ever, wherever they are met. Nothing says a word about it. And he sees where the round went in: dust and dark fly off it there, and
+the dark stays there; until then the picture put that mark on the flank he saw, whichever part he had shot. Behind it lay R135 (2): a round also met an animal where it had stood at any moment of the quarter second before, so that behind the
+tail of one that ran by it met its breast. Now it is the last of those moments at which it meets anything of it. What that costs (`tools/feel/late-one-night.ts`): a hand that has the breast of a running raptor under its sight and presses a
+tenth of a second late fells it as before; a quarter of a second late, at ten metres and less, it fells none of a hundred where it felled every one, and wounds them all.
+What it does to a night (`tools/play/fights.ts`, islands 1 to 24, the two scripted players, before and after): he who shoots, 4.04 hurts a night and 4.00, 39.9 rounds and 38.1, 22.6 felled and 20.3, 2.3 grazed; he who hides, 3.25 hurts and 3.21, 11.8 rounds and
+11.6, 5.8 felled and 4.6, 0.8 grazed. All of them reach the town, and none was bitten by one that had had a round of his. Numbers: `GRAZE` in `src/core/data/prowl.ts`; the rule:
+`src/core/breach/animals/grazed.ts`. Undo: `GRAZE.on` false (any part of it kills); for R135 (2) as it was, the nearest of all moments in `fireRay`.
 
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
 On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
@@ -1114,10 +1126,35 @@ of its zoo in its save and is told nothing. In money it is little: $2.5M to $3.9
 `gardenOf` in `src/core/frontback/brought.ts` empty, and `leftBehind` in `src/game/running/runGame.ts` giving null. `src/core/areas/brought.ts`, `src/core/view/broughtWords.ts`, `src/game/running/leftPicture.ts`, `src/game/areas/townPost.ts`;
 `tools/look/garden-comes.ts` walks through all of it on the built page.
 
+**R421. The island begins with who came.** The coordinating session's (2026-12-27, `home/garden`), reversible; the same playtester, on its first sight of the island: "Words: rooms, planes, loan, '-$2.9M a day'. My heart sank a little: this smells of a
+business. Then the list 'Off the plane' with my thirteen names, and it was all right." So as the page opens the names stand there at once, each on its crate, over the ground they could have, and the strip says how many of his came over with him.
+What the rest of the island costs is on it once he looks at the whole of it, and what can be bought stands under the crates once the first of them has a place. Then the council writes (after a minute and a half in any case), and the letter is the
+same. Rooms, what holds guests back and the hotel manager's wish for a resort are not spoken of on that first day until somebody finds no room or no seat, or every crate is empty; what a day costs, the bills and the bank are one small button in the
+money's panel, which opens all of it, until the money runs short or the second day begins. No new window and no lesson: less than there was, in another order. The assistant's word that it needs resorts is the owner's and stays, and one of
+ours stands beside it: "They are still your animals, and it is your ground." Undo: `onlyThey` false and `tellsMoney`, `tellsRooms` true in `src/game/areas/arrival.ts`.
+
+**R422. What he has understood, somebody does for him.** The coordinating session's (2026-12-27, `home/host`), reversible; it goes on from R393. A playtester twelve hours in, who loves the island and draws coasters nobody asked for: "What
+I no longer want is the big buttons: planes, rooms, seats. Rooms, seats and guests are bookkeeping by now: want / rooms / seats, five clicks and a look for windows, at each new resort." The same player, of the nurse who asks once what he
+looks for in an egg: "Just as the eggs began to be a chore: WELL WATCHED." So once he has built his third resort and bought larger planes twice, the hotel manager asks him, on a card with three answers, whether he shall count the beds and the
+seats from now on. **No** is never asked again, **later** is asked again after three days (a day without an answer counts as later), and **yes** can be taken back, or given after all, by a switch in the Build list where resorts and planes are
+bought. From then on: **Planes** follow by themselves. When people who have a bed find no seat, he orders the next larger ones at dawn; he says so, the bill stands with the others under the purse all morning and is paid at noon (R327). He borrows
+nothing, leaves the next of the day's bills and $10M in the purse, and lets the order go when the money was spent meanwhile. A resort set down by hand comes with the seats it needs in the same click, and the label says so. **Resorts** stay his to
+place. Where twelve people or more have no bed, and there is the money, one more is offered as one thing in a row of the hotel manager's: how many are wanting, where, what its windows would see, what it brings and what it costs with its planes. A
+press goes there with the resort in the hand and the ground with the most to look at, of all his areas, in gold; a second takes it, or he sets it down somewhere else, or "Not now", and it is not spoken of for two days. Nothing new is asked in
+the place of what goes. Whoever counts himself has the label's money with the planes in it as well ("With larger planes, $46.0M more: brings $9.2M a day"). Measured with the same scripted hands twice over (`tools/areas/host.ts`): six islands players had kept, gone on with
+for eight days, take 3.1 presses a day for beds and seats by hand and 2.0 seen to, and earn $5,656M and $5,700M in all, each between 2% less and 3% more. Eight islands from the landing, whose scripted owner spends to the last million and borrows,
+take 1.6 and 1.0, and earn 1.5% less in all over 24 days (six of the eight 2% to 7% less, two 1% and 8% more): the hotel manager neither borrows nor empties the purse, and he waits for the morning. Undo:
+`hostMayAsk` false. `src/core/areas/host.ts`, `src/core/areas/hostOffer.ts`, `src/game/areas/hostUi.ts`; `HOST` in `src/core/data/areas.ts`.
+From the same sitting: **the old hotel** says why its rooms stand empty and what would help, or that nothing would: so many for the planes, so many for one with a deep voice, by its name and how far off it is; and beside the runway a house can
+be let to people who love planes, every room of it, at half the price (`Resort.spotters`). **What the assistant proposes on a coaster** he has tried on its drawing, a hump or a dip at every piece of the quiet stretch, and he says what the Thrill
+goes to; where nothing betters it he says nothing (`src/core/view/betterRide.ts`). **Refused six times** with the same thing in the hand, a player is shown the nearest ground to there that would do, in gold, and why it does (`nearestPlace` in
+`src/core/areas/places.ts`). **A list** waits with whatever would push the row under the pointer up or down (`src/game/areas/stillList.ts`), and the name of a land on the island's map keeps its place however many live there.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
-after it, and nothing waits for that; two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
+after it, and nothing waits for that; its sign comes down as the van's doors shut, and the card of its place hangs it up again with one press (2026-12-27, D341: "after Tansy left, her empty pen kept its sign");
+two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
 hotel's hall and is not told again. One without a name or a statue is stock, and goes as stock does. In the zoo and on the island. Undo: leave `to` off the sales (`sell` in `runGame.ts`, `areasGame.ts`, `offers.ts`, `areas/acts.ts`).
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and

@@ -142,12 +142,14 @@ it('says with a thought of no room what would hold more, where that can be had',
 
 // day-6, 2026-12-26 (D267): "Do NOT let a cheap offer pass unread: offers time out while the game runs."
 it('knows an offer that is going home unread, late in its month and not before', () => {
-  const offer = { kind: 'buyer', month: 2, until: 0, pen: 1, species: 'stegosaurus', m: 12, nth: 0 } as const, at = (hour: number) => 20 * DAY_TICKS + tickAt(hour)
+  const offer = { kind: 'film', month: 2, until: 0, pen: 1, species: 'stegosaurus', m: 12, nth: 0 } as const, at = (hour: number) => 20 * DAY_TICKS + tickAt(hour)
   expect(offerUnread({ offer, tick: at(12) }, 0)).toBe(false)
   expect(offerUnread({ offer, tick: at(18) }, 0)).toBe(true)
   expect(offerUnread({ offer, tick: at(18) }, 9)).toBe(false)
   expect(offerUnread({ offer: { ...offer, taken: 'Bramble' }, tick: at(18) }, 0)).toBe(false)
   expect(offerUnread({ offer: null, tick: at(18) }, 0)).toBe(false)
+  // Whoever asks for the animal, its sign or its statue does not go home: he waits (D339).
+  for (const kind of ['buyer', 'company', 'sign', 'museum'] as const) expect(offerUnread({ offer: { ...offer, kind }, tick: at(18) }, 0)).toBe(false)
 })
 
 // day-6, 2026-12-26, s1698 (D252): "All they saw was lanes and yards." "Never found who said it or about what."

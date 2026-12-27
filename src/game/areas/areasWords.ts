@@ -6,6 +6,7 @@ import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
+import type { Better } from '../../core/view/betterRide.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
@@ -54,7 +55,9 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 /** The strip: what is counted, and what it says once every letter is answered. */
 export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.',
   /** Under a letter whose number is only passed by those who have come for a day of his own (D324; the coordinating session's words, 2026-12-27). */
-  homeTonight: 'They go home tonight. We count who sleeps here.' } as const
+  homeTonight: 'They go home tonight. We count who sleeps here.',
+  /** Before the first of them has a place (R421). */
+  cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
   met: (paid) => `${paid}. More post in the morning.`,
@@ -242,7 +245,14 @@ export const HELD_BY = (r: IsleReading): string => {
     if (r.rooms >= r.beds) return `${want} want to come, for ${r.rooms} rooms`
     // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones.
     const empty = new Map<string, number>(), at = new Map<string, string>()
-    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms); if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`) }
+    for (const a of r.areas) for (const h of a.resorts) {
+      const name = a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'
+      for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
+        if (n <= 0) continue
+        empty.set(why, (empty.get(why) ?? 0) + n)
+        if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
+      }
+    }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
     // Which house it is (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
     return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why} for ${at.get(why)}` : ''}`
@@ -357,6 +367,18 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
   return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
 }
 
+/** What he was refused for last, as something the ground he is shown is free of. */
+const FREE_OF = (r: AreaRefusal, area: Area): string => {
+  if (r.code === 'occupied' || r.code === 'touches-pen') {
+    const k = area.site.kind[r.cell]!
+    return isPath(k) ? 'clear of the guests’ path' : k === KIND.lane ? 'clear of the keepers’ lane' : `${r.code === 'touches-pen' ? 'a free square away from' : 'clear of'} ${THING(area, area.site.owner[r.cell]!)}`
+  }
+  if (r.code === 'front-blocked' || r.code === 'back-blocked') return 'with a free square before it for guests and one behind it for keepers'
+  return r.code === 'door-blocked' ? 'with a free square before its door' : 'and nothing is in its way'
+}
+/** To somebody refused again and again with the same thing in the hand (D350): the nearest ground to there that would do, and why it does. `steps`: how far its food is carried there; null: it eats nothing. */
+export const NEAREST_SAYS = (it: string, r: AreaRefusal, area: Area, steps: number | null): string => `Gold is the nearest ground to there for ${it}: ${FREE_OF(r, area)}${steps === null ? '' : `, and keepers bring its food ${steps} squares`}.`
+
 export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
   gallimimus: 'gallimimus', stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', dilophosaurus: 'dilophosaurus', velociraptor: 'velociraptor', tyrannosaurus: 'tyrannosaur',
   herd: 'a herd', hunt: 'hunters loose', water: 'water', woods: 'woods', rocks: 'rocks',
@@ -403,6 +425,8 @@ export const SAY = {
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
 
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
+  /** The money's panel on the first day, till what a day costs has stood in his way (R421): a press shows all of it. */
+  dayCosts: 'What a day costs',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
@@ -419,7 +443,8 @@ export const SAY = {
   gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   /** While he saves, one a day at the most: something of his own that costs little. A click on it goes there. */
   small: {
-    ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
+    /** What it says has been tried on the drawing (view/betterRide.ts): the hump he built on its word made his ride worse (day-6, D347). */
+    ride: (name: string, b: Pick<Better, 'kind' | 'was' | 'then'>): string => `While we save: ${name} has a quiet stretch. I drew a ${b.kind} into it, and the Thrill goes from ${b.was.toFixed(1)} to ${b.then.toFixed(1)}.`,
     pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
     coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
     plate: PLATE.offer,
@@ -534,7 +559,7 @@ export const SAY = {
     looks: (rooms: number): string => `${rooms} rooms look out on it.`,
     known: (n: number, area: string): string => `${n} come the long way to ${area.replace(/^The /, 'the ')} for it.`,
   },
-  feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
+  feeds: (names: readonly string[]): string => `Feeds ${names.join(', ')}`,
   loop: 'Out by the red arch and home by the blue. Click the way it goes. Right-click takes the last click back, Escape all of it.',
   /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
   loopFrom: 'Out by the red arch, home by the blue',

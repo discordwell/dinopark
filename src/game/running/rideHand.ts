@@ -8,7 +8,7 @@ import { LINE_TUNES, type LineTune } from '../../core/data/gondola.ts'
 import { LINE_SOUND } from '../../core/data/lineSound.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { cellOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import type { SoundName } from '../../contract/view.ts'
@@ -37,6 +37,8 @@ export interface RideHost {
   look(x: number, z: number): void
   /** The map goes aside, at its zoom, where any of these squares lies under a card that opens: by no more than it must (builder/boxPlace.ts asideFrom). */
   aside(cells: readonly number[], card: DOMRect): void
+  /** And where a line he draws has come to a square under a panel, or by the window's edge: that square and those round it into sight (intoRoom). */
+  clears(end: number): void
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean
@@ -161,6 +163,9 @@ export interface AllRides extends RideHand {
 
 /** Seconds in which what a test ride came to is read. */
 const READ_SECONDS = 8
+
+/** The square a line that is drawn has come to, first, and those two off it, where the next piece may go. */
+export const roundIt = (end: number): readonly number[] => [end, ...[[2, 0], [-2, 0], [0, 2], [0, -2]].map(([x, y]) => cellOf(xOf(end) + x!, yOf(end) + y!)).filter((c) => c >= 0)]
 
 export function createRideHand(host: RideHost): AllRides {
   let clock = 0, tuneAt = 3, readTo = 0
