@@ -147,7 +147,7 @@ function ofStand(s: LandStand): Piece[] {
   const r = s.radius
   // R370: what an area had there in place of a boulder is as broad and stands straight up; its tall thing has its own foot.
   // 494: a heap of what they stack there is a block a good deal longer than the boulder was round (src/game/scene/land.ts `upright`, `heaped`), and what lies long is drawn out to its ends.
-  if (s.kind === 'rock' && heaped(s)) return block(HEAPED.x, HEAPED.z)
+  if (s.kind === 'rock' && heaped(s)) return [...block(HEAPED.x, HEAPED.z), { shape: line(-HEAPED.x + 0.4, 0, HEAPED.x - 0.4, 0, 0.4) }]
   if (s.look?.piece === 'long' && s.half !== undefined) return block(half + r, r + 0.14)
   if (s.look !== undefined && s.kind === 'rock') return [{ shape: round(0, 0, 0.92 * r) }]
   if (s.look !== undefined && s.kind === 'mark') return tallBodies(s.look.of)

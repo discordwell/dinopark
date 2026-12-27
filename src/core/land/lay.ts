@@ -341,7 +341,9 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
     // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
     if (r.kind === 'hedge') {
       const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
-      out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
+      // 506 (playtest far-10, 2026-12-27: "stepped right through two clipped hedges as high as my chest; others stop me, I cannot tell which"): on a slope one is in lengths, each as high over its own ground, as it is drawn. In one length, as high as at
+      // its middle, its upper end stood no higher over the ground there than a step.
+      lengthsOf({ kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, (x, z) => foot({ x, z })).forEach((s, i) => out.push(body(i === 0 ? r.id : `${r.id}#${i}`, s, middleOf(s), r.top)))
     }
     // R386: where a road's land ends.
     // 494: its ledges stand out from it and it is drawn past its ends (assets/looks/brochure/wild/a-edge.ts): of a thousand places on two roads where one stood inside what is drawn 640 were in it.
