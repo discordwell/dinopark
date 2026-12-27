@@ -30,7 +30,7 @@ import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
-import { fedIn, type Found, type InHand, type Place } from '../../core/areas/places.ts'
+import { fedIn, nearestPlace, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { savesNow, smallThings, type Small } from '../../core/areas/idle.ts'
@@ -130,7 +130,7 @@ import { OWN_DAY_SAYS } from '../../core/view/ownDayView.ts'
 import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
-import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
+import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
@@ -1445,6 +1445,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const [way] = waysAt(r.isle, active, held.ignore >= 0 ? held.ignore : areaOf(r.isle, active)!.site.nextId, () => at.act, [at.turn])
     return way ? { corner: at.corner, turn: at.turn, way } : null
   }
+  /** Refused so often in a row with the same thing in the hand, he is shown the nearest ground to where he pressed last that would do (D350: twenty places with four words each). */
+  const PATIENCE = 6
+  interface Refusals { readonly tool: string; readonly n: number; readonly at: HeartId; readonly cell: number; readonly why: AreaRefusal }
+  let refusals: Refusals | null = null
+  let nearBy: { readonly to: Refusals; readonly areas: Isle['areas']; readonly steps: ReturnType<typeof nearestPlace>; found?: Place | null } | null = null
+  const refusedHere = (cell: number, why: AreaRefusal): void => { const held = JSON.stringify(tool); refusals = { tool: held, n: (refusals?.tool === held && refusals.at === active ? refusals.n : 0) + 1, at: active, cell, why } }
+  const nearNow = (held: InHand | null): Place | null => {
+    if (!held || !refusals || refusals.n < PATIENCE || refusals.at !== active || refusals.tool !== JSON.stringify(tool)) return null
+    if (nearBy?.to !== refusals || nearBy.areas !== r.isle.areas) nearBy = { to: refusals, areas: r.isle.areas, steps: nearestPlace(r.isle, active, held, refusals.cell) }
+    for (const end = performance.now() + 6; nearBy.found === undefined && performance.now() < end; ) { const s = nearBy.steps.next(); if (s.done) nearBy.found = s.value }
+    return nearBy.found ?? null
+  }
   /** The place marked for it: the best there is, where it would do. */
   const goldOf = (t: Tool): Place | null => { const p = partOf(t), best = place?.best ?? null; return best && p && (!('pen' in p.part) || best === forTower || best.way.fed > 0) ? best : null }
   /** What is in hand, as a sentence calls it. */
@@ -1460,7 +1472,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = tool && place && partOf(tool)
     if (!tool || !place || !p) return []
     const s = areaSpec(active), over = (corner: number, side: number) => ({ x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }), side = partSide(p.part), gold = goldOf(tool), { makes } = place
-    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the tower' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place',...over(gold.corner, side) }]
+    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the tower' : gold === nearBy?.found ? 'The nearest' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place',...over(gold.corner, side) }]
     if (!makes) return []
     const what = makes.what === 'yard' ? 'a yard' : makes.what === 'move' ? THING(areaOf(r.isle, active)!, makes.id) : ''
     return [...(makes.to ? [{ key: 'first', gold: false, text: `First ${what} here`, ...over(makes.to.corner, makes.to.side) }] : []), { key: 'then', gold: true, text: `Then ${callIt(tool).replace(/^a /, 'the ')} here`, ...over(makes.then.corner, side) }]
@@ -1470,6 +1482,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const area = areaOf(r.isle, active), p = tool && place && partOf(tool)
     const at = forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
+    if (area && tool && p && nearBy?.to && place?.best && place.best === nearBy.found) {
+      const own = p.ignore >= 0 ? p.ignore : area.site.nextId, pen = place.best.way.tried.after.areas.find((a) => a.area.id === active)?.site.pens.find((q) => q.pen.id === own)
+      return { text: NEAREST_SAYS(callIt(tool), nearBy.to.why, area, pen ? pen.keeperSteps : null), button: null, good: true }
+    }
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, areaSpec(active).name, place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), askedRoom(tool)) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */
@@ -1559,7 +1575,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Where nothing here would do for whoever has written, it is shown the best place there is for it all the same.
     const none = placeAsked !== null && !(placeAsked.best && placeAsked.best.way.fed > 0) && !placeAsked.makes, sought = asked$ && !none ? placeAsked : seek.look(r.isle, active, about, held$)
     forTower = tool && held$ ? towerPlace(held$) : null
-    const shownTo = offered && tool?.kind === 'resort' && offered.area === active ? offered.place : null
+    const near = asked$ ? null : nearNow(held$), shownTo = near ?? (offered && tool?.kind === 'resort' && offered.area === active ? offered.place : null)
     place = forTower ?? shownTo ? { best: forTower ?? shownTo, makes: null, elsewhere: null } : sought && none ? { ...sought, ...(placeAsked!.both ? { both: placeAsked!.both } : {}) } : sought
     if (!tool || !area || view.half > WHOLE_FROM) { if (hand !== NONE) { hand?.three?.dispose(); hand = NONE } return }
     const key = `${seek.version}:${seekAsked.version}:${forTower?.corner ?? ''}:${shownTo?.corner ?? ''}:${JSON.stringify(tool)}:${turned ? turn : '*'}:${hover}:${from}:${line.length}:${Math.round(r.isle.cashM * 2)}:${area.site.nextId}:${area.ranges.length}:${area.sky ? `${area.sky.masts.length}/${area.sky.lookouts.length}/${area.sky.flyers.length}` : ''}:${mpp.toFixed(2)}`
@@ -1660,7 +1676,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const corner = onGold ? onGold.corner : cornerUnder(fits.corners, side, hover)
     const ownId = p.ignore >= 0 ? p.ignore : area.site.nextId, held_ = tool
     const waysOf = (turns: readonly Turn[]): IsleWay[] => waysAt(r.isle, active, ownId, (t) => actOf(held_, corner, t)!, turns)
-    if (turnsItself && onGold) turn = onGold.turn
+    // On ground he was led to after so many refusals it stands as it can stand there, however he had turned it.
+    if (onGold && (turnsItself || onGold === nearBy?.found)) turn = onGold.turn
     else if (turnsItself) {
       // On the violet ground it turns the way in which whoever has written would have it.
       const asked = seenAt.filter((s) => s.corner === corner).map((s) => s.turn)
@@ -1844,7 +1861,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const opened_ = tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key) : undefined
     const crated = opened_ ?? (tool.kind === 'move' && tool.from !== active ? { at: tool.from, name: callIt(tool) } : undefined)
     const t = tool, at = 'corner' in hand.act ? hand.act.corner : hand.act.do === 'site' && 'corner' in hand.act.action ? hand.act.action.corner : c
-    if (!doAct(hand.act, at)) return
+    const refused = hand.tried && !hand.tried.ok ? hand.tried.refusal : null
+    if (!doAct(hand.act, at)) { if (refused && refused.code !== 'cash') refusedHere(c, refused); return }
+    refusals = null
     sound(t.kind === 'resort' || t.kind === 'nursery' || t.kind === 'lookout' ? 'build.resort' : t.kind === 'mast' ? 'build.tower' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }

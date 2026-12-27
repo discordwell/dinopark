@@ -252,6 +252,28 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   }
   return { best, makes: yield* makesRoom(isle, id, hand, true), elsewhere: null }
 }
+/**
+ * The nearest place to a square of an area at which what is in hand stands and would do: for somebody refused there again and again ("On the keepers' lane", twenty places with four words each,
+ * a quarter of an hour: day-6, D350), who wants it here and not wherever it would bring most. Null where it has none in the area.
+ */
+export function* nearestPlace(poor: Isle, id: HeartId, hand: InHand, cell: number): Generator<void, Place | null> {
+  const isle: Isle = { ...poor, cashM: LENT_M }, area = areaOf(isle, id), half = (partSide(hand.part) - 1) / 2
+  if (!area) return null
+  const off = (c: number): number => (xOf(c) + half - xOf(cell)) ** 2 + (yOf(c) + half - yOf(cell)) ** 2, all = spots(isle, area, hand)
+  yield
+  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole.
+  for (const s of (('pen' in hand.part) ? all.filter((x) => x.near) : all).sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)) {
+    const p = wayAt(isle, id, hand, s)
+    if (does(hand, p)) return p
+    yield
+  }
+  return null
+}
+/** The same at once, for the tests. */
+export function nearestPlaceTo(isle: Isle, id: HeartId, hand: InHand, cell: number): Place | null {
+  const steps = nearestPlace(isle, id, hand, cell)
+  for (;;) { const s = steps.next(); if (s.done) return s.value }
+}
 /** The same at once, for the scripted players and the tests. */
 export function placeFor(isle: Isle, id: HeartId, hand: InHand): Found {
   const steps = findPlace(isle, id, hand)

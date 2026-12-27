@@ -346,6 +346,18 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
   return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
 }
 
+/** What he was refused for last, as something the ground he is shown is free of. */
+const FREE_OF = (r: AreaRefusal, area: Area): string => {
+  if (r.code === 'occupied' || r.code === 'touches-pen') {
+    const k = area.site.kind[r.cell]!
+    return isPath(k) ? 'clear of the guests’ path' : k === KIND.lane ? 'clear of the keepers’ lane' : `${r.code === 'touches-pen' ? 'a free square away from' : 'clear of'} ${THING(area, area.site.owner[r.cell]!)}`
+  }
+  if (r.code === 'front-blocked' || r.code === 'back-blocked') return 'with a free square before it for guests and one behind it for keepers'
+  return r.code === 'door-blocked' ? 'with a free square before its door' : 'and nothing is in its way'
+}
+/** To somebody refused again and again with the same thing in the hand (D350): the nearest ground to there that would do, and why it does. `steps`: how far its food is carried there; null: it eats nothing. */
+export const NEAREST_SAYS = (it: string, r: AreaRefusal, area: Area, steps: number | null): string => `Gold is the nearest ground to there for ${it}: ${FREE_OF(r, area)}${steps === null ? '' : `, and keepers bring its food ${steps} squares`}.`
+
 export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
   gallimimus: 'gallimimus', stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', dilophosaurus: 'dilophosaurus', velociraptor: 'velociraptor', tyrannosaurus: 'tyrannosaur',
   herd: 'a herd', hunt: 'hunters loose', water: 'water', woods: 'woods', rocks: 'rocks',
