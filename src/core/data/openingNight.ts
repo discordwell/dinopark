@@ -73,8 +73,8 @@ export const TOOLS: Readonly<Record<SpeciesId, 'talons' | 'horns' | 'spikes' | '
  */
 export const THE_TWO = {
   who: [
-    { sits: { u: -2.35, v: 37.15 }, backs: { u: -2.7, v: 31.1 }, tall: 1.02 },
-    { sits: { u: 2.45, v: 36.95 }, backs: { u: 2.5, v: 30.2 }, tall: 0.96 },
+    { sits: { u: -2.35, v: 37.15 }, backs: { u: -1.75, v: 30.4 }, tall: 1.02 },
+    { sits: { u: 2.45, v: 36.95 }, backs: { u: 1.6, v: 29.7 }, tall: 0.96 },
   ],
   backsSeconds: 1.7,
   looks: 1.05,
@@ -138,5 +138,5 @@ export const OUT_PLACE = {
   far: [29, 27, 31, 25, 23, 21, 19, 17, 15],
   degrees: [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40, 48, -48, 56, -56, 63, -63, 70, -70, 76, -76],
   room: 4.6, sight: 1.6, way: 1.9, in_: 15, out: 17,
-  lamp: { side: 2.6, toward: 1.9 },
+  lamp: { side: -3.6, toward: -1.5 },
 } as const

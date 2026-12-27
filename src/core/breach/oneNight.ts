@@ -161,7 +161,9 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const b: BreachState = cut.opening === null || !opensWithShutters(level) ? cut : { ...cut, opening: startShutters(), player: seated(level, cut.player), save: { ...cut.save, snapshot: { ...cut.save.snapshot, player: seated(level, cut.save.snapshot.player) } } }
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick), glass = startGlass(level)
-  const night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)
-  const seen = how === undefined ? night : { ...night, level: withPassing(withPathLamps(night.level), how.passing ?? []) }
+  let night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)
+  // R446: nobody was taken in the room; he who was before the door does not answer.
+  if (night.level.opening.out !== undefined) night = { ...night, level: { ...night.level, rollCall: night.level.rollCall.map((l) => l.replace(/, taken in the command center\.$/, ', no answer.')) } }
+  const seen = how === undefined ? night :{ ...night, level: withPassing(withPathLamps(night.level), how.passing ?? []) }
   return { ...seen, ground: printOf(seen.level) }
 }

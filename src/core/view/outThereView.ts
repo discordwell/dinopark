@@ -112,8 +112,10 @@ function lampAt(level: BreachLevel, out: OpeningOut, n: OutNight): { readonly at
   return { at: down, facing: mix(facingOfYaw(yaw), lies.facing + 0.5, k) + 0.6 * roll, tilt: 5 * k * (1 - k) }
 }
 
+/** How far up him it has him, metres. */
+const HELD = 1.34
 /** His body, up to where it is gone: standing, running, in its jaws, and down. */
-function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head | null): EntityView | null {
+function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head | null, you: Vec2): EntityView | null {
   const t = sinceHad(n), how = EATS[out.eater.species], man = manAt(out, n), who = out.man, asset: AssetName = who === null ? 'person.guest' : 'person.detail', own = who === null ? { variant: 3 } : { variant: who as number }
   const stands = (clip: ClipName, clipTime: number): EntityView => entity('opening:man', asset, { ...man.at, y: groundAt(level, man.at) }, { facing: facingOfYaw(man.yaw), clip, clipTime, ...own })
   if (t < 0) return man.runs === null ? stands('idle', n.seconds) : stands('run', man.runs * 1.25)
@@ -123,16 +125,19 @@ function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head 
     const come = { x: out.from.x - out.mark.x, z: out.from.z - out.mark.z }, l = exact.hypot2(come.x, come.z), k = 1 - exact.square(1 - clamp(t / 0.7)), p = { x: out.mark.x + (come.x / l) * -1.6 * k, z: out.mark.z + (come.z / l) * -1.6 * k }
     return entity('opening:man', asset, { ...p, y: groundAt(level, p) + 2.2 * clamp(t / 0.7) * (1 - clamp(t / 0.7)) }, { facing: facingOfYaw(man.yaw) + 1.2 * k, clip: 'death', clipTime: 0.35 + t, ...own })
   }
-  // Across its jaws, by the middle of him; his legs kick, and stop.
-  const kicks = clamp(1 - (t - 0.9) / 0.6), across = facingOfYaw(eaterAt(out, n)!.facing) + Math.PI / 2, clip: ClipName = 'run', clipTime = 0.2 * kicks * exact.sin(9 * t) + 0.16
-  const goes = how === 'swallows' ? smooth((t - 1.36) / 0.3) : 0, in_ = how === 'swallows' ? clamp((t - 1.62) / 0.62) : 0
+  // It has him by the shoulders, and the rest of him hangs from its jaws, where all of him is seen; his legs kick, and stop.
+  const f = forward(eaterAt(out, n)!.facing), kicks = clamp(1 - (t - 0.9) / 0.6), across = facingOfYaw(eaterAt(out, n)!.facing) + Math.PI / 2, clip: ClipName = 'run', clipTime = 0.2 * kicks * exact.sin(9 * t) + 0.16
+  const goes = how === 'swallows' ? smooth((t - 1.36) / 0.3) : 0, in_ = how === 'swallows' ? clamp((t - 1.62) / 0.62) : 0, ground = groundAt(level, out.mark) + 0.04
   if (in_ >= 1) return null
-  // His head is on its left, and hangs; then he is turned head down into it, his boots last.
-  const hangs = 1.25 + 0.2 * exact.sin(5 * t) * kicks, side = v3(-exact.cos(across) * exact.sin(hangs), exact.cos(hangs), exact.sin(across) * exact.sin(hangs)), inTo = v3(-head.nose.x, -head.nose.y, -head.nose.z), up = unit(mixed(side, inTo, goes))
-  const middle = plus(plus(head.mouth, head.nose, -0.28 * (1 - goes)), inTo, goes * (mix(0.55, 2.1, in_) - 0.95)), feet = plus(middle, up, -0.95), low = out.eater.species === 'velociraptor'
+  // How far he swings; where its head is lower than he is long, his boots are on the ground and drag.
+  const swings = 0.3 * exact.sin(5 * t) * kicks - 0.9 * head.roll + 0.1 * exact.sin(2.2 * t), room = clamp((head.mouth.y - ground) / HELD), drags = exact.atan2(Math.sqrt(Math.max(0, 1 - room * room)), room), a = Math.abs(swings) > drags ? swings : drags
+  const hangs = v3(f.x * exact.sin(a), exact.cos(a), f.z * exact.sin(a)), inTo = v3(-head.nose.x, -head.nose.y, -head.nose.z), up = unit(mixed(hangs, inTo, goes))
+  // On the side of its jaws that he who watches sees; then he is turned head down into it, his boots last.
+  const beside = right(eaterAt(out, n)!.facing), near = (you.x - out.mark.x) * beside.x + (you.z - out.mark.z) * beside.z > 0 ? 1 : -1, off = near * (out.eater.species === 'tyrannosaurus' ? 0.52 : 0.13) * (1 - goes)
+  const feet = plus(plus(plus(head.mouth, head.nose, 0.1 * (1 - goes)), v3(beside.x, 0, beside.z), off), up, mix(-HELD, mix(-1.55, 0.35, in_), goes))
   // As an entity is turned: about the way it faces, then raised, then leant.
   const roll = exact.atan2(-(up.x * exact.cos(across) - up.z * exact.sin(across)), exact.hypot2(up.y, up.x * exact.sin(across) + up.z * exact.cos(across))), tilt = -exact.atan2(up.x * exact.sin(across) + up.z * exact.cos(across), up.y)
-  return entity('opening:man', asset, low ? { ...feet, y: Math.max(feet.y, groundAt(level, out.mark) + 0.05) } : feet, { facing: across, tilt, roll, clip, clipTime, ...own })
+  return entity('opening:man', asset, feet, { facing: across, tilt, roll, clip, clipTime, ...own })
 }
 
 /** The scene's animal, its man, his lamp and his radio, the walk lamp over them. */
@@ -141,7 +146,7 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
   if (out === undefined) return []
   const list = [entity('opening:post', 'prop.lamp', { ...out.lamp.at, y: groundAt(level, out.lamp.at) }, { facing: out.lamp.facing, clip: 'on' })]
   if (n === undefined) return list
-  const a = eaterAt(out, n), head = headOf(level, out, n, b.player.at), man = manEntity(level, out, n, head), lamp = lampAt(level, out, n), t = sinceHad(n)
+  const a = eaterAt(out, n), head = headOf(level, out, n, b.player.at), man = manEntity(level, out, n, head, b.player.at), lamp = lampAt(level, out, n), t = sinceHad(n)
   if (a !== null) {
     const crown = head === null ? null : crownOf(head.nose, head.roll)
     list.push(entity('opening:eater', SPECIES[a.kind as keyof typeof SPECIES].asset, { ...a.at, y: groundAt(level, a.at) }, { facing: facingOfYaw(a.facing), clip: a.clip, clipTime: a.clipSeconds, ...(head === null ? {} : { over: headAt(out.eater.species, head.mouth, head.nose, crown!, head.gape, clamp(0.9 - (head.mouth.y - groundAt(level, a.at)) / 4)) }) }))
@@ -173,7 +178,7 @@ export function outLeft(level: BreachLevel, b: BreachState): { readonly entities
   const entities = [entity('opening:post', 'prop.lamp', { ...out.lamp.at, y: groundAt(level, out.lamp.at) }, { facing: out.lamp.facing, clip: i < 0 || lampBurns(level, b, i) ? 'on' : 'dead', roll: swings })]
   if (distance(b.player.at, out.mark) > 60) return { entities, lamps: [] }
   entities.push(entity('opening:lamp', 'prop.handlamp', lies.lamp, { facing: lies.facing + 1.1 }), entity('opening:radio', 'prop.radio', lies.radio, { facing: lies.facing + 0.9 }))
-  const man = EATS[out.eater.species] === 'runsDown' ? manEntity(level, out, { seconds: 60, has: 0, sure: 0, deaths: 0 }, null) : null
+  const man = EATS[out.eater.species] === 'runsDown' ? manEntity(level, out, { seconds: 60, has: 0, sure: 0, deaths: 0 }, null, b.player.at) : null
   // His battery is not what it was.
   return { entities: man === null ? entities : [...entities, man], lamps: [burning(lies.lamp, HIS.power * (0.75 + 0.1 * exact.sin(b.tick / 41)))] }
 }

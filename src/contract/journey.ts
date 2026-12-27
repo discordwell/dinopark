@@ -51,6 +51,8 @@ export interface RoadPair { readonly species: PackSpecies; readonly who: readonl
 export interface Journey {
   /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
   readonly opens?: 'shutters'
+  /** R446: what had the man before the tunnel's door, for what is said of him at the end. */
+  readonly eaten?: SpeciesId
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
   readonly hunters?: HadHunters
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
