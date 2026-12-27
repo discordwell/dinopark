@@ -64,11 +64,20 @@ function seen(level: BreachLevel, b: BreachState, l: LovedPen, metres: number, d
   return { out: w.is !== 'kept', far: distance(it.at, b.player.at), frightened: awake || home?.does === 'stands' }
 }
 
-/** Those that have called this moment, where he hears them too: at whose pen he stands (atHome.ts), behind a shut gate by the road (dear.ts), and the large one. */
-function calling(level: BreachLevel, b: BreachState, events: readonly GameEvent[]): readonly Pick<LovedPen, 'species' | 'carer'>[] {
-  const kept = level.kept ?? [], big = events.some((e) => (e.kind === 'bigOneCalls' || e.kind === 'headlineCall') && distance(e.from, b.player.at) <= T.calls) ? level.bigOne?.pen : undefined
+/**
+ * Those that have called this moment so that whoever is anywhere about hears it with him: at whose pen he stands (atHome.ts), behind a shut gate by the road (dear.ts), the
+ * large one, and a pair as it gives him up, or as one calls the other to it. A pair that keeps in touch on its round is heard by the man who is near, and by no other.
+ */
+function calling(level: BreachLevel, b: BreachState, events: readonly GameEvent[], near: number | undefined): readonly Pick<LovedPen, 'species' | 'carer'>[] {
+  const kept = level.kept ?? [], pens = pensOfPacks(level), called = new Map<PenId, boolean>()
+  for (const e of events) {
+    if ((e.kind === 'bigOneCalls' || e.kind === 'headlineCall') && level.bigOne !== undefined && distance(e.from, b.player.at) <= T.calls) called.set(level.bigOne.pen, true)
+    if (e.kind !== 'prowl' || (e.what !== 'givesUp' && e.what !== 'calls' && e.what !== 'contact')) continue
+    const pen = pens.get(e.pack), far = distance(e.at, b.player.at)
+    if (pen != null && far <= (e.what === 'contact' ? T.touch : T.calls)) called.set(pen, called.get(pen) === true || e.what !== 'contact')
+  }
   return [
-    ...kept.filter((l) => l.pen === big || b.homes?.some((h) => h.pen === l.pen && h.called === b.tick)),
+    ...kept.filter((l) => { const loud = called.get(l.pen); return loud === true || (loud === false && l.carer === near) || b.homes?.some((h) => h.pen === l.pen && h.called === b.tick) }),
     ...(b.dears ?? []).flatMap((d) => { const g = level.road?.shut?.[d.gate]?.dear; return g !== undefined && d.called === b.tick ? [g] : [] }),
   ]
 }
@@ -79,14 +88,15 @@ export function stepOfTheirs(level: BreachLevel, b: BreachState, events: GameEve
   if (was === undefined || b.hands === undefined || b.opening !== null || b.leaving !== undefined) return b
   const kept = level.kept ?? [], near = manNear(level, b) as number | undefined, lives = (m: number): boolean => b.withYou.some((x) => (x as number) === m), at = b.tick
   let t: TheirsNight = was
-  const talk = speaks(events)
-  if (talk > 0) t = { ...t, until: tickOf(at + Math.round(talk * TICK_HZ)) }
+  // While something is after him nobody speaks, nor in the first moment after.
+  const after = afterHim(b), talk = Math.max(speaks(events), after ? T.over.danger : 0), until = tickOf(at + Math.round(talk * TICK_HZ))
+  if (talk > 0 && (t.until === undefined || t.until < until || t.until > at + T.over.long * TICK_HZ)) t = { ...t, until }
   // Taken back to an earlier tick by a lost night, what was said is said, and its time is counted from there.
   if (t.last !== undefined && t.last > at) t = { ...t, last: at }
   if (t.until !== undefined && t.until > at + T.over.long * TICK_HZ) t = { ...t, until: at }
   if ((t.mine !== undefined && t.mine.at > at) || (t.fell !== undefined && t.fell.at > at)) { const { mine: _m, fell: _f, ...rest } = t; t = rest }
 
-  const after = afterHim(b), free = !after && (t.last === undefined || seconds(b, t.last) >= T.apart) && (t.until === undefined || at >= t.until)
+  const free = !after && (t.last === undefined || seconds(b, t.last) >= T.apart) && (t.until === undefined || at >= t.until)
   const says = (line: string, by: number, more: { readonly of?: number; readonly call?: true } = {}): BreachState => {
     events.push({ kind: 'ofTheirs', line, by, ...more } satisfies RoomsEvent)
     return { ...b, theirs: { ...t, said: [...t.said, line], last: at } }
@@ -114,12 +124,14 @@ export function stepOfTheirs(level: BreachLevel, b: BreachState, events: GameEve
   }
   if (t.fell !== undefined && free && near === t.fell.by && fresh('minute') && seconds(b, t.fell.at) >= T.minute.from && seconds(b, t.fell.at) <= T.minute.to) return says('minute', near)
 
+  // What is heard is heard by whoever has his radio on, wherever he is; and answered while it is in the air yet.
+  const calls = calling(level, b, events, near), who = [REYES, LINDQVIST].find((m) => fresh(`own.${m}`) && lives(m) && calls.some((l) => l.carer === m && (m === REYES || hunts(l))))
+  if (who !== undefined) t = { ...t, heard: { by: who, at } }
+  if (t.heard !== undefined && (seconds(b, t.heard.at) > T.answers || t.heard.at > at)) { const { heard: _h, ...rest } = t; t = rest }
+  if (t.heard !== undefined && free && lives(t.heard.by)) { const { heard, ...rest } = t; t = rest; return says(`own.${heard.by}`, heard.by, { call: true }) }
+
   const stays = t === was ? b : { ...b, theirs: t }
   if (!free) return stays
-  // What is heard is heard by whoever has his radio on, wherever he is.
-  const calls = calling(level, b, events)
-  if (fresh(`own.${REYES}`) && lives(REYES) && calls.some((l) => l.carer === REYES)) return says(`own.${REYES}`, REYES, { call: true })
-  if (fresh(`own.${LINDQVIST}`) && lives(LINDQVIST) && calls.some((l) => l.carer === LINDQVIST && hunts(l))) return says(`own.${LINDQVIST}`, LINDQVIST, { call: true })
   if (near === undefined || !outside(b) || at % T.every !== 0) return stays
   if (fresh(`own.${near}`)) for (const l of kept) {
     if (l.carer !== near) continue

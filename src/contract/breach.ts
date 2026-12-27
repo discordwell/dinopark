@@ -475,6 +475,8 @@ export interface TheirsNight {
   readonly aims?: PenId
   readonly mine?: { readonly pen: PenId; readonly by: number; readonly at: Tick; readonly down?: Tick; readonly shot?: true }
   readonly fell?: { readonly by: number; readonly at: Tick }
+  /** A man has just heard his own call, and has not had a moment to say so. */
+  readonly heard?: { readonly by: number; readonly at: Tick }
 }
 
 export interface Hit {

@@ -86,6 +86,17 @@ describe('each has his own half of a sentence', () => {
     // Nobody answers for a man who is dead.
     expect(goes({ ...level, kept: [{ ...l, carer: 1 }] }, { ...far, withYou: men(0, 5) }, 5, calls).said).toEqual([])
   }, 60_000)
+
+  it('a pair that gives him up is answered by radio, once it is quiet or not at all; two that keep in touch only by the man who is near', () => {
+    const { level, b, l } = before((x, is) => hunter(x) && is === 'pair', 1, men(0, 1)), pens = pensOfPacks(level), a = b.actors.find((x) => x.pack !== null && pens.get(x.pack) === l.pen)!
+    const voice = (what: 'givesUp' | 'contact') => (s: number): GameEvent[] => (s === 1 ? [{ kind: 'prowl', pack: a.pack!, actor: a.id, at: b.player.at, what }] : [])
+    const until = (end: number) => (x: BreachState, s: number): BreachState => ({ ...x, prowl: b.prowl!.map((m) => (m.pack === a.pack ? { ...m, knows: s < end ? 'coming' as const : 'unaware' as const } : m)) })
+    expect(goes(level, b, 20, (x) => x, voice('givesUp')).said).toEqual([{ line: 'own.1', by: 1, at: 1 }])
+    expect(goes(level, b, 20, until(3), voice('givesUp')).said).toEqual([{ line: 'own.1', by: 1, at: 3 + OF_THEIRS.over.danger }])
+    expect(goes(level, b, 20, until(12), voice('givesUp')).said).toEqual([])
+    expect(goes(level, b, 20, (x) => x, voice('contact')).said).toEqual([])
+    expect(goes(level, { ...b, withYou: men(1, 0) }, 20, (x) => x, voice('contact')).said).toEqual([{ line: 'own.1', by: 1, at: 1 }])
+  }, 60_000)
 })
 
 describe('the gun', () => {
