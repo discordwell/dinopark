@@ -481,6 +481,7 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
         const [x0, x1, z0, z1] = counter
         colliders.push({ id: counterId(s), shape: { kind: 'box', ...hutBox(c, turn, x0, x1, z0, z1) }, blocksMove: true, blocksSight: false })
       }
+      colliders.push({ id: `stationBody:${s}#desk`, shape: { kind: 'box', ...hutBox(c, turn, ...NIGHT_BODIES.desk.box) }, blocksMove: true, blocksSight: false })
       const w = assetSpec('station.security').size[0] as number
       const r = NIGHT_BODIES.regulation
       // Summed in the order it always was, so that a night whose huts look south is the same to the bit (tools/level-pins.test.ts).

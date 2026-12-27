@@ -22,6 +22,8 @@ export interface Earth {
   readonly frame: { readonly value: T.Vector4 }
   /** A few metres of grown ground seen from over it, repeating: red clods and tussocks, green blades, blue where water stands. */
   readonly soil: { readonly value: T.DataTexture }
+  /** The ground's height at each texel of the map, metres. */
+  readonly heights: Float32Array
   /** The ground's height at a place, metres. */
   height(x: number, z: number): number
   /** The top of the roof over a place, or null under the sky. */
@@ -38,7 +40,7 @@ export function earth({ land, roofs = [], corners, pens }: Pick<SceneryView, 'la
   const g = land === undefined ? null : groundOf(land)
   /** Ground a building or the houses of a heart lay themselves. */
   const laid = (x: number, z: number): boolean => land!.pads.some((p) => x > p.box.min.x && x < p.box.max.x && z > p.box.min.z && z < p.box.max.z)
-  const data = new Uint16Array(cols * rows * 4)
+  const data = new Uint16Array(cols * rows * 4), heights = new Float32Array(cols * rows)
   const none = T.DataUtils.toHalfFloat(-99)
   let kind: LandSurface = 'paving'
   const own = cornerGround({ ...(corners === undefined ? {} : { corners }), ...(pens === undefined ? {} : { pens }) }), one = T.DataUtils.toHalfFloat(1)
@@ -50,6 +52,7 @@ export function earth({ land, roofs = [], corners, pens }: Pick<SceneryView, 'la
     // What it is made of, every other metre each way.
     if (i % 2 === 0 && j % 2 === 0) kind = g === null || laid(x, z) ? 'paving' : surfaceKind(g, { x, z }, y)
     data[k] = T.DataUtils.toHalfFloat(y)
+    heights[k / 4] = y
     if (own !== null && g !== null && own.at(x, z) && (own.floor(x, z) !== null || pavedAt(g, x, z, 1.7))) data[k + 3] = one
     data[k + 2] = j % 2 === 0 ? T.DataUtils.toHalfFloat(ROUGH[kind]) : data[k + 2 - cols * 4]!
   }
@@ -61,7 +64,7 @@ export function earth({ land, roofs = [], corners, pens }: Pick<SceneryView, 'la
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true
   const soil = grown()
-  return { map: { value: map }, frame: { value: new T.Vector4(box.min.x - STEP / 2, box.min.z - STEP / 2, 1 / (cols * STEP), 1 / (rows * STEP)) }, soil: { value: soil }, height: (x, z) => (g === null ? 0 : surfaceAt(g, x, z)), roofOver, dispose: () => (map.dispose(), soil.dispose()) }
+  return { map: { value: map }, frame: { value: new T.Vector4(box.min.x - STEP / 2, box.min.z - STEP / 2, 1 / (cols * STEP), 1 / (rows * STEP)) }, soil: { value: soil }, heights, height: (x, z) => (g === null ? 0 : surfaceAt(g, x, z)), roofOver, dispose: () => (map.dispose(), soil.dispose()) }
 }
 
 /** Grown ground from above, SOIL texels a side and repeating: tussocks and bare hollows, blades that lie as the rain laid them, and where the water stands. */
