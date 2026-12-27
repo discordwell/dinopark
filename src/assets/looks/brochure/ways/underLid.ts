@@ -36,7 +36,7 @@ export function lidOver(press: Press, fov: number): LidOver {
   const lid = new Cut(press)
   lid.surface = tile.enamel
   // Its edge catches the day; behind that the seal, and the plate he holds up, ribbed, going back over his head.
-  rim(lid, BOW.over, FREE.over, 1, [['', 0, AHEAD], [STEEL.lip, 0.007, AHEAD], [STEEL.edge, 0.02, AHEAD - 0.006], [STEEL.seal, 0.031, AHEAD - 0.03], [STEEL.under, 0.05, AHEAD - 0.1], [STEEL.rib, 0.055, AHEAD - 0.115], [STEEL.under, 0.09, AHEAD - 0.2], [STEEL.rib, 0.3, 0.22]])
+  rim(lid, BOW.over, FREE.over, 1, [['', 0, AHEAD], [STEEL.lip, 0.007, AHEAD], [STEEL.edge, 0.02, AHEAD - 0.006], [STEEL.seal, 0.031, AHEAD - 0.03], [STEEL.under, 0.05, AHEAD - 0.1], [STEEL.rib, 0.055, AHEAD - 0.115], [STEEL.under, 0.09, AHEAD - 0.2], [STEEL.rib, 0.6, 0.22]])
   for (let i = 0; i <= 14; i++) {
     const x = (i / 14 - 0.5) * 2 * WIDE * 0.92, z = AHEAD - 0.014, y = (FREE.over - BOW.over * x * x) * high * (z / AHEAD) + 0.0135
     lid.at([x * high * (z / AHEAD), y, -z + 0.004], 0, () => lid.disc(STEEL.bolt, 0, 0, 0, 0.0062, 0.0062, 6), 1, 0, Math.PI / 2)

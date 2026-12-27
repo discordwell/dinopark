@@ -24,8 +24,8 @@ const RIM = 1.05, BESIDE = 1.9
 const HALF: Readonly<Record<SpeciesId, number>> = { velociraptor: 0.3, dilophosaurus: 0.45, tyrannosaurus: 1.2, gallimimus: 0.4, stegosaurus: 1, triceratops: 1.1, diplodocus: 1.6 }
 /** Seconds of the island's life before it has found him, or its way leads to him; how long it looks before it comes, stays, and leaves him be till the next time. */
 const FINDS = { hunts: 1.6, knows: 2.4, grazes: 2 }, LOOKS = 0.9, STAYS = { nose: 5.5, by: 6 }, RESTS = 13
-/** Metres a second of the island's life: at a hunter's walk, and at ease. */
-const COMES = 5, AMBLES = 3.4
+/** Metres a second of the island's life, which goes slower while he is down there: as it comes up to him, a hunter and any other; and the most from the far end of its pen, whence it is to be here within so many seconds. */
+const COMES = 4.6, AMBLES = 3.4, MOST = 13, WITHIN = 5, NEAR = 9
 const TURNS = 3.2
 /** Metres along its fence from which one comes past him, and over him. */
 const PAST = { by: 11, over: 17 }
@@ -37,7 +37,7 @@ export interface AtLid {
   over(): void
 }
 interface Leg { readonly x: number; readonly z: number; /** Which way it looks there; absent: the way it came. */ readonly to?: number; readonly stays: number; readonly clip: AnimalPose['clip']; readonly nose?: true }
-interface Going { x: number; z: number; facing: number; what: 'day' | 'looks' | 'goes' | 'stays' | 'home'; t: number; legs: Leg[]; steps: number; knocks: number }
+interface Going { x: number; z: number; facing: number; what: 'day' | 'looks' | 'goes' | 'stays' | 'home'; t: number; legs: Leg[]; pace: number; steps: number; knocks: number }
 
 const turned = (from: number, to: number, most: number): number => { const by = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + Math.max(-most, Math.min(most, by)) }
 
@@ -49,7 +49,7 @@ export function createAtLid(): AtLid {
       let knocks = 0
       // Asleep, or not at home.
       if (!own) return { heard, knocks }
-      if (of !== pen.id || !g) { of = pen.id; g = { x: own.x, z: own.z, facing: own.facing, what: 'day', t: 0, legs: [], steps: 0, knocks: 0 } }
+      if (of !== pen.id || !g) { of = pen.id; g = { x: own.x, z: own.z, facing: own.facing, what: 'day', t: 0, legs: [], pace: AMBLES, steps: 0, knocks: 0 } }
       const { species } = pen, size = drawnScale(pen.genes), nature = WILD[species].nature, hunts = nature === 'hunter' || nature === 'tyrant', noses = (hunts || pen.knows === true) && species !== 'diplodocus'
       const sleeps = ['sleep', 'stunned', 'stunHold'].includes(own.clip)
       const says = (sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => void heard.push({ sound, at: { x: g!.x, y: 1, z: g!.z }, volume, by: species, ...more })
@@ -84,11 +84,12 @@ export function createAtLid(): AtLid {
       if (g.what === 'looks') {
         g.facing = noses ? turned(g.facing, toHim, TURNS * seconds) : g.facing
         put(noses ? (hunts ? 'listen' : 'idle') : own.clip === 'walk' ? 'idle' : own.clip)
-        if (g.t > LOOKS) g.what = 'goes'
+        if (g.t > LOOKS) { g.what = 'goes'; g.pace = Math.hypot(g.legs[0]!.x - g.x, g.legs[0]!.z - g.z) / WITHIN }
       } else if (g.what === 'goes') {
-        const leg = g.legs[0]!
+        const leg = g.legs[0]!, left = Math.hypot(leg.x - g.x, leg.z - g.z), ease = noses && hunts ? COMES : AMBLES
+        g.pace = Math.max(ease, Math.min(MOST, g.pace, left > NEAR ? Infinity : ease + (left / NEAR) * (MOST - ease)))
         put('walk')
-        if (goes(leg.x, leg.z, noses && hunts ? COMES : AMBLES)) { g.what = 'stays'; g.t = 0; g.knocks = 0 }
+        if (goes(leg.x, leg.z, g.pace)) { g.what = 'stays'; g.t = 0; g.knocks = 0 }
       } else if (g.what === 'stays') {
         const leg = g.legs[0]!
         if (leg.to !== undefined) g.facing = turned(g.facing, leg.to, TURNS * seconds)
