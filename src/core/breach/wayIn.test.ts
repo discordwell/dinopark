@@ -11,7 +11,7 @@ import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { FEED, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayBelow, type WayIn } from '../data/waysIn.ts'
+import { FEED, HOIST, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance } from '../geom/vec2.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -19,7 +19,7 @@ import { breachView } from '../view/firstPersonView.ts'
 import { tunnelWay } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { gustAt } from './wayIn.ts'
-import { wayThings } from '../view/wayInView.ts'
+import { hoistAt, wayThings } from '../view/wayInView.ts'
 import { nestAt, onTheWay, ownWay, sleeperAt, wayBays, waySpots } from './wayPlaces.ts'
 
 const isle = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle
@@ -198,5 +198,34 @@ describe("an area's own way down (R402)", () => {
     expect(keys.filter((e) => e.asset === 'keeper.way.door' || e.asset === 'keeper.way.mouth')).toHaveLength(2)
     // Seen on the page, 2026-12-27: past the net stood the steel of the other tunnels.
     if (own(area(id)).way === 'nets') expect(keys.filter((e) => e.asset === 'keeper.tunnel' || e.asset === 'keeper.own.wall' || e.asset === 'keeper.door').map((e) => e.key)).toEqual([])
+  }, 180_000)
+
+  // 647 (playtest far-11, 2026-12-27, a lift man): "The hoist that drew me into the barn: heard all the time, close, and never seen."
+  it('the hoist that is heard over the feed\'s way hangs there, goes as it is heard, and rests once the siren under it holds', () => {
+    const act = area('stables'), { level } = act, { h, zone } = own(act), hoist = hoistAt(level)!, { at, inside } = h.gate, step = { x: inside.x - at.x, z: inside.z - at.z }, off = { x: hoist.at.x - at.x, z: hoist.at.z - at.z }
+    // In the great stall and straight in from its half door, at the end of the aisle.
+    expect(hoist.at.x > h.stall!.min.x && hoist.at.x < h.stall!.max.x && hoist.at.z > h.stall!.min.z && hoist.at.z < h.stall!.max.z).toBe(true)
+    expect(Math.abs(step.x * off.z - step.z * off.x)).toBeLessThan(1e-6)
+    /** What is seen and heard of it by one so far up the aisle, a round long, each quarter of a second. */
+    const round = (far: number, thrown = false) => Array.from({ length: 4 * 2 * HOIST.strokes * HOIST.every }, (_, i) => {
+      const tick = (6000 + Math.round((i * TICK_HZ) / 4)) as Tick, b = { ...act.breach, tick, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z, k) => (k === zone && thrown ? { ...z, thrownAt: 3000 as Tick } : z)) }, player: { ...act.breach.player, at: { x: at.x - (step.x / Math.hypot(step.x, step.z)) * far, z: at.z - (step.z / Math.hypot(step.x, step.z)) * far }, underground: null, inside: null } }
+      const view = breachView({ ...act, breach: b }, []), e = view.entities.find((x) => x.asset === 'barn.hoist')
+      return { t: e?.clipTime, heard: (view.moments ?? []).filter((m) => m.cue.sound === 'way.hoist').map((m) => m.cue.at!) }
+    })
+    const near = round(20), times = near.map((x) => x.t!)
+    expect(times.every((t) => t !== undefined)).toBe(true)
+    expect(new Set(times.map((t) => t.toFixed(2))).size, 'it moves on all the time').toBe(times.length)
+    // Each stroke is heard as it begins, and from the wheel.
+    const strokes = near.filter((x) => x.heard.length > 0)
+    expect(strokes.length).toBeGreaterThanOrEqual(2 * HOIST.strokes)
+    for (const s of strokes) { expect(s.t! % HOIST.every).toBeLessThan(0.6); expect(s.heard[0]!.y - hoist.at.y).toBeCloseTo(HOIST.wheel, 5) }
+    // Far off over the ground every other one.
+    const far = round(200).filter((x) => x.heard.length > 0).length
+    expect(far).toBeGreaterThan(0)
+    expect(far).toBeLessThan(0.7 * strokes.length)
+    const rests = round(20, true)
+    expect(new Set(rests.map((x) => x.t)).size).toBe(1)
+    expect(rests.flatMap((x) => x.heard)).toEqual([])
+    for (const [id] of WAYS) if (id !== 'stables') expect(hoistAt(area(id).level), id).toBeNull()
   }, 180_000)
 })
