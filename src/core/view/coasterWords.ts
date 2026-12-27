@@ -70,6 +70,21 @@ export const COASTER_HAND = {
   instead: (n: number): string => (n === 1 ? 'In place of the last piece.' : `In place of the last ${n} pieces.`),
   misfit: (n: number): string => (n === 1 ? 'One piece does not fit here. You lay it.' : `${n} pieces do not fit here. You lay those.`),
   fits: 'All of it fits.',
+  /** Under the count of them: everything that is in the way, once each, as COASTER_WAY calls it. */
+  because: (what: readonly string[]): string => `In the way: ${what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0]}.`,
+} as const
+
+/** What is in the way of a piece of a drawing, as it is called in a row of them, and as the mark on that piece says it (D294). */
+export const COASTER_WAY = {
+  thing: (what: string): { readonly what: string; readonly says: string } => ({ what, says: `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way` }),
+  'off-site': { what: 'the edge of our land', says: 'Our land ends here' },
+  'parcel-closed': { what: 'land that is not ours yet', says: 'This land is not ours yet' },
+  tall: { what: 'something nothing goes over', says: 'Nothing goes over what stands here' },
+  post: { what: 'ground that takes no post', says: `No ground for a post within ${COASTER.post} squares` },
+  station: { what: 'its own station', says: 'Its own station is in the way' },
+  own: { what: 'its own track', says: 'Its own track is in the way' },
+  steep: { what: 'a piece too steep to lay', says: 'Too steep' },
+  other: { what: 'something that stands there', says: 'Something is in the way' },
 } as const
 
 /** What is in the way of every piece that could come next. */

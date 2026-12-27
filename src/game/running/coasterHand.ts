@@ -15,7 +15,7 @@ import { coasterById, readCoasters, stirs, type CoasterReading } from '../../cor
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -324,6 +324,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return { x: p.x * M, z: p.y * M, y: p.h + 3 }
   }
   const marksNow = (): RideMark[] => {
+    // A drawing held over ground it does not fit: at each red stretch of it what is in the way (D294).
+    const a = inHand && !hold.station ? aim : null
+    if (a?.station && a.laid?.wrong.length) return misfitsOf(host.park(), a.station, a.laid).map((m) => ({ key: `misfit:${m.pieces[0]}`, at: { x: m.at.x * M, z: m.at.y * M, y: m.at.h + 4 }, picture: 'crossed', worth: -1, text: m.says }))
     const s = card !== null || inHand ? shape() : null
     if (!s) return []
     const out = notesOf(s.on.park, s.reading).flatMap((n): RideMark[] => {

@@ -5,7 +5,7 @@
  * out. The rules are src/core/areas; the drawing is areasScene.ts and areasUi.ts. Loaded for those addresses alone.
  */
 import { Group, type Object3D } from 'three'
-import { handPreview, penDisplay, viewCrosses, type Placement } from '../../assets/looks/brochure/index.ts'
+import { handPreview, penDisplay, viewCrosses, waysPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -133,6 +133,8 @@ import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
+import { SPOT } from '../../core/data/scenery.ts'
+import { asideFor, goesFor } from './aside.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
@@ -1654,6 +1656,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (t.ok) lines.splice('resort' in p.part ? 1 : lines.length, 0, ...spoils(t, ownId))
     lines.push(...cuts.map((c) => `<span class="bad">${esc(c.text)}</span>`))
+    // What a click lays with a house it shows, as with a pen; and what it takes away is marked where it stands (D294, day-6: a yard's lane took the ground its pen was to have, "without a word").
+    if (t.ok && !three) {
+      const path = routeOf(t.laid.path, after!.site.pathParent, 0.2), lane = routeOf(t.laid.lane, after!.site.laneParent, 0.2)
+      if (path || lane) three = waysPreview({ ...(path ? { path: { cells: path, price: money(t.laid.pathM) } } : {}), ...(lane ? { lane: { cells: lane, price: money(t.laid.laneM) } } : {}) }, mpp)
+    }
+    if (t.ok) washes.push({ cells: goesFor(area.site, after!.site), colour: '#ed4034', opacity: 0.8, metres: SPOT.metres, size: 1 })
+    // Moved aside to the nearest ground that takes it, it says for what.
+    const aside = onGold ? null : asideFor(area.site, side, hover, corner, p.ignore)
+    if (aside) { washes.push({ cells: aside.cells, colour: '#b3261e', opacity: 0.6, size: 1 }); lines.push(`<span class="warn">${esc(SAY.aside(aside.what))}</span>`) }
     // The day's bills come at their hour: said before the click that would leave too little for them.
     const bills = billsNext(r)
     if (t.ok && !short && t.priceM > 0 && bills && r.isle.cashM - t.priceM < bills.m) lines.splice(1, 0, `<span class="bad">${SAY.billsTake(bills.m, bills.hour)}</span>`)

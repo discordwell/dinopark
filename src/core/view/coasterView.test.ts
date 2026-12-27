@@ -7,7 +7,8 @@ import { stationSpots } from '../frontback/lineAct.ts'
 import { xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
-import { NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, type CoasterHold } from './coasterView.ts'
+import { NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, misfitsOf, type CoasterHold } from './coasterView.ts'
+import { stretchesOf } from '../frontback/coaster.ts'
 
 const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: xOf(n.cell) + 0.5, y: yOf(n.cell) + 0.5 })
 
@@ -43,6 +44,34 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
   expect(r!.worst!.mark).toBe('dull')
   expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
   expect(coasterSentence(park, r!)).toContain('in plain sight')
+}, 120_000)
+
+/** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
+it('says of every piece of a drawing that does not fit what is in its way, on that piece, and it is so', () => {
+  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(11), spots = stationSpots(park)
+  const seen = new Set<string>()
+  let edges = 0, sold = 0
+  for (let k = 0; k < 160; k++) {
+    const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }
+    if ('code' in stood(park, station)) continue
+    const laid = setDown(park, drawing!, station), all = misfitsOf(park, station, laid), drawn = new Set(stretchesOf({ station, track: laid.track }).flatMap((s) => s.pieces.map((p) => p.i)))
+    // Each red piece once, and each group with a word that says more than that it does not fit.
+    expect([...all.flatMap((m) => m.pieces)].sort((a, b) => a - b), `spot ${k}`).toEqual(laid.wrong)
+    for (const m of all) {
+      seen.add(m.says)
+      expect(m.says, `spot ${k}`).toMatch(/^[A-Z“].+[a-z0-9]$/)
+      expect(m.at.x >= 0 && m.at.y >= 0 && m.at.x <= 30 && m.at.y <= 20, `spot ${k}: ${m.says}`).toBe(true)
+    }
+    // Whatever of it has both ends on the land is drawn, though the rest runs off it.
+    laid.track.forEach((t, i) => expect(drawn.has(i), `spot ${k}, piece ${i}`).toBe(t.cell >= 0 && (i === 0 || laid.track[i - 1]!.cell >= 0)))
+    if (all.some((m) => m.says === 'Our land ends here')) edges++
+    // With that pen gone nothing of it is in the way any more.
+    const pen = park.pens.find((p) => all.some((m) => m.what === `${p.name}’s pen`)), gone = pen && sold < 6 ? act(park, { type: 'sell', id: pen.id }) : null
+    if (pen && gone?.ok) { sold++; expect(misfitsOf(gone.park, station, setDown(gone.park, drawing!, station)).some((m) => m.what === `${pen.name}’s pen`), pen.name).toBe(false) }
+  }
+  expect(edges).toBeGreaterThan(5)
+  expect(sold).toBeGreaterThan(2)
+  expect(seen.size).toBeGreaterThan(4)
 }, 120_000)
 
 /** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */

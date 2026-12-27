@@ -7,7 +7,7 @@ import { cutBy, cutRows, cutUnder } from './cutSays.ts'
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
-import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
+import { endsOfStation, longOf, pointAt, runFor, sameEnd, stretchesOf, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
@@ -18,7 +18,7 @@ import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStat
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_BLOCKED, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { COASTER_BLOCKED, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, COASTER_WAY, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
@@ -202,6 +202,48 @@ function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number):
   return COASTER_BLOCKED.low(pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the walk' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks')
 }
 
+/** A stretch of a drawing that does not fit where it is held, all of it for one thing: its pieces, the piece the word goes to, and what is in the way. */
+export interface Misfit { readonly pieces: readonly number[]; readonly at: { readonly x: number; readonly y: number; readonly h: number }; readonly what: string; readonly says: string }
+/** Pieces that do fit between two stretches with the same thing in their way, that are said once all the same. */
+const SAME_WAY = 2
+/** Why a drawing does not fit where it is held, stretch by stretch from the station on (D294: "Planet Coaster's blueprints tell you WHAT collides, this only counts pieces"). */
+export function misfitsOf(park: FbPark, station: CoasterStation, laid: SetDown): readonly Misfit[] {
+  let out = misfitsKept.get(laid)
+  if (!out) misfitsKept.set(laid, (out = foundMisfits(park, station, laid)))
+  return out
+}
+/** For as long as it is held in one place. */
+const misfitsKept = new WeakMap<SetDown, readonly Misfit[]>()
+function foundMisfits(park: FbPark, station: CoasterStation, laid: SetDown): readonly Misfit[] {
+  const on = stood(park, station)
+  if ('code' in on || !laid.wrong.length) return []
+  const { out } = endsOfStation(station), points = new Map(stretchesOf({ station, track: laid.track }).flatMap((s) => s.pieces.map((p) => [p.i, s.points[(p.a + p.b) >> 1]!] as const)))
+  const named = (i: number): { readonly what: string; readonly says: string } => {
+    const fault = laid.why.get(i)!
+    if (fault.code === 'glass') return { what: thingAt(on.park, fault.cell) ?? COASTER_WAY.other.what, says: glassSays(on.park, fault).replace(/\.$/, '') }
+    if (fault.code === 'off-site' || fault.code === 'parcel-closed' || fault.code === 'tall' || fault.code === 'post' || fault.code === 'steep') return COASTER_WAY[fault.code]
+    const cell = 'cell' in fault ? fault.cell : -1
+    if (stationCells(station).includes(cell)) return COASTER_WAY.station
+    const need = cell < 0 ? null : needsAt(on.park, cell, on.id)
+    if (fault.code === 'low' && need && 'm' in need && need.m < fault.needM - 0.01) {
+      const other = (on.park.coasters ?? []).find((c) => runFor(c)!.points.some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
+      return other ? COASTER_WAY.thing(other.name) : COASTER_WAY.own
+    }
+    const what = cell < 0 ? null : thingAt(on.park, cell)
+    return what ? COASTER_WAY.thing(what) : COASTER_WAY.other
+  }
+  const groups: { pieces: number[]; what: string; says: string }[] = []
+  for (const i of laid.wrong) {
+    const { what, says } = named(i), last = groups.at(-1)
+    if (last?.says === says && i - last.pieces.at(-1)! <= SAME_WAY + 1) last.pieces.push(i); else groups.push({ pieces: [i], what, says })
+  }
+  return groups.map((g) => {
+    // On the middle one of them; of those beyond the edge, where the track leaves the land.
+    const seen = g.pieces.filter((i) => points.has(i)), i = seen[seen.length >> 1], edge = laid.track.slice(0, g.pieces[0]!).findLast((t) => t.cell >= 0) ?? out, p = i === undefined ? undefined : points.get(i)
+    return { ...g, at: p ? { x: p.x, y: p.y, h: p.h } : { x: xOf(edge.cell) + 0.5, y: yOf(edge.cell) + 0.5, h: edge.up * COASTER.stepM } }
+  })
+}
+
 // ------------------------------------------------------------------ what it is worth
 
 /** The one being laid as it reads so far; null until a piece of it lies. `track`: what is laid and what is in hand. */
@@ -264,7 +306,8 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
       const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
       if (!after.length) return [row(null, COASTER_HAND.fits), does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
-      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
+      const way = [...new Set(misfitsOf(park, aim.station, aim.laid).map((m) => m.what))]
+      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), ...(way.length ? [row(null, COASTER_HAND.because(way), true)] : []), row('money', COASTER_HAND.soFar(priceM))]
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
