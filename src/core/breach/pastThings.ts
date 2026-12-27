@@ -37,7 +37,8 @@ export function getsOver(c: Collider, ground: number): boolean {
   if (!standsAbout(c)) return false
   const top = topOf(c)
   if (top <= ground + HEIGHTS.clamber.metres) return true
-  if (yardRail(c)) return top <= ground + P.over
+  // 452: and a house's desks and counters, which are as low cover as any (far-10: four seconds between a pillar and the hotel's).
+  if (yardRail(c) || IN_A_HOUSE.test(c.id)) return top <= ground + P.over + 1e-6
   // Their bands begin half a metre in the ground they stand on (heights.ts seenBodies, land/bodies.ts).
   if (c.band === undefined || !/^(seen:|land:)/.test(c.id)) return false
   const foot = c.band.from + 0.5

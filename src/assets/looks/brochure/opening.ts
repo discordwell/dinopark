@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
 import type { Vec3 } from '../../../contract/view.ts'
+import { BITE_STAGE } from '../../../core/data/look.ts'
 import { CHOMP } from '../../../core/data/opening.ts'
 import { ease } from './motion.ts'
 import { animalGaze } from './gaze.ts'
@@ -90,11 +91,13 @@ export function stageBite(
     dead ? (bird ? (t - 1.02) * 2.6 : Math.max(0, small.clipLength('death') - (t - 1.02) * 1.6)) : seconds,
   )
   prey.scale.setScalar(1)
-  prey.rotation.set(0, facing - Math.PI / 2 - 0.38, 0, 'YXZ')
+  // Where it falls it lies for the rest of the night (core/breach/biteStage.ts).
+  const [across, near] = bird ? BITE_STAGE.falls.bird : BITE_STAGE.falls.small
+  prey.rotation.set(0, facing - Math.PI / 2 - BITE_STAGE.falls.turn, 0, 'YXZ')
   prey.position
     .copy(base)
-    .addScaledVector(right, (bird ? -0.64 : -0.13) - (run * CHOMP.smallRunMetres) / (CHOMP.biteSeconds + catchAt))
-    .addScaledVector(toward, 0.31)
+    .addScaledVector(right, across - (run * CHOMP.smallRunMetres) / (CHOMP.biteSeconds + catchAt))
+    .addScaledVector(toward, near)
   if (take > 0 && drop < 1) {
     const head = predator.getObjectByName('skull') ?? predator.getObjectByName('head')!
     // Let go at the top of the lift. Keep the fall independent of

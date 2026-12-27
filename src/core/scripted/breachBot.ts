@@ -584,7 +584,10 @@ function unstuck({ level, breach: b }: BreachAct, was: BotMind['still'], step: {
 /** One tick of the scripted player, as `thinks` has it, kept from turning on one spot (`unstuck`). */
 export function nextBreachStep(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape', profile: BreachProfile = 'skilled', mind: BotMind = NO_MEMORY): { readonly input: FirstPersonInput; readonly mind: BotMind } {
   const on = walksOn(act)
-  return on !== null ? { input: on, mind } : unstuck(act, mind.still, thinks(act, skill, atStrongpoint, profile, mind))
+  if (on !== null) return { input: on, mind }
+  const next = unstuck(act, mind.still, thinks(act, skill, atStrongpoint, profile, mind))
+  // What it held E for is done, or its hand is at another thing by now: it lets go and presses again (457), as whoever plays does.
+  return act.breach.useDone === true && next.input.use ? { ...next, input: { ...next.input, use: false } } : next
 }
 
 function thinks(

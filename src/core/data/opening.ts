@@ -196,6 +196,16 @@ export const OPENING_HUNT = {
 } as const
 
 /**
+ * 445 (2026-12-27, far-10: "my hand hangs frozen on the wheel 6 s like a glove", and "4 s not knowing the wheel waits for me"): while he stands at the open door and E is not held, his hand tries the
+ * wheel by itself, over and over, and it is not enough: it closes on the rim, he throws his weight on it, the leaf comes a hand's breadth and groans, his grip slides off and the leaf falls back, and his hand
+ * shakes till it has it again. So it is seen what is to be done and that it wants him. Seconds into each try of `every`: `grips` closed, `heaves` at its farthest, `slips` off the rim, `again` near it once more.
+ * `leaf`: how far the leaf comes (as `doorShut`, which stays 0: only holding E shuts it, or his own arm, R374). A guard in the doorway for him he only clings to it, and flinches `flinch` seconds
+ * after each of his shots begins; `afterHim`: he tries again so long after both have fallen. Undo: `every` 0.
+ * 461: `tells` seconds into it the key is named (data/ownHands.ts `doorSays`), and stands there till the door is on its way. Whoever clicks there has it shut as well (`OpeningState.tapped`).
+ */
+export const DOOR_TRIES = { every: 2.3, grips: 0.38, heaves: 1.05, slips: 1.25, again: 1.7, leaf: 0.17, flinch: 0.35, afterHim: -0.6, tells: 0.7 } as const
+
+/**
  * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at
  * `OPENING_PLAN.bite`, in the cell outside the door. The small one runs across in front of the large
  * one, which lunges and takes it. Times are seconds into the `outside` beat. `biteSeconds` starts the

@@ -179,6 +179,8 @@ export interface LandLamp {
   readonly along?: number
   /** One the player set by day (the id of its piece, `BreachLevel.own`), which stands as he drew it. */
   readonly own?: number
+  /** The one the opening's bite is under (breach/biteStage.ts): drawn as that scene has it, before and after (view/opening.ts). */
+  readonly bite?: true
 }
 
 /** A place on the land worth a pause to whoever walks a round there (src/core/breach/animals/prowlRounds.ts): what it is, and the way one looks from it (as Actor.facing). */

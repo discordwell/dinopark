@@ -192,7 +192,7 @@ describe('R233: C under the prowling night', () => {
     input.press('KeyC', false); crouched(input)
     input.releaseAll()
     expect(crouched(input)).toBe(true)
-    input.standUp()
+    input.stands(false)
     expect(crouched(input)).toBe(false)
   })
   // Found playing it (2026-12-22): crouched by a tap on the way to the ladder, E took you up to the lid and at once down again, every time.

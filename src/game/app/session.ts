@@ -34,12 +34,16 @@ export interface Session {
   goOn(next: GameState): void
 }
 
+/** Whether the night that is up has you down, where a press of C keeps you so (breachInput). */
+const isDown = (game: GameState): boolean => game.act === 'breach' && game.breach.prowl !== undefined && game.breach.opening === null && game.breach.player.stance === 'crouch'
+
 export function createSession(start: GameState, advance: (state: GameState, input: GameInput) => Advance = advanceGame): Session {
   let game = start
   let ui = IDLE_UI
   let events: GameEvent[] = []
   const commands: ConsoleCommand[] = []
   const input = createInput()
+  input.stands(isDown(game))
 
   const run = (gameInput: GameInput): Advance => {
     const result = advance(game, gameInput)
@@ -50,7 +54,7 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       // A new act starts with the screens' UI at rest; a new day closes the rebuild (r56).
       if (event.kind === 'actChanged') {
         ui = IDLE_UI
-        input.standUp()
+        input.stands(isDown(game))
       }
       if (event.kind === 'dayStarted') ui = { ...ui, rebuilding: false }
     }
@@ -63,9 +67,13 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       case 'operations':
         run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })
         return
-      case 'breach':
+      case 'breach': {
+        const { jeep } = game.breach.player
         run({ act: 'breach', input: breachInput(game.breach, taken) })
+        // 450: whoever gets into a jeep sits up in it, and the next press of C has him duck.
+        if (jeep === undefined && game.act === 'breach' && game.breach.player.jeep !== undefined) input.stands(false)
         return
+      }
       case 'seed':
       case 'build':
       case 'demoDay':
@@ -121,7 +129,7 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       ui = IDLE_UI
       commands.length = 0
       input.releaseAll()
-      input.standUp()
+      input.stands(isDown(game))
     },
   }
 }
