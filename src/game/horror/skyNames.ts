@@ -21,6 +21,8 @@ const N = { foot: 8.5, high: 2.3, wide: 17, from: 400, whole: 60, rows: 7, cols:
  * 180 m they stand where they stand. Nor are they smaller to the eye than from `as` metres, till `most` times as large as they are: farther off they were a row of the picture high and nobody saw them.
  */
 const UP = 0.047, FAR = { as: 95, most: 3.4 } as const
+/** So far down go the legs they stand on from afar, metres under their foot: as high as they stand, and as they are lifted for the banks (UP). */
+const FAR_LEGS = 15
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
@@ -45,7 +47,7 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
   const name = text.toUpperCase().replace(/[^A-Z0-9 ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
   const dot = own?.dot ?? Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
   const position: number[] = [], lit: number[] = []
-  // `lit`: the letter's number from 1, and 0 for the iron.
+  // `lit`: the letter's number from 1, 0 for the iron, and -1 for the legs of afar.
   const quad = (x0: number, y0: number, x1: number, y1: number, z: number, of: number): void => { position.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z); for (let i = 0; i < 6; i++) lit.push(of) }
   ;[...name].forEach((ch, k) => (DOTS[ch] ?? []).forEach((row, r) => {
     const left = -width / 2 + k * (N.cols + N.gap) * dot, y = high - (r + 1) * dot
@@ -58,6 +60,8 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
     }
   }))
   for (const y of [-0.24, high * 0.52]) quad(-width / 2 - 0.3, y, width / 2 + 0.3, y + 0.11, -0.1, 0)
+  // 400 (playtest far-8, 3710 to 3745: "a floating picture behind everything, letters drawn over the smoke"): from afar, where their iron is gone in the dark, they stand on two legs that go down into the land.
+  if (own === undefined) for (const s of [-0.62, 0.62]) quad((s * width) / 2 - 0.26, -FAR_LEGS, (s * width) / 2 + 0.26, 0, -0.14, -1)
   if (own === undefined) for (let x = -width / 2; x <= width / 2 + 0.01; x += width / 4) quad(x - 0.06, -0.95, x + 0.06, high, -0.12, 0)
   else for (const s of [-0.8, 0.8]) quad((s * width) / 2 - 0.08, -own.legs - 0.4, (s * width) / 2 + 0.08, high + 0.1, -0.12, 0)
   return { position: new Float32Array(position), lit: new Float32Array(lit), width }
@@ -69,22 +73,25 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     const { position, lit } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
-    const far = { value: 0 }
+    const far = { value: 0 }, back = { value: 0 }
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, dims: { value: hut ? HUT.haze : turn ? TURN.haze : 0.26 }, reach: { value: hut ? HUT.from : turn ? TURN.seen : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, back, dims: { value: hut ? HUT.haze : turn ? TURN.haze : 0.26 }, reach: { value: hut ? HUT.from : turn ? TURN.seen : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
-        uniform float clock, far, fails, dims, reach; uniform vec3 tube; varying vec3 world; varying float of;
+        uniform float clock, far, fails, dims, reach, back; uniform vec3 tube; varying vec3 world; varying float of;
         void main() {
           vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
-          vec3 c=of<.5 ? vec3(.02,.026,.03) : tube*(.12+.88*on);
+          if (of<-.5 && far<=${N.whole.toFixed(1)}) discard;
+          vec3 c=of<.5 ? vec3(.02,.026,.03) : mix(tube*(.12+.88*on),vec3(.02,.026,.03),back);
           // The farther, the more of the night's air is before it; the iron is gone first.
-          float haze=smoothstep(${N.whole.toFixed(1)}*.4,reach,far)*(of<.5 ? 1. : dims);
-          if (of<.5 && far>${N.whole.toFixed(1)}) discard;
+          float haze=back>.5 && of>.5 ? smoothstep(${N.whole.toFixed(1)}*.4,${N.whole.toFixed(1)}*1.5,far) : smoothstep(${N.whole.toFixed(1)}*.4,reach,far)*(of<.5 ? 1. : dims);
+          if (of>-.5 && of<.5 && far>${N.whole.toFixed(1)}) discard;
+          // Darker than the air before them till they are gone in it with the name.
+          if (of<-.5) haze=.35+.65*smoothstep(${N.whole.toFixed(1)},reach,far);
           gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
         }`,
     })
@@ -93,16 +100,20 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, at, far, back, facing, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
       clock.value = seconds
-      for (const { mesh, at, far, foot, size, from, turn } of each) {
+      for (const { mesh, at, far, back, facing, foot, size, from, turn } of each) {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
+        // 405 (playtest far-9, 493 and 511: "garbled, and mirrored"): from behind a name over a gate reads as it does from before it; one at a fork is for whoever comes to the fork, and has a dark back (389: "which is the gate?").
+        const behind = -dx * Math.sin(facing) - dz * Math.cos(facing) < 0
+        mesh.rotation.y = facing + (behind && !turn ? Math.PI : 0)
+        back.value = behind && turn ? 1 : 0
         mesh.visible = away < from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
         mesh.scale.setScalar(k * size * (turn ? Math.max(1, Math.min(TURN.most, away / TURN.as)) : size === 1 && from === N.from ? Math.max(1, Math.min(FAR.most, away / FAR.as)) : 1))

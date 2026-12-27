@@ -118,6 +118,8 @@ export interface EndingCard {
   readonly out?: 'town'
   /** R355: who of them stood by the town's first lamp as he came down to it. Absent: a night that does not end there. */
   readonly there?: readonly MemberId[]
+  /** 420: the guests on the island as the night began, and how many of them had got out before the gates shut (Journey.guests). Absent: not known, or there were none. */
+  readonly guests?: { readonly on: number; readonly out: number }
 }
 
 export interface EndingAct extends ActBase {

@@ -75,6 +75,7 @@ export function endingCard(act: BreachAct): EndingCard {
     killed: killedByHome(act),
     ...(level.way !== undefined && ending === 'escape' ? { out: 'town' as const } : {}),
     ...(level.road?.town !== undefined && ending === 'escape' ? { there: [...breach.withYou].sort((a, b) => a - b) } : {}),
+    ...(act.journey?.guests === undefined || ending !== 'escape' ? {} : { guests: act.journey.guests }),
   }
 }
 

@@ -27,7 +27,7 @@ import { stooped } from './stoop.ts'
 import { aloft } from './aloft.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
-import { downTheWay, stepTown, townOf, townOver } from './townRoad.ts'
+import { downTheWay, gunGiven, stepTown, townOf, townOver } from './townRoad.ts'
 
 /** The level with the town's gate: every night that is leaving by it. */
 type GateLevel = BreachLevel & { readonly way: WayLevel }
@@ -243,7 +243,7 @@ export function stepLeave(level: GateLevel, given: BreachState, l: GateLeave, ev
   if (l.free === true && t > (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits.at(-1)!) + 0.6) {
     if (town !== undefined) {
       const out = quietBehind({ ...b, player, noises: [] }), leaving = stepTown(level, town, out, l, events)
-      return { state: { ...out, leaving }, done: townOver(out, leaving) }
+      return { state: { ...out, leaving, ...(out.armed && gunGiven({ ...out, leaving }) ? { armed: false } : {}) }, done: townOver(out, leaving) }
     }
     const goes = l.goes ?? (t >= lasts(l) - GATE_LEAVE.free.fade && goesAway(level.way, before, player, input, GATE_LEAVE.free.away) ? b.tick : undefined)
     return { state: quietBehind({ ...b, player, noises: [], ...(goes === undefined ? {} : { leaving: { ...l, goes } }) }), done: goes !== undefined && (b.tick - goes) / TICK_HZ >= GATE_LEAVE.free.fade - 1e-9 }

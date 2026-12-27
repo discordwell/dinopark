@@ -193,5 +193,9 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
   /** While he bleeds a drop lies at every so many metres of his way; so many metres of it are kept, and drawn so near. */
   drops: { every: 2, points: 96, seenMetres: 26 } } as const
 
+/** R404: how long, seconds in all, the line that names the wound's key stands before him in a night (breach/aid.ts `asksToBind`). Undo: 0. */
+export const BIND_ASKS = 14
+/** R404: that line (playtest far-8, 2026-12-27, who had carried a bandage for three hours: "found by guessing"). */
+export const bindSays = (key: string): string => `Hold ${key} to bind the wound.`
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
 export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`

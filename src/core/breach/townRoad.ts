@@ -31,20 +31,57 @@ import { stooped } from './stoop.ts'
 /** The town past this level's gate, where there is one. */
 export const townOf = (level: Pick<BreachLevel, 'road'>): TownEnd | undefined => level.road?.town
 
+/** How long he has been among them, seconds; below nothing: he is not. */
+export const amongFor = (b: Pick<BreachState, 'tick' | 'leaving'>): number => since(b, b.leaving?.among)
+const eased = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
+/** The one of them who goes on some steps when there is nothing more to come: the last by roster place, whose place is farthest down the street. */
+const leader = (b: Pick<BreachState, 'withYou'>): MemberId => [...b.withYou].sort((p, q) => q - p)[0]!
+/** R403: where one of his men stands now, and the way he goes, if he does: by the lamp; aside, as he comes among them; some steps on, when all is said; and down the street with him. */
+export function manAt(town: TownEnd, b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>, m: MemberId): { readonly at: Vec2; readonly goes: Vec2 | null } {
+  const from = town.stand[m]!, t = amongFor(b), A = T.among
+  if (t < 0) return { at: from, goes: null }
+  const to = town.among[m]!, k = eased(t / A.turns), away = { x: to.x - from.x, z: to.z - from.z }
+  let at = add(from, scale(away, k)), goes = k < 1 ? away : null
+  const leads = m === leader(b) ? eased((t - leadsAt(b)) / A.leads.seconds) : 0
+  if (leads > 0) { const on = pastGate(town.gate, A.leads.s, A.leads.side), step = { x: on.x - to.x, z: on.z - to.z }; at = add(at, scale(step, leads)); goes = leads < 1 ? step : null }
+  const with_ = since(b, b.leaving!.on)
+  if (with_ > 0) {
+    const line = town.way.at.map(([x, z]) => ({ x, z })), down = pointAlong(line, offLine(line, at).along).along, left = Math.max(0, A.to - fromGate(town.gate, at).s), far = Math.min(A.pace * with_, left)
+    at = add(at, scale(down, far)); goes = far < left ? down : null
+  }
+  return { at, goes }
+}
+
+export interface Owed { readonly member: MemberId; readonly how: 'says' | 'knocks' | 'lamp' | 'gun'; /** Seconds after he came among them. */ readonly at: number }
+/**
+ * R403: what each of them still has for him, true of this night, in the order it comes: first the lamp is taken up, so that they see one another; then who knocked on the pipe knocks (breach/knocker.ts), and who was heard on
+ * his radio says that again, each as he was heard; and last the one nearest his gun hand takes the gun. Nobody says a thing he did not say, and who was never heard says nothing.
+ */
+export function owedOf(b: Pick<BreachState, 'withYou' | 'pipe' | 'men'>): readonly Owed[] {
+  const here = [...b.withYou].sort((p, q) => p - q), knocked = here.find((m) => (m as number) === b.pipe?.by), heard = (b.men?.heard ?? []).flatMap((n) => here.filter((m) => (m as number) === n && m !== knocked))
+  if (here.length === 0) return []
+  const list: Omit<Owed, 'at'>[] = [{ member: here.at(-1)!, how: 'lamp' }, ...(knocked === undefined ? [] : [{ member: knocked, how: 'knocks' as const }]), ...heard.map((member) => ({ member, how: 'says' as const })), { member: here[0]!, how: 'gun' }]
+  return list.map((o, i) => ({ ...o, at: T.among.first + i * T.among.every }))
+}
+/** Whether one of them has the gun by now. */
+export function gunGiven(b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>): boolean { const o = owedOf(b).find((x) => x.how === 'gun'); return o !== undefined && amongFor(b) >= o.at - 1e-6 }
+/** When, everything said, one of them goes on some steps. */
+const leadsAt = (b: Pick<BreachState, 'withYou' | 'pipe' | 'men'>): number => (owedOf(b).at(-1)?.at ?? 0) + T.among.waits
+
 /** What stands in his way out there: the gate he came by, whose leaves are the step's own, and the ends of the ground the night is laid on do not. */
 const stops = (feet: number) => (c: Collider): boolean => c.lets !== 'person' && !isEdge(c) && !/^(way:gate|seen:way:gate|site):/.test(c.id) && inTheWay(c, feet, HEIGHTS.you.stand)
 
 /** One step of his on the way down, and in the street. */
-export function downTheWay(level: BreachLevel, town: TownEnd, b: Pick<BreachState, 'player' | 'withYou'>, input: FirstPersonInput): PlayerState {
+export function downTheWay(level: BreachLevel, town: TownEnd, b: Pick<BreachState, 'player' | 'withYou' | 'tick' | 'leaving' | 'pipe' | 'men'>, input: FirstPersonInput): PlayerState {
   const before = b.player, go = stride(before, input, TICK_SECONDS)
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = { ...before, yaw: go.yaw, pitch: go.pitch, stance: go.stance, sprintLeft: go.sprintLeft }
   let at = moveCircle(worldOf(level).set, before.at, scale(go.dir, go.metres), PLAYER.radius, stops(groundAt(level, before.at))).position
   // His men, where they stand.
   for (const m of b.withYou) {
-    const p = town.stand[m]
-    if (p === undefined) continue
-    const d = distance(p, at), room = PLAYER.radius + 0.3
-    if (d < room) at = d < 1e-6 ? before.at : add(p, scale({ x: at.x - p.x, z: at.z - p.z }, room / d))
+    if (town.stand[m] === undefined) continue
+    const p = manAt(town, b, m).at, d = distance(p, at), room = PLAYER.radius + 0.3
+    // One who steps aside past him does not shove him.
+    if (d < room && d <= distance(p, before.at)) at = d < 1e-6 ? before.at : add(p, scale({ x: at.x - p.x, z: at.z - p.z }, room / d))
   }
   // Not back between the shut leaves, not past the last of the street, nor away from it over the open ground.
   const { s, side } = fromGate(town.gate, at), kept = Math.max(GATE_LEAVE.free.step, Math.min(T.most.s, s))
@@ -105,10 +142,17 @@ export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: G
   }
   const called = since(b, out.calls)
   for (const c of call) if (Math.abs(called - Math.round(c.from * TICK_HZ) / TICK_HZ) < 0.5 / TICK_HZ) events.push({ kind: 'townName', member: c.member, at: town.stand[c.member] ?? town.lamp, ...(c.lost ? { lost: true as const } : {}) })
-  if (out.goes === undefined && out.calls !== undefined && ((away <= T.light.metres && offLine(town.way.at.map(([x, z]) => ({ x, z })), b.player.at).d <= T.light.aside) || s > fromGate(town.gate, town.lamp).s)) {
-    const till = call.length === 0 ? T.light.sinceDoor : call[Math.max(0, call.length - T.light.left)]!.from
-    if (called >= till) out = { ...out, goes: b.tick }
+  // R403: with one of them left it is his to end it: he comes among them, stands there as long as he likes, and it grows dark as he goes on between them.
+  if (call.length > 0) {
+    const A = T.among, near = distance(b.player.at, pastGate(town.gate, A.middle.s, A.middle.side)) <= A.metres || b.withYou.some((m) => town.stand[m] !== undefined && distance(town.stand[m]!, b.player.at) <= A.one) || s > fromGate(town.gate, town.lamp).s
+    if (out.among === undefined && out.calls !== undefined && near && called >= call.at(-1)!.to) out = { ...out, among: b.tick }
+    const is = since(b, out.among)
+    for (const o of owedOf(b)) if (out.goes === undefined && Math.abs(is - Math.round(o.at * TICK_HZ) / TICK_HZ) < 0.5 / TICK_HZ) events.push({ kind: 'townOwes', member: o.member, how: o.how, at: o.how === 'knocks' ? town.lamp : manAt(town, { ...b, leaving: out }, o.member).at })
+    if (out.on === undefined && out.among !== undefined && s > A.on) out = { ...out, on: b.tick }
+    if (out.goes === undefined && out.on !== undefined && s > A.past) out = { ...out, goes: b.tick }
+    return out
   }
+  if (out.goes === undefined && out.calls !== undefined && ((away <= T.light.metres && offLine(town.way.at.map(([x, z]) => ({ x, z })), b.player.at).d <= T.light.aside) || s > fromGate(town.gate, town.lamp).s) && called >= T.light.sinceDoor) out = { ...out, goes: b.tick }
   return out
 }
 

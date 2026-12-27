@@ -3,6 +3,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { TOWN_END } from '../data/townEnd.ts'
+import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
@@ -54,6 +55,8 @@ export interface BreachHearing {
   readonly actorAt: (id: ActorId) => Vec2 | null
   readonly packAt: (pack: PackId) => Vec2 | null
   readonly armed: boolean
+  /** R402: whether an area's own way down has its mouth or its hall's end there, and which it is. */
+  readonly ownWayAt?: (at: Vec2) => WayIn | null
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
   /**
@@ -359,21 +362,34 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'keeperGate':
       // And behind you by itself: new-2 (1155) did not know, and opened it again to what was after him.
       return [cue('gate.clack', ground(event.at)), { ...cue('gate.falls', ground(event.at)), after: ROOM_MOVES.gate + 0.15 }]
-    case 'wheel':
+    case 'wheel': {
+      // R402: no ratchet and no steel where an area's own way goes down: a rope and boards, straw, a bolt in its rust; now and then as it gives.
+      const own = hearing?.ownWayAt?.(event.at) ?? null
+      if (own !== null) return Math.floor(event.share * 5) !== Math.floor((event.share - 0.012) * 5) ? [cue(own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'hall.give', ground(event.at), own === 'feed' ? 0.7 : 1)] : []
       return [{ ...cue('hatch.ratchet', ground(event.at)), share: event.share }]
-    case 'hatchAjar':
-      return [cue('hatch.ajar', ground(event.at))]
+    }
+    case 'hatchAjar': {
+      const own = hearing?.ownWayAt?.(event.at) ?? null
+      return [cue(own === null ? 'hatch.ajar' : own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'gate.clack', ground(event.at))]
+    }
     case 'hatchDown':
-    case 'hatchUp':
+    case 'hatchUp': {
+      const own = hearing?.ownWayAt?.(event.at) ?? null
+      if (own === 'nets') return [{ ...cue('ladder.climb'), count: 3 }]
+      if (own !== null) return [...[0, 0.35, 0.75, 1.2].map((after) => ({ ...cue('way.straw', null, 1.3), after })), ...(own === 'feed' && event.kind === 'hatchDown' ? [{ ...cue('step.land'), after: ROOM_MOVES.down - 0.1 }] : [])]
       return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
+    }
     case 'roomEntered':
       return []
     // Branch home/room-art: the pressure door, before you and behind you.
     // A hall's cupboard: the locker's thin steel door, and a drawer on its runners.
     case 'chest':
       return event.what === 'door' ? [cue('aid.lid', ground(event.at)), cue('step.bump.metal', ground(event.at), 0.35)] : [cue('trolley.takes', ground(event.at), 0.8)]
-    case 'roomDoor':
+    case 'roomDoor': {
+      const own = hearing?.ownWayAt?.(event.at) ?? null
+      if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
+    }
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
     // steady note holds, and the town's gate over the crank drops the bolt it held (2026-12-23: it was heard from the gate itself, far off through the
     // earth, and a fresh player crossed the hall to see what had opened).
@@ -392,6 +408,19 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       const at = ground(event.at), hard = 0.6 + 0.6 * event.hard
       return event.what === 'takes' ? [cue('trolley.takes', at)] : event.what === 'swings' ? [cue('trolley.swings', at)] : event.what === 'leaves' ? [cue('step.down')] : event.what === 'jumps' ? [cue('step.land')]
         : event.what === 'bangs' ? [cue('trolley.bangs', at, hard)] : event.what === 'strikes' ? [cue('trolley.strikes', at, hard)] : event.what === 'aside' ? [cue('trolley.aside', at)] : []
+    }
+    // R402: in an area's own way down; what goes on sounding of it is wayInView.ts's.
+    case 'way': {
+      const at = ground(event.at), nets = event.way === 'nets'
+      switch (event.what) {
+        case 'lifts': return [cue(nets ? 'hall.wing' : 'hall.peep', at, nets ? 0.9 : 0.5)]
+        case 'wakes': return [cue(nets ? 'way.scream' : 'hall.peep', at)]
+        case 'wing': case 'passes': return [cue('way.beats', at)]
+        case 'bites': return [cue('animal.bark', at)]
+        case 'lets': return [cue('animal.snort', at, 0.8)]
+        case 'after': return [cue('hall.peep', at, 0.4)]
+        case 'mother': case 'comes': case 'head': return []
+      }
     }
     case 'crankTorn':
       return [cue('crank.torn')]
@@ -438,6 +467,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'townLamp':
     case 'townName':
       return []
+    // R403: three knocks on the lamp's post, as on the pipe; the lamp taken up off the stones; the gun out of his hand.
+    case 'townOwes':
+      return event.how === 'knocks' ? [cue('way.knock', ground(event.at), 0.8)] : event.how === 'lamp' ? [cue('lamp.on', ground(event.at))] : event.how === 'gun' ? [cue('rack.take')] : []
     case 'gateStruck':
       return event.heavy
         ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.from), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]

@@ -8,7 +8,7 @@ import type { EntityView, LampView, OpeningMoment, TownScene, TownView } from '.
 import { assetSpec } from '../../contract/asset-names.ts'
 import { heavy } from '../breach/gateLeave.ts'
 import { gateParted } from '../breach/gateWay.ts'
-import { airOver, darkFor, paneAt, townLampOn, townOf, wokeFor } from '../breach/townRoad.ts'
+import { airOver, amongFor, darkFor, manAt, owedOf, paneAt, townLampOn, townOf, wokeFor } from '../breach/townRoad.ts'
 import { WALK_LAMP, WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TOWN_SOUND } from '../data/townSound.ts'
@@ -63,7 +63,7 @@ export function townViewOf(level: BreachLevel, b: BreachState): TownView | undef
 /** The light a window throws down before it, and an open door. */
 const THROWN = { window: { power: 2.6, out: 1.3 }, door: { power: 6, out: 1.7 } } as const
 /** A battery lamp one of them has set down at their feet, so far along the way and to its right; it burns a moment after the street's has held. */
-const SET_DOWN = { s: 3.4, side: -3.4, after: 1.3, power: 5 } as const
+const SET_DOWN = { s: 3.4, side: -3.4, after: 1.3, power: 5, /** Taken up in so many seconds, to so high. */ up: 0.9, high: 1.05 } as const
 
 /** What moves or burns there in this frame. */
 export function townFrame(level: BreachLevel, b: BreachState): { readonly entities: EntityView[]; readonly lamps: LampView[] } {
@@ -76,16 +76,18 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
     entities.push(entity('way:town:first', 'prop.lamp', v3(lamp.x, 0, lamp.z), { clip: on ? 'on' : 'dead', variant: WALK_LAMP.bare }))
     if (on) lamps.push({ key: 'way:town:first', at: v3(lamp.x, assetSpec('prop.lamp').size[1], lamp.z), colour: LAMP_INK, on: true, lightY: groundAt(level, lamp) + LAMP_HIGH })
     if (b.withYou.length > 0) {
-      const at = pastGate(town.gate, T.lamp.s + SET_DOWN.s, T.lamp.side + SET_DOWN.side), y = groundAt(level, at)
-      entities.push(entity('town:handlamp', 'prop.handlamp', v3(at.x, 0, at.z), { facing: exact.atan2(town.gate.at.x - at.x, town.gate.at.z - at.z) + 2.2 }))
-      if (woke >= T.lampAt + SET_DOWN.after) lamps.push({ key: 'town:handlamp', at: v3(at.x, y, at.z), lightY: y + 0.75, colour: 0xffe2b0, on: true, light: { power: SET_DOWN.power } })
+      // R403: one of them takes it up when he has come among them, and holds it to where he stands: they see one another.
+      const down = pastGate(town.gate, T.lamp.s + SET_DOWN.s, T.lamp.side + SET_DOWN.side), who = owedOf(b).find((o) => o.how === 'lamp')!, up = Math.max(0, Math.min(1, (amongFor(b) - who.at) / SET_DOWN.up)), man = manAt(town, b, who.member).at
+      const to = Math.max(0.5, distance(man, b.player.at)), hand = { x: man.x + ((b.player.at.x - man.x) / to) * 0.42, z: man.z + ((b.player.at.z - man.z) / to) * 0.42 }, at = { x: down.x + (hand.x - down.x) * up, z: down.z + (hand.z - down.z) * up }, y = groundAt(level, at) + SET_DOWN.high * up
+      entities.push(entity('town:handlamp', 'prop.handlamp', v3(at.x, SET_DOWN.high * up, at.z), { facing: exact.atan2(town.gate.at.x - at.x, town.gate.at.z - at.z) + 2.2 }))
+      if (woke >= T.lampAt + SET_DOWN.after) lamps.push({ key: 'town:handlamp', at: v3(at.x, y, at.z), lightY: y + 0.75 - 0.4 * up, colour: 0xffe2b0, on: true, light: { power: SET_DOWN.power } })
     }
     // They are there before the lamp is; he sees them by it.
     for (const m of b.withYou) {
-      const p = town.stand[m]
-      if (p === undefined) continue
+      if (town.stand[m] === undefined) continue
+      const { at: p, goes } = manAt(town, b, m)
       const up = { x: town.gate.at.x - p.x, z: town.gate.at.z - p.z }, near = distance(p, b.player.at) < 34 ? { x: b.player.at.x - p.x, z: b.player.at.z - p.z } : up
-      entities.push(entity(`town:man:${m}`, 'person.detail', v3(p.x, 0, p.z), { facing: exact.atan2(near.x, near.z), clip: 'idle', clipTime: b.tick / TICK_HZ + m * 1.7, variant: m }))
+      entities.push(entity(`town:man:${m}`, 'person.detail', v3(p.x, 0, p.z), { facing: goes !== null ? exact.atan2(goes.x, goes.z) : exact.atan2(near.x, near.z), clip: goes !== null ? 'walk' : 'idle', clipTime: b.tick / TICK_HZ + m * 1.7, variant: m }))
     }
   }
   T.windows.forEach(([house, window, at], i) => {

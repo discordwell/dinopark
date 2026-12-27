@@ -5,7 +5,7 @@
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import { stepArm, stepBinding } from './aid.ts'
+import { stepArm, stepAsked, stepBinding } from './aid.ts'
 import { mapUpNow } from './mapNight.ts'
 import { fillsOn, handsInput, pressedOpen, stepOwnHands } from './ownHands.ts'
 import { jeepHolds } from '../journey/jeep.ts'
@@ -19,10 +19,14 @@ export function asksPast(was: BreachState, given: FirstPersonInput): readonly [B
   return [pressedOpen(b, filled), { ...handsInput(pressedOpen(b, filled), filled), fire: false, aim: false }]
 }
 
+/** Whether they are at something the road is to wait for: his arm, or a gun open or changing hands. */
+export const atWork = ({ hands: h }: Pick<BreachState, 'hands'>): boolean =>
+  h !== undefined && (h.binding !== undefined || h.arm !== undefined || h.swap !== undefined || h.fills !== undefined || h.loading !== undefined || h.open > 0)
+
 /** One tick of them, after his feet. */
 export function handsPast(was: BreachState, input: FirstPersonInput, moving: boolean, events: GameEvent[]): BreachState {
   if (was.hands === undefined) return was
   const b = stepOwnHands(was, input, { busy: mapUpNow(was, input) || jeepHolds(was, input) || was.hands.binding !== undefined, moving, pressed: false, seed: 0, fire: () => {} }, events)
   const bled = b.hurt !== undefined, now = stepArm(stepBinding(b, events), input.use && armWants(b), events)
-  return { ...now, useHeld: input.use, ...(bled && now.hurt === undefined && input.use ? { useDone: true as const } : {}) }
+  return { ...stepAsked(now, now.hurt !== undefined && armWants(now)), useHeld: input.use, ...(bled && now.hurt === undefined && input.use ? { useDone: true as const } : {}) }
 }

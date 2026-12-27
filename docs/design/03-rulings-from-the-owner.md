@@ -927,6 +927,23 @@ had been a rail with a wheel on it. So: from standing or at a walk it comes roun
 backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
 heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
 
+**R402. Never the same way twice.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; a playtester who had gone through the whole night and loved it (far-8): "the same job four times over makes it longer than its story is";
+three others before him said the same in their words. The wheel wound by hand in every keepers' room is the owner's and stays, and so does the first park's way: the hatch in a pen, which teaches it. In every other area the way TO the wheel is
+another: its own house has a way down that is no hatch, made of what stands there, with somebody living in it, something one can do wrong in it, and one thing it gives that no other does. He is to see and hear at the gate that this area is
+another one: a board with a picture of its way, one after another to the house, lit, with no word and no arrow; and one sound that carries. On the paper the house has that picture and the way is drawn under the ground as a gallery is on a
+plan. The pens' hatches are all there, and lead down as ever, for whoever looks for them on the map: only the lanterns of their gates are out. The keepers' rooms are never broken into (R179), and nothing comes into these ways either: a head
+through a hole in the boards, a wing past the net, her weight on the roof; each warns first, whoever is hurt is no worse for a second one, and nobody dies there. He says nothing at a later gate: no recorded line is true there. Built so far:
+under the barn at the stables, through the nest at the hatchery, along the nets at the cliffs. Undo: `WAY_OF` empty (src/core/data/waysIn.ts).
+
+**R403. Under the lamp he has them for as long as he stands there.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; it goes on from R355. The same player: "I had come an hour for these four, and I got four steps and no word
+more." Come among them, their names said, he has them turn to him and make room, half a ring round him; where one is dead there is a gap in it. Then each who has something of this night to say or do does it: one takes the lamp up off the ground;
+who knocked in the tunnels knocks on the lamp's post as he did on the pipe; whoever was heard on the radio says it again to his face, in the recorded words; one takes the gun out of his hand. Nobody says what he did not say that night, and no
+word is new. It grows dark when he goes on down the street between them, and they with him, and not before. Stood long enough, one of them goes some steps on and looks back. Their voices come from where they stand. The card says of the guests
+what is known that night: how many there were, how many had got out by the town road before its gate was shut, and how many nobody has found. Undo: `TOWN_END.among.metres` and `one` to 0 leaves them standing; `Journey.guests` left out.
+
+**R404. The key that binds a wound is named once.** The coordinating session's (2026-12-27, `home/ways-in`), reversible. The same player carried a bandage for three hours and found its key "by guessing", on the last road. The first time he is hurt
+and has one, and his hand would go to his arm, one line names the key, as one names the map's and one the lamp's, and never again; and it stands on the sign every night opens with and every pause shows. Undo: `BIND_ASKS` 0.
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought

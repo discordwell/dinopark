@@ -13,7 +13,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { FirstPersonView, GuardScene, SoundCue } from '../../contract/view.ts'
 import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { lampSays } from '../../core/data/ownHands.ts'
+import { bindSays, lampSays } from '../../core/data/ownHands.ts'
 import { pushSays } from '../../core/data/trolley.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { ROSTER } from '../../core/data/risk.ts'
@@ -58,10 +58,10 @@ export function createWritten(): (sounds: readonly SoundCue[], frameSeconds: num
 export function createBareHud(overlay: HTMLElement): Hud {
   const root = document.createElement('div')
   root.className = 'bare-hud'
-  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="lesson lamp" hidden></p><p class="lesson push" hidden></p><p class="written" hidden></p>`
+  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="lesson lamp" hidden></p><p class="lesson push" hidden></p><p class="lesson bind" hidden></p><p class="written" hidden></p>`
   overlay.append(root)
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!
-  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), lamp: q('.lamp'), push: q('.push'), written: q('.written') }
+  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), lamp: q('.lamp'), push: q('.push'), bind: q('.bind'), written: q('.written') }
   const show = (node: HTMLElement, on: boolean) => {
     if (node.hidden === on) node.hidden = !on
   }
@@ -103,6 +103,10 @@ export function createBareHud(overlay: HTMLElement): Hud {
       if (lamp !== undefined) hasNowLamp()
       show(el.lamp, lamp?.asks === true && dark === 0)
       if (lamp?.asks === true && el.lamp.textContent === '') el.lamp.innerHTML = `<b>${esc(lampSays(KEY.lamp))}</b>`
+      // R404: and the key that binds a wound, the first time he has one and what binds it.
+      const bind = view.hands?.asks === true && dark === 0
+      show(el.bind, bind)
+      if (bind && el.bind.textContent === '') el.bind.innerHTML = `<b>${esc(bindSays(KEY.use))}</b>`
       // R384: and the trolley's, once, while he stands on it and has not pushed.
       const push = view.room?.pushes === true && dark === 0
       show(el.push, push)

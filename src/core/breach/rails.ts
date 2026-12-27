@@ -15,7 +15,7 @@ import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
 const EPS = 1e-9
 
 /** Whether a tunnel is one of those it has rails in: on the island's night alone. */
-export const railed = (room: Pick<ZoneRoom, 'hall'>, h: ZoneHatch): boolean => room.hall !== undefined && tunnelMetres(h) >= T.least
+export const railed = (room: Pick<ZoneRoom, 'hall'>, h: ZoneHatch): boolean => room.hall !== undefined && h.own === undefined && tunnelMetres(h) >= T.least
 /**
  * From where to where along a tunnel its rails lie. Not round a corner a few steps from the door or from the ladder: a door in the side of the tunnel's end has its corner straight before it,
  * and what stood on rails there stood in the way in.
