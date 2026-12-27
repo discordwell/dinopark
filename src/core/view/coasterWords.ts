@@ -188,7 +188,7 @@ export const COASTER_BRAKE = {
   over: (kmh: number): string => `${kmh} km/h too fast`,
   set: 'Brake',
   does: 'A brake there: no faster than the curve bears. It costs nothing.',
-  all: (n: number): string => (n === 1 ? 'A brake where it is too fast' : `Brakes at all ${n} curves it takes too fast`),
+  all: (n: number): string => (n === 1 ? 'A brake where it is too fast' : `Brakes on ${n === 2 ? 'both' : `all ${n}`} curves that are too fast`),
   here: 'A brake here',
   off: 'Take the brake off',
   goes: 'It gets a brake.',
