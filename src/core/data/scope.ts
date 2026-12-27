@@ -8,9 +8,9 @@ export const SCOPE = {
   /** Seconds till his eye has found the picture in it. */
   finds: 0.45,
   /** Degrees from the middle to the top of each picture and from there to its foot: the smaller the larger. */
-  sees: { moon: 3.1, fire: 12, hunter: 11, cloud: 12 },
+  sees: { moon: 3.1, fire: 13, hunter: 11, cloud: 12 },
   /** Of a fire so many metres from the middle of the picture to its edge, and its middle so far over its foot: the flames are some forty high. */
-  fire: { half: 46, up: 34 },
+  fire: { half: 56, up: 21 },
   /** A far thing is seen from so many metres on and so high over the ground there, the first from which so far on nothing comes up over a line that rises so much a metre, nor so much a metre to either side of it. */
   past: { metres: [14, 22, 9, 30], high: [1.9, 5, 9], clear: 90, low: 0.012, wide: 0.07 },
   /** The cloud low over the land: how far up, radians. */
