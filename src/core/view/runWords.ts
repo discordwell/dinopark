@@ -12,7 +12,7 @@ import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
-import type { Restless } from '../running/escapes.ts'
+import type { Restless } from '../running/unrest.ts'
 import type { GaveUp, Offer, Thought } from '../running/state.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { SCENE_NAME, TOWER_KIND } from './fbWords.ts'
@@ -245,12 +245,10 @@ export const CARD_WORDS = {
   itself: 'The animal',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
-  /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
-  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26: she read "one try in two" only once it had failed; D198). */
+  /** Said where it is bought, and true to the rule (data/breaks.ts UNREST.height): two strangers paid for it again and again, and saw the very animal get out. */
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It holds an animal twice as long as wire.`,
+  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26; D198). */
   fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day for as long as it stands.`,
-  /** Once it has done so. */
-  fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `A storey higher, to see them all at once. ${guests} more guests a day.` : 'No more guests for it.'),
@@ -439,31 +437,31 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
   ].join(' ')
 }
 
+/** In how many months, as THREAT says it. */
+export const whenSays = (months: number): string => (months < 0.75 ? 'any day now' : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'not for a year')
 /**
- * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
+ * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, when, and what would change that. The
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string; readonly there: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly string[], months: number) => string> & Record<'fenced' | 'there' | 'none' | 'calm', string>> = {
   /** The assistant's, aloud: where one is to be had. */
   there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: ' An electric one stops the first try, and after that one in two.',
-  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
-  stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
-  cabins: (p) => `Next to try the fence: ${both(p)}. The cabins that go through its glass have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
-  hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
-  wire: (p) => `Next to try the fence: ${both(p)}. Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
-  strong: (p) => `Next to try the fence: ${both(p)}. It is electric, and stops one try in two.`,
-  /** The same while nothing has tried that fence. */
-  untried: (p) => `Next to try the fence: ${both(p)}. It is electric, and the first try it stops.`,
-  rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
+  fenced: ' An electric one holds twice as long.',
+  hungry: (p, m) => `${NEXT_OUT(p, m)} ${p.length > 1 ? 'They are' : 'It is'} hungry: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
+  stirred: (p, m) => `${NEXT_OUT(p, m)} The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
+  cabins: (p, m) => `${NEXT_OUT(p, m)} The cabins that go through its glass have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
+  maneater: (p, m) => `${NEXT_OUT(p, m)} ${p.length > 1 ? 'They have' : 'It has'} killed before.`,
+  wire: (p, m) => `${NEXT_OUT(p, m)} Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
+  strong: (p, m) => `${NEXT_OUT(p, m)} The fence is electric.`,
   /** Two that go for two reasons. */
-  both: (p) => `Next to try the fence: ${both(p)}.`,
-  none: () => 'Nothing to get out yet.',
+  both: (p, m) => NEXT_OUT(p, m),
+  none: 'Nothing to get out yet.',
+  /** All of them fed and behind fences high enough. */
+  calm: 'None of them wants out.',
 }
-/** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
-export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
+const NEXT_OUT = (p: readonly string[], months: number): string => `Next to get out: ${both(p)}, ${whenSays(months)}.`
 /**
  * 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of two that go for their fence together where nothing is wrong with them, and no more than
  * that. Of one alone each keeper has his own words (carerWords.ts `wellSays`, D304).
@@ -597,11 +595,6 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
   bridge: (day, _needs, paysM) => `$${BRIDGE.loanM}M lent till day ${day}. Met by then, it pays ${sum(paysM)}. If not, they want the loan back.`,
   missed: (_day, _needs, paysM) => `They take $${BRIDGE.loanM}M back and pay ${sum(paysM)}.`,
 }
-
-/** A fence that held (R332): said aloud as it does, and by THREAT for the rest of that day. */
-export const FENCE_HELD = (name: string): string => `${name} went for the fence, and it held.`
-export const HELD_AT = (name: string, at: string): string => `${name} went for the fence at ${at}, and it held.`
-export const HELD_TODAY = (name: string, at: string): string => `${HELD_AT(name, at)} Nobody will try again for a while.`
 
 /** On a letter: what its party pays, and when. */
 export const PAYS = (m: number): string => `+${sum(m)} when met`

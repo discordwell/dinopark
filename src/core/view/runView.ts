@@ -33,7 +33,9 @@ import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { caseNow, hasHeld, heldFirst, restless, restlessAll, thenNow, threatNow, untried } from '../running/escapes.ts'
+import { nextNow } from '../running/escapes.ts'
+import { restless } from '../running/unrest.ts'
+import { UNREST } from '../data/breaks.ts'
 import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
@@ -69,7 +71,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, KIN, THREAT_SAYS, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -511,8 +513,6 @@ export interface ThreatView {
   /** The pen the next animal gets out of, all of them where two go together, and the line that names them. */
   readonly pen: number | null
   readonly pens: readonly number[]
-  /** Who goes the same day after it, since a new electric fence holds the first try (R387); the line names them too. */
-  readonly then: readonly number[]
   readonly says: string
   /** What the keeper says of it where nothing is wrong with it (R387), or null: it is hungry, or a ride has stirred it up, and the line says so. */
   readonly well: string | null
@@ -521,54 +521,37 @@ export interface ThreatView {
   /** It can come at any hour now, and something would still hold it: the same line, to be said aloud once (R332). */
   readonly warns: string | null
 }
-/** Ticks one that goes for its fence takes to get there: what comes of it is not said before it is seen. */
-const SEEN_TICKS = 40
-/** Which animal the needle means, `quiet` seconds of play after the last escape: the very one that would go (escapes.ts caseNow). Null before the first pen. */
-export function threatView(run: Run, quiet: number): ThreatView | null {
+/** Which animal the needle means: the very one that will go as the zoo stands (escapes.ts nextNow). Null before the first pen. */
+export function threatView(run: Run): ThreatView | null {
   if (!run.park.pens.length) return null
-  const next = caseNow(run)
-  if (!next) return { pen: null, pens: [], then: [], says: THREAT_SAYS.none([]), well: null, soon: false, warns: null }
-  const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1), then = thenNow(run)
-  // The one whose fence held today, while nothing else is due: that is what he paid for.
-  const kept = held && run.tick - held.tick >= SEEN_TICKS && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
-  // A fence that held before the first is out gives no rest: who is next is said at once.
-  const soon = heldFirst(run), rest = !soon && threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, whole = restlessAll(run.park, next.pens)
-  const why = whole === 'strong' && untried(run.park, next.pens, hasHeld(run)) !== null ? 'untried' : whole
-  const fence = !rest && next.pens.length === 1 && why !== 'hungry' && penById(run.park, next.pens[0]!)?.fence === 'wire' && run.park.round >= STAR_ROUND.kept
-  // Two that go together: a fence round either of them would change it.
-  const two = !rest && next.pens.length > 1 && run.park.round >= STAR_ROUND.kept && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
-  const line = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence || (two && why !== 'hungry') ? THREAT_SAYS.fenced : '')
-  const says = line + (then.length ? THREAT_THEN(then.map((id) => nameOf(run.park, id))) : '')
-  if (kept && rest) {
-    const after = next.pens.filter((id) => id !== kept.id)
-    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id], 'wanted'), soon: false, warns: null }
-  }
-  return {
-    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens, 'wants'), soon: !rest,
-    warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? line + (why === 'hungry' ? '' : THREAT_SAYS.there) : null,
-  }
+  const next = nextNow(run)
+  if (!next || next.months === Infinity) return { pen: null, pens: [], says: next ? THREAT_SAYS.calm : THREAT_SAYS.none, well: null, soon: false, warns: null }
+  const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
+  const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
+  const says = THREAT_SAYS[next.why ?? 'both'](names, next.months) + (fence ? THREAT_SAYS.fenced : '')
+  return { pen: next.pens[0]!, pens: next.pens, says, well: wellOf(run.park, next.pens, 'wants'), soon, warns: soon && stars && (fence || next.why === 'hungry') ? says + (fence ? THREAT_SAYS.there : '') : null }
 }
 /**
  * The keeper's word for these, where neither hunger nor a ride is why they go (R387): of one, whoever looks after it, in his own words, and of another of his in others (D304).
  * `before`: how many of his there are in the areas before this one, on the island (core/areas/carers.ts).
  */
 export function wellOf(park: FbPark, pens: readonly number[], how: keyof typeof WELL, before = 0): string | null {
-  if (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id)))) return null
+  if (pens.some((id) => ['hungry', 'stirred', 'cabins', 'maneater'].includes(restless(park, id)))) return null
   const p = penById(park, pens[0]!)
   if (pens.length !== 1 || !p) return WELL[how](pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
   return wellSays(p.carer, before + (p.carer === undefined ? park.pens : park.pens.filter((q) => q.carer === p.carer)).indexOf(p), p.name, how)
 }
 /**
  * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
- * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
- * `last`: the last try's tick, the pen whose fence held it, and its day as the calendar says it.
+ * wanted to, for a day after it was out and home again.
+ * `last`: the tick at which the last one was over, and its day as the calendar says it.
  */
-export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): keyof typeof WELL | null =>
-  (last && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
+export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly day: string } | null): keyof typeof WELL | null =>
+  (last && tick - last.tick < DAY_TICKS && p.had?.some((h) => h.what === 'out' && h.when === last.day) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
 /** The same in the zoo. */
-export function keeperIn(run: Run, quiet: number, pen: number): string | null {
-  const p = penById(run.park, pen), t = p && threatView(run, quiet), held = run.holds?.at(-1)
-  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
+export function keeperIn(run: Run, pen: number): string | null {
+  const p = penById(run.park, pen), t = p && threatView(run)
+  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length ? { tick: run.lastOver, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
   return how && wellOf(run.park, [pen], how)
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
@@ -602,8 +585,6 @@ export interface AnimalView {
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
-  /** How many tries that has stopped. */
-  readonly stopped: number
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -708,7 +689,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p),
-    fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}), stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
+    fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     // One thing at a time: what he says of its fence stands in the notes already.

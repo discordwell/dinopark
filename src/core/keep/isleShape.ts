@@ -25,7 +25,7 @@ import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
-import { attention, brought, cast, copy, drawing, fence, genes, had, lately, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
+import { attention, brought, cast, copy, drawing, fence, genes, had, killed, lately, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
 import { caseKind, caseShape, heard, offerKind, talk, walkShape, type WalkKept } from './runShape.ts'
 import { bool, either, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Shape } from './shape.ts'
 

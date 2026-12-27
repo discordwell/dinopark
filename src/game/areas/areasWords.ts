@@ -1,5 +1,7 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
 import type { Says } from '../app/gameSave.ts'
+import type { Restless } from '../../core/running/unrest.ts'
+import { whenSays } from '../../core/view/runWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
@@ -108,19 +110,19 @@ export interface SafetyIs { readonly now: number; readonly then: number; readonl
 /** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more, or fewer. */
 export const SAFER = (now: number, then: number, more: number): string => `Safety here from ${now} to ${then} of 10: ${more < 0 ? `guests like 3 to 7, and ${-more} fewer would come` : `${more} more would come`}`
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
-export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number, untried: boolean, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
-  const strong = untried ? 'The fence is electric, and the first try it stops.' : 'The fence is electric, and stops one try in two.'
-  const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
-  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${wired.length < names.length ? two(wired) : many ? 'them' : 'it'}, and it stops nothing. An electric fence stops the first try, and after that one in two: ${money(m)}, on ${wired.length > 1 ? 'their cards' : 'its card'}.`
-    : cure === 'thrill' ? `Plain wire is all that holds ${wired.length < names.length ? two(wired) : many ? 'them' : 'it'}. But ${area.replace(/^The /, 'the ')} is as safe as guests like it, ${safe?.now} of 10. With a strong fence it would be ${safe?.then}, too safe to be a thrill, and ${safe?.fewer} fewer would come.`
-    : cure === 'station' ? `${strong} No station stands there: with one, men are on the spot if it gets out.` : `${strong} Our men are near.`}`
+export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, m: number, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
+  const many = names.length > 1, them = many ? 'them' : 'it', here = area.replace(/^The /, 'the '), wire = `Plain wire is all that holds ${wired.length < names.length ? two(wired) : them}.`
+  const because = why === 'stirred' ? `The trains have ${them} all stirred up. ` : why === 'cabins' ? `The cabins that go through its glass have ${them} all stirred up. ` : why === 'maneater' ? `${many ? 'They have' : 'It has'} killed before. ` : ''
+  return `Next to get out: ${two(names)}, at ${here}, ${whenSays(months)}. ${because}${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `${wire} An electric fence holds twice as long: ${money(m)}, on ${wired.length > 1 ? 'their cards' : 'its card'}.`
+    : cure === 'thrill' ? `${wire} But ${here} is as safe as guests like it, ${safe?.now} of 10. With a strong fence it would be ${safe?.then}, too safe to be a thrill, and ${safe?.fewer} fewer would come.`
+    : cure === 'station' ? 'The fence is electric. No station stands there: with one, men are on the spot if it gets out.' : 'The fence is electric. Our men are near.'}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
 export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
   // Who has a strong fence already is not told off for its wire (day-3, D94).
   const names = cure === 'fence' ? wired : all, many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
-    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one stops the first try, and every other one after that: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
+    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} leaning on the fence, and it is only wire. An electric one holds twice as long: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
       : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`
 }
 /** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */

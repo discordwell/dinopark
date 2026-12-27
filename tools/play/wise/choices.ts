@@ -24,15 +24,14 @@ import { playWay, WAYS } from './zoo.ts'
 const S = RUN_CLOCK.ticksASecond
 /** With what the council would pay for it as it stands, once it is to close (R373). */
 const worth = (run: Run): number => cashOf(run) + (run.move ? councilOf(run).m : 0) + [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)].reduce((m, s) => m + FB_SPECIES[s].priceM, 0)
-/** Goes on with nothing done for so many days; escapes are played by a good hand. `quiet` seconds since the last. */
+/** Goes on with nothing done for so many days; escapes are played by a good hand. */
 function on(run: Run, days: number, escapes = true): { guests: number; hurt: number; out: number } {
   const till = run.tick + days * DAY_TICKS, seen = { guests: 0, hurt: 0, out: 0 }, from = run.past.length
-  let quiet = run.lastOver
   while (run.tick < till && run.stage !== 'moved' && !run.cut) {
-    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, desk); seen.hurt += result.killed; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
+    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, desk); seen.hurt += result.killed; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); continue }
     tickRun(run)
-    const out = escapes ? dueEscape(run, (run.tick - quiet) / S) : null
-    if (out && out.held !== null) { enter(run, { tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quiet = run.tick } else if (out) enter(run, { tick: run.tick, kind: 'out', case: out.case })
+    const out = escapes ? dueEscape(run) : null
+    if (out) enter(run, { tick: run.tick, kind: 'out', case: out })
   }
   seen.guests = run.past.slice(from).reduce((m, d) => m + d.guests, 0)
   return seen

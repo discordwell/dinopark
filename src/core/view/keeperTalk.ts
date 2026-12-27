@@ -36,11 +36,11 @@ export interface Sentence { readonly who: string; readonly text: string; readonl
 export const withTalk = <C extends { readonly text: string }, V extends { readonly carer?: C }>(v: V, says: Sentence | null): V => (v.carer?.text && says ? { ...v, carer: { ...v.carer, text: says.text } } : v)
 
 /** In which order what is so of an animal is spoken of. */
-const FIRST: readonly (Deed | About | Loosely)[] = ['plate', 'home', 'out', 'held', 'lamps', 'page', 'egg', 'dress', 'painted', 'walk', 'moved', 'statue', 'loose', 'looser', 'film', 'class', 'calls']
+const FIRST: readonly (Deed | About | Loosely)[] = ['plate', 'home', 'out', 'lamps', 'page', 'egg', 'dress', 'painted', 'walk', 'moved', 'statue', 'loose', 'looser', 'film', 'class', 'calls']
 /** Squares from its rail within which a plate is his to have read. */
 const NEAR = 3
 const isDeed = (line: string): line is Deed => line in ANSWERS[0]!
-const ABOUTS: readonly string[] = ['out', 'held', 'lamps', 'statue', 'none', 'loose', 'looser'] satisfies readonly (About | Loosely)[]
+const ABOUTS: readonly string[] = ['out', 'lamps', 'statue', 'none', 'loose', 'looser'] satisfies readonly (About | Loosely)[]
 const isAbout = (line: string): line is About | Loosely => ABOUTS.includes(line)
 
 /** Nights from a day to this one. */

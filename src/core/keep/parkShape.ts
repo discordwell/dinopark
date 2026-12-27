@@ -9,7 +9,7 @@ import { SCENERY } from '../data/scenery.ts'
 import {
   N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Brought, type Cast, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
   type GlassDays,
-  type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
+  type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type Killed, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import { costNothing } from '../frontback/pieces.ts'

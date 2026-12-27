@@ -4,7 +4,7 @@
  * (`FbGround.empty`), so nothing is built on it and no guest comes for it.
  */
 import { FB_FENCE, type FenceKind } from '../data/frontBack.ts'
-import { sideOf, type Cast, type FbPen, type Had, type PenLook } from '../frontback/park.ts'
+import { sideOf, type Cast, type FbPen, type Had, type Killed, type PenLook } from '../frontback/park.ts'
 import { emptied, type EmptyPen } from '../frontback/left.ts'
 import type { Area, Crate } from './state.ts'
 

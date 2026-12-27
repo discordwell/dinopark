@@ -115,7 +115,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   const clicks: { at: number; action: Action }[] = []
   const escapes: { at: number; result: EscapeResult }[] = []
   /** The tick the player's quiet began, his time being the clock's at the first speed. */
-  let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
   const strewn = new Map<string, number>()

@@ -20,7 +20,7 @@ export function isleTalk(isle: Isle, tick: number, out: readonly { readonly area
       ...a.site.pens.filter((p) => p.carer === who && !out.some((o) => o.area === a.id && o.pen === p.id)).map((pen): Stands => {
         const lies = a.brood?.clutches.find((c) => c.parents.includes(pen.name)), { calls, ...did } = deedsOf(a.site, pen, a.id, heard, day, lies ? { egg: { w: '', nights: lies.days } } : {})
         const strangers = calls && !(who === DANA && haveMet(isle, pen.who, a.site.pens.find((p) => p.name === calls.w)?.who))
-        return { on: a.id, pen, nights: nightsWith(pen, day), about: aboutOf({ park: a.site, holds: isle.holds?.filter((h) => h.area === a.id) }, pen), did: strangers ? { ...did, calls } : did }
+        return { on: a.id, pen, nights: nightsWith(pen, day), about: aboutOf({ park: a.site }, pen), did: strangers ? { ...did, calls } : did }
       }),
       // It has no pen of its own: of what the player did for it only its coat is there to be spoken of.
       ...looseIn(a).filter((l) => l.who.carer === who).map((l): Stands => {

@@ -44,7 +44,7 @@ for (const [pace, how] of PACES) for (const player of players) {
           }
           return
         }
-        now = threatView(r, 1e9)?.pen ?? null
+        now = threatView(r)?.pen ?? null
         if (ofDay(r.tick) === tickAt(8)) { before = today; today = now }
       },
     })

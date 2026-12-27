@@ -13,7 +13,7 @@ import type { Run } from '../running/state.ts'
 import { clockText } from './runWords.ts'
 
 /** What there is to say of an animal, the first that is so: what stands by its rail, what it has done, what was done for it; and where nothing has happened yet, that. */
-export type About = 'out' | 'held' | 'lamps' | 'statue' | 'none'
+export type About = 'out' | 'lamps' | 'statue' | 'none'
 interface Told { readonly a: string; /** The hour it tried its fence, or the day it was out. */ readonly when: string; readonly hunts: boolean }
 interface Voice {
   /** Half a line of himself; `one`: a hunter there is in this zoo. */
@@ -28,7 +28,6 @@ const SIX: readonly Voice[] = [
     takes: (a) => `${a}. Good. I shall find out what it likes.`,
     of: {
       none: () => 'Nothing to tell. That is the best I can say of anybody.',
-      held: ({ a }) => `${a} went for the fence, and the fence held. Then it ate. I like that in an animal.`,
       out: ({ a }) => `${a} has been out. I count it twice a day now.`,
       lamps: ({ a }) => `That night with the lamps was for ${a}. I polished the bucket.`,
       statue: ({ a }) => `There is a statue of ${a} now. A good likeness. It never asks for seconds.`,
@@ -39,7 +38,6 @@ const SIX: readonly Voice[] = [
     takes: (a) => `${a}! I was hoping for ${a}. Do not tell the others.`,
     of: {
       none: ({ a }) => `We had a long talk this morning, ${a} and I. I did the talking.`,
-      held: ({ a }) => `${a} tried the fence. I have told it what that fence costs a day. It does not care.`,
       out: ({ a }) => `${a} got out, and everybody ran. I say good morning to it very politely now.`,
       lamps: ({ a }) => `They lit up the whole place for ${a}. Nobody has ever lit up anything for me.`,
       statue: ({ a }) => `People ask me which is the real ${a}. The one that smells, I say.`,
@@ -50,7 +48,6 @@ const SIX: readonly Voice[] = [
     takes: (a) => `Then ${a} is mine. Nobody throws it chips.`,
     of: {
       none: ({ a }) => `${a} and I are getting used to each other. You cannot hurry that.`,
-      held: ({ a }) => `${a} touched the wire. I stayed with it until it breathed slowly again.`,
       out: ({ a }) => `When ${a} was out, everybody was frightened. ${a} was frightened too. People forget that.`,
       lamps: ({ a }) => `All those people after dark, and ${a} kept its head. I was proud.`,
       statue: ({ a }) => `They have made a statue of ${a}. They got the neck right.`,
@@ -61,7 +58,6 @@ const SIX: readonly Voice[] = [
     takes: (a) => `${a}. Breakfast at eight, then.`,
     of: {
       none: ({ a }) => `${a}: eight o’clock and two o’clock. No complaints from either of us.`,
-      held: ({ a, when }) => `${a} went for the fence at ${when}. I have written it down.`,
       out: ({ a, when }) => `${a} was out. ${when}. I was against it.`,
       lamps: ({ a }) => `The evening with the lamps was ${a}’s. I allowed it, once.`,
       statue: ({ a }) => `${a} has a statue. I have not.`,
@@ -72,7 +68,6 @@ const SIX: readonly Voice[] = [
     takes: (a) => `I shall go and say good morning to ${a}.`,
     of: {
       none: ({ a }) => `${a} knows my step by now. It looks up before I am there.`,
-      held: ({ a }) => `${a} only wanted to see the other side. So would I.`,
       out: ({ a }) => `${a} has seen the other side now. Sometimes it looks at the gate, and then at me.`,
       lamps: ({ a }) => `I stood at the back that night and watched people look at ${a} by lamplight.`,
       statue: ({ a }) => `I pass the statue of ${a}, and then I pass ${a}. I greet them both.`,
@@ -84,7 +79,6 @@ const SIX: readonly Voice[] = [
     takes: (a, hunts) => (hunts ? `${a}. Of course. It would be ${a}.` : `${a}. Oh, good. I like ${a}.`),
     of: {
       none: ({ a, hunts }) => (hunts ? `${a} and I have an agreement. I put it down, I go away, it eats.` : `${a} let me stand quite near today. I did not breathe.`),
-      held: ({ a }) => `I was holding the bucket when ${a} went for the fence. I am still holding the bucket.`,
       out: ({ a }) => `I was the first to see that ${a} was out. I was also the first to say so, loudly.`,
       lamps: ({ a }) => `I did the lamps that evening. Everybody looked at ${a}, and ${a} looked at me.`,
       statue: ({ a }) => `I dust the statue of ${a}. It is easier than ${a}.`,
@@ -215,10 +209,10 @@ export type Loosely = 'loose' | 'looser'
 export const looselyOf = (id: number): readonly { readonly what: Loosely; readonly when: '' }[] => (id % 2 ? [{ what: 'looser', when: '' }, { what: 'loose', when: '' }] : [{ what: 'loose', when: '' }, { what: 'looser', when: '' }])
 
 /** All that is true of an animal, the newest first; where nothing is, `none`. */
-export function aboutOf(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): readonly { readonly what: About; readonly when: string }[] {
-  const out = pen.had?.findLast((h) => h.what === 'out'), held = run.holds?.findLast((h) => h.pen === pen.id), lamps = run.evenings?.some((e) => e.pen === pen.id && e.guests !== null)
+export function aboutOf(run: Pick<Run, 'park' | 'evenings'>, pen: FbPen): readonly { readonly what: About; readonly when: string }[] {
+  const out = pen.had?.findLast((h) => h.what === 'out'), lamps = run.evenings?.some((e) => e.pen === pen.id && e.guests !== null)
   const all: { what: About; when: string }[] = [
-    ...(out ? [{ what: 'out' as const, when: out.when }] : []), ...(held ? [{ what: 'held' as const, when: clockText(hourAt(held.tick)) }] : []), ...(lamps ? [{ what: 'lamps' as const, when: '' }] : []),
+    ...(out ? [{ what: 'out' as const, when: out.when }] : []), ...(lamps ? [{ what: 'lamps' as const, when: '' }] : []),
     ...(run.park.decor?.some((d) => d.kind === 'statue' && d.of?.pen === pen.id) ? [{ what: 'statue' as const, when: '' }] : []),
   ]
   return all.length ? all : [{ what: 'none', when: '' }]
@@ -227,7 +221,7 @@ export const aboutSays = (who: number, pen: Pick<FbPen, 'name' | 'species'>, { w
   (what === 'loose' ? LOOSE[who]![0](pen.name) : what === 'looser' ? LOOSE[who]![1](pen.name) : SIX[who]!.of[what]({ a: pen.name, when, hunts: hunts(pen) }))
 
 /** What whoever looks after an animal has to say of it, on its card, where he says nothing new today (view/keeperTalk.ts): the newest thing that is true of it. Null while nobody looks after it. */
-export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
+export function carerSays(run: Pick<Run, 'park' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
   const name = ROSTER[pen.carer ?? -1]
   return name === undefined ? null : { name, text: aboutSays(pen.carer!, pen, aboutOf(run, pen)[0]!) }
 }
