@@ -246,7 +246,7 @@ export const FURTHER = {
   /** A wish that costs him next to nothing but the waiting pays less more, whoever has it. */
   wish: { close: 1.5 } as Readonly<Partial<Record<string, number>>>,
   /** The hour at which those who are still here are counted, and how many more than on his best evening. */
-  dusk: { at: 19, more: 160 },
+  dusk: { at: 19, more: 220 },
 } as const
 
 export const RUN_LETTERS = {

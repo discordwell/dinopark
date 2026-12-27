@@ -67,11 +67,11 @@ const could = (park: FbPark, want: Want): boolean => (want.kind !== 'close' && w
 /** All that the party of the round would like and he has not got, the first first. */
 export const wishesOf = (run: Run): readonly Want[] => (WISHES[ROUNDS[run.park.round]?.partyId as PartyId]?.(run) ?? []).filter((w) => could(run.park, w) && !isThere(run, w))
 
-/** What the party whose ask has just been met would come to see; null on the letter's own day, and where it has no wish. */
-export function furtherFor(run: Run): Further | null {
+/** What the party whose ask has just been met would come to see, the first of its wishes; null on the letter's own day, and where it has none. */
+export function furtherFor(run: Run, want: Want | undefined = wishesOf(run)[0]): Further | null {
   const { park } = run, spec = ROUNDS[park.round]
   if (!spec || park.bridged || park.late || park.day + 1 >= park.deadline) return null
-  const want = wishesOf(run)[0], terms = FURTHER.pays[spec.partyId]
+  const terms = FURTHER.pays[spec.partyId]
   if (!want || !terms) return null
   const nowM = RUN_ROUNDS[park.round]!.grantM * park.grantShare
   return { round: park.round, by: park.deadline, want, nowM, moreM: Math.round(nowM * (FURTHER.wish[want.kind] ?? terms.more)), elseM: Math.round(nowM * terms.less), goes: false }
