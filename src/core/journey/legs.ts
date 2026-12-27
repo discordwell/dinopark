@@ -207,11 +207,13 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
   return goals[arm] === 'town' ? null : goals[arm]!
 }
 
+/** R427: the journey with what this leg has had of his hunters. */
+const withHad = (act: BreachAct, j: Journey): Journey => (j.hunters === undefined ? j : { ...j, hunters: hadAfter(j.hunters, act.level, act.breach, legNumber(j)) })
+
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
 export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
-  const known = remembering(act), { leg } = known
   // R427: he is on the leg yet, and what it has had of his hunters by now is what the next can know of.
-  const j: Journey = known.hunters === undefined || known.through !== undefined ? known : { ...known, hunters: hadAfter(known.hunters, act.level, act.breach, legNumber(known)) }
+  const known = remembering(act), { leg } = known, j = known.through === undefined ? withHad(act, known) : known
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
 }
 
@@ -227,7 +229,7 @@ export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
   const withYou = b.withYou.length > 0 ? b.withYou : night.park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !b.dead.includes(m))
   let act: BreachAct = { ...night, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', withYou } }
   for (let i = 0; i < n; i++) {
-    const j = act.journey!, { leg } = j, at = act.breach.tick
+    const j = withHad(act, act.journey!), { leg } = j, at = act.breach.tick
     act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })
   }
   return act
