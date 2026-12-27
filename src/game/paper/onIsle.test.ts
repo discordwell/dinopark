@@ -7,12 +7,12 @@ import { ROAD_GROUND, roadLies } from '../../core/journey/roadLies.ts'
 import { metresOf, offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
 import type { Journey, RoadSpec } from '../../contract/journey.ts'
-import { guessOnIsle } from './island.ts'
+import { guessOnIsle, ISLE_SHAPE, onIsland } from './island.ts'
 
 const areas = ['landing', 'stables', 'high', 'hatchery'] as const
 const sheet = isleSheetOf({ areas, owns: areas } as unknown as Journey)
-/** The sheet's units to the island's metres (island.ts `at`). */
-const metres = (g: { readonly x: number; readonly y: number }): Vec2 => ({ x: (g.x - 68) * 4, z: (g.y - 110) * 4 })
+/** The place of the island his ring has its middle on. */
+const metres = (g: { readonly x: number; readonly y: number }): Vec2 => onIsland([g.x, g.y])
 
 describe('the pencilled ring on the island’s sheet', () => {
   it.each([1, 7, 13, 24])('holds the place he stands on, however lost he is and on whichever arm the pen has him (island %i)', (seed) => {
@@ -28,7 +28,7 @@ describe('the pencilled ring on the island’s sheet', () => {
       const { at: on, along } = pointAlong(line, s), at = { x: on.x - along.z * aside, z: on.z + along.x * aside }
       for (let k = 0; k < 8; k++) {
         const g = drawn(at, BEARINGS.truthMost, (k * Math.PI) / 4, BEARINGS.loosest.circleMetres)
-        expect(distance(metres(g), place(at))).toBeLessThanOrEqual(g.r * 4)
+        expect(distance(metres(g), place(at))).toBeLessThanOrEqual(g.r / ISLE_SHAPE.k + 1e-6)
       }
     }
   })

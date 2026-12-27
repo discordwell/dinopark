@@ -9,7 +9,7 @@
  */
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
-import type { PaperDay } from '../../contract/paper.ts'
+import type { AreaDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
 import type { PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
@@ -155,7 +155,7 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: PaperDay } }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
   const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)

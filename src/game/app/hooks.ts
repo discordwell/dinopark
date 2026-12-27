@@ -134,7 +134,7 @@ function sceneryOf(game: GameState): SceneryView {
   if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
   // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
   postsOf(game)
-  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
+  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
@@ -494,7 +494,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       legs.ahead(game)
       // Once he is out by the gate the small pictures of the next area's map are drawn, one between two frames.
       const sheet = game.journey.through === undefined || options.headless ? undefined : legs.waiting()?.level.paper
-      if (sheet !== undefined) void import('../paper/held.ts').then(({ aheadOf }) => aheadOf(stage.renderer, sheet)).catch(() => null)
+      if (sheet !== undefined) void import('../paper/held.ts').then(({ sheetOf }) => sheetOf(stage.renderer, sheet)).catch(() => null)
       return
     }
     const next = legs.next(game)

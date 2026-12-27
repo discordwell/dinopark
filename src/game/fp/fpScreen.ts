@@ -259,7 +259,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   // Where the printed map is coming, nobody has today's in his hands before it: its picture is not made (0.3 s of the night's first frame).
-  const plan = scenery.paper === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
+  const plan = scenery.paper?.asLeft === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
   // is printed the night holds today's.
@@ -267,15 +267,15 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let gone = false
   /** What holds it is ready before the night is shown, whatever has been printed by then. */
   let stands: Promise<unknown> = Promise.resolve()
-  if (scenery.paper || scenery.isle) {
+  if (scenery.paper?.asLeft || scenery.isle?.asLeft) {
     const { paper: survey, isle } = scenery
     const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
     stands = standing.then((stand) => stand?.ready).catch(() => null)
     void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
       if (stand === null) return
       // The area he is in on top, the island on the back; on a road the island alone (R342).
-      const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
-      const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
+      const area = survey?.asLeft === undefined ? [] : [await sheetOf(renderer, survey)]
+      const back = isle?.asLeft === undefined ? [] : [await isleOf(renderer, isle)]
       const [top, ...rest] = [...area, ...back]
       if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)

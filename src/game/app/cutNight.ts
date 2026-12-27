@@ -72,7 +72,8 @@ function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise
   }).catch(here)
 }
 
-const mapOf = ({ pens, grounds, terrain, kind, asLeft }: MapSource): MapSource => ({ pens, grounds, terrain, kind: Array.from(kind), ...(asLeft === undefined ? {} : { asLeft }) })
+/** Enough of the builder's park for the paper (core/paper/survey.ts); a zoo goes whole, for the sheet is a picture of it. */
+const mapOf = (built: MapSource): MapSource => ('buildings' in built && built.asLeft === undefined ? built : (({ pens, grounds, terrain, kind, asLeft }) => ({ pens, grounds, terrain, kind: Array.from(kind), ...(asLeft === undefined ? {} : { asLeft }) }))(built))
 /** What of the island a night is cut from, and nothing that cannot be sent. */
 const isleOf = ({ seed, areas, bred, lost, day }: Cuttable): Cuttable => ({ seed, areas, bred, ...(lost === undefined ? {} : { lost }), ...(day === undefined ? {} : { day }) })
 const asked = (isle: Cuttable, on: HeartId | Journey, left?: string): LayAsk => ({ isle: isleOf(isle), ...(typeof on === 'string' ? { area: on } : { journey: on }), ...(left === undefined ? {} : { left }) })

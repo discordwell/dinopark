@@ -180,8 +180,6 @@ export type RoomEvent =
 export interface ZoneRoom extends RoomLevel {
   /** The zone's place in `BreachLevel.rooms`, and its job's id. */
   readonly job: RelayId
-  /** The pencil's loop round the zone on the paper: a closed ring of world points round its pens. */
-  readonly loop: readonly Vec2[]
   readonly hatches: readonly ZoneHatch[]
 }
 

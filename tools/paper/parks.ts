@@ -1,11 +1,13 @@
 // The parks the printed map is looked at and checked on: the three reference parks, the scripted players' own at their cuts, and an area of a breeder's island.
 import { readFileSync } from 'node:fs'
-import type { ParkPaper } from '../../src/contract/paper.ts'
+import type { Journey } from '../../src/contract/journey.ts'
+import type { IslePaper, ParkPaper } from '../../src/contract/paper.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
+import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import { isleSheetOf } from '../../src/core/paper/isle.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
@@ -18,6 +20,18 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { isReferencePark, parkAtTheCut, referencePark } from '../../src/core/testing/referenceParks.ts'
+
+/** The island and the journey of the night SAVE names (the browser's items as JSON, between SAVE and END). */
+function keptNight(): { readonly isle: Isle; readonly journey: Journey } {
+  const text = readFileSync(process.env.SAVE!, 'utf8'), items = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('END'))) as Record<string, string>
+  const { stands } = JSON.parse(items['dinopark.game']!) as { stands: { isle: string; night: string } }, { isle } = openIsle(stands.isle)!.run
+  return { isle, journey: journeyIn(stands.night, isle)! }
+}
+/** The island a park of those names lies on, for the back of its sheet; null for a zoo. */
+export function isleNamed(name: string): IslePaper | null {
+  const seed = Number(/^(?:isle|leg)-(\d+)-/.exec(name)?.[1] ?? NaN), { isle, journey } = name.startsWith('his-') ? keptNight() : Number.isNaN(seed) ? { isle: null, journey: null } : ((i) => ({ isle: i, journey: startJourney(i) }))(playIsle(seed, landingZoo(seed), 'sensible', 27, { breeds: 'goal' }).isle)
+  return isle === null ? null : { ...isleSheetOf(journey), asLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) }
+}
 
 export function paperOf(park: FbPark, seed: number): ParkPaper {
   return withOneNight(atTheDoor(nightOf(park, seed as Seed).act), { built: park }).level.paper!
@@ -49,10 +63,8 @@ export function paperNamed(name: string): ParkPaper {
   // `his-1`: the second area of the kept night's own journey, as it is laid when he comes to it (1: the first after the landing, 0).
   const his = /^his-(\d+)$/.exec(name)
   if (his) {
-    const text = readFileSync(process.env.SAVE!, 'utf8'), items = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('END'))) as Record<string, string>
-    const { stands } = JSON.parse(items['dinopark.game']!) as { stands: { isle: string; night: string } }, own = openIsle(stands.isle)!.run.isle, j = journeyIn(stands.night, own)!, n = Number(his[1])
-    const order = [...j.seen, ...j.areas.filter((a) => !j.seen.includes(a))]
-    return layLeg(own, { ...j, seen: order.slice(0, n + 1), done: order.slice(0, n), leg: { kind: 'area', area: order[n]! } }).level.paper!
+    const { isle, journey: j } = keptNight(), n = Number(his[1]), order = [...j.seen, ...j.areas.filter((a) => !j.seen.includes(a))]
+    return layLeg(isle, { ...j, seen: order.slice(0, n + 1), done: order.slice(0, n), leg: { kind: 'area', area: order[n]! } }).level.paper!
   }
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
   if (isle) {
