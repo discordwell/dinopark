@@ -15,6 +15,7 @@ const isle = { ...playIsle(seed, landingZoo(seed), 'sensible', Number(days)).isl
 const rows: { readonly up: number; readonly say: string }[] = []
 for (const a of isle.areas) {
   let n = 0
+  console.log(new Date().toISOString().slice(11, 19), a.id, 'steepest so far', rows.length ? Math.max(...rows.map((r) => r.up)).toFixed(1) : '-')
   for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
     const out = areaAct(isle, { do: 'site', area: a.id, action: { type: 'building', kind: 'station', corner, turn } })
     if (!out.ok || n++ % Number(every) !== 0) continue
