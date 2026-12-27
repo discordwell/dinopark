@@ -6,6 +6,7 @@
 import { bornCoat } from '../data/genes.ts'
 import type { FbPen } from '../frontback/park.ts'
 import { kinOf, type Owned } from './bred.ts'
+import { looseBy } from './roamers.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
 
 const touched = (a: { readonly named: number; readonly painted: number } | undefined): boolean => a !== undefined && a.named + a.painted > 0
@@ -15,6 +16,7 @@ export function isHis(isle: Isle, o: Pick<Owned, 'who' | 'name' | 'species' | 'c
   if (o.coat !== undefined && o.coat !== bornCoat(o.genes)) return true
   const { at } = o
   if (at.kind === 'pen') { const site = areaOf(isle, at.area)!.site, p = site.pens.find((x) => x.id === at.pen); if (p && (p.named || (p.casts?.length ?? 0) > 0 || touched(site.attention[p.id]))) return true }
+  else if (at.kind === 'range') { const l = looseBy(areaOf(isle, at.area)!, at.pen)?.who; if (l && ((l.casts?.length ?? 0) > 0 || touched(l.care))) return true }
   else if (at.kind === 'crate') { const c = isle.crates.find((x) => x.key === at.key); if (c && ((c.casts?.length ?? 0) > 0 || touched(c.care))) return true }
   else if (areaOf(isle, at.area)?.brood?.young.find((y) => y.key === at.key)?.named) return true
   return isle.areas.some((a) => [...(a.site.decor ?? []), ...(a.site.crated ?? [])].some((d) => d.of !== undefined && d.of.species === o.species && ((at.kind === 'pen' && a.id === at.area && d.of.pen === at.pen) || d.of.name === o.name)))
