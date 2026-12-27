@@ -41,7 +41,7 @@ import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
-import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
+import { hoistNow, mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
 import { onTheWay, wayMouth } from '../breach/wayPlaces.ts'
 import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
@@ -176,7 +176,8 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) }))
     })
-    out.push(...waySigns(level, (p) => distance(p, b.player.at) <= WAY_SIGN_SEEN))
+    const afar = (p: Vec2): boolean => distance(p, b.player.at) <= WAY_SIGN_SEEN
+    out.push(...waySigns(level, afar), ...hoistNow(level, b, afar))
     if (near(room.mast.at)) out.push(entity(`${key}:mast`, ART.mast, at3(room.mast.at, groundAt(level, room.mast.at)), { variant: night.thrownAt === undefined ? 1 : 0 }))
     return out
   })
