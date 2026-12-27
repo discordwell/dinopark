@@ -22,6 +22,8 @@ import { yardReach, yardSays } from '../../core/view/yardReach.ts'
 import { FETCHED } from '../../core/view/runWords.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
 import type { AnimalPose } from '../builder/roam.ts'
+import type { Walker } from '../builder/crowd.ts'
+import type { Body } from '../builder/lived.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
@@ -254,7 +256,7 @@ export interface AreasHooks {
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
-  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R429), and where those of the area in view are. */ lift(pen: number): void; /** On his feet at a place of the area in view, in its metres (R444), and how high its ground is there. */ stand(x: number, z: number, yaw: number): void; up(x: number, z: number): number; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
+  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R429), and where those of the area in view are. */ lift(pen: number): void; /** On his feet at a place of the area in view, in its metres (R444), and how high its ground is there. */ stand(x: number, z: number, yaw: number): void; up(x: number, z: number): number; /** Who is about in the area in view, in its metres: its guests, and those that carry one round the riding loop. */ guests(): readonly Walker[]; riders(): readonly Body[]; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
   dispose(): void
 }
 
@@ -875,7 +877,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return true
   }
   /** Those on their way out, each so many seconds in; and where each animal of the area in view stood last. */
-  let fetches: { readonly area: HeartId; readonly of: Fetch; readonly tick: number; t: number; shut?: true }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
+  let fetches: { readonly area: HeartId; readonly of: Fetch; readonly tick: number; t: number; shut?: true }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map(), guestsAt: readonly Walker[] = []
   /** Whoever looked after one that went, or that has come home, where it stood (R410). */
   const keeperStands = createCarerStands()
   function isFetched(area: HeartId, pen: number): void {
@@ -2563,6 +2565,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open, shipFor(shipMet, r.tick)) : []
     camps.frame(alone || sits ? [] : campsNow(isle, hourAt(r.tick)), seconds, paused ? 0 : seconds, view.half, r.cut)
     const about = theirs.length ? [...theirs, ...seen.guests] : seen.guests
+    guestsAt = about
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],
@@ -2907,7 +2910,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     chasing: () => scene.stageOf(active)?.chasing() ?? false,
     cost: () => scene.cost(),
     parts: () => scene.parts(),
-    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw) => { if (hasSeat(r)) seat.stand(x, z, yaw) }, up: (x, z) => scene.up(x, z), hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
+    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw) => { if (hasSeat(r)) seat.stand(x, z, yaw) }, up: (x, z) => scene.up(x, z), guests: () => guestsAt.filter((g) => !g.hidden), riders: () => [...(scene.stageOf(active)?.riding().values() ?? [])], hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
     dispose() {
       cancelAnimationFrame(raf)
       over = true
