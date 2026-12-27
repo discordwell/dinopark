@@ -46,6 +46,7 @@ import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
@@ -510,6 +511,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // R266: what you meet for the first time.
   b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
+  b = stepOfTheirs(level, b, events)
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }
@@ -680,6 +683,8 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   const sneak: BreachState = {
     ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
+    // R413: from here on his men know their own animals by night.
+    ...beginsTheirs(level, b.tick),
     // R219: on the map's night the opening's animal is seen and heard walking off from its bite, not gone.
     ...(huntsTheNight(level) ? { headline: bigOneLeavesTheDoor(level, b.tick) } : {}),
   }

@@ -48,6 +48,7 @@ import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
+import { acrossLane } from './laneWay.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
 import { noSays, purseOf } from './noWords.ts'
@@ -57,7 +58,7 @@ import { kinOf } from '../frontback/looksOver.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { screenKind } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
-import { carerSays } from './carerWords.ts'
+import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
@@ -539,9 +540,16 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
     warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? line + (why === 'hungry' ? '' : THREAT_SAYS.there) : null,
   }
 }
-/** The keeper's word for these, where neither hunger nor a ride is why they go (R387). */
-export const wellOf = (park: FbPark, pens: readonly number[], how: keyof typeof WELL): string | null =>
-  (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id))) ? null : WELL[how](pens.map((id) => nameOf(park, id)), (pens.length === 1 && carerOf(park, pens[0]!)) || undefined))
+/**
+ * The keeper's word for these, where neither hunger nor a ride is why they go (R387): of one, whoever looks after it, in his own words, and of another of his in others (D304).
+ * `before`: how many of his there are in the areas before this one, on the island (core/areas/carers.ts).
+ */
+export function wellOf(park: FbPark, pens: readonly number[], how: keyof typeof WELL, before = 0): string | null {
+  if (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id)))) return null
+  const p = penById(park, pens[0]!)
+  if (pens.length !== 1 || !p) return WELL[how](pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
+  return wellSays(p.carer, before + (p.carer === undefined ? park.pens : park.pens.filter((q) => q.carer === p.carer)).indexOf(p), p.name, how)
+}
 /**
  * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
  * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
@@ -550,9 +558,10 @@ export const wellOf = (park: FbPark, pens: readonly number[], how: keyof typeof 
 export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): keyof typeof WELL | null =>
   (last && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
 /** The same in the zoo. */
-export function keeperIn(run: Run, quiet: number, pen: number): keyof typeof WELL | null {
+export function keeperIn(run: Run, quiet: number, pen: number): string | null {
   const p = penById(run.park, pen), t = p && threatView(run, quiet), held = run.holds?.at(-1)
-  return p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
+  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
+  return how && wellOf(run.park, [pen], how)
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
 
@@ -667,8 +676,8 @@ function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   return { priceM, affordable: priceM <= cashM }
 }
 
-/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `keeper`: what its keeper has to say of it (keeperOn). */
-export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, keeper: keyof typeof WELL | null = null, here: readonly number[] = SIX): AnimalView | null {
+/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `well`: what its keeper has to say of it (keeperIn). */
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, well: string | null = null, here: readonly number[] = SIX): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -679,7 +688,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
   const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
-  const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null), well = keeper && wellOf(run.park, [pen], keeper), other = doing?.to === undefined ? undefined : penById(run.park, doing.to)
+  const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null), other = doing?.to === undefined ? undefined : penById(run.park, doing.to)
   // On the island who sees whom is said with the eggs that come of it.
   const kin = run.offers !== null ? [] : (kinOf(run.park).get(pen) ?? []).slice(0, 2).map((id) => nameOf(run.park, id))
   return {
@@ -762,8 +771,9 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
     if (park.round >= STAR_ROUND.kept) {
       const { reach } = FB_SPECIES[mine.pen.species], gold = golden && !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
+      const across = mine.kept || best?.fed || gold?.fed ? null : acrossLane(park, mine.pen)
       // What is wrong and what mends it are one line.
-      if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear) : litFor(park, held, TURNS).near.length ? (mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
+      if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear) : litFor(park, held, TURNS).near.length ? (across ? HAND_SAYS.across(across) : mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
     }
     if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))

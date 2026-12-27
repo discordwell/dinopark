@@ -204,7 +204,8 @@ export interface RoadSpec {
 
 /** An area of his that the night does not go through, and whoever of its animals he has done most for; `dear` absent: it has come to him tonight already, or the area has none. */
 export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
-export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+/** `carer`: which of his men looks after it by day, by his place in the roster (R410). */
+export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; readonly carer?: number }
 
 /**
  * R381: what he built, as it stands from a road (core/journey/skyline.ts): bars (a coaster's rails and posts, towers, masts and the ropes between them, metres from end to end), blocks (his houses, a rock) and

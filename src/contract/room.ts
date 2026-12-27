@@ -343,6 +343,8 @@ export type RoomsEvent =
   | { readonly kind: 'pipeKnocked'; readonly at: Vec2; readonly by: number | null }
   /** 361: one of your men, by roster place, says on his radio that he is still there. */
   | { readonly kind: 'manHeard'; readonly by: number; /** He says it out loud, from where he stands: "Marsh, with you." */ readonly there?: true }
+  /** R413: one of your men says on his radio what he has to say of an animal he looks after by day; `line` as TheirsNight.said has it, `of` the dead man whose it was, `call`: it has just been heard. */
+  | { readonly kind: 'ofTheirs'; readonly line: string; readonly by: number; readonly of?: number; readonly call?: true }
   /** R389, 392: he takes a telephone that rings off its hook (breach/phone.ts). */
   | { readonly kind: 'phoneLifted'; readonly at: Vec2 }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */

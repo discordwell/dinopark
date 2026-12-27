@@ -25,6 +25,25 @@ const budgets = [
   ['person.detail', 1360, 8, 80],
   ['person.keeper', 1200, 7, 70],
 ] as const
+it('whoever lies dead by night wears a jacket, and nothing a keeper wears by day (R413)', () => {
+  const paints = (look: 'builder' | 'breach', variant: number): Set<string> => {
+    const a = getAsset('person.keeper', assetSpec('person.keeper').size, variant, look), seen = new Set<string>()
+    a.root.traverse((o) => {
+      if (!(o instanceof Mesh)) return
+      const paint = o.geometry.getAttribute('paint')
+      for (let i = 0; i < paint.count; i++) seen.add('#' + [paint.getX(i), paint.getY(i), paint.getZ(i)].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join(''))
+    })
+    a.dispose()
+    return seen
+  }
+  const shirt = '#ffb928', leather = '#5f4331'
+  expect(paints('builder', 0)).toContain(shirt)
+  for (const variant of [0, 1]) {
+    expect(paints('breach', variant)).toContain(leather)
+    expect(paints('breach', variant)).not.toContain(shirt)
+  }
+})
+
 for (const look of ['builder', 'breach'] as const)
   describe(look + ' pack', () => {
     const make = (name: AssetName, i = 0) => getAsset(name, assetSpec(name).size, i, look)
