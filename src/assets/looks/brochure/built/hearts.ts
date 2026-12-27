@@ -607,11 +607,11 @@ export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number,
     for (const [x, z] of [[-1.42, 0.14], [-1.4, -0.16], [2.24, 0.12]] as const) m.at([x, 0.02, z], 0, () => m.lathe('#d6cba4', [[0, 0.034, 0.034], [0.09, 0.05, 0.05]], 7))
     // The bell for whoever was to fetch it.
     m.at([1.24, 0.02, 0.2], 0, () => m.lathe('#a98d45', [[0, 0.07, 0.07], [0.05, 0.055, 0.055], [0.075, 0.012, 0.012], [0.1, 0.012, 0.012]], 8))
-    // The rail under its head, with the orders of that night on it.
+    // The rail under its head, with the orders of that night on it: short, and none over the middle, or one hangs before his eyes as he goes through.
     m.box('#8a9a95', 0, 1.03, 0, 4.7, 0.05, 0.04)
     for (let k = 0; k < 11; k++) {
-      const x = -2.15 + k * 0.43 + (rng() - 0.5) * 0.14, h = 0.17 + rng() * 0.13
-      if (k !== 4 && k !== 7) m.box(k % 3 === 0 ? '#ffdd99' : china, x, 1.01 - h / 2, 0.026, 0.1, h, 0.008)
+      const x = -2.15 + k * 0.43 + (rng() - 0.5) * 0.14, h = 0.1 + rng() * 0.06
+      if (Math.abs(x) > 0.9) m.box(k % 3 === 0 ? '#ffdd99' : china, x, 1.01 - h / 2, 0.026, 0.1, h, 0.008)
     }
   },
   liftFrame(m) {

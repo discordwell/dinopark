@@ -625,7 +625,7 @@ function onHisArm(r: Reach, right: Wrist | null, s: number): Wrist {
 /** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */
 const SEEN_DOWN = 0.38
 /** The same for the hand he leans on: its back is seen, and his weight on it. */
-const LEAN_DOWN = 0.6
+const LEAN_DOWN = 0.4
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
 function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
@@ -658,7 +658,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       along = v(dir.x * 0.3 + 0.2, 0.05, -1)
       palm = v(0.05, -1, 0.05)
       wrist = at.clone().add(v(-0.01, 0.03, 0.13))
-      wrist.z = Math.min(wrist.z, -0.34)
+      wrist.z = Math.min(wrist.z, -0.4)
       wrist.y = Math.max(wrist.y, LEAN_DOWN * wrist.z)
       pose = HAND.hook
       break

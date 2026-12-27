@@ -22,7 +22,9 @@ export function sillsOf(w: World): ReadonlyMap<Collider, number> {
     const [a, b] = [1, -1].map((s) => floorAt(w, { x: mid.x + across.x * s, z: mid.z + across.z * s }, top)) as [number, number]
     if (Math.abs(a - b) > HEIGHTS.sill.drop) continue
     const over = collidersIn(w.set, { min: { x: mid.x - 0.05, z: mid.z - 0.05 }, max: { x: mid.x + 0.05, z: mid.z + 0.05 } }, (q) => q.blocksMove && q.band !== undefined && q.band.from >= top && signedDistance(q.shape, mid).distance < 0.05)
-    out.set(c, Math.min(...over.map((q) => q.band!.from)) - top)
+    // A house's footing, with its wall on it, is no sill.
+    const room = Math.min(...over.map((q) => q.band!.from)) - top
+    if (room >= HEIGHTS.sill.low - 1e-6) out.set(c, room)
   }
   kept.set(w, out)
   return out
