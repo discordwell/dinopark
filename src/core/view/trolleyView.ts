@@ -15,7 +15,7 @@ import { entity, v3 } from './parkPlan.ts'
 
 const FLOOR_Y = -ROOM.floorDepthMetres
 /** The pieces of keeper.rails. */
-const PIECE = { straight: 0, bend: 1, stop: 2, sacks: 3 } as const
+const PIECE = { straight: 0, bend: 1, stop: 2, sacks: 3, counts: 4 } as const
 /** The trolley's lantern (keeper.handcar): turned low as it stands, out, and burning up before him who rides. */
 export const LANTERN = { low: 0, out: 1, bright: 2 } as const
 const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
@@ -38,6 +38,13 @@ export function railPieces(room: ZoneRoom, h: ZoneHatch, key: string): EntityVie
     lay('bend', q, c.out.x * -c.into.z + c.out.z * c.into.x > 0 ? c.into : back(c.out), PIECE.bend)
   }
   for (const [name, m, way] of [['door', ends[0], -1], ['ladder', ends[1], 1]] as const) { const { at, dir } = railAt(h, m); lay(`stop:${name}`, at, way > 0 ? dir : back(dir), PIECE.stop) }
+  // On the wall he goes by closest, each with its face to whoever comes on.
+  for (const [name, end, way] of [['door', ends[0], -1], ['ladder', ends[1], 1]] as const) T.counts.forEach((before, i) => {
+    const m = end - way * before
+    if ((m - ends[way > 0 ? 0 : 1]) * way < 12 || (c !== null && Math.abs(m - c.metres) < c.radius + 1)) return
+    const { at, dir } = alongTunnel(h, m)
+    lay(`counts:${name}:${i}`, at, way > 0 ? dir : back(dir), PIECE.counts + (T.counts.length - 1 - i) + (way > 0 ? 0 : T.counts.length))
+  })
   return out
 }
 

@@ -11,6 +11,7 @@ import { TROLLEY as T } from '../data/trolley.ts'
 import { TROLLEY_BODY } from '../data/trolleyBody.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { penId, tickOf } from '../ids.ts'
+import { railPieces } from '../view/trolleyView.ts'
 import { railAt, railEnds, rideInput, ridden, trolleyAt, trolleyOf } from './rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from './trolley.ts'
 import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
@@ -52,6 +53,19 @@ const said = (n: Night): string[] => n.events.flatMap((e) => (e.kind === 'trolle
 /** On its board, from the door. */
 const aboard = (h: ZoneHatch, quiet = true): Night => go(night(h, 1.9, 1, quiet), {}, secs(T.onSeconds) + 2, true)
 const LAID: TrolleyNight = { pen: LONG.pen, metres: 200, pace: 0, way: 1, rolled: 0 }
+
+/** 441 (three players into the stop at full speed: "the striped board shows only 3 s before"). */
+it('before either end of the rails three boards count down to the stop, on ground where he can still brake, and none hangs in the turn', () => {
+  for (const h of [LONG, BENT]) {
+    const ends = railEnds(h), boards = railPieces(room as unknown as ZoneRoom, h, 'k').filter((e) => e.key.includes(':counts:'))
+    const before = (end: number): number[] => boards.map((e) => distance({ x: e.at.x, z: e.at.z }, alongTunnel(h, end).at))
+    expect(boards.length, 'boards').toBeGreaterThanOrEqual(h === LONG ? 6 : 4)
+    // The first is so far off that from full speed he stands well before the stop.
+    expect(Math.min(...T.counts)).toBeGreaterThan((T.pace.top * T.pace.top) / (2 * T.pace.brakes) + 4)
+    if (h === LONG) for (const end of ends) for (const c of T.counts) expect(Math.min(...before(end).map((d) => Math.abs(d - c))), 'metres, but for half the trolley').toBeLessThan(1)
+    for (const e of boards) expect(e.variant).toBeGreaterThan(3)
+  }
+})
 
 describe('R384: where the trolley stands', () => {
   it('in a long tunnel, on its rails by the end he comes in at, its bar toward him; in a short one there is none', () => {
