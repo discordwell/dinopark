@@ -184,6 +184,12 @@ export const HALL_WORK = {
 /** The young one's walk to its lamp: how long it takes, how far on its way it is up in the straw; and how near its middle anybody's comes. */
 export const YOUNG_ONE = { walks: 3.4, up: 0.78, keeps: 0.66 } as const
 
+/**
+ * R389, 407 (breach/youngOne.ts): with somebody by it before its lamp burns. It minds whoever comes so near (`minds`) and turns to him, so fast; `near`: down as near as that and no quicker than `still` he quiets it; after
+ * `dares` seconds of it, it comes as `close` as that; after `lies` it lies down. It goes after him to so far behind him (`after`), at `pace`, and no farther than `leash` from its place.
+ */
+export const YOUNG_COMPANY = { minds: 8, turns: 2.6, near: 2.4, still: 0.25, dares: 2.5, close: 1.05, lies: 13, after: 1.7, pace: 0.95, leash: 3.4 } as const
+
 /** What the young one of the hatchery is, by the large one there is most of in its pens. */
 export type Grown = 'stegosaurus' | 'triceratops' | 'diplodocus' | 'gallimimus'
 export const YOUNG_OF: Readonly<Partial<Record<SpeciesId, Grown>>> = { stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', gallimimus: 'gallimimus' }

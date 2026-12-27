@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { CallNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { CallNight, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -759,6 +759,8 @@ export interface BreachState extends BreachSnapshot {
   readonly men?: { readonly since: Tick; readonly calm: Tick; readonly heard: readonly number[] }
   /** R389, 357: he has knocked on the pipe the knocks came from: when, and which of his men is in it, by roster place; null: nobody of his (breach/knocker.ts); `away`: it was on a leg before. Absent: not. */
   readonly pipe?: { readonly at: Tick; readonly by: number | null; readonly away?: true }
+  /** R389, 407: the young one in the hatchery's hall, once he has come near it. Absent: he has not. */
+  readonly young?: YoungNight
   /** R389, 392: the last telephone he has lifted on this leg (breach/phone.ts). Absent: none. */
   readonly call?: CallNight
   /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */

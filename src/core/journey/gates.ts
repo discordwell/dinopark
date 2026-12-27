@@ -96,7 +96,7 @@ export function knowHim(level: BreachLevel, b: BreachState): readonly number[] {
 function didHere(act: BreachAct, b: BreachState, to: Goal | 'road'): Journey['did'] {
   const j = act.journey!, { leg } = j, area = leg.kind === 'area' ? leg.area : to === 'road' || to === 'town' ? null : to, u = act.level.unasked
   if (area === null) return j.did
-  const here: Deed[] = [...(b.unasked?.done !== undefined && u !== undefined ? [u.what] : []), ...((act.level.rooms ?? []).some((_, z) => doneIn(act.level, b, z, 'lamp')) ? ['lamp' as const] : [])]
+  const here: Deed[] = [...(b.unasked?.done !== undefined && u !== undefined ? [u.what] : []), ...((act.level.rooms ?? []).some((_, z) => doneIn(act.level, b, z, 'lamp')) || b.young?.lies !== undefined ? ['lamp' as const] : [])]
   return here.length === 0 ? j.did : [...(j.did ?? []), ...here.map((what) => ({ area, what }))]
 }
 

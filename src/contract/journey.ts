@@ -247,6 +247,8 @@ export interface UnaskedNight {
 /** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
+/** R389, 407: the young one of the hatchery's hall as he is with it (core/breach/youngOne.ts): where it stands, and the way it looks (an entity's facing); how long he has been down by it, seconds; whether it goes a step; he has been by it (`met`); since when it lies asleep beside him. */
+export interface YoungNight { readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick }
 /**
  * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
  * lives; and the area it is rung from, null: the town.

@@ -10,7 +10,7 @@ import { HALL_WORK, TUBS, YOUNG_ONE, type HallPlan, type HallWork } from '../dat
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward, right, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
-import { clearBelow, hallFacing, hallPoint, hatchOfPen, inTheRoom, planOf } from './roomPlace.ts'
+import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom, planOf } from './roomPlace.ts'
 
 /** The thing of the `z`th zone's hall; undefined: it has none. */
 export const hallWorkOf = (level: Pick<BreachLevel, 'rooms'>, z: number): HallPlan['work'] => (level.rooms?.[z] === undefined ? undefined : planOf(level.rooms[z]!)?.work)
@@ -45,20 +45,20 @@ export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | '
 }
 
 /** The way from a hall's middle to its siren, and that wall's right as he faces it. */
-/** Where the hatchery's young one is on the floor, `share` of its way from the cold tub's side to the straw. */
-export function youngOnItsWay(tick: number, done: number | undefined): { readonly share: number; readonly at: { readonly x: number; readonly z: number } } {
+/** Where the hatchery's young one is on the floor, in the hall's frame, `share` of its way from where it stood (`from`) to the straw. */
+export function youngOnItsWay(tick: number, done: number | undefined, from: Vec2 = TUBS.young.hides): { readonly share: number; readonly at: { readonly x: number; readonly z: number } } {
   const since = done === undefined ? 0 : (tick - done) / TICK_HZ - HALL_WORK.runs.lamp, share = Math.max(0, Math.min(1, since / YOUNG_ONE.walks))
-  const { hides, lies } = TUBS.young, way = { x: lies.x - hides.x, z: lies.z - hides.z }, long = exact.hypot2(way.x, way.z)
+  const hides = from, { lies } = TUBS.young, way = { x: lies.x - hides.x, z: lies.z - hides.z }, long = exact.hypot2(way.x, way.z)
   // Into the straw by the side it comes from.
   const in_ = (long - TUBS.radius * 0.35) / long
   return { share, at: { x: hides.x + way.x * in_ * share, z: hides.z + way.z * in_ * share } }
 }
 /** His foot stops at the young one of the hatchery, and he goes round it (playtest far-5, 4183 to 4186: he walked through it). `was`: where he stood. */
-export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, was: Vec2, player: PlayerState): PlayerState {
+export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick' | 'young'>, was: Vec2, player: PlayerState): PlayerState {
   if (player.underground === null || b.rooms === undefined) return player
   for (const [z, room] of (level.rooms ?? []).entries()) {
     if (hallWorkOf(level, z)?.what !== 'lamp') continue
-    const { share, at } = youngOnItsWay(b.tick, b.rooms.zones[z]!.own?.done)
+    const { share, at } = youngOnItsWay(b.tick, b.rooms.zones[z]!.own?.done, b.young === undefined ? undefined : inHallFrame(room, b.young.at))
     if (share > YOUNG_ONE.up) return player
     const young = hallPoint(room, at), off = sub(player.at, young), d = distance(player.at, young)
     // Whoever it came up to may go away from it.

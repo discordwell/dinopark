@@ -73,6 +73,7 @@ import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
 import { stepPalm } from '../breach/treats.ts'
+import { stepYoung } from '../breach/youngOne.ts'
 import { knocks } from '../breach/knocker.ts'
 import { manNear } from '../breach/hits.ts'
 import { offLook } from '../breach/usable.ts'
@@ -386,6 +387,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, act.journey, events)
   b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
+  b = stepYoung(level, b, before.at)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).

@@ -8,7 +8,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { youngOnItsWay } from '../breach/hallAt.ts'
-import { hallFacing, hallPoint, inTheRoom, planOf } from '../breach/roomPlace.ts'
+import { hallFacing, hallPoint, inHallFrame, inTheRoom, planOf } from '../breach/roomPlace.ts'
+import { criesNow } from '../breach/youngOne.ts'
 import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
@@ -44,13 +45,18 @@ export function windTurns(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState
 }
 
 /** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw. */
-function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: number, key: string, floor: number): EntityView[] {
+function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: number, key: string, floor: number, young: BreachState['young']): EntityView[] {
   const count = new Map<Grown, number>()
   for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
   const kind: Grown = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
-  const { share, at: p } = youngOnItsWay(tick, night.own?.done), way = { x: TUBS.young.lies.x - TUBS.young.hides.x, z: TUBS.young.lies.z - TUBS.young.hides.z }
+  const from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at), { share, at: p } = youngOnItsWay(tick, night.own?.done, from), way = { x: TUBS.young.lies.x - from.x, z: TUBS.young.lies.z - from.z }
   const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up ? YOUNG.straw * clamp((share - YOUNG_ONE.up) / 0.12) : 0
   const toward = share > 0 ? exact.atan2(way.x, way.z) : exact.atan2(-1, -0.35)
+  // 407: with somebody by it, before its lamp burns (breach/youngOne.ts).
+  if (young !== undefined && share === 0) {
+    const slept = young.lies === undefined ? null : (tick - young.lies) / TICK_HZ
+    return [entity(`${key}:young`, `animal.${kind}`, at3(young.at, floor), { facing: young.facing, scale: YOUNG.scale[kind] ?? 0.2, ...(slept !== null ? { clip: 'stunned' as const, clipTime: Math.min(60, slept * 1.4) } : young.walks ? { clip: 'walk' as const, clipTime: seconds * 2.2 } : { clip: 'idle' as const, clipTime: seconds * 1.6 }) })]
+  }
   const look = share > 0 ? { clip: share < 1 ? ('walk' as const) : ('idle' as const) } : { clip: 'idle' as const }
   return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
 }
@@ -58,7 +64,7 @@ function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: nu
 const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, straw: 0.62 } as const
 
 /** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
-export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
+export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick' | 'young'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
   const which = hallIndex(room)
   if (which === null) return []
   const night = b.rooms!.zones[z]!, own = night.own, facing = hallFacing(room), at = at3(room.room.at, floor), seconds = b.tick / TICK_HZ
@@ -67,7 +73,7 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tic
   return [
     entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which, ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
     entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
-    ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor) : []),
+    ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor, b.young) : []),
   ]
 }
 
@@ -81,7 +87,13 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   if (within) every('bed', H.every, () => ({ sound: H.bed, at: at(0, 0, 3), volume: 1 }), !(plan.work?.what === 'damper' && done !== undefined))
   if (within && H.small !== undefined) every('small', H.small.every, () => ({ sound: H.small!.sound, at: at(some(b.tick) * plan.half.wide * 0.7, some(b.tick + 7) * plan.half.long * 0.6, 1.2), volume: 0.8 }), !(plan.work?.what === 'hoist' && done !== undefined))
   // The young one, till its lamp burns; the siren that turns by itself, heard all down the tunnels before the hall is seen.
-  if (plan.work?.what === 'lamp' && done === undefined && metres < HALL_WORK.cry.metres) every('cry', HALL_WORK.cry.every, () => ({ sound: 'hall.peep', at: at(TUBS.young.hides.x, TUBS.young.hides.z, 0.3), volume: 1 }))
+  if (plan.work?.what === 'lamp' && done === undefined && metres < HALL_WORK.cry.metres) {
+    const its = b.young === undefined ? at(TUBS.young.hides.x, TUBS.young.hides.z, 0.3) : at3(b.young.at, floor + 0.3)
+    every('cry', HALL_WORK.cry.every, () => ({ sound: 'hall.peep', at: its, volume: 1 }), criesNow(b))
+    // Somebody is down by it: it talks to itself, low; and then it breathes as one that sleeps.
+    every('talks', 6.2, () => ({ sound: 'hall.peep', at: its, volume: 0.25 }), b.young !== undefined && b.young.lies === undefined && b.young.sits > 3)
+    every('sleeps', 5.2, () => ({ sound: 'animal.sleep', at: its, volume: 0.4 }), b.young?.lies !== undefined && b.tick - b.young.lies > 3 * TICK_HZ)
+  }
   if (windTurns(level, b, z) !== null && metres < 90) every('turns', 3.1, () => ({ sound: 'hall.turns', at: at(0, plan.half.long - 1, 2.6), volume: 1 }))
   // What gathers, once the siren is heard over the ground: at the first sound of it, and on for a while after it holds.
   // R371: over the last siren nobody does; over the one that is answered, only once it has been.
