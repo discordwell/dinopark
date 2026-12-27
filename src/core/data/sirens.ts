@@ -61,8 +61,8 @@ export const SIREN = {
 
 /**
  * R418 (breach/behindHim.ts): how what a hall has of its own comes and goes. It comes between the shares `rises` of the winding, in so many `steps`, each heard. He has his hands on the crank wherever he looks
- * (usable.ts): with it so near the middle of his look (`sight`, degrees) and no less than `least` of it there, he has it before his eyes for `holds` seconds, and then it goes in `goes`. The note holding, it goes
- * by itself after `after`. Once a night.
+ * (usable.ts): with it so near the middle of his look (BEHIND_SEEN.sight, degrees) and no less than `least` of it there, he has it before his eyes for `holds` seconds, and then it goes in `goes`. The note
+ * holding, it goes by itself `after` that. Once a night.
  */
 export interface Behind {
   readonly rises: readonly [number, number]
@@ -70,12 +70,29 @@ export interface Behind {
   readonly holds: number
   readonly goes: number
 }
+export const BEHIND_SEEN = { sight: 36, least: 0.14, after: 0.5 } as const
 export const BEHIND = {
-  sight: 36,
-  least: 0.14,
-  after: 0.5,
-  scale: { rises: [0.1, 0.8], steps: 14, holds: 0.45, goes: 2.1, /** What stepped on it steps off so long after its hand has begun to sink: once. */ off: 1.5 },
-} as const satisfies { readonly scale: Behind & { readonly off: number }; readonly sight: number; readonly least: number; readonly after: number }
+  /** What stepped on it is heard to step off so long after its hand has begun to sink (`off`). */
+  scale: { rises: [0.1, 0.8], steps: 14, holds: 0.45, goes: 2.1, off: 1.5 },
+  /** Each rocks in its straw while it taps, so far over and so often a second. As the last is still, one peeps (`peeps`, seconds after). */
+  eggs: { rises: [0.1, 0.9], steps: 18, holds: 1.1, goes: 1.2, rocks: 0.17, hertz: 2.6, peeps: 3.1 },
+  /** The rain that falls into the basin is heard every so often while no more than so much of it is held off. A drop falls, and there is a breath, so long after. */
+  shaft: { rises: [0.16, 0.62], steps: 3, holds: 2, goes: 1.5, rain: { every: 1.9, till: 0.5 }, drop: 0.5, breath: 1 },
+  /** A step for each pair of bundles from the far end on; so far over it swings, so often a second, and is still after so long (`stills`). */
+  hooks: { rises: [0.12, 0.84], steps: 5, holds: 0, goes: 9, swings: 0.13, hertz: 0.42, stills: 9 },
+  /** The lantern swings so far, so often a second. */
+  tree: { rises: [0.1, 0.55], steps: 4, holds: 0.8, goes: 7, swings: 0.42, hertz: 0.33 },
+} as const
+
+/** The old woods' lantern that swings: on a bracket of the trunk, the way it stands out from that (radians from the hall's +Z toward its +X), so far from the trunk's middle, its hook so high. */
+export const LANTERN = { turn: 0.62, out: 1.96, high: 2.69 } as const
+
+/**
+ * The town road's clock (R418, and the coordinating session's word of 2026-12-27 on it): it strikes one card for each of the six who lives this night, the first at `from` of the winding, one every `every`
+ * seconds and none while he has it before his eyes; what is left over is struck after the note holds. For each who does not live a card lies on the floor before it, unstamped, from the first. Nobody says it,
+ * nothing on a card can be read, and nothing counts them for him.
+ */
+export const CARDS = { from: 0.12, every: 1.45, /** Its lamp burns so long with a stroke. */ lit: 0.55, of: 6, /** Where they lie, before its middle: aside, out from the wall, and how each is turned. */ lie: [[-0.42, 0.92, 0.5], [0.31, 1.12, -0.3], [-0.05, 1.46, 1.2], [0.74, 1.3, 2.2], [-0.78, 1.38, -0.9], [0.2, 0.74, 0.15]] as readonly (readonly [aside: number, out: number, turned: number])[] } as const
 
 /**
  * The stables' great scale, in their hall's own frame (data/halls.ts), where what is saddled there is weighed: a plate of steel let into the floor, `w` by `d`; behind it on a post a clock's face with one hand,
@@ -86,7 +103,7 @@ export const SCALE = {
   plate: { x: 0, z: -12.3, w: 2.7, d: 3 },
   post: { x: 0, z: -14.05, w: 0.9, d: 0.6 },
   face: { z: -13.72, high: 2.95, radius: 0.92 },
-  small: { x: -2.15, z: 15.1, high: 1.92, radius: 0.27, turn: Math.PI - 0.75 },
+  small: { x: -2, z: 15.1, high: 1.9, radius: 0.29, turn: Math.PI - 0.72 },
   turns: 0.78,
   his: 0.065,
 } as const

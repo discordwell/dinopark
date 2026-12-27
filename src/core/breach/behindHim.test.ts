@@ -13,26 +13,35 @@ import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { ALL_CLEAR } from '../data/room.ts'
+import { HALL_IDS } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { SCALE } from '../data/sirens.ts'
+import { OWN_OF, SCALE } from '../data/sirens.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { clockIn } from './behindHim.ts'
 import { hallPoint } from './roomPlace.ts'
 
 const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
-  for (const area of ['stables'] as const) {
+  for (const area of HALL_IDS) {
     const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played, j = startJourney(isle), seen: HeartId[] = ['landing', area]
-    laid.set(area, layLeg(isle, { ...j, areas: seen, seen, done: ['landing'], leg: { kind: 'area', area } }))
+    // The second of four, over whose siren what lives there gathers as over the first.
+    laid.set(area, layLeg(isle, { ...j, areas: [...seen, ...HALL_IDS.filter((h) => h !== area).slice(0, 2)], seen, done: ['landing'], leg: { kind: 'area', area } }))
   }
 }, 600_000)
 
-/** He stands at the siren of `area`, and nothing that hunts is about. */
-function atSiren(area: HeartId): BreachAct {
+/** He stands at the siren of `area` with what is done by hand there done (`left`: not), and nothing that hunts is about; `men` of the six live. */
+function atSiren(area: HeartId, { left = false, men = 4 } = {}): BreachAct {
   const act = laid.get(area)!, { lever, hatches } = act.level.rooms![0]!, b = act.breach
-  return { ...act, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: lever.at, yaw: lever.facing, pitch: 0, underground: hatches[0]!.pen, inside: null } } }
+  return {
+    ...act, breach: {
+      ...b, opening: null, armed: true, phase: 'crossing', tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), withYou: act.park.detail.slice(0, men).map((m) => m.id),
+      rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z) => ({ ...z, ...(left ? {} : { own: { share: 1, done: 2000 as Tick } }) })) },
+      player: { ...b.player, at: lever.at, yaw: lever.facing, pitch: 0, underground: hatches[0]!.pen, inside: null },
+    },
+  }
 }
 type Behind = Extract<GameEvent, { kind: 'behind' }>
 /** So many seconds of `input`, his look turned by `turn` from the siren. */
@@ -49,6 +58,51 @@ function goes(from: BreachAct, seconds: number, input: Partial<FirstPersonInput>
 }
 /** How far round the hand of the great face stands, in turns. */
 const hand = (act: BreachAct): number => -breachView(act, []).entities.find((e) => e.key.endsWith(':behind:hand'))!.roll! / (2 * Math.PI)
+
+/** The way from the siren to a place of its hall, as a turn of his look from it. */
+const turnTo = (act: BreachAct, p: { readonly x: number; readonly z: number }): number => { const { at, facing } = act.level.rooms![0]!.lever; return Math.atan2(-(p.x - at.x), -(p.z - at.z)) - facing }
+
+describe('every hall', () => {
+  it.each(HALL_IDS.filter((h) => h !== 'aviary' && h !== 'townroad'))('has one thing of its own while he winds, that is over once the note holds: %s', (area) => {
+    const wound = goes(atSiren(area), ALL_CLEAR.seconds + 0.1, { use: true }), after = goes(wound.act, 20, {})
+    const steps = [...wound.heard, ...after.heard].map((e) => e.step)
+    expect(wound.act.breach.rooms!.zones[0]!.thrownAt).toBeDefined()
+    expect(new Set(wound.heard.map((e) => e.what))).toEqual(new Set([OWN_OF[area]]))
+    expect(steps.filter((s) => s === 'goes')).toHaveLength(1)
+    expect(steps.at(-1)).toBe('goes')
+  })
+
+  it('has another than every other', () => expect(new Set(Object.values(OWN_OF)).size).toBe(HALL_IDS.length))
+
+  it('takes the light at the cliffs, whichever siren it is, and nowhere else', () => {
+    for (const area of HALL_IDS) for (const siren of [undefined, 'answered', 'nobody'] as const) {
+      const at = atSiren(area), { siren: _s, ...room } = at.level.rooms![0]!, act = goes({ ...at, level: { ...at.level, rooms: [{ ...room, ...(siren === undefined ? {} : { siren }) }] } }, 6, { use: true }).act
+      expect(breachView(act, []).room!.current ?? 1, `${area}, ${siren}`).toBe(area === 'aviary' ? 0 : 1)
+    }
+  })
+
+  it('has no eggs answer while their mother is heard over the roof', () => {
+    expect(goes(atSiren('hatchery', { left: true }), 9, { use: true }).heard).toEqual([])
+    const last = atSiren('hatchery', { left: true }), nobody = { ...last, level: { ...last.level, rooms: [{ ...last.level.rooms![0]!, siren: 'nobody' as const }] } }
+    expect(goes(nobody, 9, { use: true }).heard.length).toBeGreaterThan(5)
+  })
+})
+
+describe("the town road's clock", () => {
+  it.each([0, 1, 4, 6])('strikes a card for each who lives, and for each who does not one lies before it: %i of the six', (men) => {
+    const at = atSiren('townroad', { men }), wound = goes(at, ALL_CLEAR.seconds + 9, { use: true })
+    expect(wound.heard.map((e) => e.step)).toEqual(Array.from({ length: men }, (_, i) => i + 1))
+    const cards = (act: BreachAct): number => breachView(act, []).entities.filter((e) => e.key.includes(':behind:card:')).length
+    expect([cards(at), cards(wound.act)]).toEqual([6 - men, 6 - men])
+  })
+
+  it('does not strike while he looks, and leaves none out for it', () => {
+    const begun = goes(atSiren('townroad'), 3, { use: true }), clock = turnTo(begun.act, clockIn(begun.act.level.rooms![0]!)!.at)
+    const looks = goes(begun.act, 5, { use: true }, clock), rest = goes(looks.act, 12, { use: true })
+    expect(looks.heard).toEqual([])
+    expect([...begun.heard, ...rest.heard].map((e) => e.step)).toEqual([1, 2, 3, 4])
+  })
+})
 
 describe("the stables' scale", () => {
   it('goes up as he winds, sinks once he looks round at it, and is not there a second time', () => {

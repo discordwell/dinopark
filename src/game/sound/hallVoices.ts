@@ -229,6 +229,32 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     ring(s, 0.3, 'triangle', v.ringHz, v.ringHz * 0.98, 0.35, v.seconds)
     step(s, v.padAt, v.padHz, v.dustHz, 1)
   },
+  'behind.rain': (given) => {
+    const v = V.behind.rain, s = into(given, v.level), [low, high] = v.dropHz as unknown as [number, number]
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.6, v.body, 0.5, 0.7)
+    for (let i = 0; i < v.drops; i++) { const at = 0.1 + s.rng() * (v.seconds - 0.4), hz = low + (high - low) * s.rng(); ring(s, at, 'sine', hz, hz * 1.5, 0.1 + 0.12 * s.rng(), 0.05) }
+  },
+  'behind.drop': (given) => {
+    const v = V.behind.drop, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
+    tick(s, 0, 2400, 2, 0.4, 0.02)
+    ring(s, 0.02, 'sine', from, to, 1, v.ringSeconds)
+    ring(s, 0.05, 'sine', to * 0.8, to * 0.78, 0.18, v.tail)
+  },
+  'behind.leans': (given) => {
+    const v = V.behind.leans, s = into(given, v.level)
+    creak(s, 0, v.hz, v.bandHz, 1, v.seconds)
+    creak(s, 0.25, [v.hz[0] * 2.7, v.hz[1] * 2.9], v.bandHz * 1.9, 0.35, v.seconds * 0.7)
+    for (let i = 0; i < v.cracks; i++) tick(s, 0.2 + s.rng() * v.seconds * 0.7, v.crackHz * (0.8 + 0.6 * s.rng()), 3, 0.5, 0.05)
+    air(s, 0.7, v.earthSeconds, 'highpass', v.earthHz, 0.7, v.earth, 0.3, 1.1)
+  },
+  'behind.stamps': (given) => {
+    const v = V.behind.stamps, s = into(given, v.level)
+    ring(s, 0, 'triangle', v.leverHz, v.leverHz * 0.6, 0.5, 0.08)
+    ring(s, 0.05, 'sine', v.thudHz * 1.6, v.thudHz, 1, 0.12)
+    tick(s, 0.05, v.clackHz, 2, 1, 0.04)
+    v.bellHz.forEach((hz, i) => ring(s, v.bellAt, 'sine', hz, hz * 0.999, 0.34 / (i + 1), v.rings / (1 + 0.6 * i)))
+    tick(s, 0.42, v.clackHz * 0.7, 2, 0.35, 0.05)
+  },
   'over.answer': (given) => {
     const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)
     called(s, voice, v.lowpassHz, 0)

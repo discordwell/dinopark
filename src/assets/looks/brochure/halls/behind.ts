@@ -1,11 +1,14 @@
 /**
- * R418: what each hall has of its own while its siren is wound (src/core/data/sirens.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own middle, hung and turned by
+ * R418: what each hall has of its own while its siren is wound (src/core/data/sirens.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own pivot, hung and turned by
  * the frame (src/core/view/behindView.ts). Metres; a hall's own frame as in ./seam.ts.
  */
 import { SCALE } from '../../../../core/data/sirens.ts'
 import { type Cut, PI } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { flat, lit, sides } from './a-common.ts'
+import { egg } from './a-hatchery.ts'
+import { RAIL, shroud } from './a-safari.ts'
+import { HANGS, swinging } from './a-woods.ts'
 
 const RED = '#a8402c', TEETH = 40
 
@@ -45,11 +48,29 @@ export function scale(m: Cut): void {
   m.at([s.x, s.high, s.z], s.turn, () => face(m), s.radius)
 }
 
-/** The pieces that move, by their variant in `keeper.behind`: 0 the scale's hand, a metre long, its pivot the origin, pointing up at rest. */
-export const MOVES: readonly ((m: Cut) => void)[] = [
-  (m) => {
-    m.tri(RED, [-0.075, -0.12, 0.1], [0.075, -0.12, 0.1], [0, 0.8, 0.1])
-    m.at([0, 0, 0.1], 0, () => m.post(K.soot, 0, 0, 0, 0.12, 0.05, 0.1, 10), 1, 0, PI / 2)
-    m.panel(RED, 0, -0.22, 0.1, 0.13, 0.22)
-  },
-]
+/** The town road's time card: a hand long, three lines on it that nobody can read, one corner cut; lying on the floor, its middle the origin. */
+function card(m: Cut): void {
+  flat(m, K.soot, 0.008, 0.004, 0.012, 0.2, 0.34)
+  flat(m, '#fff1cb', 0, 0.009, 0, 0.19, 0.33)
+  flat(m, '#c05a39', 0, 0.012, -0.13, 0.19, 0.035)
+  for (let i = 0; i < 4; i++) flat(m, '#91a09d', -0.01, 0.012, -0.05 + i * 0.05, 0.14, 0.012)
+}
+
+/**
+ * The pieces that move, by their variant in `keeper.behind`: 0 the scale's hand, a metre long, its pivot the origin, pointing up at rest; 1 an egg, lying; 2 the old woods' lantern on its hook, burning;
+ * 3 the time clock's small lamp, burning; 4 a card on the floor; from 10 the larder's bundles, each hung from its rail.
+ */
+export const moves = (m: Cut, variant: number): void => {
+  if (variant >= 10) return m.at([0, -RAIL, 0], 0, () => shroud(m, variant - 10))
+  switch (variant) {
+    case 0:
+      m.tri(K.soot, [-0.13, -0.16, 0.1], [0.13, -0.16, 0.1], [0, 0.86, 0.1])
+      m.at([0, 0, 0.1], 0, () => m.post(RED, 0, 0, 0, 0.14, 0.05, 0.12, 10), 1, 0, PI / 2)
+      m.panel(K.soot, 0, -0.25, 0.1, 0.2, 0.2)
+      return
+    case 1: return egg(m, 0, 0, 0, 1.17, 0)
+    case 2: return m.at([0, -HANGS, 0], 0, () => swinging(m))
+    case 3: return lit(m, () => m.post('#ffb142', 0, 0, 0, 0.05, 0.08, 0.04, 8))
+    case 4: return card(m)
+  }
+}

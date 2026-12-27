@@ -77,6 +77,11 @@ export const HALL_SOUND = {
     tooth: { level: 0.55, hz: 2450, bodyHz: 690, seconds: 0.03 },
     bears: { level: 1.6, hz: [88, 61], bandHz: 420, seconds: 1.9, groans: 0.8, thudHz: 46, rattles: 6, rattleHz: 1500 },
     off: { level: 1.5, springHz: [58, 96], ringHz: 236, padAt: 0.34, padHz: 48, dustHz: 280, seconds: 0.9 },
+    /** Rain into the basin under the shaft, a grain that runs into the next; and one drop. The tree: its wood, long and low, and earth. The clock: the lever down on a card, and its bell. */
+    rain: { level: 0.5, hz: 1500, body: 0.5, drops: 26, dropHz: [820, 1900], seconds: 2.5 },
+    drop: { level: 1.1, hz: [620, 1180], ringSeconds: 0.12, tail: 0.5 },
+    leans: { level: 1.5, hz: [64, 47], bandHz: 310, seconds: 2.3, crackHz: 520, cracks: 5, earthHz: 2300, earth: 0.16, earthSeconds: 1.9 },
+    stamps: { level: 1.1, leverHz: 340, thudHz: 128, clackHz: 1750, bellAt: 0.16, bellHz: [1568, 3136, 4230], rings: 1.3 },
   },
   /** R377: one of them calling far off over open ground: a raptor, one of the crested ones, a heavy one, the tyrannosaurus. */
   far: { level: 0.3, lowpassHz: 1500, voices: [{ hz: [330, 396, 190], rasp: 0, seconds: 1.5 }, { hz: [205, 262, 128], rasp: 0, seconds: 2.1 }, { hz: [104, 146, 78], rasp: 19, seconds: 2.4 }, { hz: [66, 98, 45], rasp: 14, seconds: 3 }] },
