@@ -15,7 +15,8 @@ import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
-import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { bodyOf } from '../breach/player.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -66,6 +67,28 @@ const press = (b: BreachState, at: Vec2 | null): FirstPersonInput => ({ ...IDLE_
 /** The animals of a pen that live. */
 const keepersOf = (level: BreachLevel, b: BreachState, h: ZoneHatch): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && keptPenOf(level, a)?.at === h)
 
+/**
+ * Where to walk to on the way to `to` in a pen whose large one lies across the line there: by its head or its tail, whichever turns him less and has room. The walking net knows no bodies: he pushed at the
+ * flank of the stables' sleeper for two minutes, whose way to the chute lies right behind it.
+ */
+function pastItsBody(level: BreachLevel, b: BreachState, h: ZoneHatch, to: Vec2): Vec2 {
+  const at = b.player.at, straight = yawTo(at, to)
+  for (const a of keepersOf(level, b, h)) {
+    const body = a.pack === null ? bodyOf(a.kind) : null
+    if (body === null) continue
+    const wide = body.wide + PLAYER.radius, spine = [-1, 0, 1].map((k) => add(a.at, scale(forward(a.facing), k * body.half)))
+    if (spine.every((p) => distance(p, nearestOnSegment(p, at, to)) > wide)) continue
+    // Along the line that just touches a circle round each point of its back, the outermost of them to either hand.
+    const clear = wide + 0.3
+    const by = [1, -1].map((hand) => spine.map((p) => {
+      const far = Math.sqrt(Math.max(0, distance(at, p) ** 2 - clear ** 2)), off = turn(straight, yawTo(at, p)) + hand * exact.atan2(clear, far)
+      return { off, past: add(at, scale(forward(straight + off), Math.max(1.5, far))) }
+    }).reduce((x, y) => (hand * y.off > hand * x.off ? y : x))).filter(({ past }) => within(past, squareOf(level, h)))
+    if (by.length > 0) return by.reduce((x, y) => (Math.abs(y.off) < Math.abs(x.off) ? y : x)).past
+  }
+  return to
+}
+
 /** Whether a pen's walkers keep `metres` off its hatch for the next `seconds` of their round. */
 function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: number, seconds: number): boolean {
   const keepers = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest')
@@ -94,8 +117,10 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   const of = room.hatches.map((h, i) => {
     const goal = h.fence === 'broken' ? h.at : h.gate.outside
     const walk = costTo(level, b, b.player.at, goal, 1)
-    const wanted = way === 'any' ? 0 : way === 'own' ? (h.own !== undefined || !room.hatches.some((x) => x.own !== undefined) ? 0 : 1000) : way === 'pens' ? (h.own === undefined ? 0 : 1000) : way === 'shot' ? (h.hold === 'held' ? 0 : 1000) : h.hold === way ? 0 : 1000
-    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + wanted + (shunned.some((s) => s.hatch === i && s.until > tick) ? 500 : 0) }
+    const asked = way === 'any' || (way === 'own' ? h.own !== undefined || !room.hatches.some((x) => x.own !== undefined) : way === 'pens' ? h.own === undefined : h.hold === (way === 'shot' ? 'held' : way))
+    // One it was turned from is not the one it asked for any more: at the stables' own way, whose sleeper had woken, it chose the same stall again each tick and stood there till the night was given up (islands 1002 and 1015, 2026-12-27).
+    const shuns = shunned.some((s) => s.hatch === i && s.until > tick)
+    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) }
   })
   return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
@@ -217,7 +242,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       return { mind, input: null }
     }
     if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
-    return { mind, input: walkIn(level, b, h.at, { crouch: quiet && !threatened }) }
+    return { mind, input: walkIn(level, b, pastItsBody(level, b, h, h.at), { crouch: quiet && !threatened }) }
   }
   // Out of a pen whose gate hangs open it goes on as it goes anywhere, by the gate or by whatever else leads out.
   if (pen !== undefined && pen.h.fence === 'whole' && pen.h.hold !== 'out') {
