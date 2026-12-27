@@ -495,14 +495,9 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
 /** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
 export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
 /**
- * 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of two that go for their fence together where nothing is wrong with them, and no more than
- * that. Of one alone each keeper has his own words (carerWords.ts `wellSays`, D304).
+ * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
  */
-export const WELL = {
-  wants: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are well. They want to see the other side.”`,
-  /** Once they have tried. */
-  wanted: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are well. They only wanted to see the other side.”`,
-}
+export const WELL_BOTH = (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are well.”`
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
 /** The dial pointed at (R332): what it is, who is next and what would hold it. */

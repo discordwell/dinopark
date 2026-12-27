@@ -541,35 +541,33 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const says = line + (then.length ? THREAT_THEN(then.map((id) => nameOf(run.park, id))) : '')
   if (kept && rest) {
     const after = next.pens.filter((id) => id !== kept.id)
-    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id], 'wanted'), soon: false, warns: null }
+    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id]), soon: false, warns: null }
   }
   return {
-    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens, 'wants'), soon: !rest,
+    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens), soon: !rest,
     warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? line + (why === 'hungry' ? '' : THREAT_SAYS.there) : null,
   }
 }
 /**
- * The keeper's word for these, where neither hunger nor a ride is why they go (R387): of one, whoever looks after it, in his own words, and of another of his in others (D304).
- * `before`: how many of his there are in the areas before this one, on the island (core/areas/carers.ts).
+ * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first.
  */
-export function wellOf(park: FbPark, pens: readonly number[], how: keyof typeof WELL, before = 0): string | null {
+export function wellOf(park: FbPark, pens: readonly number[]): string | null {
   if (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id)))) return null
   const p = penById(park, pens[0]!)
-  if (pens.length !== 1 || !p) return WELL[how](pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
-  return wellSays(p.carer, before + (p.carer === undefined ? park.pens : park.pens.filter((q) => q.carer === p.carer)).indexOf(p), p.name, how)
+  if (pens.length !== 1 || !p) return WELL_BOTH(pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
+  return wellSays(p.carer, p.name)
 }
 /**
- * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
- * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
+ * Whether the keeper has to say on this animal's card that it is well (R387): while the dial names it and it can go at any hour, and
+ * for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
  * `last`: the last try's tick, the pen whose fence held it, and its day as the calendar says it.
  */
-export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): keyof typeof WELL | null =>
-  (last && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
+export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): boolean =>
+  (last !== null && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) === true : last.held === p.id)) || soon.includes(p.id)
 /** The same in the zoo. */
 export function keeperIn(run: Run, quiet: number, pen: number): string | null {
   const p = penById(run.park, pen), t = p && threatView(run, quiet), held = run.holds?.at(-1)
-  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
-  return how && wellOf(run.park, [pen], how)
+  return p && t && keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) ? wellOf(run.park, [pen]) : null
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
 

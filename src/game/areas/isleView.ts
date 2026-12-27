@@ -7,7 +7,7 @@ import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../co
 import { TOWER } from '../../core/data/frontBack.ts'
 import { bornCoat, type Genes } from '../../core/data/genes.ts'
 import { headsOn, livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
-import { looseSays } from '../../core/view/carerWords.ts'
+import { ROSTER } from '../../core/data/risk.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
@@ -146,11 +146,8 @@ export interface IsleThreat {
 /** Seconds of play before one may come at which its keeper has seen it begin. */
 const BEGINS = 45
 /** Worked out once a frame, however many ask: a fence tried on every pen it speaks of is a whole island read anew. */
-/** A keeper's word for these, here (runView.ts wellOf): which of his it is he counts over all the areas. */
-export function wellAt(isle: Isle, area: HeartId, pens: readonly number[], how: 'wants' | 'wanted'): string | null {
-  const { site } = areaOf(isle, area)!, by = penById(site, pens[0]!)?.carer, before = isle.areas.slice(0, isle.areas.findIndex((a) => a.id === area)).flatMap((a) => a.site.pens)
-  return wellOf(site, pens, how, (by === undefined ? before : before.filter((p) => p.carer === by)).length)
-}
+/** A keeper's word for these, here (runView.ts wellOf). */
+export const wellAt = (isle: Isle, area: HeartId, pens: readonly number[]): string | null => wellOf(areaOf(isle, area)!.site, pens)
 let asked: { readonly isle: Isle; readonly tick: number; readonly quiet: number; readonly out: IsleThreat | null } | null = null
 /** Which animal goes next as the island stands, where it is, why, and what would hold it: the THREAT dial's words, pointed at and clicked (R332). */
 export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
@@ -205,21 +202,20 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): string | null {
   const { isle } = r, p = penById(areaOf(isle, area)!.site, pen), held = isle.holds?.at(-1), here = held?.tick === isle.lastOver
   const last = !p || (!isle.outs && !held) || isle.lastOut?.area !== area ? null : { tick: isle.lastOver, held: here ? held!.pen : null, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) }
-  const how = p ? keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) : null
-  return how && wellAt(isle, area, [pen], how)
+  return p && keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
 /** One that runs loose on a range (R425), as the same card says it: where it is, what it is about, who looks after it. It has no pen, and nothing is said of one. */
 export function looseOf(r: IsleRun, area: HeartId, id: number, does: keyof typeof LOOSE_SAYS.does | null): AnimalView | null {
   const at = areaOf(r.isle, area), l = at && looseBy(at, id), read = l && readIsle(r.isle).areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === l.range.id)
   if (!l || !read) return null
-  const { who, range } = l, parents = [...new Set((kinOf(r.isle.bred, who.who)?.of ?? []).flatMap((w) => kinOf(r.isle.bred, w)?.name ?? []))], heads = headsOn(range), said = looseSays(who), here = carersHere(r.isle), led = range.prey?.kind === who.species && range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
+  const { who, range } = l, parents = [...new Set((kinOf(r.isle.bred, who.who)?.of ?? []).flatMap((w) => kinOf(r.isle.bred, w)?.name ?? []))], heads = headsOn(range), here = carersHere(r.isle), led = range.prey?.kind === who.species && range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
     does: does ? LOOSE_SAYS.does[does] : '', stars: 0, count: LOOSE_SAYS.where(read.jeeps, heads - 1), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted), read.jeeps) }, quote: null,
     broken: false, mendsIn: null, mend: null, fence: null, fenced: false, stopped: 0, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
     notes: [...(led && heads > 1 ? [{ good: true, text: LOOSE_SAYS.led }] : []), ...(who.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [])],
-    ...(here.length ? { carer: { who: said ? who.carer! : null, name: said?.name ?? '', text: said?.text ?? '', of: here } } : {}),
+    ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }
 }
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
