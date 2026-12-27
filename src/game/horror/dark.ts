@@ -218,7 +218,10 @@ export const darkGLSL = `
       // The moon itself, and the edges of the cloud about it.
       vec3 moonSky(vec3 ray, float clock){
         float to=max(0.,dot(ray,moonTo)), thin=smoothstep(.62,.38,heaps(ray.xz/(.18+max(0.,ray.y))*1.9+vec2(clock*.03,clock*.013)));
-        return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*smoothstep(.99940,.99972,to)*(.25+.75*thin));
+        // R439, 651: her face, which one sees in a telescope: the dark seas on her, and her edge a little darker.
+        vec3 aside=normalize(cross(vec3(0.,1.,0.),moonTo)); vec2 on=vec2(dot(ray,aside),dot(ray,cross(moonTo,aside)))*34.;
+        float face=.62+.38*smoothstep(.36,.56,heaps(on*1.15+vec2(3.1,8.4)))-.12*smoothstep(.5,1.15,length(on));
+        return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*face*smoothstep(.99940,.99972,to)*(.25+.75*thin));
       }
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;

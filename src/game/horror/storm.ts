@@ -4,6 +4,8 @@ import * as T from 'three'
 import type { HorrorLook, HorrorStage } from './look.ts'
 import { NIGHT_PRINT, SAVE_LIGHT } from '../../core/data/look.ts'
 import { MOON } from '../../core/data/moon.ts'
+import { SCOPE } from '../../core/data/scope.ts'
+import { SCOPE_EDGE } from '../fp/eye.ts'
 import { LAMP } from '../../core/data/ownHands.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
@@ -63,6 +65,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const buried = { value: false }
   /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
   const lid = { value: 0 }
+  /** His eye at a telescope: how far its picture has opened, 0 to 1 (FirstPersonView.scope). */
+  const glass = { value: 0 }
   /** The shaft open before you (a hatch with its lid up), and how wide round its middle no ground lies; none: 0. */
   const well = { value: new T.Vector3() }
   const rainClock = { value: 0 }
@@ -149,6 +153,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       feet.value = Math.max(lie, stage.camera.position.y - 7.5)
       buried.value = below
       lid.value = view.room?.lid ?? 0
+      glass.value = view.scope === undefined ? 0 : Math.min(1, 0.12 + view.scope.seconds / SCOPE.finds)
       const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
@@ -183,6 +188,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         passage,
         buried,
         lid,
+        glass,
         well,
         over,
         bolt,
@@ -216,7 +222,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform mat3 basis;
       uniform vec3 origin;
       uniform vec3 well;
-      uniform float span, lid, over, rainClock, lantern, bolt;
+      uniform float span, lid, over, rainClock, lantern, bolt, glass;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -335,6 +341,21 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             steel += vec3(.11,.16,.185)*(1.-smoothstep(.004,.013,into));
             c = mix(steel,vec3(.004),smoothstep(.013,.018,into)*(1.-smoothstep(.03,.036,into)));
           }
+        }
+        // R439, 651: his eye at a telescope: a round picture in the dark, dimmer toward its edge, a thin light along it where the tube's wall is wet, and the rain's drops on the glass before it, that run down when they are heavy.
+        if (glass>0.) {
+          float out_=length(spot), rim=${SCOPE_EDGE.toFixed(3)}*glass;
+          for (int i=0;i<7;i++) {
+            float n=float(i), age=fract(clock*(.021+.006*n)+n*.37), at=6.28*fract(n*.618+.13*floor(clock*(.021+.006*n)+n*.37));
+            vec2 d=spot-vec2(cos(at),sin(at))*(.10+.29*fract(n*.271+.4))+vec2(.004*sin(age*40.),.30*age*age*age);
+            float size=.017+.016*fract(n*.73), l=length(d*vec2(1.,.82+.1*age))/size;
+            // It holds the sky upside down: light below, dark above, and a dark line round it.
+            c=mix(c,c*.45+vec3(.05,.07,.08)*smoothstep(.6,-.8,d.y/size),smoothstep(1.,.8,l)*.85);
+            c*=1.-.6*smoothstep(.22,0.,abs(l-1.));
+          }
+          c*=1.-.55*smoothstep(rim*.55,rim,out_);
+          c+=vec3(.05,.07,.075)*smoothstep(.007,0.,abs(out_-rim-.006))*(.35+.65*smoothstep(-.2,.45,spot.y));
+          c*=1.-smoothstep(rim+.004,rim+.016,out_);
         }
         // Blood on your own hands is dark too.
         float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));

@@ -51,6 +51,7 @@ import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { inMoon, stepMoon } from '../breach/moon.ts'
 import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
+import { looksIn, withScope } from '../breach/scope.ts'
 import { stepLeft } from '../journey/byHand.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
@@ -170,6 +171,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepLamp(b, input, events)
   input = rideInput(b, input)
   ;[b, input] = withBottle(level, b, input, events)
+  ;[b, input] = withScope(b, input)
   ;[b, input] = fillsOn(b, input)
   b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
@@ -432,6 +434,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'pipe') b = knocks(b, manNear(level, b), events)
   if (input.use && usableOf(level, b)?.kind === 'left') b = stepLeft(level, b, true, !act.breach.useHeld, events)
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, events)
+  if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'scope') b = looksIn(level, b)
   b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
   b = stepYoung(level, b, before.at, events)
