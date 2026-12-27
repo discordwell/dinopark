@@ -208,7 +208,7 @@ const CSS = `
 .ar .gd .dp-tile.on{background:var(--gold);border-color:var(--ink)}
 .ar .gd .dp-tile svg{width:30px;height:28px}
 .ar .gd .dp-tile b{display:block;font-size:11px;white-space:nowrap}
-.ar .gd .dp-tile .pr{display:block;font-size:11px;font-weight:600;color:#123849a6}
+.ar .gd .dp-tile .pr{display:block;font-size:10.5px;letter-spacing:-.045em;white-space:nowrap;font-weight:600;color:#123849a6}
 .ar .crates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ar .crates .tile{padding-right:3px;font-size:13px;gap:5px;overflow:hidden}
 .ar .crates .tile.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box}
