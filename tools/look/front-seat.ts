@@ -1,6 +1,7 @@
 // Usage: node tools/look/front-seat.ts <out dir> --kept <file> [--at 0.6,12,45:-40:-10,...] [--size 480x270] [--coaster 0] [--states]
 // R438, the front seat of his own coaster by night, through his own eyes on the built page, in a player's own kept night (`SAVE{...}END`): he throws the lever, gets in and rides.
 //   --at   seconds since the bar's click, each a picture; `:yaw:pitch`, his head turned so many degrees to the left and up from the way the car goes. `beside`: on the platform by the brake; `car`: before the front car, his hand out to it;
+//          `bite0.3`: so many seconds after the big one has begun on the pane beside him; `sits12`: he sits on, so many seconds after it stands;
 //          `:big`, `:spring`, `:near`: his head turned to the night's big one, to what springs at him, to the hunter nearest to him; `gate`: over the gate; `home`: a second after it stands; `fall`, `sky`: at the head of the largest fall, and half a second into the light before it
 //   --states only writes dist/look-states/seat-AT.json, to be played from (tools/proof/hand.ts)
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
@@ -51,6 +52,9 @@ ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
   const { sky, phase, since } = b.coasters![coaster]!
   if (sky !== undefined && b.tick - sky === 14) take('sky', now)
   if (phase === 'fills' && b.tick - since === TICK_HZ) take('home', now)
+  // `bite0.3`: so many seconds after the night's big one has begun on the pane beside him.
+  const bites = b.coasters![coaster]!.bites
+  if (bites !== undefined) for (const a of asked) if (a.when.startsWith('bite') && b.tick - (bites.at as number) === Math.round(Number(a.when.slice(4)) * TICK_HZ)) take(a.when, now)
   // `sits12`: he sits on, so many seconds after it stands.
   if (phase === 'fills') for (const a of asked) if (a.when.startsWith('sits') && b.tick - since === Math.round(Number(a.when.slice(4)) * TICK_HZ)) take(a.when, now)
 })
