@@ -8,22 +8,29 @@ import type { Deed } from '../areas/deeds.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { YOUNG_OF } from '../data/halls.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { nothingAfterHim } from '../breach/mapNight.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 
 /** The journey after a tick in an area; the same one while nothing of it has changed. */
-export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt'>, events: readonly GameEvent[]): Journey {
+export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt'>, events: readonly GameEvent[]): Journey {
   if (stood.leg.kind !== 'area') return stood
   const led = ledInto(stood.led, level, b), j = led === stood.led ? stood : { ...stood, led: led! }
   const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = b.player.underground === null ? cellOfWorld(b.player.at, M) : null
   const fresh = j.stood === was.stood || !b.armed ? [] : j.stood!.filter((p) => !was.stood?.includes(p)), steps = cell !== null && !j.trod?.includes(cell)
+  const hit = events.flatMap((e) => (e.kind === 'shot' && e.hit !== null ? [penOf(level, b, e.hit)] : [])).filter((p): p is number => p !== null && !j.struck?.includes(p))
   if (!shots && !steps && !fresh.length) return j
-  return { ...j, ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}) }
+  return { ...j, ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}), ...(hit.length ? { struck: [...(j.struck ?? []), ...hit] } : {}) }
 }
 
+/** Whose animal an actor is: of the pen it lived in, itself or its pair. */
+function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
+  const a = b.actors.find((x) => (x.id as number) === id)
+  return a === undefined ? null : ((a.pen ?? (a.pack === null ? null : (pensOfPacks(level).get(a.pack) ?? null))) as number | null)
+}
 /** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
-export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, led: _l, ...rest } = j; return rest }
+export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, ...rest } = j; return rest }
 
 /** How near one of them is to stand over a hatch, metres. */
 const OVER = 3.5
@@ -58,7 +65,8 @@ export function youngBy(level: BreachLevel, room: NonNullable<BreachLevel['rooms
 }
 
 /** What of an area he leaves is written with it. */
-export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'lamp' | 'led'> => ({
+export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led'> => ({
+  ...(j.struck?.length ? { struck: j.struck } : {}),
   ...(j.led ? { led: j.led } : {}),
   ...(j.trod?.length ? { trod: j.trod } : {}), ...(j.faced?.length && !j.shots ? { held: j.faced } : {}), ...(young ? { lamp: young } : {}),
 })

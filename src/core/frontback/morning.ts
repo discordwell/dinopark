@@ -27,6 +27,9 @@ export interface NightReport {
   readonly dead?: readonly { readonly home: number; readonly count: number }[]
   /** The pens whose animal stood before him in the night, and lives (R390). */
   readonly seen?: readonly number[]
+  /** Of those, whom he had a loaded gun for, and fired none of it there; and the pens whose animal he hit (R408, D270). */
+  readonly held?: readonly number[]
+  readonly struck?: readonly number[]
   /**
    * The detail lost in the night, each with the building nearest where they fell, or -1 for the room the player sat in.
    * `cut` (gameplay round nineteen, R160): one the cut took before the night's first frame, the day's price, on no card

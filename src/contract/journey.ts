@@ -53,6 +53,8 @@ export interface Journey {
   readonly shots?: number
   readonly trod?: readonly number[]
   readonly faced?: readonly number[]
+  /** The pens whose animal he has hit with a round. */
+  readonly struck?: readonly number[]
   /** The pen of one of his that eats plants, into which he had something after him that came in there too, and how its own took it. */
   readonly led?: LedInto
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
@@ -87,6 +89,7 @@ export interface LeftArea {
   /** R399: the squares he went over on foot; the pens he faced with a loaded gun, and fired none of it there; and what lay by the cold nest whose lamp he lit. */
   readonly trod?: readonly number[]
   readonly held?: readonly number[]
+  readonly struck?: readonly number[]
   readonly lamp?: SpeciesId
   readonly led?: LedInto
 }

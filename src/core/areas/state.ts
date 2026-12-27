@@ -20,6 +20,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
 import type { OwnDay } from './ownDay.ts'
@@ -317,6 +318,8 @@ export interface Isle {
   readonly parties?: readonly PartyOutcome[]
   /** Where one of the men fell on a road between two areas (R394), metres of the island. */
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
+  /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
+  readonly crew?: Crew
   /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */
   readonly deeds?: readonly Deed[]
   readonly seenWhy?: readonly DeedKind[]
@@ -378,6 +381,8 @@ export type Happened =
   /** One went for its electric fence, and it held. */
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'big' }
+  /** One of the men who came home says good morning, whose night was before they were kept (crew.ts crewSince). */
+  | { readonly kind: 'greets' }
   /** Somebody has seen one of the lost; and those sent for one are back, with it or without (R331). */
   | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }

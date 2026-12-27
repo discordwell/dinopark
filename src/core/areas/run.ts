@@ -35,6 +35,7 @@ import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
+import { crewPosted, greeted, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -195,6 +196,7 @@ function dawn(r: IsleRun): void {
   const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length || a.site.coasters?.length ? { ...a, site: { ...a.site, day } } : a))
   r.isle = { ...r.isle, areas, day, shut: r.isle.shut.filter((s) => s.until > r.tick) }
   r.inM = r.outM = 0
+  if (r.isle.crew?.owes) { tell(r, { kind: 'greets' }); r.isle = greeted(r.isle) }
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
   take(r, night(r.isle))
   const own = ownDayDawn(r.isle)
@@ -225,7 +227,7 @@ function dawn(r: IsleRun): void {
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
-  r.isle = stoneDawn(r.isle)
+  r.isle = crewPosted(stoneDawn(r.isle))
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {
@@ -250,7 +252,7 @@ export type IsleEntry = { readonly tick: number } & (
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number; readonly case: CaseKind }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
-  | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[]; /** R399: what he did in it. */ readonly deeds?: readonly Deed[] }
+  | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[]; /** R399: what he did in it. */ readonly deeds?: readonly Deed[]; /** R408: who came home with him. */ readonly crew?: CameHome }
 )
 
 /** One click, with what follows from it at once: a wish it fulfils, a letter it meets. */
@@ -277,6 +279,6 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
     case 'held': return heldOn(r, e.area, e.pen, e.case)
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
-    case 'morning': return morningAfterBig(r, e.report, e.others, e.deeds)
+    case 'morning': return morningAfterBig(r, e.report, e.others, e.deeds, e.crew)
   }
 }
