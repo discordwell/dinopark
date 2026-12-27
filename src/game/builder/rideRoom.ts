@@ -19,7 +19,7 @@ const IN_GLASS = TUNNEL_ART.halfM - 0.7
 /** Metres to the top of a viewing deck with its roof, and without it; how far it reaches from its middle, and how deep it is; and the least it is drawn at. */
 const DECK = { top: 8, rail: 4.1, long: 6.6, deep: 2.6, least: 0.45 } as const
 /** The least of its size a tree or a lamp is still set at under a ride: lower than that there is none. */
-const PRUNED = 0.5, OWN_LEAST = 0.3
+const PRUNED = 0.5, OWN_LEAST = 0.3, HOUSE_LEAST = 0.55
 
 const high = (s: Slot): number => s.half.y * Math.abs(s.y.y) + s.half.x * Math.abs(s.x.y) + s.half.z * Math.abs(s.z.y)
 
@@ -80,7 +80,7 @@ function made(park: FbPark): RideRoom {
     return out
   }
   const seen = new WeakMap<EntityView, readonly EntityView[]>()
-  const FENCE = /^fence\./, STEPS = /^(plant|prop|corner|garden)\./
+  const HOUSE = /^(building|station)\./, FENCE = /^fence\./, STEPS = /^(plant|prop|corner|garden)\./
   return {
     key: `${(park.coasters ?? []).map((c) => JSON.stringify(c.track)).join()}|${(park.lines ?? []).map((l) => `${JSON.stringify(l.posts)}${l.ring}`).join()}`,
     strikes,
@@ -88,20 +88,25 @@ function made(park: FbPark): RideRoom {
   }
   function cleared(e: EntityView): readonly EntityView[] {
       const { size, pivot } = assetSpec(e.asset)
-      if (FENCE.test(e.asset) && pivot === 'span') {
-        const long = e.length ?? size[0] * e.scale, runs = open(e.at.x, e.at.z, e.facing, long, e.at.y + size[1])
-        return runs ? runs.map(([a, b], i) => ({ ...e, key: `${e.key}:open${i}`, at: { ...e.at, x: e.at.x + Math.cos(e.facing) * ((a + b) / 2), z: e.at.z - Math.sin(e.facing) * ((a + b) / 2) }, length: b - a })) : [e]
-      }
-      if (e.asset === 'platform.viewing') {
-        const ax = Math.cos(e.facing) * DECK.long * e.scale, az = -Math.sin(e.facing) * DECK.long * e.scale, low = Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => lowest(e.at.x + ax * k, e.at.z + az * k, DECK.deep * e.scale)))
-        return [low < DECK.top * e.scale ? { ...e, key: `${e.key}:open`, variant: OPEN_DECK, scale: Math.max(DECK.least, Math.min(e.scale, low / DECK.rail)) } : e]
-      }
-      if (!STEPS.test(e.asset)) return [e]
-      const own = e.asset.startsWith('garden.'), plant = own || !e.asset.startsWith('prop.'), r = (plant ? (size[0] + size[2]) / 4 : Math.max(size[0], size[2]) / 2) * e.scale * 0.95
-      if (!strikes(e.at.x, e.at.z, r, e.at.y, e.at.y + size[1] * e.scale)) return [e]
-      const fits = lowest(e.at.x, e.at.z, r) / (size[1] * e.scale)
-      // What he set there himself stays, clipped as low as it must be.
-      return own || (plant && fits >= PRUNED && fits < 1) ? [{ ...e, key: `${e.key}:low`, scale: e.scale * Math.max(OWN_LEAST, Math.min(1, fits)) }] : []
+    if (FENCE.test(e.asset) && pivot === 'span') {
+      const long = e.length ?? size[0] * e.scale, runs = open(e.at.x, e.at.z, e.facing, long, e.at.y + size[1])
+      return runs ? runs.map(([a, b], i) => ({ ...e, key: `${e.key}:open${i}`, at: { ...e.at, x: e.at.x + Math.cos(e.facing) * ((a + b) / 2), z: e.at.z - Math.sin(e.facing) * ((a + b) / 2) }, length: b - a })) : [e]
+    }
+    if (e.asset === 'platform.viewing') {
+      const ax = Math.cos(e.facing) * DECK.long * e.scale, az = -Math.sin(e.facing) * DECK.long * e.scale, low = Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => lowest(e.at.x + ax * k, e.at.z + az * k, DECK.deep * e.scale)))
+      return [low < DECK.top * e.scale ? { ...e, key: `${e.key}:open`, variant: OPEN_DECK, scale: Math.max(DECK.least, Math.min(e.scale, low / DECK.rail)) } : e]
+    }
+    if (HOUSE.test(e.asset)) {
+      // A house is drawn larger than it is by the rules, which let a cable over it: under one it is drawn no larger than fits.
+      const fits = lowest(e.at.x, e.at.z, (Math.min(size[0], size[2]) / 2) * e.scale * 0.95) / (size[1] * e.scale)
+      return [fits < 1 ? { ...e, key: `${e.key}:low`, scale: e.scale * Math.max(HOUSE_LEAST, fits) } : e]
+    }
+    if (!STEPS.test(e.asset)) return [e]
+    const own = e.asset.startsWith('garden.'), plant = own || !e.asset.startsWith('prop.'), r = (plant ? (size[0] + size[2]) / 4 : Math.max(size[0], size[2]) / 2) * e.scale * 0.95
+    if (!strikes(e.at.x, e.at.z, r, e.at.y, e.at.y + size[1] * e.scale)) return [e]
+    const fits = lowest(e.at.x, e.at.z, r) / (size[1] * e.scale)
+    // What he set there himself stays, clipped as low as it must be.
+    return own || (plant && fits >= PRUNED && fits < 1) ? [{ ...e, key: `${e.key}:low`, scale: e.scale * Math.max(OWN_LEAST, Math.min(1, fits)) }] : []
   }
 }
 

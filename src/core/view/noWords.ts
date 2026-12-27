@@ -121,6 +121,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   steep: () => 'Too steep for a train. The piece beside it would have to go along.',
   'half-track': () => COASTER_REFUSED['half-track']!,
   'under-track': (_, { park }) => `${ride(park, 'coasters')} goes through here: a train would hit that.`,
+  turn: () => LINE_REFUSED.turn!,
   glass: (r, { park }) => glassSays(park, r),
   way: (r, { park }) => (isLane(park.kind[r.cell]!) ? NOT_HERE.lane : NOT_HERE.way),
   wants: (r) => NOT_HERE[r.what],

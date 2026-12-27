@@ -147,6 +147,8 @@ export type Refusal =
   | { readonly code: 'under-track'; readonly cell: number }
   /** R351, a glass tunnel: nobody lives where it would go through; two do; too long inside; another is there already; its mouth or its way out has no free ground, or the ride cannot come down to it from where it is; it strikes what is no home; one mouth without the other; a pen that is to go while a ride goes through it; and a gondola's cable that hangs too low over it. */
   | { readonly code: 'glass'; readonly cell: number; readonly why: 'none' | 'two' | 'long' | 'taken' | 'mouth' | 'reach' | 'strikes' | 'half' | 'home' | 'cable' }
+  /** A line turns more sharply at its last post than a cabin can (R405). */
+  | { readonly code: 'turn'; readonly cell: number; readonly glass: boolean }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
   | Extract<Unfit, { readonly code: 'way' | 'wants' }>
 
@@ -156,7 +158,7 @@ const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, out: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
   span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
-  low: true, post: true, steep: true, 'half-track': true, 'under-track': true, glass: true,
+  low: true, post: true, steep: true, 'half-track': true, 'under-track': true, glass: true, turn: true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -443,7 +445,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(b)
       draft.nextId++
-      const under = linesClear(draft)
+      const under = linesClear(draft, park)
       if (under) return refuse(under)
       return finish(draft, spec.priceM + stood.priceM, stood.laid, null, leftOf(draft, park))
     }
@@ -471,7 +473,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(moved)
       draft.buildings.sort((p, q) => p.id - q.id)
-      const under = linesClear(draft)
+      const under = linesClear(draft, park)
       if (under) return refuse(under)
       return finish(draft, MOVE.priceM + stood.priceM, stood.laid, null, leftOf(draft, park))
     }

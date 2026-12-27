@@ -72,7 +72,7 @@ export const speedInk = (v: number): string => SPEED_INKS.reduce((ink, [from, i]
 const inksOf = (ink: FbCoaster['ink']): CoasterInks => ({ train: lineInk[ink.train], rails: lineInk[ink.rails], posts: lineInk[ink.posts] })
 
 /** Metres between two heights at which a leg is asked whether a ride goes through it. */
-const LEG = { every: 1.2, wide: 1.1 }
+const LEG = { every: 1.2, wide: 1.5 }
 /** Whether what holds a track up at a place stands in no ride's way, its own track lower down among them: across it from leg to leg, and up to under its rails. */
 function legClear(room: RideRoom, p: TrackPoint, before: TrackPoint, ground: number, look: CoasterStyle): boolean {
   const dx = p.x - before.x, dz = p.y - before.y, l = Math.hypot(dx, dz) || 1, ax = -dz / l, az = dx / l, foot = feetApart(look, p.h - ground), head = look === 'timber' ? 2.07 : 0.4, top = p.h - 2.4
@@ -148,7 +148,10 @@ export function createCoasterScene(): CoasterScene {
   const spotsKept = new WeakMap<TrackRun, readonly TrackSpot[]>()
   const spotsFor = (run: TrackRun): readonly TrackSpot[] => { let s = spotsKept.get(run); if (!s) spotsKept.set(run, (s = spotsOf(run.points, run.whole))); return s }
 
-  const stationAt = (m: Cut, st: CoasterStation, look: CoasterStyle, ink: CoasterInks): void => m.at([(xOf(st.corner) + 1) * M, 0, (yOf(st.corner) + 1) * M], YAW[st.turn], () => coaster.station(m, look, ink))
+  const stationAt = (m: Cut, st: CoasterStation, look: CoasterStyle, ink: CoasterInks, room: RideRoom | null = null): void => {
+    const x0 = (xOf(st.corner) + 1) * M, z0 = (yOf(st.corner) + 1) * M, c = Math.cos(YAW[st.turn]), s = Math.sin(YAW[st.turn])
+    m.at([x0, 0, z0], YAW[st.turn], () => coaster.station(m, look, ink, (x, z, low, top) => !room?.strikes(x0 + x * c + z * s, z0 - x * s + z * c, 0.6, low, top)))
+  }
   const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)) }
   const props = (m: Cut, park: FbPark, id: number, st: CoasterStation, points: readonly TrackPoint[], spots: readonly TrackSpot[], look: CoasterStyle, ink: CoasterInks): void => {
     for (const i of propsOf(park, id, st, points, look)) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
@@ -233,7 +236,7 @@ export function createCoasterScene(): CoasterScene {
         if (stood.get(c.id)?.key === k) continue
         drop(stood.get(c.id)?.asset ?? null)
         const ink = inksOf(c.ink), spots = spotsFor(run)
-        const asset = cut((q) => { stationAt(q, c.station, c.look, ink); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink); if (c.glass) layFrames(q, park, glassWays(run.points), framesOf(ink), blindsDown(park, c)) })
+        const asset = cut((q) => { stationAt(q, c.station, c.look, ink, rideRoomOf(park)); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink); if (c.glass) layFrames(q, park, glassWays(run.points), framesOf(ink), blindsDown(park, c)) })
         if (c.glass) glazed(asset, park, run.points)
         stood.set(c.id, { key: k, asset })
         still.add(asset.root)

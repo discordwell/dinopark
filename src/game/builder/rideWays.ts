@@ -47,9 +47,9 @@ export const waysOf = (hung: readonly HungAt[], ring: boolean): number[] => hung
   return wayPast(i > 0 ? hung[i - 1]! : ring && n > 1 ? hung[n - 1]! : null, h, i < n - 1 ? hung[i + 1]! : ring && n > 1 ? hung[0]! : null)
 })
 /** Metres from the middle of a line to each of its cables between two mouths: nearer together than outside, for a cabin has the glass beside it. */
-export const IN_GLASS_GAUGE = 2.75
+export const IN_GLASS_GAUGE = 2.4
 /** How much farther out its cables run past a tower at which the line turns: as far as they are from its middle between two of them, or a cabin's corner goes through the mast. */
-const OUT_MOST = 1.6
+const OUT_MOST = 2.2
 /** Metres from its middle to its cables at each post of a line. */
 export const gaugesOf = (line: Shape, hung: readonly HungAt[]): number[] => hung.map((h, i) => {
   const n = hung.length, a = i > 0 ? hung[i - 1]! : line.ring ? hung[n - 1]! : null, b = i < n - 1 ? hung[i + 1]! : line.ring ? hung[0]! : null, { what } = line.posts[i]!
@@ -61,7 +61,7 @@ export const gaugesOf = (line: Shape, hung: readonly HungAt[]): number[] => hung
 export const beside = (h: HungAt, way: number, side: number, gauge: number): [number, number, number] => [h.x + Math.cos(way) * gauge * side, h.y, h.z - Math.sin(way) * gauge * side]
 
 /** Squares from a station's middle a cabin goes level, over its deck and under its canopy, and within which the cable is then where the rules have it. */
-const LEVEL = { to: 0.92, till: 1.9 } as const
+const LEVEL = { to: 1.13, till: 2 } as const
 const smooth = (x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
 /**
  * Metres over the ground of the cable from post `i` to post `j`, `t` of the way. It hangs as the rules have it but for a square round a station, where they
@@ -75,10 +75,54 @@ export function cableY(line: Shape, hung: readonly HungAt[], i: number, j: numbe
   return y + (Math.abs(one) > Math.abs(other) ? one : other)
 }
 
+/** Squares to each side of a mouth over which a line's way is rounded, its glass with it, and from a mouth at which that is over. */
+const ROUNDS = { by: 0.5, till: 1 } as const
+/** How far to each side of a place along a line its way is taken together there, squares. */
+function roundsAt(line: Shape, starts: readonly number[], s: number): number {
+  let near = Infinity
+  line.posts.forEach((p, i) => { if (p.what === 'mouth') near = Math.min(near, Math.abs(starts[i]! - s)) })
+  return ROUNDS.by * Math.min(1, Math.max(0, (ROUNDS.till - near) / (ROUNDS.till - ROUNDS.by)))
+}
+/** Squares along a line at which each of its posts stands. */
+function startsOf(hung: readonly HungAt[]): number[] {
+  const out = [0]
+  for (let i = 1; i < hung.length; i++) out.push(out[i - 1]! + Math.hypot(hung[i]!.x - hung[i - 1]!.x, hung[i]!.z - hung[i - 1]!.z) / M)
+  return out
+}
+const TOGETHER = 4
+/** Where the middle of a line runs `s` squares along it, in squares on the plan: rounded where it turns at a mouth, as its cabins go. */
+export function middleAt(land: Land, line: Shape, s: number): { readonly x: number; readonly y: number } {
+  const hung = hungOf(land, line), starts = startsOf(hung), by = roundsAt(line, starts, s), n = hung.length, end = starts.at(-1)!
+  let x = 0, y = 0
+  for (let k = -TOGETHER; k <= TOGETHER; k++) {
+    const at = Math.min(end, Math.max(0, s + (by * k) / TOGETHER))
+    let i = 0
+    while (i < n - 2 && at > starts[i + 1]!) i++
+    const t = (at - starts[i]!) / Math.max(1e-6, starts[i + 1]! - starts[i]!), a = hung[i]!, b = hung[i + 1]!
+    x += a.x + (b.x - a.x) * t
+    y += a.z + (b.z - a.z) * t
+  }
+  return { x: x / (2 * TOGETHER + 1) / M, y: y / (2 * TOGETHER + 1) / M }
+}
+
+/** Where the wheels of a mouth stand, and the way they look: on the rounded way. */
+export function mouthAt(land: Land, line: Shape, hung: readonly HungAt[], i: number): readonly [HungAt, number] {
+  const s = startsOf(hung)[i]!, p = middleAt(land, line, s), a = middleAt(land, line, s - 0.1), b = middleAt(land, line, s + 0.1)
+  return [{ x: p.x * M, z: p.y * M, y: hung[i]!.y }, Math.atan2(b.x - a.x, b.y - a.y)]
+}
+
 /** Squares to each side of a post over which a cabin turns to the way it goes on. */
 const TURNS = 0.22
 /** Where a cabin hangs from its cable, and the way it looks. */
 export function cabinPlace(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way' | 'stand' | 'turns' | 't'>): Placed {
+  if (at.stand !== null || !line.posts.some((p) => p.what === 'mouth')) return hangsAt(land, line, at)
+  const starts = startsOf(hungOf(land, line)), by = roundsAt(line, starts, at.s)
+  if (by <= 0) return hangsAt(land, line, at)
+  const all = Array.from({ length: 2 * TOGETHER + 1 }, (_, k) => hangsAt(land, line, { ...at, s: Math.min(starts.at(-1)!, Math.max(0, at.s + (by * (k - TOGETHER)) / TOGETHER)) }))
+  const mean = (of: (p: Placed) => number): number => all.reduce((n, p) => n + of(p), 0) / all.length, a = all[0]!, b = all.at(-1)!, w = at.way
+  return { x: mean((p) => p.x), y: hangsAt(land, line, at).y, z: mean((p) => p.z), facing: Math.atan2((b.x - a.x) * w, (b.z - a.z) * w) }
+}
+function hangsAt(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way' | 'stand' | 'turns' | 't'>): Placed {
   const hung = hungOf(land, line), ways = waysOf(hung, line.ring), gauges = gaugesOf(line, hung), n = hung.length
   if (at.stand !== null && at.turns) {
     // Round the wheel at the line's end: in on one side, a stand, out on the other.
@@ -105,7 +149,7 @@ export function cabinPlace(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way
 // ------------------------------------------------------------------ the room they take
 
 /** Metres to each side of the middle of its track, from over the rails to over the riders' heads; and of a cabin, from its floor to its roof, from the cable down. */
-export const ROOM = { train: { wide: 1.45, from: 0.5, to: 2.9 }, cabin: { wide: 1.9, from: -3.85, to: -1.05 }, long: 1 } as const
+export const ROOM = { train: { wide: 1.45, from: 0.5, to: 2.7 }, cabin: { wide: 1.9, from: -3.85, to: -1.05 }, long: 1 } as const
 
 /** A stretch of a ride's room, two metres long: a box about `at`, by its own right, up and ahead, `half` as large each way. */
 export interface Slot { readonly ride: number; /** Squares along it. */ readonly s: number; readonly at: Vector3; readonly x: Vector3; readonly y: Vector3; readonly z: Vector3; readonly half: Vector3; /** It is in glass here. */ readonly glass?: true }

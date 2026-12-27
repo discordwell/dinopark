@@ -6,7 +6,7 @@
 import { BufferAttribute, Group, type Mesh, type Object3D } from 'three'
 import { batchCopies, lookStock } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
-import { GONDOLA, gondola, lineInk, span, themeBoard, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
+import { GONDOLA, gondola, lineInk, run, themeBoard, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { RideRoom } from '../../contract/view.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -17,7 +17,7 @@ import { cabinAt, roundFor } from '../../core/frontback/cabins.ts'
 import { postersOf } from '../../core/frontback/line.ts'
 import { blindsDown, inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
 import { rideRoomOf } from './rideRoom.ts'
-import { IN_GLASS_GAUGE, beside, cabinPlace, cableY, gaugesOf, hungOf, waysOf, type Placed, type Shape } from './rideWays.ts'
+import { IN_GLASS_GAUGE, cabinPlace, gaugesOf, hungOf, mouthAt, waysOf, type Placed, type Shape } from './rideWays.ts'
 import { layFrames, mouthWays, panesOf } from './tunnelScene.ts'
 import type { FbLine, FbPark, LinePost, Turn } from '../../core/frontback/park.ts'
 
@@ -77,7 +77,7 @@ const low = (p: Placed): boolean => p.y < LINE.hangM + TUNNEL.floorM + 1
 function mouthPost(m: Cut, h: HungAt, way: number, ink: LineInks): void {
   m.at([h.x, 0, h.z], way, () => {
     for (const s of [-1, 1]) {
-      m.post(ink.towers, s * GONDOLA.gaugeM * 2.05, 0, 0, 0.8, h.y + 1.4, 0.6, 8)
+      m.post(ink.towers, s * GONDOLA.gaugeM * 2.05, (h.y + 1.4) / 2, 0, 0.8, h.y + 1.4, 0.6, 8)
       m.disc(ink.lamps, s * IN_GLASS_GAUGE, h.y + 0.5, 0, 0.9, 0.9, 10)
     }
     m.beam(ink.towers, [-GONDOLA.gaugeM * 2.05, h.y + 1.2, 0], [GONDOLA.gaugeM * 2.05, h.y + 1.2, 0], 0.7)
@@ -124,11 +124,14 @@ export function createGondolaScene(): GondolaScene {
   const hoard = (m: Cut, line: Shape, hung: readonly HungAt[], ink: LineInks, who: readonly SpeciesId[]): void => {
     if (who.length) line.posts.forEach((p, i) => { if (p.what === 'station') m.at([hung[i]!.x, 0, hung[i]!.z], Math.PI / 4, () => themeBoard(m, who, ink)) })
   }
-  const cable = (m: Cut, line: Shape, hung: readonly HungAt[], ways: readonly number[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
-    const n = hung.length, gauges = gaugesOf(line, hung)
-    for (let i = 0; i < (line.ring && n > 2 ? n : n - 1); i++) {
-      const j = (i + 1) % n
-      for (const side of line.ring && n > 2 ? [1] : [1, -1]) span(m, inkOf(i, j), wide, beside(hung[i]!, ways[i]!, side, gauges[i]!), beside(hung[j]!, ways[j]!, side, gauges[j]!), (t) => cableY(line, hung, i, j, t), 16)
+  const cable = (m: Cut, land: Pick<FbPark, 'terrain'>, line: Shape, hung: readonly HungAt[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
+    const n = hung.length, ring = line.ring && n > 2
+    let s = 0
+    for (let i = 0; i < (ring ? n : n - 1); i++) {
+      const j = (i + 1) % n, long = Math.hypot(hung[i]!.x - hung[j]!.x, hung[i]!.z - hung[j]!.z) / M, bits = Math.max(6, Math.ceil(long * 5))
+      // Where its cabins hang from it, all along.
+      for (const way of ring ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const p = cabinPlace(land, line, { s: s + (long * k) / bits, way, stand: null, turns: false, t: 0 }); return [p.x, p.y, p.z] }))
+      s += long
     }
   }
 
@@ -146,7 +149,7 @@ export function createGondolaScene(): GondolaScene {
         stood.forEach(drop)
         stood = m.lines.map((l) => {
           const hung = hungOf(park, l), ways = waysOf(hung, l.ring), gauges = gaugesOf(l, hung), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
-          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
+          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, ...(p.what === 'mouth' ? mouthAt(park, l, hung, i) : [hung[i]!, ways[i]!] as const), ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
         })
@@ -157,7 +160,7 @@ export function createGondolaScene(): GondolaScene {
       if (rk !== ropeKey) {
         ropeKey = rk
         ropes.forEach(drop)
-        ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, l, hung, waysOf(hung, l.ring), wide)) })
+        ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, park, l, hung, wide)) })
         for (const a of ropes) { a.root.name = 'cable'; still.add(a.root) }
       }
 
@@ -186,7 +189,7 @@ export function createGondolaScene(): GondolaScene {
         if (rkey !== chalkRopeKey) {
           chalkRopeKey = rkey
           if (chalkRope) drop(chalkRope)
-          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, d, hung, ways, d.chalk ? wide * 1.35 : wide, (i, j) => (d.bad && (d.inHand.has(i) || d.inHand.has(j)) ? '#ed4034' : d.chalk ? '#fffbea' : gondola.cable.ink))) : null
+          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, park, d, hung, d.chalk ? wide * 1.35 : wide, (i, j) => (d.bad && (d.inHand.has(i) || d.inHand.has(j)) ? '#ed4034' : d.chalk ? '#fffbea' : gondola.cable.ink))) : null
           if (chalkRope) moving.add(chalkRope.root)
           if (chalkGlass) drop(chalkGlass)
           const pairs = mouthsIn(d.posts)

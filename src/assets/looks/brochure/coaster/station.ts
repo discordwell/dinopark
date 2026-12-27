@@ -104,7 +104,8 @@ function upright(m: Cut, color: string, x: number, z: number, low: number, high:
   }
 }
 
-function platform(m: Cut, c: CoasterInks) {
+type Clear = (x: number, z: number, low: number, top: number) => boolean
+function platform(m: Cut, c: CoasterInks, clear: Clear) {
   // Two separate platforms with the loading gauge open between them.
   m.box(c.posts, 0, deck - 0.61, 1.6, 44, 1.2, 20.8)
   m.box(c.posts, 0, deck - 0.61, -18.1, 44, 1.2, 5.8)
@@ -132,6 +133,8 @@ function platform(m: Cut, c: CoasterInks) {
     const y = Math.abs(x) === 9 ? 12.7 : 16.3
     m.box(c.posts, x, y - 0.24, -9.9, 1, 0.87, 21.4)
     for (const z of [-19.4, -7.39]) {
+      // None where a train comes in round a bend.
+      if (!clear(x, z, deck, y)) continue
       upright(m, c.posts, x, z, deck, y, 0.95)
       upright(m, c.rails, x, z, deck, deck + 1.4, 1.25)
       flat(m, c.rails, x, deck + 1.4, z, 1.25, 1.25)
@@ -147,8 +150,8 @@ function platform(m: Cut, c: CoasterInks) {
   m.box(paper, 0, deck + 1.66, -20.5, 43.4, 0.42, 0.4)
 }
 
-export const station: CoasterHand['station'] = (m, _style, c) => {
-  platform(m, c)
+export const station: CoasterHand['station'] = (m, _style, c, clear = () => true) => {
+  platform(m, c, clear)
   stairs(m, c)
   awning(m, c, 'short')
 }

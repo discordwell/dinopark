@@ -75,9 +75,9 @@ export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' |
 export function needsAt(park: FbPark, cell: number, own: number): { readonly m: number } | Refusal {
   if (!inParcel(park, cell)) return cell < 0 ? { code: 'off-site' } : { code: 'parcel-closed', cell }
   if (park.about?.tall.has(cell)) return { code: 'tall', cell }
-  const k = park.kind[cell]!, C = COASTER_CLEAR, land = park.terrain[cell] === 'ridge' ? LINE.ridgeM + 1 : 0
+  const k = park.kind[cell]!, C = COASTER_CLEAR, land = park.terrain[cell] === 'ridge' ? LINE.ridgeM + 1 : 0, high = (park.about?.high.get(cell) ?? 0) + 1
   if (own >= 0 && park.owner[cell] === own) return { m: land }
-  if (isPath(k) || isLane(k) || park.about?.kept.has(cell)) return { m: C.path + land }
+  if (isPath(k) || isLane(k) || park.about?.kept.has(cell)) return { m: Math.max(C.path + land, high) }
   if (k === KIND.pen || k === KIND.plot) { const pen = penById(park, park.owner[cell]!); return { m: pen && FB_SPECIES[pen.species].tags.includes('colossal') ? C.pen + 5 : C.pen } }
   if (k === KIND.building) {
     const house = buildingById(park, park.owner[cell]!)
@@ -96,7 +96,7 @@ export type Crossed = ReadonlyMap<number, readonly { readonly low: number; reado
  * Metres between a cabin's floor and the rails of a track that goes over the cabins there, and that goes under them (R405: from the front seat one went through a
  * cabin). Over: the cabin, its cable, and what the rails lie on. Under: the people in the train.
  */
-export const CABIN_CLEAR = { over: 5.9, under: 3.5 } as const
+export const CABIN_CLEAR = { over: 5.9, under: 3.5, /** And over a ridge, or a low house of a heart's. */ spare: 0.5 } as const
 const crossedKept = new WeakMap<FbPark, Map<number, Crossed>>()
 export function crossedBy(park: FbPark, own: number): Crossed {
   let of = crossedKept.get(park)
@@ -104,7 +104,9 @@ export function crossedBy(park: FbPark, own: number): Crossed {
   let out = of.get(own)
   if (!out) {
     const all = new Map<number, { low: number; high: number; glass?: true; cable?: true; by?: number }[]>()
-    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
+    // A track that stands among them already may be changed as it stands.
+    const mine = own < 0 ? undefined : park.coasters?.find((c) => c.id === own), met = mine ? overOf(runFor(mine)?.points ?? []) : []
+    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + CABIN_CLEAR.over && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
     for (const c of park.coasters ?? []) {
       if (c.id === own) continue
       for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: c.id }])

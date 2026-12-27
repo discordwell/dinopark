@@ -7,17 +7,18 @@ import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
 import { crossedBy } from './coasterAct.ts'
-import { ropeAt, ropeOf } from './line.ts'
+import { postAt, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
 import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { placeAt } from './tunnel.ts'
 
-/** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. */
-export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly { readonly cell: number; readonly h: number }[] {
+/** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. `side`: the squares so far to each side of its middle too. */
+export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost, side = 0): readonly { readonly cell: number; readonly h: number }[] {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
   if (rope.spans[0]!.glass) return []
   const own = new Set([...postCells(a), ...postCells(b)]), n = Math.max(1, Math.ceil(rope.long * 6))
-  return Array.from({ length: n + 1 }, (_, i) => { const p = ropeAt(rope, (rope.long * i) / n); return { cell: cellOf(Math.floor(p.x), Math.floor(p.y)), h: p.h - LINE.hangM } }).filter((p) => p.cell >= 0 && !own.has(p.cell))
+  const p = postAt(a), q = postAt(b), l = Math.max(1e-9, Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y))), ax = (-(q.y - p.y) / l) * side, ay = ((q.x - p.x) / l) * side
+  return Array.from({ length: n + 1 }, (_, i) => ropeAt(rope, (rope.long * i) / n)).flatMap((p) => (side ? [-1, 0, 1] : [0]).map((k) => ({ cell: cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k)), h: p.h - LINE.hangM }))).filter((p) => p.cell >= 0 && !own.has(p.cell))
 }
 
 const overKept = new WeakMap<readonly LinePost[], { readonly terrain: FbPark['terrain']; readonly over: readonly { readonly cell: number; readonly low: number; readonly high: number }[] }>()

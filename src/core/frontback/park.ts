@@ -142,6 +142,8 @@ export interface About {
   readonly kept: ReadonlySet<number>
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
   readonly tall: ReadonlySet<number>
+  /** Metres to the top of what a heart has standing on a cell, where a cable or a track may pass over it (R405). */
+  readonly high: ReadonlyMap<number, number>
   /** What lives on the ranges. */
   readonly herds: readonly RangeLife[]
   /** The nursery's yard with its young, and the riding loop with those under saddle: what a ride shows of them (R383). */

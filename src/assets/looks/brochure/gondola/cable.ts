@@ -15,6 +15,10 @@ export function wayPast(before: HungAt | null, at: HungAt, after: HungAt | null)
   return Math.atan2(v[0]!, v[1]!)
 }
 
+/** A cable through these places, one after another. */
+export function run(m: Cut, ink: string, wide: number, places: readonly V[]): void {
+  for (let i = 1; i < places.length; i++) m.beam(ink, places[i - 1]!, places[i]!, wide)
+}
 /** One span of one cable: from post to post, `high` metres over the ground at each share of the way. */
 export function span(m: Cut, ink: string, wide: number, a: V, b: V, high: (t: number) => number, pieces = 9): void {
   let p: V = [a[0], high(0), a[2]]

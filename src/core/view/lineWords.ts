@@ -85,6 +85,7 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   tall: 'No cable goes over that. Go round it.',
   'half-line': `A ride goes from one station to another, ${LINE.least} squares off at the least.`,
   low: 'Too low over what stands there.',
+  turn: 'No cabin turns as sharply as that. Another tower on the way round would do.',
   glass: 'No glass goes through there.',
 }
 
