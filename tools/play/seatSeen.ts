@@ -15,7 +15,7 @@ const tell = (where: string, act: Parameters<typeof seenFromSeat>[0]): void => {
   for (const { coaster, rows } of seenFromSeat(act, near)) {
     rides++
     if (rows.length === 0) clear++
-    for (const r of rows) { sum.set(r.what, (sum.get(r.what) ?? 0) + 1); console.log(`${where}: ${coaster}: ${r.what} ${r.off.toFixed(2)} m from his eyes at ${r.m} m, ${r.up.toFixed(1)} over the rails, at ${r.places} places`) }
+    for (const r of rows) { sum.set(r.what, (sum.get(r.what) ?? 0) + 1); console.log(`${where}: ${coaster}: ${r.what} ${r.off.toFixed(2)} m from his eyes at ${r.m} m, ${r.up.toFixed(1)} over the rails (${r.at}), at ${r.places} places`) }
   }
 }
 const file = flag('kept')

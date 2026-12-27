@@ -17,7 +17,7 @@ import { drawCoasters } from '../../src/game/scene/coasterNight.ts'
 import { createLand } from '../../src/game/scene/land.ts'
 import { drawTunnels } from '../../src/game/scene/tunnelNight.ts'
 
-export interface Row { readonly what: string; readonly off: number; readonly m: number; readonly up: number; readonly places: number }
+export interface Row { readonly what: string; readonly off: number; readonly m: number; readonly up: number; readonly places: number; /** The nearest point of it. */ readonly at: string }
 interface Eye { readonly x: number; readonly y: number; readonly z: number; readonly m: number }
 
 registerAssets(heartAssets)
@@ -29,7 +29,7 @@ const NOT = /^(own:(car|head)|actor|headline|held|fx|own-hand|person|animal|glin
 
 class Eyes {
   private readonly at = new Map<string, Eye[]>()
-  readonly rows = new Map<string, { off: number; m: number; up: number; places: Set<number> }>()
+  readonly rows = new Map<string, { off: number; m: number; up: number; places: Set<number>; at: string }>()
   private readonly near: number
   constructor(all: readonly Eye[], near: number) {
     this.near = near
@@ -50,9 +50,9 @@ class Eyes {
     for (const e of about) {
       const off = t.closestPointToPoint(p.set(e.x, e.y, e.z), q).distanceTo(p)
       if (off >= this.near) continue
-      const had = this.rows.get(what)
-      if (had === undefined) this.rows.set(what, { off, m: Math.round(e.m), up: q.y - e.y + SEAT_NIGHT.eye.up, places: new Set([Math.round(e.m)]) })
-      else { had.places.add(Math.round(e.m)); if (off < had.off) { had.off = off; had.m = Math.round(e.m); had.up = q.y - e.y + SEAT_NIGHT.eye.up } }
+      const had = this.rows.get(what), places = had?.places ?? new Set<number>()
+      places.add(Math.round(e.m))
+      if (had === undefined || off < had.off) this.rows.set(what, { off, m: Math.round(e.m), up: q.y - e.y + SEAT_NIGHT.eye.up, places, at: `${q.x.toFixed(1)},${q.z.toFixed(1)},${q.y.toFixed(1)}` })
     }
   }
   all(root: T.Object3D, name: (o: T.Object3D, at: T.Vector3) => string): void {
@@ -105,7 +105,7 @@ export function seenFromSeat(act: BreachAct, near: number): { readonly coaster: 
     const E = SEAT_NIGHT.eye, places = Array.from({ length: Math.floor(c.long / STEP) }, (_, i): Eye => { const p = inCar(carPose(c, i * STEP), 0, E.up, -E.back); return { x: p.x, y: p.y, z: p.z, m: i * STEP } }), eyes = new Eyes(places, near), patches = new Set<string>(), keys = new Set<string>()
     for (const e of stills) drawn(eyes, e)
     for (const g of cables) eyes.all(g, () => `cable ${g.name}`)
-    for (const g of rails) eyes.all(g, () => 'coaster')
+    for (const g of rails) eyes.all(g, () => g.name)
     for (const g of glass.pieces) eyes.all(g, () => 'glass')
     for (let i = 0; i < places.length; i += Math.round(20 / STEP)) {
       const at = { x: places[i]!.x, z: places[i]!.z }
@@ -116,6 +116,6 @@ export function seenFromSeat(act: BreachAct, near: number): { readonly coaster: 
       const there: BreachAct = { ...act, breach: { ...act.breach, opening: null, player: { ...act.breach.player, at, feet: groundAt(level, at), inside: null, underground: null } } }
       for (const e of breachView(there, []).entities) if (!NOT.test(e.key) && e.asset !== 'fp.map' && !keys.has(e.key)) { keys.add(e.key); if (Math.abs(e.at.x - at.x) < 40 && Math.abs(e.at.z - at.z) < 40) drawn(eyes, e); else keys.delete(e.key) }
     }
-    return { coaster: c.of.name, rows: [...eyes.rows].map(([what, r]) => ({ what, off: r.off, m: r.m, up: r.up, places: r.places.size })).sort((a, b) => a.off - b.off) }
+    return { coaster: c.of.name, rows: [...eyes.rows].map(([what, r]) => ({ what, off: r.off, m: r.m, up: r.up, places: r.places.size, at: r.at })).sort((a, b) => a.off - b.off) }
   })
 }
