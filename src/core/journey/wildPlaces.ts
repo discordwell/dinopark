@@ -27,7 +27,8 @@ export interface WildLand {
 }
 
 const NATURAL: readonly NaturalPlace[] = ['teeth', 'windfall', 'left', 'mere', 'thorn', 'knoll', 'teeth', 'left']
-const all = Object.keys(WILD_PLACES) as WildPlace[]
+/** Those that lie out in the open land: not what lies across a road that is shut (roadStubs.ts). */
+const all = (Object.keys(WILD_PLACES) as WildPlace[]).filter((k) => k !== 'bus' && k !== 'tangle')
 
 const shuffled = <T>(of: readonly T[], rng: Rng): T[] => { const out = [...of]; for (let i = out.length - 1; i > 0; i--) { const j = rng.int(i + 1); [out[i], out[j]] = [out[j]!, out[i]!] } return out }
 

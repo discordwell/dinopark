@@ -101,7 +101,9 @@ export interface LandStand {
  * R386: what lies out in the open land beside a road of the night, each to be told from every other in the dark (src/core/data/wild.ts has their bodies, src/assets/looks/brochure/wild draws them): the
  * laughing head off a roof, what an animal came in, a lorry on its side, a skeleton, a tent, the rings of a drain, a mast come down, a hollow stump, a house in ruins, a launch far from any water.
  */
-export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat'
+export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat' | AcrossRoad
+/** R437, R445: those that lie across a road of the paper's which nobody goes tonight, and nowhere else: a shuttle on its side with claws gone through its roof, the reserve's wire torn out and dragged over it. */
+export type AcrossRoad = 'bus' | 'tangle'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
 export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
