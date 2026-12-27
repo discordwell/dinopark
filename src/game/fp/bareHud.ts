@@ -13,7 +13,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { FirstPersonView, GuardScene, SoundCue } from '../../contract/view.ts'
 import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { bindSays, doorSays, lampSays } from '../../core/data/ownHands.ts'
+import { LOW_ASKS, bindSays, doorSays, lampSays, lowSays } from '../../core/data/ownHands.ts'
 import { pushSays } from '../../core/data/trolley.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { ROSTER } from '../../core/data/risk.ts'
@@ -55,18 +55,35 @@ export function createWritten(): (sounds: readonly SoundCue[], frameSeconds: num
   }
 }
 
+/** R426: whether the key for getting down is named now: from his own first "Get down" on, till he is down or it has stood there long enough; once, and not if he has been down before. */
+export function createLowAsks(): (sounds: readonly SoundCue[], frameSeconds: number) => boolean {
+  let knows = false
+  let wait = 0
+  let left = 0
+  return (sounds, frameSeconds) => {
+    if (knows) return false
+    if (wait > 0) wait = Math.max(0, wait - frameSeconds)
+    else if (left > 0 && (left -= frameSeconds) <= 0) knows = true
+    for (const c of sounds) {
+      if (c.sound === 'step.down') knows = true
+      else if (c.sound === 'voice.say' && c.line === 'you.low' && left <= 0) { wait = c.after ?? 0; left = LOW_ASKS }
+    }
+    return !knows && left > 0 && wait === 0
+  }
+}
+
 export function createBareHud(overlay: HTMLElement): Hud {
   const root = document.createElement('div')
   root.className = 'bare-hud'
-  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="lesson lamp" hidden></p><p class="lesson push" hidden></p><p class="lesson bind" hidden></p><p class="lesson shut" hidden></p><p class="written" hidden></p>`
+  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="lesson lamp" hidden></p><p class="lesson push" hidden></p><p class="lesson bind" hidden></p><p class="lesson shut" hidden></p><p class="lesson low" hidden></p><p class="written" hidden></p>`
   overlay.append(root)
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!
-  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), lamp: q('.lamp'), push: q('.push'), bind: q('.bind'), shut: q('.shut'), written: q('.written') }
+  const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), lamp: q('.lamp'), push: q('.push'), bind: q('.bind'), shut: q('.shut'), low: q('.low'), written: q('.written') }
   const show = (node: HTMLElement, on: boolean) => {
     if (node.hidden === on) node.hidden = !on
   }
   const rimOf = createRim()
-  const written = createWritten()
+  const written = createWritten(), asksLow = createLowAsks()
   const scenes = new Map<string, GuardScene>()
   let blood: { columns: number; drawing: ReturnType<typeof createHurtVeins>; pixels: ImageData; ctx: CanvasRenderingContext2D } | null = null
   const bloodOf = (columns: number) => {
@@ -115,6 +132,10 @@ export function createBareHud(overlay: HTMLElement): Hud {
       const push = view.room?.pushes === true && dark === 0
       show(el.push, push)
       if (push && el.push.textContent === '') el.push.innerHTML = `<b>${esc(pushSays(KEY.ahead, KEY.back, KEY.use))}</b>`
+      // R426: and the one that gets him down, as his own voice asks it of him.
+      const low = asksLow(view.sounds, frameSeconds) && dark === 0
+      show(el.low, low)
+      if (low && el.low.textContent === '') el.low.innerHTML = `<b>${esc(lowSays(KEY.low))}</b>`
       const line = written(view.sounds, frameSeconds)
       const words = line !== null && settings().written ? LINES[line] : undefined
       show(el.written, words !== undefined)
