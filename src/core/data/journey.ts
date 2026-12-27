@@ -298,7 +298,7 @@ export const CARS = {
   off: { every: 3, metres: 48, seconds: 170, in: 14, near: 24, tries: [0, 25, 50, 75, 100] },
   /** The second. One alone comes up beside it, `from` behind to `level` (its middle: its head is `head` farther on, at his window and short of the mirror), from `wide` out to `off` from the jeep's middle, in `comes`; stays so long, looking in between these; and falls back so far in
    *  `goes`. Not before he has driven for `after`, at `pace` or more; under `leaves` it is gone at once. Its feet are heard every so often. */
-  alone: { after: 7, pace: 7, leaves: 5, from: -11, level: -1.1, head: 1.3, wide: 4.4, off: 2.35, comes: 2.6, stays: 8.6, goes: 2.4, back: 17, looks: [[2.4, 4.3], [6, 7.9]] as readonly (readonly [number, number])[], turns: 0.32, feet: 0.21 },
+  alone: { after: 7, pace: 7, leaves: 5, from: -11, level: -0.75, head: 0.9, wide: 4.4, off: 2.35, comes: 2.6, stays: 8.6, goes: 2.4, back: 17, looks: [[2.4, 4.3], [6, 7.9]] as readonly (readonly [number, number])[], turns: 0.32, feet: 0.21 },
   /** Its lamps go down by themselves so long after it has stopped, over so long. */
   dims: { after: 13, over: 5 },
   /** The third. What feeds across the road is put there while he is between these from it; the road goes on for no more than `ends` past it, and round it on either hand `room` metres are open. A shot nearer than
