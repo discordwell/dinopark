@@ -13,6 +13,7 @@ import type { Run } from '../running/state.ts'
 import { RUN_RULES_STAMP } from '../running/step.ts'
 import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
+import { withHouseNames } from '../areas/resortNames.ts'
 import { enterIsle, isleAt, isleRuns, tickIsle, type IsleEntry, type IsleRun } from '../areas/run.ts'
 import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
@@ -112,7 +113,7 @@ export function openIsle(text: string): IsleOpened | null {
       if (!same && !lives(readFile(file, alone).run)) continue
       const { run, gone, night } = readFile(file, alone)
       // Not while its night is ahead: the morning after that makes them.
-      if (!run.cut) run.isle = crewSince(run.isle, night !== undefined)
+      if (!run.cut) run.isle = withHouseNames(crewSince(run.isle, night !== undefined))
       return { run, gone, night, fight: run.escape ? maybe(fightShape).read(file.fight, TODAY) : undefined, savedAt: Number(file.savedAt) }
     } catch { /* with nobody on it, then; or not at all */ }
   }

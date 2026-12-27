@@ -8,6 +8,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../.
 import { FB_BUILDING, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { animalPriceM, tryAct, type AreaAct } from '../../core/areas/acts.ts'
 import { livingBy, namelessIn } from '../../core/areas/roamers.ts'
+import { houseName } from '../../core/areas/resortNames.ts'
 import { areaOf, type Head, type Isle, type Range } from '../../core/areas/state.ts'
 import { LENT_M } from '../../core/areas/site.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
@@ -42,7 +43,8 @@ export function givesAway(isle: Isle, a: AreaAct): Gives | null {
     case 'send': { const f = a.from, at = 'pen' in f ? areaOf(isle, f.area) : undefined, name = at && 'pen' in f ? livingBy(at, f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
     case 'pullDown': {
       if (!area) return null
-      if (area.resorts.some((x) => x.id === a.resort)) return { animals: 0, worthM: RESORT.priceM, what: 'the resort' }
+      const hotel = area.resorts.find((x) => x.id === a.resort)
+      if (hotel) return { animals: 0, worthM: RESORT.priceM, what: houseName(hotel) }
       if (area.nursery?.id === a.resort) return { animals: 0, worthM: NURSERY.priceM, what: 'the nursery' }
       return area.sky?.lookouts.some((x) => x.id === a.resort) ? { animals: 0, worthM: NET.lookoutM, what: 'the lookout' } : null
     }

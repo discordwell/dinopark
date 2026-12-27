@@ -98,7 +98,7 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
   made.push(sheet)
   const metal = new Map<string, T.ShaderMaterial>()
   const brassOf = (name: string, wide: number, door?: NameSpot['door']): T.ShaderMaterial =>
-    plateOf(`${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`, door === undefined ? 0 : door.home ? 1 : -1, () => (door === undefined ? face(name, wide) : enamel(door, wide)))
+    plateOf(`${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`, door === undefined || door.home === null ? 0 : door.home ? 1 : -1, () => (door === undefined ? face(name, wide) : enamel(door, wide)))
   /** A sheet of metal with `drawn` on it: under the night's lamps (0), under one of its own (1), or by the hall's (-1; a picture's colours are seen there all the same, -2). Made once for each `key`. */
   const plateOf = (key: string, lit: number, drawn: () => HTMLCanvasElement): T.ShaderMaterial => {
     const known = metal.get(key)

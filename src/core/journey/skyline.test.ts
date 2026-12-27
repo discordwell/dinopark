@@ -16,7 +16,7 @@ import { roadFrom, startJourney } from './areas.ts'
 import { layLeg } from './legs.ts'
 import { metresOf, pointAlong } from './roadLine.ts'
 import { roadNight } from './road.ts'
-import { offRoad, skylineOf, standsIn } from './skyline.ts'
+import { offRoad, skylineOf, standsHigher, standsIn } from './skyline.ts'
 
 let isle: Isle, act: BreachAct
 beforeAll(() => {
@@ -71,6 +71,14 @@ describe('his skyline from a road', () => {
     expect(skylineLamps(act.level, { ...at, y: y + 30 }).length).toBeGreaterThanOrEqual(skylineLamps(act.level, { ...at, y: y + 0.4 }).length)
     const { skyline: _s, ...before } = act.level
     expect(skylineLamps(before, { ...at, y })).toEqual([])
+  })
+
+  it('what he walks towards grows all the way, and is still seen from afar (603)', () => {
+    const toEye = (far: number): number => standsHigher(far) / far, ways = Array.from({ length: 21 }, (_, i) => 100 + i * 50)
+    ways.slice(1).forEach((far, i) => expect(toEye(ways[i]!) / toEye(far)).toBeGreaterThan(1.02))
+    expect(toEye(230) / toEye(506)).toBeGreaterThan(1.4)
+    expect(standsHigher(SKYLINE.far)).toBeGreaterThan(2)
+    expect(standsHigher(SKYLINE.as)).toBe(1)
   })
 
   it('a coaster stands with its rails all round and as high as an area\'s night has it; a gondola with its towers and the cable between', () => {

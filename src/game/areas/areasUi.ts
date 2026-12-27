@@ -37,6 +37,7 @@ import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
+import { RESORT_NAME_MAX } from '../../core/areas/resortNames.ts'
 import { roomHere } from '../../core/areas/roomHere.ts'
 import type { Part } from '../../core/areas/fits.ts'
 import { isleNo } from './isleNo.ts'
@@ -201,7 +202,8 @@ const CSS = `
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
 /* Two rows from the first: a tab that comes moves no crate from under the pointer. */
-.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px}
+/* And they stay where they are as the list under them is scrolled: they were gone from under his hand, and the press took a crate (day-7, D374). */
+.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px;position:sticky;top:-7px;z-index:2;margin:-7px -7px 0;padding:7px 7px 4px;background:var(--stock,#fff5d5)}
 .ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
@@ -240,6 +242,8 @@ const CSS = `
 .ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .ar .wish .w.wrote{background:#fffdf2;border:1.5px solid #12384955;border-radius:7px;padding:5px 6px;margin:-1px -4px 2px}
+/* What is missing has the whole width of the row under it: beside the sum it had been ten lines of a word each (looked at, 2026-12-27). */
+.ar .wish .w.wrote:has(.lacks){flex-wrap:wrap}.ar .wish .w.wrote>span{min-width:0}.ar .wish .w .lacks{flex:1 0 100%;font-family:inherit;color:var(--bad)}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
@@ -260,7 +264,7 @@ const CSS = `
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
-.ar .card .h input{flex:1;min-width:0;font:700 16px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
+.ar .card .h input{flex:1;min-width:0;font:700 16px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .h input[data-house]{font:700 15px Georgia,serif;text-transform:none}
 .ar .card .x{border:0;background:none;padding:0 4px}
 .ar .card .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ar .card .r>span{flex:1}
@@ -445,8 +449,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLInputElement)) return
-    const { pen, flyer, young, calf } = e.target.dataset, v = e.target.value
-    if (calf) { if (v.trim()) on.act('nameCalf', { id: e.target.dataset.range, key: calf, v } as unknown as DOMStringMap) }
+    const { pen, flyer, young, calf, house } = e.target.dataset, v = e.target.value
+    // The card is drawn again with whatever it is called now: a name that is none leaves the old one.
+    if (calf) { if (v.trim()) { e.target.blur(); on.act('nameCalf', { id: e.target.dataset.range, key: calf, v } as unknown as DOMStringMap) } }
+    else if (house) { on.act('nameHouse', { id: house, v } as unknown as DOMStringMap); htmls.delete(card) }
     else if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
     else if (young) on.act('nameYoung', { id: young, v } as unknown as DOMStringMap)
   })
@@ -587,7 +593,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
-    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}${party.missing ? `<small class="bad" style="display:block;font-family:inherit">${esc(party.missing)}</small>` : ''}${party.gives ? `<small class="good" style="display:block;font-family:inherit">${esc(party.gives)}</small>` : ''}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em></div>` : ''
+    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}${party.gives ? `<small class="good" style="display:block;font-family:inherit">${esc(party.gives)}</small>` : ''}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em>${party.missing ? `<small class="bad lacks">${esc(party.missing)}</small>` : ''}</div>` : ''
     const asks = wrote + (offer ? offerRow(offer) : '') + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join('')
     if (!still.waits(wish, asks)) set(wish, asks)
   }
@@ -681,7 +687,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const full = m.reading.heldBy === 'beds'
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left.
           if (!full && (!r.loud || !m.rooms) && r.joined) continue
-          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
@@ -763,7 +769,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
           place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))
-          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
+          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'The hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
@@ -823,9 +829,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     }
     hidden(card, html === '' || !at)
     if (!html || !at) return
-    // A name half written is not drawn over.
-    const at_ = document.activeElement
-    if (!(at_ instanceof HTMLInputElement && card.contains(at_) && at_.value !== at_.defaultValue)) set(card, html)
+    // While he writes a name on it, it is not written anew under his letters: the rooms let change with every plane.
+    if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
     const p = at as { x: number; y: number }
     // Beside the panels down the window's right side, never over them.
     const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))

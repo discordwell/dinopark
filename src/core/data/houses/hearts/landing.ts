@@ -115,6 +115,8 @@ const hotel: Plan = {
     // 555 (playtest day-6, 2026-12-27: "a wide open doorway from the kitchen into the dining hall that lets nobody through"): the kitchen's hatch is a counter from both sides, and got over (HEIGHTS.sill).
     box(55.5, 23.1, 60.5, 23.7, 1.15, 'counter'), dress('crockery', 58, 23.4, 0, 1.15),
   ],
+  // Over the lobby's door, under the letters of the hotel.
+  board: { at: { x: 36, z: 38.3 }, y: 5.4, width: 7.4, height: 1.2 },
   movers: [
     { what: 'lift', at: { x: 28.5, z: 21 }, turn: PI / 2, beat: { every: 9, lit: 3.6 } },
     { what: 'belt', at: { x: 0, z: 0 }, turn: 0, base: 0.42, line: [{ x: 9.2, z: 37.4 }, { x: 9.2, z: 28.9 }, { x: 9.2, z: 17.7 }, { x: 20.7, z: 17.7 }, { x: 20.7, z: 28.9 }, { x: 9.2, z: 28.9 }], count: 7 },

@@ -13,7 +13,7 @@ import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
 import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
 import { isHis } from '../../core/areas/dear.ts'
-import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
+import { mayPair, restsNow, watcherOf, yardFull, type PairReading } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { NOTHING, callOf, calls, coupleOf, type LooksFor } from '../../core/areas/looksFor.ts'
 import { isWhom, mayGo, forHis } from '../../core/areas/orders.ts'
@@ -28,7 +28,7 @@ import { isPressed } from '../builder/press.ts'
 import { SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { COPY_NAME, THE_BREED, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
-import type { YoungUse } from './broodUi.ts'
+import { restButton, type Resting, type YoungUse } from './broodUi.ts'
 import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
@@ -180,6 +180,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return out as Genes
   }
 
+  /** Two of an area that lay together, and how they rest (D377). */
+  const restsOf = (a: AreaReading, p: PairReading): Resting | null => {
+    const [x, y] = p.pens.map((id) => penById(a.area.site, id)?.who)
+    return x === undefined || y === undefined ? null : { who: coupleOf(x, y).join(), now: p.why === 'rests' ? 'his' : restsNow(bred(), a.area, p) ? 'full' : null }
+  }
+  /** The button for it on the card of either of them, and on their page. */
+  const restOf = (area: HeartId, pen: number, cls: 'wide' | ''): string => { const a = readingOf(area), p = a?.brood?.pairs.find((q) => q.pens.includes(pen)), r = a && p && restsOf(a, p); return r ? restButton(r, cls) : '' }
   /** Every two that lay together, wherever they stand. */
   const couples = (): Couple[] => readIsle(isle()).areas.flatMap((a) => (a.brood?.pairs ?? []).flatMap((p): Couple[] => {
     const [x, y] = p.pens.map((id) => penById(a.area.site, id)!), two = x!.who === undefined || y!.who === undefined ? null : coupleOf(x!.who, y!.who)
@@ -381,7 +388,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const seen = [p, q].map((x) => ({ x, by: watcherOf(area, x) })).find((x) => x.by !== null)
     if (seen) return says(WAY_SAYS.watched(penById(area.site, seen.by!)?.name ?? 'The pack on the range', seen.x.name), 'bad')
     const pair = readingOf(a.area)?.brood?.pairs.find((r) => r.pens.includes(p.id) && r.pens.includes(q.id))
-    return pair?.lays ? says(WAY_SAYS.laying(eggsWhen(readingOf(a.area)!, pair)), 'good') : pair ? says(pairSays(readingOf(a.area)!, pair).text, 'bad') : `<div style="margin-top:5px"><button data-b="putTogether" data-area="${a.area}" data-x="${p.id}" data-y="${q.id}">${WAY_SAYS.together}</button></div>`
+    return pair?.lays ? says(WAY_SAYS.laying(eggsWhen(readingOf(a.area)!, pair)), 'good') : pair ? says(pairSays(readingOf(a.area)!, pair).text, pair.why === 'rests' ? 'dim' : 'bad') : `<div style="margin-top:5px"><button data-b="putTogether" data-area="${a.area}" data-x="${p.id}" data-y="${q.id}">${WAY_SAYS.together}</button></div>`
   }
   /** Of all that live, lie or stand in crates here, the one that has most of what he drew. */
   const nearest = (): { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null => {
@@ -440,7 +447,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const a = penOwned(page.area, page.a), b = penOwned(page.area, page.b), now = readingOf(page.area)?.brood
     if (!a || !b || !now) return null
     const mate = pairsNow(now, page.a)
-    return ['breed match', matchHtml(a, b, inSight(page.area, page.a).map((o) => ({ o, now: o.at.kind === 'pen' && o.at.pen === mate })), names, want, picture, mate === page.b, labOf(page.area, a, b))]
+    return ['breed match', matchHtml(a, b, inSight(page.area, page.a).map((o) => ({ o, now: o.at.kind === 'pen' && o.at.pen === mate })), names, want, picture, mate === page.b, labOf(page.area, a, b), mate === page.b ? restOf(page.area, page.a, '') : '')]
   }
 
   const twinButton = (area: HeartId, pen: number): string => {
@@ -490,8 +497,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
           const best = Math.max(0, ...ownedOf(i, HATCHERY.growDays).filter((o) => o.name !== h.name).map((o) => towards(want, o.species, o.genes)?.has ?? 0))
           if (near && !near.it && near.has > best) on.say(NURSE, SAY_BREED.nearest(h.name, want!.name, lookSays(h.species, h.genes, met())), 8)
           else if (!near && shownSaid < 2 && rowsOf(h.species, h.genes, met()).length) { shownSaid++; on.say(NURSE, `${h.name} has hatched. ${lookSays(h.species, h.genes, met())}.`, 6) }
-          const b = areaOf(i, h.area)?.brood, room = readingOf(h.area)?.brood?.holds.room ?? NURSERY.room
-          if (b && b.young.length >= room) on.once(`full:${Math.floor(i.day / 7)}`, NURSE, SAY_BROOD.full, 6)
+          const at = readingOf(h.area), pairs = at?.brood?.pairs.filter((p) => restsNow(bred(), at.area, p)).map((p) => p.pens.map((id) => penById(at.area.site, id)?.name ?? '') as [string, string]) ?? []
+          if (pairs.length) on.once('resting', NURSE, SAY_BROOD.resting(pairs), 11)
+          else if (at && yardFull(at.area)) on.once(`full:${Math.floor(i.day / 7)}`, NURSE, SAY_BROOD.full, 6)
           return true
         }
         case 'grown': {
@@ -559,7 +567,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why, breedOf(bred(), species, genes)?.name),
     young: (species, genes, coat) => on.portraits.young(species, genes, coat ?? null),
     grown: (species, genes, coat) => on.portraits.of(species, genes, coat ?? null),
-    mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') +
+    mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') + restOf(area, pen, 'wide') +
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     places(who) {
       const area = who.at.kind === 'young' ? who.at.area : on.active(), rows = places(area, { ...who, name: '', who: undefined, coat: undefined })
@@ -567,6 +575,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     },
     use: {
       pages: () => bred().clutches > 0,
+      rests: restsOf,
       near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
       calls: (c) => calls(isle(), c),
       looks: () => (!mayTell() ? null : bred().looks ? SAY_NURSE.short(bred().looks!, bred().want?.name ?? null, couples()) : SAY_NURSE.every),

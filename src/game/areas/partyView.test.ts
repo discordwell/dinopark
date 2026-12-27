@@ -1,12 +1,14 @@
 /** "Class 3b is here, all twenty-six of them", and three or four people stood at the rail (playtest day-4, D143, 2026-12-26). */
 import { expect, it } from 'vitest'
 import { areaAct, landIsle, tryAct, type AreaAct } from '../../core/areas/acts.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { squaresUnder, statueFor } from '../../core/areas/parties.ts'
+import { areaOf, type Isle, type Party } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { TURNS, cellOf, sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { TURNS, cellOf, cheb, penEnds, sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { SH, SW } from '../../core/frontback/pieces.ts'
 import { PARTY_SAYS, PARTY_STANDS } from '../../core/view/partyWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
-import { atTheRail, printOf } from './partyView.ts'
+import { atTheRail, partyLacks, printOf } from './partyView.ts'
 
 it('takes the picture somebody pays with so that the pens just fill it, one or two (R419)', () => {
   const pen = (x: number, y: number): FbPen => ({ ...areaOf(islands().next().value!, 'landing')!.site.pens[0]!, corner: cellOf(x, y) })
@@ -36,6 +38,24 @@ function* islands(): Generator<Isle> {
     }
   }
 }
+
+/** day-7 (D359, D370): a golden Hazel stood by Bramble for the photographer, and his row spoke of the living Hazel alone. */
+it('says of a statue he has set for one of two how far it is, and of the animals where none is meant for it', () => {
+  const isle: Isle = { ...landIsle(3, { cashM: 900, crates: [{ species: 'triceratops', name: 'Bramble' }, { species: 'velociraptor', name: 'Hazel' }] }), cashM: 900 }
+  let at: Isle | null = null
+  for (let c = 0; c < 600 && !at; c++) for (const turn of TURNS) { const out = areaAct(isle, { do: 'uncrate', area: 'landing', crate: isle.crates[0]!.key, corner: c, turn }); if (out.ok && penEnds(out.isle.areas[0]!.site.pens[0]!).front % 30 > 12) { at = out.isle; break } }
+  const pen = at!.areas[0]!.site.pens[0]!, front = penEnds(pen).front, p: Party = { kind: 'sees', nth: 0, on: 1, by: 4, paysM: 12, costM: 3, how: 'rail', who: isle.crates.map((c) => c.who!) }
+  expect(partyLacks(at!, p)).toBe('Hazel is in no pen yet')
+  const said = new Set<string>()
+  for (let spot = 0; spot < SW * SH; spot += 7) {
+    const out = areaAct(at!, { do: 'site', area: 'landing', action: { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 0, ink: 0, model: { species: 'velociraptor', name: 'Hazel' } }] } })
+    if (!out.ok || statueFor(out.isle, p)) continue
+    const far = Math.min(...squaresUnder({ kind: 'statue', spot, turn: 'south' }).map((c) => cheb(c, front)))
+    said.add(partyLacks(out.isle, p))
+    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s rail: 3 at most` : 'Hazel is in no pen yet')
+  }
+  expect(said.size).toBeGreaterThan(1)
+})
 
 it('has as many at a rail as the letter says, on the day it says so', () => {
   let rails = 0, all = 0

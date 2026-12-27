@@ -137,7 +137,7 @@ import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
 import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PARTY_THANKS, PRINT_SAYS, TILL_DUSK, givesOf } from '../../core/view/partyWords.ts'
-import { atTheRail, heardThere, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, stoneOffer, tailOf } from './partyView.ts'
+import { atTheRail, heardThere, partyLacks, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, footSmall, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
@@ -154,6 +154,7 @@ import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { SPOT } from '../../core/data/scenery.ts'
 import { asideFor, goesFor } from './aside.ts'
 import { townLights } from './townLife.ts'
+import { ON_ITS_WAY, asksHim, onItsWay } from './underWay.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { byTheCrates, createCarerStands } from '../running/carerStands.ts'
 import { carerParts, carerSays } from '../../core/view/carerWords.ts'
@@ -589,6 +590,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const tell = (h: Happened): void => {
     const his = hisOwnIn(h, r.isle)
     if (his) ownComes(his)
+    if (speed > 0 && asksHim(r.isle, h)) speed = 0
     switch (h.kind) {
       // Before anything else that morning brings: no letter comes till it is said.
       case 'greets': { const m = lateMorning(r.isle.crew!, r.isle.seed); if (m) { speak({ who: null, line: m.text, seconds: 14, as: m.by }); own.quiet(clock + 15) } break }
@@ -695,7 +697,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // What is said of the dusk to come is not said after it.
         const till = h.how === 'met' && ofDay(r.tick) < OPEN_TICKS ? TILL_DUSK(p.said) : null, on = r.isle.day
         if (till !== null) { say(null, while_(till, () => r.isle.day === on && ofDay(r.tick) < OPEN_TICKS), 8, undefined, undefined, from); ahead(till); break }
-        say(null, h.how === 'met' ? PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
+        const why = h.how === 'missed' && p.kind === 'sees' ? partyLacks(r.isle, p) : ''
+        say(null, h.how === 'met' ? PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from, why), why ? 12 : 8, undefined, undefined, h.how === 'met' ? from : undefined)
         if (h.how === 'met') ahead(PARTY_THANKS(p, names))
         break
       }
@@ -1134,6 +1137,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // From then on it is somebody, and its card opens.
         case 'nameCalf': if (doAct({ do: 'nameCalf', area, range: id, key: Number(d.key), name: d.v! })) { sound('ui.click'); look(Number(d.key)) } break
         case 'nameYoung': doAct({ do: 'young', area, key: id, to: { name: d.v! } }); break
+        case 'nameHouse': if (doAct({ do: 'nameHouse', area, resort: id, name: d.v! })) sound('ui.click'); break
         case 'paintYoung': if (doAct({ do: 'young', area, key: id, to: { coat: repainted(areaOf(r.isle, area)?.brood?.young.find((y) => y.key === id)?.coat, d.v!) } })) sound('ui.click'); break
         case 'sellYoung': if (doAct({ do: 'young', area, key: id, to: 'sell' }, yardOf(areaOf(r.isle, area)))) { inspect = null; sound('island.coin') } break
         case 'hatch': if (doAct({ do: 'hatch', area, clutch: id })) sound('ui.click'); break
@@ -2127,7 +2131,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
 
   // ---------------------------------------------------------------- the pointer, the wheel, the keys
-  let press: { x: number; y: number; moved: boolean; grab: { x: number; z: number } | null; view: IslandView; button: number } | null = null
+  let press: { x: number; y: number; moved: boolean; grab: { x: number; z: number } | null; view: IslandView; button: number; /** The map was still on its way (D379). */ early: boolean } | null = null
   const keys = new Set<string>(), tapped = new Set<string>()
   /** The press has taken up a post of a gondola, or its cable. */
   let drags = false
@@ -2150,9 +2154,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.button === 2 || control || seat.on()) return
     canvas.setPointerCapture(e.pointerId)
     pointer = { x: e.clientX, y: e.clientY }
-    press = { x: e.clientX, y: e.clientY, moved: false, grab: scene.groundAt(e.clientX, e.clientY), view, button: e.button }
-    if (tool?.kind === 'range' && e.button === 0 && from === null) from = cellAt(pointer)
-    drags = e.button === 0 && !tool && !garden.hand.holding() && !looking && view.half <= WHOLE_FROM && lines.has(active) && lines.now().draws()
+    press = { x: e.clientX, y: e.clientY, moved: false, grab: scene.groundAt(e.clientX, e.clientY), view, button: e.button, early: onItsWay(view, glide?.to ?? null) }
+    if (tool?.kind === 'range' && e.button === 0 && from === null && !press.early) from = cellAt(pointer)
+    drags = e.button === 0 && !press.early && !tool && !garden.hand.holding() && !looking && view.half <= WHOLE_FROM && lines.has(active) && lines.now().draws()
   }
   const onMove = (e: PointerEvent): void => {
     if (seat.on()) return
@@ -2172,6 +2176,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = press
     press = null
     pointer = { x: e.clientX, y: e.clientY }
+    // What he pressed on is not where it was: nothing in his hand is set down by it.
+    if (p.early && p.button === 0 && handFull() && view.half <= WHOLE_FROM && (!p.moved || garden.hand.draws() || tool?.kind === 'range')) return no.say(ON_ITS_WAY)
     if (garden.hand.draws() && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
     if (drags) { drags = false; if (p.moved) return lines.now().drawn(true) }
     if (tool?.kind === 'range' && p.button === 0) {

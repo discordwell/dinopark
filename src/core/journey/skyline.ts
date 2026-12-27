@@ -64,6 +64,9 @@ function hung(a: Spot3, b: Spot3, thick: number): Raw['bars'] {
   return [0, 1, 2, 3].map((i) => ({ a: at(i / 4), b: at((i + 1) / 4), thick }))
 }
 
+/** How many times as high as it is a thing stands, seen from so far (game/horror/skyline.ts draws it so). */
+export const standsHigher = (far: number): number => Math.sqrt(Math.max(1, far / K.as))
+
 /** How far a place is from the nearest of the road's arms. */
 export const offRoad = (road: Pick<RoadLevel, 'lines'>, p: Vec2): number => Math.min(...road.lines.flatMap((l) => l.slice(1).map((b, i) => distance(p, nearestOn(l[i]!, b, p)))))
 const nearestOn = (a: Vec2, b: Vec2, p: Vec2): Vec2 => { const d = sub(b, a), n = d.x * d.x + d.z * d.z; return n === 0 ? a : add(a, scale(d, Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / n)))) }

@@ -809,8 +809,8 @@ export interface NameSpot {
   readonly facing: number
   readonly width: number
   readonly height: number
-  /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. */
-  readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean }
+  /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. Null: over a house's own door, by what light there is. */
+  readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean | null }
   /** R381: here hangs no name but the animal itself, that one and no other, as the printed map draws it: in its coat, with its marks. `lit`: from behind, or by what lamps there are. */
   readonly animal?: { readonly lit: boolean }
 }
