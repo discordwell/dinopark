@@ -3,6 +3,7 @@
 //   gate   as he comes in by the area's gate, looking to the first board of the way; board: ten metres before the second; house: thirty metres before the house
 //   round0 to round3  its mouth from ten metres, or as far off as it is seen from: from before it and from each side; mouth  before it, two steps off; open: it stands open and he looks down it; foot: just come down, looking along it; well: at its foot, looking up
 //   along  half way, toward the hall, standing (in the nest on his knees); low: crouched; turn: before its corner; door: its last steps, the hall's end before him; hall: that end from within the hall
+//   awake0 to awake2  before the nest of the three as they are up, 1.3 s apart; left1, left2  before the two nests that are left
 //   thing  three metres before a place where somebody sleeps or a board is gone, half awake; met: what goes wrong there (one that is up and beats at him, the heap and her tread, the head in the hole)
 //   --states only writes dist/look-states/way-AREA-AT.json, to be played from (tools/proof/hand.ts): `play` at its foot, everything alive; `gateplay` at the gate
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -74,6 +75,9 @@ function stood(act: BreachAct, at: string): BreachAct {
     case 'turn': return inside(h.bend === undefined ? long * 0.4 : Math.hypot(h.bend.x - h.mouth.x, h.bend.z - h.mouth.z) + 5)
     case 'door': return inside(4.5)
     case 'hall': { const a = inside(1), on = alongTunnel(h, 0), p = add(on.at, scale(on.dir, -4.5)); return { ...a, breach: { ...a.breach, player: { ...a.breach.player, ...looks(p, on.at, 0.08), stance: 'walk' } } } }
+    // 515, 514: the nest where they lie, he before it and they awake, a moment apart; and the two that are left.
+    case 'awake0': case 'awake1': case 'awake2': { const a = inside(near + 1.7, { stirs: spots.map(() => 1), woke: spots.map((_, k) => (k === i ? ago(1) : null)) }); return { ...a, breach: { ...a.breach, tick: (b.tick + Math.round(Number(at.at(-1)) * 1.3 * TICK_HZ)) as Tick } } }
+    case 'left1': case 'left2': return inside((spots.at(-1 - Number(at.at(-1))) ?? near) + 1.7)
     case 'thing': return inside(near + 3, { stirs: spots.map((_, k) => (k === i ? 0.6 : 0)), ...(way === 'feed' ? { over: { actor: b.actors.find((a) => a.pack !== null)!.id, kind: 'velociraptor', metres: near - 1.5, goes: 1, knows: 0.3, does: 'walks', since: ago(4), still: 0, here: 4 } } : {}) })
     case 'met': return way === 'feed' ? inside(near + 3.4, { over: { actor: b.actors.find((a) => a.pack !== null)!.id, kind: 'velociraptor', metres: near, goes: 1, knows: 1, does: 'head', since: ago(1.2), spot: i, still: 0, here: 9 } })
       : way === 'nets' ? inside(near + 4, { stirs: spots.map((_, k) => (k === i ? 1 : 0)), woke: spots.map((_, k) => (k === i ? ago(0.65) : null)) }) : inside(near + 2.4, { stirs: spots.map((_, k) => (k >= i - 1 ? 1 : 0)), woke: spots.map((_, k) => (k >= i - 1 ? ago(1.5) : null)) })

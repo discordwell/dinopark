@@ -121,7 +121,7 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
   return out
 }
 /** A site as it is kept: nothing of what it was lent with. */
-const kept = ({ about: _about, ...site }: FbPark): FbPark => site
+const kept = ({ about: _about, brought: _brought, ...site }: FbPark): FbPark => site
 
 export type SiteOutcome =
   | { readonly ok: true; readonly area: Area; readonly priceM: number; readonly laid: Laid }
