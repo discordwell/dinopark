@@ -331,7 +331,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     else if (action.type === 'decor' && action.put.length) saleLast = false
     // No van comes for one he made nothing of (fetchedNow), and nothing of its pen is left: its keeper stands on that ground (R410). Had back, it is his again.
     const went = action.type === 'sell' ? penById(before, action.id) : undefined
-    if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'fetched', run.tick), { x: (xOf(went.corner) + sideOf(went) / 2) * M, z: (yOf(went.corner) + sideOf(went) / 2) * M, facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) })
+    if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'sold', run.tick), { x: (xOf(went.corner) + sideOf(went) / 2) * M, z: (yOf(went.corner) + sideOf(went) / 2) * M, facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) })
     if (action.type === 'unsell') for (const p of run.park.pens) if (!penById(before, p.id)) keeperStands.drop('zoo', p.id)
     // What the click earned, said once: a star more on a standing pen, or the first pen's.
     const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))

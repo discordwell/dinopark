@@ -47,8 +47,10 @@ it('has each beside the first of his that waits in its crate, and nobody there w
 })
 
 it('each of the six parts in his own words, and none of them points to the night', () => {
-  const said = ROSTER.flatMap((_, who) => (['fetched', 'dead', 'off'] as const).flatMap((how: Parted) => (['stegosaurus', 'velociraptor'] as const).map((species) => carerParts(who, { name: 'Moss', species }, how, 300))))
-  expect(new Set(said).size).toBe(6 * 3 + 1)
+  const said = ROSTER.flatMap((_, who) => (['fetched', 'sold', 'dead', 'off'] as const).flatMap((how: Parted) => (['stegosaurus', 'velociraptor'] as const).map((species) => carerParts(who, { name: 'Moss', species }, how, 300))))
+  // Six in each of three ways, Lindqvist's other one for a hunter, and three who have another where nobody saw a van.
+  expect(new Set(said).size).toBe(6 * 3 + 1 + 3)
+  ROSTER.forEach((_, who) => expect(carerParts(who, { name: 'Moss', species: 'stegosaurus' }, 'sold', 300)).not.toMatch(/van|ramp/))
   for (const text of said) {
     expect(text.length, text).toBeLessThanOrEqual(110)
     for (const word of SPOILERS) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
