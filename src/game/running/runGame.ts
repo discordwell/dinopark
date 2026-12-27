@@ -1247,6 +1247,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         }
         break
       case 'offer':
+        // A question about one of his own does not go by at the second speed (day-7, D339, D356).
+        speed = 0
         sound?.play('ui.letter')
         break
       case 'offerOver': {

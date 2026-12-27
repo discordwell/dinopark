@@ -202,7 +202,8 @@ const CSS = `
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
 /* Two rows from the first: a tab that comes moves no crate from under the pointer. */
-.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px}
+/* And they stay where they are as the list under them is scrolled: they were gone from under his hand, and the press took a crate (day-7, D374). */
+.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px;position:sticky;top:-7px;z-index:2;margin:-7px -7px 0;padding:7px 7px 4px;background:var(--stock,#fff5d5)}
 .ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
