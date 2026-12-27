@@ -1,13 +1,13 @@
 /**
- * The guests who are about. They stroll and gather; one who sees something that hunts, or has it run at them, runs and
- * screams, and what hunts hears that. Sent out in time they walk, and nobody hears them go; until they are sent out the
- * gate goes on letting more in.
+ * The guests who are about. They stroll, and come up to a quiet animal to look. One who sees what hunts, or has something bolt at him, runs,
+ * into a house if one is near; those who have only heard of it get clear, hide or stand stock still. Told to clear a part they walk to
+ * the nearest door or out of it, and every house is a door (D402, 2026-12-27: only the area's own way in had counted, two minutes off).
  */
-import { BILL, CONTROL_TICKS, GUESTS, NOISE, ticks } from '../data/control.ts'
-import { along, cellMiddle, clear, far, footing, inSite, paceOn, standable, toward, wayTo, type Shun, type Spot } from './ground.ts'
+import { CONTROL_TICKS, GUESTS, PARTS, QUIET, ticks } from '../data/control.ts'
 import { cos, sin } from '../geom/exactMath.ts'
-import { hear } from './minds.ts'
-import { about, between, loose, makeNoise, sees, type Escape, type Guest } from './state.ts'
+import { along, cellMiddle, clear, far, footing, inSite, lengthOf, paceOn, squareAt, standable, toward, wayTo, type Shun, type Spot } from './ground.ts'
+import { partsOf } from './gates.ts'
+import { about, hunts, loose, sees, type Beast, type Escape, type Guest } from './state.ts'
 
 /** Path cells' middles of the park, for places to stroll to. */
 export const strollPlaces = (e: Escape): readonly Spot[] => {
@@ -20,90 +20,99 @@ export const strollPlaces = (e: Escape): readonly Spot[] => {
 }
 const places = new WeakMap<object, Spot[]>()
 
-/** The animals it is no good walking by: where the screen has them. */
-const shunned = (e: Escape): Shun[] => e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ at: b.shown, metres: 62, more: 7 }))
+export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, knew: Infinity })
 
-function leaveBy(e: Escape, g: Guest, run: boolean): void {
-  let best = 0, bestCost = Infinity
-  e.doors.forEach((d, i) => {
-    let cost = far(d, g.at)
-    for (const b of e.beasts) if (loose(b) && b.wild.nature !== 'runner') cost += (far(b.shown, d) < 95 ? 260 : 0) + Math.max(0, 60 - far(b.shown, toward(g.at, d, Math.min(60, far(g.at, d))))) * (run ? 4 : 2)
-    if (cost < bestCost) { bestCost = cost; best = i }
-  })
-  g.door = best
-  g.way = wayTo(e.ground, 'foot', g.at, e.doors[best]!, -1, shunned(e))
+const partOf = (e: Escape, s: Spot): number => partsOf(e.park).of[squareAt(s)]!
+/** Whether a part has been called and is to be empty. */
+export const isCleared = (e: Escape, part: number): boolean => part >= 0 && e.clearedAt[part]! >= 0
+/** Guests in a part: what its number says. */
+export const inPart = (e: Escape, part: number): number => e.guests.reduce((n, g) => n + (about(g) && partOf(e, g.at) === part ? 1 : 0), 0)
+
+/** What is out that nobody is to be sent past. */
+const wild = (e: Escape): Shun[] => e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ at: b.at, metres: hunts(b) ? PARTS.shunM : QUIET.pressM, more: 8 }))
+
+/** The nearest way out of the part he is in, by a door or over its edge, that does not lead past what is out; none where he is shut in with it. */
+function wayOut(e: Escape, g: Guest, part: number): { readonly way: Spot[]; readonly door: boolean } | null {
+  const shun = wild(e), safe = (s: Spot): boolean => shun.every((z) => far(z.at, s) > z.metres)
+  const goals = [...e.doors.map((at) => ({ at, door: true })), ...partsOf(e.park).parts[part]!.edges.filter((s) => !isCleared(e, partOf(e, s))).map((at) => ({ at, door: false }))]
+    .filter((x) => safe(x.at)).sort((p, q) => far(p.at, g.at) - far(q.at, g.at)).slice(0, 5)
+  let best: { readonly way: Spot[]; readonly door: boolean } | null = null, least = Infinity
+  for (const { at, door } of goals) {
+    const way = wayTo(e.closed, 'foot', g.at, at, -1, shun)
+    if (!way.length || far(way.at(-1)!, at) > 8) continue
+    const long = lengthOf(g.at, way)
+    if (long < least) { least = long; best = { way, door } }
+  }
+  return best
+}
+
+/** A live round near them, or anything else that sends them running from `at`. */
+export function scare(e: Escape, at: Spot, metres: number): void {
+  for (const g of e.guests) if (about(g) && far(g.at, at) < metres) panic(e, g, at)
 }
 
 export function guest(e: Escape, g: Guest): void {
   if (!about(g)) return
   const turn = (e.tick + g.id) % 4 === 0
   if (turn) {
-    for (const b of e.beasts) {
-      if (!loose(b) || b.mood === 'slowed' || b.mood === 'in') continue
-      const hunts = b.wild.nature === 'hunter' || b.wild.nature === 'tyrant'
-      const metres = hunts ? GUESTS.sees * (b.wild.large ? 1.3 : 1) : b.pace > b.wild.walk * 1.4 ? GUESTS.dodges : 0
-      if (metres > 0 && sees(e, g.at, b.at, metres)) { panic(e, g, b.at); break }
+    const from = e.beasts.find((b) => loose(b) && frightens(e, b, g))
+    if (from) panic(e, g, from.at)
+    else {
+      // Fright goes round while there is something to be afraid of.
+      const afraid = g.mood !== 'run' && e.beasts.some((b) => loose(b) && hunts(b) && far(b.at, g.at) < 80)
+      if (afraid) for (const o of e.guests) if (o.mood === 'run' && o.id !== g.id && far(o.at, g.at) < 12 && e.rng.next() < 0.25) { panic(e, g, o.at, 0.6); break }
     }
-    // Fright goes round while there is something to be afraid of, and not after.
-    const afraid = e.beasts.some((b) => loose(b) && b.mood !== 'in' && b.wild.nature !== 'runner' && far(b.at, g.at) < 120)
-    if (afraid && g.mood !== 'run') for (const o of e.guests) if (o.mood === 'run' && o.id !== g.id && far(o.at, g.at) < 12 && e.rng.next() < 0.3) { panic(e, g, o.at, 0.6); break }
   }
-  if (turn && !e.evacuated) heeds(e, g)
+  const part = partOf(e, g.at), called = isCleared(e, part)
   if (g.mood === 'run') {
-    if (e.tick >= g.screamAt) {
-      makeNoise(e, 'scream', g.at, -1, (b, h, d) => hear(e, b, h, d))
-      g.screamAt = e.tick + ticks(NOISE.scream.every * (0.8 + e.rng.next() * 1.4))
+    if (e.tick >= g.screamAt) { e.events.push({ kind: 'scream', at: g.at }); g.screamAt = e.tick + ticks(2 + e.rng.next() * 2.4) }
+    if (e.tick >= g.until) { g.mood = 'clear'; g.way = [] } else if (!g.way.length) flee(e, g, g.place)
+  } else if (called && g.mood !== 'go' && e.tick - e.clearedAt[part]! > (g.id * 7) % 16) { g.mood = 'go'; g.way = []; g.until = 0 }
+  if (g.mood === 'go' && !g.way.length && e.tick >= g.until) {
+    if (!called) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) } else {
+      const out = wayOut(e, g, part)
+      if (out) g.way = out.way
+      // Shut in, he waits for a gate to open.
+      else g.until = e.tick + ticks(1.5)
     }
-    if (e.tick >= g.until) {
-      // Out of breath and out of its sight: they make for the way out by themselves.
-      g.mood = 'leave'
-      leaveBy(e, g, false)
-    } else if (!g.way.length) leaveBy(e, g, true)
   }
-  if (e.evacuated && (g.mood === 'stroll' || g.mood === 'clear' || g.mood === 'hide' || g.mood === 'freeze')) {
-    // The word goes round: not all at once.
-    if (e.tick - e.evacuatedAt > (g.id * 7) % 22) { g.mood = 'leave'; leaveBy(e, g, false) }
-  }
-  // Clear of it he strolls there; behind something, or stock still, he stays.
+  if (!called && turn && g.mood !== 'run' && g.mood !== 'go') heeds(e, g)
   if (g.mood === 'clear' && !g.way.length) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) }
-  if (g.mood === 'stroll') {
-    if (e.tick < g.until) return
-    if (!g.way.length) {
-      // A quiet animal out on the path is the best thing they have seen all day: they come up to it.
-      const tame = e.beasts.find((b) => b.wild.nature === 'grazer' && loose(b) && b.pace < b.wild.walk * 1.3 && b.mood !== 'startle' && sees(e, g.at, b.at, GUESTS.gathers))
-      if (tame && e.rng.next() < 0.7) {
-        if (far(g.at, tame.at) < 15) { g.until = e.tick + ticks(1.5 + e.rng.next()); g.face = toward({ x: 0, y: 0 }, { x: tame.at.x - g.at.x, y: tame.at.y - g.at.y }, 1); return }
-        g.way = wayTo(e.ground, 'foot', g.at, footing(e.ground, 'foot', { x: tame.at.x + ((g.id * 37) % 21) - 10, y: tame.at.y + ((g.id * 53) % 21) - 10 }))
-        return
-      }
-      if (e.rng.next() < 0.6) { g.until = e.tick + ticks(between(e.rng, [2, 6])); g.place = inSite({ x: g.place.x, y: g.place.y }); return }
-      g.way = wayTo(e.ground, 'foot', g.at, footing(e.ground, 'foot', { x: g.place.x + (e.rng.next() - 0.5) * 22, y: g.place.y + (e.rng.next() - 0.5) * 22 }))
-    }
-  }
+  if (g.mood === 'stroll' && !called) strolls(e, g)
   if (!g.way.length) return
-  const speed = (g.mood === 'run' ? GUESTS.runs : g.mood === 'leave' ? GUESTS.leaves : g.mood === 'clear' || g.mood === 'hide' ? GUESTS.hurries : GUESTS.walk) * (0.9 + ((g.id * 13) % 7) * 0.035)
+  const speed = (g.mood === 'run' ? GUESTS.runs : g.mood === 'go' ? GUESTS.leaves : g.mood === 'clear' || g.mood === 'hide' ? GUESTS.hurries : GUESTS.walk) * (0.9 + ((g.id * 13) % 7) * 0.035)
   const from = g.at
   g.at = along(g.at, g.way, (speed * paceOn(e.ground, 'foot', g.at)) / CONTROL_TICKS)
   const d = far(from, g.at)
   if (d > 1e-6) g.face = { x: (g.at.x - from.x) / d, y: (g.at.y - from.y) / d }
-  if (g.door >= 0 && far(g.at, e.doors[g.door]!) < 9 && (g.mood === 'leave' || g.mood === 'run')) {
-    g.mood = 'safe'
-    if (!g.sentHome) {
-      g.sentHome = true
-      e.sentHome++
-      // Not once it sleeps or is led home (day-5, D180: "guests went on being charged after he was asleep").
-      if (e.beasts.some(loose)) { e.paidOut++; e.billM += BILL.sentHome }
-    }
-    e.events.push({ kind: 'safe', at: g.at })
+  if ((g.mood === 'run' || g.mood === 'go') && e.doors.some((s) => far(s, g.at) < 5)) { g.mood = 'safe'; g.way = [] }
+}
+
+/** Whether he runs from it: from what hunts as soon as he sees it, from a quiet one only as it comes at him. */
+function frightens(e: Escape, b: Beast, g: Guest): boolean {
+  const metres = hunts(b) ? GUESTS.sees * (b.wild.large ? 1.3 : 1) : b.mood === 'bolt' ? GUESTS.dodges : 0
+  return metres > 0 && sees(e, g.at, b.at, metres)
+}
+
+function strolls(e: Escape, g: Guest): void {
+  if (e.tick < g.until || g.way.length) return
+  // A quiet animal out on the path is the best thing they have seen all day: they come up to it.
+  const tame = e.beasts.find((b) => b.mood === 'quiet' && loose(b) && !isCleared(e, partOf(e, b.at)) && sees(e, g.at, b.at, GUESTS.gathers))
+  if (tame && e.rng.next() < 0.7) {
+    if (far(g.at, tame.at) < 14) { g.until = e.tick + ticks(1.5 + e.rng.next()); g.face = toward({ x: 0, y: 0 }, { x: tame.at.x - g.at.x, y: tame.at.y - g.at.y }, 1); return }
+    g.way = wayTo(e.closed, 'foot', g.at, footing(e.closed, 'foot', { x: tame.at.x + ((g.id * 37) % 21) - 10, y: tame.at.y + ((g.id * 53) % 21) - 10 }))
+    return
   }
-  if (g.mood === 'leave' && !g.way.length && g.door >= 0) leaveBy(e, g, false)
+  if (e.rng.next() < 0.6) { g.until = e.tick + ticks(3 + e.rng.next() * 5); return }
+  const to = footing(e.closed, 'foot', { x: g.place.x + (e.rng.next() - 0.5) * 22, y: g.place.y + (e.rng.next() - 0.5) * 22 })
+  if (!isCleared(e, partOf(e, to))) g.way = wayTo(e.closed, 'foot', g.at, to)
 }
 
 /** What is out and hunts, awake, nearest to somebody. */
 function huntsNear(e: Escape, at: Spot): { readonly at: Spot; readonly d: number } | null {
   let best: { at: Spot; d: number } | null = null
   for (const b of e.beasts) {
-    if (!loose(b) || b.mood === 'in' || b.mood === 'slowed' || (b.wild.nature !== 'hunter' && b.wild.nature !== 'tyrant')) continue
+    if (!loose(b) || !hunts(b)) continue
     const d = far(b.at, at)
     if (!best || d < best.d) best = { at: b.at, d }
   }
@@ -111,7 +120,6 @@ function huntsNear(e: Escape, at: Spot): { readonly at: Spot; readonly d: number
 }
 /** He has heard that something is out, or it has come nearer: he gets clear of it, gets behind something, or stands stock still. Gone or asleep, he strolls on. */
 function heeds(e: Escape, g: Guest): void {
-  if (g.mood === 'run' || g.mood === 'leave') return
   const near = huntsNear(e, g.at)
   if (!near || near.d > GUESTS.off) {
     if (g.mood === 'hide' || g.mood === 'freeze') { g.mood = 'stroll'; g.place = g.at; g.way = []; g.until = e.tick + ticks(1 + (g.id % 4)) }
@@ -122,7 +130,7 @@ function heeds(e: Escape, g: Guest): void {
   if (near.d > GUESTS.knows || near.d > g.knew - GUESTS.nearer || e.tick < ticks(soon + ((g.id * 7) % 10) * 0.1 * (late - soon))) return
   g.knew = near.d
   const kind = (g.id * 3) % 10, spot = kind < GUESTS.clears ? clearOf(e, g, near.at) : kind < GUESTS.clears + GUESTS.hides ? behind(e, g, near.at) : null
-  g.way = spot ? wayTo(e.ground, 'foot', g.at, spot, -1, shunned(e)) : []
+  g.way = spot ? wayTo(e.closed, 'foot', g.at, spot, -1, wild(e)) : []
   g.mood = !g.way.length ? (kind >= GUESTS.clears && !clear(e.ground, near.at, g.at) ? 'hide' : 'freeze') : kind < GUESTS.clears ? 'clear' : 'hide'
   if (!g.way.length) g.face = toward({ x: 0, y: 0 }, { x: near.at.x - g.at.x, y: near.at.y - g.at.y }, 1)
 }
@@ -156,38 +164,27 @@ function panic(e: Escape, g: Guest, from: Spot, share = 1): void {
   const fresh = g.mood !== 'run'
   g.mood = 'run'
   g.until = e.tick + ticks(GUESTS.panics * share)
+  g.place = from
   if (!fresh && g.way.length && (e.tick + g.id) % 8 !== 0) return
   if (fresh) g.screamAt = e.tick + Math.floor(e.rng.next() * 8)
-  // Away from it, to where they can get on; the way out if that is away from it too.
-  const d = Math.max(1, far(from, g.at))
-  const back = { x: (g.at.x - from.x) / d, y: (g.at.y - from.y) / d }
+  flee(e, g, from)
+}
+/** Into the nearest house that is not behind it, else away from it to where he can get on. */
+function flee(e: Escape, g: Guest, from: Spot): void {
+  const d = Math.max(1, far(from, g.at)), back = { x: (g.at.x - from.x) / d, y: (g.at.y - from.y) / d }
+  const house = e.doors.filter((s) => far(s, g.at) < GUESTS.houseM && far(s, from) > far(s, g.at)).sort((p, q) => far(p, g.at) - far(q, g.at))[0]
+  if (house) {
+    const way = wayTo(e.closed, 'foot', g.at, house)
+    if (way.length && lengthOf(g.at, way) < GUESTS.houseM * 1.5) { g.way = way; return }
+  }
   let best: Spot | null = null, bestScore = -Infinity
-  for (const p of [...e.doors, ...strollPlaces(e)]) {
+  for (const p of strollPlaces(e)) {
     const m = far(p, g.at)
     if (m < 14 || m > 120) continue
     const dot = ((p.x - g.at.x) * back.x + (p.y - g.at.y) * back.y) / m
     if (dot < 0.1) continue
-    const score = dot * 60 + Math.min(m, 60) * 0.5 + (e.doors.includes(p) ? 30 : 0) + (clear(e.ground, from, p) ? 0 : 14)
+    const score = dot * 60 + Math.min(m, 60) * 0.5 + (clear(e.ground, from, p) ? 0 : 14)
     if (score > bestScore) { bestScore = score; best = p }
   }
-  g.door = -1
-  const to = best ?? inSite({ x: g.at.x + back.x * 50, y: g.at.y + back.y * 50 })
-  g.way = wayTo(e.ground, 'foot', g.at, to)
-  e.doors.forEach((s, i) => { if (s === to) g.door = i })
+  g.way = wayTo(e.closed, 'foot', g.at, best ?? inSite({ x: g.at.x + back.x * 50, y: g.at.y + back.y * 50 }))
 }
-
-/** Until they are sent out, more keep walking in at the gate. */
-export function comeIn(e: Escape): void {
-  if (e.evacuated || e.tick < e.nextComing) return
-  e.nextComing = e.tick + ticks(GUESTS.every)
-  // Nobody walks in past an animal at the gate.
-  if (e.beasts.some((b) => loose(b) && far(b.at, e.doors[0]!) < 95)) return
-  if (e.guests.filter(about).length >= GUESTS.most || e.tick > ticks(120)) return
-  for (let i = 0; i < GUESTS.comes; i++) {
-    const at = footing(e.ground, 'foot', inSite({ x: e.doors[0]!.x + (e.rng.next() - 0.5) * 8, y: e.doors[0]!.y + (e.rng.next() - 0.5) * 8 }))
-    e.guests.push(newGuest(e.guests.length, at, e.crowd))
-    const g = e.guests.at(-1)!
-    g.way = wayTo(e.ground, 'foot', at, footing(e.ground, 'foot', { x: e.crowd.x + (e.rng.next() - 0.5) * 20, y: e.crowd.y + (e.rng.next() - 0.5) * 20 }))
-  }
-}
-export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, door: -1, sentHome: false, knew: Infinity })
