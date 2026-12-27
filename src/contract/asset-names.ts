@@ -92,6 +92,7 @@ export const ASSETS = [
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
   { name: 'person.camp', size: [0.68, 1.85, 0.5], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'dance', 'paint', 'fly'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
   { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
+  { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.
@@ -264,7 +265,7 @@ export const ASSETS = [
   { name: 'garden.flowers', size: [6, 1.4, 6], pivot: 'base', clips: [], what: 'A bed of flowers.' },
   { name: 'garden.trees', size: [6, 9.5, 6], pivot: 'base', clips: [], what: 'A stand of trees, green to the ground.' },
   { name: 'garden.bench', size: [6, 3, 4], pivot: 'base', clips: [], what: 'A bench between two planters.' },
-  { name: 'garden.lamp', size: [4, 7.4, 2], pivot: 'base', clips: [], what: 'A park lamp of three lights.' },
+  { name: 'garden.lamp', size: [4, 7.4, 2], pivot: 'base', clips: ['dead'], what: 'A park lamp of three lights; `dead`: its glass is dark (R432, by a road of the night).' },
   { name: 'garden.stall', size: [5.6, 7.4, 5], pivot: 'base', clips: [], what: 'A stall under a striped awning.' },
   { name: 'garden.fountain', size: [12, 7, 12], pivot: 'base', clips: [], what: 'A fountain in a round basin.' },
   { name: 'garden.arch', size: [13, 10, 3], pivot: 'base', clips: [], what: 'An arch over a walk.' },

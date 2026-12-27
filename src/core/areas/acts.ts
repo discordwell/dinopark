@@ -45,6 +45,7 @@ import { answered } from './parties.ts'
 import { hatchSaid } from './hatchTold.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
+import { roadAfter, type RoadAct } from './roadThings.ts'
 import { seatSaid } from './seatTold.ts'
 import { withBrought } from './brought.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
@@ -127,6 +128,8 @@ export type AreaAct =
   /** The town bought out. */
   | { readonly do: 'town' }
   | TownAct
+  /** R432: something for those who sit by a road. */
+  | RoadAct
   /** One who was there has said so (R399). The page's own, and nobody clicks it. */
   | { readonly do: 'seenWhy'; readonly what: DeedKind }
   /** A keeper has said that those let loose have their names again (R425). The page's own too. */
@@ -346,6 +349,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
   if (a.do === 'toldHunt') { const told = toldHunt(isle, a.man); return told ? pay(told, 0) : no({ code: 'same' }) }
   if (a.do === 'heard') { const heard = hears(isle.heard, a.told, isle.day); return heard ? pay({ ...isle, heard }, 0) : no({ code: 'same' }) }
+  if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'buy') {
     if (areaOf(isle, a.area)) return no({ code: 'same' })

@@ -1,8 +1,11 @@
 /**
  * R432: when the people by the island's roads are out (areas/campsOut.ts), and how seldom one of them speaks (view/campWords.ts). EVERY number of theirs that is of time stands here and nowhere else, for the park is to run in months
- * (R441): a turn is an evening of the island today. When it is a month, `hours` goes and the turns are counted in months, by `turnOf` in campsOut.ts; nothing else of theirs knows of a day.
+ * (R441): `turnNow` alone knows what a turn is, and it is an evening of the island today. When it is a month, that line is changed, and `hours` goes.
  */
 import type { CampKind } from '../../contract/journey.ts'
+
+/** The turn it is, by which everything of theirs is counted, and what he set for them (areas/roadThings.ts). `Isle.big` counts from 1. */
+export const turnNow = (isle: { readonly day: number }): number => isle.day
 
 /** Whose turn it is, one after another: the first of them, and mostly the one two places on as well. */
 export const CAMP_TURNS: readonly CampKind[] = ['kettle', 'gramophone', 'easel', 'kite']

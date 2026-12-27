@@ -4,7 +4,7 @@
  * each that burns, on the side he comes from: what somebody left a minute ago, still going, and some of it stops as he comes up to it (`StillKind`: five a road, none again on the next); a round; or small ones
  * asleep in its warmth. Where nothing lies the lamp is dead. None of it is explained. From the road's spec and its ground alone. Pure.
  */
-import type { CampKind, CampOnRoad, Find, FindKind, RoadLabel, RoadSpec, StillKind } from '../../contract/journey.ts'
+import type { CampKind, CampOnRoad, Find, FindKind, RoadLabel, RoadSpec, RoadThingAt, StillKind } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
 import type { LandLevel, LandStand } from '../../contract/land.ts'
 import { AT_LIGHTS as L, MARK_BOARD, MARK_NAMES, ROAD_LIES, type LampedMark } from '../data/journey.ts'
@@ -18,8 +18,9 @@ import type { LandEnds } from './landEnds.ts'
 import type { Kept } from './roadLand.ts'
 import type { Lies } from './roadLies.ts'
 import { offLine, pointAlong, unit } from './roadLine.ts'
+import { thingsOnRoad } from './roadThings.ts'
 
-export interface AtLights { readonly land: LandLevel; readonly finds: readonly Find[]; readonly rounds: readonly Vec2[] }
+export interface AtLights { readonly land: LandLevel; readonly finds: readonly Find[]; readonly rounds: readonly Vec2[]; /** R432: what he had set there by day. */ readonly things: readonly RoadThingAt[] }
 
 const shuffled = <T>(of: readonly T[], rng: Rng): T[] => { const out = [...of]; for (let i = out.length - 1; i > 0; i--) { const j = rng.int(i + 1); [out[i], out[j]] = [out[j]!, out[i]!] } return out }
 
@@ -73,7 +74,8 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   const order = shuffled(deck, rng)
   kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach((p) => { const { at, facing } = p, camp = theirs.get(p), what = camp?.kind ?? order.shift()!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing, ...(camp?.over ? { over: true as const } : {}) }) })
   const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter(isStair).map((s) => s.id)])
-  return { finds, rounds, land: { ...land, stands: land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
+  const his = thingsOnRoad({ spec, lies, ends, land, taken, finds }, [...theirs].map(([{ at, facing }, camp]) => ({ camp, at, facing })))
+  return { finds, rounds, things: his.things, land: { ...his.land, stands: his.land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
 }
 
 /** The keepers' boards at the feet of its tall things (MARK_NAMES), on the side of the road and clear of what lies at their lights. */

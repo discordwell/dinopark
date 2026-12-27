@@ -25,6 +25,8 @@ const BESIDE: Readonly<Record<HeartId, readonly [number, number]>> = {
 export const SITS: Readonly<Record<HeartId | 'town', readonly [x: number, z: number]>> = {
   landing: [134, 546], aviary: [614, 490], high: [1464, 534], woods: [2275, 474], stables: [842, 818], hatchery: [1716, 816], safari: [362, 1164], townroad: [2254, 1146], town: [2600, 896],
 }
+/** Round such a place no tree of the island stands, metres to its trunk: he may build there (areas/roadThings.ts), and is to see it. */
+export const NO_TREE = 34
 export const LANDMARKS: readonly Landmark[] = [
   ...(Object.keys(ISLE_HALTS) as HeartId[]).map((id): Landmark => ({ what: LANDMARK[id], of: id, x: BESIDE[id][0], z: BESIDE[id][1], turn: 0.4 })),
   { what: LANDMARK.town, x: 2588, z: 880, turn: EAST },
