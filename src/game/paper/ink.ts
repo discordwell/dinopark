@@ -28,6 +28,11 @@ export const INKED = {
   drawSeconds: 0.55,
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
   leastGuess: 11,
+  /**
+   * 556 (playtest day-6, 2026-12-27: "it took me five looks to work out that the centre of the thin ring is me"): the pen set down in the middle of his ring, sheet units to its edge; paler as the ring widens, and
+   * gone where he shades the whole of where he may be, for there the middle is no better than the rest of it (R174).
+   */
+  dot: 3.3,
   /** What is left of a ring's ink once its place is done and crossed through. */
   doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
@@ -328,6 +333,12 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.stroke()
   ctx.restore()
   pen(ctx, loops(0, 0, r, 2.1, 5), 2)
+  if (lost < 1) {
+    ctx.fillStyle = `rgba(24,62,230,${(0.95 * Math.min(1, 2 * (1 - lost))).toFixed(2)})`
+    ctx.beginPath()
+    ctx.arc(0, 0, INKED.dot, 0, Math.PI * 2)
+    ctx.fill()
+  }
   // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]

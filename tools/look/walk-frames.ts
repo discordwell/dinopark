@@ -1,6 +1,6 @@
 // Usage: node tools/look/walk-frames.ts OUT --at="SEED/AREA/PLAN/X,Z/X,Z/SECONDS,SECONDS,..[/KEYS];..." [--size=800x500] [--days=16]
 // What one sees who walks at something (555, 551): he stands at the first place, in the frame of the area's first house of that PLAN (`world`: in the world's own metres), looks toward the second and walks at it;
-// a picture at each of the SECONDS (0: before he sets out). KEYS: `crouch`, `sprint`, `left`, `right`, `stand` (he does not walk), `down20` (his look so many degrees down), joined by +. Every hunter is dead.
+// a picture at each of the SECONDS (0: before he sets out). KEYS: `crouch`, `sprint`, `left`, `right`, `stand` (he does not walk), `map` (he holds the map up), `down20` (his look so many degrees down), joined by +. Every hunter is dead.
 // ISLES: a folder islands are kept in, as tools/play/lowThings.ts has them. A sheet of them all: OUT/sheet-N.jpg by whoever has a tool for it.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -46,7 +46,7 @@ function walkOf(spec: string): Walk {
   const player = { ...b.player, at: p, feet, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)), pitch: (-down * Math.PI) / 180, underground: null, inside: null, sprintLeft: 6 }
   return {
     act: { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player } } as BreachAct,
-    hold: { ...(ks.includes('stand') ? {} : { moveZ: 1 }), ...(ks.includes('crouch') ? { crouch: true } : {}), ...(ks.includes('sprint') ? { sprint: true } : {}), ...(ks.includes('left') ? { moveX: -1 } : ks.includes('right') ? { moveX: 1 } : {}) },
+    hold: { ...(ks.includes('stand') ? {} : { moveZ: 1 }), ...(ks.includes('crouch') ? { crouch: true } : {}), ...(ks.includes('sprint') ? { sprint: true } : {}), ...(ks.includes('map') ? { map: true } : {}), ...(ks.includes('left') ? { moveX: -1 } : ks.includes('right') ? { moveX: 1 } : {}) },
     seconds: when.split(',').map(Number),
   }
 }
