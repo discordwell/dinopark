@@ -41,12 +41,16 @@ export function isleWithRides(seed: number): Isle {
   for (const { id } of isle.areas) for (const lay of RIDES) { const a = lay(lent(areaOf(isle, id)!, isle.day), seed), t = a && tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: a }); if (t && t.ok) isle = t.isle }
   return isle
 }
+/** A site's squares are kept in typed arrays, which a file has as plain ones. */
+const SQUARES: Readonly<Record<string, typeof Uint8Array | typeof Int16Array>> = { kind: Uint8Array, owner: Int16Array, pathParent: Int16Array, laneParent: Int16Array }
+export const readPark = <T>(text: string): T => JSON.parse(text, (key, v) => (key in SQUARES && typeof v === 'object' && v !== null ? SQUARES[key]!.from(Object.values(v) as number[]) : v)) as T
+const writePark = (made: unknown): string => JSON.stringify(made, (_, v) => (ArrayBuffer.isView(v) ? [...(v as Int16Array)] : v))
 /** `dir`: where such a park lies made, or is put once it is: laying the rides takes a minute, looking at them a second. */
 function kept<T>(dir: string, name: string, make: () => T): T {
   const file = `${dir}/${name}.json`
-  if (dir && existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')) as T
+  if (dir && existsSync(file)) return readPark<T>(readFileSync(file, 'utf8'))
   const made = make()
-  if (dir) writeFileSync(file, JSON.stringify(made))
+  if (dir) writeFileSync(file, writePark(made))
   return made
 }
 export function struckIn(kind: 'zoo' | 'island', seed: number, dir = ''): Rides[] {
