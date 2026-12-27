@@ -26,7 +26,7 @@ import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { Walker } from '../builder/crowd.ts'
-import { KEEPER_SIX } from '../../assets/people/keeper.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 
 const M = CELL_WORLD_METRES
 /** The crowd's copies, taken in this many at a time as the zoo fills; never more than the plan draws. */

@@ -4,7 +4,8 @@
  * are core/view/carerWords.ts's. No page in it but the points it is told.
  */
 import type { EntityView } from '../../contract/view.ts'
-import { KEEPER_SIX } from '../../assets/people/keeper.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cellOf, doorOf, isLane, penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
@@ -16,7 +17,7 @@ import { SCREEN_RIGHT, SCREEN_UP } from '../../gfx/rigs/iso.ts'
 import { standsOpen } from './eveningCrowd.ts'
 
 /** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him, and between two that cannot be told apart. */
-const APART = 6.4, OUT = 9, WALKS = 13, PICK = 24, CROWD = 16
+const APART = 4.6, OUT = 9, WALKS = 13, PICK = 24, CROWD = 16
 /** Seconds one line stands, and what they ask, and that the assistant says they are there; the view this near (half its height in metres) has them ask again. */
 const SAYS = 7, ASKS = 12, CALLS = 40, NEAR = 50
 /** Whose word it is that everybody has somebody: Marsh, who is on time. */
@@ -48,6 +49,8 @@ export interface YardMorning {
   views(half: number, time: number): readonly EntityView[]
 }
 
+/** As the keepers on their lanes are drawn (topDownScene.ts): life size close in, and growing with the view. */
+const sizeAt = (half: number): number => Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
 const middle = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M })
 const backOf = (park: FbPark, pen: number | null): number => { const p = pen === null ? undefined : penById(park, pen); return p ? penEnds(p).back : -1 }
 
@@ -73,6 +76,8 @@ export function createYardMorning(): YardMorning {
   let six: One[] = [], open = false, day = -1, spoken: number | null = null, line: Line | null = null
   /** Seconds they have been asking, he being able to see it; whether he has seen it from near; whether the last word is said. */
   let asked = 0, called = 0, near = false, done = false
+  /** Metres one of them is high in the view as it is. */
+  let tall = 1.75
   const walks = (one: One, metres: number): void => {
     for (let left = metres; left > 0 && one.way.length;) {
       const to = middle(one.way[0]!), d = Math.hypot(to.x - one.x, to.z - one.z), part = d <= left ? 1 : left / d
@@ -86,6 +91,7 @@ export function createYardMorning(): YardMorning {
   return {
     frame(run, life, seconds, half, seen) {
       const house = yardOf(run.park), were = open
+      tall = 1.75 * sizeAt(half)
       open = carersAsk(run)
       if (open && (day !== run.carers!.on || !six.length)) {
         day = run.carers!.on
@@ -97,7 +103,7 @@ export function createYardMorning(): YardMorning {
       if (!open) {
         spoken = line = null
         // The evening: each goes in by the way he came.
-        if (were && house) for (const one of six) { const door = doorOf(house), back = backOf(run.park, one.to); one.way = back < 0 ? [door] : [...laneTo(run.park, back, door)] }
+        if (were && house && run.park.day + 1 === day) for (const one of six) { const door = doorOf(house), back = backOf(run.park, one.to); one.way = back < 0 ? [door] : [...laneTo(run.park, back, door)] }
         six = house ? six.filter((o) => o.way.length) : []
       }
       for (const one of six) {
@@ -120,7 +126,7 @@ export function createYardMorning(): YardMorning {
     here: () => open && six.length > 0,
     calls: () => open && !near && spoken === null && six.every((o) => o.to === null) && called < CALLS,
     at(p, page) {
-      const on = six.map((one) => page(one.x, one.z, 4)), far = (a: Point | null | undefined, b: Point | null | undefined): number => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity)
+      const on = six.map((one) => page(one.x, one.z, tall / 2)), far = (a: Point | null | undefined, b: Point | null | undefined): number => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity)
       const best = on.reduce((b, q, i) => (far(q, p) < far(on[b], p) ? i : b), 0)
       if (far(on[best], p) >= PICK) return null
       return on.some((q, i) => i !== best && far(q, on[best]) < CROWD) ? 'crowd' : best
@@ -140,7 +146,7 @@ export function createYardMorning(): YardMorning {
       line = { who, text: carerTakes(who, p), left: SAYS }
     },
     says(run) {
-      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const one = six[who]; return one ? { text: `${ROSTER[who]!}: “${text}”`, at: { x: one.x, z: one.z, y: 9 } } : null }
+      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const one = six[who]; return one ? { text: `${ROSTER[who]!}: “${text}”`, at: { x: one.x, z: one.z, y: tall + 0.4 } } : null }
       if (!open) return null
       if (spoken !== null) return over(spoken, carerSelf(spoken, run.park))
       if (line) return over(line.who, line.text)
@@ -148,7 +154,7 @@ export function createYardMorning(): YardMorning {
     },
     views: (half, time) => six.map((one, i): EntityView => ({
       key: `carer:${i}`, asset: 'person.keeper', variant: KEEPER_SIX + i, at: { x: one.x, y: 0.12, z: one.z }, facing: one.facing,
-      clip: one.way.length ? 'walk' : i === spoken ? 'wave' : 'idle', clipTime: time + i * 1.3, scale: Math.max(1.9, Math.min(3.4, half / 28)), length: null, tint: 'none',
+      clip: one.way.length ? 'walk' : 'idle', clipTime: time + i * 1.3, scale: sizeAt(half), length: null, tint: 'none',
     })),
   }
 }

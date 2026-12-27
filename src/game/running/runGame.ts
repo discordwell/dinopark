@@ -220,7 +220,7 @@ const HELD_SEEN = 9
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 /** How near the view goes to the six at their yard (an index into PLAN_LOOK.zoomSteps). */
-const YARD_STEP = 2
+const YARD_STEP = 1
 
 const NONE_MOVED: ReadonlyMap<string, Partial<EntityView> | null> = new Map()
 /** The size in pixels of the page of the last day's photograph. */
@@ -1388,7 +1388,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
     const leads = words === keepersWord() ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
-    const wordAsked = words === keepersWord() && free && !held ? { cells: [], there: toYard } : null
+    const wordAsked = words === keepersWord() && free && !held ? { cells: [], there: toYard, bare: true as const } : null
     const frame: FbFrame = {
       ...base,
       need,
@@ -1778,7 +1778,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     keepsake: () => keepsake,
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
-    keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 4) },
+    keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
       screen.look(middle(xOf) + east, middle(yOf) + south, step)

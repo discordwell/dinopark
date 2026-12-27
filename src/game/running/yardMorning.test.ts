@@ -25,7 +25,7 @@ describe('the six at their yard', () => {
       const run = morning(seed), row = rowOf(run.park), yard = createYardMorning()
       yard.frame(run, 0, 0.1, 40, seen)
       expect(row).toHaveLength(ROSTER.length)
-      row.forEach((a, i) => { row.slice(i + 1).forEach((b) => expect((b.x - a.x) * SCREEN_RIGHT.x + (b.z - a.z) * SCREEN_RIGHT.z, `seed ${seed}: from left to right of the page`).toBeGreaterThan(6)); expect(yard.at(page(a.x, a.z), page)).toBe(i) })
+      row.forEach((a, i) => { row.slice(i + 1).forEach((b) => expect((b.x - a.x) * SCREEN_RIGHT.x + (b.z - a.z) * SCREEN_RIGHT.z, `seed ${seed}: from left to right of the page`).toBeGreaterThan(4)); expect(yard.at(page(a.x, a.z), page)).toBe(i) })
     }
   }, 60_000)
 
