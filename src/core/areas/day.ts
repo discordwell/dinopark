@@ -7,7 +7,8 @@ import { HEARTS, HOLD, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } f
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
 import { withJars } from './laboratory.ts'
-import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
+import { rangeLand, rangeNight, suggestedKeep, touching } from './range.ts'
+import { namedIn, settledRange } from './roamers.ts'
 import { staying } from './ownDay.ts'
 import { groundOf } from './site.ts'
 import { areaOf, letterNow, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
@@ -35,10 +36,10 @@ export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) =
   const ranges = area.ranges.map((r): Range => {
     if (!r.prey && !r.pack) return r
     changed = true
-    const m = herdNight(r.prey, r.pack, rangeLand(area, groundOf(area, r.id)!.cells))
+    const m = rangeNight(r, rangeLand(area, groundOf(area, r.id)!.cells))
     if (m.born + m.young > 0) happened.push({ kind: 'born', area: area.id, range: r.id, n: m.born + m.young })
     if (m.starved > 0) happened.push({ kind: 'starved', area: area.id, range: r.id, n: m.starved, of: r.pack!.kind })
-    return { ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null }
+    return settledRange({ ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null })
   })
   return [changed ? { ...area, ranges } : area, 0]
 })
@@ -49,7 +50,8 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
   const rows = new Map(area.ranges.map((r) => [r.id, { ...r }]))
   const set = (id: number, change: Partial<Range>): void => { rows.set(id, { ...rows.get(id)!, ...change }) }
   const landOf = (id: number) => rangeLand(area, groundOf(area, id)!.cells)
-  const keepOf = (r: Range): number => r.keep ?? Infinity
+  // Whoever has a name among them is no hunter's and nobody's to send off (R425).
+  const keepOf = (r: Range): number => Math.max(namedIn(r).pack, r.keep ?? Infinity)
   // A breeding range sends what is over its keep into the hunted one beside it, before the guns go out.
   for (const r of [...rows.values()]) {
     if (!r.pack || r.hunted || r.pack.n <= keepOf(r)) continue
@@ -68,7 +70,7 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
   for (const r of [...rows.values()]) {
     if (!r.hunted) continue
     // Hunters shoot down to the keep; with none set, to the card's suggestion.
-    const keep = r.keep ?? suggestedKeep(landOf(r.id), r.prey?.kind)
+    const keep = Math.max(namedIn(r).pack, r.keep ?? suggestedKeep(landOf(r.id), r.prey?.kind))
     if (!r.pack || r.pack.n <= keep) continue
     const shot = Math.min(RANGE.huntersMost, r.pack.n - keep)
     const m = shot * HUNTER[r.pack.kind].killM * RANGE.killShare

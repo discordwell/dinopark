@@ -8,6 +8,7 @@ import { landIsle } from '../../core/areas/acts.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { HUNTER } from '../../core/data/island.ts'
 import { givesAsks, givesAway, isMuchGiven } from './gives.ts'
+import { headsOf } from './isleView.ts'
 
 /** An island with 28 raptors loose on a range of the open country. */
 function open(): { isle: Isle; range: number } {
@@ -41,6 +42,20 @@ it('takes for much whatever sends off more than one animal, or more than a tenth
   expect(asks({ do: 'openUp', area: 'safari', range })).toBe(true)
   expect(asks({ ...all, n: 1 })).toBe(false)
   expect(asks({ do: 'planes' })).toBe(false)
+})
+// day-7, 2026-12-27: "Take it down" asked "Sell 3 gallimimus for $1.5M?" of Robin, Basil and Tumble (R425).
+it('gives nobody with a name away with a herd, and asks of the others alone', () => {
+  const { isle: bare, range } = open(), out = areaAct({ ...bare, crates: [{ key: 70, species: 'velociraptor', name: 'Hazel', genes: {}, who: 70 }, { key: 71, species: 'gallimimus', name: 'Robin', genes: {}, who: 71 }] }, { do: 'found', area: 'safari', range, crate: 71 })
+  const only = out.ok ? { ...out.isle, areas: out.isle.areas.map((a) => (a.id === 'safari' ? { ...a, ranges: a.ranges.map((r): Range => ({ ...r, pack: null })) } : a)) } : bare
+  expect(givesAway(only, { do: 'openUp', area: 'safari', range })).toBeNull()
+  const herd = areaAct(only, { do: 'lot', area: 'safari', range, kind: 'gallimimus' })
+  if (!herd.ok) throw new Error('no herd')
+  const asks = givesAway(herd.isle, { do: 'openUp', area: 'safari', range })!
+  expect(asks.animals).toBe(herd.isle.areas.find((a) => a.id === 'safari')!.ranges[0]!.prey!.n - 1)
+  const hazel = areaAct(herd.isle, { do: 'found', area: 'safari', range, crate: 70 })
+  expect(hazel.ok && givesAway(hazel.isle, { do: 'openUp', area: 'safari', range })!.animals).toBe(asks.animals)
+  // On the island's map each of them is a head of its own beside so many of the herd.
+  expect(hazel.ok && headsOf(hazel.isle.areas.find((a) => a.id === 'safari')!).filter((h) => ['Robin', 'Hazel'].includes(h.name)).map((h) => h.n)).toEqual([1, 1])
 })
 it('asks in the one place every act of the page goes through, but for the buttons that ask by themselves', () => {
   const src = readFileSync(new URL('./areasGame.ts', import.meta.url), 'utf8')

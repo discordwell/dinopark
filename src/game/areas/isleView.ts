@@ -5,7 +5,9 @@
 import type { HeartId } from '../../core/data/areas.ts'
 import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
-import type { Genes } from '../../core/data/genes.ts'
+import { bornCoat, type Genes } from '../../core/data/genes.ts'
+import { headsOn, livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
+import { looseSays } from '../../core/view/carerWords.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
@@ -33,7 +35,7 @@ import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
+import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
 
 const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', paper: 'welfare', television: 'founders', investors: 'investors', airline: 'underwriters', cruise: 'ministry', record: 'investors' }
 export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: LETTER_SAYS[id] })
@@ -118,9 +120,9 @@ export interface Head { readonly species: SpeciesId | 'pteranodon'; readonly coa
 const HEADS = 7
 /** Everything that lives in an area: those bought and hatched as well as those from the zoo, what flies, and the herds on its ranges. */
 export function headsOf(a: Area): Head[] {
-  const pens = a.site.pens.map((p): Head => ({ species: p.species, coat: p.coat, genes: p.genes, name: p.name, pen: p.id, n: 1 }))
+  const pens = livingIn(a).map((p): Head => ({ species: p.species, coat: p.coat, genes: p.genes, name: p.name, pen: p.id, n: 1 }))
   const kinds = [...new Set(pens.map((p) => p.species))].map((k) => { const of = pens.filter((p) => p.species === k); return of.length === 1 ? of[0]! : { ...of[0]!, name: of.map((p) => p.name).join(', '), pen: null, n: of.length } })
-  const herds = a.ranges.flatMap((r) => [r.prey, r.pack].flatMap((h): Head[] => (h ? [{ species: h.kind, coat: undefined, name: '', pen: null, n: h.n }] : [])))
+  const herds = a.ranges.flatMap((r) => (['prey', 'pack'] as const).flatMap((what): Head[] => { const h = r[what], n = namelessIn(r, what); return h && n > 0 ? [{ species: h.kind, coat: undefined, name: '', pen: null, n }] : [] }))
   const flyers = a.sky?.flyers ?? []
   return [...(pens.length > HEADS ? kinds : pens), ...(flyers.length ? [{ species: 'pteranodon' as const, coat: flyers[0]!.coat, name: flyers.map((f) => f.name).join(', '), pen: null, n: flyers.length }] : []), ...herds]
 }
@@ -200,6 +202,19 @@ function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): string
   return how && wellAt(isle, area, [pen], how)
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
+/** One that runs loose on a range (R425), as the same card says it: where it is, what it is about, who looks after it. It has no pen, and nothing is said of one. */
+export function looseOf(r: IsleRun, area: HeartId, id: number, does: keyof typeof LOOSE_SAYS.does | null): AnimalView | null {
+  const at = areaOf(r.isle, area), l = at && looseBy(at, id), read = l && readIsle(r.isle).areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === l.range.id)
+  if (!l || !read) return null
+  const { who, range } = l, heads = headsOn(range), said = looseSays(who), here = carersHere(r.isle), led = range.prey?.kind === who.species && range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
+  return {
+    pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
+    does: does ? LOOSE_SAYS.does[does] : '', stars: 0, count: LOOSE_SAYS.where(read.jeeps, heads - 1), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted)) }, quote: null,
+    broken: false, mendsIn: null, mend: null, fence: null, fenced: false, stopped: 0, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
+    notes: [...(led && heads > 1 ? [{ good: true, text: LOOSE_SAYS.led }] : []), ...(who.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : [])],
+    ...(here.length ? { carer: { who: said ? who.carer! : null, name: said?.name ?? '', text: said?.text ?? '', of: here } } : {}),
+  }
+}
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, quiet = 0): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
