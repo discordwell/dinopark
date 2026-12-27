@@ -153,7 +153,7 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
         deep.slice(1).forEach((b, k) => runs.push(E.stand('deep', `${id}:${k}`, deep[k]!, b, 0)))
         for (const [k, of] of [[0, 'a'], [part.length - 1, 'b']] as const) if (!(closed && j - i === n)) for (let m = 0, all = Math.max(1, Math.round(E.lake.deep / 4)); m < all; m++) runs.push(E.stand('crag', `${id}:${of}${m}`, outward(k, (E.lake.deep * m) / all), outward(k, (E.lake.deep * (m + 1)) / all), noise(k + m, i)))
         const bed = part.map((_, k) => outward(k, E.lake.out)).filter((_, k) => k % 2 === 0 || k === part.length - 1)
-        lakes.push({ id: `stream:shore:${loop}:${i}`, kind: 'stream', half: E.lake.half, at: bed.map((p) => [p.x, p.z, LAND.streamBed] as const) })
+        lakes.push({ id: `stream:shore:${loop}:${i}`, kind: 'stream', half: E.lake.half, deep: E.lake.falls, at: bed.map((p) => [p.x, p.z, LAND.streamBed] as const) })
       }
       i = j
     }

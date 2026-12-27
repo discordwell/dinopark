@@ -1,7 +1,7 @@
 /** 438, 405 (playtest far-9: the letters of far signs "flicker and garble", "mirrored at a distance"): from afar no stroke of a name is thinner than a line of the picture, from whichever side one comes. */
 import { expect, it } from 'vitest'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { fromAfar, lettered } from './skyNames.ts'
+import { clearOnSky, fromAfar, lettered, type OnSky } from './skyNames.ts'
 
 const PIXEL = (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360)) / NIGHT_PRINT.rows
 /** How many of the picture's dots a dot of the name is wide, seen from `to` (the way from it to the eye). */
@@ -14,6 +14,17 @@ it.each(['THE ROAD', 'HATCHERY', 'CLIFFS', 'STABLES'])('%s: from where its strok
 it('near by it is as large as it is and looks where it looks', () => {
   const { dot } = lettered('THE ROAD'), near = fromAfar(25, dot, 0.4, 1.2)
   expect(near).toEqual({ scale: 1, turn: 0.4, behind: false })
+})
+// 470, 477 (far-9 and far-10, 2026-12-27): "TOWN GATE over the letters CALDERA: one muddle from the seat"; "the letters stand one behind the other: HATC STABLES".
+it('no name stands behind another: the nearer has that piece of the sky, a hut\'s number none that a name wants', () => {
+  const name = (to: number, away: number, more: Partial<OnSky> = {}): OnSky => ({ to, half: 0.12, low: 0.05, high: 0.09, away, ...more })
+  expect(clearOnSky([name(0, 300), name(0.1, 180), name(1, 350)])).toEqual([false, true, true])
+  // Round the back of him too, where the angle turns over.
+  expect(clearOnSky([name(Math.PI - 0.05, 100), name(-Math.PI + 0.05, 200)])).toEqual([true, false])
+  // Clear over it, both stand; and one that is hidden hides nobody.
+  expect(clearOnSky([name(0, 100), name(0, 200, { low: 0.12, high: 0.16 })])).toEqual([true, true])
+  expect(clearOnSky([name(0, 100), name(0.2, 200), name(0.4, 300)])).toEqual([true, false, true])
+  expect(clearOnSky([name(0, 60, { after: true, half: 0.01 }), name(0.05, 300)])).toEqual([false, true])
 })
 it('it grows and turns without a jump as he walks up to it', () => {
   const { dot } = lettered('THE ROAD')

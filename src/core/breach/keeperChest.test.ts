@@ -67,6 +67,17 @@ describe("the cupboard in a keepers' hall", () => {
     expect(usableOf(open.level, open.breach)).toMatchObject({ kind: 'rounds', rounds: { what: 'roll' } })
     expect(press(open).act.breach.hands!.roll).toBe(true)
   })
+  // 501 (playtest far-10, 2026-12-27, 3345 to 3362): "20 s until the hand took the right thing: too far, too near, wrong thing (a drawer). MINDED."
+  it('hurt and with none on him, his hand goes to the dressing before any drawer, wherever he stands before it and a good way round; whole, to what he looks at', () => {
+    const at = asHall('landing'), hurt = { at: tickOf(800), by: 'fall' as const }, { roll: _r, ...hands } = at.breach.hands!
+    for (const x of [-0.8, -0.4, 0, 0.4, 0.8]) for (const turn of [-0.6, -0.3, 0, 0.3, 0.6]) {
+      const act = before(at, x, { hurt, hands }), chest = chestOf(act.level.rooms![0]! as ZoneRoom)!, tin = onChest(chest, CHEST.tin.x, CHEST.tin.z), p = act.breach.player
+      const now: BreachAct = { ...act, breach: { ...act.breach, player: { ...p, yaw: Math.atan2(p.at.x - tin.x, p.at.z - tin.z) + turn } } }, u = usableOf(now.level, now.breach)
+      expect(u?.kind === 'rounds' ? u.rounds.what : u?.kind, `${x} ${turn}`).toBe('roll')
+    }
+    const whole = before(at, CHEST.opens[0]!.x, { hands })
+    expect(usableOf(whole.level, whole.breach)?.kind).toBe('chest')
+  })
   it('finds its place in every kind of hall there is, among what is that hall\'s own', () => {
     for (const hall of HALL_IDS) {
       const room = asHall(hall).level.rooms![0]! as ZoneRoom, chest = chestOf(room)

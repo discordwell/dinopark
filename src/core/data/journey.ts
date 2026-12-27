@@ -213,6 +213,11 @@ export const JEEP = {
    * up to it by his scent only every second one puts its head in. Undo: Infinity (seen in it as if there were no jeep).
    */
   ducked: { window: 3.1 },
+  /**
+   * 468 (playtest far-9, 2026-12-27: "the car was dead, no time to get out and nowhere to go: that one happened TO me"; its growl came 1.6 s before) and 491 (far-10: "I heard it all and sat at the wheel. NOTHING I COULD DO IN THE SEAT"):
+   * whatever growls at one who sits in a jeep waits so many seconds before its blow. In them he is down on its floor, where nothing large gets its head to him, or out of it: by the side nothing stands at within `clear` metres.
+   */
+  sits: { growls: 3, clear: 12 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
   body: 0.36,
@@ -227,7 +232,7 @@ export const JEEP = {
   /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
   wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
-  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 3.2, gathers: 3, /** R396: with Shift, from standing up to so fast: quicker away than what runs at the door (far-8, 1649: "the jeep crawled off, a blow, my back on the ground"). */ leaps: 6.2, leapsTo: 7.5, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
+  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 3.2, /** 480 (far-10: "I drove off at a crawl for 1 s before the car pulled"): it was 3. */ gathers: 4.2, /** R396: with Shift, from standing up to so fast: quicker away than what runs at the door (far-8, 1649: "the jeep crawled off, a blow, my back on the ground"). */ leaps: 6.2, leapsTo: 7.5, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
   /** How far off the middle of the road it goes, and how quickly. */
   aside: { most: 1.75, pace: 3.9, /** How far its nose goes round with the wheel, radians, and how fast: at 0.09 "steering does almost nothing" (far-4), at 0.17 "whether A and D steer I still could not tell" (far-5, 156). */ nose: 0.27, comes: 4.4, /** Its flank keeps so far from what stands there, up to so high, with its nose turned that way (0.18 until R375: the nose went through a mark's foot); asked from so far behind it to so far ahead. */ clear: 0.32, tall: 1.6, behind: 3, ahead: 11 },
   /**

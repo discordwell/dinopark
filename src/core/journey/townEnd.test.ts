@@ -164,6 +164,16 @@ describe("down from the town's gate (R355)", () => {
     const man = breachView(seen!, []).entities.find((e) => e.key === `town:man:${first[0]!.m}`)!, at = manAt(town, b, first[0]!.m).at
     expect(Math.abs(wrapAngle(man.facing - Math.atan2(b.player.at.x - at.x, b.player.at.z - at.z)))).toBeLessThan(0.1)
     expect(gone / TICK_HZ).toBeLessThan(40)
+    // Seen on the page, 2026-12-27: whoever walks on through them at once and stops stood before four who stood and looked at him, and no door. It opens to them as well, and one waits by it.
+    let last: BreachAct | undefined
+    const by = walked(atTheGate([]), (a) => {
+      const l = a.breach.leaving, on = walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }
+      if (l?.on === undefined || doorOpenFor(a.breach) > 3) return on
+      last = a
+      return IDLE_INPUT
+    })
+    expect(by.at.townDoor).toHaveLength(1)
+    expect(Math.min(...last!.breach.withYou.map((m) => distance(manAt(town, last!.breach, m).at, doorAt(town))))).toBeLessThan(1.7)
   }, 120_000)
 
   // far-4, 2026-12-24: "The card says Okafor is alive. I had seen him gone in the first seconds ... It also names a Lindqvist. I had never heard of a Lindqvist."

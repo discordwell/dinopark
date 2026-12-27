@@ -6,7 +6,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SceneryView, Vec3 } from '../../contract/view.ts'
-import type { Mover } from '../../contract/houses.ts'
+import { movesTonight, moversOf } from '../breach/houseMovers.ts'
 import { HOUSE_MOVES } from '../data/houses/moves.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -65,21 +65,6 @@ export function underRoof(level: BreachLevel, b: Pick<BreachState, 'player'>): b
 
 // ---------------------------------------------------------------- what moves in them (contract/houses.ts Mover)
 
-interface Moving extends Mover {
-  readonly key: string
-}
-const movers = new WeakMap<object, readonly Moving[]>()
-function moversOf(level: Pick<BreachLevel, 'houses'>): readonly Moving[] {
-  if (level.houses === undefined) return []
-  let all = movers.get(level.houses)
-  if (all === undefined) {
-    movers.set(level.houses, (all = level.houses.houses.flatMap((h) => (planOf(h).movers ?? []).map((m, i): Moving => ({
-      ...m, key: `${h.key}:${i}`, at: placed(h, m.at), turn: m.turn + turnOf(h), ...(m.line === undefined ? {} : { line: m.line.map((p) => placed(h, p)) }),
-    })))))
-  }
-  return all
-}
-
 /** How far apart a lift's doors stand, 0 shut on the case to 1 open, `t` seconds into its turn (lit while they are apart). */
 function apart(t: number, lit: number): number {
   const by = HOUSE_MOVES.lift.moves
@@ -115,9 +100,9 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
   const out: EntityView[] = moversOf(level).flatMap((m): EntityView[] => {
     const off = distance(m.at, b.player.at)
     if (off > M.seenMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.seenMetres)) return []
-    const base = m.base ?? 0
+    const base = m.base ?? 0, moves = movesTonight(b, m)
     if (m.what === 'lift') {
-      const open = apart(intoBeat(m.beat!, b.tick), m.beat!.lit)
+      const open = moves ? apart(intoBeat(m.beat!, b.tick), m.beat!.lit) : 0
       const side = { x: exact.cos(m.turn), z: -exact.sin(m.turn) }
       // Shut, they stand a case's width apart, on the case.
       return [...[-1, 1].map((s) => entity(`mover:${m.key}:${s}`, 'built.mover', on3(add(m.at, scale(side, s * (M.lift.leaf / 2 + M.lift.case / 2 + open * (M.lift.leaf - M.lift.case / 2)))), base), { facing: m.turn, variant: s < 0 ? 0 : 1 })),
@@ -126,7 +111,7 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
     if (m.what === 'belt') {
       const total = m.line!.reduce((t, p, i) => t + distance(p, m.line![(i + 1) % m.line!.length]!), 0)
       return Array.from({ length: m.count ?? 5 }, (_, i) => {
-        const { at, on } = alongLine(m.line!, (i * total) / (m.count ?? 5) + (i % 3) * 0.7 + seconds * M.belt.pace)
+        const { at, on } = alongLine(m.line!, (i * total) / (m.count ?? 5) + (i % 3) * 0.7 + (moves ? seconds * M.belt.pace : 0))
         return entity(`mover:${m.key}:${i}`, 'built.mover', on3(at, base), { facing: exact.atan2(on.x, on.z) + 0.3 * ((i * 5) % 3 - 1), variant: 2 + (i % 6) })
       })
     }
@@ -152,7 +137,7 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
 const on3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
 /** What the houses' moving things say, each from where it stands (a lift's doors meeting on a case, a belt's slats, a chain). */
-export function houseMoments(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick'>): OpeningMoment[] {
+export function houseMoments(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick' | 'rooms'>): OpeningMoment[] {
   const M = HOUSE_MOVES
   const out: OpeningMoment[] = []
   const seconds = b.tick / TICK_HZ
@@ -162,7 +147,7 @@ export function houseMoments(level: BreachLevel, b: Pick<BreachState, 'player' |
   }
   for (const m of moversOf(level)) {
     if (distance(m.at, b.player.at) > M.heardMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.heardMetres)) continue
-    if (m.what === 'flyer' || m.what === 'young') continue
+    if (m.what === 'flyer' || m.what === 'young' || !movesTonight(b, m)) continue
     const near = Math.min(distance(m.at, b.player.at), ...(m.line ?? []).map((p) => distance(p, b.player.at))) <= M.tells.near
     if (!near && (seconds - M.tells.from[m.what] + M.tells.every) % M.tells.every >= M.tells.seconds) continue
     const at = on3(m.at, (m.base ?? 0) + 1.2)

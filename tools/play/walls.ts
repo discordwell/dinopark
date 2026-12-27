@@ -34,8 +34,9 @@ if (process.argv.includes('--one')) {
   process.exit(0)
 }
 
+// `leg0` to `leg9`: the legs of the night across an island, each of the seeds' (one-night.ts startOf).
 const seeded = new Set(['built', 'own', 'bare', 'zoo'])
-const todo = arg('places', 'compact,sprawling,exposed').split(',').flatMap((p) => (seeded.has(p) ? seedsOf(arg('seeds', '1-3')).map((s) => `${p}:${s}`) : [p]))
+const todo = arg('places', 'compact,sprawling,exposed').split(',').flatMap((p) => (seeded.has(p) || /^leg\d$/.test(p) ? seedsOf(arg('seeds', '1-3')).map((s) => `${p}:${s}`) : [p]))
 const rows: One[] = []
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {

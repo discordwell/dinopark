@@ -908,6 +908,8 @@ export type BreachEvent =
   | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
+  /** 494: he has begun to climb over something low that stands in his way (player.ts). */
+  | { readonly kind: 'climbs' }
   | StirEvent
   /** 2026-12-23: your hand on what looks as if it could be used and cannot (src/core/breach/locked.ts); `again`: not the first time. */
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }

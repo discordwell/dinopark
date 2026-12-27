@@ -28,6 +28,7 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
+import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
 import { phoneAt } from './phone.ts'
 import { mouthBy } from './treats.ts'
@@ -288,7 +289,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     found.push({ u, off: 0.9 * Math.PI })
   }
   const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
-  if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off }) }
+  if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(KNOCKER.round)) found.push({ u: { kind: 'pipe', at: pipe }, off: off * 0.3 }) }
   const phone = phoneAt(level, b)
   if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
   // R389: his open palm, to one of his at its fence.
@@ -328,7 +329,12 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
       if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })
     }
     for (const r of looseNow(level, b)) if (has && r.what === 'roll' && r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id)) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z }, zone))
-    for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && !(r.what === 'roll' && b.hands.roll === true) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
+    for (const r of looseNow(level, b)) {
+      if (r.zone === undefined || r.zone !== zone || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
+      // 501 (playtest far-10, 2026-12-27, twenty seconds at a hall's first aid: "too far, too near, wrong thing (a drawer). MINDED"): hurt and with no dressing on him, his hand goes to that before a drawer beside it, and from as far round as it sees it.
+      const wants = r.what === 'roll' && b.hurt !== undefined, off = offLook(at, yaw, r.at)
+      if (gap(at, r.at) <= ARM.metres.rounds + (wants ? 0.3 : 0) && off <= radians(wants ? ARM.roomDegrees + 12 : ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: /* Behind what he has hold of already (-1). */ wants ? off * 0.1 - 0.5 : off })
+    }
     return best()
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
@@ -380,7 +386,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   for (const r of looseNow(level, b)) {
     if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
     if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
-    add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
+    for (const p of [r.at, ...(r.his ?? [])]) add({ kind: 'rounds', rounds: r, at: { x: p.x, y: liesAt(level, r) + (p === r.at ? 0.05 : 0.14), z: p.z } }, ARM.metres.rounds)
   }
   return best()
 }

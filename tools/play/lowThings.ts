@@ -3,7 +3,7 @@
  * the hotel's desk, 4 s"). By the ways of each area of many islands, and in their houses, he is stood every few metres and walks each of eight ways for as long as it takes to have gone three
  * metres: where he has not come half as far that way as he walked, and all that he then stands against is no higher over his feet than `--chest`, it held him.
  *
- *   node tools/play/lowThings.ts --islands=1-24 [--part=0/3] [--areas=landing,stables] [--chest=1.4] [--rows]
+ *   node tools/play/lowThings.ts --islands=1-24 [--part=0/3] [--areas=landing,stables] [--chest=1.4] [--thin=12 (every twelfth place)] [--rows]
  *
  * A line an area: walks tried, how many a low thing held, and by what; the last line all of them. Run it on two commits to compare them. ISLES: a folder of islands ways.ts has kept.
  */
@@ -29,7 +29,7 @@ import { seedsOf } from './one-night.ts'
 
 const args = process.argv.slice(2), said = (name: string, or: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const seeds = seedsOf(said('islands', '1-4')).filter((n) => n !== undefined), only = said('areas', '').split(',').filter(Boolean), chest = Number(said('chest', '1.4'))
-const [part, of] = said('part', '0/1').split('/').map(Number) as [number, number], EVERY = 6, WAYS = 8, METRES = 3
+const [part, of] = said('part', '0/1').split('/').map(Number) as [number, number], EVERY = 6, WAYS = 8, METRES = 3, THIN = Number(said('thin', '1'))
 
 function isleOf(seed: number, day: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${day}.v8`
@@ -65,7 +65,7 @@ for (const [n, seed] of seeds.entries()) {
     if (only.length > 0 && !only.includes(area)) continue
     const act = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }), { level } = act, world = worldOf(level)
     const row = { walks: 0, held: 0, by: new Map<string, number>() }
-    for (const s of spots(level)) for (let q = 0; q < WAYS; q++) {
+    for (const s of spots(level).filter((_, i) => i % THIN === 0)) for (let q = 0; q < WAYS; q++) {
       const yaw = (q * 2 * Math.PI) / WAYS, dir = forward(yaw)
       let p = { ...act.breach.player, at: s.at, feet: s.feet, yaw, pitch: 0, underground: null, inside: null, stance: 'walk' as const }
       row.walks++
