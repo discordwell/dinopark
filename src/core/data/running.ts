@@ -240,7 +240,7 @@ export const RUN_MISSED = { nextGrantShare: 0.3 } as const
 export const FURTHER = {
   pays: {
     founders: { more: 1.7, less: 0.8 },
-    welfare: { more: 1.5, less: 0.8 },
+    welfare: { more: 1.4, less: 0.8 },
     investors: { more: 1.35, less: 0.75 },
   } as Readonly<Partial<Record<PartyId, { readonly more: number; readonly less: number }>>>,
   /** The hour at which those who are still here are counted, and how many more than on his best evening. */
