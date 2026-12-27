@@ -1,6 +1,7 @@
 import { arc, loft, PI, tile, type Cut, type V } from '../ink.ts'
 import { K, pipe } from '../keeper.ts'
 import { house, well } from './a-shaft.ts'
+import { plain } from './plain.ts'
 import { WORKS, type LiftHand } from './seam.ts'
 
 const { brake: B, lamp: L, crank: C } = WORKS.hands
@@ -148,6 +149,8 @@ function crank(m: Cut) {
 }
 
 export const handA: LiftHand = {
+  // Not drawn by this hand yet.
+  gate: plain.gate, claws: plain.claws,
   works(m, lit) {
     lantern(m, lit)
     quadrant(m)

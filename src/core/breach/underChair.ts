@@ -79,7 +79,7 @@ export function stepUnder(level: BreachLevel, given: BreachState, before: Pick<P
 
   // ---- the sky: over the tower before the dip and over the one after it, and now and then
   const dark = x.sky === undefined ? Infinity : (tick - x.sky) / TICK_HZ, ms = c.masts.flatMap((m) => m.ms.map((q) => (q < lift.starts - 1e-6 ? q + c.long : q))).filter((q) => q < lift.ends), crests = [Math.max(...ms.filter((q) => q < lift.dips), lift.starts + 6), Math.min(...ms.filter((q) => q > lift.dips), lift.ends - 12)]
-  const moved = n.speed * DT, over = crests.some((q) => n.run >= q + 1.5 && n.run - moved < q + 1.5), looked = x.under !== undefined && x.under.does !== 'comes' && x.under.does !== 'gone' && x.under.blows === 0 && (tick - x.under.since) === Math.round(SKY.after * TICK_HZ) && x.under.does === 'looks'
+  const moved = n.speed * DT, over = crests.some((q) => n.run >= q + 1.5 && n.run - moved < q + 1.5), looked = x.under?.came !== undefined && x.under.does !== 'gone' && tick - x.under.came === Math.round(SKY.after * TICK_HZ)
   if ((over && dark > 3) || looked || (x.does === 'goes' && dark !== Infinity && dark >= SKY.every)) { x = { ...x, sky: tick }; say('sky') }
 
   // ---- who comes
@@ -87,7 +87,7 @@ export function stepUnder(level: BreachLevel, given: BreachState, before: Pick<P
     if (x.under !== undefined && x.under.does !== 'gone' && past) x = { ...x, under: { ...x.under, does: 'gone', since: tick } }
     return kept()
   }
-  const comes = (a: Actor, does: UnderChair['does'], knows: number, pen: boolean): void => { x = { ...x, under: { actor: a.id, kind: a.kind, ...(pen ? { pen: a.pen! } : {}), does, since: tick, knows, calm: 0, blows: x.under?.blows ?? 0 } } }
+  const comes = (a: Actor, does: UnderChair['does'], knows: number, pen: boolean): void => { x = { ...x, under: { actor: a.id, kind: a.kind, ...(pen ? { pen: a.pen! } : {}), does, since: tick, ...(does === 'looks' ? { came: tick } : {}), knows, calm: 0, blows: x.under?.blows ?? 0 } } }
   if (x.under === undefined && n.run >= crests[0]!) { const a = ofThePen(level, b, cabinNow(c, { ...n, run: lift.dips }, n.cabin)); if (a !== null) comes(a, 'comes', U.begins, true) }
   if (x.does !== 'hangs') return kept()
   if (x.under === undefined || x.under.does === 'gone') {
@@ -100,7 +100,7 @@ export function stepUnder(level: BreachLevel, given: BreachState, before: Pick<P
   const to = (does: UnderChair['does'], more: Partial<UnderChair> = {}): void => { x = { ...x, under: { ...x.under!, ...more, does, since: tick } } }
   if (a === undefined || !alive(a)) { to('gone'); return kept() }
   const near = distance(a.at, at) <= U.near + (u.pen === undefined ? 2 : 4)
-  if (u.does === 'comes') { if (near) { to('looks'); say('looks', a.at, pose.y - 2) } return kept() }
+  if (u.does === 'comes') { if (near) { to('looks', { came: tick }); say('looks', a.at, pose.y - 2) } return kept() }
 
   // ---- what it knows of him
   const low = b.player.stance === 'crouch', goes = distance(before.at, b.player.at) / DT > 0.5

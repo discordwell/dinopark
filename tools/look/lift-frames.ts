@@ -64,7 +64,7 @@ function ridden(): Map<string, BreachAct> {
     if (p.up === undefined && p.underground === null) input = { ...IDLE_INPUT, yawDelta: look(yawTo(p.at, pose)), moveZ: 1 }
     else if (x.does === 'stands') { const at = look(yawTo(p.at, handAt(pose, 'brake'))); if (t > 0 && Math.abs(at) < 0.02) keep('brake', 0, -0.35); const u = usableOf(level, b); input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, at)), use: Math.abs(at) < 0.1 && u?.kind === 'chair' && u.part === 'brake' && kept.has('brake') } }
     else if (x.does === 'goes') { input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, look(ahead))) }; if (run > first + 2) keep('crest', 0, -0.2); if (run > first + 14) keep('down', 0, -0.25); if (run > second + 2) keep('over', 0, -0.2); if (run > lift.ends - 16) keep('house', 0, -0.25) }
-    else if (x.does === 'hangs') { if (t > 2) { keep('hangs'); keep('under', -Math.PI / 2, -0.7) } const at = look(yawTo(p.at, handAt(pose, 'crank'))), u = usableOf(level, b); if (t > 2.2) input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, at)), use: u?.kind === 'chair' && u.part === 'crank' }; if ((x.wound ?? 0) > 0.3) keep('crank', 0, -0.3) }
+    else if (x.does === 'hangs') { if (t > 2) { keep('hangs'); keep('under', -Math.PI / 2, -0.7) } const at = look(yawTo(p.at, handAt(pose, 'crank'))), u = usableOf(level, b); if (t > 2.2 && (!flags.has('hunters') || kept.has('looks') || t > 30)) input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, at)), use: u?.kind === 'chair' && u.part === 'crank' }; if ((x.wound ?? 0) > 0.3) keep('crank', 0, -0.3) }
     else if (x.does === 'lowers') { input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, look(yawTo({ x: 0, z: 0 }, { x: Math.sin(lift.shaft.facing), z: Math.cos(lift.shaft.facing) })))) }; if (x.drop > 2.4) keep('sinks', 0, -0.4); if (p.underground !== null && x.drop > lift.shaft.floor - lift.shaft.y + 3.6) keep('well', 0, -0.5); if (x.drop > lift.shaft.floor - lift.shaft.y + 6.6) keep('hall', 0, -0.35) }
     else if (x.does === 'there' && t > 0.5) keep('there', 0, -0.1)
     if (p.underground !== null && p.up === undefined) keep('off')
@@ -75,7 +75,8 @@ function ridden(): Map<string, BreachAct> {
   }
   return kept
 }
-const rides = ridden()
+const rides = ridden(), PLACES = ['gate', 'board', 'stair', 'deck', 'play', 'far']
+for (const at of [...ats]) if (!PLACES.includes(at) && !rides.has(at)) { console.log(`${at}: it did not come to that on this ride`); ats.splice(ats.indexOf(at), 1) }
 function stood(at: string): BreachAct {
   const { stair } = station
   switch (at) {

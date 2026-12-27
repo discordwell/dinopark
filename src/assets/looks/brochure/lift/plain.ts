@@ -40,6 +40,16 @@ export const plain: LiftHand = {
     m.surface = tile.enamel
     void floor
   },
+  gate(m) {
+    for (const x of [0.05, 2.25]) m.box(coal, x, 0.75, 0, 0.09, 1.5, 0.09)
+    for (const y of [0.15, 0.8, 1.45]) m.box(STEEL, 1.15, y, 0, 2.2, 0.06, 0.05)
+    for (let k = 1; k < 8; k++) m.box(STEEL, 0.05 + k * 0.275, 0.8, 0, 0.035, 1.3, 0.035)
+    m.box('#ed4034', 2.15, 1, 0.05, 0.16, 0.06, 0.06)
+  },
+  claws(m, kind) {
+    m.box('#2a332c', 0, -0.4, -0.12, kind === 2 ? 0.4 : 0.2, 0.95, 0.18)
+    for (const x of [-0.11, 0, 0.11]) { m.box('#2a332c', x, 0.05, 0, 0.07, 0.09, 0.24); m.box('#d8cfae', x, 0, 0.14, 0.04, 0.14, 0.05) }
+  },
   well(m, long) {
     for (let k = 0; k < 4; k++) m.at([0, 0, 0], (k * PI) / 2, () => m.quad(k % 2 ? STONE : '#434f52', [-1.75, -long, -1.75], [1.75, -long, -1.75], [1.75, 0, -1.75], [-1.75, 0, -1.75]))
   },

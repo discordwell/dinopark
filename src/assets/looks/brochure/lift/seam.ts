@@ -30,6 +30,16 @@ export interface LiftHand {
    * the shaft, 3.5 square, with a kerb, and darkness in it 0.3 under the ground, which hides all below. Beside it the pole with the last wheel, as large as a station's (gondola/night.ts). One lamp burns, on a bracket at HOUSE.lamp. At most 1400.
    */
   house(m: Cut, at: HouseAt): void
+  /**
+   * The gate at the head of the stair to the first station: one leaf of bars between two short posts, its hinge at the origin on the deck (Y 0), shut along +X to x 2.3, 1.5 high, its latch at x 2.2, y 1. It is seen through, and what stands on
+   * the stair behind it puts its nose to it. Turned about the hinge by the game: open it lies along the rail. At most 200 triangles.
+   */
+  gate(m: Cut): void
+  /**
+   * What gets its claws on the edge of the cabin from outside: a forefoot of a hunter, `kind` 0 a raptor's (three long hooked claws), 1 a crested one's, or 2 the horn and the edge of the beak of a large one. The edge of the side it hangs on runs
+   * along X through the origin (Y 0 its top, a rail 0.09 thick); outside is -Z, inside +Z. The claws lie over the edge to z 0.16 and y -0.12 inside, the wrist and arm go down outside to y -0.9. Wet, dark, larger than one would like. At most 220.
+   */
+  claws(m: Cut, kind: number): void
   /** The shaft from the ground (Y 0) down to the ceiling of the hall (Y -long): 3.5 square inside, wet stone, rungs nobody uses, a guide rail at each of two sides that a cabin's sides run by. Open at both ends. At most 260. */
   well(m: Cut, long: number): void
 }

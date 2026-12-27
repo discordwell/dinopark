@@ -124,6 +124,8 @@ describe("the high land's cable (R402)", () => {
     const went = goes(hanging(night), 12, (a) => (chair(a).does === 'goes' ? null : at(a, 'crank'))), when = (what: CableEvent['what']): number => went.did.find((d) => d.what === what)?.at ?? NaN
     expect(when('knock') - when('warns')).toBeGreaterThanOrEqual(UNDER.warned)
     expect(when('draws')).toBeLessThan(when('knock'))
+    // The sky shows it to him before that: it had done so only to one who sat dark and still (tools/look/lift-frames.ts, 2026-12-27).
+    expect(when('sky')).toBeLessThan(when('draws'))
     expect(went.act.breach.hurt).toBeDefined()
     // Hurt already he is no worse for another, and nobody dies of it.
     const again = goes({ ...hanging(night), breach: { ...hanging(night).breach, hurt: went.act.breach.hurt! } }, 12, (a) => (chair(a).does === 'goes' ? null : at(a, 'crank')))

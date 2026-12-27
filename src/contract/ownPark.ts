@@ -327,6 +327,8 @@ export interface UnderChair {
   readonly pen?: PenId
   readonly does: 'comes' | 'looks' | 'warns' | 'strikes' | 'gone'
   readonly since: Tick
+  /** When it came to stand under it: a little after that the sky shows it. Absent: it is on its way. */
+  readonly came?: Tick
   readonly knows: number
   /** Seconds it has known nothing of him; blows it has struck, and the last. */
   readonly calm: number
