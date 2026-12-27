@@ -20,6 +20,7 @@ import { PARTY, RESORT, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
+import { likeIt } from '../../core/frontback/brought.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
 import { hidesWanted } from '../../core/areas/pace.ts'
@@ -211,8 +212,8 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     row() {
       const kind = hand.holding(), area = areaOf(host.isle(), host.active())
       if (!area || !kind || kind === 'take' || !isHides(kind)) return null
-      const spots = [...new Set(rowNow(area, kind).rows.flat())]
-      return spots.length ? { priceM: spots.length * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
+      const spots = [...new Set(rowNow(area, kind).rows.flat())], plain = rowLaid(spots, kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
+      return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
     },
     dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }
