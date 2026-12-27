@@ -114,7 +114,7 @@ function made(park: FbPark): RideRoom {
   }
 }
 
-/** Metres round a hatch that nothing of the day's grows in while he looks out of it (R428): from above nobody saw it, and one leaf there was half of all he saw. */
+/** Metres round a hatch that nothing of the day's grows in while he looks out of it (R429): from above nobody saw it, and one leaf there was half of all he saw. */
 const ROUND_LID = 4.5
 /** A ride's room, or none, and that round his hatch. What lies flat before him is let be: clearInside asks of it from 0.8 m up. */
 export const roundLid = (room: RideRoom | null, at: { readonly x: number; readonly z: number }): RideRoom => ({

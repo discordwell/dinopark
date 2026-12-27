@@ -1,5 +1,5 @@
 /**
- * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, for the day to show (R428): asked of the night's own laying, on the area as it stands
+ * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, for the day to show (R429): asked of the night's own laying, on the area as it stands
  * or as it would with what is in his hand. A pen has none where the night digs no tunnel to it. Only an island whose night has been asks (frontSeat.ts `hasSeat`).
  */
 import type { ZoneHatch } from '../../contract/room.ts'

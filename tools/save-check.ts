@@ -14,7 +14,7 @@
 //   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
 //   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on
 //   seat     the front seat of his own rides (R405): not a word of it on any page of a zoo, or of an island before its night; on the same island after
-//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R428)
+//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R429)
 import { readdirSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
@@ -419,7 +419,7 @@ await driveBuild(3000, async (page, url) => {
     check(before.cards.length > 0 && !HINTS.test(all), `the island before its night has ${before.cards.length} rides and not a word of it in ${all.length} letters`)
     await page.evaluate((id) => (window as Win).__areas!.seat.take(id), Number(rides[0]!.split(':')[1]))
     check(await page.evaluate(() => { const g = (window as Win).__areas!; return !g.seat.on() && g.run().escape === null }), 'and nothing gives it to him')
-    // A pen's card, opened by a click on the pen (R428), and what is written on its ground.
+    // A pen's card, opened by a click on the pen (R429), and what is written on its ground.
     const pens = at.site.pens.map((p) => ({ id: p.id, x: areaSpec(at.id).x + (xOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES, z: areaSpec(at.id).z + (yOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES }))
     const penCard = async (p: (typeof pens)[number]): Promise<string> => {
       await page.keyboard.press('Escape')

@@ -4,7 +4,7 @@ import { createHand, HAND, handFrame } from '../ownhands/hand.ts'
 import { sleeve } from '../ownhands/rig.ts'
 
 /**
- * A pen's hatch from inside, its lid a hand's breadth up on his arm, by day (R428): the lid's rim over him, the rim he looks out over, his hand under the lid.
+ * A pen's hatch from inside, its lid a hand's breadth up on his arm, by day (R429): the lid's rim over him, the rim he looks out over, his hand under the lid.
  * In the eye's own space: x right, y up, -z ahead, for a lens `fov` degrees high; as wide as any window is.
  */
 export interface LidOver {

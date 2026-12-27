@@ -148,7 +148,7 @@ export type AreaAct =
   | { readonly do: 'noOwnDay' }
   /** He sits in a ride of his own for the first time (frontSeat.ts, R405). */
   | { readonly do: 'sits' }
-  /** One of the men has spoken to him of a pen's hatch (hatchTold.ts, R428). */
+  /** One of the men has spoken to him of a pen's hatch (hatchTold.ts, R429). */
   | { readonly do: 'toldHatch' }
 
 export type AreaRefusal =

@@ -1,5 +1,5 @@
 /**
- * One of those who came home with him says a word of a pen's hatch, once (R428): with a pen's card open and its hatch shown on the ground, some days after that night, and some
+ * One of those who came home with him says a word of a pen's hatch, once (R429): with a pen's card open and its hatch shown on the ground, some days after that night, and some
  * after the word about the front seat (seatTold.ts, D326), which comes first. Where none of them lives nobody does. The words are view/seatWords.ts.
  */
 import { hasSeat } from './frontSeat.ts'

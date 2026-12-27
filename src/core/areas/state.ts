@@ -377,7 +377,7 @@ export interface Isle {
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
   readonly seat?: SeatTold
-  /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R428); absent till then. */
+  /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R429); absent till then. */
   readonly hatch?: number
   /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
   readonly back?: readonly number[]

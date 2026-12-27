@@ -1,4 +1,4 @@
-/** R428: one of the men who came home with him says a word of a pen's hatch, once, some days after the one about the front seat. */
+/** R429: one of the men who came home with him says a word of a pen's hatch, once, some days after the one about the front seat. */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'

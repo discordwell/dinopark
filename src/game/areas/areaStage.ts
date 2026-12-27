@@ -71,7 +71,7 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
-  /** He looks out from a hatch here (R428): the animals of the pens are as large as life, and not as the plan has them to be seen from above; and nothing grows before his eyes. */
+  /** He looks out from a hatch here (R429): the animals of the pens are as large as life, and not as the plan has them to be seen from above; and nothing grows before his eyes. */
   readonly under?: { readonly x: number; readonly z: number } | undefined
 }
 

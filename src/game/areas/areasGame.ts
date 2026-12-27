@@ -241,7 +241,7 @@ export interface AreasHooks {
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
-  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R428), and where those of the area in view are. */ lift(pen: number): void; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
+  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R429), and where those of the area in view are. */ lift(pen: number): void; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
   dispose(): void
 }
 
@@ -1274,7 +1274,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sits: (ride) => seat.take(ride),
   })
   const answers = createSeatAnswers(), atLid = createAtLid()
-  /** Where the night has the hatches of the area in view (R428): asked only once his night has been. */
+  /** Where the night has the hatches of the area in view (R429): asked only once his night has been. */
   const hatches = createHatches(() => new Worker(new URL('./hatches.worker.ts', import.meta.url), { type: 'module' }))
   const hatchesNow = (): readonly PenWays[] => { const area = hasSeat(r) ? areaOf(r.isle, active) : undefined; return (area && hatches.standing({ seed: r.isle.seed, area })) ?? [] }
   const hatchOf = (pen: number): PenWays | undefined => hatchesNow().find((h) => h.pen === pen)
@@ -2531,7 +2531,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       leads = { text, go: () => goSmall({ ...tells, kind: 'ride', name: '' }) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldSeat' } })
     }
-    // Once, some days after that, while the hatch of the pen whose card is open shows on its ground: one of the men who came home with him (R428).
+    // Once, some days after that, while the hatch of the pen whose card is open shows on its ground: one of the men who came home with him (R429).
     const hatchBy = !tells && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused && !tool && inspect?.kind === 'pen' && hatchOf(inspect.id) ? hatchToTell(isle) : null
     if (hatchBy !== null) {
       say(null, SEAT_WORDS.told, 10, undefined, undefined, hatchBy)

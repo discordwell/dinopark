@@ -14,7 +14,7 @@ import type { AnimalPose } from './roam.ts'
 /** An animal as last drawn: where, and how long and tall. */
 export interface Body { readonly x: number; readonly z: number; readonly long: number; readonly tall: number }
 
-/** It where its day has it, at the size the plan draws at `half` metres of half height. `walked`: the metres it has gone; it is then as large as life, looks the way it goes, and takes its steps by them (R428). */
+/** It where its day has it, at the size the plan draws at `half` metres of half height. `walked`: the metres it has gone; it is then as large as life, looks the way it goes, and takes its steps by them (R429). */
 export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number, walked?: number): { readonly entity: EntityView; readonly body: Body } {
   const size = assetSpec(e.asset).size, goes = lived.clip === 'walk' || lived.clip === 'run'
   if (walked !== undefined) return {

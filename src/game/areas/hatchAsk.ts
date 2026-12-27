@@ -1,5 +1,5 @@
 /**
- * What the page knows of where the pens have their hatches (core/areas/hatches.ts, R428): asked of the night's rules beside the page, one question at a time, about a second
+ * What the page knows of where the pens have their hatches (core/areas/hatches.ts, R429): asked of the night's rules beside the page, one question at a time, about a second
  * each. Two things ask: the area in view as it stands, and the area as it would be with the pen in his hand where he holds it; the hand comes first.
  */
 import type { PenWays } from '../../core/areas/hatches.ts'

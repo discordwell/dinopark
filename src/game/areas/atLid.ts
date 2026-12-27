@@ -1,5 +1,5 @@
 /**
- * What the animal of a pen does with somebody under the lid of its hatch (R428), drawn only and at its life's size, for he sees it from its feet. A hunter finds him, comes
+ * What the animal of a pen does with somebody under the lid of its hatch (R429), drawn only and at its life's size, for he sees it from its feet. A hunter finds him, comes
  * to the lid and puts its nose to the gap; one that knows him since the night (R389) does so too, whatever it eats. Any other that eats plants goes about its day, and its way
  * leads past him: the longest over him, its shadow first. Then each goes back to its own day (running/life.ts), and comes again after a while. The people at its rail look at it
  * and not at him, but for one child. And what of all that is heard down there.

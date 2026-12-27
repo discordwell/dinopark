@@ -1,5 +1,5 @@
 /**
- * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, written on its ground by day (R428): under a pen in his hand and under the one whose card is
+ * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, written on its ground by day (R429): under a pen in his hand and under the one whose card is
  * open. Written as the day writes what a click would lay (groundMarks.ts, brochure/hand.ts): flat, in its paints with an inked edge, over whatever stands there, as broad as a walk.
  * The hatch is the ring with three spokes it is on the night's map and boards, the gate an arrow out through the fence, the bed a square of straw with its lamp.
  */

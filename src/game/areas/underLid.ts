@@ -1,5 +1,5 @@
 /**
- * Under the lid of a pen's hatch by day (R428), as a place to look from: he stands on the ladder, his eyes a little over the ground as by night (HATCH_PEEK), the lid a
+ * Under the lid of a pen's hatch by day (R429), as a place to look from: he stands on the ladder, his eyes a little over the ground as by night (HATCH_PEEK), the lid a
  * hand's breadth up on his arm, and looks all round his own pen from its animal's feet. Escape lets the lid down. What the animal makes of it is atLid.ts's.
  */
 import type { Object3D } from 'three'

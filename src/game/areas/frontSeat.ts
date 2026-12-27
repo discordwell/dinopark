@@ -1,5 +1,5 @@
 /**
- * He takes the front seat of a ride of his own (R405), or looks out from under the lid of a pen's hatch (R428): the view goes there, and then he is in it and sees from
+ * He takes the front seat of a ride of his own (R405), or looks out from under the lid of a pen's hatch (R429): the view goes there, and then he is in it and sees from
  * there what he has made, his head his own. The island goes on round him at a person's pace, nothing breaks out and nobody writes till he is up again; Escape, or the
  * end of the round, sets him down where he was, with the clock as he had it. When it is there at all is core/areas/frontSeat.ts's; the places are perch.ts's.
  */
