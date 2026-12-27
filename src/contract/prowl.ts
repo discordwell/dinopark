@@ -209,6 +209,8 @@ export type Does =
   | 'lies'
   /** R326: flat out beside his coaster's train, its eyes on that; or out of a gun's sight. */
   | 'runs'
+  /** R423: a round in its tail or a foot, it has thrown itself round and screams at him. */
+  | 'screams'
 
 export interface Prowling {
   readonly does: Does

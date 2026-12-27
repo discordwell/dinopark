@@ -312,6 +312,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // turned (PACK_FLEE); settling at its distance, one chuckle (the scene's follower clock takes turns with it: follow.ts);
     // rising on easy prey, its clicks quickening into the chitter where it stands (PACK_RISE), the hiss after them.
     // Sound thirteen (a far wound): its own cry, the hurt one with yelps after it that carry (PACK_WOUND).
+    // R423: and one with a round in its tail or a foot screams at once, as it throws itself round.
+    case 'grazed':
+      return [cue('pack.wound', ground(event.at))]
     case 'packWounded':
       return [{ ...cue('pack.wound', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
     case 'packRuns':
@@ -611,7 +614,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
     // Sound eleven: a large animal struck is heard in its flinch (that event's), not twice.
     // Sound twelve: a pair hunter's wound is heard on its buckle (packWounded's), not also on the round.
-    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'packWounded') && d.actor === e.hit)) {
+    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'packWounded' || d.kind === 'grazed') && d.actor === e.hit)) {
       const at = hearing?.actorAt(e.hit)
       return [...cuesOf(e, hearing), cue('animal.hurt', at ? ground(at) : null)]
     }

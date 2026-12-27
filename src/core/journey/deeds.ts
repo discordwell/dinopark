@@ -9,6 +9,7 @@ import { areaOf, type Isle } from '../areas/state.ts'
 import { YOUNG_OF } from '../data/halls.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
+import { packOf } from '../breach/animals/spawn.ts'
 import { nothingAfterHim } from '../breach/mapNight.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
@@ -27,7 +28,8 @@ export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'a
 /** Whose animal an actor is: of the pen it lived in, itself or its pair. */
 function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
   const a = b.actors.find((x) => (x.id as number) === id)
-  return a === undefined ? null : ((a.pen ?? (a.pack === null ? null : (pensOfPacks(level).get(a.pack) ?? null))) as number | null)
+  const pack = a === undefined ? null : packOf(a)
+  return a === undefined ? null : ((a.pen ?? (pack === null ? null : (pensOfPacks(level).get(pack) ?? null))) as number | null)
 }
 /** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
 export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, ...rest } = j; return rest }

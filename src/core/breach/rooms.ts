@@ -36,6 +36,7 @@ import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
+import { hurtStill } from './animals/grazed.ts'
 import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
 
 type Zoned = BreachLevel & { readonly rooms: readonly ZoneRoom[] }
@@ -503,7 +504,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
   const places = spawnActors(level)
   const actors = places.map((a): Actor => {
     const then = was.actors[a.id]
-    return then === undefined ? a : then.mode === 'dead' ? then : { ...a, ...(then.damaged === true ? { damaged: true as const } : {}) }
+    return then === undefined ? a : then.mode === 'dead' ? then : { ...a, ...(then.damaged === true ? { damaged: true as const } : {}), ...hurtStill(then) }
   })
   const room = level.rooms[last.zone]!
   const { move: _m, peek: _p, acts: _a, ride: _r, ...rooms } = b.rooms
