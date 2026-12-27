@@ -19,8 +19,14 @@ import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { brochure, SHEET_SHAPE } from './brochure.ts'
 import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
-import { drawAhead } from './pictures.ts'
-import { loadFaces, printSheet, scatter, SHEET, type SheetDrawing, type Printed } from './sheet.ts'
+import { createPictures, drawAhead } from './pictures.ts'
+import { loadFaces, onSheet, printSheet, scatter, SHEET, unitsOf, type SheetDrawing, type Printed } from './sheet.ts'
+import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
+import { SLANTED, slantedSheet } from './slantedSheet.ts'
+import { dayPicture } from './dayPicture.ts'
+
+/** An area's ground, metres. */
+const GROUND = { width: SITE.width * M, height: SITE.height * M }
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
 export const HOLD = {
@@ -156,8 +162,20 @@ const HAND_FRAGMENT = `
 const printedOnce = new WeakMap<ParkPaper, Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }>>()
 const drawnAhead = new WeakMap<ParkPaper, ReturnType<typeof drawAhead>>()
 
+const daysAhead = new WeakMap<ParkPaper, Promise<HTMLCanvasElement>>()
+/** For the trial of 2026-12-27: `?paper=flat` in the address prints the plan he had till then. */
+const flat = (): boolean => new URLSearchParams(location.search).get('paper') === 'flat'
+/** The area as he left it, printed (R445). */
+function dayOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<HTMLCanvasElement> {
+  let made = daysAhead.get(paper)
+  if (made === undefined) daysAhead.set(paper, (made = dayPicture(renderer, paper.asLeft!, SLANTED.taken(Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)), GROUND, () => new Promise((done) => setTimeout(done)))))
+  return made
+}
+/** Whatever takes long of a sheet that is wanted soon, begun ahead of it. */
+export const aheadOf = (renderer: WebGLRenderer, paper: ParkPaper): Promise<unknown> => (paper.asLeft === undefined || flat() ? picturesFor(renderer, paper) : dayOf(renderer, paper))
+
 /** The small pictures on a sheet, drawn one at a time between the page's frames: for a sheet that is wanted soon, asked for ahead of it. */
-export async function picturesFor(renderer: WebGLRenderer, paper: ParkPaper): Promise<Awaited<ReturnType<typeof drawAhead>>> {
+async function picturesFor(renderer: WebGLRenderer, paper: ParkPaper): Promise<Awaited<ReturnType<typeof drawAhead>>> {
   let pictures = drawnAhead.get(paper)
   if (pictures === undefined) {
     // A task of the page's between two pictures: the night's frames go on.
@@ -173,7 +191,7 @@ export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promis
   let made = printedOnce.get(paper)
   if (made === undefined) {
     const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
-    made = picturesFor(renderer, paper).then((pictures) => ({ ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }))
+    made = paper.asLeft !== undefined && !flat() ? Promise.all([dayOf(renderer, paper), loadFaces([...brochure.faces, ...PEN_FACES])]).then(([day]) => { const drawing = slantedSheet(paper, day); return { ...printSheet(drawing, paper, createPictures(renderer), pixels), drawing } }) : picturesFor(renderer, paper).then((pictures) => ({ ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }))
     printedOnce.set(paper, made)
   }
   return made
@@ -404,7 +422,8 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   ;(window as unknown as { __paperLook?: unknown }).__paperLook = (cell: { x: number; y: number; lean?: number } | null): void => {
     step = lean = cell === null ? 0 : (cell.lean ?? 1)
     if (cell === null) return
-    Object.assign(eyes, { x: shape.map.x + (cell.x * shape.map.w) / 30, y: shape.map.y + (cell.y * shape.map.h) / 20 })
+    const [x, y] = onSheet(shape, GROUND)({ x: cell.x * M, z: cell.y * M })
+    Object.assign(eyes, { x, y })
     Object.assign(at, onPaper(eyes, leaned()))
   }
   window.addEventListener('wheel', onWheel, { passive: false, capture: true })
@@ -415,7 +434,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   window.addEventListener('blur', away)
 
   const farZoom = (): number => Math.min((HOLD.far.width * window.innerWidth) / W, (HOLD.far.tall * window.innerHeight) / H)
-  const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (shape.map.w / 30)
+  const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (unitsOf(shape, GROUND) * M)
   /** Window pixels to a sheet unit at a lean: even steps in size look even. */
   const zoomAt = (l: number): number => farZoom() * (nearZoom() / farZoom()) ** l
   /** A point of the sheet as near `p` as the eyes go at a lean: the paper's edge never comes far into the window. */

@@ -5,13 +5,13 @@
  */
 import { Color, DepthTexture, DoubleSide, Group, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, UnsignedIntType, Vector2, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
-import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { lookStock, tile } from '../../assets/looks/brochure/index.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { PaperDay } from '../../contract/paper.ts'
 import { readAlone } from '../../core/areas/reading.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
-import { slanted } from '../../core/paper/slant.ts'
+import { SLANT, slanted, unslanted } from '../../core/paper/slant.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { createAreaStage } from '../areas/areaStage.ts'
 import { createCoasterScene } from '../builder/coasterScene.ts'
@@ -57,6 +57,9 @@ const inks = (): ShaderMaterial => new ShaderMaterial({
   vertexShader: FLAT,
   fragmentShader: `
     uniform sampler2D colour, faces, depth; uniform vec2 one; uniform float reach, metre; varying vec2 v;
+    bool is(float a, int what) { return int(a * 255. + .5) - 1 == what; }
+    bool way(float a) { return is(a, ${tile.walk}) || is(a, ${tile.track}); }
+    bool grass(float a) { return is(a, ${tile.lawn}) || is(a, ${tile.land}); }
     const vec3 PAPER = vec3(.969, .929, .804), NAVY = vec3(.071, .192, .235);
     float d(vec2 at) { return texture2D(depth, at).r * reach; }
     // How much of a line there is at a point: where one thing stands before another, where a face turns, and where one ground meets the next.
@@ -66,7 +69,9 @@ const inks = (): ShaderMaterial => new ShaderMaterial({
       float step_ = max(abs(l + r - 2. * m), abs(u + w - 2. * m));
       vec4 a = texture2D(faces, at - x), b = texture2D(faces, at + x), c = texture2D(faces, at - y), e = texture2D(faces, at + y);
       float turns = max(1. - dot(a.xyz * 2. - 1., b.xyz * 2. - 1.), 1. - dot(c.xyz * 2. - 1., e.xyz * 2. - 1.));
-      return max(smoothstep(.9, 2.2, step_), .5 * smoothstep(.35, .8, turns) * step(.2, step_));
+      // A way has an edge of its own against the grass: by night it is what one looks for.
+      float way_ = (way(a.a) && grass(b.a)) || (way(b.a) && grass(a.a)) || (way(c.a) && grass(e.a)) || (way(e.a) && grass(c.a)) ? .8 : 0.;
+      return max(max(smoothstep(.9, 2.2, step_), way_), .5 * smoothstep(.35, .8, turns) * step(.2, step_));
     }
     void main() {
       vec4 sum = vec4(0.); float ink = 0.;
@@ -74,7 +79,11 @@ const inks = (): ShaderMaterial => new ShaderMaterial({
         vec2 at = v + one * (vec2(float(i % 2), float(i / 2)) - .5);
         vec4 c = texture2D(colour, at), f = texture2D(faces, at);
         float up = smoothstep(.9, .99, f.y * 2. - 1.);
-        vec3 p = mix(PAPER, c.rgb, mix(${PRINT.stands}, ${PRINT.ground}, up * step(d(at), 9999.)));
+        vec3 p = mix(PAPER, c.rgb, mix(${PRINT.stands}, ${PRINT.ground}, up));
+        float light = dot(c.rgb, vec3(.3, .59, .11));
+        // The lawn in one ink, for all that lies on it to be read; the walks nearly bare paper.
+        if (is(f.a, ${tile.lawn})) p = vec3(.76, .85, .59) + (light - .74) * .3;
+        if (is(f.a, ${tile.walk})) p = mix(p, vec3(1., .985, .93), .75);
         sum += vec4(p, 1.) * c.a;
         ink += line(at) * max(c.a, .001);
       }
@@ -106,6 +115,12 @@ async function sceneOf(day: PaperDay): Promise<{ readonly root: Group; draw(high
   }
 }
 
+/** Whether a square of the picture's plane has any of the site in it, or of what stands on it: up to 60 metres high. */
+function touches(left: number, top: number, side: number, site: { readonly width: number; readonly height: number }): boolean {
+  const seen = [[0, 0], [side, 0], [side, side], [0, side]].flatMap(([x, y]) => [0, 60 * SLANT.up].map((up) => unslanted({ x: left + x!, z: top + y! + up })))
+  return !(seen.every((p) => p.x < 0) || seen.every((p) => p.x > site.width) || seen.every((p) => p.z < 0) || seen.every((p) => p.z > site.height))
+}
+
 /** The area on clear paper. `pause`: between two pieces, so that whatever else is drawn goes on. */
 export async function dayPicture(renderer: WebGLRenderer, day: PaperDay, taken: Taken, site: { readonly width: number; readonly height: number }, pause: () => Promise<void>): Promise<HTMLCanvasElement> {
   const made = await sceneOf(day), studio = new Scene(), print = new Scene(), flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -132,6 +147,7 @@ export async function dayPicture(renderer: WebGLRenderer, day: PaperDay, taken: 
   made.draw(sheet.height)
   const quiet = (hide: boolean): void => made.root.traverse((o: Object3D) => { if (o.name === 'shadows') o.visible = !hide })
   for (let j = 0; j * piece < sheet.height; j++) for (let i = 0; i * piece < sheet.width; i++) {
+    if (!touches(taken.left + i * side, taken.top + j * side, side, site)) continue
     await pause()
     const [x, y] = [taken.left + i * side - centre.x, taken.top + j * side - centre.z]
     lens.left = x; lens.right = x + side; lens.top = -y; lens.bottom = -(y + side)

@@ -10,7 +10,8 @@ import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
 import { FONT } from './fonts/faces.ts'
 import { around, grown, placeWords, type Ground, type Spot, type Wish } from './labels.ts'
-import { scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
+import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
+import { lie, onSheet, scatter, unitsOf, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
 /** Ballpoint. How dark a stroke is laid is read from its red (held.ts). */
 const BLUE = '#2456ff'
@@ -21,6 +22,10 @@ export const PEN_FACES: readonly Face[] = [{ family: 'Dinopark Pen', url: FONT.u
 type Ctx = CanvasRenderingContext2D
 type Point = readonly [number, number]
 type Cell = { readonly x: number; readonly y: number }
+/** The ground the pen draws on, metres; its marks come in site cells. */
+const GROUND = { width: SITE.width * M, height: SITE.height * M }
+type Lay = ReturnType<typeof lie>
+const FLAT: Lay = lie({})
 type RingView = MapNightView['rings'][number] & { readonly loop?: readonly Cell[] }
 
 export const INKED = {
@@ -28,6 +33,8 @@ export const INKED = {
   drawSeconds: 0.55,
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
   leastGuess: 11,
+  /** The same on a slanted sheet, where the ring lies back and is half as high as it is wide. */
+  leastSlanted: 15,
   /**
    * 556 (playtest day-6, 2026-12-27: "it took me five looks to work out that the centre of the thin ring is me"): the pen set down in the middle of his ring, sheet units to its edge; paler as the ring widens, and
    * gone where he shades the whole of where he may be, for there the middle is no better than the rest of it (R174).
@@ -45,7 +52,7 @@ export const INKED = {
 const REACH = 1.25
 
 /** Points round a place, gone round `turns` times and never quite in the same line. */
-function loops(cx: number, cy: number, r: number, turns: number, seed: number): Point[] {
+function loops(cx: number, cy: number, r: number, turns: number, seed: number, lay: Lay = FLAT): Point[] {
   const next = scatter(seed)
   const start = -2.2 + next() * 0.6
   const n = Math.round(turns * 44)
@@ -54,7 +61,8 @@ function loops(cx: number, cy: number, r: number, turns: number, seed: number): 
     const a = start + (i / 44) * Math.PI * 2
     const t = i / n
     const out = r * (1 + 0.035 * Math.sin(a * 2 + p1) + 0.02 * Math.sin(a * 3 + p2) + (t - 0.5) * 0.085)
-    return [cx + Math.cos(a) * out, cy + Math.sin(a) * out * 0.97]
+    const [x, y] = lay(Math.cos(a) * out, Math.sin(a) * out * 0.97)
+    return [cx + x, cy + y]
   })
 }
 
@@ -179,8 +187,8 @@ export function marksKey(night: MapNightView): string {
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. Gives back where he has written names. */
 export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView): readonly Box[] {
-  const cell = shape.map.w / 30
-  const at = (p: Cell): Point => [shape.map.x + p.x * cell, shape.map.y + p.y * cell]
+  const cell = unitsOf(shape, GROUND) * M, on = onSheet(shape, GROUND), lay = lie(shape)
+  const at = (p: Cell): Point => on({ x: p.x * M, z: p.y * M })
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, shape.width, shape.height)
   const rings = night.rings as readonly RingView[]
@@ -194,7 +202,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
       const ring = rounded(r.loop.map(at), 5 + i)
       pen(ctx, [...ring, ...ring.slice(0, 9)], 2.8, share)
     } else {
-      pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share)
+      pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7, lay), 2, share)
     }
     if (r.crossed) {
       const c = drawn(r.since)
@@ -226,7 +234,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
       for (let k = 0; k < 24; k++) {
         const a = (k / 24) * Math.PI * 2
         const [dx, dy] = [Math.cos(a), Math.sin(a)]
-        const off = reach(r) + out + Math.abs(dx) * (w / 2) + Math.abs(dy) * (h / 2)
+        const off = reach(r) * (shape.slant === undefined ? 1 : Math.hypot(dx, dy / 2)) + out + Math.abs(dx) * (w / 2) + Math.abs(dy) * (h / 2)
         spots.push({ x: x + dx * off - w / 2, y: y + dy * off - h / 2, cost: out + (dx < 0 ? 1.5 : 0) + Math.abs(dy) })
       }
     return { id: String(i), w, h, spots }
@@ -280,6 +288,8 @@ export interface Guess {
   readonly r: number
   readonly facing: number
   readonly half: number
+  /** How the ground lies on the sheet it is drawn on; absent: in plan. */
+  readonly lay?: Lay
   /** What he writes by it (R386: he is where the print has no word for). */
   readonly says?: string
 }
@@ -287,13 +297,13 @@ export interface Guess {
 export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   const night = map.way
   if (!night || !map.circle) return null
-  const cell = shape.map.w / 30
+  const cell = unitsOf(shape, GROUND) * M
   // Its middle stays on what is printed: he is in the park, and drawn half off the sheet it told him nothing (playtest two-4, 817).
-  const onto = (v: number, from: number, long: number): number => Math.min(from + long, Math.max(from, v))
+  const onto = (v: number, long: number): number => Math.min(long, Math.max(0, v)) * M
+  const [x, y] = onSheet(shape, GROUND)({ x: onto(night.fan.x, SITE.width), z: onto(night.fan.y, SITE.height) })
   return {
-    x: onto(shape.map.x + night.fan.x * cell, shape.map.x, shape.map.w),
-    y: onto(shape.map.y + night.fan.y * cell, shape.map.y, shape.map.h),
-    r: Math.max(INKED.leastGuess, map.circle.radius * cell),
+    x, y, ...(shape.slant === undefined ? {} : { lay: lie(shape) }),
+    r: Math.max(shape.slant === undefined ? INKED.leastGuess : INKED.leastSlanted, map.circle.radius * cell),
     // A yaw of 0 faces north, up the sheet, and grows to the left; the sheet's angles grow to the right from east.
     facing: -Math.PI / 2 - night.fan.yaw,
     half: night.fan.halfAngle,
@@ -312,11 +322,13 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, size, size)
   ctx.setTransform(s, 0, 0, s, size / 2, size / 2)
-  const [r, from, to] = [g.r, g.facing - g.half, g.facing + g.half]
+  const [r, from, to] = [g.r, g.facing - g.half, g.facing + g.half], lay = g.lay ?? FLAT
+  /** Round the middle on the ground, from one way out to another. */
+  const arc = (out: number, a: number, b: number): Point[] => Array.from({ length: 49 }, (_, i): Point => { const t = a + ((b - a) * i) / 48; return lay(Math.cos(t) * out, Math.sin(t) * out) })
+  const round = (points: readonly Point[]): void => { ctx.beginPath(); for (const [i, p] of points.entries()) i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p); ctx.closePath() }
   // The circle: washed over with the side of the pen in strokes one way, inside an edge gone round twice.
   ctx.save()
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
+  round(arc(r, 0, Math.PI * 2))
   ctx.clip()
   // Sure of himself he leaves the place he stands on to be read; lost, he shades the whole of where he may be.
   const lost = Math.min(1, r / 40)
@@ -332,7 +344,7 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   }
   ctx.stroke()
   ctx.restore()
-  pen(ctx, loops(0, 0, r, 2.1, 5), 2)
+  pen(ctx, loops(0, 0, r, 2.1, 5, lay), 2)
   if (lost < 1) {
     // Clear of the shading, so that at arm's length it is a dot and no darker patch.
     const sure = Math.min(1, 2 * (1 - lost))
@@ -347,19 +359,14 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]
   const wide = Math.max(from + 0.24, to)
-  ctx.beginPath()
-  ctx.arc(0, 0, near, from, wide)
-  ctx.arc(0, 0, far, wide, from, true)
-  ctx.closePath()
+  round([...arc(near, from, wide), ...arc(far, wide, from)])
   ctx.fillStyle = 'rgba(36,86,255,.42)'
   ctx.fill()
-  const point = (out: number, aside: number): Point => [Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside]
-  ctx.beginPath()
-  for (const [i, p] of [point(near - 1, -INKED.pointer.half), point(far + INKED.pointer.long, 0), point(near - 1, INKED.pointer.half)].entries()) i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p)
-  ctx.closePath()
+  const point = (out: number, aside: number): Point => lay(Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside)
+  round([point(near - 1, -INKED.pointer.half), point(far + INKED.pointer.long, 0), point(near - 1, INKED.pointer.half)])
   ctx.fillStyle = 'rgba(24,62,230,.95)'
   ctx.fill()
-  pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), [Math.cos(from) * near, Math.sin(from) * near]], 1.5)
+  pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5)
   if (g.says === undefined) return
   // Under the ring, or over it where he looks down the sheet.
   ctx.save()
@@ -371,8 +378,6 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.fillText(g.says, 0, (Math.sin(g.facing) > 0.2 ? -1 : 1) * (r + SAYS.off))
   ctx.restore()
 }
-
-const arc = (r: number, a: number, b: number): Point[] => Array.from({ length: 25 }, (_, i): Point => [Math.cos(a + ((b - a) * i) / 24) * r, Math.sin(a + ((b - a) * i) / 24) * r])
 
 /** The lesson's few words by the guess on the first raise (LESSON.margin), where they cover least of what is printed. */
 export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Guess, words: { readonly circle: string; readonly fan: string }): void {
@@ -392,7 +397,8 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
       }
     return { id, w, h, spots }
   }
-  const placed = placeWords([wish('fan', words.fan, g.facing, reach), wish('circle', words.circle, g.facing + Math.PI, g.r + 5)], ground, shape.map, 2)
+  const [ahead, down] = (g.lay ?? FLAT)(Math.cos(g.facing), Math.sin(g.facing)), toward = Math.atan2(down, ahead)
+  const placed = placeWords([wish('fan', words.fan, toward, reach), wish('circle', words.circle, toward + Math.PI, g.r + 5)], ground, shape.map, 2)
   for (const [id, text] of [['circle', words.circle], ['fan', words.fan]] as const) {
     const box: Box = placed.get(id)!.box
     ctx.fillStyle = BLUE

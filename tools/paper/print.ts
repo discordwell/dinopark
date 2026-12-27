@@ -43,7 +43,7 @@ for (const one of flag('pictures', '').split(',').filter(Boolean)) {
 }
 for (const park of flag('pictures', '') === '' ? parks : []) {
   const paper = paperNamed(park)
-  const { printed, ms, width, height } = await page.evaluate(([p, px]) => window.__paper!.print(p, px), [paper, pixels] as const)
+  const { printed, ms, width, height } = await page.evaluate(([p, px, flat]) => window.__paper!.print(p, px, flat), [paper, pixels, process.argv.includes('--flat')] as const)
   const name = park.replace('+', '-')
   if (process.argv.includes('--day')) {
     const { ms: took, url } = await page.evaluate(([p, px]) => window.__paper!.day(p, px, 2048), [paper, pixels] as const)

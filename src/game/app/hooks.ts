@@ -494,7 +494,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       legs.ahead(game)
       // Once he is out by the gate the small pictures of the next area's map are drawn, one between two frames.
       const sheet = game.journey.through === undefined || options.headless ? undefined : legs.waiting()?.level.paper
-      if (sheet !== undefined) void import('../paper/held.ts').then(({ picturesFor }) => picturesFor(stage.renderer, sheet)).catch(() => null)
+      if (sheet !== undefined) void import('../paper/held.ts').then(({ aheadOf }) => aheadOf(stage.renderer, sheet)).catch(() => null)
       return
     }
     const next = legs.next(game)

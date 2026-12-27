@@ -5,6 +5,7 @@
  */
 import type { ParkPaper } from '../../contract/paper.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
+import { SLANT, slanted } from '../../core/paper/slant.ts'
 import type { Pictures } from './pictures.ts'
 
 /** A box in the sheet's units, from its top left. */
@@ -28,8 +29,10 @@ export const SHEET = {
 export interface SheetShape {
   readonly width: number
   readonly height: number
-  /** The site's rectangle, north up. */
+  /** The site's rectangle, north up; on a slanted sheet the box round its diamond. */
   readonly map: Box
+  /** R445: the sheet is a picture from the builder's own angle (core/paper/slant.ts): its units to a metre of the picture, and where the site's far corner lies on it. */
+  readonly slant?: { readonly k: number; readonly far: readonly [number, number] }
 }
 
 /** A typeface the sheet is set in, from src/game/paper/fonts (each with its licence beside it). */
@@ -72,8 +75,8 @@ export interface SheetContext {
   readonly pictures: Pictures
   /** Sheet units in a metre of the park. */
   readonly k: number
-  /** Where a point of the park lies on the sheet. */
-  at(p: Vec2): readonly [number, number]
+  /** Where a point of the park lies on the sheet, `up` metres over the lawn (which a plan does not show). */
+  at(p: Vec2, up?: number): readonly [number, number]
 }
 
 /** How a sheet is drawn (brochure.ts). */
@@ -84,7 +87,15 @@ export interface SheetDrawing {
 }
 
 /** Where a point of the park, world metres, lies on a sheet of `shape`, in its units. */
-export const onSheet = (shape: SheetShape, site: ParkPaper['site']) => (p: Vec2): readonly [number, number] => [shape.map.x + (p.x / site.width) * shape.map.w, shape.map.y + (p.z / site.height) * shape.map.h]
+export const onSheet = ({ map, slant }: SheetShape, site: Pick<ParkPaper['site'], 'width' | 'height'>) => (p: Vec2, up = 0): readonly [number, number] => {
+  if (slant === undefined) return [map.x + (p.x / site.width) * map.w, map.y + (p.z / site.height) * map.h]
+  const q = slanted(p, up)
+  return [slant.far[0] + q.x * slant.k, slant.far[1] + q.z * slant.k]
+}
+/** Sheet units to a metre along the ground, where it is not foreshortened. */
+export const unitsOf = ({ map, slant }: SheetShape, site: Pick<ParkPaper['site'], 'width'>): number => slant?.k ?? map.w / site.width
+/** Where a step along the ground goes on the sheet: `east` and `south` in units of it. On a slanted sheet the ground lies back, and so does whatever is drawn on it. */
+export const lie = ({ slant }: Pick<SheetShape, 'slant'>) => (east: number, south: number): readonly [number, number] => (slant === undefined ? [east, south] : [(east - south) * SLANT.across, (east + south) * SLANT.down])
 
 const faced = new Map<string, Promise<void>>()
 
@@ -112,7 +123,7 @@ export function printSheet(drawing: SheetDrawing, paper: ParkPaper, pictures: Pi
   const s = pixels / shape.width
   ctx.scale(s, s)
   ctx.imageSmoothingQuality = 'high'
-  const printed = drawing.draw({ ctx, paper, pictures, k: shape.map.w / paper.site.width, at: onSheet(shape, paper.site) })
+  const printed = drawing.draw({ ctx, paper, pictures, k: unitsOf(shape, paper.site), at: onSheet(shape, paper.site) })
   return { canvas, printed }
 }
 

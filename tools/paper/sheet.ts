@@ -4,6 +4,7 @@ import { WebGLRenderer } from 'three'
 import type { ParkPaper } from '../../src/contract/paper.ts'
 import { slantBox } from '../../src/core/paper/slant.ts'
 import { dayPicture } from '../../src/game/paper/dayPicture.ts'
+import { SLANTED, slantedSheet } from '../../src/game/paper/slantedSheet.ts'
 import { createPictures, type PictureOf } from '../../src/game/paper/pictures.ts'
 import { brochure } from '../../src/game/paper/brochure.ts'
 import { registerAssets } from '../../src/assets/registry.ts'
@@ -17,10 +18,13 @@ const pictures = createPictures(renderer)
 let last: { canvas: HTMLCanvasElement; printed: Printed } | null = null
 
 const api = {
-  async print(paper: ParkPaper, pixels: number): Promise<{ printed: Printed; ms: number; width: number; height: number }> {
+  async print(paper: ParkPaper, pixels: number, flat = false): Promise<{ printed: Printed; ms: number; width: number; height: number }> {
     await loadFaces(brochure.faces)
     const began = performance.now()
-    last = printSheet(brochure, paper, pictures, pixels)
+    const slants = paper.asLeft !== undefined && !flat, day = slants ? await dayPicture(renderer, paper.asLeft!, SLANTED.taken(pixels), paper.site, () => new Promise((done) => setTimeout(done))) : null
+    const drawing = day === null ? brochure : slantedSheet(paper, day)
+    last = printSheet(drawing, paper, pictures, pixels)
+    window.__paperShape = drawing.shape
     const ms = performance.now() - began
     return { printed: last.printed, ms, width: last.canvas.width, height: last.canvas.height }
   },
