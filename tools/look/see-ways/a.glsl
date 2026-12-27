@@ -20,6 +20,6 @@ vec3 dark(vec3 c, Here h){
   // What is upright is black in it, the blacker the nearer.
   c*=1.-free*(lies?.2:.6)*smoothstep(3.5,8.,h.r);
   c*=1.-free*mist;
-  float share=lies?mist+(1.-mist)*haze:mix(mist+(1.-mist)*haze*.6,.36,away);
+  float share=lies?mist+(1.-mist)*haze:mist+(1.-mist)*mix(.5*h.r*h.r/900.,.44,away);
   return c+laid(light*share)*free;
 }

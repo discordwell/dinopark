@@ -16,7 +16,7 @@ vec3 dark(vec3 c, Here h){
     float turned=pow(1.-clamp(dot(-h.ray,n),0.,1.),3.), top=smoothstep(.45,.95,n.y);
     vec3 s=skyOf(normalize(vec3(R.x,max(0.,R.y)*.5,R.z)))*1.5*turned*top;
     c*=1.-.6*free*smoothstep(3.5,8.,h.r);
-    return c+laid(s*(1.-away)+skyOf(low)*mix(.08*smoothstep(12.,25.,h.r),.32,away))*free;
+    return c+laid(s*(1.-away)+skyOf(low)*mix(.42*h.r*h.r/900.,.42,away))*free;
   }
   vec4 soils=texture2D(soil,h.at.xz/3.1), fine=texture2D(soil,h.at.zx/1.3+.013*floor(h.clock*9.)), stones=texture2D(textureWear,h.at.xz/17.);
   float stone=1.-smoothstep(.05,.4,h.lie.z), bare=1.-smoothstep(.5,.95,h.lie.z);
