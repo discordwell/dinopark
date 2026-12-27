@@ -184,7 +184,7 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const up = Math.max(...against.map(topOf)), low = Math.min(tall, ...against.map((c) => sillsOf(world).get(c) ?? Infinity)), upThere = stopsAt(world, from, up, low)
   // Up a cut's edge he looks a step farther: the rail or the fence that stands on it is what holds him, from below.
   const onto = asked > 0 && against.some(isEdge) ? add(from, scale(delta, 0.4 / asked)) : ahead
-  const leans = against.length > 0 && against.every((c) => getsOver(world, c, ground)) && roofAt(world.land, from, was) >= up + low && collidersIn(world.set, { min: { x: onto.x - R, z: onto.z - R }, max: { x: onto.x + R, z: onto.z + R } }, (c) => upThere(c) && !bearsHim(world, c, up) && !gone.has(c.id) && !(isEdge(c) && topOf(c) <= up) && !(isBollard(c) && against.some(isEdge))).every((c) => signedDistance(c.shape, onto).distance >= R - 0.02)
+  const leans = against.length > 0 && against.every((c) => getsOver(world, c, ground)) && roofAt(world.land, from, was) >= up + low && collidersIn(world.set, { min: { x: onto.x - R, z: onto.z - R }, max: { x: onto.x + R, z: onto.z + R } }, (c) => upThere(c) && !bearsHim(world, c, up) && !gone.has(c.id) && !(isEdge(c) && topOf(c) <= up + HEIGHTS.step) && !(isBollard(c) && against.some(isEdge))).every((c) => signedDistance(c.shape, onto).distance >= R - 0.02)
   if (leans && ((player.stoppedMetres ?? 0) >= HEIGHTS.past.leans || (player.leant ?? 0) >= HEIGHTS.past.along)) return { at: from, underground: null, feet: Math.min(up, was + HEIGHTS.clamber.speed * dt), leant: player.leant }
   const gap = squeezed(world.set, from, meets)
   const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, delta, meets)
@@ -471,5 +471,7 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
+  // 552 (playtest far-11, 2026-12-27: "fence shakes as loud as an alarm and nothing came", four times a second for as long as he pushed): what does not give he shakes once, until he has let go of it or come on.
+  if (level.heights !== undefined && !first && !water) return { stoppedMetres: now, bump: null }
   return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }), ...(blocker === 'penFence' ? { pen: Number(nearest!.c.id.split(':')[1]) } : {}) }
 }

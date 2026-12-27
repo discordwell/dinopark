@@ -12,6 +12,7 @@ import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import type { Blocks } from '../geom/move.ts'
 import { sillsOf } from '../ground/sills.ts'
 import { isEdge, type World } from '../ground/world.ts'
+import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
@@ -88,11 +89,24 @@ export function pastThings(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Bl
       if (goes(set, q, at(q, 0.9, 0), PLAYER.radius - 0.02, blocks)) return scale(sub(q, from), Math.min(metres, distance(q, from)) / distance(q, from))
     }
   }
-  // Through beside it, narrower than he is wide, where it leads out again: by the middle of the way there is.
+  for (const turn of TURNS) {
+    const c = exact.cos(turn), s = exact.sin(turn), to = through(set, from, { x: dir.x * c - dir.z * s, z: dir.z * c + dir.x * s }, metres, blocks, turn === 0 ? 0 : THROUGH / c)
+    if (to !== null) return to
+  }
+  return null
+}
+/** 552 (playtest far-11, 2026-12-27: ten seconds and fifteen between a pen's fence and three cypresses, half a metre apart, his look a sixth of a right angle into the fence): the ways he goes through a gap, off the way he walks. */
+const TURNS = [0, 0.18, -0.18, 0.36, -0.36, 0.54, -0.54] as const
+/** Off his way it is a gap only where it has brought him on by so much, metres, and no step along the face of something. */
+const THROUGH = 0.7
+
+/** Through beside it, narrower than he is wide, where it leads out again: by the middle of the way there is. */
+function through(set: ColliderSet, from: Vec2, dir: Vec2, metres: number, blocks: Blocks, least: number): Vec2 | null {
+  const side = { x: -dir.z, z: dir.x }, at = (p: Vec2, m: number, off: number): Vec2 => add(p, add(scale(dir, m), scale(side, off)))
   const leads = (off: number): boolean => {
     const q = at(from, 0, off)
     if (Math.abs(off) > 0.01 && !goes(set, from, q, P.slim - 0.02, blocks)) return false
-    for (let m = 0.1; m <= P.throughMetres && clear(set, at(q, m, 0), P.slim, blocks); m += 0.1) if (clear(set, at(q, m, 0), PLAYER.radius, blocks)) return true
+    for (let m = 0.1; m <= P.throughMetres && clear(set, at(q, m, 0), P.slim, blocks); m += 0.1) if (m >= least && clear(set, at(q, m, 0), PLAYER.radius, blocks)) return true
     return false
   }
   const K = Math.round((P.slim * 2) / P.fine), found = Array.from({ length: 2 * K + 1 }, (_, i) => i - K).filter((k) => leads(k * P.fine))
