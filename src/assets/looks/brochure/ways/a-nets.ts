@@ -262,7 +262,8 @@ const mouth: Passage['mouth'] = press => {
   part(root, press, [0, 0, 0], m => {
     const rand = random(109)
     for (let i = 0; i < 13; i++) {
-      const x = i * .27 - 1.62, y = .38 + rand() * .64 + .19 * Math.abs(x), z = -1.394 + rand() * .102
+      // 485: the lip of the rock, low: as high as a chair's back it was taken for a row of chairs.
+      const x = i * .27 - 1.62, y = .15 + rand() * .2 + .05 * Math.abs(x), z = -1.394 + rand() * .102
       m.lathe((k, j) => ledge[(k + i + 3 * j) % 6]!, [[.001 * i, .347, .361, x, z], [y * .54, .329, .33, x + .034, z], [y, .204, .205, x - .067, z - .067]], 5)
     }
     m.box(K.joint, 0, .24, -.914, 2.56, .475, .618)
@@ -294,6 +295,11 @@ const mouth: Passage['mouth'] = press => {
     m.box(K.iron, 0, .576, .762, 1.389, .095, .268)
     m.box(ink, 0, .591, -.729, 1.405, .165, .197)
     shine(m, () => {
+      // 485: light comes up the shaft, so that from every side the lid is black bars over a hole and no desk's top.
+      flat(m, '#1c5468', 0, .012, 0, 1.18, 1.18)
+      for (const s of sides) m.wash('#2a7690', '#7fd4ea', [.598 * s, .015, -.6], [.598 * s, .015, .6], [.598 * s, .55, .6], [.598 * s, .55, -.6])
+      m.wash('#2a7690', '#7fd4ea', [-.6, .015, -.598], [.6, .015, -.598], [.6, .5, -.598], [-.6, .5, -.598])
+      m.wash('#2a7690', '#7fd4ea', [.6, .015, .598], [-.6, .015, .598], [-.6, .5, .598], [.6, .5, .598])
       m.panel('#68c6e6', 0, .522, .898, 1.14, .049)
       m.panel('#4baac5', 0, .425, -.591, 1.18, .116)
       flat(m, '#5092ae', 0, .024, -.327, 1.16, .045)

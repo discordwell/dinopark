@@ -1,7 +1,7 @@
 // The areas' own ways down (R402, src/core/data/waysIn.ts) on the built page, through his own eyes, each with its draw calls and triangles:
 //   node tools/look/way-frames.ts OUT [--areas=stables,hatchery,aviary] [--at=gate,board,house,mouth,open,foot,along,low,thing,met,flash,turn,door,hall] [--seed=4] [--days=16] [--size=800x450] [--states]
 //   gate   as he comes in by the area's gate, looking to the first board of the way; board: ten metres before the second; house: thirty metres before the house
-//   mouth  before it, two steps off; open: it stands open and he looks down it; foot: just come down, looking along it; well: at its foot, looking up
+//   round0 to round3  its mouth from ten metres, or as far off as it is seen from: from before it and from each side; mouth  before it, two steps off; open: it stands open and he looks down it; foot: just come down, looking along it; well: at its foot, looking up
 //   along  half way, toward the hall, standing (in the nest on his knees); low: crouched; turn: before its corner; door: its last steps, the hall's end before him; hall: that end from within the hall
 //   thing  three metres before a place where somebody sleeps or a board is gone, half awake; met: what goes wrong there (one that is up and beats at him, the heap and her tread, the head in the hole)
 //   --states only writes dist/look-states/way-AREA-AT.json, to be played from (tools/proof/hand.ts): `play` at its foot, everything alive; `gateplay` at the gate
@@ -22,7 +22,8 @@ import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { groundAt } from '../../src/core/ground/world.ts'
+import { clear } from '../../src/core/ground/sight.ts'
+import { fitsAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import { driveBuild, root } from '../drive.ts'
@@ -55,6 +56,13 @@ function stood(act: BreachAct, at: string): BreachAct {
     case 'gate': case 'gateplay': return above(add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), signs[0]?.at ?? h.at)
     case 'board': { const s = signs[Math.min(1, signs.length - 1)]!; return above(add(s.at, { x: Math.sin(s.facing) * 9 + 1.5, z: Math.cos(s.facing) * 9 }), s.at, 0.06) }
     case 'house': { const s = signs.at(-1)!; return above(add(s.at, { x: Math.sin(s.facing) * 5, z: Math.cos(s.facing) * 5 }), h.gate.outside, 0.03) }
+    // 485: from ten metres, or from as far off as one still sees it that way: before it, then a quarter round and so on.
+    case 'round0': case 'round1': case 'round2': case 'round3': {
+      const dir = forward(h.facing + (Number(at.at(-1)) * Math.PI) / 2 + 0.35), over = (p: Vec2, y: number) => ({ x: p.x, z: p.z, y: groundAt(level, p) + y })
+      const far = Array.from({ length: 33 }, (_, k) => 10 - k * 0.25).find((d) => { const p = add(h.at, scale(dir, d)); return fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.8) && clear(level, over(p, 1.68), over(h.at, 1.5), 'room') }) ?? 2
+      console.log(`${way} ${at}: from ${far} m`)
+      return above(add(h.at, scale(dir, far)), h.at, -0.06)
+    }
     case 'mouth': return above(add(h.at, scale(front, 2.6)), h.at, -0.32)
     case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.hatch ? ROOM.wheelSeconds : w)), hatches: z.hatches.map((q, n) => (n === own.hatch ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
     case 'foot': case 'play': return inside(long - 0.6)

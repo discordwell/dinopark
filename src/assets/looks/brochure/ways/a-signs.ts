@@ -97,4 +97,31 @@ export function sign(m: Cut, way: WayIn) {
   m.box(K.iron, 0, 2.17, 0, 2.3, .14, .115)
 }
 
-export const signLamps = (way: WayIn) => sides.map(s => lamp(0, 2.52, .82 * s, way === 'nets' ? 'cold' : 'ember', 1.6))
+/**
+ * 485 (playtest far-10, 2026-12-27: 80 seconds in the pen, three times round the grating "under the only lamp", which it took for "a row of chairs and a desk"): the last of the way's boards
+ * stands over its mouth, a lantern on two posts behind the lid with the same picture on each of its four sides, so that whoever has read the boards knows it from wherever he comes.
+ */
+const PANE = { wide: .5, half: .8, deep: .5, back: -.98 } as const
+export function lantern(m: Cut, way: WayIn) {
+  const [face, ink, shape] = boards[way], low = Math.min(...shape.map(([, y]) => y)), y = 2.24 - low * PANE.wide, top = y + PANE.wide
+  const pane = (at: V, turn: number, k: number) => m.at(at, turn, () => shine(m, () => {
+    for (let i = 0; i < shape.length; i++) {
+      const a = shape[i]!, b = shape[(i + 1) % shape.length]!, u: V = [a[0] * .93, a[1] * .9, 0], v: V = [b[0] * .93, b[1] * .9, 0]
+      m.tri(face, [0, 0, 0], u, v)
+      m.quad(ink, u, v, [...b, 0], [...a, 0])
+    }
+    picture(m, way, face, ink)
+  }), [k, PANE.wide, PANE.wide])
+  for (const s of sides) {
+    pane([0, y, PANE.back + s * PANE.deep], s > 0 ? 0 : PI, PANE.wide)
+    pane([s * PANE.half, y, PANE.back], s * PI / 2, PANE.deep / 1.5)
+    m.box(K.iron, s * PANE.half, top / 2, PANE.back, .09, top, .11)
+    // A band that gives a light back, as on the boards' posts.
+    shine(m, () => m.box(ink, s * PANE.half, 1.72, PANE.back, .115, .15, .135))
+  }
+  m.box(K.iron, 0, top + .04, PANE.back, 2 * PANE.half + .2, .09, 2 * PANE.deep + .16)
+}
+/** It lights the lid, whose hands are at it, and the ground about it. */
+export const lanternLamp = (way: WayIn) => lamp(0, 2.02, .1, way === 'nets' ? 'cold' : 'ember', 2.3)
+
+export const signLamps =(way: WayIn) => sides.map(s => lamp(0, 2.52, .82 * s, way === 'nets' ? 'cold' : 'ember', 1.6))
