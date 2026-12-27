@@ -2070,6 +2070,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.down': (s) => stoop(into(s, VOICES.stoop.level), 'down'),
   'step.up': (s) => stoop(into(s, VOICES.stoop.level), 'up'),
   'step.land': (s) => land(into(s, VOICES.stoop.level)),
+  'step.over': (s) => { bump(into(s, BUMP.level), null); stoop(into({ ...s, t: s.t + 0.2 }, VOICES.stoop.level), 'up') },
   'animal.bounds': (s) => bounds(into(s, VOICES.stoop.level)),
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),

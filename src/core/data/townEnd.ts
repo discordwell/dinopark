@@ -111,7 +111,7 @@ export const TOWN_END = {
      * 473 (playtest far-9, 2026-12-27: sixteen seconds of nothing after the last of it, "once back the way I had come"; "I did not know that this was the thing to do"): one of them goes ahead at once, to the door of the street's last
      * house (`door`), which opens as he comes to it; he stands `beside` it, `before` its wall, and looks back.
      */
-    waits: 3, leads: { seconds: 6.2, beside: 1.05, before: 1 },
+    waits: 3, leads: { seconds: 6.2, beside: 1.05, before: 1, /** Where he goes on before that, it opens so long after. */ joins: 3.6 },
     /** 471 ("I walked straight through the first of the four people ... At that moment of all moments"): none goes faster than `pace`; before one who walks at him, `ahead` metres, he steps aside till his way is `clear` by so much, and none comes nearer to him or, `apart`, to another. */
     steps: { pace: 3, ahead: 1.8, clear: 0.9, apart: 0.62 },
   },

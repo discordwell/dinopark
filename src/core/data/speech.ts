@@ -24,6 +24,8 @@ const each = <K extends string>(kind: K, text: (name: string, i: number) => stri
 
 /** What each man shouts as he runs in, by roster place. */
 const SHOUTS = ['Down! Get down!', 'Hey! Hey! Over here!', 'Get away from them!', 'Move! Move!', 'Here! Come here!', 'Run! Go on, run!'] as const
+/** R413: each one's own, by roster place. */
+const OWN = ['I know what hungry looks like.', 'There. It answered.', 'It is frightened too.', 'I was against it.', 'It only wanted to see the other side.', 'I am not afraid of it.'] as const
 
 export const LINES: Readonly<Record<string, SpokenLine>> = {
   // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"): his two lines, kept as he wrote them.
@@ -74,6 +76,14 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   ...each('near', (name) => `${name}. Still here.`, (i) => i as Speaker),
   ...each('gone', (name) => `${name}.`, () => 'you'),
   ...each('shout', (_name, i) => SHOUTS[i]!, (i) => i as Speaker),
+  // R413, the coordinating session's words of 2026-12-27, kept as given: what each says of an animal he looks after by day (breach/ofTheirs.ts), the other half of what he says of it then.
+  ...each('own', (_name, i) => OWN[i]!, (i) => i as Speaker),
+  // By whichever of them is near: as the gun comes up at one of his, after it came down again without a shot, after it has fallen to him.
+  ...each('mine', () => 'That one is mine.', (i) => i as Speaker),
+  ...each('saw', () => 'I saw that.', (i) => i as Speaker),
+  ...each('minute', () => 'Give me a minute.', (i) => i as Speaker),
+  // And before the animal of one who has fallen: `was.<whose it was>.<who says it>`.
+  ...Object.fromEntries(NAMES.flatMap((name, i) => NAMES.flatMap((_n, j) => (i === j ? [] : [[`was.${i}.${j}`, { by: j as Speaker, text: `That one was ${name}'s.` }] as const])))),
 }
 
 /** Whose recording a line is: its own, or one from the radio said again out loud. */
@@ -94,6 +104,8 @@ export const SPEECH = {
   /** R266: where you make for, once the last of them has answered and the open channel has hissed; a thing first seen; the room first come into. */
   outAfter: 1.9,
   seenAfter: 0.25,
+  /** R413: after an animal has called, whoever looks after it by day. */
+  answeredAfter: 1.8,
   roomAfter: 0.9,
   /** The siren let go of before it held. */
   letGoAfter: 0.7,
@@ -157,7 +169,8 @@ export const SPEECH_SOUND = {
    * A man shouting as he runs in is part of what is happening and waits for nobody.
    */
   yields: { withinMetres: 14, besideMetres: 9, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
-  waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0, eye: 30 },
+  // `mine` (R413) is said at once or not at all: a moment later he might have fired.
+  waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0, eye: 30, own: 8, mine: 0, saw: 8, minute: 14, was: 8 },
   /**
    * What makes a line that still waits untrue, a sound or another line by how it begins: he has mended, or the bite it warned of has come, on him or on the man who ran in
    * (far-3, 1022 to 1069 s: hurt, mended, hurt again, and told each time that one more was his death).

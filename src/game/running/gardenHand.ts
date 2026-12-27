@@ -26,7 +26,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
-import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
+import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
 import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
@@ -34,7 +34,7 @@ import { namesOf } from '../../core/view/runWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
-import { createPanel, esc } from '../builder/panels.ts'
+import { createPanel, esc, lettersOf, roomFor } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
@@ -451,7 +451,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   })
   panel.el.hidden = true
   // His own words on a plate (R362): kept as he leaves the line, or by Enter.
-  panel.el.addEventListener('change', (e) => { const at = e.target; if (at instanceof HTMLInputElement && looked !== null && host.act({ type: 'plate', id: looked, text: at.value })) host.play('ui.place', 0.7) })
+  panel.el.addEventListener('change', (e) => {
+    const at = e.target
+    if (!(at instanceof HTMLInputElement) || looked === null) return
+    // More than go on it stay in the field till they do (D313).
+    draft = lettersOf(at.value) > PLATE_MAX ? { id: looked, text: at.value } : null
+    if (!draft && host.act({ type: 'plate', id: looked, text: at.value })) host.play('ui.place', 0.7)
+  })
+  let draft: { readonly id: number; readonly text: string } | null = null
   panel.el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() } })
   /** The plates near enough to be read, each on the foot of what it is on. */
   const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
@@ -500,9 +507,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
-      const all = kinds.map((k) => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined)))
-      const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
-      const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: park.about ? FOR_LOOKS.over : IN_A_PEN }))]
+      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
+      const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
+      const tiles = gardenList(kinds).map((id) => (id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: park.about ? FOR_LOOKS.over : IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take') {
         const wait = moving ? [] : boxes(park, held), out = boxed(park)
@@ -619,8 +626,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       panel.el.hidden = !p || held !== null
       if (!p || held) return
       const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
-      const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain'
-      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" maxlength="${PLATE_MAX}" value="${esc(p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">` : ''}` +
+      const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain', written = draft?.id === p.id ? draft.text : null
+      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" ${roomFor(PLATE_MAX)} value="${esc(written ?? p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">${written === null ? '' : `<div class="says">${esc(PLATE.over(lettersOf(written) - PLATE_MAX))}</div>`}` : ''}` +
         `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(isDear(p) ? PIECE_BUTTON.crate : PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = wide(panel.el), h = tall(panel.el)

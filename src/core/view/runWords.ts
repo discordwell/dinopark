@@ -280,6 +280,8 @@ export const HAND_SAYS = {
   fed: 'Keepers can feed it here.',
   /** What is wrong and what mends it: the light ground is what the keepers reach. */
   hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
+  /** D299: a yard is near enough, and `thing` lies between. */
+  across: (thing: string): string => `Hungry here: ${thing} is in the lane’s way. The light ground they reach.`,
   tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, who go ${reach}. The light ground they reach.`,
   /** The gold square, where it would be fed. */
   toGold: (m: number, clear: boolean): string => `Hungry here. On the gold square they feed it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
@@ -465,11 +467,14 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
 }
 /** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
 export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
-/** 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of one that goes for its fence where nothing is wrong with it, and no more than that. */
+/**
+ * 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of two that go for their fence together where nothing is wrong with them, and no more than
+ * that. Of one alone each keeper has his own words (carerWords.ts `wellSays`, D304).
+ */
 export const WELL = {
-  wants: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} ${p.length > 1 ? 'are well. They want' : 'is well. It wants'} to see the other side.”`,
-  /** Once it has tried. */
-  wanted: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} ${p.length > 1 ? 'are well. They' : 'is well. It'} only wanted to see the other side.”`,
+  wants: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are well. They want to see the other side.”`,
+  /** Once they have tried. */
+  wanted: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are well. They only wanted to see the other side.”`,
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'

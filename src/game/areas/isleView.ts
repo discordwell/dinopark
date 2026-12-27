@@ -137,6 +137,11 @@ export interface IsleThreat {
 /** Seconds of play before one may come at which its keeper has seen it begin. */
 const BEGINS = 45
 /** Worked out once a frame, however many ask: a fence tried on every pen it speaks of is a whole island read anew. */
+/** A keeper's word for these, here (runView.ts wellOf): which of his it is he counts over all the areas. */
+export function wellAt(isle: Isle, area: HeartId, pens: readonly number[], how: 'wants' | 'wanted'): string | null {
+  const { site } = areaOf(isle, area)!, by = penById(site, pens[0]!)?.carer, before = isle.areas.slice(0, isle.areas.findIndex((a) => a.id === area)).flatMap((a) => a.site.pens)
+  return wellOf(site, pens, how, (by === undefined ? before : before.filter((p) => p.carer === by)).length)
+}
 let asked: { readonly isle: Isle; readonly tick: number; readonly quiet: number; readonly out: IsleThreat | null } | null = null
 /** Which animal goes next as the island stands, where it is, why, and what would hold it: the THREAT dial's words, pointed at and clicked (R332). */
 export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
@@ -155,14 +160,14 @@ function dialOf(r: IsleRun, quiet: number): IsleThreat | null {
   const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${areaSpec(g.area).name.replace(/^The /, 'the ')}`
   if (kept && rest) {
     const after = goes.filter((g) => g.area !== last!.area || g.pen !== kept.id)
-    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellOf(areaOf(isle, last!.area)!.site, [kept.id], 'wanted') ?? ''].join(' ').trim(), why: 'held', warns: null }
+    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellAt(isle, last!.area, [kept.id], 'wanted') ?? ''].join(' ').trim(), why: 'held', warns: null }
   }
   const then = thenOut(isle, r.tick)
   const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
   return {
     needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
     // A fence that held before the first is out gives no rest: who is next is said with it.
-    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''} ${wellOf(site, next.case.pens, 'wants') ?? ''}`.trim(),
+    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''} ${wellAt(isle, next.area, next.case.pens, 'wants') ?? ''}`.trim(),
     all: [...goes, ...then], soon: rest ? [] : goes, warns: quiet >= from - BEGINS && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wired.map((p) => p.name)) : null,
   }
 }
@@ -188,10 +193,11 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 }
 
 /** What the keeper of an animal here has to say on its card (core/view/runView.ts keeperOn). */
-function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): ReturnType<typeof keeperOn> {
+function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): string | null {
   const { isle } = r, p = penById(areaOf(isle, area)!.site, pen), held = isle.holds?.at(-1), here = held?.tick === isle.lastOver
   const last = !p || (!isle.outs && !held) || isle.lastOut?.area !== area ? null : { tick: isle.lastOver, held: here ? held!.pen : null, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) }
-  return p ? keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) : null
+  const how = p ? keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) : null
+  return how && wellAt(isle, area, [pen], how)
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */

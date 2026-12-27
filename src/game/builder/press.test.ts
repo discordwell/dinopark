@@ -25,6 +25,21 @@ it('a panel is not written from the press in it to its click, and any other is',
   later()
 })
 
+// day-7, 2026-12-27 (D313): "Print it" on the first page did not take the first press. The field he had written in says `change` as the button goes down, and that had ended the press.
+it('a press on a button beside a field that was written in goes on, and a choice out of a list ends its own', () => {
+  const { presses, does } = page(), button = {}, field = {}, list = {}, sheet = panel(button, field, list)
+  let html = 'old'
+  does('pointerdown', button)
+  does('change', field)
+  presses.whenFree(sheet, () => { html = 'new' })
+  expect([html, presses.isPressed(sheet)]).toEqual(['old', true])
+  does('click', button)
+  expect(html).toBe('new')
+  does('pointerdown', list)
+  does('change', list)
+  expect(presses.isPressed(sheet)).toBe(false)
+})
+
 it('a press let go somewhere else makes no click, and holds nothing up', () => {
   const { presses, does, later } = page(), button = {}, money = panel(button)
   does('pointerdown', button)
