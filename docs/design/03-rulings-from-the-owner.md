@@ -899,7 +899,7 @@ all it does; so does one that knows him from the night (R389), whatever it eats.
 child. The island goes at the front seat's pace, the mouse turns his head, Space takes a picture for the frame of R400, Esc shuts the lid.
 **And a pen shows where they stand.** From then on a pen in his hand, new, moved or turned, has three small things on its ground as the day draws: its hatch, its keepers' gate and its animal's bed under its lamp (the night's pen has no shed; the bed is its third
 thing), and so has a pen that stands while its card is open. No word, no number. The places are the night's own: `hatchesUnder` lays the rooms of a night on the area as it is, or as it would be, beside the page (0.3 to 0.8 s), so what is shown moves with the rules. A
-pen that the night digs no tunnel to, about one in eight, has no such button and shows nothing. Which pens stand broken open by night, and with that a place or two, still depends on the order he goes in.
+pen that the night digs no tunnel to, about one in ten, has no such button and shows nothing; one whose animal the night brings to a stall shows the hatch it has on a night that leaves it at home. Which pens stand broken open by night, and with that a place or two, still depends on the order he goes in.
 Nothing is asked of him, nothing pays, no letter speaks of it. One of the men who came home with him says once, with a pen's card open, three days after that night at the soonest and three after the word about the front seat: "The hatch is by the fence there. I
 thought you would want to know, now." Undo: `hatchesNow` empty in `src/game/areas/areasGame.ts`. `src/core/areas/hatches.ts`, `hatchTold.ts`; `src/game/areas/underLid.ts`, `atLid.ts`, `hatchMarks.ts`, `hatchAsk.ts`, `perch.ts`.
 
