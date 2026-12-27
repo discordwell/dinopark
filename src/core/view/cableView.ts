@@ -20,6 +20,7 @@ import { cabinNow } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
+import { LIFT_CABIN, liftClip, liftLamp } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** Cabins farther than this are not in the frame. */
@@ -36,9 +37,12 @@ export function cableEntities(level: BreachLevel, b: BreachState): EntityView[] 
   return linesOf(level).flatMap((c, i): EntityView[] => {
     const n = b.cables![i]!, since = ((b.tick as number) - (n.since as number)) / TICK_HZ, { ink } = c.line
     const variant = CABIN_KINDS.indexOf(c.line.cabin) * 64 + LINE_INKS.indexOf(ink.cabins) * 8 + LINE_INKS.indexOf(ink.lamps)
+    // R402: the one that goes to the high land's hall.
+    const own = n.chair === undefined ? undefined : liftClip(n)
     return [
       ...Array.from({ length: c.line.cabins }, (_, k) => ({ k, at: cabinNow(c, n, k) })).filter(({ at }) => distance(at, b.player.at) < DRAWN).map(({ k, at }) => {
-        const clip = k !== n.cabin ? 'dead' : n.phase === 'stuck' || n.chair?.does === 'hangs' ? 'hold' : doorOpenOf(n, k) ? 'open' : cabinLit(n, k) ? 'on' : 'dead'
+        if (own !== undefined && k === n.cabin) return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip: own.clip, clipTime: own.since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : seconds, variant: variant + LIFT_CABIN })
+        const clip = k !== n.cabin ? 'dead' : n.phase === 'stuck' ? 'hold' : doorOpenOf(n, k) ? 'open' : cabinLit(n, k) ? 'on' : 'dead'
         return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip, clipTime: clip === 'open' || clip === 'hold' ? since : seconds + swing(n, k), variant })
       }),
       ...c.stations.map((s, j) => {
@@ -61,7 +65,7 @@ export function cableLamps(level: BreachLevel, b: BreachState): LampView[] {
     const n = b.cables![i]!, at = cabinNow(c, n, n.cabin), lit = cabinLit(n, n.cabin)
     return [
       ...c.stations.map((s, j) => ({ key: `lamp:own:deck:${i}:${j}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' as const }, ...far(s.lamp) })),
-      ...(lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
+      ...(n.chair !== undefined ? liftLamp(level, b).map((l) => ({ ...l, ...far({ x: l.at.x, y: l.lightY!, z: l.at.z }) })) : lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
     ]
   })
 }

@@ -260,8 +260,19 @@ export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { re
     return [{ round: 2, box: { min: { x: Math.min(b.min.x, p.x + o.x * R), z: Math.min(b.min.z, p.z + o.z * R) }, max: { x: Math.max(b.max.x, p.x + o.x * R), z: Math.max(b.max.z, p.z + o.z * R) } } }]
   }))
 }
-export const lineSpots = (level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] =>
-  level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' || p.what === 'shaft' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])))
+export const lineSpots = (level: Pick<BreachLevel, 'own' | 'animals' | 'cellWorldMetres'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] =>
+  level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => [...l.posts.flatMap((p) => (p.what === 'station' || p.what === 'shaft' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])), ...liftSpots(level, l)])
+/**
+ * R402: the ground the high land's cabin comes low over: under the bottom of the dip, where what looks up at him stands, and before the last wheel, which is no higher than a deck. No earth is thrown up there; what is
+ * dug stays dug. Where a pen is, its floor is as it is.
+ */
+function liftSpots(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'>, { posts, lift }: OwnLine): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
+  if (lift === undefined) return []
+  const on = (a: Vec2, b: Vec2, from: Vec2, metres: number): Vec2 => { const all = distance(a, b), u = { x: (b.x - a.x) / all, z: (b.z - a.z) / all }; return { x: from.x + u.x * metres + u.z * G, z: from.z + u.z * metres - u.x * G } }
+  const [a, b] = [posts[lift.dips]!, posts[lift.dips + 1]!], [c, last] = [posts.at(-2)!, posts.at(-1)!], mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, m = level.cellWorldMetres
+  const spots = [...[-7, 0, 7].map((by) => ({ at: on(a, b, mid, by), radius: 8, keep: 0.5 })), ...[8, 16, 25].map((by) => ({ at: on(c, last, last, -by), radius: 5, keep: 0.5 }))]
+  return spots.filter((s) => !level.animals.some((x) => x.cells.some((q) => { const [i, k] = [q % SITE.width, Math.floor(q / SITE.width)]; return s.at.x > i * m - 2 && s.at.x < (i + 1) * m + 2 && s.at.z > k * m - 2 && s.at.z < (k + 1) * m + 2 })))
+}
 
 /** The blocks of a stair out along `turn`, each a little under its tread (a foot takes 0.45 m, and the block ahead of it is two treads up), and its rails. */
 export function stairSolids(id: string, s: Pick<CableStation, 'turn' | 'stair' | 'y' | 'deck'>, { half, run }: { readonly half: number; readonly run: number } = C.stair): Collider[] {

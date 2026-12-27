@@ -280,6 +280,10 @@ export const ASSETS = [
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
   { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
+  // R402: the high land's lift, whose cabin goes down into the keepers' hall (src/assets/looks/brochure/lift).
+  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
+  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians." },
+  { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },
   { name: 'coaster.brake', size: [1.3, 1.9, 0.7], pivot: 'base', clips: ['hold'], what: 'The brake of his coaster: a bar between two posts, drawn down with both hands, and the gauge of its air. `hold`: how far down it is, 0 to 1.' },

@@ -18,6 +18,9 @@ export const LIFT = {
   worth: { pen: 14, over: 55, beside: 30, besideMetres: 9, onWalk: 7, walk: 0.45, short: 0.9, long: 0.35 },
   /** At the bottom of the dip its floor hangs so high over the ground: higher than a hunter bounds (HEIGHTS.bound.most), and no higher than a great head comes. */
   dipM: 4.9,
+  /** The hall lies so much deeper than others do, so that he is a while in the shaft; and how high over its floor that shaft opens (looks/brochure/halls/a-high.ts). */
+  deeper: 6,
+  opens: 7.8,
   /** The house over the shaft: half of it, its walls, and the pole of the wheel. */
   shaft: { half: 2.55, walls: 3.1, thick: 0.16, pole: 0.35, level: 5.5 },
   /** The old lift's cabins and colours, where he hung no line anywhere. */

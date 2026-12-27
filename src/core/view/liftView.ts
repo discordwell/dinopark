@@ -1,0 +1,93 @@
+/**
+ * R402: the high land's own way to its hall in the night's frame (data/chair.ts, breach/chair.ts): what is worked in its cabin and the head it wears, hung from the cable as the cabin itself is (cableView.ts); the lamp in it; and
+ * under the ground the shaft, the cabin in it, and the grate that goes down before it. What stands still of the line is the scene's (src/game/scene/cableway.ts).
+ */
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { CableNight, ChairPart } from '../../contract/ownPark.ts'
+import type { EntityView, LampView } from '../../contract/view.ts'
+import { outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
+import { cabinNow } from '../breach/cableways.ts'
+import { isLift, type LiftLine } from '../breach/chair.ts'
+import { depthUnder } from '../breach/roomPlace.ts'
+import { CHAIR, CHAIR_HANDS as HANDS, LIFT } from '../data/chair.ts'
+import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
+import { CABIN, CABLE } from '../data/ownNight.ts'
+import { ROOM } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { entity, v3 } from './parkPlan.ts'
+
+/** From here on a cabin's variant is that of the one that goes to the hall: its lamp hangs before him (looks/brochure/gondola/night.ts). */
+export const LIFT_CABIN = 256
+/** The brake's lever: how far it leans back while it holds and forward when it is off, radians; its axle under the hand; the crank's turns to the whole of its winding. */
+const BRAKE = { on: -0.42, off: 0.5, axle: 0.6 } as const, CRANK_TURNS = 5
+/** The head it wears: before its front, and so large. */
+const HEAD = { out: 0.35, low: -0.35, scale: 0.72 } as const
+
+export interface LiftNow { readonly line: number; readonly c: LiftLine; readonly n: CableNight }
+/** The line of this night that is the high land's way, and how it is with it now. */
+export function liftNow(level: Pick<BreachLevel, 'own'>, b: Pick<BreachState, 'cables'>): LiftNow | null {
+  const line = level.own?.lines?.findIndex(isLift) ?? -1
+  return line < 0 || b.cables === undefined ? null : { line, c: level.own!.lines![line] as LiftLine, n: b.cables[line]! }
+}
+/** What its cabin does to the eye, and since when. */
+export const liftClip = (n: CableNight): { readonly clip: 'on' | 'open' | 'dead' | 'hold'; readonly since: boolean } => {
+  switch (n.chair!.does) {
+    case 'stands': case 'there': return { clip: 'open', since: true }
+    case 'hangs': case 'held': return { clip: 'hold', since: true }
+    case 'goes': return { clip: 'on', since: false }
+    default: return { clip: 'dead', since: false }
+  }
+}
+
+/** A place of its frame as it hangs now, leaning with it. */
+function hung(pose: Pose, sway: { readonly across: number; readonly along: number }, x: number, y: number, z: number) {
+  // About the grip over it: across, what is over the floor goes one way; along, the other.
+  const down = CABLE.hangM - y, p = outOfCabin(pose, { x: x + exact.sin(sway.across) * down, z: z - exact.sin(sway.along) * down })
+  return v3(p.x, pose.y + y, p.z)
+}
+
+/** What of it moves: its fittings, the lever and the crank as his hand has them, the head on its front. */
+export function liftEntities(level: BreachLevel, b: BreachState, heads: number): EntityView[] {
+  const now = liftNow(level, b)
+  if (now === null) return []
+  const { c, n, line } = now, x = n.chair!, pose = cabinNow(c, n, n.cabin), { clip, since } = liftClip(n), clipTime = since ? ((b.tick as number) - (x.since as number)) / TICK_HZ : b.tick / TICK_HZ, sway = swayOf(clip, clipTime)
+  const pull = x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0, out = [
+    entity(`own:works:${line}`, 'line.works', v3(pose.x, pose.y, pose.z), { facing: pose.facing, variant: x.lit ? 1 : 0, clip, clipTime }),
+    entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: BRAKE.on + (BRAKE.off - BRAKE.on) * pull }),
+    entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI }),
+  ]
+  if (c.lift.head !== undefined) out.push(entity(`own:liftHead:${line}`, 'coaster.head', hung(pose, sway, 0, HEAD.low, CABIN.half.z + HEAD.out), { facing: pose.facing, scale: HEAD.scale, clip: null, variant: heads }))
+  return out
+}
+
+/** The lamp in it, over the ground and under it. */
+export function liftLamp(level: BreachLevel, b: BreachState): LampView[] {
+  const now = liftNow(level, b)
+  if (now === null || !now.n.chair!.lit) return []
+  const { c, n, line } = now, { clip, since } = liftClip(n), pose = cabinNow(c, n, n.cabin), at = hung(pose, swayOf(clip, since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : b.tick / TICK_HZ), HANDS.lamp.x, HANDS.lamp.y, HANDS.lamp.z)
+  return [{ key: `lamp:own:cabin:${line}`, at: v3(at.x, pose.y, at.z), lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' } }]
+}
+
+/** Under the ground: the shaft over the hall, always; and the cabin with what is in it while it is down there. */
+export function liftBelow(level: BreachLevel, b: BreachState, heads: number): EntityView[] {
+  const now = liftNow(level, b)
+  if (now === null) return []
+  const { c, n, line } = now, { shaft } = c.lift, x = n.chair!, opens = -ROOM.floorDepthMetres - depthUnder(level, level.rooms![0]!) + LIFT.opens, long = shaft.y - opens
+  const well = entity('lift:well', 'line.well', v3(shaft.at.x, shaft.y, shaft.at.z), { facing: shaft.facing, variant: Math.max(1, Math.round(long * 100)) })
+  if (x.does !== 'lowers' && x.does !== 'there' && x.does !== 'rises') return [well]
+  const pose = cabinNow(c, n, n.cabin), { clip, since } = liftClip(n), { ink } = c.line
+  return [well, entity(`own:cabin:${line}:${n.cabin}`, 'line.cabin', v3(pose.x, pose.y, pose.z), { facing: pose.facing, clip, clipTime: since ? ((b.tick as number) - (x.since as number)) / TICK_HZ : b.tick / TICK_HZ, variant: LIFT_CABIN + CABIN_KINDS.indexOf(c.line.cabin) * 64 + LINE_INKS.indexOf(ink.cabins) * 8 + LINE_INKS.indexOf(ink.lamps) }), ...liftEntities(level, b, heads)]
+}
+
+/** How far the grate over the hall's shaft stands open for it, seconds of its going down (looks/brochure/assets/prop.unasked.ts); null: it is shut, or as he has let it out himself. */
+export function grateDown(level: BreachLevel, b: BreachState): number | null {
+  const now = liftNow(level, b), x = now?.n.chair
+  if (x === undefined || (x.does !== 'lowers' && x.does !== 'there' && x.does !== 'rises')) return null
+  // Down before the cabin is at it, and up again behind it.
+  const over = now!.c.lift.shaft.floor - x.drop - (-ROOM.floorDepthMetres - depthUnder(level, level.rooms![0]!) + LIFT.opens)
+  return x.does === 'there' ? OPEN : Math.max(0, Math.min(OPEN, x.does === 'lowers' ? OPEN - (over - 1) * 0.6 : OPEN - (over + CABIN.roof) * 0.9))
+}
+/** Seconds after which its leaves hang straight down, and before anything comes to it. */
+const OPEN = 1.4

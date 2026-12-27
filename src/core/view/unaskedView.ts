@@ -9,6 +9,7 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
+import { grateDown } from './liftView.ts'
 import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
@@ -141,7 +142,11 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
       entity('unasked:cold', 'animal.stegosaurus', v3(p.x, foot, p.z), { facing: u.facing + Math.PI / 2, scale: C.scale, clip: looks ? 'idle' : 'stunned', clipTime: looks ? t : 60 }),
     ]
   }
-  if (u.what === 'grate') { const at = add(u.at, scale(front, -U.grate.hand.out)); return [entity('unasked:grate', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 7, ...done })] }
+  if (u.what === 'grate') {
+    // R402: before the cabin that comes down the shaft its leaves go down by themselves, and up again behind it.
+    const at = add(u.at, scale(front, -U.grate.hand.out)), lets = t === null ? grateDown(level, b) : null
+    return [entity('unasked:grate', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 7, ...(lets === null ? done : { clip: 'on' as const, clipTime: lets }) })]
+  }
   if (u.what === 'sack') {
     const S = U.sack, at = add(u.at, scale(front, -S.hand.out)), k = seconds % S.stirs, stirs = t === null ? 0.5 * Math.max(0, 1 - k) * exact.sin(k * 31) : 0
     const it = sackRuns(level, u, b, t)

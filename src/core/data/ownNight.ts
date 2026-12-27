@@ -103,6 +103,12 @@ export const CABLE = {
 /** R294: a cabin, half its width and its length, its side (which hides who crouches behind it), its roof, and the door in its outer side. */
 export const CABIN = { half: { x: 1.05, z: 1.45 }, side: 1.04, roof: 2.4, wall: 0.08, door: 0.8 } as const
 
+/**
+ * R294: how a cabin swings from its cable, by what it does: how far across the way it goes, radians, and how often; `hold`: it was stopped in its swing, and that dies down. One table for the cabin's own piece and for
+ * whatever is worked in it (R402): breach/cabin.ts `swayOf`.
+ */
+export const CABIN_SWAYS = { on: [0.028, 1.7], open: [0.008, 1.5], dead: [0.02, 0.83], hold: [0.075, 1.12] } as const satisfies Readonly<Record<string, readonly [much: number, often: number]>>
+
 /** R294: how it runs. Seconds and metres a second. */
 export const CABLE_RUNS = {
   /** The lever is a job's own (JOB.pullSeconds, LEVER_FIGHTS): it sticks twice, 3.8 s in all, and takes both hands. Then the horn. */

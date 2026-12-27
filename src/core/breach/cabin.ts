@@ -4,7 +4,7 @@
  */
 import type { Aloft } from '../../contract/ownPark.ts'
 import { PLAYER } from '../data/breach.ts'
-import { CABIN } from '../data/ownNight.ts'
+import { CABIN, CABIN_SWAYS } from '../data/ownNight.ts'
 import * as exact from '../geom/exactMath.ts'
 import { sub, type Spot, type Vec2 } from '../geom/vec2.ts'
 
@@ -37,6 +37,14 @@ export function besideCabin(p: Pose, from: Vec2, to: Vec2, open: boolean): Vec2 
   // Put out by the side he is nearest: he slides along it, and one that comes in to the deck pushes him before it.
   const out = [{ by: OUTER.x - Math.abs(b.x), to: { x: Math.sign(b.x || 1) * OUTER.x, z: b.z } }, { by: OUTER.z - Math.abs(b.z), to: { x: b.x, z: Math.sign(b.z || 1) * OUTER.z } }].sort((m, n) => m.by - n.by)[0]!.to
   return outOfCabin(p, out)
+}
+
+/** How a cabin leans at `t` of its clock, radians: across the way it goes and along it. */
+export function swayOf(clip: string, t: number): { readonly across: number; readonly along: number } {
+  const [much, often] = CABIN_SWAYS[clip as keyof typeof CABIN_SWAYS] ?? CABIN_SWAYS.dead, x = Math.max(0, t) / 9
+  // Stopped in its swing, that dies down.
+  const by = clip === 'hold' ? much * (0.35 + 0.65 / (1 + x + (x * x) / 2 + (x * x * x) / 6)) : much
+  return { across: by * exact.sin(t * often), along: by * 0.6 * exact.sin(t * often * 0.83 + 1) }
 }
 
 /** Whether a line from `eye` to `top` of whoever is in a cabin goes in over its side and under its roof, and not through its side or its floor. */

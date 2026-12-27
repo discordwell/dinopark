@@ -6,6 +6,7 @@
 import { Group } from 'three'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { CableStation } from '../../../../contract/ownPark.ts'
+import { swayOf } from '../../../../core/breach/cabin.ts'
 import { CABIN, CABLE } from '../../../../core/data/ownNight.ts'
 import { CABIN_KINDS, LINE_INKS } from '../../../../core/data/gondola.ts'
 import { define } from '../definition.ts'
@@ -18,6 +19,8 @@ import type { LineInks } from './seam.ts'
 const STEEL = '#5f7880', RUST = '#7a5a44', PLANK = '#a8743f', PLANK2 = '#8b5d33', WARN = '#ffb928'
 const HANG = CABLE.hangM, { half: H, side: SIDE, roof: ROOF, door: DOOR } = CABIN
 
+/** From here on a cabin's variant is that of the one that goes to the high land's hall (R402). */
+const LIFT_CABIN = 256
 /** A cabin's look: its kind and its two inks. */
 export const cabinVariant = (kind: number, cabins: number, lamps: number): number => kind * 64 + cabins * 8 + lamps
 
@@ -67,12 +70,11 @@ function leaf(m: Cut, c: Pick<LineInks, 'cabins'>): void {
   m.box(coal, H.x + 0.01, F + SIDE * 0.62, DOOR - 0.18, 0.05, 0.09, 0.2)
 }
 
-/** Seconds of its door sliding, and how it swings: gently as it goes, wide and slow where it died. */
+/** Seconds of its door sliding. */
 const SLIDES = 0.7
-const SWAYS = { on: [0.028, 1.7], open: [0.008, 1.5], dead: [0.02, 0.83], hold: [0.075, 1.12] } as const
 
 export const nightCabin: LitDef = define('line.cabin', (press, variant) => {
-  const kind = CABIN_KINDS[Math.floor(variant / 64)] ?? 'closed', c = { cabins: lineInk[LINE_INKS[Math.floor(variant / 8) % 8]!], lamps: lineInk[LINE_INKS[variant % 8]!] }
+  const lift = variant >= LIFT_CABIN, kind = CABIN_KINDS[Math.floor(variant / 64) % 4] ?? 'closed', c = { cabins: lineInk[LINE_INKS[Math.floor(variant / 8) % 8]!], lamps: lineInk[LINE_INKS[variant % 8]!] }
   const root = new Group(), hangs = new Group(), door = new Group()
   const body = new Cut(press)
   shell(body, kind, c)
@@ -95,12 +97,11 @@ export const nightCabin: LitDef = define('line.cabin', (press, variant) => {
   hangs.position.y = HANG
   root.add(hangs)
   return instance(root, { on: 1, open: 1, dead: 1, hold: 1 }, (clip, t) => {
-    const [much, hz] = SWAYS[clip as keyof typeof SWAYS] ?? SWAYS.dead
-    // `hold`: it was stopped in its swing, and that dies down.
-    const by = clip === 'hold' ? much * (0.35 + 0.65 * Math.exp(-t / 9)) : much
-    hangs.rotation.set(by * 0.6 * Math.sin(t * hz * 0.83 + 1), 0, by * Math.sin(t * hz))
-    glass[0]!.visible = clip === 'on' || clip === 'open'
-    glass[1]!.visible = !glass[0]!.visible
+    const { across, along } = swayOf(clip, t)
+    hangs.rotation.set(along, 0, across)
+    // R402: in the one that goes to the high land's hall the lamp hangs before him, where his hand has it (lift/seam.ts).
+    glass[0]!.visible = !lift && (clip === 'on' || clip === 'open')
+    glass[1]!.visible = !lift && !glass[0]!.visible
     door.position.z = clip === 'open' ? -DOOR * 1.9 * Math.min(1, t / SLIDES) : 0
     door.position.x = clip === 'open' ? 0.04 : 0
   })
