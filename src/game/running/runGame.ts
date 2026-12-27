@@ -453,6 +453,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // The morning at the yard (R410): one of the six spoken to, and then the animal he is to go to.
       if (!held && !rides.holding() && yard.here()) {
         const who = yard.at(pointer, (x, z, y) => screen.screenOf(x, z, y)), one = yard.spoken()
+        if (who === 'crowd') return toYard()
         if (who !== null) { yard.speaks(who === one ? null : who); asked = null; inspecting = null; rides.close(); sound?.play('ui.pick', 0.6); return }
         if (one !== null) {
           const to = penById(run.park, signed ?? run.park.owner[cell] ?? -1)
@@ -695,6 +696,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const yard = createYardMorning()
   /** They stand at the yard, and somebody has nobody yet. */
   const keepersWait = (): boolean => carersAsk(run) && run.park.pens.some((p) => p.carer === undefined)
+  /** What the assistant says of it: where they stand. */
+  const keepersWord = (): string => CARERS.there(yardOf(run.park)?.kind === 'yard')
+  /** To the six at their yard, near enough to tell them apart, and they ask once more. */
+  const toYard = (): void => { const p = yard.where(2); yard.again(); if (p) screen.look(p.x, p.z, YARD_STEP); sound?.play('ui.pick', 0.6) }
   const dusk = createDusk(stage.scene), walk = createWalkShow(stage.scene)
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
@@ -1061,7 +1066,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         sound?.play('ui.cash')
         break
       case 'carers':
-        chat.unshift({ text: CARERS.there, holds: keepersWait })
+        chat.unshift({ text: keepersWord(), holds: keepersWait })
         break
       case 'lanes':
         // The letter says it (postLetter).
@@ -1321,7 +1326,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0) return null
     if (askOf(run) !== null) return null
-    if (keepersWait()) return CARERS.there
+    if (keepersWait()) return keepersWord()
     // Whom he has asked to come, and for what, before that nobody asks for anything.
     const still = furtherStill(run)
     if (still) return still
@@ -1375,6 +1380,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
     const screen_ = need.kind === 'eye' ? screenKind(park, need.pen) : null
     const needSays = (): string => {
+      // The six want a word (R410): that stands till he has been near them, or for a while.
+      if (yard.calls() && keepersWait()) return keepersWord()
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? RUN_NEED.open! : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
       return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
@@ -1383,9 +1390,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
-    const leads = words === CARERS.there ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
-    /** To the six at their yard, near enough to tell them apart, and they ask once more. */
-    const toYard = words === CARERS.there && free && !held ? { cells: [], there() { const p = yard.where(2); yard.again(); if (p) screen.look(p.x, p.z, YARD_STEP); sound?.play('ui.pick', 0.6) } } : null
+    const leads = words === keepersWord() ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    const wordAsked = words === keepersWord() && free && !held ? { cells: [], there: toYard } : null
     const frame: FbFrame = {
       ...base,
       need,
@@ -1469,7 +1475,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: toYard ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined

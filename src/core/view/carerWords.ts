@@ -97,7 +97,7 @@ const hunts = (p: Pick<FbPen, 'species'>): boolean => FB_SPECIES[p.species].tags
 
 export const CARERS = {
   /** The assistant, that morning, in place of "Nobody wants anything today": a click goes to them. */
-  there: 'The keepers are at their yard, all six of them. They would like a word.',
+  there: (yard: boolean): string => `The keepers are at ${yard ? 'their yard' : 'the lab'}, all six of them. They would like a word.`,
   /** One of them, over their heads. */
   asks: (animals: number): string => `There are six of us and ${COUNT[animals] ?? animals} of them. Who goes to whom?`,
   /** As the last one has somebody. */

@@ -14,10 +14,10 @@ import type { Run } from '../../core/running/state.ts'
 import { CARERS, carerSelf, carerTakes } from '../../core/view/carerWords.ts'
 import { standsOpen } from './eveningCrowd.ts'
 
-/** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him. */
-const APART = 6.4, OUT = 9, WALKS = 13, PICK = 24
-/** Seconds one line stands, and what they ask; the view this near (half its height in metres) has them ask again. */
-const SAYS = 7, ASKS = 12, NEAR = 50
+/** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him, and between two that cannot be told apart. */
+const APART = 6.4, OUT = 9, WALKS = 13, PICK = 24, CROWD = 16
+/** Seconds one line stands, and what they ask, and that the assistant says they are there; the view this near (half its height in metres) has them ask again. */
+const SAYS = 7, ASKS = 12, CALLS = 40, NEAR = 50
 /** Whose word it is that everybody has somebody: Marsh, who is on time. */
 const LAST_WORD = 3
 
@@ -30,8 +30,10 @@ export interface YardMorning {
   frame(run: Run, life: number, seconds: number, half: number, seen: (x: number, z: number) => boolean): void
   /** They stand there and can be spoken to. */
   here(): boolean
-  /** One of them under a point of the page, by his place in ROSTER, or null. */
-  at(p: Point, page: (x: number, z: number, y: number) => Point | null): number | null
+  /** They are there, and he has not been near them yet. */
+  calls(): boolean
+  /** One of them under a point of the page, by his place in ROSTER; `crowd`: from so far off they cannot be told apart; or null. */
+  at(p: Point, page: (x: number, z: number, y: number) => Point | null): number | 'crowd' | null
   /** Where one of them is, metres; null while none is there. */
   where(who: number): At | null
   /** Whom he has spoken to and not yet sent anywhere. */
@@ -67,7 +69,7 @@ export function rowOf(park: FbPark): readonly (At & { readonly facing: number })
 export function createYardMorning(): YardMorning {
   let six: One[] = [], open = false, day = -1, spoken: number | null = null, line: Line | null = null
   /** Seconds they have been asking, he being able to see it; whether he has seen it from near; whether the last word is said. */
-  let asked = 0, near = false, done = false
+  let asked = 0, called = 0, near = false, done = false
   const walks = (one: One, metres: number): void => {
     for (let left = metres; left > 0 && one.way.length;) {
       const to = middle(one.way[0]!), d = Math.hypot(to.x - one.x, to.z - one.z), part = d <= left ? 1 : left / d
@@ -84,7 +86,7 @@ export function createYardMorning(): YardMorning {
       open = carersAsk(run)
       if (open && (day !== run.carers!.on || !six.length)) {
         day = run.carers!.on
-        asked = 0
+        asked = called = 0
         near = done = false
         // Who has been given somebody already, in a zoo gone on with that morning, is with him.
         six = rowOf(run.park).map((at, i) => { const to = run.park.pens.find((p) => p.carer === i)?.id ?? null, back = backOf(run.park, to); return { ...at, ...(back >= 0 ? middle(back) : {}), way: [], to } })
@@ -101,6 +103,7 @@ export function createYardMorning(): YardMorning {
         if (pen) one.facing = Math.atan2((xOf(pen.corner) + sideOf(pen) / 2) * M - one.x, (yOf(pen.corner) + sideOf(pen) / 2) * M - one.z)
       }
       if (!open) return
+      called += seconds
       if (line && (line.left -= seconds) <= 0) {
         line = null
         if (!done && run.park.pens.every((p) => p.carer !== undefined)) { done = true; line = { who: LAST_WORD, text: CARERS.done, left: SAYS } }
@@ -112,10 +115,12 @@ export function createYardMorning(): YardMorning {
       asked += seconds
     },
     here: () => open && six.length > 0,
+    calls: () => open && !near && spoken === null && six.every((o) => o.to === null) && called < CALLS,
     at(p, page) {
-      let best: number | null = null, reach = PICK
-      six.forEach((one, i) => { const q = page(one.x, one.z, 4), d = q ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity; if (d < reach) { reach = d; best = i } })
-      return best
+      const on = six.map((one) => page(one.x, one.z, 4)), far = (a: Point | null | undefined, b: Point | null | undefined): number => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity)
+      const best = on.reduce((b, q, i) => (far(q, p) < far(on[b], p) ? i : b), 0)
+      if (far(on[best], p) >= PICK) return null
+      return on.some((q, i) => i !== best && far(q, on[best]) < CROWD) ? 'crowd' : best
     },
     where: (who) => { const one = six[who]; return one ? { x: one.x, z: one.z } : null },
     spoken: () => spoken,

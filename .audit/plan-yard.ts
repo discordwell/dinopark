@@ -39,6 +39,16 @@ export async function plan(h: See): Promise<void> {
   await h.js((run) => { const day = run.run().park.day; for (let i = 0; i < 400 && (run.run().park.day === day || run.run().tick % 1080 < 62); i++) { if (run.run().escape) void run.answer(); run.skip(10); if (i % 20 === 0) run.step(0.01) } run.step(0.1) })
   for (let i = 0; i < 6 && (await h.says('.run-post button')); i++) { await h.click('.run-post button'); await h.step(0.4) }
   h.log('next morning', JSON.stringify(await h.js((run) => [run.run().carers, run.run().park.day + 1, run.run().tick % 1080, run.run().park.pens.map((p: any) => [p.name, p.carer]), run.run().keepers.map((k: any) => [k.who, k.route.length])])))
-  await h.step(1)
+  // One of them on his way, from near.
+  h.log('on the lane', JSON.stringify(await h.js((run) => {
+    let k: any
+    for (let i = 0; i < 60 && !k; i++) { k = run.run().keepers.find((q: any) => q.who !== undefined && q.i > 2 && q.i < q.route.length - 3); if (!k) { run.skip(4); run.step(0.01) } }
+    if (!k) return null
+    const c = k.route[k.i].cell, kind = run.run().park.kind as Uint8Array, pens = [...kind.keys()].filter((i) => kind[i] === 4), mean = (of: (i: number) => number): number => pens.reduce((s, i) => s + of(i), 0) / pens.length
+    run.look((c % 30 - mean((i) => i % 30)) * 24, (Math.floor(c / 30) - mean((i) => Math.floor(i / 30))) * 24, 2)
+    run.step(0.6); run.step(0.4)
+    return [k.who, k.i, k.route.length]
+  })))
+  await h.step(0.5)
   await h.shot('lane')
 }

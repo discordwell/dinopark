@@ -45,15 +45,23 @@ export async function plan(h: See): Promise<void> {
   h.log('star after', JSON.stringify(at))
   await h.shot('moment')
   if (at) {
-    const c = await h.js((run) => { const p = run.run().park.pens[0]; return run.screenAt(p.corner) }) as any
+    // The page's width of one cell, wherever two beside each other are on it.
+    const wide = (): Promise<any> => h.js((run) => { for (let i = 0; i < 1500; i++) { const a = run.screenAt(i), b = run.screenAt(i + 1); if (a && b && i % 30 < 29) return Math.round(Math.abs(b.x - a.x) * 10) / 10 } return null })
+    const c = await wide()
     await h.page.mouse.move(at.x, at.y); await h.page.mouse.wheel(0, 100); await h.step(0.3)
-    const d = await h.js((run) => { const p = run.run().park.pens[0]; return run.screenAt(p.corner) }) as any
+    const d = await wide()
     h.log('wheel over the star', JSON.stringify([c, d]))
   }
   await h.page.keyboard.press('Escape')
   // A rack over a pen that has none.
   const bare = await h.js((run) => { const r = run.run().park, p = r.pens.find((q: any) => q.name === 'Quill') ?? r.pens.at(-1); return { corner: p.corner, name: p.name } }) as any
   await h.click('.fb-pal [data-id=rack]')
-  const mid = await h.js((run, c: number) => { run.look(0, 0, 3); run.step(1); return run.screenAt(c + 31 * 2 + 1) ?? run.screenAt(c) }, bare.corner) as any
+  const mid = await h.js((run, c: number) => {
+    const pens = run.run().park.pens as any[], sides: Record<string, number> = { gallimimus: 3, dilophosaurus: 3, velociraptor: 3, diplodocus: 5, tyrannosaurus: 5 }, n = pens.map((p) => (sides[p.species] ?? 4) ** 2), all = n.reduce((a, b) => a + b, 0)
+    const mean = (of: (x: number) => number): number => pens.reduce((s, p, i) => s + n[i]! * (of(p.corner) + (sides[p.species] ?? 4) / 2), 0) / all
+    run.look((c % 30 + 2 - mean((x) => x % 30)) * 24, (Math.floor(c / 30) + 2 - mean((x) => Math.floor(x / 30))) * 24, 3)
+    for (let i = 0; i < 4; i++) run.step(0.5)
+    return run.screenAt(c + 31 * 2 + 1) ?? run.screenAt(c)
+  }, bare.corner) as any
   if (mid) { await h.hover([mid.x, mid.y]); await h.step(0.4); h.log('rack over', bare.name, await h.says('.run-hand')); await h.shot('rack') } else h.log('off the window', bare.name)
 }

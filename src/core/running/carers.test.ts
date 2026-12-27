@@ -15,7 +15,7 @@ import { enter, replay, runs, tickRun } from './step.ts'
 /** A zoo on the morning they ask. */
 function morning(seed = 2): Run {
   let at = -1
-  const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, onTick(run) { if (at < 0 && run.carers) at = run.tick } })
+  const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, days: 8, onTick(run) { if (at < 0 && run.carers) at = run.tick } })
   return replay({ seed, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at })
 }
 const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofDay(run.tick) < t)) tickRun(run) }
@@ -83,7 +83,7 @@ it('shares out as evenly as it goes, and leaves alone who has somebody', () => {
 // The coordinating session, 2026-12-27: by day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.
 it('nothing they say by day points anywhere, and each says something of his own', () => {
   const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = run.park.pens[0]!, dressed = { ...run.park, pens: run.park.pens.map((p) => ({ ...p })) }
-  const all: string[] = [CARERS.there, CARERS.by, CARERS.done, ...Array.from({ length: 12 }, (_, n) => CARERS.asks(n + 1))]
+  const all: string[] = [CARERS.there(true), CARERS.there(false), CARERS.by, CARERS.done, ...Array.from({ length: 12 }, (_, n) => CARERS.asks(n + 1))]
   for (let who = 0; who < ROSTER.length; who++) for (const species of ['stegosaurus', 'velociraptor'] as const) {
     const p = { ...pen, species, carer: who }, held = [{ pen: p.id, tick: 5000, kind: 'first' as const, met: 0 }]
     all.push(carerSelf(who, { pens: [p] }), carerTakes(who, p))
