@@ -340,10 +340,12 @@ function quarter(x: number, y: number, n: number): [number, number] {
   for (let k = 0; k < n; k++) [a, b] = [1 - b, a]
   return [a, b]
 }
+/** What a piece has besides its place, on paper as on the ground: its glass, its brake. */
+const worn = ({ glass, brake }: Pick<TrackNode, 'glass' | 'brake'>): Pick<TrackNode, 'glass' | 'brake'> => ({ ...(glass ? { glass } : {}), ...(brake ? { brake } : {}) })
 /** A drawing's track where its station stands. A square off the site is -1. */
 export function placed(d: Pick<Drawing, 'track'>, st: Pick<CoasterStation, 'corner' | 'turn'>): TrackNode[] {
   const n = EAST[st.turn], x0 = xOf(st.corner), y0 = yOf(st.corner)
-  return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...(t.glass ? { glass: true as const } : {}) } })
+  return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...worn(t) } })
 }
 /** On the island: what came along from the zoo, on paper or in pieces, is known there still. */
 export const fromZoo = (park: Pick<FbPark, 'about'>, d: Drawing | undefined): boolean => park.about !== undefined && (d?.zoo === true || d?.shipped === true)
@@ -352,7 +354,7 @@ export function drawingOf(c: Omit<FbCoaster, 'id' | 'costM' | 'best' | 'news'>, 
   const n = (4 - EAST[c.station.turn]) % 4, x0 = xOf(c.station.corner), y0 = yOf(c.station.corner)
   return {
     id, name: c.name, flip: c.station.flip, look: c.look, ink: c.ink, tune: c.tune, ...(c.head ? { head: c.head } : {}), thrill,
-    track: c.track.map((t) => { const [x, y] = quarter(xOf(t.cell) - x0, yOf(t.cell) - y0, n); return { x, y, way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...(t.glass ? { glass: true as const } : {}) } }),
+    track: c.track.map((t) => { const [x, y] = quarter(xOf(t.cell) - x0, yOf(t.cell) - y0, n); return { x, y, way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...worn(t) } }),
   }
 }
 /**

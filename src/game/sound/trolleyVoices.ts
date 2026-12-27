@@ -5,7 +5,7 @@
 import type { SoundName } from '../../contract/view.ts'
 import { envelope, filter, gain, noise, osc, type Strike, strike, swell } from './synth.ts'
 
-export type TrolleyCue = Extract<SoundName, `trolley.${string}`>
+export type TrolleyCue = Extract<SoundName, `trolley.${string}` | `dinner.${string}`>
 const into = (s: Strike, level: number): Strike => { const g = gain(s.ctx, level); g.connect(s.out); return { ...s, out: g } }
 const air = (s: Strike, at: number, seconds: number, type: BiquadFilterType, hz: number, q: number, level: number, rise = seconds * 0.35, fall = seconds * 0.35): BiquadFilterNode => {
   const e = envelope(s.ctx), f = filter(s.ctx, type, hz, q)
@@ -35,6 +35,25 @@ const shriek = (s: Strike, at: number, seconds: number, hz: number, level: numbe
 }
 
 export const TROLLEY_VOICE: Readonly<Record<TrolleyCue, (s: Strike) => void>> = {
+  // R435: rubber gone hard and a quarter of a ton on it: a low rub over the stone, and twice in a turn the one dry axle, up and then down.
+  'dinner.squeaks': (given) => {
+    const s = into(given, 0.8), hz = 1180 + 90 * s.rng()
+    air(s, 0, 0.85, 'lowpass', 190, 0.8, 0.7, 0.2, 0.35)
+    shriek(s, 0.08, 0.22, hz, 0.2)
+    shriek(s, 0.4, 0.3, hz * 0.8, 0.15)
+    knock(s, 0.62, 300, 1.2, 0.25, 0.06)
+  },
+  // A joint pulled apart by something that does it with its neck: it bites down, a long wet tear, a bone that goes, and it swallows.
+  'dinner.eats': (given) => {
+    const s = into(given, 1)
+    knock(s, 0, 170, 1, 1, 0.14)
+    ring(s, 0, 'sine', 84, 52, 0.7, 0.2)
+    for (let i = 0; i < 9; i++) knock(s, 0.24 + i * 0.07 + 0.03 * s.rng(), 620 + 500 * s.rng(), 1.6, 0.5 - i * 0.03, 0.05)
+    air(s, 0.2, 0.8, 'bandpass', 520, 0.9, 0.5, 0.15, 0.3)
+    if (s.rng() < 0.6) { knock(s, 1.15, 1500, 3, 1, 0.03); knock(s, 1.19, 420, 1.3, 0.9, 0.08) }
+    ring(s, 1.6, 'sine', 118, 58, 0.6, 0.34)
+    air(s, 1.55, 0.6, 'lowpass', 240, 1, 0.5, 0.12, 0.3)
+  },
   // Half a second of it, laid over the next.
   'trolley.rolls': (given) => {
     const fast = Math.min(5, given.count ?? 3) / 5, s = into(given, 0.9)

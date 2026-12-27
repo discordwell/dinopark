@@ -47,6 +47,9 @@ function shell(m: Cut, look: string, c: Pick<LineInks, 'cabins'>): void {
   wall(0, -H.z + T / 2, H.x * 2 - T * 2, T)
   wall(0, H.z - T / 2, H.x * 2 - T * 2, T)
   for (const s of [-1, 1]) wall(H.x - T / 2, (s * (H.z + DOOR)) / 2, T, H.z - DOOR)
+  // 628: the sill one steps over, striped as the deck's open edges are, and the dark skirt under it: where one gets in.
+  for (let i = 0; i < 8; i++) m.box(i % 2 ? coal : WARN, H.x - T / 2, F + CABIN.sill / 2, -DOOR + (i + 0.5) * (DOOR / 4), T + 0.05, CABIN.sill, DOOR / 4)
+  m.box(coal, H.x + 0.02, F - 0.09, 0, 0.05, 0.16, DOOR * 2)
   // Battens inside, for the light to catch.
   for (let i = -3; i <= 3; i++) m.box(PLANK, -H.x + T + 0.012, F + SIDE * 0.45, i * 0.38, 0.02, SIDE * 0.82, 0.05)
   for (const s of [-1, 1]) for (let i = -1; i <= 1; i++) m.box(PLANK, i * 0.5, F + SIDE * 0.45, s * (H.z - T - 0.012), 0.05, SIDE * 0.82, 0.02)
@@ -96,14 +99,14 @@ export const nightCabin: LitDef = define('line.cabin', (press, variant) => {
   // It stands where its floor is, and swings from the cable over it.
   hangs.position.y = HANG
   root.add(hangs)
-  return instance(root, { on: 1, open: 1, dead: 1, hold: 1 }, (clip, t) => {
-    const { across, along } = swayOf(clip, t)
+  return instance(root, { on: 1, open: 1, board: 1, dead: 1, hold: 1 }, (clip, t) => {
+    const { across, along } = swayOf(clip, t), opens = clip === 'open' ? Math.min(1, t / SLIDES) : clip === 'board' ? 1 : 0
     hangs.rotation.set(along, 0, across)
     // R402: in the one that goes to the high land's hall the lamp hangs before him, where his hand has it (lift/seam.ts).
     glass[0]!.visible = !lift && (clip === 'on' || clip === 'open')
     glass[1]!.visible = !lift && !glass[0]!.visible
-    door.position.z = clip === 'open' ? -DOOR * 1.9 * Math.min(1, t / SLIDES) : 0
-    door.position.x = clip === 'open' ? 0.04 : 0
+    door.position.z = -DOOR * 1.9 * opens
+    door.position.x = opens > 0 ? 0.04 : 0
   })
 })
 
@@ -167,7 +170,8 @@ export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string)
     m.lathe('#ffe2a0', [[-0.16, 0.05, 0.05], [-0.06, 0.13, 0.13], [0.04, 0.1, 0.1]], 8)
     m.surface = tile.enamel
   })
-  // Its name, over the stair, on both faces.
+  // Its name, over the stair, on both faces; 630: one with no name has no board.
+  if (name === '') return
   const facing = Math.atan2(dir[0], dir[1])
   m.at([dir[0] * (half + 0.1), eave - 0.55, dir[1] * (half + 0.1)], facing, () => {
     const long = Math.min(half * 1.9, Math.max(4, name.length * 0.52))

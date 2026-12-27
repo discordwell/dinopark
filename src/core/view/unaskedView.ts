@@ -62,11 +62,11 @@ export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
   if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), volume: 1 } }] : []))
   if (k.away === true || distance(p.at, b.player.at) > 20) return []
   const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
-  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume, ...more } }) }
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume } }) }
   once('he', 0.05, 'way.knock', 0.8)
-  once('answers', K.answers, 'way.knock', 0.9)
-  // Nobody of his is left to say who it is. It has its nose to the pipe.
-  if (k.by === null) { once('sniffs', K.says, 'animal.sniff', 0.9); once('breathes', K.breathes, 'animal.breath', 0.8, { by: 'velociraptor' }); once('claws', K.comes, 'gate.claws', 0.7) }
+  // 646: nobody of his is left to say who it is, and one knock comes back, late, and no more.
+  if (k.by === null) once('late', K.late, 'way.tap', 0.7)
+  else once('answers', K.answers, 'way.knock', 0.9)
   return out
 }
 

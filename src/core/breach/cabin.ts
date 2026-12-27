@@ -23,20 +23,39 @@ export const isInCabin = (p: Pose, at: Vec2, feet: number): boolean => {
 /** The door's half width a body's middle passes through. */
 const DOORWAY = CABIN.door - B
 
-/** One step beside a cabin or in it, against its sides: through its door while that stands open, drawn to its middle. */
+/** Along the end of a side by the open door, so far from the doorway, metres: pushing on against it he goes along it to the door, as fast as he pushes. */
+const JAMB = 0.5
+const toDoor = (z: number, by: number): number => (Math.abs(z) >= DOORWAY + JAMB ? z : Math.sign(z) * Math.max(DOORWAY, Math.abs(z) - by))
+const inDoor = (z: number): number => Math.max(-DOORWAY, Math.min(DOORWAY, z))
+
+/**
+ * One step beside a cabin or in it, against its sides: through its door while that stands open and he is before it, and no other way. (628, playtest day-6, 2026-12-27: "I walk straight through the walls of the cabin": whoever came
+ * within half a metre of the doorway was put in the middle of it, through the end of the side.)
+ */
 export function besideCabin(p: Pose, from: Vec2, to: Vec2, open: boolean): Vec2 {
-  const [a, b] = [intoCabin(p, from), intoCabin(p, to)]
+  const [a, b] = [intoCabin(p, from), intoCabin(p, to)], before = open && Math.abs(a.z) <= DOORWAY + 1e-6
   const inside = Math.abs(a.x) < CABIN.half.x && Math.abs(a.z) < CABIN.half.z
   if (inside) {
     const z = Math.max(-INNER.z, Math.min(INNER.z, b.z))
-    if (open && b.x > INNER.x && Math.abs(z) < DOORWAY + 0.5) return outOfCabin(p, { x: b.x, z: Math.max(-DOORWAY, Math.min(DOORWAY, z)) })
-    return outOfCabin(p, { x: Math.max(-INNER.x, Math.min(INNER.x, b.x)), z })
+    if (before && b.x > INNER.x) return outOfCabin(p, { x: b.x, z: inDoor(z) })
+    return outOfCabin(p, { x: Math.max(-INNER.x, Math.min(INNER.x, b.x)), z: open && b.x > INNER.x ? toDoor(z, b.x - INNER.x) : z })
   }
   if (Math.abs(b.x) >= OUTER.x || Math.abs(b.z) >= OUTER.z) return to
-  if (open && b.x > 0 && Math.abs(b.z) < DOORWAY + 0.5 && a.x > INNER.x) return outOfCabin(p, { x: b.x, z: Math.max(-DOORWAY, Math.min(DOORWAY, b.z)) })
+  if (open && b.x > 0 && a.x > CABIN.half.x - 1e-6) {
+    if (before) return outOfCabin(p, { x: b.x, z: inDoor(b.z) })
+    if (Math.abs(a.z) < OUTER.z) return outOfCabin(p, { x: OUTER.x, z: toDoor(b.z, OUTER.x - b.x) })
+  }
   // Put out by the side he is nearest: he slides along it, and one that comes in to the deck pushes him before it.
   const out = [{ by: OUTER.x - Math.abs(b.x), to: { x: Math.sign(b.x || 1) * OUTER.x, z: b.z } }, { by: OUTER.z - Math.abs(b.z), to: { x: b.x, z: Math.sign(b.z || 1) * OUTER.z } }].sort((m, n) => m.by - n.by)[0]!.to
   return outOfCabin(p, out)
+}
+
+/** How high his feet are in a cabin's door and by it: over its sill, from the floor he comes from (`deck`) to its own and back; null: he is not in the door. */
+export function sillAt(p: Pose, at: Vec2, deck: number): number | null {
+  const l = intoCabin(p, at), over = CABIN.half.x - CABIN.wall / 2, top = p.y + CABIN.sill
+  if (l.x <= INNER.x || l.x >= OUTER.x || Math.abs(l.z) > DOORWAY + 1e-3) return null
+  const [floor, share] = l.x > over ? [deck, (OUTER.x - l.x) / (OUTER.x - over)] : [p.y, (l.x - INNER.x) / (over - INNER.x)]
+  return floor + (top - floor) * share * share * (3 - 2 * share)
 }
 
 /** Whether a line from `eye` to `top` of whoever is in a cabin goes in over its side and under its roof, and not through its side or its floor. */

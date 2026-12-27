@@ -12,7 +12,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { GIVEN, INK_COMES, PLATES, PLATE_MAX, SCENERY, SCENERY_KINDS, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
+import { GIVEN, INK_COMES, PLATES, PLATE_MAX, SCENERY, SCENERY_KINDS, SHED, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -100,6 +100,8 @@ export interface GardenHand {
   /** The tab was left: what stood in it as new has been seen. */
   left(): void
   holding(): Held | null
+  /** The colour of what is in hand, by its place in the garden's inks. */
+  ink(): number
   /** A press and a pull draws a row of what is in hand, or takes up what it crosses; with anything else in hand it moves the view, as with nothing (day-3: a pull set down a statue). */
   draws(): boolean
   /** A click in the tab. */
@@ -528,7 +530,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const tool: GardenHand = {
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
-      const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
+      const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, PIECE_NAME[k], CAME_ALONG) : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
@@ -552,6 +554,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
+    ink: () => (held && held !== 'take' ? inkOf(held) : 0),
     draws: () => held === 'take' || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))

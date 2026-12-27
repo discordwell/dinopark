@@ -23,6 +23,7 @@ import { shutInBy, trunkOf } from '../shoulder.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
 import { KEEPER_EARS } from '../../data/room.ts'
+import { DINNER } from '../../data/dinner.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
@@ -112,7 +113,7 @@ export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: nul
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
-  const safe = player.underground !== null || player.inside !== null
+  const safe = player.underground !== null || player.inside !== null || input.shutIn === true
   const { attention, heard, scatter, search } = attend(level, input)
   // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
   const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
@@ -1611,7 +1612,8 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
  * does; else it walks to the errand's goal over the park's whole walking grid, straight where it crosses your way, or stands.
  */
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
-  const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
+  // R435: at her dinner she sees what is right by her; and fed, she minds him less as she goes by.
+  const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : hunt.leg === 'dines' && hunt.until !== undefined ? DINNER.her.sees : BIG_ONE_NIGHT.passingSightMetres * (h.fed === true ? DINNER.fed.sees : 1)
   const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t) || shoneOn(t.input.beam, t.player.at, h.at))
   const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
@@ -1633,10 +1635,11 @@ function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
 }
 
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
-  t.events.push({ kind: 'strikeStart', from: h.at })
+  // Fed, she says nothing yet (R435, `stepCharge`).
+  if (h.fed !== true || h.hunt === undefined) t.events.push({ kind: 'strikeStart', from: h.at })
   const { until: _u, turnedAt: _limp, shoves: _p, means: _m, ...rest } = h
-  // R220: on the map's night it rears first.
-  const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds) } }
+  // R220: on the map's night it rears first. R435: fed, she stands and looks at him for a good while before that.
+  const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds + (h.fed === true ? DINNER.fed.looks : 0)) } }
   return tellIfUnseen(t, 'headline', { ...rest, ...hunt, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
 }
 
@@ -1663,6 +1666,8 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
+  // R435: she has looked long enough, and made up her mind.
+  if (rearing && h.fed === true && (h.hunt!.rears! as number) - (t.input.tick as number) === Math.round(BIG_ONE_NIGHT.rears.seconds * TICK_HZ)) t.events.push({ kind: 'strikeStart', from: h.at })
   if (rearing) return withFramed({ ...h, hits, unseenFor, ...(seen ? { facing: yawTo(h.at, p.at) } : {}) }, framedNext(t, h.framed, h.at))
   // 422: it has put him aside often enough. It stops and rears, and that is no shove; then it has him, or he is out of its reach and it goes.
   if (h.hunt !== undefined && h.means !== true && (h.shoves ?? 0) >= MEANS_IT.shoves) return meansIt(t, { ...h, hits, unseenFor }, h.hunt)
