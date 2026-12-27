@@ -4,6 +4,7 @@
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
 import { BIG_ONE, HEARTS, MORNING, type HeartId } from '../data/areas.ts'
+import { FOR_SALE } from '../data/journey.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
@@ -108,6 +109,9 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
   for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1), r.isle.day))
+  // R431: one that stood there to be bought, and fell, is not to be bought any more: another stands in its place, as when it is sold.
+  const lost = new Set([report, ...others.map((o) => o.report)].flatMap((m) => (m.dead ?? []).map((d) => d.home)))
+  for (const kind of ['velociraptor', 'dilophosaurus'] as const) if (lost.has(FOR_SALE[kind])) isle = { ...isle, bred: { ...isle.bred, bought: { ...isle.bred.bought, [kind]: (isle.bred.bought[kind] ?? 0) + 1 } } }
   r.isle = {
     ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },

@@ -20,7 +20,7 @@ import { offLook } from './usable.ts'
 /** Whether a place lies within `degrees` of the middle of your look. */
 const ahead = (b: BreachState, at: Vec2, degrees: number): boolean => offLook(b.player.at, b.player.yaw, at) <= (degrees * Math.PI) / 180
 
-function now(level: BreachLevel, b: BreachState): Exclude<FirstTime, 'eye' | 'men'> | null {
+function now(level: BreachLevel, b: BreachState): Exclude<FirstTime, 'eye' | 'roll'> | null {
   const F = FIRST_TIMES
   const said = b.rooms!.first ?? []
   const fresh = (what: FirstTime): boolean => !said.includes(what)
@@ -63,6 +63,17 @@ function hipRounds(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const by = b.withYou[0]
   events.push({ kind: 'firstTime', what: 'eye', ...(by === undefined ? {} : { by }) } satisfies BreachEvent)
   return { ...b, rooms: { ...rest, first: [...first, 'eye'] } }
+}
+
+/**
+ * 594 (playtest day-6, 2026-12-27, of the one on a jeep's seat: "a red hole in my palm, a tin lid"; it "went half dead through two barns" with it in its pocket): over the first bandage he ever takes he says what it is,
+ * once it lies in his hand. On a road as anywhere.
+ */
+export function tellsRoll(b: BreachState, events: GameEvent[]): BreachState {
+  const h = b.hands, took = h?.took
+  if (h === undefined || h.rollTold === true || took === undefined || took === null || took.what !== 'roll' || took.own === true || b.tick - took.tick < FIRST_TIMES.rollSeconds * TICK_HZ || b.tick - took.tick > 2.5 * FIRST_TIMES.rollSeconds * TICK_HZ) return b
+  events.push({ kind: 'firstTime', what: 'roll' } satisfies BreachEvent)
+  return { ...b, hands: { ...h, rollTold: true } }
 }
 
 /** One tick: at most one of them, and an event for the ear (BreachEvent 'firstTime'). */

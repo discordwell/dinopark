@@ -29,7 +29,9 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
-  shutSeconds: 2.6,
+  shutSeconds: 4.2,
+  /** 558: they set off a warning later than he is through (GATE_WARNS.shuts), and meet at this. ("The closing too quick", far-11; until 2026-12-27 they came at once and in 2.1 seconds.) */
+  slams: 3.8,
   /** Whoever does not go on along the road stands so long outside the shut leaves before it begins by itself. */
   stays: 6,
   /** R418: and who looks at the visitor center out there, or walks up to it, so long, whatever he does: with it no farther than that, and the middle of his look on it, half as wide as it is. */
@@ -38,7 +40,7 @@ export const LEG_GATE = {
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
   /** What was close behind him is at them so long after he is through. */
-  hitSeconds: 3,
+  hitSeconds: 4.3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
   /** Between them it goes dark before his eyes from and to these seconds after that, and clears from and to these of the next leg. */
@@ -66,6 +68,16 @@ export const AT_LIGHTS = {
     bicycle: { every: 1.5, metres: 26 }, kettle: { every: 2.2, metres: 38 }, swing: { every: 2.7, metres: 40 }, telephone: { every: 2, metres: 30 }, raincoat: { every: 1.9, metres: 16 }, telescope: { every: 7.5, metres: 24 },
     easel: { every: 0.9, metres: 18 }, gramophone: { every: 1.35, metres: 34 }, tap: { every: 1.1, metres: 28 }, kite: { every: 2.6, metres: 44 },
   } as Readonly<Record<StillKind, { readonly every: number; readonly metres: number }>>,
+} as const
+
+/**
+ * 570, 602, 560 (src/core/journey/byHand.ts): within `reach` of its middle his hand goes to it, `at` this place of its own frame (the telephone's cradle, the tap's handle, the hub of the gramophone's crank), metres. Wound so
+ * many `turns` in so many `seconds` (let go, it stays as far as it is), the gramophone plays for `plays` seconds, a phrase every `phrase`, and a pair that is calm as far off as `draws` goes to look at it. A tap that is shut drips
+ * at `drips`, seconds after.
+ */
+export const BY_HAND = {
+  reach: 1.7, at: { telephone: [-0.054, 1.2, 0.26], tap: [0.12, 1.09, 0.16], gramophone: [0.53, 0.47, 0.065] },
+  winds: { turns: 4, seconds: 3.4, radius: 0.134, plays: 30, phrase: 5, draws: 70 }, drips: [0.8, 1.9, 3.5],
 } as const
 
 /**
@@ -184,7 +196,9 @@ export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stabl
 export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
 /** R427: who walks there by night is his. Off: a night begun from then on has the pairs of each area's own kinds, by turns, as before 2026-12-27. */
-export const HIS_HUNTERS = { on: true } as { readonly on: boolean }
+export const HIS_HUNTERS = { on: true, /** R431: the same ones come again. Off: a night begun from then on has others beside them that he does not know, where he owns too few. */ again: true } as { readonly on: boolean; readonly again: boolean }
+/** R431: the number that the one of a kind that is for sale has for its home at the landing, which is no pen's nor range's (`HomeOf`). */
+export const FOR_SALE = { velociraptor: -1, dilophosaurus: -2 } as const
 
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
@@ -261,6 +275,8 @@ export const JEEP = {
    * where he raises it while the jeep goes no faster than this. The horn is heard so far, by what hunts; what stands across the road does not stay to look, only so long. No oftener than `every`.
    */
   creeps: 2.4,
+  /** 568: and faster than that R brings his right hand to the gun and back, in so long, seconds; so it is seen that it cannot be now. */
+  feels: 0.9,
   horn: { metres: 110, looks: 0.4 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
   fork: { lean: 0.5, /** Round the bend it gathers again from so far past it (R375; until then only from `metres`, and what ran with it had it at a walk for twelve seconds). */ past: 4, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },

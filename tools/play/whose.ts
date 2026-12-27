@@ -3,16 +3,22 @@
  *
  *   node tools/play/whose.ts <seed[-seed]> [days=18] [player=sensible]     scripted islands, a row of JSON a night
  *   node tools/play/whose.ts --kept FILE...                                games of players as the page keeps them (`SAVE{...}END`, or the browser's text); --first: their first leg alone
- *   node tools/play/whose.ts --play <sneak|driver|shoot> <seed> [days=18]  one night played by a scripted player: what it cost him and whom he met
+ *   node tools/play/whose.ts --play <sneak|driver|shoot> <seed> [days=18]  one night played by a scripted player: what it cost him and whom he met; --trace: where his are, every ten seconds
  *   node tools/play/whose.ts --table FILE...                               the rows of either as a table
  *
  * `own`: [raptors, crested ones] of the whole island, those with a name and those of the ranges. `legs`: each leg's pairs, its animals, and how many more those are than he owns.
- * `met`: the pairs that came to know of him or were within thirty metres of him in the open, by kind. ISLES: the folder the islands are kept in.
+ * `nobody`: how many of those are none of his, and `open`: the places nobody is at as the leg is laid (R431). `can`: how many of his can walk at all, fences down.
+ * `met`: the pairs that came to know of him or were within thirty metres of him in the open, by kind. `by`: leg by leg, and `meets` how often one was: gone from him for a minute and there again it is another meeting.
+ * `wrong`: where one of them was in two places, or there again after it fell, or farther on than it can have come (`sameOnes`); `went` and `came`: how often one set off for a place ahead, and came over from the last leg.
+ * ISLES: the folder the islands are kept in.
  */
 import { readFileSync } from 'node:fs'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { couldGo } from '../../src/core/breach/animals/again.ts'
+import { whoIs } from '../../src/core/breach/animals/spawn.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { cutJourney, layingOf, onToLeg } from '../../src/core/journey/legs.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
@@ -20,9 +26,13 @@ import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { isleOf, playNight } from './ways.ts'
 
 const KINDS = ['velociraptor', 'dilophosaurus'] as const
-interface Leg { readonly leg: string; readonly pairs: number; readonly heads: number; readonly kinds: readonly number[]; readonly over: number }
-interface Row { readonly isle: string; readonly day: number; readonly named: readonly number[]; readonly range: readonly number[]; readonly legs: readonly Leg[] }
-interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[] }
+interface Leg { readonly leg: string; readonly pairs: number; readonly heads: number; readonly kinds: readonly number[]; readonly over: number; readonly nobody: number; readonly open: number; readonly who: readonly string[] }
+interface Row { readonly isle: string; readonly day: number; readonly can: number; readonly named: readonly number[]; readonly range: readonly number[]; readonly legs: readonly Leg[] }
+interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number }
+interface Leg1 { readonly leg: string; readonly minutes: number; readonly hurts: number; readonly again: number; readonly meets: number }
+const TRACE = process.argv.includes('--trace')
+/** So long out of it, a pair that is about him again has come again. */
+const AGAIN_TICKS = 60 * TICK_HZ
 
 /** A player's game as the page keeps it: its island, or why there is none in it. */
 export function keptIsle(file: string): Isle | string {
@@ -46,35 +56,91 @@ function row(name: string, isle: Isle, first = false): Row {
   const legs: Leg[] = []
   for (let act = firstLeg(isle); act !== null; ) {
     const { leg } = act.journey!, packs = act.level.packs.filter((p) => p.species !== 'compy'), heads = packs.reduce((n, p) => n + p.count, 0)
-    legs.push({ leg: leg.kind === 'area' ? leg.area : 'road', pairs: packs.length, heads, kinds: KINDS.map((k) => packs.reduce((n, p) => n + (p.species === k ? p.count : 0), 0)), over: Math.max(0, heads - own) })
+    legs.push({ leg: leg.kind === 'area' ? leg.area : 'road', pairs: packs.length, heads, kinds: KINDS.map((k) => packs.reduce((n, p) => n + (p.species === k ? p.count : 0), 0)), over: Math.max(0, heads - own), nobody: packs.reduce((n, p) => n + (p.who ?? []).filter((h) => h === null).length, 0), open: (act.level.prowl as { readonly open?: readonly unknown[] } | undefined)?.open?.length ?? 0, who: packs.map((p) => `${p.species.slice(0, 1)}:${(p.who ?? []).map((h) => (h === null ? '?' : h.name ?? `${h.area}${h.home}`)).join('+')}:${act!.level.prowl?.rounds.find((r) => r.pack === p.id)?.habit ?? '-'}${act!.level.prowl?.rounds.find((r) => r.pack === p.id)?.pen === undefined ? '' : ':pen'}`) })
     act = first || (leg.kind === 'road' && leg.road.to.includes('town')) ? null : onToLeg(isle, act, 1)
   }
-  return { isle: name, day: isle.day, named, range, legs }
+  const can = isle.areas.reduce((n, a) => n + a.site.pens.filter((p) => KINDS.includes(p.species as never) && p.fence !== 'moat').length + a.ranges.reduce((m, r) => m + (KINDS.includes(r.pack?.kind as never) ? r.pack!.n : 0), 0), 0)
+  return { isle: name, day: isle.day, can, named, range, legs }
+}
+
+/** Follows who is who through a night, tick by tick: each in one place, there no sooner than it can be, and never again once it fell. */
+export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean) => void; readonly wrong: string[]; went: number; came: number } {
+  interface Last { readonly at: { readonly x: number; readonly z: number }; readonly tick: number; readonly dead: boolean; readonly about: number }
+  let leg = '', night = 0, offset = 0, was = new Map<string, Last>(), on = new Map<number, number | undefined>()
+  const fell = new Set<string>(), wrong: string[] = [], out = { see, wrong, went: 0, came: 0 }
+  const say = (what: string): void => { if (wrong.length < 40) wrong.push(what) }
+  function see({ level, breach: b, journey }: BreachAct, begunAgain: boolean): void {
+    const now = `${journey!.seen.length}${journey!.leg.kind}`, fresh = now !== leg
+    if (fresh) { offset = night + 1 - (b.tick as number); leg = now; on = new Map() }
+    night = offset + (b.tick as number)
+    // After the last siren they are all gone from there (R377), and he knows it.
+    if (b.tide !== undefined) { was = new Map(); return }
+    if (begunAgain) { was = new Map(); on = new Map(); fell.clear() }
+    const here = new Map<string, Last>(), heads = new Map((journey!.hunters?.heads ?? []).map((h) => [`${h.area}${h.home}`, h.n]))
+    for (const a of b.actors) {
+      const h = whoIs(level, a)
+      if (h === null) say(`${now}: nobody he knows`)
+      if (h == null) continue
+      const key = `${h.area}${h.home}`, dead = a.mode === 'dead', many = heads.has(key)
+      if (many) continue
+      if (a.gone !== undefined) continue
+      if (here.has(key)) say(`${now} ${b.tick}: ${h.name} is in two places`)
+      if (!dead && fell.has(key)) say(`${now} ${b.tick}: ${h.name} is there again and had fallen`)
+      if (dead) fell.add(key)
+      const last = was.get(key), metres = last === undefined || fresh ? 0 : Math.hypot(a.at.x - last.at.x, a.at.z - last.at.z), first = last === undefined || !legsOf.has(`${now}:${key}`)
+      if (last !== undefined && !first && !last.dead && b.tide === undefined && /* R123: with the man who stepped in, it stands on his far side. */ a.busy === undefined && metres > 8 && metres > (9 * (night - last.about)) / TICK_HZ) say(`${now} ${b.tick}: ${h.name} went ${metres.toFixed(1)} m in ${night - last.tick} ticks, last by him ${((night - last.about) / TICK_HZ).toFixed(0)} s ago; ${a.mode} ${a.prowl?.does ?? ''}, he ${b.player.jeep ? 'in the jeep' : b.rooms?.ride ? 'on the trolley' : b.player.underground !== null ? 'below' : 'above'}, ${distance(a.at, b.player.at).toFixed(0)} m off`)
+      if (first) {
+        legsOf.add(`${now}:${key}`)
+        const from = level.road?.ends[0]!.at ?? level.way!.town.gate.at, in_ = Math.hypot(a.at.x - from.x, a.at.z - from.z), had = last === undefined ? Infinity : (night - last.about) / TICK_HZ
+        if (last !== undefined) out.came++
+        if (last !== undefined && had < in_ / 12) say(`${now} ${b.tick}: ${h.name} is ${in_.toFixed(0)} m on after ${had.toFixed(0)} s`)
+        if ((b.tick as number) > 30 && distance(a.at, b.player.at) < 46 && b.player.underground === null) say(`${now} ${b.tick}: ${h.name} comes ${distance(a.at, b.player.at).toFixed(0)} m from him`)
+      }
+      const near = b.player.underground === null && distance(a.at, b.player.at) < 40
+      here.set(key, { at: a.at, tick: night, dead, about: near ? night : last?.about ?? -1e9 })
+    }
+    for (const [k, l] of was) if (!here.has(k)) here.set(k, l)
+    was = here
+    for (const m of b.prowl ?? []) { if (m.on !== undefined && on.get(m.pack as number) !== (m.on as number)) out.went++; on.set(m.pack as number, m.on as number | undefined) }
+  }
+  const legsOf = new Set<string>()
+  return out
 }
 
 function play(way: string, seed: number, days: number): Played {
-  const met = new Map<string, number>()
-  const watch = ({ breach: b, journey }: BreachAct): void => {
+  const met = new Map<string, number>(), near = new Map<string, number>(), meets = new Map<number, number>()
+  const same = sameOnes()
+  const watch = (act: BreachAct, events: readonly { readonly kind: string }[], tick: number): void => {
+    const { breach: b, journey } = act
+    same.see(act, events.some((e) => e.kind === 'reloaded'))
     const on = journey!.seen.length + (journey!.leg.kind === 'road' ? 0.5 : 0), open = b.player.underground === null && b.player.inside === null
+    if (!meets.has(on)) meets.set(on, 0)
+    if (TRACE && tick % (10 * TICK_HZ) === 0 && act.level.prowl?.open !== undefined) {
+      const could = couldGo(act.level, b), s = (t: number | undefined): string => (t === undefined ? '-' : `${Math.round(((b.tick as number) - t) / TICK_HZ)}`)
+      console.error(`${on} ${Math.round((b.tick as number) / TICK_HZ)} s at ${Math.round(b.player.at.x)},${Math.round(b.player.at.z)}${open ? '' : ' below'}, ${act.level.prowl.open.length} open: ${b.prowl!.flatMap((m) => { const a = b.actors.find((x) => x.pack === m.pack && x.mode !== 'dead'), h = a && whoIs(act.level, a), now = could.left.find((l) => l.m.pack === m.pack)?.now; return a ? [`${h?.name ?? m.pack} ${m.knows}${m.visits ? '>' : ''}${m.on === undefined ? '' : `@${m.on}`} ${Math.round(distance(a.at, b.player.at))} m, about ${s(m.about as number | undefined)}${now === undefined ? '' : ` left(${Math.round(now)})`}`] : [] }).join('; ')} | ${could.goes.slice(0, 3).map((g) => `${g.m.pack}->${g.round.pack} ${Math.round(g.cost)}`).join(' ')}`)
+    }
     for (const m of b.prowl ?? []) {
-      const key = `${on}:${m.pack}`
-      if (met.has(key)) continue
-      const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
-      if (pair.length > 0 && (m.knows !== 'unaware' || (open && pair.some((a) => distance(a.at, b.player.at) < 30)))) met.set(key, KINDS.indexOf(pair[0]!.kind as (typeof KINDS)[number]))
+      const key = `${on}:${m.pack}`, pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
+      if (pair.length === 0 || (m.knows === 'unaware' && !(open && pair.some((a) => distance(a.at, b.player.at) < 30)))) continue
+      if (!met.has(key)) met.set(key, KINDS.indexOf(pair[0]!.kind as (typeof KINDS)[number]))
+      if (tick - (near.get(key) ?? -Infinity) > AGAIN_TICKS) meets.set(on, meets.get(on)! + 1)
+      near.set(key, tick)
     }
   }
-  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, () => {}, undefined, undefined, undefined, watch) as unknown as Omit<Played, 'met' | 'kinds' | 'down'> & { readonly downAll: number }
-  return { way, seed, ended: r.ended, minutes: r.minutes, hurts: r.hurts, again: r.again, fired: r.fired, found: r.found, down: r.downAll, met: met.size, kinds: KINDS.map((_, i) => [...met.values()].filter((k) => k === i).length) }
+  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, TRACE ? (text) => console.error(text) : () => {}, undefined, undefined, undefined, watch) as unknown as Omit<Played, 'met' | 'kinds' | 'down'> & { readonly downAll: number; readonly legs: readonly Omit<Leg1, 'meets'>[] }
+  return { way, seed, ended: r.ended, minutes: r.minutes, hurts: r.hurts, again: r.again, fired: r.fired, found: r.found, down: r.downAll, met: met.size, kinds: KINDS.map((_, i) => [...met.values()].filter((k) => k === i).length), by: r.legs.map(({ leg, minutes, hurts, again }, i) => ({ leg, minutes, hurts, again, meets: [...meets.values()][i] ?? 0 })), wrong: same.wrong, went: same.went, came: same.came }
 }
 
 function table(rows: readonly (Row | Played)[]): void {
-  const laid = rows.filter((r): r is Row => 'legs' in r), played = rows.filter((r): r is Played => 'way' in r)
-  for (const r of laid) console.log(`${r.isle.padEnd(28)} day ${String(r.day).padStart(2)}  named ${r.named.join('+')}  range ${r.range.join('+')}  ${r.legs.map((l) => `${l.leg.slice(0, 5)} ${l.pairs}p ${l.heads}${l.over ? ` OVER ${l.over}` : ''}`).join(' | ')}`)
+  const laid = rows.filter((r): r is Row => 'isle' in r), played = rows.filter((r): r is Played => 'way' in r)
+  for (const r of laid) console.log(`${r.isle.padEnd(28)} day ${String(r.day).padStart(2)}  can ${String(r.can).padStart(3)}  named ${r.named.join('+')}  range ${r.range.join('+')}  ${r.legs.map((l) => `${l.leg.slice(0, 5)} ${l.pairs}p ${l.heads}${l.over ? ` OVER ${l.over}` : ''}${l.nobody ? ` NOBODY ${l.nobody}` : ''}${l.open ? ` (${l.open} open)` : ''}`).join(' | ')}`)
   const legs = laid.flatMap((r) => r.legs), over = legs.filter((l) => l.over > 0), all = (f: (l: Leg) => number): number => legs.reduce((n, l) => n + f(l), 0)
-  if (laid.length > 0) console.log(`${laid.length} nights, ${legs.length} legs: more about at once than he owns on ${over.length} (areas ${over.filter((l) => l.leg !== 'road').length} of ${legs.filter((l) => l.leg !== 'road').length}); ${all((l) => l.over)} of ${all((l) => l.heads)} animals`)
+  if (laid.length > 0) console.log(`${laid.length} nights, ${legs.length} legs: more about at once than he owns on ${over.length} (areas ${over.filter((l) => l.leg !== 'road').length} of ${legs.filter((l) => l.leg !== 'road').length}); ${all((l) => l.over)} of ${all((l) => l.heads)} animals; nobody he knows: ${all((l) => l.nobody)}`)
   for (const way of [...new Set(played.map((r) => r.way))]) {
     const of = played.filter((r) => r.way === way), mean = (f: (r: Played) => number): string => (of.reduce((s, r) => s + f(r), 0) / of.length).toFixed(2)
-    console.log(`${way}, ${of.length} nights: hurts ${mean((r) => r.hurts)}, begins again ${mean((r) => r.again)}, shots ${mean((r) => r.fired)}, rounds found ${mean((r) => r.found)}, down ${mean((r) => r.down)}, minutes ${mean((r) => r.minutes)}, pairs met ${mean((r) => r.met)} (raptors ${mean((r) => r.kinds[0]!)}, crested ${mean((r) => r.kinds[1]!)}), not to the town ${of.filter((r) => r.ended !== 'town').map((r) => `${r.seed} ${r.ended}`).join(', ') || 'none'}`)
+    console.log(`${way}, ${of.length} nights: hurts ${mean((r) => r.hurts)}, begins again ${mean((r) => r.again)}, shots ${mean((r) => r.fired)}, rounds found ${mean((r) => r.found)}, down ${mean((r) => r.down)}, minutes ${mean((r) => r.minutes)}, pairs met ${mean((r) => r.met)} (raptors ${mean((r) => r.kinds[0]!)}, crested ${mean((r) => r.kinds[1]!)}), not to the town ${of.filter((r) => r.ended !== 'town').map((r) => `${r.seed} ${r.ended}`).join(', ') || 'none'}; sets off for a place ahead ${mean((r) => r.went)}, comes over ${mean((r) => r.came)}`)
+    for (const r of of) for (const w of r.wrong) console.log(`  WRONG, island ${r.seed}: ${w}`)
+    for (const leg of [...new Set(of.flatMap((r) => r.by.map((l) => l.leg)))]) { const on = of.flatMap((r) => r.by.filter((l) => l.leg === leg)), each = (f: (l: Leg1) => number): string => (on.reduce((s, l) => s + f(l), 0) / on.length).toFixed(2); console.log(`  ${leg.padEnd(9)} ${String(on.length).padStart(3)}: meetings ${each((l) => l.meets)}, hurts ${each((l) => l.hurts)}, begins again ${each((l) => l.again)}, minutes ${each((l) => l.minutes)}`) }
   }
 }
 

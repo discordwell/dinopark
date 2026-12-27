@@ -11,7 +11,7 @@ import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
 import { aloft } from './aloft.ts'
-import { GATE_LEAVE, LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
+import { GATE_LEAVE, GATE_WARNS, LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { biteOf } from '../data/opening.ts'
@@ -735,7 +735,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     changed()
   }
   if (n.gateOpens === undefined && n.gateUnlocked !== undefined && b.player.underground === null && comesToTheGate(level, b, way.town.gate.at)) {
-    events.push({ kind: 'gateOpens', at: way.town.gate.at })
+    events.push({ kind: 'gateWarns', at: way.town.gate.at }, { kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
   }
   return n
@@ -755,7 +755,7 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const { across, out } = gateFrame(level.way, b.player.at)
   // On the one night he has gone through between its leaves by his own feet (gateLeave.ts `throughTheGap`) and is a step or two past them.
   if (TOWN_GATE.comes.on && b.hands !== undefined) return gateParted(b) > 0 && Math.abs(across) <= GATE_LEAVE.free.road.half + 0.01 && out <= -TOWN_GATE.comes.past && out >= -TOWN_GATE.comes.beyond
-  if (b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
+  if (b.tick - opens < ticksOf(GATE_WARNS.seconds + MAP_LIE.gateOpenSeconds)) return false
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 

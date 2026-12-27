@@ -21,6 +21,7 @@ import type { Light } from '../running/dusk.ts'
 import { createGondolaScene } from '../builder/gondolaScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { areaEntities, areaPieces } from './areaEntities.ts'
+import { boardOf } from './breedBoard.ts'
 
 /** Metres a facet has to be long to be seen from another area: what is shorter is left out. */
 const SEEN = 1.1
@@ -48,11 +49,11 @@ export function createAround(root: Group): Around {
       if (sky) sky.visible = far.visible
       if (lens === null) return
       // One a frame while he waits; whatever is still wanting as he sits down, then. What changes in them while he rides he sees the next time: made anew under way it was a frame of 160 ms.
-      for (const { area } of others) {
+      for (const { area, breeds } of others) {
         const is = made.get(area.id)?.of
         if (is === area || (is && lens !== 'soon')) continue
         drop(area.id)
-        const mesh = standing(area)
+        const mesh = standing(area, boardOf(area, breeds))
         far.add(mesh)
         made.set(area.id, { of: area, mesh })
         if (lens === 'soon') return
@@ -139,10 +140,10 @@ function glows(lamps: readonly Light[], areas: readonly { readonly area: Area; r
 }
 
 /** An area's large things in one mesh, in the area's own metres. */
-function standing(area: Area): Mesh {
+function standing(area: Area, board: ReturnType<typeof boardOf>): Mesh {
   const stock = lookStock('builder'), { site } = area, parts = new Group(), drops: (() => void)[] = []
   const add = (o: Object3D, done: () => void): void => { parts.add(o); drops.push(done) }
-  for (const p of areaPieces(area, true)) {
+  for (const p of areaPieces(area, true, [], board)) {
     if (p.name === 'crate') continue
     const a = areaPiece(p.name, p.variant)
     a.root.position.set(p.x, 0.03, p.z)

@@ -137,7 +137,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const { tick, player } = input, trains = input.trains ?? []
   if (!trains.some((t) => t.moves) && !minds.some((m) => m.runs !== undefined)) return minds
   const say = (m: PairMind, a: Actor | undefined, what: Extract<BreachEvent, { kind: 'prowl' }>['what']): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m.pack)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.hatches[pen.hatch]!) }
+  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.hatches[pen.hatch]!) }
   const outOfReach = (m: PairMind): boolean => player.up !== undefined || pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   /** It comes to where it last heard the train, stands there and looks round, and goes home. */
   const comesTo = (m: PairMind, lead: Actor, stays?: number): PairMind => {
@@ -161,14 +161,14 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
         const c = coasterOf(level, t), left = secondsTo(c, t, Infinity), lost = (tick as number) - (r.heard as number) > ticks(1)
         if (r.near === true && (lost || t.m > farEnd(c))) return comesTo({ ...m, runs: { ...r, ...last } }, lead, left + F.his.away)
         // The second time they have learnt that it only goes round: nobody comes in with it.
-        if (lost || (left < F.his.comesIn && t.once !== true) || (left < F.his.comesIn && minds.some((o) => o !== m && o.runs?.coaster === t.coaster && o.runs.ran === true && o.runs.rank < r.rank && roundOf(level, o.pack)!.pen === undefined))) return comesTo({ ...m, runs: r }, lead)
+        if (lost || (left < F.his.comesIn && t.once !== true) || (left < F.his.comesIn && minds.some((o) => o !== m && o.runs?.coaster === t.coaster && o.runs.ran === true && o.runs.rank < r.rank && roundOf(level, o)!.pen === undefined))) return comesTo({ ...m, runs: r }, lead)
         return { ...m, runs: { ...on, ...last, ...racesTo(level, t, r.meets ?? null, lead) } }
       }
       if (answer !== null) r = { ...on, ...last, ...racesTo(level, t, answer.from, lead) }
       else if (heard) r = { ...on, ...last, ...under(level, coasterOf(level, t), t.m) }
       // Out of its pen's hearing, or of its own, it lets it go; one that only came to see goes to where that was.
       if (pen !== null && answer !== null && t.m > answer.from && offBox(pen, t.at) > F.penMetres * 1.5) return { ...lets(m, 'givingUp', tick), senser: lead.id }
-      if (answer === null && ((tick as number) - (r.heard as number) > ticks(1) || distance(lead.at, roundOf(level, m.pack)!.home) > F.roams)) return comesTo({ ...m, runs: r }, lead)
+      if (answer === null && ((tick as number) - (r.heard as number) > ticks(1) || distance(lead.at, roundOf(level, m)!.home) > F.roams)) return comesTo({ ...m, runs: r }, lead)
     } else if (t.his === true && pen === null && r.ran === true) {
       // R438: it has stood, and what they ran with sits in it: up the stair they go, and look for him along the cars.
       const front = coasterOf(level, t), at = openNear(level, fitOf(lead.kind), besideCar(front), 2.5)
@@ -198,7 +198,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
     const ranks = (): number => { const taken = next.flatMap((o) => (o.runs?.coaster === t.coaster ? [o.runs.rank] : [])); let rank = 0; while (taken.includes(rank)) rank++; return rank }
     const here = under(level, coasterOf(level, t), t.m)
     const found = next.map((m, k) => ({ m, k, pen: penOf(m), d: near(pairs.get(m.pack), t.at), answer: answerOf(level, t, pensOfPacks(level).get(m.pack)) })).filter((x) => calm(x.m)).sort((x, y) => x.d - y.d || x.k - y.k)
-    let racing = next.filter((m) => m.runs?.coaster === t.coaster && m.runs.ran === true && roundOf(level, m.pack)!.pen === undefined).length
+    let racing = next.filter((m) => m.runs?.coaster === t.coaster && m.runs.ran === true && roundOf(level, m)!.pen === undefined).length
     for (const { m, k, pen, d, answer } of found) {
       const lead = pairs.get(m.pack)![0]!, ear = lead.prowl?.does === 'sleeps' ? PROWLERS.ears.sleeps : lead.prowl?.does === 'eats' ? PROWLERS.ears.eats : 1
       // R438: the one he rides is the loudest thing on the island: whoever is free and hears it goes to where it will come by low, or after it.
@@ -217,7 +217,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
 
 /** One tick of one of a pair that goes with a train; `walk` takes it a step down a way (prowl.ts `down`). */
 export function runOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
-  const r = mind.runs!, round = roundOf(level, mind.pack)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!)
+  const r = mind.runs!, round = roundOf(level, mind)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!)
   const inMode = (x: Actor, prowl: Prowling): Actor => ({ ...x, mode: 'prowl', timer: 0, prowl })
   const since = (does: Prowling['does']): Tick => (a.prowl?.does === does ? a.prowl.since : tick)
   const looks = (): Actor => inMode({ ...a, facing: turn(a.facing, yawOf(a.at, r.train)) }, { does: 'looks', since: since('looks'), stage: 3 })
