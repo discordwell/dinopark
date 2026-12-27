@@ -84,7 +84,7 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForTimeout(1200)
     const shown = await page.evaluate((keep) => {
       window.__dino!.step(1 / 30); window.__dino!.step(0)
-      return { picture: document.querySelector('canvas')!.toDataURL('image/png'), kept: keep ? (window as unknown as { __fpKeep(): { uniforms: Record<string, unknown> } }).__fpKeep() : null }
+      return { picture: document.querySelector('canvas')!.toDataURL('image/png'), kept: keep ? (window as unknown as { __fpKeep(): { uniforms: Record<string, unknown> } }).__fpKeep() : null, cost: (window as unknown as { __fpCost(): { calls: number; triangles: number } }).__fpCost() }
     }, !flags.has('no-keep'))
     await writeFile(join(out, `${p.name}.png`), Buffer.from(shown.picture.split(',')[1]!, 'base64'))
     if (shown.kept !== null) views.push({ ...p, eye, animal: at, picture: shown.picture, kept: apart(shown.kept) })
@@ -111,7 +111,7 @@ await driveBuild(3600, async (page, url) => {
       const files = await Promise.all(pictures.map(async (d, i) => { const f = join(out, `strip-${p.name}-${i}.png`); await writeFile(f, Buffer.from(d.split(',')[1]!, 'base64')); return f }))
       console.log(`${p.name}: changes from frame to frame, points of a hundred: ${said.join(', ')}; ${files.length} pictures of its strip`)
     }
-    console.log(`${p.name}: ${LEGS[p.leg]} from ${p.from} to ${p.to}, ${((Date.now() - began) / 1000).toFixed(0)} s`)
+    console.log(`${p.name}: ${LEGS[p.leg]} from ${p.from} to ${p.to}, ${shown.cost.calls} calls, ${shown.cost.triangles} triangles, ${((Date.now() - began) / 1000).toFixed(0)} s`)
   }
 })
 if (views.length > 0) await writeFile(join(out, 'kept.json.gz'), gzipSync(JSON.stringify({ views, maps })))

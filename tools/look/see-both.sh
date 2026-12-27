@@ -13,3 +13,5 @@ cp "$here"/tools/look/see*.ts tools/look/
 node tools/look/see.ts "$OUT/was" "$@"
 cd "$OUT" && tar cf strips.tar $(ls now/strip-*.png was/strip-*.png 2> /dev/null)
 cp now/kept.json.gz now.json.gz; cp was/kept.json.gz was.json.gz
+# The states themselves, for tools/look/see-fps.ts on a machine with a card of its own.
+tar czf states.tgz -C "$here/dist" look-states

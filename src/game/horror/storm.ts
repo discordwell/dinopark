@@ -46,6 +46,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
   const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }, lane = { value: new T.Vector2() }
+  let drawn = false
   const { drops, feet, shelter } = squall(ground)
   stage.root.add(drops)
   const indoors = { value: false }
@@ -132,7 +133,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
       rainClock.value = seconds % 60
-      laneAt(lane.value, stage.scenery, x, z, below ? 0 : Math.max(0, seconds - clock.value))
+      laneAt(lane.value, stage.scenery, x, z, below ? 0 : drawn ? Math.max(0, seconds - clock.value) : Infinity)
+      drawn = true
       clock.value = seconds
       glowsAt(glows.value, stage.camera.position, view, stage.scenery)
       shelter(roofBy(view.entities, stage.camera.position))

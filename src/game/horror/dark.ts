@@ -162,12 +162,15 @@ export const darkGLSL = `
         // Where it begins: it laps on the ground it lies on, a thin broken line.
         float deep=h.at.y-h.lie.x, laps=.045+.03*sin(h.clock*.7+bumps(h.at.xz*.4)*9.);
         float line=(1.-smoothstep(laps,laps+.05+.006*r,deep))*smoothstep(.30,.52,bumps(h.at.xz*1.7-wind*.04));
-        return vec3(.72,.97,1.06)*(sheen*smoothstep(.10,.34,altitude)+.11*line);
+        // What burns beyond it stands in it, a long broken streak towards him.
+        float burns=glowAt(h.ray), streak=.115*burns*burns*smoothstep(.34,.60,ripple*.8+.2*swell)*(1.-smoothstep(.10,.42,altitude));
+        return vec3(.72,.97,1.06)*(sheen*smoothstep(.10,.34,altitude)+.11*line)+vec3(1.32,.86,.46)*streak;
       }
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;
-        // The letters over the gates burn of themselves, and say so (skyNames.ts).
-        if(texture2D(frame,h.uv).a<.8) return c;
+        // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
+        vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
+        if(own.a<.8) return max(c,own.rgb*vec3(.68,.75,.62));
         vec2 bearing=h.ray.xz/max(length(h.ray.xz),.0001);
         vec3 light=skyFrom(h.ray,bearing);
         // Under the horizon the land goes on, and is darker than the strip it ends at.
@@ -199,8 +202,8 @@ export const darkGLSL = `
           // The rain stands along a way's two edges, broken where they are not low, and in what is worn down between.
           float stands=exp(-pow((h.lay.x+.62)/.42,2.))*smoothstep(.38,.58,heaps(h.at.xz/2.2))+.7*smoothstep(-.5,-1.,h.lay.x)*smoothstep(.55,.70,heaps(h.at.xz/3.4+4.));
           float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.95*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
-          float paving=(.062+.088*wetPatch)*(1.-.26*slope);
-          float grass=mix(.124,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
+          float paving=(.056+.084*wetPatch)*(1.-.26*slope);
+          float grass=mix(.118,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
           // The dark soil at the foot of a bank.
           float exposure=.083+.917*smoothstep(.47,1.1,verge);
           base*=mix(.29+.47*exposure,1.,max(way,.9*stone));
@@ -216,7 +219,7 @@ export const darkGLSL = `
           if(h.ground) bounce*=smoothstep(3.8,5.,r);
         }
         // Far off the ground gives back whatever burns there.
-        bounce=mix(bounce,bounce*vec3(1.6,.96,.52),.85*smoothstep(.40,.88,glowAt(h.ray))*smoothstep(9.,24.,r));
+        bounce=mix(bounce,bounce*vec3(1.6,.96,.52),.85*(1.-pool)*smoothstep(.40,.88,glowAt(h.ray))*smoothstep(9.,24.,r));
         vec3 seen=max(base,laid((bounce*(1.-.68*drift-.31*farRain)+air)*open));
         return mix(seen,c+airBefore(h,feet)*open,keep);
       }
