@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 const [repo, base, head] = process.argv.slice(2), git = (...a) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n').filter(Boolean)
-const touched = new Set(git('diff', '--name-only', `${base}...${head}`).filter((f) => /^(src|tools)\/.*\.ts$/.test(f) && !f.startsWith('src/contract/')))
+// `OWN=1`: only what this branch's own commits since BASE touched, and not what came in with a merge.
+const touched = new Set((process.env.OWN ? git('log', '--first-parent', '--no-merges', '--name-only', '--format=', `${base}..${head}`) : git('diff', '--name-only', `${base}...${head}`)).filter((f) => /^(src|tools)\/.*\.ts$/.test(f) && !f.startsWith('src/contract/')))
 const all = git('ls-files', 'src', 'tools').filter((f) => f.endsWith('.ts') && existsSync(join(repo, f)))
 const imports = new Map(all.map((f) => [f, [...readFileSync(join(repo, f), 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)[^'"]*from\s+['"](\.[^'"]+)['"]/gm)].map((m) => normalize(join(dirname(f), m[1])))]))
 const by = (of) => all.filter((f) => imports.get(f).some((i) => of.has(i)))
