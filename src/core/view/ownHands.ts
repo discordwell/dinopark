@@ -11,7 +11,8 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
-import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Keycap, Vec3 } from '../../contract/view.ts'
+import * as exact from '../geom/exactMath.ts'
 import { CHAIR } from '../data/chair.ts'
 import { DOGS, DOOR_TRIES } from '../data/opening.ts'
 import { doorAcross, doorTry, doorWheel, wheelTurned, winds } from './opening.ts'
@@ -55,6 +56,15 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const r = reachesFor(act, caps, hold, shut), tries = slipping(act.breach)
   return r === null || tries === null || r.done !== null || r.grip === 'lean' ? r : { ...r, strain: 0.6 * tries.grip, tries }
 }
+
+/** 629: where he sees his hand gone out to what stands beside or behind him: at the edge of what he sees, on that side, at its height, so that he knows which way to turn. */
+function inFrame({ player: { at, yaw } }: Pick<BreachState, 'player'>, to: Vec3): Vec3 {
+  const x = to.x - at.x, z = to.z - at.z, look = forward(yaw), ahead = x * look.x + z * look.z, right = -x * look.z + z * look.x, off = exact.atan2(right, ahead)
+  if (Math.abs(off) <= SIDE.most) return to
+  const turned = yaw - Math.sign(off) * SIDE.most, way = forward(turned)
+  return { x: at.x + way.x * SIDE.metres, y: to.y, z: at.z + way.z * SIDE.metres }
+}
+const SIDE = { most: 0.56, metres: 0.62 } as const
 
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
@@ -104,7 +114,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const x = b.cables![u.line]!.chair!
         if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
         if (u.part === 'crank') return { grip: 'wheel', at: u.at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0 }
-        return { grip: 'lever', at: u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
+        return { grip: 'lever', at: x.does === 'stands' ? inFrame(b, u.at) : u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
       }
       // R389: what nobody asks of him.
       case 'unasked':

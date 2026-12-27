@@ -36,7 +36,7 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
-  | 'turn' | 'bent'
+  | 'turn' | 'bent' | 'board'
 
 export interface AssetSpec {
   readonly name: string
@@ -282,10 +282,10 @@ export const ASSETS = [
   { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right; 4 the wiper before its wheel, standing up from its pivot.' },
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
-  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
+  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours. `board`: its door open, and it swings, for somebody has just got in.' },
   // R402: the high land's lift, whose cabin goes down into the keepers' hall (src/assets/looks/brochure/lift).
-  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
-  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians." },
+  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
+  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians; 2 the straps round the crank's arm as it is folded down, fallen open by the clip, 0 to 1." },
   { name: 'line.gate', size: [2.35, 1.55, 0.2], pivot: 'base', clips: ['hold'], what: "The gate at the head of the stair to the lift's first station, turned about its hinge by the clip, radians: 0 it is shut." },
   { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a large one's horn and beak." },
   { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },

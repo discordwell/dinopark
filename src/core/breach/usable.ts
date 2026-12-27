@@ -232,7 +232,9 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
         const p = handAt({ ...up.at, facing: up.facing }, part), off = offLook(at, yaw, p)
         // The hand is for the brake and the crank; to the lamp it goes when he looks at the lamp and not only that way (by hand, 2026-12-27: with a pair on the stair he put the lamp out in place of letting go).
         if (part === 'lamp' && (off > LAMP_LOOK.across || player.pitch < LAMP_LOOK.down)) continue
-        add({ kind: 'chair', line, part, at: p }, part === held && off < 1.9 ? -1 : off)
+        // 629: got in at its station there is one thing to do in it, and his hand goes to that wherever he looks, but while it wants his own arm.
+        const only = part === 'brake' && n.chair.does === 'stands' && !armWants(b)
+        add({ kind: 'chair', line, part, at: p }, part === held && (off < 1.9 || only) ? -1 : only ? Math.min(off, radians(ARM.roomDegrees)) : off)
       }
       return
     }

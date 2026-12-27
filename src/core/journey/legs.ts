@@ -58,14 +58,15 @@ export function layingOf(isle: Pick<Isle, 'areas' | 'seed' | 'bred'>, j: Journey
   return { halls: 1, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
 }
 /**
- * R402: what the high land's cable wears: the name, cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
+ * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
  * of those on its posters (frontback/line.ts `postersOf`), as he has it, or, of a line that is for no animals, of the one on the high land he did most for.
  */
 function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, hall: HeartId): LiftLook {
   const hung = isle.areas.flatMap((a) => (a.site.lines ?? []).map((line) => ({ a, line }))).sort((p, q) => Number(q.a.id === hall) - Number(p.a.id === hall) || q.line.best - p.line.best || p.line.id - q.line.id)[0]
   const line = hung?.line, area = isle.areas.find((a) => a.id === hall), chose = hung === undefined ? undefined : postersOf(lent(hung.a), hung.line)[0]
   const its = chose === undefined ? undefined : dearestIn(isle, { ...hung!.a, site: { ...hung!.a.site, pens: hung!.a.site.pens.filter((p) => p.species === chose) } }), head = its ?? (area === undefined ? undefined : dearestIn(isle, area))
-  return { ...(line === undefined ? {} : { name: line.name, cabin: line.cabin, ink: line.ink }), ...(head === undefined ? {} : { head }) }
+  // 630 (playtest day-6, 2026-12-27: "The Lullaby Line on the high land although I built that line at the hatchery"): no name. One he hung on the high land itself is that line, with its own (liftLine.ts `hisLine`).
+  return { ...(line === undefined ? {} : { cabin: line.cabin, ink: line.ink }), ...(head === undefined ? {} : { head }) }
 }
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */

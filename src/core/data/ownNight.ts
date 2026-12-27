@@ -106,13 +106,13 @@ export const CABLE = {
 } as const
 
 /** R294: a cabin, half its width and its length, its side (which hides who crouches behind it), its roof, and the door in its outer side. */
-export const CABIN = { half: { x: 1.05, z: 1.45 }, side: 1.04, roof: 2.4, wall: 0.08, door: 0.8 } as const
+export const CABIN = { half: { x: 1.05, z: 1.45 }, side: 1.04, roof: 2.4, wall: 0.08, door: 0.8, /** 628: the sill in its door, over its floor: he steps over it. */ sill: 0.12 } as const
 
 /**
- * R294: how a cabin swings from its cable, by what it does: how far across the way it goes, radians, and how often; `hold`: it was stopped in its swing, and that dies down. One table for the cabin's own piece and for
- * whatever is worked in it (R402): breach/cabin.ts `swayOf`.
+ * R294: how a cabin swings from its cable, by what it does: how far across the way it goes, radians, and how often; `hold`: it was stopped in its swing, and that dies down; `board` (629): its door open, he has just stepped in, and so does that.
+ * One table for the cabin's own piece and for whatever is worked in it (R402): breach/cabin.ts `swayOf`.
  */
-export const CABIN_SWAYS = { on: [0.028, 1.7], open: [0.008, 1.5], dead: [0.02, 0.83], hold: [0.075, 1.12] } as const satisfies Readonly<Record<string, readonly [much: number, often: number]>>
+export const CABIN_SWAYS = { on: [0.028, 1.7], open: [0.014, 1.5], board: [0.05, 1.9], dead: [0.02, 0.83], hold: [0.075, 1.12] } as const satisfies Readonly<Record<string, readonly [much: number, often: number]>>
 
 /** R294: how it runs. Seconds and metres a second. */
 export const CABLE_RUNS = {
@@ -180,6 +180,8 @@ export const COASTER_STANDS = {
   /** The feet of what holds it up: how wide each is round and how high it hides, the leg over it; and between those he set, one so often, by its look. */
   foot: { radius: 0.62, high: 1.1, leg: 0.17 },
   between: { timber: 8.7, steel: 24 },
+  /** 634: with nothing under them for more than so many times that, the rails run on a girder: a joint so often, its depth at the most and at the least, and the room it leaves under it for whoever walks there. */
+  girder: { over: 1.9, joint: 3, deep: 2.4, least: 0.5, room: 3.3 },
   /** A foot between two others stands only where so much is free round it, so that nothing is ever shut off by one. */
   clearM: 1.3,
   /** Level ground about a foot; and under rails lower than `low`, so that no bank comes up to them. */

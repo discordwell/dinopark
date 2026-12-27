@@ -145,8 +145,8 @@ export interface Laying {
   /** R427: whose its hunters are. Absent: a night from before that. */
   readonly his?: HisHunters
 }
-/** R402: the name, cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). */
-export type LiftLook = Partial<Pick<OwnLine, 'name' | 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
+/** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
+export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
 export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'
