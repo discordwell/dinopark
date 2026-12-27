@@ -49,11 +49,14 @@ export function partyNote(isle: Isle, p: Party): string {
   return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
 }
 
-/** From where it is taken: all of their pens in it, metres of the area. */
+/** Of the ground seen from above: how much of a metre away from him is left on the page; the picture's width for its height; and the edge left round what it is of. */
+const SLOPE = 0.5, SHAPE = 1.6, EDGE = 1.08
+/** From where it is taken: their pens just fill it, and nothing else does. Metres of the area. */
 export function printOf(pens: readonly FbPen[]): InAir {
-  const at = pens.map((p) => { const span = sideOf(p) * M; return { x: xOf(p.corner) * M + span / 2, z: yOf(p.corner) * M + span / 2, span } })
-  const from = (f: (p: (typeof at)[number]) => number): number => Math.min(...at.map(f)), to = (f: (p: (typeof at)[number]) => number): number => Math.max(...at.map(f)), x = (from((p) => p.x) + to((p) => p.x)) / 2, z = (from((p) => p.z) + to((p) => p.z)) / 2
-  return { x, y: 0, z, half: to((p) => p.span) * 0.62 + Math.max(to((p) => p.x) - from((p) => p.x), to((p) => p.z) - from((p) => p.z)) * 0.45 }
+  const ends = pens.flatMap((p) => { const x = xOf(p.corner) * M, z = yOf(p.corner) * M, n = sideOf(p) * M; return [[x, z], [x + n, z], [x, z + n], [x + n, z + n]] as const })
+  // Along the page and up it, as the view lies: a corner of the ground is at the top of both.
+  const [along, up] = [ends.map(([x, z]) => (x - z) / 2), ends.map(([x, z]) => (x + z) / 2)].map((all) => ({ mid: (Math.min(...all) + Math.max(...all)) / 2, half: ((Math.max(...all) - Math.min(...all)) / 2) * Math.SQRT2 })) as [{ mid: number; half: number }, { mid: number; half: number }]
+  return { x: up.mid + along.mid, y: 0, z: up.mid - along.mid, half: Math.max(along.half / SHAPE, up.half * SLOPE) * EDGE }
 }
 /** The picture somebody pays with (R419), as it comes: with what is written under it, and where it hangs from now on. */
 export const printNote = (url: string, says: string, hangs: boolean): string =>
