@@ -427,6 +427,12 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     const v = V.way.knock, s = into(given, v.level)
     for (const at of v.at) { v.hz.forEach((hz, i) => ring(s, at, 'triangle', hz, hz * 0.99, 0.6 / (i + 1), v.seconds)); tick(s, at, 1700, 1.5, 0.7, 0.03) }
   },
+  // One, from farther down it: duller, and longer in dying away.
+  'way.tap': (given) => {
+    const v = V.way.knock, s = into(given, v.level * V.way.tap.level)
+    v.hz.forEach((hz, i) => ring(s, 0, 'triangle', hz, hz * 0.985, 0.6 / (i * V.way.tap.dull + 1), V.way.tap.seconds))
+    tick(s, 0, 900, 1.2, 0.4, 0.05)
+  },
   'way.steam': (given) => {
     const v = V.way.steam, s = into(given, v.level)
     tick(s, 0, 700, 1.2, 1, 0.08)

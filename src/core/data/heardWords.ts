@@ -295,6 +295,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'way.straw': 'straw giving under hands and knees',
   'way.scurry': 'small quick feet inside a tin duct',
   'way.knock': 'three knocks on a pipe',
+  'way.tap': 'one knock on a pipe, from far down it',
   'way.steam': 'a pipe bursting, and steam',
   'way.speaker': 'a loudspeaker: four slow notes, and a breath',
   'way.cart': 'a barrow with a dry wheel, rolling',

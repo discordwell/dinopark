@@ -5,7 +5,10 @@
  *
  * WHO IT IS (384, far-8: "The flare again: somebody is ahead of me, I want to believe it"; a flare just lit with two rounds by it, a lantern burning on the hand truck, a net half mended with the needle in it): the one
  * of his men who is near in this area (hits.ts `manNear`), the same who comes when he is taken by the arm. He has gone before him all night and left him lights. He has put his lamp down by the pipe, and says, out loud
- * and from there, what he said at the roll call: "Marsh, with you." It is told nowhere but by that. Where he has fallen here, or nobody of his lives, there is no lamp, and it is no man that knocks.
+ * and from there, what he said at the roll call: "Marsh, with you." It is told nowhere but by that. Where he has fallen here, or nobody of his lives, there is no lamp, and to his knocks one comes back, late, and no more.
+ *
+ * 646 (2026-12-27; playtest day-6, who knocked: "MARSH, WITH YOU: best moment of the night"; far-11, in the third hall with them, three metres before the pipe: "my hand does not rise. 12 s, sorry for it"): the pipe waits for him.
+ * In a hall his hand goes to it from the first knocks on, for as long as he is there, and from as far off as he stands looking at it; and it stands where most of the doors have it in sight, the lamp hung on it at a man's height.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -15,9 +18,10 @@ import type { ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { KNOCKER as K } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { furnitureOf, rightOf, sidesOf } from './roomFurniture.ts'
-import { clearBelow, hallPoint, hatchOfPen } from './roomPlace.ts'
+import { rayHit } from '../geom/shapes.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { furnitureBoxes, furnitureOf, rightOf, sidesOf } from './roomFurniture.ts'
+import { clearBelow, hallBoxes, hallPoint, hatchOfPen, inTheRoom, panelBox, tunnelLegs } from './roomPlace.ts'
 import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
@@ -30,6 +34,14 @@ export function withHallPipe(level: BreachLevel, late: number): BreachLevel {
   if (zone < 0) return level
   const at = onItsWall(level.rooms![zone]!, level.unasked?.zone === zone ? level.unasked.at : null)
   return at === null ? level : { ...level, hallPipe: { ...at, zone } }
+}
+/** From how many of a hall's doors, a step inside them, nothing that stands on its floor is before a place on its wall, however low it may be. */
+export function doorsThatSee(room: ZoneRoom, { at, front }: PipePlace): number {
+  const p = add(at, scale(front, 0.3)), stands = [...hallBoxes(room), ...furnitureBoxes(room), panelBox(room)]
+  return room.hatches.filter((h) => {
+    const [a, b] = tunnelLegs(h)[0]!, from = add(a, scale(sub(a, b), 1.5 / Math.max(1e-6, distance(a, b)))), way = sub(p, from)
+    return stands.every(({ min, max }) => rayHit({ kind: 'box', min, max }, from, way, 1) === null)
+  }).length
 }
 function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
   const { at } = room.room, H = K.hall, things = furnitureOf(room), drawn = (H.drawn as Partial<Record<string, readonly (Vec2 & { readonly r: number })[]>>)[room.hall!] ?? []
@@ -44,9 +56,9 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
       const before = (out: number, by = 0): Vec2 => add(add(p, scale(o, -out)), scale(along, by))
       if (![before(0.5), before(0.5, 0.45), before(0.5, -0.45), before(1), before(1.5)].every((q) => clearBelow(room, q))) continue
       if (room.hatches.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.siren || (other !== null && distance(other, p) < H.other)) continue
-      // Not far from the siren, which he comes for.
-      const off = Math.abs(distance(room.lever.at, p) - H.best)
-      if (best === null || off < best.off - 1e-6) best = { at: p, front: scale(o, -1), off }
+      // Not far from the siren, which he comes for, and in sight from the doors.
+      const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - H.sight * doorsThatSee(room, place)
+      if (best === null || off < best.off - 1e-6) best = { ...place, off }
     }
   }
   return best === null ? null : { at: best.at, front: best.front }
@@ -56,22 +68,23 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
 export function pipeIn(level: BreachLevel, b: Below): (PipePlace & { readonly since: number | null; readonly hall: boolean }) | null {
   const h = hatchOfPen(level, b.player.underground), hatch = b.rooms?.below?.at
   if (h === null) return null
-  const tunnel = hatch === undefined ? undefined : level.rooms![h.zone]!.hatches[hatch], t = tunnel === undefined ? undefined : thingsIn(b, hatch!).find((x) => x.what === 'knock')
-  if (tunnel !== undefined && t !== undefined) {
+  const room = level.rooms![h.zone]!, tunnel = hatch === undefined ? undefined : room.hatches[hatch], t = tunnel === undefined ? undefined : thingsIn(b, hatch!).find((x) => x.what === 'knock')
+  // Once he has been answered elsewhere nobody knocks in a hall any more.
+  const p = level.hallPipe?.zone !== h.zone || b.pipe?.away === true ? undefined : level.hallPipe
+  // One that waits for him down a tunnel whose door stands open behind him does not take the hall's from him.
+  if (tunnel !== undefined && t !== undefined && !(p !== undefined && t.for === null && inTheRoom(room, b.player.at))) {
     const on = alongTunnel(tunnel, t.metres - (t.out ? 1 : -1) * K.behind), side = { x: -on.dir.z, z: on.dir.x }
     return { at: add(on.at, scale(side, K.off)), front: scale(side, -1), since: t.for, hall: false }
   }
-  const p = level.hallPipe
-  // Once he has been answered elsewhere nobody knocks in a hall any more.
-  if (p === undefined || p.zone !== h.zone || b.pipe?.away === true) return null
+  if (p === undefined) return null
   const came = b.rooms!.zones[h.zone]!.enteredAt, since = came === undefined ? null : (b.tick - came) / TICK_HZ - K.hall.after
   return { at: p.at, front: p.front, since: since !== null && since < 0 ? null : since, hall: true }
 }
 
-/** The pipe within his reach, once it has been heard to its end and while nobody has answered him; null: not. */
+/** The pipe his hand may go to, once it has been heard, in a tunnel to its end, and while he has not knocked: from K.reach off whichever way he looks (K.round), from K.looks where he looks at it (usable.ts); null: not. */
 export function pipeAt(level: BreachLevel, b: Below): Vec3 | null {
   const pipe = pipeIn(level, b)
-  if (pipe === null || pipe.since === null || pipe.since < K.after || b.pipe !== undefined || distance(pipe.at, b.player.at) > K.reach) return null
+  if (pipe === null || pipe.since === null || pipe.since < (pipe.hall ? K.hall.heard : K.after) || b.pipe !== undefined || distance(pipe.at, b.player.at) > K.looks) return null
   const p = add(pipe.at, scale(pipe.front, 0.24))
   return { x: p.x, y: K.high, z: p.z }
 }

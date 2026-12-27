@@ -101,6 +101,8 @@ export const HALL_SOUND = {
     paces: { level: 1.1, hz: 50, dustHz: 340, seconds: 0.5 },
     scurry: { level: 1.8, hz: 900, ringHz: 1750, taps: 11, seconds: 1.05 },
     knock: { level: 1.05, at: [0, 0.42, 0.84], hz: [612, 1420], seconds: 0.5 },
+    /** 646: one of them, from far down the pipe: so much of its loudness, its upper note so much the weaker. */
+    tap: { level: 0.62, dull: 4, seconds: 0.95 },
     steam: { level: 0.42, shriekHz: 2900, hz: 3600, seconds: 3.4 },
     speaker: { level: 0.8, clickHz: 1900, notes: [[0.5, 523.3], [1.15, 659.3], [1.8, 587.3], [2.45, 392]] as readonly (readonly [number, number])[], long: 0.95, speakerHz: 1350, wowCents: 45, breathAt: 3.9, breath: 0.5, seconds: 6 },
     cart: { level: 1.6, squeakHz: [1150, 1480], everySeconds: 0.62, rollHz: 150, roll: 0.5, seconds: 3.1 },

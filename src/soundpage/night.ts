@@ -269,6 +269,7 @@ const cueRows: readonly Row[] = [
   { id: 'way.straw', sound: 'way.straw', cue: ahead('way.straw', 1, 0.6), seconds: 1, tells: 'He goes on his knees', event: 'each of his steps in the nest', reach: 'at him', deserves: 1 },
   { id: 'way.scurry', sound: 'way.scurry', cue: ahead('way.scurry', 1, 6), seconds: 2, tells: 'Small feet, in there, beside him', event: 'every 1.2 s for a while, once at the hatchery', reach: 'in the duct', deserves: 3 },
   { id: 'way.knock', sound: 'way.knock', cue: ahead('way.knock', 1, 6), seconds: 3, tells: 'Somebody knocks', event: 'three times, once a night', reach: '24 m ahead, then behind', deserves: 4 },
+  { id: 'way.tap', sound: 'way.tap', cue: ahead('way.tap', 0.7, 1), seconds: 2, tells: 'And who was that', event: 'he has knocked, and none of his men is left to answer', reach: 'at the pipe', deserves: 3 },
   { id: 'way.steam', sound: 'way.steam', cue: ahead('way.steam', 1, 6), seconds: 5, tells: 'A pipe has gone', event: 'once a night, before him', reach: 'across the walk', deserves: 5 },
   { id: 'way.speaker', sound: 'way.speaker', cue: ahead('way.speaker', 1, 6), seconds: 7, tells: 'The park says good night, and somebody breathes', event: 'once a night', reach: 'on the wall', deserves: 4 },
   { id: 'trolley.rolls', sound: 'trolley.rolls', cue: { ...ahead('trolley.rolls', 1.1, 1), count: 5 }, seconds: 1, tells: 'He goes fast, and all the tunnel says so', event: 'every half second it rolls, by its pace', reach: 'under his boots; 52 m, to an animal over it', deserves: 2 },

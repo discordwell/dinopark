@@ -322,7 +322,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     found.push({ u, off: 0.9 * Math.PI })
   }
   const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
-  if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(KNOCKER.round)) found.push({ u: { kind: 'pipe', at: pipe }, off: off * 0.3 }) }
+  if (pipe !== null) { const off = offLook(at, yaw, pipe), by = gap(pipe, at) <= KNOCKER.reach; if (off <= radians(by ? KNOCKER.round : ARM.lookDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off: by ? off * 0.3 : off }) }
   const left = leftAt(level, b)
   if (left !== null) { const off = offLook(at, yaw, left.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
   const phone = phoneAt(level, b)

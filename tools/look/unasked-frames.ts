@@ -97,9 +97,11 @@ async function stood(spec: string): Promise<BreachAct> {
     const s = { x: -alongTunnel(h, 30).dir.z, z: alongTunnel(h, 30).dir.x }, p = { x: alongTunnel(h, 30).at.x - s.x * 1.3, z: alongTunnel(h, 30).at.z - s.z * 1.3 }, there = him(on.at, p, 1.4, h.pen)
     return { ...there, breach: { ...there.breach, ...(Number(side) === 1 ? { call: { at: tickOf((b.tick as number) - 60), place: p, find: -1, who: 1 } } : {}), rooms: { ...there.breach.rooms!, below } } }
   }
-  if (when === 'hallpipe') {
-    const l = withHallPipe(level, 1), p = l.hallPipe!, q = { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, l.rooms![p.zone]!.hatches[0]!.pen)
-    return { ...there, level: l, breach: { ...there.breach, withYou: [1, 3] as unknown as BreachState['withYou'] } }
+  // A minute after the knocks (646). `halldoor`: from two steps inside the hall's door number FAR.
+  if (when === 'hallpipe' || when === 'halldoor') {
+    const l = withHallPipe(level, 1), p = l.hallPipe!, room = l.rooms![p.zone]!, h = room.hatches[when === 'halldoor' ? Number(far) % room.hatches.length : 0]!, inside = alongTunnel(h, 0), step = { x: h.mouth.x - 1.6 * inside.dir.x, z: h.mouth.z - 1.6 * inside.dir.z }
+    const q = when === 'halldoor' ? step : { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, h.pen)
+    return { ...there, level: l, breach: { ...there.breach, withYou: [1, 3] as unknown as BreachState['withYou'], rooms: { ...there.breach.rooms!, zones: there.breach.rooms!.zones.map((n, i) => (i === p.zone ? { ...n, enteredAt: tickOf((b.tick as number) - 67 * TICK_HZ) } : n)) } } }
   }
   // `pipe`: the pipe somebody knocks on (357), FAR metres before it, once the knocks are over; SIDE 1: nobody of his lives.
   if (when === 'pipe') {
