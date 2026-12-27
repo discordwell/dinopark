@@ -21,7 +21,7 @@ for (const kind of FIELD_KINDS) {
   console.log(`${kind}: stands ${stands.n}${stands.n > C.stands ? ` OVER ${C.stands}` : ''}, moves ${moves.n}${moves.n > C.moves ? ` OVER ${C.moves}` : ''} triangles`)
   const g = new Group()
   g.add(stands.o)
-  if (motion !== undefined) { moves.o.position.set(...motion.pivot); moves.o.rotation[motion.axis] = motion.by * 0.5; g.add(moves.o) }
+  if (motion !== undefined) for (const [x, y, z] of motion.each ?? [[0, 0, 0]]) { const o = moves.o.clone(); o.position.set(motion.pivot[0] + x, motion.pivot[1] + y, motion.pivot[2] + z); o.rotation[motion.axis] = (motion.by * 0.5) % 3; g.add(o) }
   const wide = Math.max(2.4, make.radius, make.high * 0.8), day: Omit<View, 'width' | 'height'> = { eye: [wide * 0.9, 1.65, wide * 1.7 + 1.4], at: [0, make.high * 0.45, 0], fov: 52, light: 'day' }
   shoot(`${dir}/${kind}-day.png`, [floor, him(-wide * 0.62), g], { ...S, ...day })
   shoot(`${dir}/${kind}-near.png`, [floor, g], { ...S, eye: [wide * 0.5, 1.65, 5.6 + wide * 0.4], at: [0, 1, 0], fov: 52, light: 'night', lamps: [[wide * 0.5, 1.9, 5.4 + wide * 0.4, 1.6]] })

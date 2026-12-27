@@ -13,11 +13,13 @@ export default define('prop.field', (press, variant) => {
   if (motion === undefined) return instance(body, { on: 60 })
   const part = new Cut(press)
   hand.moves(part, kind)
-  const moves = part.finish()
-  moves.position.set(...motion.pivot)
-  body.add(moves)
+  const first = part.finish(), all = (motion.each ?? [[0, 0, 0]]).map(([x, y, z], i) => { const o = i === 0 ? first : first.clone(); o.position.set(motion.pivot[0] + x, motion.pivot[1] + y, motion.pivot[2] + z); body.add(o); return o })
   return instance(body, { on: 60 }, (_, seconds) => {
-    const gust = 0.55 + 0.45 * Math.sin(seconds * 0.71) * Math.sin(seconds * 0.23 + 1), at = motion.how === 'gate' ? motion.by * seconds : motion.by * gust * Math.sin((2 * PI * seconds) / motion.beat)
-    moves.rotation.set(motion.axis === 'x' ? at : 0, motion.axis === 'y' ? at : 0, motion.axis === 'z' ? at : 0)
+    const wind = (t: number): number => 0.55 + 0.45 * Math.sin(t * 0.71) * Math.sin(t * 0.23 + 1)
+    all.forEach((o, i) => {
+      // Each of several a little out of step with the last. What spins has been turned by every gust so far.
+      const t = seconds + i * 0.6, at = motion.how === 'gate' ? motion.by * seconds : motion.how === 'spins' ? motion.by * (0.55 * t + 0.32 * Math.sin(t * 0.71)) : motion.by * wind(t) * Math.sin((2 * PI * t) / motion.beat)
+      o.rotation.set(motion.axis === 'x' ? at : 0, motion.axis === 'y' ? at : 0, motion.axis === 'z' ? at : 0)
+    })
   })
 })

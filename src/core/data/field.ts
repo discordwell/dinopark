@@ -79,7 +79,7 @@ export const FIELD = {
   /** Laid until no walk between two gates has a longer way between two things than this, or so many lie on a road for each walk there is from its first gate, and `more`. */
   gap: 52, each: 7, more: 9, /** One of a kind is met no oftener than this in a night. */ often: 2,
   /** One of a kind a road, and another only so far from it and on no walk that goes by it: so often it is gone through what a road has. */
-  again: 150, rounds: 3, /** What belongs to an area's gate stands no nearer to it than this and no farther. */ home: [38, 165],
+  again: 150, rounds: 3, /** What belongs to an area's gate stands no nearer to it than this and no farther. */ home: [38, 165], /** Each walk that goes by it counts for so much, beside what it does for an empty one. */ known: 90,
   /** Something shows from so far off, no farther aside of where he looks than this cosine; the tall against the sky from farther. */
   seen: 25, sky: 60, within: 0.695, tall: 3,
   /** What has no light is seen where so much of its height stands before the sky, or from so near, by what light his own eyes have; and it is set where it does so at so many places three metres apart as he comes to it. */

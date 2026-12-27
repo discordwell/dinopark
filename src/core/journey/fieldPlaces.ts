@@ -178,7 +178,7 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   const empty = (at: readonly number[]): number => { const s = [...at].sort((a, b) => a - b); let n = 0; for (let i = 1; i < s.length; i++) n += exact.square(Math.max(0, s[i]! - s[i - 1]! - F.gap * 0.6)); return n }
   const longest = (at: readonly number[]): { readonly from: number; readonly to: number } => { const s = [...at].sort((a, b) => a - b); let best = { from: 0, to: 0 }; for (let i = 1; i < s.length; i++) if (s[i]! - s[i - 1]! > best.to - best.from) best = { from: s[i - 1]!, to: s[i]! }; return best }
   const weight = (w: Walk): number => (w.out ? 3 : 1)
-  const gain = (more: (w: Walk) => readonly number[]): number => walks.reduce((n, w, i) => { const m = more(w); return m.length === 0 ? n : n + weight(w) * (empty(had[i]!) - empty([...had[i]!, ...m])) }, 0)
+  const gain = (more: (w: Walk) => readonly number[], each = 0): number => walks.reduce((n, w, i) => { const m = more(w); return m.length === 0 ? n : n + weight(w) * (each + empty(had[i]!) - empty([...had[i]!, ...m])) }, 0)
   const take = (more: (w: Walk) => readonly number[]): void => walks.forEach((w, i) => had[i]!.push(...more(w)))
   /** The places along the longest empty ways of all the walks, the emptiest first. */
   const along = (from = 0): { readonly w: Walk; readonly s: number }[] => walks.map((w, i) => ({ w, gap: longest(had[i]!) })).filter(({ gap }) => gap.to - gap.from > F.gap).sort((a, b) => weight(b.w) * (b.gap.to - b.gap.from) - weight(a.w) * (a.gap.to - a.gap.from))
@@ -279,8 +279,8 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     const area = e.to ?? spec.from
     if (area === 'town') continue
     const kind = FIELD_HOME[area], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
-    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 2 === 0 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1] ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
-      .filter(({ p }) => ends.inside(p) > F.clear.end + 1).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k)) + 30 * weight(x.w) * walks.filter((v) => momentsOf(v, x.k).length > 0).length })).sort((a, b) => b.n - a.n)
+    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 4 === 0 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1] ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
+      .filter(({ p }) => ends.inside(p) > F.clear.end + 1).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k), F.known) })).sort((a, b) => b.n - a.n)
     const spot = all.find((x) => { const to = x.off === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return reads(x.w, x.s, x.k) && fits(x.p, exact.atan2(to.x, to.z), make.radius, make.bodies) })
     if (spot === undefined) continue
     const to = spot.off === 0 ? scale(spot.on, -1) : unit(add(scale(spot.on, -0.8), scale(side(spot.on), -Math.sign(spot.off))))
