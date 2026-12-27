@@ -158,6 +158,8 @@ export const RESTING = 'Ah. My feet.'
 /** R362: his own words on a plate, and how those who sit there or stop there read them out. */
 export const PLATE = {
   ask: 'A plate on it: your words',
+  /** Under his words where there are more of them than go on it: they stay in the field, and nothing is cut off them. */
+  over: (n: number): string => `${count(n, 'letter')} too many for the plate.`,
   /** On the one the assistant speaks of, until it is clicked. */
   bare: 'Your words',
   reads: [(t) => `“${t}”`, (t) => `It says “${t}”.`, (t) => `Read this one: “${t}”`, (t) => `“${t}” Who wrote that?`] as readonly ((text: string) => string)[],

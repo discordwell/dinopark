@@ -10,7 +10,9 @@ import { standsOpen } from './eveningCrowd.ts'
 import { hiddenAt, thingsOf } from './yardMorning.ts'
 
 /** Metres of the page, and how high its lower edge is; pixels of its print; how much it grows as the view goes out. */
-const WIDE = 4.6, HIGH = 5.6, UP = 1.5, PRINT = { w: 460, h: 560 }, MOST = 2.6, FROM = 34
+const WIDE = 4.6, HIGH = 5.6, UP = 1.5, MOST = 2.6, FROM = 34
+/** The page as it is drawn for the board, in pixels. */
+export const PRINT = { w: 460, h: 560 }
 interface At { readonly x: number; readonly z: number }
 
 /** Beside the walk behind the gate, where nothing hides it; null where there is no such place. */
@@ -37,9 +39,19 @@ function printOn(canvas: HTMLCanvasElement, page: FirstPage, photo: CanvasImageS
   g.fillRect(18, 84, w - 36, 5)
   if (photo) g.drawImage(photo, 22, 102, w - 44, 282)
   else { g.fillStyle = '#cfe0b6'; g.fillRect(22, 102, w - 44, 282); g.fillStyle = '#1d2a30' }
-  g.font = '700 40px Georgia, serif'
-  const rows = underIt(page).split(' ').reduce<string[]>((all, word) => { const last = all.at(-1)!, next = last ? `${last} ${word}` : word; return g.measureText(next).width > w - 40 && last ? [...all, word] : [...all.slice(0, -1), next] }, [''])
-  rows.slice(0, 3).forEach((row, i) => g.fillText(row, w / 2, 432 + i * 46, w - 30))
+  const { size, rows } = lineSet(underIt(page), (text, px) => { g.font = `700 ${px}px Georgia, serif`; return g.measureText(text).width }, w - 40)
+  g.font = `700 ${size}px Georgia, serif`
+  rows.forEach((row, i) => g.fillText(row, w / 2, 392 + size + i * size * STEP, w - 30))
+}
+/** From one row under the picture to the next, in heights of its letters; and the last row's foot, in pixels of the print. */
+const STEP = 1.15, FOOT = 546
+/** His line in as many rows as it takes, in the largest letters in which all of it goes under the picture. `wide`: how wide it is in letters of so many pixels. */
+export function lineSet(text: string, wide: (text: string, px: number) => number, room: number): { readonly size: number; readonly rows: readonly string[] } {
+  for (const size of [40, 34, 29, 24]) {
+    const rows = text.split(' ').reduce<string[]>((all, word) => { const last = all.at(-1)!, next = last ? `${last} ${word}` : word; return wide(next, size) > room && last ? [...all, word] : [...all.slice(0, -1), next] }, [''])
+    if (size === 24 || rows.length <= 1 + Math.floor((FOOT - 392 - size) / (size * STEP))) return { size, rows }
+  }
+  return { size: 24, rows: [text] }
 }
 
 export interface PageBoard {

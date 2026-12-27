@@ -25,7 +25,10 @@ export function watchPresses(page: Pick<EventTarget, 'addEventListener'>, later:
   page.addEventListener('click', over)
   for (const kind of ['pointerup', 'pointercancel'] as const) page.addEventListener(kind, () => later(over), { capture: true })
   // A list that opens over the page keeps the button's going up to itself: its choice ends the press, or the pointer that comes back with no button down.
-  for (const kind of ['blur', 'change'] as const) page.addEventListener(kind, over)
+  page.addEventListener('blur', over)
+  // Its own choice and no other: a press on a button beside a field he has written in makes the field say `change` first, and ended there. The panel was written anew under the
+  // button, and "Print it" did not take the first press (day-7, 2026-12-27, D313).
+  page.addEventListener('change', (e) => { if (e.target === pressed) over() })
   page.addEventListener('pointermove', (e) => { if (pressed && (e as PointerEvent).buttons === 0) over() }, { capture: true })
   const isPressed: Presses['isPressed'] = (el) => pressed !== null && el.contains(pressed as Node)
   return { isPressed, whenFree(el, write) { if (isPressed(el)) waits.set(el, write); else { waits.delete(el); write() } } }

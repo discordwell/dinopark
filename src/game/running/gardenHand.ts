@@ -34,7 +34,7 @@ import { namesOf } from '../../core/view/runWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
-import { createPanel, esc } from '../builder/panels.ts'
+import { createPanel, esc, lettersOf, roomFor } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
@@ -451,7 +451,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   })
   panel.el.hidden = true
   // His own words on a plate (R362): kept as he leaves the line, or by Enter.
-  panel.el.addEventListener('change', (e) => { const at = e.target; if (at instanceof HTMLInputElement && looked !== null && host.act({ type: 'plate', id: looked, text: at.value })) host.play('ui.place', 0.7) })
+  panel.el.addEventListener('change', (e) => {
+    const at = e.target
+    if (!(at instanceof HTMLInputElement) || looked === null) return
+    // More than go on it stay in the field till they do (D313).
+    draft = lettersOf(at.value) > PLATE_MAX ? { id: looked, text: at.value } : null
+    if (!draft && host.act({ type: 'plate', id: looked, text: at.value })) host.play('ui.place', 0.7)
+  })
+  let draft: { readonly id: number; readonly text: string } | null = null
   panel.el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() } })
   /** The plates near enough to be read, each on the foot of what it is on. */
   const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
@@ -619,8 +626,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       panel.el.hidden = !p || held !== null
       if (!p || held) return
       const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
-      const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain'
-      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" maxlength="${PLATE_MAX}" value="${esc(p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">` : ''}` +
+      const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain', written = draft?.id === p.id ? draft.text : null
+      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" ${roomFor(PLATE_MAX)} value="${esc(written ?? p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">${written === null ? '' : `<div class="says">${esc(PLATE.over(lettersOf(written) - PLATE_MAX))}</div>`}` : ''}` +
         `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(isDear(p) ? PIECE_BUTTON.crate : PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = wide(panel.el), h = tall(panel.el)
