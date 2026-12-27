@@ -1,19 +1,18 @@
 /** Whoever of his has a name and ran loose on a range by day is out there by night under its name, and the night has as many bodies as without (R425). */
 import { expect, it } from 'vitest'
 import { cutArea } from '../areas/night.ts'
-import { playIsle } from '../areas/play.ts'
 import { looseIn } from '../areas/roamers.ts'
 import { areaOf, withArea, type Isle, type Roamer } from '../areas/state.ts'
-import { landingZoo } from '../areas/zoo.ts'
 import { keptIn } from '../journey/kept.ts'
 import { lovedIn } from '../journey/loved.ts'
 import { atTheDoor } from '../testing/cut.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { whereIs } from './atHome.ts'
 import { withOneNight } from './oneNight.ts'
 import { placesOn } from './roamers.ts'
 
 it('has a named one of the herd by its range, a named hunter before its pack, and nobody besides', () => {
-  const isle = playIsle(5, landingZoo(5), 'sensible', 14).isle, area = isle.areas.find((a) => a.ranges.some((r) => r.prey && r.pack))!, range = area.ranges.find((r) => r.prey && r.pack)!
+  const isle = isleWith((i) => i.areas.some((a) => a.ranges.some((r) => r.prey && r.pack))), area = isle.areas.find((a) => a.ranges.some((r) => r.prey && r.pack))!, range = area.ranges.find((r) => r.prey && r.pack)!
   const one = (id: number, species: Roamer['species'], name: string, carer: number, coat: string): Roamer => ({ id, species, name, genes: {}, coat, carer, who: 900 + id })
   const named: Isle = withArea(isle, { ...area, ranges: area.ranges.map((r) => (r === range ? { ...r, named: [one(800, r.prey!.kind, 'Robin', 1, 'violet'), one(801, r.pack!.kind, 'Hazel', 0, 'red')] } : r)) })
   const night = (i: Isle) => { const cut = cutArea(i, area.id)!; return { cut, act: withOneNight(atTheDoor(cut.act), { built: cut.park }) } }
