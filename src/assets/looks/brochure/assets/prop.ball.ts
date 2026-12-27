@@ -1,3 +1,4 @@
+import { Group } from 'three'
 import { Cut, define, instance, PI, type V } from '../kit.ts'
 
 const R = .36, N = 4
@@ -85,5 +86,9 @@ export default define('prop.ball', (press) => {
       }
     }
   }, 1, .47)
-  return instance(m.finish(), {}, () => {})
+  // It lies on the ground and rolls about its own middle: `on`, how far round, radians.
+  const root = new Group(), ball = m.finish()
+  ball.position.y = R
+  root.add(ball)
+  return instance(root, { on: 2 * PI }, (_, t) => { ball.rotation.x = t })
 })

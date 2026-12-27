@@ -29,7 +29,7 @@ if (wants.has('scale') || wants.has('small')) {
   if (wants.has('small')) look('small', { eye: [0, 1.68, 12.8], at: [-1.3, 1.7, 16], lamps }, all)
 }
 if (wants.has('ball')) {
-  const at = (x: number, z: number, rolled: number): Object3D => stand(ball.make(0, 'breach').root, x, 0.36, z, 0, 0, -rolled)
+  const at = (x: number, z: number, rolled: number): Object3D => { const b = ball.make(0, 'breach'); b.setPose('on', rolled); return stand(b.root, x, 0, z, Math.PI) }
   look('ball-lid', { eye: [0, 0.5, 0], at: [0, 0.42, 1], lamps: [[0.4, 0.4, 0.2, 0.8]] }, [at(0.1, 0.86, 2.2), floor(0, '#2f3a2c')])
   look('ball-comes', { eye: [0, 0.5, 0], at: [0, 0.4, 5], lamps: [[0.4, 0.4, 0.2, 1.4]] }, [at(0.8, 5, 0.9), floor(0, '#2f3a2c')])
 }

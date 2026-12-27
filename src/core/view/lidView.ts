@@ -32,7 +32,7 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
   }
   if (ball !== undefined && distance(ball.from, b.player.at) < LIES_SEEN) {
     const B = LIDS.ball, t = (b.tick - ball.since) / TICK_HZ, at = ballAt(t, ball.hand)
-    if (t >= 0) put(ball, 'ball', 'prop.ball', at.out, at.aside, { facing: toward(outFrom(ball, at.out, at.aside), ball.from), tilt: -at.rolled / B.radius }, B.radius)
+    if (t >= 0) put(ball, 'ball', 'prop.ball', at.out, at.aside, { facing: toward(outFrom(ball, at.out, at.aside), ball.from), clip: 'on', clipTime: at.rolled / B.radius })
   }
   if (on === null) return out
   const { now, t } = on

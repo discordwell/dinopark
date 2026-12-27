@@ -200,6 +200,7 @@ export const moves = (m: Cut, variant: number): void => {
     case 1: return egg(m, 0, 0, 0, 1.17, 0)
     case 2: return m.at([0, -HANGS, 0], 0, () => swinging(m))
     case 3: return pilot(m)
-    case 4: return card(m)
+    // 4, and whatever is none of these.
+    default: return card(m)
   }
 }
