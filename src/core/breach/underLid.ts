@@ -59,10 +59,20 @@ function fits(level: BreachLevel, what: LidSight, lid: Lid, from: Vec2, yaw: num
       const C = LIDS.crest, on = (off: number, k: number): Spot => { const p = outFrom({ from, yaw }, off, k * C.half); return { ...p, y: groundAt(level, p) } }
       return C.off.find((off) => ALONG.every((k) => seen(off, k * C.half, C.high, C.level)) && seen(off, 0, C.smallHigh, C.level) && walksStraight(netOf(level), PERSON, on(off, -1), on(off, 0)) && walksStraight(netOf(level), PERSON, on(off, 0), on(off, 1))) ?? null
     }
+    // That is where it is, and is asked by itself (warmBed).
+    case 'warm': return null
     case 'lamp': { const L = LIDS.lamp; return L.off.find((off) => ALONG.every((k) => seen(off, k * L.half, L.high, L.level))) ?? null }
   }
 }
 const ALONG = [-1, -0.5, 0, 0.5, 1] as const
+
+/** The bed of a whole pen whose own is away, seen from its lid: the way to it, and how far; null: it has none, or something keeps it, or it is not before him. */
+function warmBed(level: BreachLevel, lid: Lid, looks: number, round: boolean): { readonly yaw: number; readonly off: number } | null {
+  const h = level.rooms![lid.zone]!.hatches[lid.hatch]!, W = LIDS.warm
+  if (h.bed === undefined || h.keeps !== undefined || h.stall !== undefined || h.fence !== 'whole') return null
+  const off = distance(h.at, h.bed)
+  return off <= W.metres && (round || offLook(h.at, looks, h.bed) <= W.aside) && seenFrom(level, lid, { ...h.bed, y: groundAt(level, h.bed) + W.high }) ? { yaw: yawTo(h.at, h.bed), off } : null
+}
 /** How far off the straight line the ball is with so much of its way left. */
 export const ballBends = (left: number): number => LIDS.ball.bends * exact.sin(Math.PI * left) * left
 
@@ -81,6 +91,9 @@ export function stepUnderLid(level: BreachLevel, b: BreachState): BreachState {
   const nobody = level.rooms![peek.zone]!.siren === 'nobody' && b.rooms!.zones[peek.zone]!.thrownAt !== undefined
   const rng = createRng(level.seed).fork(`lid:${peek.hatch}`), near = rng.next() < 0.5, hand = rng.next() < 0.5 ? 1 as const : -1 as const
   const order: readonly LidSight[] = ['crest', 'lamp', near ? 'nose' : 'ball', near ? 'ball' : 'nose']
+  // The pen's own first: why nobody is in it.
+  const bed = had.includes('warm') ? null : warmBed(level, peek, b.player.yaw, up >= LIDS.round.after)
+  if (bed !== null) return set({ what: 'warm', since: b.tick, from: h.at, ...bed, hand })
   // Where he goes on looking at what hides everything, it comes from farther round, and is heard there.
   for (const what of order) for (const aside of up < LIDS.round.after ? LIDS.aside : [...LIDS.aside, ...LIDS.round.aside]) {
     if (had.includes(what) || (nobody && LIDS.lives.includes(what))) continue

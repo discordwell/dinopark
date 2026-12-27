@@ -12,8 +12,10 @@ export type LidSight =
   | 'crest'
   /** A man's lamp, far off, goes along at a walk, stops, turns this way, and goes out. */
   | 'lamp'
+  /** The pen's own is away: its lamp burns over the straw, steam goes up from the hollow it lay in, and stops. */
+  | 'warm'
 
-export const LID_SIGHTS: readonly LidSight[] = ['nose', 'ball', 'crest', 'lamp']
+export const LID_SIGHTS: readonly LidSight[] = ['nose', 'ball', 'crest', 'lamp', 'warm']
 
 export const LIDS = {
   /** It begins so long after his eye is at the gap; where nothing fits the side he looks to, that is asked again every so often, for so long. */
@@ -35,5 +37,7 @@ export const LIDS = {
   ball: { from: 7.5, seconds: 6.2, close: 0.86, radius: 0.36, /** It bends so far off the straight way as it comes. */ bends: 0.9, /** The ground no more than so much higher or lower along its way. */ flat: 0.4 },
   /** So far off, the farthest that can be seen from down there: most pens lie sunk, and what goes by shows over their rim. */
   crest: { off: [27, 24, 21, 19], half: 7.5, pace: 2.1, /** The young one so far behind; the large one stops at so much of its way till that is so near. */ behind: 5.5, stops: 0.42, near: 2.4, scale: 0.34, high: 2.3, smallHigh: 1, level: [-0.8, 5], /** How far the air opens for them, as for the great one that crosses (felt.ts). */ opens: 0.75 },
+  /** Its bed no farther off than that, and nearer to the middle of his look than so much (radians), or, after `round.after`, wherever it is; steam for so long (assets/prop.steam.ts). */
+  warm: { metres: 17, aside: 0.6, high: 0.5, seconds: 9.4 },
   lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 1.6, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
 } as const
