@@ -38,7 +38,6 @@ export const ART = {
   shaft: 'keeper.shaft',
   corner: 'keeper.corner',
   door: 'keeper.door',
-  clear: 'keeper.clear',
   floor: 'keeper.hall',
   wall: 'keeper.wall',
   bay: 'keeper.bay',
@@ -112,7 +111,7 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
 const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
-/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
+/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out. */
 export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)

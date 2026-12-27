@@ -102,8 +102,9 @@ export function stepTerminal(level: BreachLevel, given: BreachState, pressed: bo
     const n = T.pulls.findIndex(passes) + 1
     if (T.feels.some(passes)) events.push({ kind: 'wires', what: 'feels', zone: z, at, mast })
     if (n === 1 && isWet(level, s, z)) {
+      // It gave, and bit: his hand is out, and what he had drawn of it slides back.
       const { arm: _out, ...rooms } = s.rooms!
-      s = { ...s, rooms: withZone(rooms, z, { lever: 0 }) }
+      s = { ...s, rooms: withZone(rooms, z, { lever: now }) }
       events.push({ kind: 'wires', what: 'stings', zone: z, at, mast })
       return
     }

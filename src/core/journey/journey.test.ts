@@ -27,7 +27,7 @@ import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { BOLT_AREAS } from '../data/journey.ts'
 import { alongRoads } from '../paper/isle.ts'
-import { areasBolts } from '../view/roomView.ts'
+import { areasSlats } from '../view/hubView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
 import { shutOff } from '../breach/wayThrough.ts'
@@ -162,7 +162,7 @@ describe('the night across the island', () => {
 
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
     const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT_AREAS.indexOf(a) + 1
-    const first = areasBolts({ areas, done: [], seen: ['landing'] }), last = areasBolts({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
+    const first = areasSlats({ areas, done: [], seen: ['landing'] }), last = areasSlats({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
     expect(first % 100_000, 'three, the first under his hands').toBe(3)
     expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)
     // Whose each is, the one under his hands after those he has seen to.

@@ -26,6 +26,9 @@ import { triedAs } from '../breach/locked.ts'
 import { asksToBind } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
+import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
+import { tornWires } from './hubView.ts'
+import { FLOOR_Y } from './roomPieces.ts'
 import { GRAZE } from '../data/prowl.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
@@ -190,6 +193,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     // R433: the hand with a bottle in it goes out to nothing else.
     ...((bottle) => (bottle === undefined || paper ? {} : { bottle }))(bottleHand(act.level, b)),
     reach: paper || binding !== null || b.bottles?.held !== undefined || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    ...tornNow(act.level, b),
     took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,
@@ -202,6 +206,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     ...(h.lamp === undefined ? {} : { lamp: { on: h.lamp.on, seconds: secondsSince(b, h.lamp.at)!, asks: h.lamp.told !== true && ((s) => s >= LAMP.asks.after && s < LAMP.asks.after + LAMP.asks.seconds)(secondsSince(b, h.lamp.at)!) } }),
     ...thrownAside(b),
   }
+}
+
+/** R447: the wires in his fist, torn out a moment ago. */
+function tornNow(level: BreachLevel, b: BreachState): Pick<OwnHandsView, 'torn'> {
+  const room = b.rooms === undefined ? undefined : zoneBelow(level, b.player), torn = room === undefined ? undefined : tornWires(level, b, level.rooms!.indexOf(room), FLOOR_Y - depthUnder(level, room))
+  return torn === undefined ? {} : { torn }
 }
 
 /** The barrel thrown to where a round from the hip went (AIM.thrown). */

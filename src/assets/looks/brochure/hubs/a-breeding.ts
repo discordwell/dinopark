@@ -1,81 +1,119 @@
-import { Cut, PI, random, tile, type Press } from '../ink.ts'
+import { Cut, PI, random, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
-import { egg } from '../halls/a-hatchery.ts'
+import { gauge, lamp, lit, sides } from '../halls/a-common.ts'
+import { line, tag } from './common.ts'
 import type { Corner, Third } from './seam.ts'
 
-const duck = '#477d77', pale = '#6d9f95', straw = '#cb913e', cotton = '#fee3b3'
-/** The cabinet: its middle, its width, its back and its front; and the heights its shelves stand at. The third is before his eyes. */
-const C = { x: -0.99, w: 1.1, back: -0.68, front: -0.02 } as const, SHELVES = [0.42, 0.86, 1.3, 1.74] as const
-/** The one that moves: on the third shelf, on the side that is his. */
-const MOVES = { x: C.x + 0.24, z: -0.17, y: SHELVES[2] + 0.13, size: 0.52 } as const
+const duck = '#28534f', edge = '#66968a', gasket = '#121c1c', brass = '#ad6429'
+const live: V = [-.73, 1.34, -.466]
 
-function lit(m: Cut, draw: () => void): void { const s = m.surface; m.surface = tile.interlock; draw(); m.surface = s }
-
-function cabinet(m: Cut, wrong: Third): void {
-  const deep = C.front - C.back, z = (C.front + C.back) / 2, half = C.w / 2, rand = random(41 + wrong)
-  // An oven's body in the green of the hatchery, its corners worn; a door of glass from the knee to over his head.
-  m.box(K.soot, C.x, 0.05, z, C.w - 0.04, 0.1, deep - 0.04)
-  m.box(duck, C.x, 0.22, z, C.w, 0.26, deep)
-  m.box(duck, C.x, 2.12, z, C.w, 0.26, deep)
-  m.box(duck, C.x, 1.17, C.back + 0.03, C.w, 1.66, 0.06)
-  for (const s of [-1, 1]) {
-    m.box(duck, C.x + s * (half - 0.03), 1.17, z, 0.06, 1.66, deep)
-    m.box(K.bright, C.x + s * (half - 0.012), 1.17, C.front + 0.004, 0.022, 1.7, 0.01)
+function shell(m: Cut, cold: boolean, close: boolean) {
+  const inks = cold ? ['#384247', '#667777', '#82928b', '#949e97'] : ['#743821', '#dd9142', '#f7c778', '#ffe7ad']
+  m.lathe((i, j) => close && i === 9 && j > 0 ? ['#663124', '#bd6d32', '#e59e55', '#ffd28b'][j]! : inks[j]!, [[0, .065, .065], [.064, .128, .128], [.145, .131, .131],
+    [.256, .091, .091], [.314, close ? .037 : .001, close ? .037 : .001]], close ? 10 : 6, close)
+  if (!close) return
+  const rand = random(437)
+  for (let i = 0; i < 21; i++) {
+    const y = .114 + rand() * .15, w = .003 + rand() ** 2 * .009
+    const z = .131 - Math.max(0, y - .145) * .36
+    m.at([0, 0, 0], -.71 + rand() * 2.8, () => {
+      m.quad('#86421e', [-w, y - w, z + .003], [w, y - w * .33, z + .003], [.7 * w, y + w, z - .002], [-.6 * w, y + .55 * w, z - .002])
+    })
   }
-  lit(m, () => m.panel('#3a2413', C.x, 1.17, C.back + 0.064, C.w - 0.12, 1.64))
-  SHELVES.forEach((y, k) => {
-    const cold = wrong === 1 && k === 1
-    m.box(K.steel, C.x, y - 0.02, z, C.w - 0.12, 0.03, deep - 0.1)
-    m.box('#9b6b36', C.x, y + 0.012, z, C.w - 0.14, 0.04, deep - 0.14)
-    for (let i = 0; i < 16; i++) m.at([C.x - 0.44 + rand() * 0.88, y + 0.034, z - 0.2 + rand() * 0.42], rand() * 3, () => m.tri(i % 3 ? '#ffce65' : straw, [-0.09, 0, -0.02], [0.08, 0.004, -0.04], [0.05, 0.05 + rand() * 0.05, 0.03]))
-    for (let i = 0; i < 4; i++) {
-      const x = C.x - 0.38 + i * 0.25, zz = z + (i % 2 ? 0.1 : 0.17)
-      if (k === 2 && i === 2) continue
-      if (wrong === 0 && k === 2 && i === 1) { m.disc('#241612', x, y + 0.04, zz, 0.085, 0.085, 9); continue }
-      if (cold) { m.lathe((_, j) => ['#4f5450', '#7b817b', '#8b918a', '#9aa097'][j]!, [[y + 0.03, 0.055, 0.055, x, zz], [y + 0.09, 0.115, 0.115, x, zz], [y + 0.18, 0.118, 0.118, x, zz], [y + 0.29, 0.04, 0.04, x, zz]], 8); continue }
-      egg(m, x, zz, (i % 2 ? -0.2 : 0.16) + 0.1 * (rand() - 0.5), 0.5 + 0.07 * rand(), y + 0.13)
-      if (i % 2 === 0) egg(m, x + 0.12, zz - 0.2, 0.2, 0.46, y + 0.12)
+}
+
+// A turned-over rim of packing straw. The eggs sit down in the dark of it.
+function nest(m: Cut, x: number, y: number, z: number, empty: boolean, seed: number) {
+  const rand = random(813 + seed)
+  m.at([x, y, z], 0, () => {
+    m.lathe('#733e20', [[-.017, .126, .126], [empty ? .014 : .052, .15, .15]], 7, false)
+    if (empty || seed === 8) m.lathe('#d18a38', [[empty ? .014 : .052, .15, .15], [empty ? .008 : .032, .124, .124]], 7, false)
+    if (empty) m.disc('#241514', 0, .011, 0, .128, .128, 8)
+    for (let i = 0; i < (empty ? 6 : seed >= 6 && seed < 9 ? 15 : 7); i++) m.at([0, 0, 0], (i + rand()) * 2.33, () =>
+      m.tri(i % 3 ? '#dd9a39' : '#ffda74', [-.066, empty ? .008 : .039, .127], [.065, empty ? .01 : .039, .136], [.034 + rand() * .058, (empty ? .009 : .052) + rand() * .043, .109]))
+  })
+}
+
+function cabinet(m: Cut, wrong: Third) {
+  m.box(gasket, -1, .057, -.45, 1.07, .114, .4)
+  m.box(duck, -1, .23, -.443, 1.16, .25, .482)
+  m.box(duck, -1, 2.32, -.443, 1.16, .26, .482)
+  m.box(gasket, -1, 1.27, -.665, 1.13, 1.87, .05)
+  for (const s of sides) {
+    m.box(duck, -1 + s * .55, 1.27, s < 0 ? -.438 : -.604, .06, 1.85, s < 0 ? .47 : .15)
+    if (s < 0) m.box(edge, -1.566, 1.266, -.215, .024, 2.32, .014)
+  }
+  for (let i = 0; i < 4; i++) {
+    const y = .42 + i * .46, cold = wrong === 1 && i === 1
+    m.quad(K.iron, [-1.52, y - .014, -.292], [-.48, y - .014, -.292], [-.48, y - .014, -.639], [-1.52, y - .014, -.639])
+    m.panel(gasket, -1, y - .046, -.292, 1.035, .065)
+    m.panel(K.steel, -1, y - .023, -.29, 1.03, .015)
+    m.panel(cold ? '#253138' : '#3c2018', -1, y + .19, -.638, 1.039, .409)
+    if (!cold) lit(m, () => {
+      m.panel('#ffb64b', -1, y + .356, -.316, .95, .028)
+      m.quad('#f7a13c', [-1.47, y + .342, -.316], [-.53, y + .342, -.316], [-.53, y + .342, -.37], [-1.47, y + .342, -.37])
+      m.panel('#ffefad', -1, y + .355, -.314, .884, .016)
+    })
+    for (let j = 0; j < 3; j++) {
+      const x = live[0] + (j - 2) * .306, z = j === 2 ? live[2] : -.462 + Math.sin(i + j * 9) * .019
+      const empty = wrong === 0 && i === 2 && j === 1
+      nest(m, x, y, z, empty, i * 3 + j)
+      if (!empty && !(i === 2 && j === 2)) m.at([x, y, z], j, () => shell(m, cold, false), .91 + .063 * Math.sin(i * 7 + j * 2), .17 * Math.cos(14 * i + j * 5))
+      if (empty) tag(m, x + .023, y - .019, -.28, -.27, .87)
+      else m.panel(K.lagging, x, y - .05, -.288, .121, .042)
+      if (empty) continue
+      m.panel(brass, x - .041, y - .05, -.286, .014, .042)
+      m.panel(K.joint, x + .006, y - .05, -.286, .051, .006)
     }
-    // A tube under the shelf over them.
-    if (!cold) lit(m, () => m.box('#ffb95a', C.x, y + 0.385, z + 0.12, C.w - 0.22, 0.026, 0.05))
-    m.box(K.iron, C.x, y + 0.405, z + 0.12, C.w - 0.18, 0.02, 0.09)
-    for (let i = 0; i < 4; i++) m.box(K.bone, C.x - 0.38 + i * 0.25, y - 0.012, C.front - 0.045, 0.1, 0.05, 0.006)
-  })
-  // The door: its frame, and three bars of it before the glass. Ajar, it stands out into the room toward the wall's side.
-  const door = (): void => {
-    for (const s of [0, 1]) m.box(pale, s * (C.w - 0.05) + 0.025, 0.83, 0.02, 0.06, 1.7, 0.04)
-    for (const y of [0.01, 0.42, 0.86, 1.3, 1.66]) m.box(pale, C.w / 2, y, 0.02, C.w - 0.04, y === 0.01 || y === 1.66 ? 0.07 : 0.026, 0.04)
-    m.box(K.bright, C.w - 0.1, 0.82, 0.07, 0.03, 0.3, 0.03)
-    if (wrong === 2) for (let i = 0; i < 3; i++) lit(m, () => m.beam('#ffe2ac', [C.w - 0.52 + i * 0.075, 1.2 + i * 0.02, 0.002], [C.w - 0.4 + i * 0.085, 0.9 + i * 0.015, 0.002], 0.009, 0.003))
   }
-  m.at([C.x - half, 0.34, C.front], wrong === 0 ? -0.5 : 0, door)
-  // On its head a dial, whose needle has a green to stand in, and a cage over a lamp.
-  m.at([C.x + 0.3, 2.12, C.front + 0.01], 0, () => {
-    m.at([0, 0, 0], 0, () => { m.disc(K.soot, 0, 0.004, 0, 0.1, 0.1, 14); m.disc(K.bone, 0, 0.01, 0, 0.082, 0.082, 14) }, 1, 0, PI / 2)
-    m.quad('#4f8a4e', [-0.03, 0.04, 0.014], [0.03, 0.04, 0.014], [0.042, 0.066, 0.014], [-0.042, 0.066, 0.014])
-    m.beam(K.rust, [0, -0.01, 0.016], wrong === 1 ? [-0.055, 0.01, 0.016] : [0.012, 0.062, 0.016], 0.009, 0.004)
-  })
-  m.box(K.bone, C.x - 0.18, 2.12, C.front + 0.006, 0.42, 0.1, 0.008)
-  if (wrong === 1) {
-    m.quad('#4a5648', [C.x - 0.5, 1.12, C.front + 0.05], [C.x + 0.1, 1.05, C.front + 0.05], [C.x + 0.12, 1.4, C.front + 0.045], [C.x - 0.52, 1.4, C.front + 0.045])
-    m.quad('#3a4639', [C.x - 0.4, 0.8, C.front + 0.06], [C.x - 0.05, 0.86, C.front + 0.06], [C.x + 0.1, 1.05, C.front + 0.05], [C.x - 0.5, 1.12, C.front + 0.05])
+  // Mouth of the compressor, bellows thermostat and two ivory switches.
+  for (let j = 0; j < 5; j++) {
+    m.panel(gasket, -.98, .15 + j * .038, -.198, .75, .021)
+    m.panel(gasket, -1.245, 2.246 + j * .036, -.198, .426, .022)
   }
-  if (wrong === 0) for (let i = 0; i < 7; i++) m.at([C.x + 0.1 + rand() * 0.5, 0.012, C.front + 0.06 + rand() * 0.26], rand() * 6, () => m.tri(i % 2 ? '#ffce65' : straw, [-0.1, 0, -0.02], [0.1, 0.002, -0.03], [0.04, 0.03, 0.03]))
-  void cotton
+  gauge(m, -.608, 2.322, -.19, .106, wrong === 1 ? 1.62 : -.27)
+  m.box(K.iron, -.876, 2.32, -.185, .206, .12, .036)
+  for (const s of sides) m.box(s < 0 ? brass : K.bone, -.876 + .046 * s, 2.32, -.154, .059, .084, .04)
+  // Door hinged at the right. Leave the glass clear between the reflections.
+  m.at([-.448, .35, -.252], wrong === 0 ? .295 : 0, () => {
+    for (const x of [0, -1.068]) {
+      m.box(gasket, x, .92, 0, .065, 1.87, .04)
+      m.panel(edge, x, .92, .021, .037, 1.848)
+      m.panel(K.bright, x - .014, .92, .023, .006, 1.83)
+    }
+    for (const y of [.013, 1.827]) m.box(duck, -.534, y, 0, 1.06, .054, .046)
+    for (const y of [.24, 1.56]) m.box(K.steel, .009, y, .017, .059, .138, .05)
+    for (const y of [.78, 1.14]) m.box(K.iron, -1.06, y, .056, .058, .054, .12)
+    m.box(K.bright, -1.06, .96, .11, .034, .4, .036)
+    // The seal is wet. Two long reflections break up into beads.
+    const rand = random(216)
+    for (let j = 0; j < 23; j++) {
+      const x = -.053 - .263 * rand() ** 2, y = .598 + .795 * rand(), w = .002 + rand() * .004
+      m.tri('#a0bdb0', [x - w, y, .004], [x + w, y, .004], [x, y + w * 2.8, .004])
+      m.tri('#48635c', [x - w, y, .004], [x + w, y, .004], [x, y - w, .004])
+    }
+    for (const x of [-.292, -.269]) line(m, '#cee1cd', x < -.22 ? .007 : .003, [x, 1.059, .006], [x + .071, 1.276, .006])
+    for (const x of [-.94, -.89, -.402]) {
+      m.tri('#afc9be', [x, 1.79, .002], [x + .027, 1.79, .002], [x - .087, 1.48, .002])
+    }
+  })
+  if (!wrong) for (let i = 0; i < 8; i++) m.at([-1.44 + i * .105, .009, .08 + .11 * Math.sin(4 * i)], i * 2, () =>
+    m.tri(K.ochre, [-.1, 0, .008], [.09, .007, .018], [.035, .012, -.015]))
 }
 
 export const breeding: Corner = {
-  still: (m, _plan, wrong) => cabinet(m, wrong),
-  moves(press: Press, _plan, _wrong) {
+  still: (m, plan, wrong) => cabinet(m, wrong),
+  moves(press) {
     const m = new Cut(press)
-    egg(m, 0, 0, 0, MOVES.size, 0.1)
+    shell(m, false, true)
     const root = m.finish(false)
-    root.position.set(MOVES.x, MOVES.y - 0.1, MOVES.z)
-    return {
-      root,
-      // Still for a while, then it rocks in its hollow, twice, and is still.
-      pose(t) { const k = t % 4.7, on = k < 1.5 ? Math.sin((PI * k) / 1.5) : k > 2.1 && k < 2.9 ? 0.5 * Math.sin((PI * (k - 2.1)) / 0.8) : 0; root.rotation.set(0.05 * on * Math.sin(k * 15), 0, -0.16 + 0.2 * on * Math.sin(k * 17)) },
-    }
+    root.position.set(...live)
+    return { root, pose(t) {
+      const k = t % 6 - 2.43
+      const rock = (u: number) => u <= 0 || u >= 1 ? 0 : Math.sin(PI * u) * Math.sin(PI * u * 2)
+      const lift = rock(k / 1.38) - .44 * rock((k - 1.68) / .83)
+      root.rotation.set(.13 * lift, 0, -.088 + .216 * lift)
+    } }
   },
-  lamps: () => [[C.x + 0.1, 1.55, 0.22, 2.1, undefined, 'brood']],
+  lamps: () => [lamp(-.58, 1.66, .089, 'brood', 1.17)],
 }

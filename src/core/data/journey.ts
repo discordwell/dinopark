@@ -23,7 +23,7 @@ export const GATE_NAMES: Readonly<Record<Goal | 'road', string>> = {
   road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
 }
 
-/** The areas by the numbers a bolt of the siren's machine is told them by, from 1 (keeper.clear's variant). */
+/** The areas by the numbers a slat of the terminal's little gate is told them by, from 1 (keeper.terminal's variant). */
 export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery', 'high', 'woods', 'townroad']
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */

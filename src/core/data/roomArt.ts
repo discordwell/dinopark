@@ -29,14 +29,13 @@ export const ROOM_ART = {
      * the sill, the wheel's own two sides `off` that; `rim`: how far out his hand has it, metres. `lets`: so far up it is out of his hand. While it turns he is held `stands` off the leaf: nearer, he saw its upper edge and no more (on the page).
      */
     wheel: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, turns: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.16, rim: 0.26, rises: 2.26 } },
-  /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
+  /** The terminal stands this far out from its wall by its own origin (keeper.terminal: its back at Z -0.70). */
   clearBack: 0.7,
   /**
-   * The knobs your free hand goes round with (roomView.ts roomReachOf), as the art has them, metres. `wheel` (zone.hatch): its hub in the
-   * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise; `crank` (keeper.clear): its hub over
-   * the floor and out from the piece's own middle, its handle's circle and `turns`. `rung`: the rung of a ladder a hand goes to, over the floor.
+   * The knob your free hand goes round with (roomView.ts roomReachOf), as the art has it, metres. `wheel` (zone.hatch): its hub in the
+   * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise. `rung`: the rung of a ladder a hand goes to, over the floor.
    */
-  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, crank: { turns: 3.5, radius: 0.44, hubMetres: 0.8, outMetres: 0.68 }, rungMetres: 1.5,
+  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, rungMetres: 1.5,
     /** Its wheel turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
     rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
@@ -73,7 +72,7 @@ export const FURNITURE = {
   },
   /** 2026-12-23: what else a kind may stand near, a set for one room and another for the next (by where the room lies), so that two rooms with the same doors are not laid out alike. */
   turns: [{}, { rack: 'lever', bench: 'bay', lockers: 'far', stores: 'mouth', trolley: 'bay' }, { rack: 'mouth', bench: 'far', lockers: 'bay', stores: 'lever', trolley: 'far' }],
-  /** Kept free, metres: at a corner, either side of a mouth's middle, back from the all-clear's hold place, round the machine, between two pieces, and from the bay to a tunnel's middle. */
+  /** Kept free, metres: at a corner, either side of a mouth's middle, back from the terminal's place, round it, between two pieces, and from the bay to a tunnel's middle. */
   clear: { corner: 0.5, mouth: 2.1, lever: 1.4, machine: 0.35, between: 0.3, tunnel: 1.9, /** From what stands free in a hall of its own. */ stands: 1 },
 } as const satisfies {
   readonly kinds: Readonly<Record<FurnitureKind, { readonly wide: number; readonly deep: number; readonly behind: number; readonly by: StandsBy }>>
