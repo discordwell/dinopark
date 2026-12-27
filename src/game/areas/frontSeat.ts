@@ -27,6 +27,8 @@ export interface SeatHost {
   cue(c: SoundCue): void
   /** He sits for the first time on this island; true when it was. */
   first(): boolean
+  /** There is a frame for a picture he takes from there. */
+  hangs(): boolean
   /** Sat down, and up again: the clock as he had it is the host's to put away and to give back. */
   down(): void
   up(view: IslandView): void
@@ -124,7 +126,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   const lens = new PerspectiveCamera(FOV, 1, 0.2, 9000), turn = new Quaternion(), eye = new Vector3(), ahead = new Vector3(), up = new Vector3(), right = new Vector3(), top = new Vector3(), basis = new Matrix4(), aim = new Quaternion(), level = new Vector3(0, 1, 0)
   let settled = false
   let ears: Listener | null = null, snap = false, flash = 0
-  const take = (): void => { if (now && now.phase === 'sits' && now.to === 0 && now.t > 0.4 && flash <= 0) { snap = true; flash = 1; sound('ui.card', 0.8) } }
+  const take = (): void => { if (now && now.phase === 'sits' && now.to === 0 && now.t > 0.4 && flash <= 0 && host.hangs()) { snap = true; flash = 1; sound('ui.card', 0.8) } }
   const heard = { chainAt: -9, rushAt: -9, fell: false, glass: false, clack: -9 }
 
   const sound = (name: SoundCue['sound'], volume = 1, more: Partial<SoundCue> = {}): void => host.cue({ sound: name, at: null, volume, ...more })
@@ -261,7 +263,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           document.documentElement.classList.add('rides')
           host.rides().mine({ ride: now.ride, k: now.k })
           now.first = host.first()
-          hint.textContent = SEAT_WORDS.keys
+          hint.textContent = host.hangs() ? `${SEAT_WORDS.takes} ${SEAT_WORDS.up}` : SEAT_WORDS.up
           sound('line.open', 0.5)
         })
         // It comes in to where he waits: the view stands at the station and does not run along with the train.

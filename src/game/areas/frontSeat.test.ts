@@ -4,10 +4,11 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Object3D } from 'three'
+import { Object3D, Vector3 } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEAT } from '../../core/areas/frontSeat.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
+import { COMFORT } from '../../core/view/comfort.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import { seatRow } from '../running/rideCard.ts'
@@ -55,18 +56,20 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('while he sits', () => {
   const FIRST = RUN_CLOCK.ticksASecond, had = { x: 500, z: 400, half: 210 }
-  let seat: FrontSeat, stands: boolean, heard: string[], told: { ups: unknown[]; firsts: number; waits: (number | null)[]; mine: unknown[] }
+  let seat: FrontSeat, stands: boolean, lean: number, frame: boolean, heard: string[], told: { ups: unknown[]; firsts: number; waits: (number | null)[]; mine: unknown[] }
   /** So many seconds of the page. */
   const on = (seconds: number): void => { for (let i = 0; i < Math.round(seconds * 30); i++) seat.frame(1 / 30) }
   beforeEach(() => {
     const page = fakePage(), car = new Object3D()
     stands = false
+    lean = 0
+    frame = true
     heard = []
     told = { ups: [], firsts: 0, waits: [], mine: [] }
     car.position.set(40, 6, 30)
-    const now = (): CarNow => ({ car, kind: 'train', stands, v: stands ? 0 : 12, slope: 0, chain: false, falls: 0, riders: 4 }) as unknown as CarNow
+    const now = (): CarNow => ({ car: car.rotateZ(lean - car.rotation.z), kind: 'train', stands, v: stands ? 0 : 12, slope: 0, chain: false, falls: 0, riders: 4 }) as unknown as CarNow
     seat = createFrontSeat({
-      ...page, headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => told.firsts++ === 0, down() {}, up: (v) => told.ups.push(v),
+      ...page, headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => told.firsts++ === 0, down() {}, hangs: () => frame, up: (v) => told.ups.push(v),
       rides: () => ({ car: now, next: () => ({ k: 0, at: { x: 40, z: 30 } }), mine: (m: unknown) => void told.mine.push(m), waits: (w: number | null) => void told.waits.push(w) }) as never,
     })
   })
@@ -119,7 +122,29 @@ describe('while he sits', () => {
     expect(told.ups).toEqual([had, had])
   })
 
-  it('takes a picture where he presses for one, once, and none while he waits', () => {
+  it('goes with half the track\'s lean and rattles with the rails, and does neither where the settings have the shake off', () => {
+    const ways = (shake: number): { readonly tilt: number; readonly moves: number } => {
+      COMFORT.shake = shake
+      stands = true
+      seat.take(7)
+      on(3)
+      stands = false
+      const eyes = Array.from({ length: 30 }, () => seat.frame(1 / 30)!.lens!.position.y), { quaternion } = seat.frame(1 / 30)!.lens!
+      seat.end()
+      on(2)
+      return { tilt: Math.abs(Math.asin(new Vector3(1, 0, 0).applyQuaternion(quaternion).y)), moves: Math.max(...eyes) - Math.min(...eyes) }
+    }
+    lean = 0.6
+    const as = ways(1), calm = ways(0)
+    COMFORT.shake = 1
+    expect(as.tilt).toBeGreaterThan(0.2)
+    expect(as.tilt).toBeLessThan(0.4)
+    expect(as.moves).toBeGreaterThan(0)
+    expect(calm.tilt).toBeCloseTo(0, 6)
+    expect(calm.moves).toBe(0)
+  })
+
+  it('takes a picture where he presses for one, once, and none while he waits or where there is no frame for it yet', () => {
     const space = { code: 'Space', preventDefault() {} } as KeyboardEvent
     seat.take(7)
     seat.key(space)
@@ -128,6 +153,10 @@ describe('while he sits', () => {
     on(3)
     seat.key(space)
     expect(seat.snaps()).toBe(true)
+    expect(seat.snaps()).toBe(false)
+    on(1)
+    frame = false
+    seat.key(space)
     expect(seat.snaps()).toBe(false)
   })
 })

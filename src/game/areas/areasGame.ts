@@ -1112,7 +1112,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The front seat of his own rides, once he has lived through the night (R405). */
   const seat = createFrontSeat({
     overlay, canvas, headless: start.headless, rides: () => lines.now(), origin: () => areaSpec(active), view: () => view, cue: (c) => void cues.push(c),
-    first: () => enterNow({ tick: r.tick, kind: 'act', act: { do: 'sits' } }),
+    first: () => enterNow({ tick: r.tick, kind: 'act', act: { do: 'sits' } }), hangs: () => breed.hasWall(),
     down() { had = { speed, paused }; paused = false; glide = null; staying = beside = watch = null; press = null; pointer = null; keys.clear(); tapped.clear(); asked = null },
     up(from) {
       ;({ speed, paused } = had)
@@ -1120,10 +1120,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       glide = null
       keys.clear()
       // The last picture he took from there is held up, for the empty frame (R400).
-      if (shot !== null) { const url = shot; shot = null; camera.holds(url) }
+      if (shot !== null) { const url = shot; shot = null; fromSeat = true; camera.holds(url) }
     },
   })
-  let shot: string | null = null
+  let shot: string | null = null, fromSeat = false
   /** The map goes from under a card that opens, where what it is about lies there (D114). */
   function aside(cells: readonly number[], card: Rect): void { asideAt(cells.map(mid), card) }
   function asideAt(places: readonly { readonly x: number; readonly z: number }[], card: Rect): void {
@@ -1704,7 +1704,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return url
     },
     hang: (url, says) => hangs([...onWall, { url, says, day: r.isle.day + 1 }]),
-    done(hung) { sound(hung ? 'ui.place' : 'ui.click', 0.7); breed.open({ kind: 'book', tab: 'wall' }) },
+    // Back to the wall he came from, or to see it hang there; one from the front seat that he throws away leaves him where he was.
+    done(hung) { sound(hung ? 'ui.place' : 'ui.click', 0.7); if (hung || !fromSeat) breed.open({ kind: 'book', tab: 'wall' }); fromSeat = false },
   })
   const click = (): void => {
     if (camera.on()) return
