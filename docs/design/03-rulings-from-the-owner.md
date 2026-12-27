@@ -1314,6 +1314,7 @@ gone through its roof, its prints go up to it, and one lamp still burns there, s
 on the island's sheet with his pen, is heard to do it, and it stays struck out for the night (`struckOut.ts`). The ring goes along the print corner by corner and turns its corners as he turns his. Counted over all 512 roads there can be, every ten metres: the ring out by more than 35 degrees at one step in ten before, at
 one in five hundred now; the arrow one in ten and one in two hundred; thirty metres off the road, by more than 60 degrees, one in thirteen and one in fifty. A road is as long as it was (540 m for 555). A night left on a road goes on on that
 road as it lay (`byChance.ts`); its next one is laid the new way. Undo: `byChance` on every road; `AS_PRINTED.stubs.most` 0 for the shut ones alone.
+
 **R430. In a car that will not start one can pull the door shut and sit still.** The coordinating session's (2026-12-27, `home/still`), reversible; it goes on from R375 and R418. Two players came to the same dead jeep in one afternoon. One
 got out laughing ("of course: door open and lamps on all night, battery flat"). The other saw two heads come in at the door: "I took my hands off everything and sat still. It pulled me out. Fair? Half: I had no way to know what to do in a
 dead car. But it is exactly the scene of the film, and here I sit in it." The open door killed the battery and lets them in. As soon as something comes his hand goes to it, and E pulls it to: held, it clicks; let go of on the way, it bangs.
