@@ -192,10 +192,10 @@ const HEARD = 60
 /** How bright the sky stands over the high land now, 0 to 1: a flicker, and then a full second of it (SKY.beats). */
 export function skyLit(level: BreachLevel, b: BreachState): number {
   const sky = liftNow(level, b)?.n.chair!.sky
-  if (sky === undefined || b.player.underground !== null) return 0
-  const t = (b.tick - sky) / TICK_HZ
-  return COMFORT.flash * SKY.beats.reduce((most, [at, how, holds, gone]) => Math.max(most, t < at || t >= at + gone ? 0 : t <= at + holds ? how : how * (1 - (t - at - holds) / (gone - holds))), 0)
+  return sky === undefined || b.player.underground !== null ? 0 : boltAt((b.tick - sky) / TICK_HZ)
 }
+/** How bright one stroke of lightning stands, `t` seconds after it began. */
+export const boltAt = (t: number, beats: typeof SKY.beats = SKY.beats): number => COMFORT.flash * beats.reduce((most, [at, how, holds, gone]) => Math.max(most, t < at || t >= at + gone ? 0 : t <= at + holds ? how : how * (1 - (t - at - holds) / (gone - holds))), 0)
 /** How far he sees from the cabin (FirstPersonView.over): the haze goes back with his height, and by lightning the whole of the area is there. Null: he is not in it. */
 export function liftSees(level: BreachLevel, b: BreachState): number | null {
   const now = liftNow(level, b), { up } = b.player

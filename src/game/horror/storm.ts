@@ -3,6 +3,7 @@ import { roofBy, squall } from './rain.ts'
 import * as T from 'three'
 import type { HorrorLook, HorrorStage } from './look.ts'
 import { NIGHT_PRINT, SAVE_LIGHT } from '../../core/data/look.ts'
+import { MOON } from '../../core/data/moon.ts'
 import { LAMP } from '../../core/data/ownHands.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
@@ -14,8 +15,8 @@ import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 interface Shadows {
   readonly ground: Earth
   clear(): void
-  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning throws from it, metres, and which way (as an entity's facing). */
-  shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number }): void
+  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning or the moon throws from it, metres, which way (as an entity's facing), and how wide to each side it is at the least. */
+  shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number; readonly wide: number }): void
 }
 
 /** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
@@ -53,6 +54,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
   const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }, lane = { value: new T.Vector2() }
+  /** R424: the night's one tear in the cloud (FirstPersonView.moon). */
+  const moonAt = { value: new T.Vector3() }, moonTo = { value: new T.Vector3() }
   let drawn = false
   const { drops, feet, thins, shelter } = squall(ground)
   stage.root.add(drops)
@@ -90,7 +93,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         z += Math.cos(thrown.way) * thrown.half
         length = thrown.half + length * 0.5
         // From fifty metres off anything narrower is less than a row of the picture.
-        width = Math.max(width, BOLT.wide)
+        width = Math.max(width, thrown.wide)
         angle = thrown.way
       }
       shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)
@@ -156,6 +159,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       drawn = true
       clock.value = seconds
       glowsAt(glows.value, stage.camera.position, view, stage.scenery)
+      moonAt.value.set(view.moon?.at.x ?? 0, view.moon?.at.z ?? 0, view.moon?.open ?? 0)
+      if (view.moon !== undefined) moonTo.value.set(-Math.sin(view.moon.yaw) * MOON.high.along, MOON.high.up, -Math.cos(view.moon.yaw) * MOON.high.along)
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = atTheDoor(view)
       indoors.value = interior || passage.value
@@ -188,6 +193,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         layMap: { value: lay },
         glows,
         lane,
+        moonAt,
+        moonTo,
         clock,
         count,
         shadows,
@@ -313,6 +320,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           bool sky = metres>far*.985;
           c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock));
         }
+        // R418: seen from a hand's breadth over the ground lightning stands behind everything: the wet air far off goes pale, and what stands in it is black before that.
+        if (lid>0. && bolt>0. && metres>1.05) c = mix(c*(1.-.35*bolt),vec3(.76,.9,.98),.9*bolt*smoothstep(25.,46.,r));
         // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
         // in your own hands is this side of it.
         if (lid>0. && metres>1.05) {

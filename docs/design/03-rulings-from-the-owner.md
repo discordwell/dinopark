@@ -981,6 +981,16 @@ what is known that night: how many there were, how many had got out by the town 
 **R404. The key that binds a wound is named once.** The coordinating session's (2026-12-27, `home/ways-in`), reversible. The same player carried a bandage for three hours and found its key "by guessing", on the last road. The first time he is hurt
 and has one, and his hand would go to his arm, one line names the key, as one names the map's and one the lamp's, and never again; and it stands on the sign every night opens with and every pause shows. Undo: `BIND_ASKS` 0.
 
+**R418. The third time is another time.** The coordinating session's (2026-12-27, `home/third`), reversible; it goes on from R371 and R402. A playtester who cuts films (far-10) kept a list of everything that came a second and a third time in
+its night. The ways to the wheel held; what it "minded" was the third siren ("nothing in the picture moved but the wheel. This one had nothing new"), the third lid ("empty pen, nothing happens: a set-up without a pay-off"), the starter ("no
+longer funny") and what ran beside the car ("exactly the scene of 1004"). So in one night no siren, no lid and no car gives him the same moment twice. **Each hall's siren** has one thing of its own while he winds, made of what stands in that
+hall: seen at the edge of his eye or heard behind him; it bears to be looked at, or is gone by then, for his hands stay on the crank wherever he looks; and it is over as the note holds. The landing's is simple. The sinking lamps of R371 are the
+cliffs' alone. What follows the note goes by the siren's place in the night, as before. **Every lid** shows him one thing worth it within ten seconds, on the side he looks to: what lives there, where something is about, and where nothing is, one
+of a few things that are each there once in a night. **The car** coughs once in a night and dies once, and starts at the first turn from then on; what comes at it is each time another thing, and none after the first is worse for him than that
+was. Two more of the same list: **not always two**: once in a night, on a road, one that is alone; it calls the other, waits, and nobody comes, and nothing explains it. And **past an area's gate** it does not grow dark while he looks at the house
+that stands there, for eight seconds at the most. Nothing of it is explained to him, nothing counts it for him, and nothing in it hurts him that did not before. The tables are in `12-the-night-across-the-island.md`, section 10. Undo:
+`OWN_OF` and `BEHIND` (src/core/data/sirens.ts), `LID_SIGHTS` empty (src/core/data/lids.ts), `RoadSpec.cars` and `RoadSpec.lone` left out (src/core/journey/areas.ts), `LEG_GATE.looks` as `stays`.
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought
@@ -1062,6 +1072,11 @@ tomorrow. The assistant says so and nothing opens by itself; a press on his word
 map, and may write a line under it (72 letters, as a plate takes; 44 until day-7 wrote one of 56, D313). It costs nothing, pays nothing and brings nobody. It can be changed till it is printed; left alone, the paper takes the one most people went to see the day before. From the next
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
+
+**R424. Once a night the cloud opens.** The coordinating session's (2026-12-27, `home/see-moon`), reversible; of the four ways tried for R416 the moon on the water was the finest single picture, and no light for a whole night. Once in a night, on a road between
+two areas, for half a minute at the most, the cloud tears before him and a moon's light goes slowly over the land: over water if he has any before him, else, late in the night, over open ground. Everything that walks there has a shadow, he too, and who stands in the
+light is seen, he and they: the rules have the same light and the same shadows as the picture. It comes with nothing after him and nothing near him, slowly enough to stop or to run, never where there is nothing to go behind and never on a bridge, and nobody says a
+word. Undo: `MOON.on` false in `src/core/data/moon.ts`.
 
 **R416. Between the lamps, something behind them.** The coordinating session's (2026-12-27, `home/see`), reversible; three players running saw next to nothing there ("everything dark grey on black outside: I steer by letters and lamps
 only"; "the path's edge dark on dark: fell"; "twenty seconds with my nose on a black wall"). Out of doors the picture is as dark as it was, or darker, and tells the ground from the bank from the water, shows a way going on, and shows that something stands
