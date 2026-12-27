@@ -15,10 +15,10 @@ const living = (isle: Isle): string[] => [
 
 /**
  * Every name no other animal is given: those worn on the island, in a pen, on a range, in the yard, the net or a crate; those of whoever was his and is gone, sold, given away or dead, here or in the zoo (day-7,
- * D389: the sleeper came out of the hat as TANSY, "whom I waved off": "a little stab"); and the one he has for the animal he wants.
+ * D389: the sleeper came out of the hat as TANSY, "whom I waved off": "a little stab").
  */
 export function namesWorn(isle: Isle): Set<string> {
-  const worn = new Set([...living(isle), ...(isle.bred.want ? [isle.bred.want.name] : [])]), rest = Math.max(0, ALL - CHOICE - worn.size), gone = [...(isle.given ?? []).map((g) => g.name), ...(isle.gone ?? [])]
+  const worn = new Set(living(isle)), rest = Math.max(0, ALL - CHOICE - worn.size), gone = [...(isle.given ?? []).map((g) => g.name), ...(isle.gone ?? [])]
   return new Set([...worn, ...(rest ? gone.slice(-rest) : [])])
 }
 /** The names of those the zoo's keeper had there and has no more, as the island begins. */

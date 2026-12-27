@@ -34,11 +34,10 @@ it('whoever was sold in the zoo leaves her name there, and one he only calls som
   expect(namesWorn(isle)).toContain(first!.name)
 })
 
-it('Tansy, given away in the zoo, is not drawn on the island, nor is whoever is sold there, nor the one he dreams of', () => {
-  const isle = landIsle(3, { cashM: 900, crates: [{ species: 'triceratops', name: 'Bramble' }], given: [{ kind: 'company', nth: 0, species: 'diplodocus', name: 'Tansy' }] }), wants = { ...isle, bred: { ...isle.bred, want: { species: 'triceratops' as const, name: 'Heather', genes: {} } } }
+it('Tansy, given away in the zoo, is not drawn on the island, nor is whoever is sold there', () => {
+  const isle = landIsle(3, { cashM: 900, crates: [{ species: 'triceratops', name: 'Bramble' }], given: [{ kind: 'company', nth: 0, species: 'diplodocus', name: 'Tansy' }] })
   const drawn = (worn: ReadonlySet<string>): readonly string[] => { const has = new Set(worn), out: string[] = []; for (let i = 0; i < 100; i++) { const n = freeName(has, i); out.push(n); has.add(n) } return out }
-  expect(drawn(namesWorn(wants))).not.toContain('Tansy')
-  expect(drawn(namesWorn(wants))).not.toContain('Heather')
+  expect(drawn(namesWorn(isle))).not.toContain('Tansy')
   // An island from before the zoo's names came along knows her by her letter.
   expect(namesWorn({ ...isle, gone: undefined } as typeof isle)).toContain('Tansy')
   const out = areaAct(isle, { do: 'sellCrate', crate: isle.crates[0]!.key })
