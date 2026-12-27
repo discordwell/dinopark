@@ -42,7 +42,7 @@ import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../.
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { clickOf, goneOn, lastStep, numberOf, numbered, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
+import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
@@ -934,7 +934,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (backKept?.of === clicks[i]!.act && backKept.n === clicks.length && backKept.at === didAt) return backKept.is
     const s = setBy(clicks[i]!)!, back = takenBack(clicks, i), area = areaOf(r.isle, s.area)!
     const name = area.site.pens.find((p) => p.id === s.id)?.name ?? THING(area, s.id)
-    backKept = { of: clicks[i]!.act, n: clicks.length, at: didAt, is: back ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, turns: turnedRound(clicks, i) !== null, key: String(numberOf(clicks[i]!)), name: `${name.charAt(0).toUpperCase()}${name.slice(1)}, just set down` } : null }
+    backKept = { of: clicks[i]!.act, n: clicks.length, at: didAt, is: back ? { id: s.id, backM: back.isle.cashM - r.isle.cashM, paidM: paidWith(done!, i), turns: turnedRound(clicks, i) !== null, key: String(numberOf(clicks[i]!)), name: `${name.charAt(0).toUpperCase()}${name.slice(1)}, just set down` } : null }
     return backKept.is
   }
   /** Turned where it stands, or taken back whole, as if it had been so from the first. */
@@ -2539,7 +2539,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const ring = ringNow(), known = itsCard && withTalk(itsCard, keeperSays), set = known && justSet()
     reads(known?.carer?.text && !card.isDressing() ? keeperSays : null, seconds)
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
-    const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM) } } : animal
+    const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
     card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, [...hud.right, ...ui.panels.slice(0, 3), ...breed.panels], shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', right: Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)) } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.

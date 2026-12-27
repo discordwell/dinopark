@@ -18,12 +18,13 @@ const range = (i: Isle): Range => areaOf(i, 'landing')!.ranges[0]!
 const land = (i: Isle) => rangeLand(areaOf(i, 'landing')!, groundOf(areaOf(i, 'landing')!, range(i).id)!.cells)
 const crateOf = (i: Isle, name: string): number => i.crates.find((c) => c.name === name)!.key
 /** Robin and Basil loose on a wide range of the landing, each with his keeper, and a lot of their kind. */
-const herd = ((): Isle => {
-  const isle = flat({ ...landIsle(4, { cashM: 0, crates: [{ species: 'gallimimus', name: 'Robin', carer: 1 }, { species: 'gallimimus', name: 'Basil', carer: 3 }] }), cashM: 900, day: 5 })
+const herdOn = (seed: number): Isle => {
+  const isle = flat({ ...landIsle(seed, { cashM: 0, crates: [{ species: 'gallimimus', name: 'Robin', carer: 1 }, { species: 'gallimimus', name: 'Basil', carer: 3 }] }), cashM: 900, day: 5 })
   let i = done(isle, { do: 'range', area: 'landing', range: null, from: cellOf(8, 4), to: cellOf(18, 14) })
   for (const n of ['Robin', 'Basil']) i = done(i, { do: 'found', area: 'landing', range: range(i).id, crate: crateOf(i, n) })
   return done(i, { do: 'lot', area: 'landing', range: range(i).id, kind: 'gallimimus' })
-})()
+}
+const herd = herdOn(4)
 const next = (i: Isle): { readonly isle: Isle; readonly fresh: readonly Happened[] } => { const out = night(i); return { isle: { ...out.isle, day: i.day + 1 }, fresh: out.happened } }
 
 it('says some days before a herd is full what comes then, by the keeper of the first with a name, once; and so it comes', () => {
@@ -53,19 +54,22 @@ it('has nothing to say of a herd that is hunted', () => {
 })
 
 it('asks for one name a morning and for each pair once, and on a morning when somebody else has asked for him not at all', () => {
-  const said = new Set<string>()
   let i = herd, asked = 0, born = 0
-  for (let d = 0; d < 16; d++) {
-    const n = next(i)
-    i = n.isle
-    born += n.fresh.filter((h) => h.kind === 'born' && h.calf).length
-    expect(askedAlready(i, n.fresh)).toBe(false)
-    // One word of whatever the night has brought.
-    const w = wordOfRanges(i, (key) => said.has(key))
-    if (!w) continue
-    expect(said.has(w.key)).toBe(false)
-    said.add(w.key)
-    if (w.key.startsWith('calf:')) asked++
+  for (const seed of [4, 5, 6, 7, 8]) {
+    const said = new Set<string>()
+    i = herdOn(seed)
+    for (let d = 0; d < 10; d++) {
+      const n = next(i)
+      i = n.isle
+      born += n.fresh.filter((h) => h.kind === 'born' && h.calf).length
+      expect(askedAlready(i, n.fresh)).toBe(false)
+      // One word of whatever the night has brought.
+      const w = wordOfRanges(i, (key) => said.has(key))
+      if (!w) continue
+      expect(said.has(w.key)).toBe(false)
+      said.add(w.key)
+      if (w.key.startsWith('calf:')) asked++
+    }
   }
   expect(asked).toBeGreaterThan(0)
   // The same pair's next one waits on the card without a word.

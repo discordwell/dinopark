@@ -6,6 +6,8 @@ import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
 import { fareShare, readLine, ropeOf, tasteOf, type Drawn } from './line.ts'
 import type { Mark } from './rideSight.ts'
+import { swapDoes } from '../view/lineView.ts'
+import { SWAP } from '../view/lineWords.ts'
 import { lineFault, postFault, stationBy, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
 import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, type FbPark, type LinePost } from './park.ts'
@@ -26,6 +28,17 @@ function parkWithPens(): FbPark {
 const over: readonly LinePost[] = [station(3, 6), mast(11, 6), mast(16, 6), station(21, 6)]
 const drawn = (posts: readonly LinePost[], more: Partial<Drawn> = {}): Drawn => ({ posts, ring: false, cabin: 'closed', cabins: 4, ...more })
 const view = (marks: readonly Mark[]): number => Math.round(marks.reduce((n, m) => n + m.worth, 0) * 100) / 100
+
+/** day-7, 2026-12-27 (D392), on the island, as it chose open chairs for a ride of 14 an hour: "As many guests as now. It carries 0 an hour, now 1." */
+it('other cabins say how many the ride carries as its card counts them, on the island as in the zoo', () => {
+  const built = done(parkWithPens(), { type: 'line', do: 'lay', id: null, posts: over, ring: false }), line = built.lines![0]!, was = readLine(built, line).riders, then = readLine(built, { ...line, cabin: 'chair' }).riders
+  expect(then).toBeGreaterThan(1)
+  expect(then).toBeLessThan(was)
+  for (const s of [swapDoes(built, line, 'chair', 1), swapDoes(built, line, 'chair', 20, null)]) {
+    expect(s.riders).toEqual([was, then])
+    expect(SWAP.says(s)).toContain(`It carries ${then} an hour, now ${was}.`)
+  }
+})
 
 describe('laying a gondola', () => {
   it('is taken back whole: the money, the ground and the path to its stations', () => {

@@ -256,12 +256,12 @@ export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'r
   return fault && at(posts.length - 1, fault)
 }
 
-/** What other cabins do to who comes: guests a day fewer of the families and more of the bold, or the other way about, all of them together, and how many it carries an hour. */
+/** What other cabins do to who comes: guests a day fewer of the families and more of the bold, or the other way about, all of them together, and how many it carries an hour, as its card counts them: whoever reckons a day's guests by the twenty (`per`) has as many people on the ride (day-7, D392: "It carries 0 an hour, now 1", of 14). */
 export interface Swap { readonly families: number; readonly bold: number; readonly all: number; readonly riders: readonly [number, number] }
 export function swapDoes(park: FbPark, line: FbLine, cabin: CabinKind, per: number, guests: ((l: FbLine) => number) | null = (l) => lineGain({ ...park, lines: park.lines!.map((x) => (x.id === l.id ? l : x)) }, l)): Swap {
   const then: FbLine = { ...line, cabin }, was = readLine(park, line), now = readLine(park, then), a = guests ? guests(line) : was.guests / per, b = guests ? guests(then) : now.guests / per, p = tastesOf(was.thrill), q = tastesOf(now.thrill)
   const of = (k: 'families' | 'bold'): number => Math.round((b * q[k]) / (q.families + q.bold + q.any) - (a * p[k]) / (p.families + p.bold + p.any))
-  return { families: of('families'), bold: of('bold'), all: Math.round(b - a), riders: [Math.round(was.riders / per), Math.round(now.riders / per)] }
+  return { families: of('families'), bold: of('bold'), all: Math.round(b - a), riders: [was.riders, now.riders] }
 }
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
 export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
