@@ -2,6 +2,9 @@
  * R434: the open land of a road has something on every straight way (data/field.ts has what, and every number). Whoever comes out of a gate and goes straight for the lit letters of another keeps to no road, and what lies by the roads was
  * laid for who does. So those straight walks are found first, from every gate to every gate it leads to and round what stops them; along each is reckoned what he comes to notice, and where; and where the longest of them have nothing for the
  * longest something is set, by turns one that lives there, one that somebody left, and the lie of the land itself. From the road's spec and its ground alone. Pure.
+ *
+ * What of this asks for no road and no area, for whoever lays the land between zones the player has made himself (R449): the walks between any two lit places in three lanes (`walksOf`), what he has of a thing along one (`momentsOf`), what
+ * is seen in this dark (`shownBy`, `seesIt`), the longest stretch of nothing as the measure of where something goes (`empty`, `besideWays`, `placeFor`), that what grows makes way (`clearFor`). `FIELD_HOME` should hang on a zone's kind there.
  */
 import type { FieldKind, FieldLevel, FieldThing, HisOutAt, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { FIELD_KINDS } from '../../contract/journey.ts'
