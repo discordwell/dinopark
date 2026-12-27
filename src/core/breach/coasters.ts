@@ -151,6 +151,11 @@ const railsUnder = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: numb
 }, most), -Infinity)
 /** Whether a leg that goes up at `p` to those rails stands in the way of a train that passes lower. */
 const inTheWay = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): boolean => railsUnder(park, of, mine, m, y, p) > -Infinity
+/** And one that leans, from its foot at `p` to those rails at `r`: at the height it has where it comes over the lower track. */
+const leansIn = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, r: Vec2 & { readonly y: number }, p: Vec2): boolean => Array.from({ length: 13 }, (_, k) => k / 12).some((t) => {
+  const low = railsUnder(park, of, mine, m, r.y, add(p, scale(sub(r, p), t))), high = r.y * t
+  return low > -Infinity && high > low + K.rider.from - 0.6 && high < low + K.rider.to + 0.6
+})
 /** Metres a leg keeps from the side of a car. */
 const LEG_OFF = 0.7
 
@@ -190,7 +195,7 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   for (let m = P.half + 5; m < of.long - P.half - 5; m += every) {
     if (main.some((q) => Math.abs(q.m - m) < every * 0.6)) continue
     const places = SHIFTS.map((by) => m + by * every).filter((at) => at > P.half + 4 && at < of.long - P.half - 4).map((at) => ({ m: at, feet: feetAt(at, free) }))
-    const aside = places.flatMap(({ m: at }) => { const r = onRails(rails, at), n = rightOf(r.way); return glass.length > 0 && byGlass(r) ? [] : [0, 1.6, -1.6].map((v) => ({ m: at, feet: [add(r, scale(n, v))] })).filter((q) => free(q.feet[0]!) && !inTheWay(park, of, path, at, r.y, q.feet[0]!)) })
+    const aside = places.flatMap(({ m: at }) => { const r = onRails(rails, at), n = rightOf(r.way); return glass.length > 0 && byGlass(r) ? [] : [0, 1.6, -1.6].map((v) => ({ m: at, feet: [add(r, scale(n, v))] })).filter((q) => free(q.feet[0]!) && !inTheWay(park, of, path, at, r.y, q.feet[0]!) && !leansIn(park, of, path, at, r, q.feet[0]!)) })
     const may = [...places.filter((q) => q.feet.length === 2), ...aside]
     if (may.length > 0) between.push(may)
   }

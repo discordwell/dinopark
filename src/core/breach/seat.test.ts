@@ -166,7 +166,12 @@ test('no bent stands with its feet to either side of rails that pass lower: its 
   for (const own of nights.flatMap((l) => l.own!.coasters!)) for (const q of own.bents) {
     const top = onRails(own, q.m).y, [a, b] = q.feet as readonly [Vec2, Vec2 | undefined]
     expect(top + K.rider.from).toBeGreaterThan(q.ground + K.foot.high)
-    if (b === undefined) continue
+    if (b === undefined) {
+      // One foot, and the leg leans from it to the rails: where his eyes come by it is an arm's length off.
+      const r = onRails(own, q.m)
+      for (const p of own.path) if (Math.min(Math.abs(p.m - q.m), own.long - Math.abs(p.m - q.m)) > 8 && p.y < top - 2) { const t = (p.y + S.eye.up - q.ground) / (top - q.ground); expect(distance(p, { x: a.x + (r.x - a.x) * t, z: a.z + (r.z - a.z) * t }), `the leg at ${q.m.toFixed(0)} m, at ${p.m.toFixed(0)} m`).toBeGreaterThan(0.7) }
+      continue
+    }
     two++
     for (const [i, p] of own.path.entries()) {
       const n = own.path[(i + 1) % own.path.length]!, off = Math.min(Math.abs(p.m - q.m), own.long - Math.abs(p.m - q.m)), d = { x: b.x - a.x, z: b.z - a.z }, e = { x: n.x - p.x, z: n.z - p.z }, det = d.x * e.z - d.z * e.x
