@@ -35,7 +35,7 @@ import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
-import { crewPosted, type CameHome } from './crew.ts'
+import { crewPosted, greeted, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -196,6 +196,7 @@ function dawn(r: IsleRun): void {
   const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length || a.site.coasters?.length ? { ...a, site: { ...a.site, day } } : a))
   r.isle = { ...r.isle, areas, day, shut: r.isle.shut.filter((s) => s.until > r.tick) }
   r.inM = r.outM = 0
+  if (r.isle.crew?.owes) { tell(r, { kind: 'greets' }); r.isle = greeted(r.isle) }
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
   take(r, night(r.isle))
   const own = ownDayDawn(r.isle)
