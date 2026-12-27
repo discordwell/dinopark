@@ -106,7 +106,7 @@ import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
 import { bornCoat, drawnScale, voiceCents, type Genes } from '../../core/data/genes.ts'
-import { forSale as forSaleNow, kinOf } from '../../core/areas/bred.ts'
+import { forSale as forSaleNow, isFamily, kinOf } from '../../core/areas/bred.ts'
 import { createBreedGame } from './breedGame.ts'
 import { ONE_OF, SAY_OWN } from './breedWords.ts'
 import { createPortraits } from './portrait.ts'
@@ -116,7 +116,7 @@ import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Hung, Keepsake, Photo } from '../app/gameSave.ts'
 import { PRINT, createHisCamera } from './hisWall.ts'
-import { BESIDE, createKeepsake, type KeepsakeWall } from './keepsake.ts'
+import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, type PhotoAt } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
@@ -169,6 +169,8 @@ export interface AreasStart {
   readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The photograph of the town's last day (keepsake.ts). */
   readonly keepsake?: Keepsake | null
+  /** Hears where he has hung it (D295). */
+  readonly onKeepsake?: ((kept: Keepsake) => void) | undefined
   /** The pictures he took and hung on the nurse's wall (R400), and where they are kept: false where there is no room. */
   readonly wall?: readonly Hung[] | undefined
   readonly onHang?: ((all: readonly Hung[]) => boolean) | undefined
@@ -276,9 +278,31 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
   /** On the hotel's wall: the zoo's last evening, and beside it the last day of his own. */
-  const wall = (kept: Keepsake, shift: number): KeepsakeWall | null => createKeepsake(scene.over3d, overlay, kept, (x, z, y) => scene.toScreen(x + scene.origin().x, z + scene.origin().z, y), shift)
-  const hung = (own_: Keepsake | null): readonly KeepsakeWall[] => [start.keepsake ? wall(start.keepsake, own_ ? -BESIDE : 0) : null, own_ ? wall(own_, start.keepsake ? BESIDE : 0) : null].filter((w) => w !== null)
-  let keepsakes = hung(start.ownDay ?? null)
+  const walls = { over: scene.over3d, overlay, toScreen: (x: number, z: number, y: number) => scene.toScreen(x + scene.origin().x, z + scene.origin().z, y), up: (x: number, z: number) => scene.up(x, z) }
+  /** The zoo's photograph with the place he has given it (D295); the day of his own; and the one in his hand, where it would stand. */
+  let zooPhoto = start.keepsake ?? null, ownPhoto = start.ownDay ?? null, carried: { readonly wall: KeepsakeWall; at: PhotoAt | null } | null = null
+  const hung = (): readonly KeepsakeWall[] => {
+    const at = zooPhoto && photoAt(zooPhoto, r.isle), beside = zooPhoto && ownPhoto && !at && !carried
+    return [zooPhoto && !carried ? createKeepsake({ ...walls, moves: (to) => (to === 'hand' ? carryPhoto() : photoTo(null)) }, zooPhoto, at ?? (beside ? -BESIDE : 0)) : null, ownPhoto ? createKeepsake(walls, ownPhoto, beside ? BESIDE : 0) : null].filter((w) => w !== null)
+  }
+  let keepsakes = hung()
+  const rehang = (): void => { for (const w of keepsakes) w.dispose(); keepsakes = hung() }
+  function photoTo(at: PhotoAt | null): void {
+    if (!zooPhoto) return
+    const { at: _, ...rest } = zooPhoto
+    zooPhoto = at ? { ...rest, at } : rest
+    start.onKeepsake?.(zooPhoto)
+    carried?.wall.dispose()
+    carried = null
+    rehang()
+  }
+  function carryPhoto(): void {
+    if (!zooPhoto || carried) return
+    const ghost = createKeepsake(walls, zooPhoto, { area: active, x: 0, z: 0 })
+    if (ghost) { putDown(); inspect = asked = null; carried = { wall: ghost, at: null }; rehang(); sound('ui.click', 0.7) }
+  }
+  /** Out of the hand again: it hangs where it did. */
+  const photoDown = (): boolean => { if (!carried) return false; carried.wall.dispose(); carried = null; rehang(); return true }
   const player = start.headless ? null : createSoundPlayer()
   const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
@@ -867,7 +891,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = partOf(t), a = readIsle(r.isle).areas.find((q) => q.area.id === active)
     if (!p || !a?.brood) return
     const species = 'pen' in p.part ? p.part.pen : null
-    const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species))
+    // Its own brother or its mother is not told to it as a mate.
+    const who = t.kind === 'crate' ? r.isle.crates.find((q) => q.key === t.key)?.who : t.kind === 'move' ? areaOf(r.isle, t.from)?.site.pens.find((q) => q.id === t.id)?.who : undefined
+    const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species && !isFamily(r.isle.bred, who, o.who)))
     const tell = (key: string, text: string): void => { if (once(key, 'hatchery', text, 9)) lesson = text }
     if (lone) tell('gold', SAY_BROOD.gold(whoIs(a, lone.pen), a.brood))
     // What the ground shows, and only then (broodHand.ts).
@@ -1000,6 +1026,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
         case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(), s = areaSpec(area); if (row) glideTo({ x: s.x + row.x, z: s.z + row.z, half: Math.min(view.half, 190) }, 0.9); break }
+        case 'photo': if (!photoDown()) carryPhoto(); break
         case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
         case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(area, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
@@ -1104,7 +1131,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
-    const s = garden.shelf(), row = garden.row()
+    const shelf = garden.shelf(), row = garden.row()
+    // The zoo's last evening, to stand wherever he likes (D295).
+    const s = zooPhoto ? { ...shelf, under: `${shelf.under ?? ''}<button class="tile${carried ? ' on' : ''}" data-a="photo"><img src="${esc(zooPhoto.url)}" alt="" style="width:52px;aspect-ratio:1.6;object-fit:cover;border:3px solid #fffdf4;box-shadow:0 1px 3px #0326336b"><span>${PHOTO.tile}</span><span class="pr">${PHOTO.free}</span></button>` } : shelf
     return row ? { ...s, under: `<button class="tile" data-a="layRow" ${row.priceM > r.isle.cashM ? unpaid(row.priceM) : ''}><span>${SAY.layRow}</span><span class="pr n">${money(row.priceM)}</span></button>${s.under ?? ''}` } : s
   }
   /** The rides' tab, with what came over from the zoo for the first of them. */
@@ -1231,7 +1260,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } return }
       if (inspect?.kind === 'pen') { before = view; staying = inspect.id }
     },
-    close() { inspect = null; staying = null; if (before) { glideTo(before, 0.7); before = null } },
+    // The map stays where he looks: gone back as the card shut, his next press fell on other ground (day-6, D296).
+    close() { inspect = null; staying = null; before = null },
   })
   /** The island with the walk to a pen in its look, or its rail furnished, while the button for it is pointed at (R350, R376). */
   let tried: { readonly of: Isle; readonly key: string; readonly isle: Isle } | null = null
@@ -1246,7 +1276,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A day of his own (R388): its card, its rehearsal and its evening. */
   const ownDay = createOwnDayPage(stage.scene, overlay, {
     run: () => r, active: () => (view.half > WHOLE_FROM || looking ? null : active), view: () => view, enter, glide: (to) => glideTo(to, 1.4), act: doAct, cue: (c) => void cues.push(c),
-    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept(k) { for (const w of keepsakes) w.dispose(); keepsakes = hung(k); start.onOwnDay?.(k) }, pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
+    photograph: (at) => photograph(stage, (box) => scene.closeUp(at, box), OWN_PRINT), kept(k) { ownPhoto = k; rehang(); start.onOwnDay?.(k) }, pause: () => void (paused = !paused), paused: () => paused, speed: () => speed,
     busy: () => tool !== null || garden.hand.holding() !== null || (lines.has(active) && lines.now().holding()) || breed.isOpen() || r.escape !== null || control !== null,
     seat: (ride, car, k) => lines.seat(active, ride, car, k),
   })
@@ -1614,7 +1644,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.dark) lines.push('<span class="good">Under the net: it cannot get out</span>', '<span class="bad">and guests see half of it</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
         if (row.own === 'coat' || row.own === 'look') lines.push(`<span class="good">${row.own === 'coat' ? 'Nobody has seen a coat like it' : 'No other of its kind here looks like this'}: it draws as a first</span>`)
-        else if (row.own === 'pair') lines.push('<span class="good">One of a pair: they come to see the two of them</span>')
+        else if (row.own === 'pair') lines.push(`<span class="good">${after!.site.pens.some((q) => q.id !== fresh.pen.id && q.species === fresh.pen.species && isFamily(t.isle.bred, q.who, fresh.pen.who)) ? 'Two of one family' : 'One of a pair'}: they come to see the two of them</span>`)
         else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">${esc(ONE_OF(row.breed).replace(/^./, (c) => c.toUpperCase()))}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
@@ -1688,6 +1718,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const click = (): void => {
     if (camera.on()) return
     const c = cellAt(pointer)
+    if (carried) { if (carried.at) { photoTo(carried.at); sound('ui.place') } else sound('ui.click', 0.6); return }
     if (ownDay.isOpen() && view.half <= WHOLE_FROM && !looking && ownDay.click(pointOf(pointer), c)) return
     if (garden.hand.holding() && view.half <= WHOLE_FROM) return void garden.hand.click(pointOf(pointer))
     // A sign is its animal's, whatever ground, guest or post of an open ride lies behind it (day-3, D191: two clicks on Tiger's did nothing).
@@ -1868,7 +1899,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tapped.add(e.code)
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : tool ? turnHand() : turnsNow() && setAgain('turn')
     if (e.code === 'KeyZ') undo()
-    if (e.code === 'Escape' && keepsakes.some((k) => k.close())) return
+    if (e.code === 'Escape' && (photoDown() || keepsakes.some((k) => k.close()))) return
     if (e.code === 'Escape' && ownDay.puts()) return
     if (e.code === 'Escape' && looking === 'town') { looking = null; glideTo(wholeIsle()); return }
     if (e.code === 'Escape' && breed.isOpen()) { breed.open(null); return }
@@ -1876,7 +1907,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.code === 'Escape' && tool) { if (tool.kind === 'loop') { line = []; clicksOf.length = 0 } putDown(); return }
     if (e.code === 'Escape' && garden.hand.putDown()) return
     if (e.code === 'Escape' && lines.has(active) && (lines.now().putDown() || lines.now().showing())) { lines.now().close(); return }
-    if (e.code === 'Escape' && !garden.hand.putDown()) { watch = null; if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } } else if (tool || inspect || asked) { putDown(); inspect = asked = null } }
+    if (e.code === 'Escape' && !garden.hand.putDown()) { watch = null; if (staying !== null) { staying = null; before = null } else if (tool || inspect || asked) { putDown(); inspect = asked = null } }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') setSpeed(Number(e.code.at(-1)) - 1)
     if (e.code === 'Tab' || e.code === 'Home') { e.preventDefault(); staying = null; view.half > WHOLE_FROM ? enter(active) : glideTo(wholeIsle()) }
@@ -2070,7 +2101,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if ((whole || looking || r.escape || control) && lines.has(active)) lines.now().putDown()
     const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), ownDay.ridesAt(paused ? 0 : Math.min(1, owed)) ?? r.tick + (paused ? 0 : Math.min(1, owed)))
     const roped = going && !whole && !looking ? lines.now() : null
-    for (const k of keepsakes) k.frame(active === 'landing' && !whole && !looking)
+    // One he has stood somewhere goes home where something else has come to stand there since.
+    if (zooPhoto?.at && !carried && !photoAt(zooPhoto, isle)) { photoTo(null); say(null, PHOTO.back, 8) }
+    for (const k of keepsakes) k.frame(active === k.area && !whole && !looking)
+    if (carried && (whole || looking || r.escape || control || tool || planting)) photoDown()
+    if (carried) {
+      const p = pointOf(pointer), site = areaOf(isle, active)?.site, ok = p !== null && site !== undefined && photoFits(site, p.x, p.z)
+      carried.at = p && ok ? { area: active, x: p.x, z: p.z } : null
+      if (p) carried.wall.carry(p.x, p.z, ok)
+      carried.wall.frame(p !== null)
+    }
     marks.show(whole ? [] : roped?.holding() || drags ? washesOf(roped?.marks() ?? []) : planting?.washes ?? now.washes)
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
@@ -2178,7 +2218,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,
-      tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
+      tip: carried && pointer ? { held: around(pointer), clear: panelsNow(), lines: [carried.at ? PHOTO.hand : `<span class="bad">${PHOTO.not}</span>`], bad: !carried.at } : planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),

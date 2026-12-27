@@ -14,7 +14,7 @@ export async function plan(h: See): Promise<void> {
   h.log('rides', await tab('Rides'))
   await step(3)
   h.log('shelf', (await h.says('.ar .tools')).slice(0, 700))
-  const taken = await h.js(() => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools button, .ar .tools [data-a], .ar .tools [data-action]')].find((e) => /in pieces|on paper/i.test(e.innerText)); b?.click(); return b?.innerText ?? null })
+  const taken = await h.js(() => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools button, .ar .tools [data-a], .ar .tools [data-action]')].find((e) => /half its price|came along/i.test(e.innerText)); b?.click(); return b?.innerText ?? null })
   h.log('taken', JSON.stringify(taken))
   await step(3)
   // Over the ground, square by square of the page: the places whose words differ most are kept.

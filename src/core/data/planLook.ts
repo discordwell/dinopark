@@ -151,8 +151,8 @@ export const PLAN_LOOK = {
   meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
-  /** R39: the occupied command center's ring of light (art/exhibits' commandGlow) stands this high over its cell, above the look's shadows. */
-  glow: { y: 0.09 },
+  /** R39: the occupied command center's ring of light (art/exhibits' commandGlow) stands this high over its cell, above the look's shadows and the squares of lawn beside a walk or a lane: those had cut square holes in it (D291, named three times). */
+  glow: { y: 0.34 },
   /** R39, moving in: the view glides to the new seat over `glideSeconds`. */
   seatMove: { glideSeconds: 1.1 },
   /**

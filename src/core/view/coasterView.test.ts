@@ -52,7 +52,7 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
   const seen = new Set<string>()
   let edges = 0, sold = 0
   for (let k = 0; k < 160; k++) {
-    const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }
+    const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: drawing!.flip }
     if ('code' in stood(park, station)) continue
     const laid = setDown(park, drawing!, station), all = misfitsOf(park, station, laid), drawn = new Set(stretchesOf({ station, track: laid.track }).flatMap((s) => s.pieces.map((p) => p.i)))
     // Each red piece once, and each group with a word that says more than that it does not fit.
