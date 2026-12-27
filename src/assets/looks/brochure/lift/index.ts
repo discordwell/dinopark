@@ -25,14 +25,21 @@ const liftWorks: LitDef = define('line.works', (press, variant) => {
   return instance(root, { on: 1, open: 1, dead: 1, hold: 1 }, (clip, t) => { const { across, along } = swayOf(clip, t); hangs.rotation.set(along, 0, across) })
 })
 
-/** What his hand moves of them: variant 0 the brake's lever, 1 the crank; `hold` turns it, by radians. */
+/** The stroke from liftView runs from -.42 to .5. With the receiver gone,
+ * the T must stop short of the batten at z 1.348. Keep the full pull time. */
+export function brakeAngle(t: number): number {
+  const held = -.42, released = .5, stop = .13
+  return held + (t - held) * (stop - held) / (released - held)
+}
+
+/** What his hand moves of them: variant 0 the brake's lever, 1 the crank. */
 const liftHandle: LitDef = define('line.handle', (press, variant) => {
   const root = new Group(), turns = new Group(), m = new Cut(press)
   if (variant === 1) hand.crank(m)
   else hand.brake(m)
   turns.add(m.finish())
   root.add(turns)
-  return instance(root, { hold: 1 }, (_clip, t) => { if (variant === 1) turns.rotation.z = -t; else turns.rotation.x = t })
+  return instance(root, { hold: 1 }, (_clip, t) => { if (variant === 1) turns.rotation.z = -t; else turns.rotation.x = brakeAngle(t) })
 })
 
 /** The shaft from the ground to the hall's ceiling, by its length in centimetres. */

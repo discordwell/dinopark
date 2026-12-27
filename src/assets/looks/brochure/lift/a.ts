@@ -1,7 +1,8 @@
 import { arc, loft, PI, tile, type Cut, type V } from '../ink.ts'
 import { K, pipe } from '../keeper.ts'
+import { claws } from './a-claws.ts'
+import { gate } from './a-gate.ts'
 import { house, well } from './a-shaft.ts'
-import { plain } from './plain.ts'
 import { WORKS, type LiftHand } from './seam.ts'
 
 const { brake: B, lamp: L, crank: C } = WORKS.hands
@@ -66,13 +67,9 @@ function quadrant(m: Cut) {
     m.box(copper, -.183, -.212, -.024, .045, .459, .042)
     m.quad(grease, [-.26, -.416, -.09], [.132, -.416, -.09], [.132, -.416, .189], [-.26, -.416, .189])
     m.panel(K.iron, -.183, -.335, -.048, .074, .041)
-    // The receiver goes through the boarding. It encloses the whole T at the forward stop.
-    // Cant the plate over the batten on its right, clear of the last tooth on the left.
-    m.at([0, .488, .128], .137, () => {
-      m.box(blue, 0, 0, .128, .269, .182, .256)
-      m.panel(grease, 0, 0, -.003, .221, .144)
-      for (const x of [-.12, .12]) m.panel(K.bright, x, .054, -.005, .014, .022)
-    })
+    // The end stop takes the dog on the quadrant, well below the boarding.
+    m.box(K.iron, -.103, .377, .078, .079, .092, .044)
+    m.tri(copper, [-.142, .425, .056], [-.064, .425, .056], [-.072, .425, .094])
     m.tri(K.rust, [-.144, .032, -.045], [-.144, .274, -.115], [-.144, .285, -.073])
   })
 }
@@ -149,8 +146,7 @@ function crank(m: Cut) {
 }
 
 export const handA: LiftHand = {
-  // Not drawn by this hand yet.
-  gate: plain.gate, claws: plain.claws,
+  gate, claws,
   works(m, lit) {
     lantern(m, lit)
     quadrant(m)
