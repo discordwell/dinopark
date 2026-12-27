@@ -55,7 +55,8 @@ const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const whose = new WeakMap<BreachLevel['packs'], ReadonlyMap<PackId, PenId | null>>()
 /**
  * The pen each pack of the night is of: its own; and the packs strewn over the park (their cause names no pen) are of the pens of their kind, turn about,
- * those of the animals he bred first, so that a hunter the player bred is met as often as his grazers are. Null for what no pen of his held.
+ * those of the animals he bred first, so that a hunter the player bred is met as often as his grazers are. Null for what no pen of his held. Where each of them is
+ * somebody (R427) a strewn pack is of no pen of this ground: whichever one of them leads has it for its cause (hisHunters.ts).
  */
 export function pensOfPacks(level: Pick<BreachLevel, 'packs' | 'animals'>): ReadonlyMap<PackId, PenId | null> {
   let out = whose.get(level.packs)
@@ -63,7 +64,7 @@ export function pensOfPacks(level: Pick<BreachLevel, 'packs' | 'animals'>): Read
     const strewn = new Map<string, number>()
     out = new Map(level.packs.map((p) => {
       if (p.cause.kind === 'fence') return [p.id, p.cause.pen] as const
-      const kind = level.animals.filter((x) => x.species === p.species), bred = kind.filter((x) => x.genes), of = p.cause.kind === 'scatter' ? (bred.length ? bred : kind) : [], n = strewn.get(p.species) ?? 0
+      const kind = level.animals.filter((x) => x.species === p.species), bred = kind.filter((x) => x.genes), of = p.cause.kind === 'scatter' && p.who === undefined ? (bred.length ? bred : kind) : [], n = strewn.get(p.species) ?? 0
       strewn.set(p.species, n + 1)
       return [p.id, of.length ? of[n % of.length]!.pen : null] as const
     }))

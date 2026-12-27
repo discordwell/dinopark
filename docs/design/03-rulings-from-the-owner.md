@@ -1142,6 +1142,17 @@ of its zoo in its save and is told nothing. In money it is little: $2.5M to $3.9
 `gardenOf` in `src/core/frontback/brought.ts` empty, and `leftBehind` in `src/game/running/runGame.ts` giving null. `src/core/areas/brought.ts`, `src/core/view/broughtWords.ts`, `src/game/running/leftPicture.ts`, `src/game/areas/townPost.ts`;
 `tools/look/garden-comes.ts` walks through all of it on the built page.
 
+**R427. Who walks there by night is his.** The coordinating session's (2026-12-27, `home/pool`), reversible; it carries out R141, the owner's: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." A
+player who had built for thirteen hours stood in its own park by night and met pair after pair of the crested kind: "I own one Basil: where do the others come from?" It owned one, and twenty-one walked there, while the twenty-eight
+raptors it had let loose on its range stayed away: the kind was its own and the number was made up. Now every animal of the night's pairs is somebody. **First the area's own**, as before: whoever is out of its pen leads the pair
+nearest it. **Then those of the ranges**, wherever they are, by the numbers he has there, for all fences are down. **Then whoever has a name** in an area the night does not go through. Each of these once; and once they have all been
+out, those that lost him come again, the ranges' before the named, and nobody new in their place. **One with a name comes as itself**, with its coat, its size and its voice, and with one of its own kind if there is one left that he
+has not met, else alone. **Whoever falls is dead for the rest of the night**; in the morning a pen's animal is brought home, as before (R141), and a range is missing as many as fell, wherever they fell. Three stay at home: whoever
+lives in an area he has still to come to is met there and nowhere before; whoever is behind a moat; and the one that comes to its fence on the road (R381). Tyrannosaurs are what they were. **Where he has too few** there are others,
+of the kind he has most of, whom nobody can tell from his own: over 24 scripted islands at their eighteenth day on 17 areas of 96, the landing nearly always, 95 animals of 2424. How many walk at once, where, and how they warn is as it
+was; one that goes alone takes the place of one that went alone. Nothing is said of it: whoever built it sees it. A night that began before goes on with the hunters it has. `src/core/journey/hunters.ts` says who can come,
+`src/core/breach/hisHunters.ts` who goes with whom; `tools/play/whose.ts` counts them. Undo: `HIS_HUNTERS.on` false (`src/core/data/journey.ts`).
+
 **R421. The island begins with who came.** The coordinating session's (2026-12-27, `home/garden`), reversible; the same playtester, on its first sight of the island: "Words: rooms, planes, loan, '-$2.9M a day'. My heart sank a little: this smells of a
 business. Then the list 'Off the plane' with my thirteen names, and it was all right." So as the page opens the names stand there at once, each on its crate, over the ground they could have, and the strip says how many of his came over with him.
 What the rest of the island costs is on it once he looks at the whole of it, and what can be bought stands under the crates once the first of them has a place. Then the council writes (after a minute and a half in any case), and the letter is the
