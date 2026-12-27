@@ -153,7 +153,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **One of his men is near in each area and by the town, and none on the roads between** (R372; `manNear`). Till then all five went with him everywhere: whatever he did badly he could do eleven times, and in
   141 scripted nights nobody had to begin again. A man who takes a bite for him leaves him as hurt as he was.
 - **Rounds on the roads** are half of what they were (R372): two in a hut, one by a keeper, one by the gate.
-- **A road** is 450 to 700 m and turns as the printed map has it (R437; `src/core/journey/asPrinted.ts`): to the same hands, in the same order, by some fifty to eighty degrees where that has a right angle. Where its arms part stands a signpost. Something to hide by is never more
+- **A road** is 450 to 700 m and turns as the printed map has it (R437; `src/core/journey/asPrinted.ts`): to the same hands, in the same order, by some fifty to eighty degrees where that has a right angle. From its junctions
+  leave at the most two roads that an animal has shut (`roadStubs.ts`), each with its board; as he sees what lies there he strikes the road out on the island's sheet (R445, `struckOut.ts`). Where its arms part stands a signpost. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **The open land beside a road** (R386; `src/core/journey/landEnds.ts`, `wildPlaces.ts`, every number in `src/core/data/wild.ts`) ends 40 to 70 m off it, by whose country it is at rock, at wire or at water that is over his head three
   steps out; between two arms that the printed map runs together as one road (`crosses` in `src/core/paper/onIsle.ts`) by a wall of rock. In it lie five made places a road, none of them again on the next (a laughing head off a roof, a transport crate torn
