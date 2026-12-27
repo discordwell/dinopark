@@ -490,6 +490,8 @@ export interface JeepNight {
   readonly door?: { readonly shut: number; readonly at?: Tick; readonly swings?: true }
   /** Something comes: his hand goes to that door. */
   readonly comes?: true
+  /** A pair that lives near has been sent to look at it since its battery gave out, or none was there to be sent. */
+  readonly called?: true
   /** Behind it: how far he has stirred (`SHUT_CAR.stir`), and for how many seconds he has held the key that gets him down. */
   readonly stir?: number
   readonly holdsOut?: number
@@ -545,6 +547,6 @@ export type JeepEvent = {
   readonly id: number
   readonly at: Vec2
   readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge' | 'horn'
-    /** R430: its door shut with a bang, or drawn to till it clicks; his hand closes on its handle; one of them gets up on its bonnet, treads about there, gets down; claws at the door's edge; a snort on the glass; that cracks, and goes. */
-    | 'shuts' | 'clicks' | 'grips' | 'mounts' | 'treads' | 'dismounts' | 'claws' | 'fogs' | 'cracks' | 'breaks'
+    /** R430: the starter of a flat one, the key held on; its door shut with a bang, or drawn to till it clicks; his hand closes on its handle; one of them gets up on its bonnet, treads about there, gets down; claws at the door's edge; a snort on the glass; that cracks, and goes. */
+    | 'groans' | 'shuts' | 'clicks' | 'grips' | 'mounts' | 'treads' | 'dismounts' | 'claws' | 'fogs' | 'cracks' | 'breaks'
 }

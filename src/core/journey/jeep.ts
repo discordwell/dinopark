@@ -215,7 +215,9 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (goesNoMore(n) && doorShare(n) >= 1) {
     // Both his hands off everything: his gun coming up, the horn and the key are none of that.
     const asks = input.use || input.moveX !== 0 || input.moveZ < 0 || (n.dead !== undefined && input.moveZ !== 0), held = holdsOut(n)
-    if (input.aim === true || input.fire || input.open === true || input.swap === true || (n.flat !== undefined && input.moveZ > 0 && n.asks !== true)) { n = startles(n); set(s.id, n) }
+    if (input.aim === true || input.fire || input.open === true || input.swap === true) { n = startles(n); set(s.id, n) }
+    // A tap at the key is a click, and they look; only held on does it groan (below), and then they have him.
+    if (n.flat !== undefined && input.moveZ > 0 && n.asks !== true) { n = startles(n, (n.stir ?? 0) + SHUT_CAR.stir.starts); set(s.id, n) }
     // With one of them at the glass it is no slip of a finger that opens the door to it.
     if (held !== null) {
       if (!asks) { if (n.holdsOut !== undefined) { const { holdsOut: _h, ...rest } = n; n = rest; set(s.id, n) } }
@@ -237,7 +239,14 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }, want = wantOf(road, n, s.id)
     if (want === 'battery') {
       // One turn is all that is left in it: the starter groans, and the lamps and the bell go with it. From then on the key only clicks, and his hand is for the door.
-      if (n.flat !== undefined) { if (pressed) return leave(); if (go && asked !== true) say(s.id, 'dead'); set(s.id, held); return b }
+      if (n.flat !== undefined) {
+        if (pressed) return leave()
+        if (go && asked !== true) say(s.id, 'dead')
+        const turned = go ? n.turned + TICK_SECONDS : 0, groans = turned >= SHUT_CAR.out && n.turned < SHUT_CAR.out
+        if (groans) say(s.id, 'groans')
+        set(s.id, { ...(groans ? startles(held) : held), turned })
+        return b
+      }
       const goes = over === true || (asks && asked !== true)
       if (goes && over !== true) say(s.id, 'turns')
       const turned = goes ? n.turned + TICK_SECONDS : 0
@@ -381,7 +390,13 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => (n.road!.back === true ? Infinity : level.road!.blocks[n.road!.arm]!.along - n.road!.along)
 
 /** The starter and the horn, as far as an animal hears them. */
-export const jeepHeard = (events: readonly GameEvent[], road?: RoadLevel): readonly MadeSound[] => (road !== undefined && carOf(road) !== 0 && !events.some((e) => e.kind === 'jeep' && e.what === 'horn') ? [] : events).flatMap((e): readonly MadeSound[] => (e.kind !== 'jeep' ? [] : e.what === 'horn' ? [{ kind: 'horn', at: e.at, metres: J.horn.metres }] : e.what === 'turns' || e.what === 'coughs' ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []))
+export const jeepHeard = (events: readonly GameEvent[], road: RoadLevel | undefined, jeeps: readonly JeepNight[] | undefined): readonly MadeSound[] => events.flatMap((e): readonly MadeSound[] => {
+  if (e.kind !== 'jeep') return []
+  if (e.what === 'horn') return [{ kind: 'horn', at: e.at, metres: J.horn.metres }]
+  // R418: what hunts takes up the starter of none but the first; but R430: that of one with its battery all but flat, which only groans, is a sound like any other.
+  const first = road === undefined || carOf(road) === 0, n = jeeps?.[e.id], groans = e.what === 'groans' || (e.what === 'turns' && road !== undefined && n !== undefined && wantOf(road, n, e.id) === 'battery')
+  return groans || (first && (e.what === 'turns' || e.what === 'coughs')) ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []
+})
 
 /** Whether he stands in a jeep's lamps or in the glow round it. */
 export const inJeepLight = (b: Pick<BreachState, 'jeeps' | 'player'>): boolean => b.jeeps?.some((n) => lampsOf(n) > 0 && inLampsOf(n.at, n.yaw, b.player.at)) ?? false

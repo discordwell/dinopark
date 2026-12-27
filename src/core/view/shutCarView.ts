@@ -47,20 +47,26 @@ export function headTips(b: BreachState): { readonly pitch: number; readonly rol
 }
 
 /** The hinge of its door, how far that stands open, radians, and the plane of its glass (src/assets/looks/brochure/journey/jeep.ts `door`). */
-const LEAF = { ahead: 0.684, right: -0.877, high: 0.876, open: 1.407, glass: -0.9 } as const
-/** Whether the door beside him is drawn as a piece of its own: from the seat of one that does not go. */
-export const isApart = (road: Pick<RoadLevel, 'jeeps'>, n: JeepNight, id: number, within: boolean): boolean => within && (goesNoMore(n) || standsOpen(road, n, id))
+const LEAF = { ahead: 0.684, right: -0.877, high: 0.876, open: 1.407, /** How far outside the middle of it what is on its glass lies. */ outside: 0.023 } as const
+/** Whether the door beside him is drawn as a piece of its own: from the seat of one that does not go, and from outside where there is something on its glass. */
+export const isApart = (road: Pick<RoadLevel, 'jeeps'>, n: JeepNight, id: number, within: boolean): boolean =>
+  within ? goesNoMore(n) || standsOpen(road, n, id) : goesNoMore(n) && n.struck < JEEP.smash.blows - 2 && (n.breath !== undefined || n.streak !== undefined || n.broken !== undefined)
 
 export function shutCarEntities(level: BreachLevel, b: BreachState, n: JeepNight, id: number, within: boolean): EntityView[] {
   if (level.road === undefined || !isApart(level.road, n, id, within)) return []
-  const tips = tipsOf(b, n), k = doorShare(n), sways = k === 0 && n.comes === true ? S.sways.by * (0.5 + 0.5 * exact.sin((2 * Math.PI * (b.tick as number)) / (TICK_HZ * S.sways.every))) : 0, off = Math.PI / 2 - LEAF.open * (1 - k * k * (3 - 2 * k)) + sways, glass = n.broken !== undefined ? 2 : n.looks?.found !== undefined && secondsSince(b, n.looks.found as number) >= S.found.cracks ? 1 : 0
+  const tips = tipsOf(b, n), k = b.player.jeep === undefined ? 0 : doorShare(n), sways = k === 0 && n.comes === true ? S.sways.by * (0.5 + 0.5 * exact.sin((2 * Math.PI * (b.tick as number)) / (TICK_HZ * S.sways.every))) : 0, off = Math.PI / 2 - LEAF.open * (1 - k * k * (3 - 2 * k)) + sways, glass = n.broken !== undefined ? 2 : n.looks?.found !== undefined && secondsSince(b, n.looks.found as number) >= S.found.cracks ? 1 : 0
   const out = [leans(entity(`jeep:door:${id}`, 'jeep.door', inTheCar(level, n, tips, LEAF), { facing: facingOf(n.yaw) + off, variant: glass }), tips, off)]
-  if (k < 1 || n.broken !== undefined) return out
-  const on = (key: string, ahead: number, high: number, variant: number): void => void out.push(leans(entity(`jeep:${key}:${id}`, 'jeep.part', inTheCar(level, n, tips, { ahead, right: LEAF.glass, high }), { facing: facingOf(n.yaw) + Math.PI / 2, variant }), tips, Math.PI / 2))
-  // A breath comes in half a second and goes again, from its edge inward, over a quarter of a minute.
-  n.breath?.forEach((x, i) => { const t = secondsSince(b, x.at as number); if (t < 16) on(`breath:${i}`, x.ahead, 1.47 + 0.05 * (i % 2), t < 0.18 ? 5 : t < 0.42 ? 6 : t < 7 ? 7 : t < 12 ? 6 : 5) })
-  const drawn = n.streak === undefined ? 0 : Math.round(n.streak.share * 7)
-  for (let i = 0; i < drawn; i++) on(`streak:${i}`, -0.42 + i * 0.142, 1.335 + 0.05 * exact.sin(i * 1.15), 8 + (i % 3))
+  if (n.broken !== undefined) return out
+  // On the outside of the glass, wherever the door stands: along it from its hinge.
+  const [s, c] = [exact.sin(off), exact.cos(off)], on = (key: string, ahead: number, high: number, variant: number): void => {
+    const u = LEAF.ahead - ahead, z = LEAF.outside
+    out.push(leans(entity(`jeep:${key}:${id}`, 'jeep.part', inTheCar(level, n, tips, { ahead: LEAF.ahead - u * s + z * c, right: LEAF.right - u * c - z * s, high }), { facing: facingOf(n.yaw) + off, variant }), tips, off))
+  }
+  // A breath comes in half a second, and the rain takes it by and by, as it takes the streak.
+  const W = S.washed
+  n.breath?.forEach((x, i) => { const t = secondsSince(b, x.at as number); if (t < W.breath[2]) on(`breath:${i}`, x.ahead, 1.47 + 0.05 * (i % 2), t < 0.18 ? 5 : t < 0.42 ? 6 : t < W.breath[0] ? 7 : t < W.breath[1] ? 6 : 5) })
+  const drawn = n.streak === undefined ? 0 : Math.round(n.streak.share * 7), washed = n.streak === undefined ? 0 : Math.floor(7 * Math.max(0, (secondsSince(b, n.streak.at as number) - W.streak[0]) / (W.streak[1] - W.streak[0])))
+  for (let i = washed; i < drawn; i++) on(`streak:${i}`, -0.42 + i * 0.142, 1.335 + 0.05 * exact.sin(i * 1.15), 8 + (i % 3))
   return out
 }
 
@@ -85,6 +91,7 @@ const closeBy = (n: JeepNight, a: Actor, p: { readonly ahead: number; readonly r
 
 /** What of it is heard, and how loud. */
 export const SHUT_CAR_HEARD = {
+  groans: ['jeep.groans', 1],
   shuts: ['jeep.shuts', 1], clicks: ['jeep.clicks', 0.8], grips: ['jeep.grips', 0.7], mounts: ['jeep.mounts', 1], treads: ['jeep.treads', 0.8], dismounts: ['jeep.springs', 0.9], claws: ['jeep.claws', 0.9], fogs: ['jeep.fogs', 0.9], cracks: ['pane.struck', 1], breaks: ['pane.gone', 0.9],
 } as const satisfies Partial<Readonly<Record<JeepEvent['what'], readonly [SoundCue['sound'], number]>>>
 /** Whether it is dulled in there by steel and glass. */

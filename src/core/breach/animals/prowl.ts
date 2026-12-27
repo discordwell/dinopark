@@ -686,6 +686,18 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
   return null
 }
 
+/** R430: a calm pair no farther than `metres` from a car goes to look at it, as one that was sent; there it casts about. `due`: whether one so far off has to set out now. Null: none is there yet, or it is not time; 'none': nobody will. */
+export function looksAtCar(level: BreachLevel, b: BreachState, at: Vec2, metres: number, due: (metres: number) => boolean): readonly PairMind[] | 'none' | null {
+  const pairs = calmPairs(level, b, at, metres).filter(({ m }) => m.looked === undefined)
+  if (pairs.length === 0) return 'none'
+  if (!due(pairs[0]!.d)) return null
+  for (const { m, first } of pairs.slice(0, 3)) {
+    const spot = openNear(level, fitOf(first.kind), { ...at, y: groundAt(level, at) }, 5), sent = spot === null ? null : sentBy(level, b, m, first, spot)
+    if (sent !== null) return b.prowl!.map((x) => (x.pack === m.pack ? { ...sent, visits: { ...sent.visits!, casts: true as const } } : x))
+  }
+  return 'none'
+}
+
 /** R389: a pair that is out goes home to look: by its own way to near a place, as fast as it can while he cannot hear it. Null: it has other business, or no way there. */
 export function comesHome(level: BreachLevel, b: BreachState, pack: PackId, at: Vec2, seconds: number): readonly PairMind[] | null {
   const m = b.prowl?.find((x) => x.pack === pack), first = b.actors.find((a) => a.pack === pack && a.mode !== 'dead')

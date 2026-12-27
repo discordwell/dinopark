@@ -68,7 +68,7 @@ export function stepDoor(b: BreachState, n: JeepNight, id: number, input: FirstP
 function closes(b: BreachState, n: JeepNight, id: number, shut: number, bangs: boolean, say: Say): JeepNight {
   if (shut < 1) return { ...n, door: { shut, ...(bangs ? { swings: true as const } : {}) } }
   say(id, bangs ? 'shuts' : 'clicks')
-  const { breath: _b, streak: _s, stir: _t, ...rest } = n
+  const { stir: _t, ...rest } = n
   return { ...rest, door: { shut: 1, at: b.tick }, ...(bangs ? { rocked: { at: b.tick, hard: 0.55 } } : {}) }
 }
 

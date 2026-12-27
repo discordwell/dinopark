@@ -22,6 +22,8 @@ export const SHUT_CAR = {
    * the paper coming up or down count as `starts`. While they look (`looks`), what they see him do on top of it, from `grace` after it began, is as good as `found` from `more` on.
    */
   stir: { free: 0.9, stares: 0.38, found: 1.05, starts: 0.4, looks: 1.9, grace: 0.45, more: 0.16 },
+  /** Its battery has just given out: a calm pair no farther off than `metres` comes to look at it, so that it is there after about `after` seconds, and not before he has had `least` to see what has happened; while he sits in it, or stands no farther from it than `by`. */
+  calls: { metres: 120, after: 15, least: 3, by: 12 },
   /** Who comes to look: those after him from so far, those that look about from nearer, and who goes by his very door. The hand lamp burning in there is seen: they look at that, and after so long they have him. */
   from: { coming: 45, looking: 14, by: 5.5 }, lamp: 3,
   /** It is over after so long, by the night's own draw; where one is alone, after so long. A pair that has not got there by then has other things to do. */
@@ -32,6 +34,8 @@ export const SHUT_CAR = {
   goes: { first: 16, looksBack: 7, looks: 1.7, off: 42 },
   /** Found: the first blow on the glass and the one it goes at, its head in after that, and its teeth, by when he is out by the other door or has shot it. And who was at the window is no sooner after him on his feet. */
   found: { cracks: 0.55, breaks: 1.3, head: 1.7, bites: 3.4, stuck: 1.2 },
+  /** What they leave on the glass stays till the rain has washed it: a breath thins from its edge after so many seconds, twice, and is gone; the streak runs off from the end it began at, from then till then. */
+  washed: { breath: [28, 70, 130], streak: [110, 190] },
   /** The bonnet's top over the ground. */
   bonnet: 1.3,
   /** How it rocks under them: its lean at the most, radians, how often a second, after how long it is still; and how low its nose stands with one on it. */

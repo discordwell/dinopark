@@ -155,7 +155,9 @@ export const JEEP_VOICE: Readonly<Record<JeepCue, (s: Strike) => void>> = {
     noise(s, s.t, v.seconds).connect(filter(s.ctx, 'highpass', 4200)).connect(h).connect(i.out)
   },
   'jeep.struck': (s) => { const i = into(s, J.struck.level); sheet(i, between(s.rng, [88, 150]), between(s.rng, [0.35, 0.6]), 1); thump(i, 100, 38, 0.3, 1); if (s.rng() < 0.5) sheet(later(i, between(s.rng, [0.1, 0.22])), between(s.rng, [180, 300]), 0.25, 0.5) },
-  // R430. A dry hinge, a little to and a little back.
+  // R430. What is left in the battery: a turn and a half of the starter, slower and slower.
+  'jeep.groans': (s) => { const v = J.groans, i = into(s, v.level); starter(i, v.seconds * 0.6, 0.8); creak(later(i, 0.08), [150, 62], v.seconds, 0.7); thump(later(i, v.seconds), 60, 38, 0.2, 0.4) },
+  // A dry hinge, a little to and a little back.
   'jeep.sways': (s) => { const i = into(s, J.sways.level); creak(i, [540, 690], 0.5, 0.6); creak(later(i, 0.72), [610, 480], 0.34, 0.35) },
   // A thin door thrown to: its sheet, its latch, the glass loose in its frame.
   'jeep.shuts': (s) => { const i = into(s, J.shuts.level); thump(i, 130, 42, 0.24, 1); sheet(i, 175, 0.24, 0.75); sheet(later(i, 0.035), 520, 0.1, 0.5); rings(later(i, 0.03), [1900, 3300], 5, 0.16, 0.22) },

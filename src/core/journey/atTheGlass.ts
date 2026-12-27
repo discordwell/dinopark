@@ -13,12 +13,13 @@ import type { Does, PairMind } from '../../contract/prowl.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import { lampBurns } from '../breach/handLamp.ts'
 import { placeOff } from '../breach/animals/ends.ts'
-import { calmed, setLooking, turned } from '../breach/animals/prowl.ts'
+import { calmed, looksAtCar, setLooking, turned } from '../breach/animals/prowl.ts'
 import { roundOf, yawOf } from '../breach/animals/prowlRounds.ts'
 import { noseOf } from '../data/animals.ts'
 import { JEEP } from '../data/journey.ts'
 import { AT_WINDOW, ON_BONNET, SCENE_BEATS as B, SCENE_SECONDS, SHUT_CAR as S, type GlassKey } from '../data/shutCar.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { PASSES } from '../data/stirs.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { fitOf, openNear } from '../ground/ways.ts'
@@ -122,10 +123,23 @@ function moved(level: BreachLevel, b: BreachState, n: JeepNight, a: Actor, p: Gl
   return { ...rest, at, feet, facing, lies: facing, mode: 'prowl', timer: 0, prowl: { does, since: a.prowl?.does === does ? a.prowl.since : b.tick } }
 }
 
+/** Its battery has just given out: whoever lives near comes to look, once he has seen the joke of it (far-11: "door open and lamps on all night, battery flat. The most truthful joke in the game"). */
+function called(level: BreachLevel, b: BreachState): BreachState {
+  const id = b.jeeps!.findIndex((n) => n.flat !== undefined && n.called !== true && n.dead === undefined && !n.runs), n = b.jeeps![id], K = S.calls
+  if (n === undefined) return b
+  const t = since(b, n.flat as number), done = (s: BreachState): BreachState => ({ ...s, jeeps: s.jeeps!.map((x, i) => (i === id ? { ...x, called: true as const } : x)) })
+  if (t < K.least || (b.tick as number) % 10 !== 0) return b
+  if (distance(b.player.at, n.at) > K.by) return t > K.after ? done(b) : b
+  // By a little more than the straight way, at the pace of one that hurries where nobody hears it.
+  const sent = looksAtCar(level, b, onCar(n, { ahead: 4, right: -1.5 }), K.metres, (metres) => t + (1.2 * metres - PASSES.walksMetres) / PASSES.hurryPace >= K.after)
+  return sent === null ? b : sent === 'none' ? done(b) : done({ ...b, prowl: sent })
+}
+
 /** What the scene does this tick to the car he sits in, to those that look in, and to him. */
 export function atTheGlass(level: BreachLevel, given: BreachState, events: GameEvent[]): { readonly state: BreachState; readonly hits: Hits } {
   if (given.jeeps === undefined || given.prowl === undefined) return { state: given, hits: [] }
-  const shut = shutIn(given), id = given.jeeps.findIndex((n, i) => n.looks !== undefined || i === shut?.id)
+  given = called(level, given)
+  const shut = shutIn(given), id = given.jeeps!.findIndex((n, i) => n.looks !== undefined || i === shut?.id)
   if (id < 0) return { state: given, hits: [] }
   let b = given
   const put = (to: JeepNight): void => { b = { ...b, jeeps: b.jeeps!.map((n, i) => (i === id ? to : n)) } }
@@ -180,7 +194,7 @@ export function atTheGlass(level: BreachLevel, given: BreachState, events: GameE
   if (who[0] !== undefined) {
     if (B.sniffs.some(now)) events.push({ kind: 'prowl', pack: l.pack, actor: who[0].id, at: who[0].at, what: 'sniff' })
     if (B.breathes.some(now)) say('fogs', window(0.1))
-    for (const x of B.breath) if (now(x.t)) n = { ...n, breath: [...(n.breath ?? []), { at: b.tick, ahead: x.ahead }] }
+    for (const x of B.breath) if (now(x.t)) n = { ...n, breath: [...(n.breath ?? []).slice(-5), { at: b.tick, ahead: x.ahead }] }
     if (l.found === undefined && u > B.streak.from && (n.streak?.share ?? 0) < 1) n = { ...n, streak: { at: b.tick, share: Math.min(1, (u - B.streak.from) / (B.streak.to - B.streak.from)) } }
     if (B.claws.some(now)) { say('claws', window(-0.6)); rocks(0.4) }
   }
