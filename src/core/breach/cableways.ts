@@ -167,15 +167,15 @@ function sagTo(over: number, a: Vec2, b: Vec2, ha: number, hb: number, ground: (
   for (let k = 1; k < steps; k++) {
     const t = k / steps, p = { x: a.x + (b.x - a.x) * t + u.z * G, z: a.z + (b.z - a.z) * t - u.x * G }
     const lies = Math.max(...TURNS.map((q) => ground(add(p, scale(OUT[q], R)))), ground(p))
-    // Where it hangs it is so high; on its way there it only keeps clear of a fence and of whoever stands on a bank.
-    const top = Math.max(lies + (Math.abs(t - 0.5) * all < HANGS ? over : PASSES), ...under.flatMap((x) => (p.x > x.box.min.x - R && p.x < x.box.max.x + R && p.z > x.box.min.z - R && p.z < x.box.max.z + R ? [x.top + C.clearM] : [])))
+    // Where it hangs it is so high over the ground under it, which a bank beside it does not change (it hung a metre too high on two islands, 2026-12-27); all the way it keeps clear of a fence and of whoever stands on a bank.
+    const top = Math.max(lies + PASSES, Math.abs(t - 0.5) * all < HANGS ? ground(p) + over : -Infinity, ...under.flatMap((x) => (p.x > x.box.min.x - R && p.x < x.box.max.x + R && p.z > x.box.min.z - R && p.z < x.box.max.z + R ? [x.top + C.clearM] : [])))
     sag = Math.min(sag, (ha + (hb - ha) * t - top) / (4 * t * (1 - t)))
   }
   return Math.max(0, sag)
 }
 
 /** So far to each side of a dip's middle its floor hangs as high as it is to; and the least over the ground on the way there. */
-const HANGS = 8, PASSES = 3.4
+const HANGS = 3, PASSES = 3.4
 
 /** R402: the way of a cabin over a line that goes to the high land's hall, by metres along its cable: from its station, out, to the bottom of the dip and to where it hangs over the shaft. */
 function liftOn(line: OwnLine, lift: LiftOf, c: Pick<Cableway, 'path' | 'long'>, passes: readonly (readonly number[])[], spots: readonly Vec2[], y: readonly number[], floor: readonly number[]): CableLift {
@@ -335,10 +335,10 @@ export const cableFloors = (c: Cableway): OwnFloor[] => c.stations.flatMap((s): 
 
 // ---------------------------------------------------------------- laid
 
-/** The houses of the park a cabin has to clear, as high as they are drawn. */
-export function cableTops(park: ParkState, m: number): Under[] {
+/** The houses of the park a cabin has to clear, as high as they are drawn: those that stand there tonight (`grid`). An area has no shelter at night, and the cable went over its roof all the same (two islands of ten, 2026-12-27). */
+export function cableTops(park: ParkState, m: number, grid: BreachLevel['grid']): Under[] {
   const at = (corner: number | null, side: number, top: number): Under[] => {
-    if (corner === null) return []
+    if (corner === null || grid[corner] === 'open' || grid[corner] === 'path') return []
     const [x, y] = [corner % SITE.width, Math.floor(corner / SITE.width)]
     return [{ box: { min: { x: x * m + 1, z: y * m + 1 }, max: { x: (x + side) * m - 1, z: (y + side) * m - 1 } }, top }]
   }

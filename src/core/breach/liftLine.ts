@@ -25,6 +25,7 @@ import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { regionAt } from './bodies.ts'
 import { OUT } from './cableways.ts'
 import { gateFrame } from './gateWay.ts'
+import { topsOf } from './ownScenery.ts'
 import { hallFacing, hallPoint, penSquare } from './roomPlace.ts'
 
 type Zoned = BreachLevel & { readonly way: WayLevel; readonly rooms: readonly ZoneRoom[] }
@@ -34,6 +35,8 @@ interface Ground {
   /** Whether a post of the night's own can stand there, with so much free round it; and whether that is on a walk. */
   free(p: Vec2, round: number): boolean
   walk(p: Vec2): boolean
+  /** Whether a house of the park stands there or right beside it, or something tall of his own. */
+  built(p: Vec2): boolean
 }
 /** A line with what it is worth, more is better; null: there is no such line. */
 type Tried = { readonly line: OwnLine; readonly worth: number } | null
@@ -49,8 +52,10 @@ function groundOf(level: Zoned): Ground {
     return { pen: a.pen, box: penSquare(a.cells, m), large: (role.kind === 'large' || role.kind === 'gentle') && a.state !== 'headline' && level.bigOne?.pen !== a.pen && (hold === undefined ? a.state === 'held' : hold !== 'out' && hold !== 'feeding') }
   })
   const walk = (p: Vec2): boolean => { const c = cellOfWorld(p, m); return c !== null && level.grid[c] === 'path' }
+  const BUILT = new Set(['blocked', 'station', 'strongpoint', 'bunker']), tall = topsOf(level).map((t) => t.box)
   return {
     pens, walk,
+    built: (p) => tall.some((b) => inBox(b, p, 4)) || [-6, 0, 6].some((x) => [-6, 0, 6].some((z) => { const c = cellOfWorld({ x: p.x + x, z: p.z + z }, m); return c !== null && BUILT.has(level.grid[c]!) })),
     free(p, round) {
       const c = cellOfWorld(p, m), kind = c === null ? undefined : level.grid[c]
       if (kind !== 'open' && kind !== 'path' && kind !== 'forest') return false
@@ -75,9 +80,11 @@ function stands(g: Ground, at: Vec2, turn: OwnTurn): boolean {
 /** The last wheel's middle, for a cabin that comes to it from `from` to hang over the shaft: the cable goes round it so far out. */
 const wheelAt = (from: Vec2, shaft: Vec2): Vec2 => sub(shaft, scale(step(from, shaft), C.gaugeM))
 
-/** What a dip between two towers is worth: over a large animal's own ground most, beside it less. */
+/** What a dip between two towers is worth: over a large animal's own ground most, beside it less; over a house nothing comes under it (two islands of ten, 2026-12-27: something of his own stood there and held it up). */
 function dipWorth(g: Ground, a: Vec2, b: Vec2): number {
-  const mid = lerp(a, b, 0.5), off = Math.min(Infinity, ...g.pens.filter((p) => p.large).map((p) => offBox(p.box, mid)))
+  const mid = lerp(a, b, 0.5)
+  if (g.built(mid)) return -L.worth.house
+  const off = Math.min(Infinity, ...g.pens.filter((p) => p.large).map((p) => offBox(p.box, mid)))
   return off === 0 ? L.worth.over : off <= L.worth.besideMetres ? L.worth.beside : 0
 }
 /** The pens a way of posts goes over, each worth something. */
@@ -99,13 +106,13 @@ function along(g: Ground, a: Vec2, shaft: Vec2): { readonly m: number; readonly 
 const tower = (at: Vec2): OwnPost => ({ what: 'high', x: at.x, z: at.z })
 const lineOf = (look: Pick<OwnLine, 'name' | 'cabin' | 'cabins' | 'ink'>, id: number, posts: readonly OwnPost[], lift: LiftOf): OwnLine => ({ id, name: look.name, posts, ring: false, cabin: look.cabin, cabins: look.cabins, ink: look.ink, lift })
 
-/** The old lift: a station near the gate, two towers with the dip between them, the shaft. */
-function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft' | 'facing' | 'head'>, look: LiftLook | undefined): Tried {
-  const gate = level.way.town.gate.at, S = L.station, [least, most] = L.spans.dips
+/** The old lift: a station near the gate, two towers with the dip between them, the shaft. `by`: how far off the gate it may stand, how short the ride and the long span may be. */
+function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft' | 'facing' | 'head'>, look: LiftLook | undefined, by: { readonly to: number; readonly least: number; readonly dips: readonly [number, number] }): Tried {
+  const gate = level.way.town.gate.at, S = { ...L.station, to: by.to }, [least, most] = by.dips
   let best: Tried = null
   for (let x = Math.ceil((gate.x - S.to) / S.step) * S.step; x <= gate.x + S.to; x += S.step) for (let z = Math.ceil((gate.z - S.to) / S.step) * S.step; z <= gate.z + S.to; z += S.step) {
     const at = { x, z }, off = distance(at, gate), all = distance(at, shaft)
-    if (off < S.from || off > S.to || all < L.rides.least || !g.free(at, 3)) continue
+    if (off < S.from || off > S.to || all < by.least || !g.free(at, 3)) continue
     const walks = -Math.abs(off - S.wants) * L.worth.walk
     // Nothing better can come of it.
     if (best !== null && walks + ridden(all) + L.worth.over + g.pens.length * L.worth.pen <= best.worth) continue
@@ -169,7 +176,9 @@ export function withLift<P extends ParkState>(level: BreachLevel, park: P, look?
   const zoned = level as Zoned, room = zoned.rooms[0]!, g = groundOf(zoned), shaft = hallPoint(room, BASIN), facing = hallFacing(room), lift = { shaft, facing, ...(look?.head === undefined ? {} : { head: look.head }) }
   const own: OwnPark = park.own ?? { pieces: [], cells: [] }, lines = own.lines ?? []
   const his = lines.map((l) => hisLine(zoned, g, shaft, lift, l)).reduce<Tried>((a, b) => (b !== null && (a === null || b.worth > a.worth) ? b : a), null)
-  const hung = his ?? oldLift(zoned, g, shaft, lift, look)
+  // A gate with no room by it for a station has it farther off, and then a shorter ride: there is always one (island 1015 had none, 2026-12-27).
+  const near = { to: L.station.to, least: L.rides.least, dips: L.spans.dips }, far = { ...near, to: L.station.farthest }
+  const hung = his ?? oldLift(zoned, g, shaft, lift, look, near) ?? oldLift(zoned, g, shaft, lift, look, far) ?? oldLift(zoned, g, shaft, lift, look, { ...far, least: L.rides.shortest, dips: L.spans.shortDips })
   if (hung === null) return park
   return { ...park, own: { ...own, lines: his === null ? [...lines, hung.line] : lines.map((l) => (l.id === hung.line.id ? hung.line : l)) } }
 }

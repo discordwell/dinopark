@@ -18,7 +18,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { breachView } from '../view/firstPersonView.ts'
-import { cabinNow } from './cableways.ts'
+import { cabinNow, cableTops } from './cableways.ts'
 import { handAt, isLift, type LiftLine } from './chair.ts'
 import { deckGate, gateShut } from './deckGate.ts'
 import { inTheRoom } from './roomPlace.ts'
@@ -79,6 +79,15 @@ describe("the high land's cable (R402)", () => {
     expect(distance({ x: cabinNow(c, { run: lift.ends, cabin: 0 }, 0).x, z: cabinNow(c, { run: lift.ends, cabin: 0 }, 0).z }, shaft.at), 'it comes to hang over the shaft').toBeLessThan(0.3)
     expect(inTheRoom(room, shaft.at)).toBe(true)
     expect(night.level.waySigns!.length).toBeGreaterThan(0)
+  })
+
+  it('goes as high over a house as it stands, and over none that is not there tonight', () => {
+    const m = night.level.cellWorldMetres, corner = 407, park = { ...night.park, bunker: corner as typeof night.park.bunker }, grid = (kind: 'open' | 'bunker') => night.level.grid.map((g, i) => (i === corner ? kind : g))
+    expect(cableTops(park, m, grid('bunker')).length - cableTops(park, m, grid('open')).length).toBe(1)
+    // The bottom of its dip is in reach of what looks up from under it, and no nearer.
+    const p = cabinNow(c, { run: lift.dips, cabin: 0 }, 0), over = p.y - groundAt(night.level, p)
+    expect(over).toBeGreaterThan(4)
+    expect(over).toBeLessThan(5.6)
   })
 
   it('is his own line where he hung one on the high land, whole and by its name', () => {

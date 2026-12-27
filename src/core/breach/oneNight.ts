@@ -102,7 +102,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded, park, open.own)
-    const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, park, [...topsOf(his), ...tunnelTops(his, park), ...railTops(his, park), ...cableTops(park, his.cellWorldMetres)]), park), park), park, act.risk, frame), park)))
+    const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, park, [...topsOf(his), ...tunnelTops(his, park), ...railTops(his, park), ...cableTops(park, his.cellWorldMetres, his.grid)]), park), park), park, act.risk, frame), park)))
     return { tall, traps }
   }
   let ground = dug(built())
