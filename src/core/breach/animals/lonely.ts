@@ -29,8 +29,8 @@ export function lonely(level: BreachLevel, tick: Tick, was: PairMind, now: PairM
   /** It stands where it called from, its head up and round, and listens for the other. */
   const waits = (lone: NonNullable<PairMind['lone']>): PairMind => ({ ...calm(now), lone, knows: 'guarding', since: lone.at, guards: { zone: 0, hatch: 0, at: [lone.from], looks: you.at, until: tickOf((lone.at as number) + L.waits * TICK_HZ) } })
   if (said !== undefined && since < L.waits) { unsaid(); return waits(said) }
-  // Nobody has come: it goes on its way, and for a while minds nothing.
-  if (since < L.waits + L.leaves) { if (!notices) return now; unsaid(); return { ...calm(now), knows: 'givingUp', since: was.knows === 'givingUp' ? was.since : tick } }
+  // Nobody has come: it goes on its way, minds nothing, and does not call a second time (seen 2026-12-27 in a scripted night: twice on one road).
+  if (said !== undefined) { if (!notices) return now; unsaid(); return { ...calm(now), knows: 'givingUp', since: was.knows === 'givingUp' ? was.since : tick } }
   // The first time it calls by itself, as he comes into its hearing.
   if (!notices && !(said === undefined && now.knows === 'unaware' && you.out && metres <= L.heard)) return now
   unsaid()

@@ -69,9 +69,12 @@ describe('one alone', () => {
     expect(mind(later.act).knows).not.toBe('guarding')
   })
 
-  it('does not come at him who stands in its sight: it calls about him, waits, and lets him be', () => {
-    const { events, near } = goes(by(14), 40)
-    expect(said(events, 'calls')).toBeGreaterThanOrEqual(1)
+  it('does not come at him who stands in its sight: it calls, once in the night, waits, and lets him be', () => {
+    const first = goes(by(14), 40)
+    // Beside it again a minute later (a scripted night, 2026-12-27: it called a second time).
+    const one = it_(first.act).at, again = goes({ ...first.act, breach: { ...first.act.breach, player: { ...first.act.breach.player, at: { x: one.x + 9, z: one.z } } } }, 30)
+    const events = [...first.events, ...again.events], near = first.near
+    expect(said(events, 'calls')).toBe(1)
     expect([said(events, 'bark'), events.filter((e) => e.kind === 'hurt').length]).toEqual([0, 0])
     expect(near).toBeGreaterThan(PROWLERS.lone.upon)
   })
