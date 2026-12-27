@@ -47,7 +47,7 @@ export function wreathName(name: string) {
 }
 /** The wreath for one of the men: his whole name, though it is longer than a sign may be (far-8, D271: "LINDQVI..."); by his place in the roster, below nought. */
 export const wreathOf = (name: string): number => { const i = ROSTER.indexOf(name); return i >= 0 && name.length > 8 ? -1 - i : wreathName(name) }
-export const readWreath = (variant: number): string => (variant < 0 ? ROSTER[-1 - variant]!.toUpperCase() : readName(variant))
+export const readWreath = (variant: number): string => ROSTER[-1 - variant]?.toUpperCase() ?? readName(Math.abs(variant))
 // The unused ninth sort marks a broken board. Its low pair of bits
 // stores the need independently, since all three sockets are empty.
 export function brokenSign(animal: Resident, name: string, lack: 'path' | 'bowl' | 'eye' | null) {
