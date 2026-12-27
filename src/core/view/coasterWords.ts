@@ -28,7 +28,7 @@ export const COASTER_TILES = {
   set: 'Set it down',
   thrill: (n: number): string => `Thrill ${n.toFixed(1)}`,
   /** The wheel is the view's here as everywhere (day-7, D381: "The wheel over the map while a track is laid changes its height and not the view"). */
-  get keys() { return `${KEY.trackUp} and ${KEY.trackDown}: higher and lower. So do the arrows at its end.` },
+  get keys() { return `${KEY.trackUp} and ${KEY.trackDown}: higher and lower.` },
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
   get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
@@ -43,7 +43,7 @@ export const COASTER_HAND = {
   /** Over land without a ring. */
   notOurs: { sale: 'This land is not ours. It is for sale: click its sign.', later: 'This land is not ours.' },
   shutIn: 'No train could come home here. It wants more room.',
-  get next() { return `Point where the next piece should end. ${KEY.trackUp} lifts it, ${KEY.trackDown} lets it down.` },
+  get next() { return `Point where the next piece should end. ${KEY.trackUp}, ${KEY.trackDown}: higher, lower.` },
   high: (m: number, kmh: number): string => `${m} m up, ${kmh} km/h`,
   chain: (m: number): string => `A chain pulls it up: ${sum(m)}`,
   lifted: (over: string): string => `As low as it goes over ${over}`,

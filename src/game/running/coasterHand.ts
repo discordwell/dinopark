@@ -371,8 +371,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     }
     const s = card !== null || inHand ? shape() : null
     if (!s) return []
-    const out = notesOf(s.on.park, s.reading).flatMap((n): RideMark[] => {
+    const notes = notesOf(s.on.park, s.reading), rough = new Set(notes.flatMap((n) => (n.kind === 'rough' && n.piece !== undefined ? [n.piece] : [])))
+    const out = notes.flatMap((n): RideMark[] => {
       if (n.kind === 'dull' || n.kind === 'thrill' || (test && test.till === null && n.at > test.s)) return []
+      // Of two such curves on end the first has the mark: they lay over each other, and its brake slows the train for the next.
+      if (n.kind === 'rough' && rough.has((n.piece ?? 0) - 1)) return []
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
       if (inHand && n.kind === 'sight') return []
       const p = placeOf(s, n)
