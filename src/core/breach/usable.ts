@@ -23,7 +23,7 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { boltedDoor, handOn, lockedOf, nearIt } from './locked.ts'
+import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -279,6 +279,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'unasked', at: his }, off })
   }
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
+  /** 430: whole, and with a dressing in his coat: another is nothing he can use, and his hand shows him why. */
+  const has = b.hurt === undefined && b.hands.roll === true
   // Behind everything that can be used (its `off` a half turn more).
   const locked = (t: LockedThing): void => {
     const p = handOn(t, at)
@@ -304,6 +306,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
       const off = offLook(at, yaw, use.at)
       if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })
     }
+    for (const r of looseNow(level, b)) if (has && r.what === 'roll' && r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id)) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z }, zone))
     for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && !(r.what === 'roll' && b.hands.roll === true) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()
   }
@@ -354,7 +357,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
   for (const r of looseNow(level, b)) {
-    if (r.zone !== undefined || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
+    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
+    if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
     add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
   }
   return best()

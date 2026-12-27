@@ -21,6 +21,8 @@ import { groundAt } from '../../src/core/ground/world.ts'
 import { pipeIn, withHallPipe } from '../../src/core/breach/knocker.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
+import { railAt, railEnds } from '../../src/core/breach/rails.ts'
+import { isStair } from '../../src/core/land/stair.ts'
 import { TUBS } from '../../src/core/data/halls.ts'
 import { clearBelow, hallPoint } from '../../src/core/breach/roomPlace.ts'
 import { onHut } from '../../src/level/hutTurn.ts'
@@ -61,6 +63,26 @@ async function stood(spec: string): Promise<BreachAct> {
   if (when === 'hut') {
     const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
     return him(onHut(o.c, o.s.turn, Number(side), Number(far)), o.c, 1.3)
+  }
+  // `counts`: on the rails of the longest tunnel, FAR metres before its stop by the ladder (441); `name`: on open ground FAR metres before the area's gate, SIDE metres aside, his eye on its name (438).
+  if (when === 'counts') {
+    const all = level.rooms!.flatMap((r) => r.hatches), h = all.reduce((x, y) => (tunnelMetres(y) > tunnelMetres(x) ? y : x)), end = railEnds(h)[1], p = railAt(h, end - Number(far)).at
+    return him(p, railAt(h, end - Number(far) + 12).at, 1.7, h.pen)
+  }
+  if (when === 'name') {
+    const g = level.way!.town.gate, i = { x: -Math.sin(g.yaw), z: -Math.cos(g.yaw) }, p = { x: g.at.x + i.x * Number(far) + i.z * Number(side), z: g.at.z + i.z * Number(far) - i.x * Number(side) }
+    return him(p, g.at, groundAt(level, p) + 1.62 + Number(far) * 0.03)
+  }
+  // `tower`: on the landing FAR (0 the lower, 1 the upper) of the mounting tower by the road, his face to the flight that goes down (439).
+  if (when === 'tower') {
+    const s = level.land!.stands.find(isStair)!, [c, d] = [Math.cos(s.yaw), Math.sin(s.yaw)], at_ = (x: number, z: number) => ({ x: s.at.x + x * c + z * d, z: s.at.z - x * d + z * c }), top = Number(far) === 1, w = top ? -1 : 1, y = groundAt(level, s.at) + (top ? 5.64 : 2.82)
+    const on = him(at_(w * 2.65, w * 0.3), at_(0, w * 0.82), 1), out = on.breach.player.at, to = at_(w * 0.6, w * 0.82)
+    return { ...on, breach: { ...on.breach, player: { ...on.breach.player, feet: y, pitch: -0.45, yaw: Math.atan2(-(to.x - out.x), -(to.z - out.z)) } } }
+  }
+  // `lane`: outside the FARth keepers' gate of the area, his face SIDE degrees round from the wall over against it (433).
+  if (when === 'lane') {
+    const h = level.rooms![0]!.hatches[Number(far)]!, o = h.gate.outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
+    return him(o, { x: o.x + d.x * Math.cos(a) - d.z * Math.sin(a), z: o.z + d.z * Math.cos(a) + d.x * Math.sin(a) }, groundAt(level, o) + 1.35)
   }
   // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.
   if (when === 'young') {

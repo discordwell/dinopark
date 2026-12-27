@@ -170,14 +170,16 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string): number => (what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+/** 430 (far-9, twice: "I now think: I carry one already. Would be plain if it told me"): at a dressing he has no room for, his hand goes into his coat and comes up with his own, and that one stays where it lies. In shares of so many seconds: in, up, down again. */
+export const OWN_ROLL = { seconds: 2.8, in: 0.2, up: 0.42, down: 0.76 } as const
 
 /**
  * R381: the hand lamp (breach/handLamp.ts): `asks`: from its being in his coat its key stands on the picture so long, or till he presses it; `hand`: his left hand is at it as he does, and it
  * lights or dies at the press. `beam`: over the light every eye carries (src/game/horror/storm.ts), its strength in the middle, how quickly that falls off to the side, and where it begins to fail
  * and is gone, metres.
  */
-export const LAMP = { asks: { after: 1.9, seconds: 12 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
+export const LAMP = { /** 442 (far-9: it stood there till he pressed it): a few seconds, and once a night. */ asks: { after: 1.9, seconds: 6 }, handSeconds: 0.7, /** Whoever stands within this of where he points it sees him as in a lamp's light, degrees to either side; to the others he is as dark as he was. */ shinesDegrees: 50, beam: { power: 2.1, spread: 15, from: 7, by: 21 } } as const
 
 /**
  * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let

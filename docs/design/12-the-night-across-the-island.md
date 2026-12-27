@@ -105,8 +105,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   the road once a hall has sounded, the next area once he is a little way down one arm. A save has the journey and the night on it, and lays the
   same ground again. Between two legs lies a gate, and he
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
-  them. Once they are shut it grows dark a moment later, wherever he stands and whatever he does (386: far-8 stood ten seconds before a shut gate and thought he had come out on the wrong side; till then it waited for him to go on along the road, for a playtester of 2026-12-24 went out by both of
-  its gates "by accident"). The town's gate shuts in the same way, and what comes after it is below.
+  them. Once they are shut it grows dark as he goes on along the road, and not for looking about (a playtester of 2026-12-24 went out by both of its gates "by accident");
+  or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work. The town's gate shuts in the same way, and what comes after it is below.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
