@@ -43,4 +43,19 @@ const liftWell: LitDef = define('line.well', (press, variant) => {
   return instance(m.finish(false))
 })
 
-export const liftAssets: readonly LitDef[] = [liftWorks, liftHandle, liftWell]
+/** The gate of the stair to its first station, turned about its hinge. */
+const liftGate: LitDef = define('line.gate', (press) => {
+  const root = new Group(), leaf = new Group(), m = new Cut(press)
+  hand.gate(m)
+  leaf.add(m.finish())
+  root.add(leaf)
+  return instance(root, { hold: 1 }, (_clip, t) => { leaf.rotation.y = t })
+})
+/** What has hold of the edge of its cabin. */
+const liftClaws: LitDef = define('line.claws', (press, variant) => {
+  const m = new Cut(press)
+  hand.claws(m, variant)
+  return instance(m.finish(false))
+})
+
+export const liftAssets: readonly LitDef[] = [liftWorks, liftHandle, liftGate, liftClaws, liftWell]

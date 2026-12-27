@@ -98,7 +98,7 @@ import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
-import { liftBelow, liftEntities, liftLamp, liftMoments, liftSees, skyLit } from './liftView.ts'
+import { deckGateEntity, liftBelow, liftEntities, liftLamp, liftMoments, liftSees, skyLit, underSeen } from './liftView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2297,7 +2297,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   lamps.push(...roomLamps(level, b))
   // R294: his gondolas; below ground nothing of them shows.
   if (b.cables !== undefined && b.player.underground === null) {
-    entities.push(...cableEntities(level, b), ...liftEntities(level, b, level.own?.coasters?.length ?? 0))
+    entities.push(...cableEntities(level, b), ...liftEntities(level, b, level.own?.coasters?.length ?? 0), ...deckGateEntity(level, b))
+    entities.splice(0, entities.length, ...underSeen(level, b, entities))
     lamps.push(...cableLamps(level, b))
   } else if (b.cables !== undefined && belowRoom(level, b)) {
     // R402: but the shaft over the high land's hall, and the cabin that comes down it.

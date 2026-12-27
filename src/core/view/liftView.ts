@@ -6,12 +6,13 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CableNight } from '../../contract/ownPark.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
-import { outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
+import { intoCabin, outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
+import { deckGate } from '../breach/deckGate.ts'
 import { cabinNow } from '../breach/cableways.ts'
 import { isLift, type LiftLine } from '../breach/chair.ts'
 import { depthUnder } from '../breach/roomPlace.ts'
 import { overTheGround } from '../breach/aloft.ts'
-import { CHAIR, CHAIR_HANDS as HANDS, LIFT, SKY } from '../data/chair.ts'
+import { CHAIR, CHAIR_HANDS as HANDS, LIFT, SKY, UNDER } from '../data/chair.ts'
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
 import { WARNING } from '../data/look.ts'
 import { CABIN, CABLE } from '../data/ownNight.ts'
@@ -64,8 +65,40 @@ export function liftEntities(level: BreachLevel, b: BreachState, heads: number):
     entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: BRAKE.on + (BRAKE.off - BRAKE.on) * pull }),
     entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI }),
   ]
+  out.push(...claws(b, now, pose, sway))
   if (c.lift.head !== undefined) out.push(entity(`own:liftHead:${line}`, 'coaster.head', hung(pose, sway, 0, HEAD.low, CABIN.half.z + HEAD.out), { facing: pose.facing, scale: HEAD.scale, clip: null, variant: heads }))
   return out
+}
+
+/** The gate at the head of the stair to its first station, its leaf along the rail or across the way (breach/deckGate.ts). */
+export function deckGateEntity(level: BreachLevel, b: BreachState): EntityView[] {
+  const g = deckGate(level)
+  if (g === null || b.cables === undefined || distance(g.at, b.player.at) > 75) return []
+  const n = b.cables[g.line]!.chair!.gate, t = n === undefined ? 1 : Math.min(1, ((b.tick as number) - (n.since as number)) / TICK_HZ / GATE.seconds), shut = n === undefined ? 0 : n.shut ? t : 1 - t
+  // Hung at one side of the way; its own +X goes over to the other, and open it lies back along the deck.
+  const over = { x: g.out.z, z: -g.out.x }, at = { x: g.at.x - over.x * g.half, z: g.at.z - over.z * g.half }
+  return [entity(`own:deckGate:${g.line}`, 'line.gate', v3(at.x, g.at.y, at.z), { facing: exact.atan2(-over.z, over.x), clip: 'hold', clipTime: (1 - shut) * GATE.opens })]
+}
+const GATE = { seconds: 0.35, opens: 1.5 } as const
+
+/** What has come up out of the dark over the edge of the cabin: its claws on the side it stands at, for as long as a blow lasts. */
+function claws(b: BreachState, now: LiftNow, pose: Pose, sway: { readonly across: number; readonly along: number }): EntityView[] {
+  const u = now.n.chair!.under, a = u === undefined ? undefined : b.actors.find((x) => x.id === u.actor)
+  if (u === undefined || a === undefined) return []
+  const from = u.does === 'strikes' ? (b.tick - u.since) / TICK_HZ - (UNDER.draws - CLAWS.up) : u.struck === undefined ? Infinity : (b.tick - u.struck) / TICK_HZ + CLAWS.up
+  if (from < 0 || from > CLAWS.up + CLAWS.stays) return []
+  const at = intoCabin(pose, a.at), me = intoCabin(pose, b.player.at), side = at.x >= 0 ? 1 : -1, up = Math.min(1, from / CLAWS.up) - Math.max(0, (from - CLAWS.up - CLAWS.stays * 0.6) / (CLAWS.stays * 0.4))
+  const p = hung(pose, sway, side * (CABIN.half.x - CABIN.wall / 2), CABIN.side + 0.05 - (1 - up) * 0.7, Math.max(-0.9, Math.min(0.9, me.z)))
+  return [entity(`own:claws:${now.line}`, 'line.claws', p, { facing: pose.facing - side * (Math.PI / 2), variant: u.kind === 'velociraptor' ? 0 : u.kind === 'dilophosaurus' ? 1 : 2 })]
+}
+const CLAWS = { up: 0.22, stays: 0.75 } as const
+
+/** What is under it as it warns and rears: its head up at him, in its warning, for as long as that lasts. */
+export function underSeen(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
+  const now = liftNow(level, b), u = now?.n.chair!.under
+  if (now === null || u === undefined || (u.does !== 'warns' && u.does !== 'strikes')) return all
+  const at = cabinNow(now.c, now.n, now.n.cabin), key = `actor:${u.actor}`
+  return all.map((e) => (e.key !== key ? e : { ...e, facing: exact.atan2(at.x - e.at.x, at.z - e.at.z), clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }))
 }
 
 /** The lamp in it, over the ground and under it. */
