@@ -22,7 +22,7 @@ import type { HousesLevel } from './houses.ts'
 import type { Stile } from '../core/breach/stiles.ts'
 import type { OwnFloor, OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
+import type { Find, HunterIs, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -117,6 +117,8 @@ export interface LevelPack {
    * it feeds where the band put it.
    */
   readonly den?: PenId
+  /** R427: who each of them is by day, as many as `count`; null: nobody he knows. Absent: a night whose hunters are not told apart (breach/animals/alongside.ts `pensOfPacks` has whose they are). */
+  readonly who?: readonly (HunterIs | null)[]
 }
 
 export interface LevelRelay {

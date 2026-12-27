@@ -71,7 +71,7 @@ import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { aidAt, packHolds, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
-import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
+import { heldHome, penCentre, speedOf, whoIs } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
@@ -2494,6 +2494,9 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   // A loose pack hunter's pen became packs (r78): the first of them out of a painted pen is the animal painted.
   const worn = new Set<PenId>()
   for (const a of b.actors) {
+    // R427: where they are told apart each has its own, and whoever has none is as they come.
+    const his = whoIs(level, a)
+    if (his !== undefined) { if (his?.coat !== undefined) coats[`actor:${a.id}`] = his.coat; continue }
     const of = kin.get(a.id)
     if (of) {
       // The rest of a bred one's pack are of its blood (bornOf): its colour is down their backs.
@@ -2524,6 +2527,7 @@ function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly 
   if (!bred.length) return out
   const packs = pensOfPacks(level), led = new Set<number>()
   for (const a of b.actors) {
+    if (whoIs(level, a) !== undefined) continue
     const pen = a.pen ?? (a.pack === null ? null : packs.get(a.pack) ?? null)
     if (pen === null || !bred.some((x) => x.pen === pen)) continue
     const itself = a.pack === null || !led.has(a.pack)
@@ -2540,6 +2544,7 @@ function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly 
 function bornOf(act: BreachAct): ReadonlyMap<string, Look> {
   const { level } = act, out = new Map<string, Look>()
   const of = (pen: PenId): { readonly species: SpeciesId; readonly genes: Genes } | null => { const a = level.animals.find((x) => x.pen === pen); return a?.genes ? { species: a.species, genes: a.genes } : null }
+  for (const a of act.breach.actors) { const his = whoIs(level, a); if (his?.genes !== undefined) out.set(`actor:${a.id}`, lookOf(a.kind as SpeciesId, his.genes)) }
   for (const [id, { pen, itself }] of kinOf(act)) {
     const a = of(pen)
     if (a) out.set(`actor:${id}`, itself ? lookOf(a.species, a.genes) : aLittle(lookOf(a.species, a.genes)))
@@ -2550,7 +2555,7 @@ function bornOf(act: BreachAct): ReadonlyMap<string, Look> {
 }
 /** The frame with what each animal was born with on it, the opening's too, whose kill is staged to the metre and stays as large as it is staged. */
 function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
-  if (!act.level.animals.some((a) => a.genes)) return view
+  if (!act.level.animals.some((a) => a.genes) && !act.level.packs.some((p) => p.who?.some((h) => h?.genes))) return view
   const born = bornOf(act)
   return { ...view, entities: view.entities.map((e) => {
     const traits = born.get(e.key)

@@ -3,6 +3,7 @@ import { onOwnSide } from '../tunnels.ts'
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
+import type { HunterIs } from '../../../contract/journey.ts'
 import { FODDER, LONG, STANDS_CLEAR } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
@@ -137,6 +138,12 @@ export function indexInPack(level: BreachLevel, a: Actor): number {
     first += p.count
   }
   return 0
+}
+
+/** R427: who an animal of a pack is by day; null: nobody he knows; undefined: it is in no pack, or on a night whose hunters are not told apart. */
+export function whoIs(level: BreachLevel, a: Actor): HunterIs | null | undefined {
+  const who = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.who
+  return who === undefined ? undefined : (who[indexInPack(level, a)] ?? null)
 }
 
 // ---------------------------------------------------------------- pens

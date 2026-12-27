@@ -30,7 +30,8 @@ import type { HeartId } from '../data/areas.ts'
 import { lent } from '../areas/site.ts'
 import { postersOf } from '../frontback/line.ts'
 import { WAY_OF } from '../data/waysIn.ts'
-import { dearestIn, gone, roadFrom, startJourney } from './areas.ts'
+import { dearestIn, gone, hisOn, roadFrom, startJourney } from './areas.ts'
+import { hadAfter, legNumber } from './hunters.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
@@ -53,8 +54,8 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Isle, 'areas' | 'seed' | 'bred'>, j: Journey): Laying {
-  const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length)
-  return { halls: 1, hall, finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
+  const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
+  return { halls: 1, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the name, cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -81,7 +82,7 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
   const { through: _t, ...rest } = j
   if (to === 'road') return { ...rest, leg: { kind: 'road', road: roadFrom(isle, j) } }
   const area = to as HeartId
-  return { ...rest, seen: [...j.seen, area], leg: { kind: 'area', area } }
+  return { ...rest, seen: [...j.seen, area], leg: { kind: 'area', area, ...(j.hunters === undefined ? {} : { had: j.hunters }) } }
 }
 
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
@@ -208,7 +209,9 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
 
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
 export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
-  const j = remembering(act), { leg } = j
+  const known = remembering(act), { leg } = known
+  // R427: he is on the leg yet, and what it has had of his hunters by now is what the next can know of.
+  const j: Journey = known.hunters === undefined || known.through !== undefined ? known : { ...known, hunters: hadAfter(known.hunters, act.level, act.breach, legNumber(known)) }
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
 }
 
