@@ -69,7 +69,7 @@ const allClear = (act: BreachAct): BreachAct => {
 
 function reach(act: BreachAct): Found[] {
   const s = shutOff(act.level), missed = new Set(s.lost.map((g) => g.name))
-  // A keepers' gate he does not come to whose hatch he does (527, island 1088: it opened a metre short of a wall) holds nobody.
+  // A keepers' gate he does not come to whose hatch he does (527, island 1088: it opened into a stack of crates) holds nobody.
   const byAnother = (g: (typeof s.lost)[number]): boolean => g.pen !== undefined && g.name === `gate of pen ${g.pen}` && !missed.has(`hatch of pen ${g.pen}`)
   return [...s.lost.map((g): Found => ({ what: `not come to: ${g.name}${byAnother(g) ? ', but to the hatch behind it' : ''}`, at: g.at, why: g.through(), ...(byAnother(g) ? { only: true } : {}) })),...s.held.filter((h) => !getsOff(act, h)).map((h) => ({ what: `holds him: ${h.square.toFixed(1)} m2${h.pen === undefined ? '' : ` in pen ${h.pen}`}`, at: h.at, why: h.through(), act: stoodAt(act, h.at, 0, h.at.y) }))]
 }

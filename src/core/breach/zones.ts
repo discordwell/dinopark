@@ -523,7 +523,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const bare: BreachLevel = { ...given, geometry: { ...given.geometry, colliders: noBoxes } }
   const nav = levelNav(bare)
   const door = regionAt(nav, doorAt)
-  // The heart's houses are stood only after the gates are chosen, so what of them is in a body's way is looked at here: a pen's keepers' gate opened into the wall of the house of nests (island 1088, 2026-12-27).
+  // The heart's houses are stood only after the gates are chosen, so what of them is in a body's way is looked at here: a pen's keepers' gate opened into the crates at the end of the house of nests (island 1088, 2026-12-27).
   const inTheHouses = builtColliders(given.houses?.houses ?? []).filter((c) => c.band === undefined || (c.band.from < HEIGHTS.you.stand && c.band.to > HEIGHTS.step))
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses] } }
 
