@@ -7,6 +7,7 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
+import type { RoadEnd } from '../../contract/journey.ts'
 import { SITE } from '../data/scale.ts'
 import { add, distance, forward, right, scale, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { boundsOf } from '../land/place/site.ts'
@@ -35,17 +36,25 @@ export function townGround(level: Pick<BreachLevel, 'geometry'>): Bounds[] {
   return ends.length === 0 ? [] : [boundsOf(ends.map((p) => ({ min: p, max: p })))]
 }
 
-/** On the road to the town (R339) the whole of its end is the town's: the wall runs from the gate's two ends as far as the ground does. */
-export function townWallAcross({ at, yaw }: { readonly at: Vec2; readonly yaw: number }, ground: Bounds): Collider[] {
-  const side = right(yaw), inside = (p: Vec2): boolean => p.x >= ground.min.x && p.x <= ground.max.x && p.z >= ground.min.z && p.z <= ground.max.z
-  const out: Collider[] = []
-  for (const hand of [-1, 1]) for (let from: number = TOWN_WALL.gate; ; from += TOWN_WALL.bay) {
+/**
+ * On a road of the journey (R339) the wall runs from the two ends of a gate across it: on the road to the town, whose end is all the town's, as far as the ground does; at the gate of an area `ROAD_WINGS` metres
+ * from its middle, where the reserve's wire goes on from it (journey/landEnds.ts). 597: till 2026-12-27 those stood free, and one walked round the post.
+ */
+export function wallAcross({ at, yaw }: { readonly at: Vec2; readonly yaw: number }, ground: Bounds, wide = Infinity): (readonly [Vec2, Vec2])[] {
+  const side = right(yaw), inside = (p: Vec2): boolean => p.x >= ground.min.x && p.x <= ground.max.x && p.z >= ground.min.z && p.z <= ground.max.z, out: (readonly [Vec2, Vec2])[] = []
+  for (const hand of [-1, 1]) for (let from: number = TOWN_WALL.gate; from < wide; from += TOWN_WALL.bay) {
     const [a, b] = [from, from + TOWN_WALL.bay].map((m) => add(at, scale(side, hand * m))) as [Vec2, Vec2]
     if (!inside(a)) break
-    out.push({ id: `way:wall:${out.length}`, shape: { kind: 'wall', a, b, thickness: TOWN_WALL.thick }, blocksMove: true, blocksSight: true })
+    out.push([a, b])
   }
   return out
 }
+/** How far from its middle the wall at an area's gate runs on a road: three bays to either side, the last of them past where the wire turns out round the gate (LAND_ENDS.gate). */
+export const ROAD_WINGS = TOWN_WALL.gate + 3 * TOWN_WALL.bay
+const bodyOf = ([a, b]: readonly [Vec2, Vec2], i: number): Collider => ({ id: `way:wall:${i}`, shape: { kind: 'wall', a, b, thickness: TOWN_WALL.thick }, blocksMove: true, blocksSight: true })
+
+/** The walls at a road's gates. */
+export const roadWalls = (ends: readonly RoadEnd[], ground: Bounds): Collider[] => ends.flatMap((e) => wallAcross(e, ground, e.to === 'town' ? Infinity : ROAD_WINGS)).map(bodyOf)
 
 export function townWall(level: BreachLevel, park: ParkState): Collider[] {
   const { way, cellWorldMetres: m } = level
@@ -76,5 +85,5 @@ export function townWall(level: BreachLevel, park: ParkState): Collider[] {
   }))
   // Where a house's own wall stands on the line, that is the wall.
   const stands = ([p, q]: readonly [Vec2, Vec2]): boolean => [0.1, 0.3, 0.5, 0.7, 0.9].every((t) => { const c = { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }; return solids.some((s) => signedDistance(s.shape, c).distance < 0.4) })
-  return bays.filter((b) => !stands(b)).map(([a, b], i) => ({ id: `way:wall:${i}`, shape: { kind: 'wall', a, b, thickness: TOWN_WALL.thick }, blocksMove: true, blocksSight: true }))
+  return bays.filter((b) => !stands(b)).map(bodyOf)
 }
