@@ -57,7 +57,7 @@ export function nextOn(isle: Isle, tick: number): NextOut | null {
   const rest = isle.outs > 0 ? Math.max(0, UNREST.rests - (tick - isle.lastOver) / MONTH_TICKS) : 0
   const all = herdsOf(isle, tick).flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] })
   const first = all.sort((p, q) => (p.months === q.months ? q.near - p.near : p.months - q.months))[0] ?? null
-  const next = first && { ...first, months: Math.max(first.months, rest) }
+  const next = first && (rest > 0 ? { ...first, months: Math.max(first.months, rest) } : first)
   comes.set(isle, { tick, next })
   return next
 }
