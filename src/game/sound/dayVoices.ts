@@ -14,6 +14,7 @@ import { chainPulls, divesDown, pieceLaid, ridersScream, trainRushes } from './c
 import { GLASS_SOUND } from '../../core/data/glassSound.ts'
 import { clawsOver, paneThuds, spitLands } from './glassVoices.ts'
 import { lineOpens, lineTune, sightCounts, sightSpoils, towerSet } from './lineVoices.ts'
+import { campKettle, campWaltz } from './campVoices.ts'
 import { cameraTakes, eveningPhrase } from './eveningVoice.ts'
 import { rocketOpens, rocketRises } from './rocketVoice.ts'
 import { cry, plunge } from './skyVoices.ts'
@@ -639,7 +640,7 @@ const scratch = (s: Strike): void => {
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `evening.${string}` | `line.${string}` | `coaster.${string}` | `ride.${string}` | `glass.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `evening.${string}` | `camp.${string}` | `line.${string}` | `coaster.${string}` | `ride.${string}` | `glass.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -705,6 +706,8 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'sky.rocket': (s) => rocketOpens(into(s, ROCKET_SOUND.level)),
   'evening.phrase': (s) => eveningPhrase(into(s, EVENING_TUNE.level)),
   'evening.camera': (s) => cameraTakes(into(s, 0.16)),
+  'camp.kettle': campKettle,
+  'camp.waltz': campWaltz,
   'coaster.piece': (s) => pieceLaid(into(s, COASTER_SOUND.piece.level)),
   'coaster.chain': (s) => chainPulls(into(s, COASTER_SOUND.chain.level)),
   'coaster.rush': (s) => trainRushes(into(s, COASTER_SOUND.rush.level)),

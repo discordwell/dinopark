@@ -90,6 +90,18 @@ export const chain: CoasterHand['chain'] = (m, spots) => {
   }
 }
 
+export const brake: CoasterHand['brake'] = (m, spots) => {
+  const inner = gauge - 0.42
+  for (let i = 1; i < spots.length; i++) for (const s of sides) {
+    const a = spots[i - 1]!, b = spots[i]!, edge = (color: string, x: number, y: number, u: number, v: number) => run(m, a, b, color, s * x, y, s * u, v)
+    edge('#ed4034', inner - 0.62, 0.42, inner, 0.42)
+    edge('#ae3537', inner - 0.62, 0.02, inner - 0.62, 0.42)
+    edge('#ae3537', inner, 0.42, inner, 0.02)
+    // A pale stripe across every other shoe, as a brake has that is to be seen.
+    if (i % 2) { const p = (x: number, t: number) => between(across(a, s * x, 0.46), across(b, s * x, 0.46), t); m.quad(paper, p(inner - 0.62, 0.3), p(inner, 0.3), p(inner, 0.62), p(inner - 0.62, 0.62)) }
+  }
+}
+
 // Long struts end inside another timber or a socket. Leave their buried ends open.
 function strut(m: Cut, color: string, a: V, b: V, along: V, width: number, count: number) {
   const unitCross = (u: V, v: V): V => {

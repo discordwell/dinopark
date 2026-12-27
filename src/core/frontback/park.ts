@@ -347,8 +347,8 @@ export interface LineBack {
 
 /** The eight ways a train goes, clockwise from north. */
 export type Way8 = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
-/** Where a piece of track ends: the middle of a square, the way the train goes there, and how high, in steps (COASTER.stepM). What lies between two of them is one piece (coaster.ts). `glass` (R351): the piece that ends here runs in a tunnel, on the ground (`up` 0 at both its ends). */
-export interface TrackNode { readonly cell: number; readonly way: Way8; readonly up: number; readonly glass?: true }
+/** Where a piece of track ends: the middle of a square, the way the train goes there, and how high, in steps (COASTER.stepM). What lies between two of them is one piece (coaster.ts). `glass` (R351): the piece that ends here runs in a tunnel, on the ground (`up` 0 at both its ends). `brake` (D380): on the piece that ends here the train is held to what its curve bears. */
+export interface TrackNode { readonly cell: number; readonly way: Way8; readonly up: number; readonly glass?: true; readonly brake?: true }
 /** A coaster's station, two squares by two as a gondola's: people come up at the side it faces, the track runs along the other. */
 export interface CoasterStation {
   readonly corner: number
@@ -391,7 +391,7 @@ export interface Drawing {
   readonly id: number
   readonly name: string
   readonly flip: boolean
-  readonly track: readonly { readonly x: number; readonly y: number; readonly way: Way8; readonly up: number; readonly glass?: true }[]
+  readonly track: readonly { readonly x: number; readonly y: number; readonly way: Way8; readonly up: number; readonly glass?: true; readonly brake?: true }[]
   readonly look: CoasterLook
   readonly ink: FbCoaster['ink']
   readonly tune: LineTune
@@ -525,6 +525,8 @@ export interface FbPark {
   readonly sale?: Sale | undefined
   /** Those who wait in crates for the move and never had a pen here, in the order they were bought. */
   readonly ahead?: readonly Ahead[]
+  /** Names of animals that were his and are not any more, the first gone first (running/rounds.ts); absent: nobody has gone. */
+  readonly gone?: readonly string[]
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined

@@ -17,11 +17,15 @@ export interface JeepLook {
   readonly lamps: 0 | 1 | 2
   /** What came to it has been at it: 0 whole, 1 struck, 2 torn open. */
   readonly struck: 0 | 1 | 2
+  /** R430: the driver's door is a piece of its own (`doorLeaf`), for it moves under his hand, and there is glass in the other. */
+  readonly apart?: boolean
 }
 
 export interface JourneyHand {
   /** All of the jeep but its steering wheel. 2.4 m wide, 2.1 high, 4.5 long, on its wheels. It stands beside `prop.jeep` wrecks and has to be the same make of car. */
   jeep(m: Cut, look: JeepLook): void
+  /** R430: its driver's door alone, from its hinge along +X, the outside to +Z; its glass whole (0), cracked (1) or gone (2). */
+  doorLeaf(m: Cut, glass: 0 | 1 | 2): void
   /** The steering wheel in its own frame: its hub at the middle, its rim in the plane z 0, about 0.42 across, facing the driver at -Z. The game sets it at WHEEL and turns it. */
   wheel(m: Cut): void
   /**

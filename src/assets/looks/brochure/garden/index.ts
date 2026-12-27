@@ -119,8 +119,10 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       glass.surface = tile.lit
       if (worn) corner.lampGlass(glass, worn)
       else garden.lampGlass(glass, col)
-      root.add(m.finish(), glass.finish(false))
-      return instance(root)
+      const shines = glass.finish(false)
+      root.add(m.finish(), shines)
+      // `dead`: one that has gone out by a road of the night (R432).
+      return instance(root, { dead: 1 }, (clip) => { shines.visible = clip !== 'dead' })
     }),
     define('garden.topiary', (press, variant) => {
       const m = new Cut(press), greens = garden.leaves.map(hex)

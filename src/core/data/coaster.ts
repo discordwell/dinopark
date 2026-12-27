@@ -55,6 +55,9 @@ export const COASTER_RUN = {
   /** Metres a second: out of the station and on the chain; and the least a train goes by itself. Under that a chain takes it. */
   chain: 6.5,
   least: 4,
+  /** A brake, coming home and on a piece that has one (D380): metres a second a second; and the share of what a curve bears that it holds the train to. */
+  brakes: 13,
+  held: 0.96,
   /** The clock runs a train so many times faster than its speed says, as it runs a day in two minutes. */
   faster: 3,
   /** Ticks a train stands in the station. */

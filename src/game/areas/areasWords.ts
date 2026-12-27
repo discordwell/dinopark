@@ -138,20 +138,6 @@ export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly k
     : on ? `Guests shoot the ${pack.name} over the ${pack.keep} you keep, ${money(headM)} each. Fewer come to look, and beds and pens near by mind the guns.`
       : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
 
-/**
- * Some days before a herd is as many as its ground feeds, what comes then (D396; home/door, 2026-12-27): by whoever looks after the first of those with a name on it, in the order of ROSTER, or by the guide.
- * All of it is so (range.ts herdNight): they breed toward that number, reach it, and nobody has to go.
- */
-export const HERD_FULL: readonly ((n: number) => string)[] = [
-  (n) => `There is grass out there for ${n}. When they are that many they stop having young. Nobody goes without dinner.`,
-  (n) => `I have told them that there is grass for ${n}, and then no more young. They took it better than I did.`,
-  (n) => `Nobody has to be sent away. There is grass for ${n}, and when it is full they stop having young by themselves.`,
-  (n) => `${n}, and then no more young. The grass has decided it, not I. It is in the book.`,
-  (n) => `When there are ${n} of them out there, no more are born. Then they wait. So do I.`,
-  (n) => `There is grass for ${n}, and then they stop having young. I asked twice, to be sure.`,
-]
-export const HERD_FULL_GUIDE = (n: number): string => `There is grass here for ${n}. When they are that many they stop having young, and nobody goes hungry.`
-
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
@@ -574,7 +560,7 @@ export const SAY = {
   /** Over what was just set down, while the clock stands (R359). */
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
   /** What becomes of a herd nothing hunts, under its count (day-7, D396: "I ask myself what I do when it is full"). */
-  fills: (n: number): string => `At ${n} they stop having young. Nobody goes hungry.`,
+  fills: (n: number): string => `At ${n} they stop having young.`,
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Nobody with a name is sold.', home: (names: string, many: boolean): string => `Taken down, ${names} ${many ? 'go' : 'goes'} into ${many ? 'their crates' : 'its crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Take the ${n} ${what} back −${money(m)}` },
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `The ${money(paidM)} it brought goes back too` : ''), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */

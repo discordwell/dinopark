@@ -100,6 +100,8 @@ export interface GardenHand {
   /** The tab was left: what stood in it as new has been seen. */
   left(): void
   holding(): Held | null
+  /** The colour of what is in hand, by its place in the garden's inks. */
+  ink(): number
   /** A press and a pull draws a row of what is in hand, or takes up what it crosses; with anything else in hand it moves the view, as with nothing (day-3: a pull set down a statue). */
   draws(): boolean
   /** A click in the tab. */
@@ -552,6 +554,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
+    ink: () => (held && held !== 'take' ? inkOf(held) : 0),
     draws: () => held === 'take' || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))

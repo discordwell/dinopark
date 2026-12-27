@@ -157,7 +157,7 @@ export interface Thought {
 export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: readonly PairMind[]): Thought {
   const player = input.player
   const speed = input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS
-  const hidden = player.inside !== null || player.underground !== null || input.doorGrace
+  const hidden = player.inside !== null || player.underground !== null || input.doorGrace || input.shutIn === true
   // The light you stand in is asked for once something is near enough for it to matter.
   const farthest = Math.max(P.eyes.runMetres, P.eyes.standMetres * P.eyes.lit, P.hunt.standMetres * P.hunt.lit)
   const inLight = !hidden && input.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) <= farthest) && (input.inLight?.() ?? input.lit)
@@ -312,7 +312,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
   const endNow = (lead: ActorId | undefined): EndNow => ({ tick, pair: [...pair].sort((a, b) => (a.id === lead ? -1 : b.id === lead ? 1 : a.id - b.id)), pen, trail: input.trail ?? [], say: (a, what) => say(events, m, a, what), other: now.other })
   // R401: a bang near by that hits nobody, and it is off, whatever it was about; those that know his gun know better (learned.ts), and what is kept in a pen has nowhere to go.
-  if (now.loud?.kind === 'shot' && !now.hits && pen === null && !asleepIn && learned === undefined && (m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || (m.knows === 'ending' && m.ends!.how !== 'flees'))
+  if (now.loud?.kind === 'shot' && !now.hits && pen === null && !asleepIn && learned === undefined && (m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || m.knows === 'atGlass' || (m.knows === 'ending' && m.ends!.how !== 'flees'))
     && !pair.some((a) => a.mode === 'leap') && pair.some((a) => distance(a.at, now.loud!.at) <= BANG.metres)) {
     const far = BANG.runs[input.bangs ?? 0], off = far === undefined ? null : fleesFrom(level, calmed(m), endNow(undefined), spot(now.loud.at), far)
     if (off !== null) return off
@@ -539,8 +539,8 @@ function upNow(m: PairMind): PairMind {
 }
 
 /** A mind with what it was after gone. */
-function calmed(m: PairMind): PairMind {
-  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, ...rest } = m
+export function calmed(m: PairMind): PairMind {
+  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, glass: _l, ...rest } = m
   return { ...rest, sure: 0 }
 }
 
@@ -684,6 +684,19 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
     if (sent !== null) return b.prowl!.map((x) => (x.pack === m.pack ? sent : x))
   }
   return null
+}
+
+/** R430: a calm pair no farther than `metres` from a car goes to look at it, as one that was sent; there it casts about. `due`: whether one so far off has to set out now. Null: none is there yet, or it is not time; 'none': nobody will. */
+export function looksAtCar(level: BreachLevel, b: BreachState, at: Vec2, metres: number, due: (metres: number) => boolean): readonly PairMind[] | 'none' | null {
+  // Those that lifted their heads at the groan of it as well: they come all the same.
+  const pairs = calmPairs(level, { ...b, prowl: b.prowl!.map((m) => (m.knows === 'curious' || m.knows === 'givingUp' ? { ...calmed(m), knows: 'unaware' as const, since: b.tick } : m)) }, at, metres).filter(({ m }) => m.looked === undefined)
+  if (pairs.length === 0) return 'none'
+  if (!due(pairs[0]!.d)) return null
+  for (const { m, first } of pairs.slice(0, 3)) {
+    const spot = openNear(level, fitOf(first.kind), { ...at, y: groundAt(level, at) }, 5), sent = spot === null ? null : sentBy(level, b, m, first, spot)
+    if (sent !== null) return b.prowl!.map((x) => (x.pack === m.pack ? { ...sent, visits: { ...sent.visits!, casts: true as const } } : x))
+  }
+  return 'none'
 }
 
 /** R389: a pair that is out goes home to look: by its own way to near a place, as fast as it can while he cannot hear it. Null: it has other business, or no way there. */
@@ -886,6 +899,8 @@ export function prowlOn(level: BreachLevel, given: Actor, mind: PairMind, i: num
       return homeOn(level, a, mind, round, i, tick, begun)
     case 'guarding':
       return guardOn(level, a, mind, i, tick)
+    case 'atGlass':
+      return toTheGlass(level, a, mind, i, tick)
     case 'ending':
       return endOn(level, a, mind, tick, paceOf(round), (x, way, pace) => down(level, x, way, pace, P.turn.quick, tick), (from, to) => turned(from, to, P.turn.easy), inMode)
     case 'shy':
@@ -1163,6 +1178,16 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   return on.way.length === 0 ? inMode(on.a, doing(a, g.eats === true ? 'eats' : 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
 }
 
+/** R430: one of a pair on its way to a car he sits in, or off again from it; at the car journey/atTheGlass.ts moves it. */
+function toTheGlass(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
+  const to = mind.glass?.to[i] ?? null
+  if (to === null) return inMode(a, doing(a, a.prowl?.does ?? 'looks', tick))
+  if (distance(a.at, to) <= 0.6) return inMode(a, doing(a, 'listens', tick))
+  const kept = (a.prowl?.does === 'goes' || a.prowl?.does === 'walks') && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 0.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
+  const { pace } = mind.glass!, on = down(level, a, kept, pace, pace > 2 ? P.turn.quick : P.turn.easy, tick)
+  return inMode(on.a, on.way.length === 0 ? doing(a, 'listens', tick) : doing(a, pace > 2 ? 'goes' : 'walks', tick, { way: on.way }))
+}
+
 /** `pack` set to guard a hatch, until `until`. */
 export const standGuard = (minds: readonly PairMind[], pack: PackId, guards: NonNullable<PairMind['guards']>, tick: Tick): readonly PairMind[] =>
   minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.hatch === guards.hatch && m.guards.eats === guards.eats ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
@@ -1197,4 +1222,4 @@ export const liesStill = (b: Pick<BreachState, 'prowl'>, a: Actor): boolean => {
 
 /** Whether a prowling pair is after you now, near enough that a hurt does not mend and your hands stay ready (hits.ts, the view). */
 export const prowlersMind = (b: Pick<BreachState, 'prowl' | 'actors' | 'player'>, metres = 45): boolean =>
-  b.prowl !== undefined && b.prowl.some((m) => (m.knows === 'searching' || m.knows === 'coming' || m.knows === 'shy') && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) <= metres))
+  b.prowl !== undefined && b.prowl.some((m) => (m.knows === 'searching' || m.knows === 'coming' || m.knows === 'shy' || m.knows === 'atGlass') && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) <= metres))
