@@ -39,7 +39,7 @@ export function createAround(root: Group): Around {
   far.visible = false
   root.add(far)
   let sky: Mesh<SphereGeometry, ShaderMaterial> | null = null
-  let glow: { readonly lamps: readonly Light[]; readonly own: Area; readonly points: Points<BufferGeometry, ShaderMaterial> } | null = null
+  let glow: { readonly lamps: readonly Light[]; readonly own: Area['site']['coasters']; readonly points: Points<BufferGeometry, ShaderMaterial> } | null = null
   const drop = (id: HeartId): void => { const m = made.get(id); if (m) { m.mesh.removeFromParent(); m.mesh.geometry.dispose(); made.delete(id) } }
   return {
     show(lens, others, base, { dark, lamps, here: own }) {
@@ -47,28 +47,35 @@ export function createAround(root: Group): Around {
       if (glow) glow.points.visible = far.visible && dark > 0
       if (sky) sky.visible = far.visible
       if (lens === null) return
-      // One a frame while he waits; whatever is still wanting as he sits down, then.
+      // One a frame while he waits; whatever is still wanting as he sits down, then. What changes in them while he rides he sees the next time: made anew under way it was a frame of 160 ms.
       for (const { area } of others) {
-        if (made.get(area.id)?.of === area) continue
+        const is = made.get(area.id)?.of
+        if (is === area || (is && lens !== 'soon')) continue
         drop(area.id)
         const mesh = standing(area)
         far.add(mesh)
         made.set(area.id, { of: area, mesh })
         if (lens === 'soon') return
       }
-      if (lens === 'soon') return
+      const lit = (): void => {
+        glow?.points.removeFromParent()
+        glow?.points.geometry.dispose()
+        glow = { lamps, own: own.site.coasters, points: glows(lamps, [{ area: own, x: 0, z: 0 }, ...others.map((a) => { const s = areaSpec(a.area.id); return { area: a.area, x: s.x - base.x, z: s.z - base.z } })]) }
+        root.add(glow.points)
+      }
+      if (lens === 'soon') {
+        if (glow?.lamps !== lamps || glow.own !== own.site.coasters) lit()
+        glow!.points.visible = false
+        return
+      }
       const here = new Set(others.map((a) => a.area.id))
       for (const [id, { mesh }] of made) { const s = areaSpec(id); mesh.visible = here.has(id); mesh.position.set(s.x - base.x, 0, s.z - base.z) }
       if (!sky) root.add(sky = skyDome())
       sky.position.copy(lens.position)
       sky.material.uniforms.dark!.value = dark
       if (dark <= 0) return
-      if (glow?.lamps !== lamps || glow.own !== own) {
-        glow?.points.removeFromParent()
-        glow?.points.geometry.dispose()
-        glow = { lamps, own, points: glows(lamps, [{ area: own, x: 0, z: 0 }, ...others.map((a) => { const s = areaSpec(a.area.id); return { area: a.area, x: s.x - base.x, z: s.z - base.z } })]) }
-        root.add(glow.points)
-      }
+      if (!glow) lit()
+      if (!glow) return
       glow.points.visible = true
       glow.points.material.uniforms.dark!.value = dark
       glow.points.material.uniforms.tall!.value = innerHeight * Math.min(2, devicePixelRatio)

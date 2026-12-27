@@ -363,9 +363,10 @@ await driveBuild(3000, async (page, url) => {
     const looked = async (on: (s: number) => Promise<void>, rides: readonly string[]): Promise<{ readonly all: string; readonly cards: readonly string[] }> => {
       const cards: string[] = []
       let all = ''
-      for (const tab of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-a="tab"]')].map((b) => b.dataset.v!))) { await press(`[data-a="tab"][data-v="${tab}"]`); await on(0.3); all += await words() }
+      const TABS = '[data-a="tab"], [data-action="tab"]', RIDES = '[data-a="tab"][data-v="rides"], [data-action="tab"][data-tab="rides"]'
+      for (let i = 0; i < (await page.locator(TABS).count()); i++) { await page.evaluate(({ s, i }) => document.querySelectorAll<HTMLElement>(s)[i]?.click(), { s: TABS, i }); await on(0.3); all += await words() }
       for (const id of rides) {
-        await press('[data-a="tab"][data-v="rides"]')
+        await press(RIDES)
         await on(0.3)
         check(await press(`[data-id="${id}"]`), `the card of ${id} is opened`)
         await on(1.5)
