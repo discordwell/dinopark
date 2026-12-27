@@ -462,8 +462,9 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     const found = [...through, ...penOf].filter(whole).flatMap((p) => { const r = unwalked.find((x) => x.fit === fitOf(p.species)); return r === undefined ? [] : [{ p, r }] })[0]
     if (found === undefined) break
     const { p, r } = found, { den: _den, at: _at, ...own } = p, stop = r.stops[0]!.at
-    const one: LevelPack = { ...own, id: (Math.max(...level.packs.map((x) => x.id as number), ...parted.map((x) => x.id as number)) + 1) as PackId, count: 1, at: { x: stop.x, z: stop.z } }
-    parted.push({ ...p, count: p.count - 1 }, one)
+    const who = (from: number, to: number): Pick<LevelPack, 'who'> => (p.who === undefined ? {} : { who: p.who.slice(from, to) })
+    const one: LevelPack = { ...own, ...who(p.count - 1, p.count), id: (Math.max(...level.packs.map((x) => x.id as number), ...parted.map((x) => x.id as number)) + 1) as PackId, count: 1, at: { x: stop.x, z: stop.z } }
+    parted.push({ ...p, count: p.count - 1, ...who(0, p.count - 1) }, one)
     through.push(one)
     unwalked.splice(unwalked.indexOf(r), 1)
     rounds.push(given(level, one, r))
@@ -515,7 +516,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     }
     still('feeds')
   })
-  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: [...level.packs.map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
+  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: [...level.packs.map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count, ...(part.who === undefined ? {} : { who: part.who }) } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
 }
 
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */

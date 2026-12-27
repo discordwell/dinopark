@@ -25,10 +25,25 @@ export type Goal = HeartId | 'town'
 
 /** One leg of the night. */
 export type Leg =
-  | { readonly kind: 'area'; readonly area: HeartId }
+  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
   | { readonly kind: 'road'; readonly road: RoadSpec }
 
+/** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own. */
+export interface HomeOf { readonly area: HeartId; readonly home: number }
+/** R427: who one of the night's hunters is by day: one with a name, as he has it, or, without, one of so many on a range. */
+export interface HunterIs extends HomeOf { readonly name?: string; readonly coat?: string; readonly genes?: Genes }
+/** So many of a kind that can come: one with a name, or heads of a range. */
+export interface HuntersOf extends HunterIs { readonly species: PackSpecies; readonly n: number; /** One with a name that runs on a range (R425): which. */ readonly range?: number }
+/** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); `back`: the named that have walked tonight and live, once the others are out; and the kind he owns most of, for where he has too few. */
+export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies }
+/** R427: what the night has had of them: those that have walked, by their homes, and the last leg they were on (0 the landing, 1 the road out of it); and how many of them fell. */
+export interface HadHunters { readonly came: readonly (HomeOf & { readonly n: number; readonly leg: number })[]; readonly fell: readonly (HomeOf & { readonly n: number })[] }
+/** R427: a pair out on a road: its kind, and who each of the two is; null: nobody he knows. */
+export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
+
 export interface Journey {
+  /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
+  readonly hunters?: HadHunters
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
   readonly areas: readonly HeartId[]
   /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
@@ -127,6 +142,8 @@ export interface Laying {
   readonly passing?: readonly PassingKind[]
   /** R402: what the high land's old lift wears, where he hung no line there. Absent: it is not the high land, or he hung none anywhere and has no animal there. */
   readonly lift?: LiftLook
+  /** R427: whose its hunters are. Absent: a night from before that. */
+  readonly his?: HisHunters
 }
 /** R402: the name, cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). */
 export type LiftLook = Partial<Pick<OwnLine, 'name' | 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
@@ -204,6 +221,8 @@ export interface RoadSpec {
   readonly wild: SpeciesId
   /** The kinds of the island's own that hunt out here (R141). */
   readonly hunters: readonly PackSpecies[]
+  /** R427: the pairs that are out on it, the first of them first, as many as a road can have. Absent: a night from before that; they are of `hunters`, by turns. */
+  readonly pairs?: readonly RoadPair[]
   /** R371: nothing stands across it in a jeep's lamps: that has been tonight. */
   readonly crossed?: true
   /** R418: how many cars he has driven tonight as he comes out on it, and whether one has died under his hand: its own has the next one's scene (journey/carScenes.ts). Absent: a night from before 2026-12-27, whose cars go by the road's number. */
