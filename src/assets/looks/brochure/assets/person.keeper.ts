@@ -59,6 +59,7 @@ export default define('person.keeper', (press, variant) => {
     shirt: press.night ? LEATHER : gold,
     accent: own?.[2] ?? (press.night ? FLEECE : cream),
     beard: v === 3 || v === 5,
+    jacket: press.night,
     hat(m) {
       if (own) return HEADS[v]!(m, own[1], own[2])
       // His cap is wherever he lost it.
