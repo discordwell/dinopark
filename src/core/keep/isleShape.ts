@@ -1,14 +1,14 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
 import type { Camp } from '../../contract/journey.ts'
-import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
+import type { Crew, CrewMan, Hunt, Hunted, LostMan, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
-import type { Home } from '../areas/homes.ts'
 import type { Host } from '../areas/host.ts'
 import type { Litter } from '../areas/litter.ts'
 import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
 import type { Goer, OwnDay } from '../areas/ownDay.ts'
 import type { TownIs } from '../areas/ourTown.ts'
+import type { Home } from '../areas/homes.ts'
 import type { SeatTold } from '../areas/seatTold.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
@@ -63,7 +63,7 @@ const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives
 const jar = thing<Jar>({ trait, copy, of: orNull(str) })
 const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
 const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), homes: flag })
-const homes = thing<NonNullable<Bred['homes']>>({ sent: list(thing<Home>({ name: orNull(str), species, to: num, day: num })), n: num, word: num })
+const homes = thing<NonNullable<Bred['homes']>>({ sent: list(thing<Home>({ name: orNull(str), species, to: num, day: num })), n: num })
 const bred = thing<Bred>({
   looks: maybe(orNull(looks)), seen: maybe(list(str)), homes: maybe(homes),
   met: list(trait), clutches: num, want: later(orNull(want), null), got: list(thing<Bred['got'][number]>({ want, who: num, day: num })), kin: list(kin), asked: later(orNull(thing<NonNullable<Bred['asked']>>({ species, what: asked, on: num })), null),

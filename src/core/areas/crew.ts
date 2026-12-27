@@ -57,8 +57,6 @@ export interface Hunt {
   readonly animals: readonly Hunted[]
   /** People it hurt, guests and the park's own. */
   readonly hurt: number
-  /** Those who have told him of it. */
-  readonly told: readonly string[]
 }
 /** The hunt of this day, till the next dawn. */
 export const huntToday = (isle: Pick<Isle, 'crew' | 'day'>): Hunt | null => (isle.crew?.hunt?.day === isle.day ? isle.crew.hunt : null)

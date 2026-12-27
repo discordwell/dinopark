@@ -21,8 +21,8 @@ import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, Pe
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
-import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
+import type { Deed, DeedKind } from './deeds.ts'
 import type { Host } from './host.ts'
 import type { OwnDay } from './ownDay.ts'
 import type { Litter } from './litter.ts'
@@ -126,8 +126,8 @@ export interface Bred {
   readonly looks?: LooksFor | null
   /** What eggs of each kind have shown all over, by kind, trait and copy, besides the kin. */
   readonly seen?: readonly string[]
-  /** Those that have gone to homes of their own, till word has come of them; how many went, and the day of the last word (homes.ts). */
-  readonly homes?: { readonly sent: readonly Home[]; readonly n: number; readonly word: number }
+  /** The last of those that have gone to homes of their own, and how many went (homes.ts). */
+  readonly homes?: { readonly sent: readonly Home[]; readonly n: number }
   /** Traits he has met, in the order he met them: only these are named on a card. */
   readonly met: readonly Trait[]
   /** Clutches laid so far. */
@@ -447,9 +447,8 @@ export type Happened =
   /** The one he wanted is here. */
   | { readonly kind: 'got'; readonly area: HeartId; readonly who: number; readonly name: string }
   | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
-  /** One nobody had a use for has gone to a home of its own; and word from there, of one of them or of an egg (homes.ts). */
+  /** One nobody had a use for has gone to a home of its own (homes.ts). */
   | { readonly kind: 'home'; readonly area: HeartId; readonly name: string; readonly species: SpeciesId; readonly to: number; readonly paidM: number }
-  | { readonly kind: 'word'; readonly name: string | null; readonly species: SpeciesId; readonly to: number }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
 /** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */

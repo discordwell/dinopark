@@ -95,9 +95,8 @@ import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt } from '../running/rideHand.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
-import { createAloud, type AtRail } from '../running/aloud.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
-import { givenComes, givenRail } from '../../core/view/givenWords.ts'
+import { givenComes } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
@@ -144,11 +143,11 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
-import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PARTY_THANKS, PRINT_SAYS, TILL_DUSK, givesOf } from '../../core/view/partyWords.ts'
-import { ASHORE, atTheRail, heardThere, partyLacks, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, shipFor, stoneOffer, tailOf } from './partyView.ts'
+import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PRINT_SAYS, givesOf } from '../../core/view/partyWords.ts'
+import { ASHORE, atTheRail, partyLacks, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, shipGone, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, footSmall, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
+import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
@@ -489,8 +488,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** These words while this holds. */
   const while_ = (text: string, holds: () => boolean) => (): string | null => (holds() ? text : null)
   const wishSaid = new Map<HeartId, number>()
-  const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, () => (wishNow(r.isle, h)?.id === w.id ? WISH_ASKED(w.id, whereOf(r.isle, h, w.id), areaOf(r.isle, h)?.ranges.some((x) => x.pack !== null) === true)
- : null), 9, w.id) }
+  /** Its row says what is asked for. What is said besides: the owner's own line, as the wish comes; and where he has `clicked` it, the rule it hangs on, if there is one. */
+  const sayWish = (h: HeartId, clicked = false): void => {
+    const w = wishNow(r.isle, h), words = (): string | null => (wishNow(r.isle, h)?.id === w?.id && w ? WISH_SAYS[w.id] ?? (clicked ? WISH_RULE(w.id, whereOf(r.isle, h, w.id), areaOf(r.isle, h)?.ranges.some((x) => x.pack !== null) === true) : null) : null)
+    if (w && words() !== null) say(h, words, 9, w.id)
+  }
   /** An ask that was clicked: where it is done stays ringed till something else is done; and with the animal in hand that makes a tower (`tool`), the ground for it. */
   let shown: { readonly heart: HeartId; readonly wish: WishId; readonly tool: string | null } | null = null
   const ringNow = (): Where | null => { const w = shown && wishNow(r.isle, shown.heart); return shown && w?.id === shown.wish && active === shown.heart ? whereOf(r.isle, shown.heart, w.id) : null }
@@ -499,7 +501,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const w = wishNow(r.isle, h), at = w && whereOf(r.isle, h, w.id)
     // Asked for, it is said now, whoever is speaking.
     line$ = null
-    sayWish(h)
+    sayWish(h, true)
     if (!w || !at) return
     if (active !== h || looking || view.half > WHOLE_FROM) enter(h)
     putDown()
@@ -546,14 +548,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const showLost = (l: Lost, picture: string | null): void => { post({ html: lostNote(r.isle, l, picture), seconds: 24, slows: true, from: l.animal.name }); sound('ui.card') }
   /** Whoever looks after the one that goes next has seen it begin, and says so once for each animal and cure, on no two days running (R332: three in a row got out before anybody named one). */
   let warned = -9
-  /** Those who have been named to him as the next to try their fence, till they have been out (D340). */
-  const tipped = new Set<string>(), named = (all: readonly { readonly area: HeartId; readonly pen: number }[]): void => { for (const g of all) tipped.add(nameOf(g.area, g.pen)) }
   const warnNow = (): void => {
     const t = threatOf(r, quiet)
     if (!t?.warns || !t.at || r.isle.day < warned + 2 || said.has(`warns:${t.why}`)) return
     said.add(`warns:${t.why}`)
     warned = r.isle.day
-    named(t.soon)
     say(t.at.area, () => { const n = threatOf(r, quiet); return n?.why === t.why && !r.escape ? n.warns : null }, 14, undefined, undefined, 'The head keeper')
   }
   /** What is clicked on such a letter, on the island's map or by the asks. */
@@ -571,7 +570,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let paidTo = 0
   /** What the island brought last by itself (core/areas/pace.ts): the next new thing has to wait for it. */
   let brought: Brought | null = null
-  /** When the cruise line's people had their ride, and missed the boat for it (partyView.ts shipFor). */
+  /** When the cruise line's people had their ride, and missed the boat for it (partyView.ts shipGone). */
   let shipMet: number | null = null
   const looked = (...things: Brought['thing'][]): void => { if (brought && !brought.looked && things.includes(brought.thing)) brought = { ...brought, at: r.tick, looked: true } }
   const letterUp = (): void => {
@@ -637,7 +636,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       case 'dusk':
         if (h.day === 1) once('night', null, SAY.night)
-        for (const { from, text, who } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16, undefined, undefined, from); ahead(text); leads = { text, go: () => showFilm(who) } }
+        for (const { text, who } of DUSK_FILM(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16); ahead(text); leads = { text, go: () => showFilm(who) } }
         break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
       case 'mended': say(null, SAY.mended(nameOf(h.area, h.pen)), 5); break
@@ -673,8 +672,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         const by = broughtBy(huntToday(r.isle))
-        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut, by, { nth: r.isle.met.length - 1, named: result.animals.find((a) => tipped.has(a.name))?.name ?? null }), since: clock, until: clock + FB_VIEW.reactSeconds * ((sentOut ? 2.4 : 1.6) + (by.length ? 0.5 : 0)) }
-        for (const a of result.animals) tipped.delete(a.name)
+        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut, by), since: clock, until: clock + FB_VIEW.reactSeconds * ((sentOut ? 2.4 : 1.6) + (by.length ? 0.5 : 0)) }
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
         break
@@ -713,20 +711,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (h.how === 'met' && p.said === ASHORE) shipMet = r.tick
         if (h.how === 'met') { paid.push(PAID_BY(from, p.paysM)); sound('verdict.met') } else sound('verdict.missed', 0.6)
         if (h.how === 'met' && givesOf(p) === 'print') prints = [...prints, { who: p.who, from }]
-        // Whoever writes has a name of his own, over the assistant's face.
-        // What is said of the dusk to come is not said after it.
-        const till = h.how === 'met' && ofDay(r.tick) < OPEN_TICKS ? TILL_DUSK(p.said) : null, on = r.isle.day
-        if (till !== null) { say(null, while_(till, () => r.isle.day === on && ofDay(r.tick) < OPEN_TICKS), 8, undefined, undefined, from); ahead(till); break }
-        const why = h.how === 'missed' && p.kind === 'sees' ? partyLacks(r.isle, p) : ''
-        say(null, h.how === 'met' ? PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from, why), why ? 12 : 8, undefined, undefined, h.how === 'met' ? from : undefined)
-        if (h.how === 'met') ahead(PARTY_THANKS(p, names))
+        // What was paid floats up with whose it is, and nobody says thanks.
+        if (h.how === 'met') break
+        say(null, h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from, p.kind === 'sees' ? partyLacks(r.isle, p) : ''), 8)
         break
       }
       case 'seen': letters.push(h.key); break
       case 'given': {
         const text = givenComes(h.given, h.name), at = placeOf(h.given)
-        say(null, text, 10)
-        if (at) leads = { text, go: () => find(at.area, at.pen) }
+        if (text) say(null, text, 8)
+        if (text && at) leads = { text, go: () => find(at.area, at.pen) }
         break
       }
       case 'fetched': {
@@ -736,11 +730,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         say(null, h.home ? LOST_SAYS.home(h.name, h.pen !== null) : LOST_SAYS.ran(h.name), 9)
         break
       }
-      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'home': case 'word': case 'jar': case 'order': if (h.kind === 'order' && h.key === 1) brought = { thing: 'orders', at: r.tick, looked: false }; breed.tell(h); break
+      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'home': case 'jar': case 'order': if (h.kind === 'order' && h.key === 1) brought = { thing: 'orders', at: r.tick, looked: false }; breed.tell(h); break
       case 'wish':
-        // What was asked for is done: the asking gives way.
+        // What was asked for is done: the asking gives way, and the money floats up with whose it is.
         if (line$?.by === h.id) line$ = null
-        say(h.heart, `${wishMet(h.id, readIsle(r.isle))} ${moneyDelta(h.paidM)}`, 7, undefined, h.id)
         paid.push(PAID_BY(`The ${askerOf(h.heart, h.id).toLowerCase()}`, h.paidM))
         sound('island.coin')
         break
@@ -1229,7 +1222,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!doAct({ do: 'host', says })) return
     looked('host')
     sound(says === 'yes' ? 'verdict.met' : 'ui.click', says === 'yes' ? 0.6 : 1)
-    if (says !== 'later') once(`host:${says}`, 'landing', SAY_HOST.told[says], 6)
+    if (says !== 'later') once(`host:${says}`, 'landing', SAY_HOST.told, 6)
   }
   /** The place for one more resort, looked for while the page draws. */
   const offers = createOfferSeek()
@@ -1389,7 +1382,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Under the pointer, in the metres of the area in view. */
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
-  const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
   const six = createSixByDay()
   // Those who sit by the roads of an evening (R432): from near as large as the tall thing they sit by, which is over its size; at a guest's own they were ants beside it (looked at, 2026-12-27).
   const camps = createCamps((half) => Math.max(TIMES.mark, guestScale(half)))
@@ -1424,7 +1416,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (!t) return
       // As it stands from one moment to the next, with the cure; and there, with the card that has it.
       say(null, () => threatOf(r, quiet)?.says ?? null, 12)
-      named(t.soon)
       if (t.at) find(t.at.area, t.at.pen)
     },
     letter() { if (hud.empty()) letterUp() },
@@ -1482,9 +1473,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const next = townAfter(r.isle, a)
       if (!next || !doAct(a)) return
       sound('name' in a ? 'ui.click' : 'ui.place')
-      if ('name' in a && next.name) say(null, SAY_TOWN.named(next.name), 5)
-      else if ('roofs' in a && next.roofs) once('townRoofs', null, SAY_TOWN.painted)
-      else if ('statue' in a && next.statue) say(null, SAY_TOWN.stands(next.statue.name), 5)
     },
     shut() { looking = null; glideTo(wholeIsle()); sound('ui.click', 0.6) },
   })
@@ -1687,7 +1675,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
     if (area && tool && p && nearBy?.to && place?.best && place.best === nearBy.found) {
       const own = p.ignore >= 0 ? p.ignore : area.site.nextId, pen = place.best.way.tried.after.areas.find((a) => a.area.id === active)?.site.pens.find((q) => q.pen.id === own)
-      return { text: NEAREST_SAYS(callIt(tool), nearBy.to.why, area, pen ? pen.keeperSteps : null), button: null, good: true }
+      return { text: NEAREST_SAYS(callIt(tool), nearBy.to.why, area), button: null, good: true }
     }
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, areaSpec(active).name, place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === active ? null : areaSpec(to.area).name.replace(/^The /, 'the ')))(rangeFor(tool)), askedRoom(tool)) : null
   }
@@ -2138,11 +2126,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     putDown()
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
     if (opened_?.strong && !opened_.fence && areaOf(r.isle, active)?.site.pens.at(-1)?.name === opened_.name) {
-      const pen = areaOf(r.isle, active)!.site.pens.at(-1)!, area = active, text = SAY.wantsFence(opened_.name, fenceM('electric'), r.isle.day === 0 || !opened_.at)
+      const pen = areaOf(r.isle, active)!.site.pens.at(-1)!, area = active, text = SAY.wantsFence(opened_.name, fenceM('electric'))
       // For as long as it is so, and once for each: it was said three times of one whose fence had been bought meanwhile (day-5, D214).
       if (once(`fence:${opened_.name}`, null, () => (areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen.id)?.fence === 'wire' ? text : null), 11)) leads = { text, go: () => find(area, pen.id) }
     } else if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
-    else if (opened_?.look) once('itsPen', null, SAY.itsPen(opened_.name), 7)
     // While we unpack the next crate comes into the hand by itself; later nobody asked for it (breeds-2).
     if (t.kind === 'crate' && r.isle.crates.length && r.isle.day === 0) tool = { kind: 'crate', key: r.isle.crates[0]!.key }
     // A net is let out mast by mast.
@@ -2534,10 +2521,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     six.frame(run && !looking && !isle.crew ? {
       on: active, site: run.park, seed: isle.seed, day: isle.day, hour: hourAt(r.tick), lanes: lanesOf(run, paused ? 0 : Math.min(1, owed)), visit: !isle.crew && visitAt(isle.day, isle.seed, hourAt(r.tick)), out: new Set(r.escape?.area === active ? r.escape.case.pens : []),
       usual: !r.escape && !isle.big && ownDayNow(isle) === null, away: keeperStands.man(),
-    } : null, life, seconds, view.half, inSight, over_.saying() ? seconds : 0)
+    } : null, life, seconds, view.half, inSight)
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
-    const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open, shipFor(shipMet, r.tick)) : []
+    const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open, shipGone(shipMet, r.tick)) : []
     camps.frame(alone || sits ? [] : campsNow(isle, hourAt(r.tick)), seconds, paused ? 0 : seconds, view.half, r.cut)
     const about = theirs.length ? [...theirs, ...seen.guests] : seen.guests
     scene.frame({
@@ -2699,11 +2686,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const c of called) if (toPage(c.x, c.z)) cues.push({ sound: 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.4, by: penById(run.park, c.pen)!.species, cents: voiceCents(penById(run.park, c.pen)!.genes) })
     }
     for (const [id, w] of r.walks) heard.set(id, w.run.told)
-    const there = run && !whole && !looking ? heardThere(isle, active, run.park, clock, open, shipFor(shipMet, r.tick)) : null
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over, as in the zoo (day-5, D178).
     const builds = tool !== null || garden.hand.holding() !== null || roped?.holding() === true
     if (builds) asked = null
-    const heard_ = ownDay.voice(), answer = saidNow(), said = builds ? null : (heard_ && { says: { icon: 'view' as const, text: `${heard_.from}: “${heard_.says}”` }, at: { ...heard_.at, y: 6 } }) ?? answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
+    const answer = saidNow(), said = builds ? null : answer
     if (!answer) asked = null
     // One who was there, at something he has made of it (R399): for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
@@ -2771,16 +2757,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const a of r.isle.areas) { const p = a.site.pens.find((x) => x.who === g.who); if (p) return { area: a.id, pen: p.id } }
     return null
   }
-  /** Those who have come for an animal of an area of late, at its rail. */
-  const givenAt = (area: HeartId): AtRail => new Map([...nightAt(area), ...inTheHall(r.isle).flatMap((g) => {
-    const at = r.isle.day - g.on <= 1 ? placeOf(g) : null, text = at?.area === area ? givenRail(g, calledNow(r.isle, g)) : null
-    return text ? [[at!.pen, { key: `given:${g.on}`, text }] as const] : []
-  })])
-  /** The night fades: once the talk of it no longer keeps anybody away, somebody at that animal's rail still speaks of it, every other day, less and less (day-4, D222: "for four days, and then nobody: a bit too fast for me"). */
-  const nightAt = (area: HeartId): (readonly [number, { readonly key: string; readonly text: string }])[] => {
-    const { talk, big, day } = r.isle, since = big?.came == null ? -1 : day + 1 - big.came, nth = SAY.nightAfter.findIndex(([d]) => d === since), p = nth < 0 ? undefined : areaOf(r.isle, area)?.site.pens.find((x) => x.name === talk?.name)
-    return p ? [[p.id, { key: `night:${since}`, text: SAY.nightAfter[nth]![1](p.name) }]] : []
-  }
   /** The day something small was last offered, and the way to it from the line that says so. */
   let suggested = -1, leads: { readonly text: string; readonly go: () => void } | null = null
   /** What would better a coaster of his with a stretch where nothing happens, tried on its drawing a few at a time while the page draws; null: nothing would; undefined: not known yet (D347). */
@@ -2843,11 +2819,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return
     }
     if (mayBring(brought, r.tick)) for (const thing of thingsReady(isle, looking ? null : h)) if (brings(thing)) { brought = { thing, at: r.tick, looked: false }; return }
-    if (h && !looking && isle.day !== suggested && !paused && !tool && inspect === null && clock > didAt + STILL && savesNow(isle)) {
-      const s = smallThings(isle, h).find((x) => !said.has(`small:${JSON.stringify(x)}`) && (x.kind !== 'ride' || betterOf(x.area, x.ride) !== null)), better = s?.kind === 'ride' ? betterOf(s.area, s.ride) : null
-      if (better === undefined) return
-      if (s) { suggested = isle.day; const text = s.kind === 'ride' ? SAY.small.ride(s.name, better!) : SAY.small[s.kind](s.name); if (once(`small:${JSON.stringify(s)}`, null, text, 14)) leads = { text, go: () => goSmall(s) }; return }
-    }
   }
 
   let last = performance.now(), raf = 0

@@ -98,7 +98,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // `&morning=Reyes,Dana`: the morning after its big night, with these come home (`&morning=nobody`).
   const men = params.get('morning')
   // `&photo=1`: with a photograph of the zoo's last evening, a drawn one, to look at where it hangs (D295). `&town=1`: the same comes with the post, as the town's picture of the zoo he left (R420).
-  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2, ink: 0 }, null) } } : {}
+  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2 }) } } : {}
   if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, ...fromTown, ...(params.get('photo') === '1' ? { keepsake: drawnPhoto() } : {}), left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null

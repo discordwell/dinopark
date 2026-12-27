@@ -69,7 +69,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL_BOTH, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -322,7 +322,7 @@ export function guestSays(run: Run, p: Party): Says {
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
-    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, p.id >> 1, (q) => q.name) : null
+    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at) : null
     if (dressed) return { icon: 'flower', text: dressed }
     if (s && s.nth > 1 && kind) return { icon: 'same', text: GUEST_SAYS.same(animalName(kind).toLowerCase()) }
     return { icon: 'heart', text: GUEST_SAYS.lovely(name(p.pen)) }
@@ -336,7 +336,7 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: 'walk', text: GUEST_SAYS.home(p.seen.length) }
     }
   }
-  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at, p.id, (q) => q.name) : null
+  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at) : null
   if (dressed) return { icon: 'flower', text: dressed }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
 }
@@ -482,7 +482,7 @@ export interface ClosingView {
 /** What the assistant says in the closing year while nothing presses: what comes along, and from the second month what could still be made for the crossing, a pen's look and a statue by turns; and when there is nothing left to make, that all is ready. */
 export function packSays(run: Run): string {
   const p = packingOf(run.park), month = run.move?.month ?? 0
-  if (month === 0) return CLOSING_LINE(p.gondola, p.drawings, p.shipped)
+  if (month === 0) return CLOSING_LINE
   const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!), statues = hasCome(run.park, 'statue')
   if (cared.every((a) => a.look && (a.casts.length || !statues))) return PACK_SAYS.ready
   // Down the list, a pair of months to each, so that nobody is named twice for the same thing (R328).

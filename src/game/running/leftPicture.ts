@@ -33,8 +33,5 @@ export function strollers(park: FbPark, at: At): Walker[] {
   if (plant) out.push({ x: plant.x + 3.4, z: plant.z + 3.4, facing: Math.atan2(-1, -1), variant: 5, clip: 'idle' })
   return out
 }
-/** What stands under it: two people who have the sign of one of his over their door write it, where there are any. */
-export function leftSays(run: Pick<Run, 'park' | 'offered'>, at: At): string {
-  const sign = run.offered.find((o) => o.kind === 'sign' && o.taken !== undefined)
-  return townKeeps(at.plant, sign ? run.park.pens.find((p) => p.id === sign.pen)?.name ?? sign.taken! : null)
-}
+/** What stands under it. */
+export const leftSays = (at: At): string => townKeeps(at.plant)
