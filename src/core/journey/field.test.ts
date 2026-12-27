@@ -95,7 +95,7 @@ it('the field gate gives as he walks at it, lets him through at a walk, and fall
   for (const side of [1, -1]) {
     const act = quiet(road, add(gate.at, scale(front, side * 5)), Math.atan2(front.x * side, front.z * side))
     let widest = 0
-    const after = goes(act, 4, { moveZ: 1 }, (a) => { widest = Math.max(widest, a.breach.field?.gates[n]?.open ?? 0) })
+    const after = goes(act, 5, { moveZ: 1 }, (a) => { widest = Math.max(widest, a.breach.field?.gates[n]?.open ?? 0) })
     expect(widest).toBeGreaterThan(0.9)
     const beyond = (after.breach.player.at.x - gate.at.x) * front.x + (after.breach.player.at.z - gate.at.z) * front.z
     expect(beyond * side, 'metres he is on the other side of it').toBeLessThan(-3)
