@@ -41,11 +41,14 @@ function acrossOf(c: Collider): readonly [mid: Vec2, across: Vec2] {
   return [{ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }, w < d ? { x: w / 2 + PLAYER.radius, z: 0 } : { x: 0, z: d / 2 + PLAYER.radius }]
 }
 
+/** On his way up he ducks when his head is this near under the window's. */
+const DUCKS = 0.3
+
 /** The room over the sill he is getting over with his feet at `feet`, up on it or on his way up or down, where that is less than `tall`; null: he is in no window, or stands up in it. */
 export function sillUnder(w: World, at: Vec2, feet: number, tall: number): number | null {
   if (sillsOf(w).size === 0 || feet - underFoot(w, at, feet) < 0.03) return null
   const r = PLAYER.radius + 0.25
   let room = tall
-  for (const c of collidersIn(w.set, { min: { x: at.x - r, z: at.z - r }, max: { x: at.x + r, z: at.z + r } }, (q) => sillsOf(w).has(q))) if (signedDistance(c.shape, at).distance < r && Math.abs(c.band!.to - feet) < HEIGHTS.past.over) room = Math.min(room, sillsOf(w).get(c)!)
+  for (const c of collidersIn(w.set, { min: { x: at.x - r, z: at.z - r }, max: { x: at.x + r, z: at.z + r } }, (q) => sillsOf(w).has(q))) if (signedDistance(c.shape, at).distance < r && Math.abs(c.band!.to - feet) < HEIGHTS.past.over && feet + tall + DUCKS > c.band!.to + sillsOf(w).get(c)!) room = Math.min(room, sillsOf(w).get(c)!)
   return room < tall ? room : null
 }

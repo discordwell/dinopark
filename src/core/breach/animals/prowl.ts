@@ -66,7 +66,7 @@ export const prowls = (b: Pick<BreachState, 'prowl'>, pack: PackId | null): bool
 /** Whether your feet are on something hard (as the sound engine hears it, scene.ts). */
 const onHard = (level: BreachLevel, player: PlayerState): boolean => rings(footingOf(level, player.at, feetOf(level, player)))
 
-/** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), a landing, what you walked into, a gate, a hatch's wheel and lid, a shot, a lever's horn. */
+/** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), a landing, what you walked into or got up on, a gate, a hatch's wheel and lid, a shot, a lever's horn. */
 export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null): readonly MadeSound[] {
   const out: MadeSound[] = []
   const E = P.ears
@@ -74,6 +74,8 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
     const ground = onHard(level, player) ? 'paving' : 'grass'
     for (const e of events) {
       if (e.kind === 'footstep' && e.stance !== 'crouch') out.push(e.stance === 'sprint' ? { kind: 'run', at: player.at, metres: E.run[ground] } : { kind: 'step', at: player.at, metres: E.step[ground] })
+      // 555: over a counter, a sill or a case, his hands and his boots on it, he is heard as a step is.
+      else if (e.kind === 'climbs') out.push({ kind: 'step', at: player.at, metres: E.step[ground] })
       else if (e.kind === 'blocked' && e.stance !== 'crouch') out.push({ kind: 'bump', at: player.at, metres: E.bump[e.stance] })
     }
     if (droppedMetres(before, player) >= HEIGHTS.fall.loud) out.push({ kind: 'fall', at: player.at, metres: E.fall })

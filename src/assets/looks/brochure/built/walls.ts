@@ -5,6 +5,7 @@
  * low cover (H.cover), so what a crouching person fits behind is told by it on every wall, counter and parapet.
  */
 import type { Opening, Part, WallSkin } from '../../../../contract/houses.ts'
+import { HEIGHTS } from '../../../../core/data/ground.ts'
 import { wallPieces } from '../../../../level/built.ts'
 import { gold, ink, paper, random, tile, type Cut, type V } from '../ink.ts'
 
@@ -117,11 +118,13 @@ function filling(m: Cut, o: Opening, foot: number, thick: number, colour: string
     }
   } else if (o.fill === 'broken') {
     const teeth = Math.max(4, Math.round(w / 0.42))
+    // Where he goes through it (555, HEIGHTS.sill) no more than stumps are left along its foot.
+    const low = o.from > HEIGHTS.step && o.from <= HEIGHTS.past.over && w >= HEIGHTS.sill.wide && h >= HEIGHTS.sill.low
     for (let i = 0; i < teeth; i++) {
       const x = a + ((i + 0.5) * w) / teeth
       const r = ((seed * 7 + i * 13) % 11) / 11
       const s = w / teeth / 2
-      if (r > 0.18) m.tri(frost, [x - s, lo + 0.05, 0], [x + s, lo + 0.05, 0], [x + (r - 0.5) * s, lo + 0.1 + h * (0.12 + 0.24 * r), 0.01])
+      if (r > 0.18) m.tri(frost, [x - s, lo + 0.05, 0], [x + s, lo + 0.05, 0], [x + (r - 0.5) * s, lo + 0.1 + (low ? 0.1 : h) * (0.12 + 0.24 * r) * (low ? 2 : 1), 0.01])
       if (r < 0.72) m.tri(frost, [x + s, hi - 0.05, 0], [x - s, hi - 0.05, 0], [x - (r - 0.3) * s, hi - 0.1 - h * (0.1 + 0.34 * r), -0.01])
     }
   } else if (o.fill === 'mesh') {
