@@ -16,6 +16,7 @@ import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { onTheTownsRoad } from '../breach/gateWay.ts'
+import { biteGround } from '../breach/biteStage.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { standLies } from './rests.ts'
@@ -181,6 +182,8 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   // No drain comes out under a viewing deck: its stair stood over the ditch, and who had crept through could not get up out of it (2026-12-23).
   const dry = tiles.copy()
   for (const b of [...decksOf(stays), ...site.benches.map((p) => ({ min: { x: p.x - BENCH, z: p.z - BENCH }, max: { x: p.x + BENCH, z: p.z + BENCH } })), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
+  // Nor does one run under the opening's bite (446: on island 1 the two fought over a ditch two metres deep, standing on the air).
+  for (const s of biteGround(level)) dry.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - s.radius)
   const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]

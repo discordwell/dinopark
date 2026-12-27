@@ -281,6 +281,12 @@ function tinted(l: LandLevel['lamps'][number], worn: ReturnType<typeof wornOn>, 
   return tint === null ? {} : { tint }
 }
 
+/** Whether the land's lamp `i` burns this tick. */
+export function lampBurns(level: BreachLevel, b: BreachState, i: number): boolean {
+  const l = level.land!.lamps[i]!
+  return l.on && !gutters(b, i) && !lampPassed(level, b, i) && !lampGives(b, l.at)
+}
+
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView, corners?: SceneryView['corners']): FirstPersonView {
   const { land } = level, worn = wornOn(corners)
@@ -298,7 +304,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !(gutters(b, i) || lampPassed(level, b, i)) && !lampGives(b, l.at), lead: i, ...tinted(l, worn, level.own) })),
+    ...land.lamps.flatMap((l, i): LampView[] => (l.bite === true ? [] : [{ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: lampBurns(level, b, i), lead: i, ...tinted(l, worn, level.own) }])),
     ...land.stands.flatMap((s): LampView[] => {
       const lit = s.kind === 'place' ? WILD_PLACES[s.place!].lamp : undefined
       if (lit !== undefined) {
@@ -316,8 +322,8 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
       return { key: `lamp:${w.id}`, at: v3(glass.x, y, glass.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
     }),
   ]
-  // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !(gutters(b, i) || lampPassed(level, b, i)) && !lampGives(b, l.at) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
+  // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's. The one over the opening's bite is that scene's (view/opening.ts).
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined && l.bite !== true ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: lampBurns(level, b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
   return {
     ...flat,
     entities: [...entities, ...posts, ...shakenTrees(level, b, (id) => plantedOn(land).get(id))],

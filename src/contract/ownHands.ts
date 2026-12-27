@@ -30,6 +30,8 @@ export interface Reach {
   readonly done: number | null
   /** How hard it fights back now, 0 to 1: the wrist shakes, the arm strains. */
   readonly strain: number
+  /** 445: it tries a wheel by itself and is not strong enough: `grip` how far shut on the rim, `slip` how far slid off it, `pull` how far it has drawn it, each 0 to 1. Absent: it only waits, or works it. */
+  readonly tries?: { readonly grip: number; readonly slip: number; readonly pull: number }
 }
 
 export interface OwnHands {

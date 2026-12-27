@@ -254,6 +254,27 @@ export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player
   b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
+/** Which thing it is, for whoever asks whether E is still held at the same one: a hatch's wheel, its lid and the ladder under it are one. */
+export function handIsAt(u: Usable): string {
+  switch (u.kind) {
+    case 'wheel': case 'ladder': return `hatch:${u.x.zone}:${u.x.hatch}`
+    case 'gate': return `gate:${u.x.zone}:${u.x.hatch}`
+    case 'crank': case 'own': return `${u.kind}:${u.zone}`
+    case 'lever': return `lever:${u.relay.id}`
+    case 'cable': return `cable:${u.line}:${u.station}`
+    case 'brake': return `brake:${u.coaster}`
+    case 'locked': return `locked:${u.thing.id}`
+    case 'rounds': return `rounds:${u.rounds.id}`
+    default: return u.kind
+  }
+}
+/**
+ * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: the siren's crank first of all, a hatch's wheel, a lever, the thing of a hall,
+ * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
+ */
+const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['crank', 'wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
+export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind)
+
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.hands === undefined) return null

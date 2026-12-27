@@ -18,6 +18,7 @@ import { flatKept, landColliders, clearLanes, landOf, lowHedges, openUnder, pass
 import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
+import { biteStage } from './biteStage.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -83,7 +84,9 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const { housed } = own
     const whole = landOf(housed, act.park, [...open.raised, ...glassPens(act.park).filter((p) => !open.raised.has(p))])
     const laid = whole === null || how === undefined ? whole : clearLanes(passable(lowHedges(openUnder(whole))))
-    return { ...own, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
+    // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
+    const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: biteStage(housed).post.at, on: true, bite: true as const }] : [])]
+    return { ...own, land: laid === null || lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
   }
   /** Everything stood on it, but what is opened. */
   const stood = ({ housed, frame, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
