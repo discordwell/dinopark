@@ -5,6 +5,7 @@
  */
 import type { Actor, BreachState, PlayerState, Reached } from '../../contract/breach.ts'
 import type { PackId } from '../../contract/ids.ts'
+import type { Journey } from '../../contract/journey.ts'
 import type { LandThing } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { inHut } from '../../level/hutTurn.ts'
@@ -17,11 +18,12 @@ import { add, distance, dot, scale, sub, type Spot, type Vec2 } from '../geom/ve
 import { openBetween } from '../ground/sight.ts'
 import { fitOf, netOf, openNear, PERSON, walksStraight } from '../ground/ways.ts'
 import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
+import { deedsOf } from '../journey/deeds.ts'
 import { metresOf, pointAlong } from '../journey/roadLine.ts'
 import { putDown } from './animals/bigOneNight.ts'
 import { looksWhereHeFell } from './animals/prowl.ts'
 import { prowlStart, roundOf, slotOf, startAlong, yawOf } from './animals/prowlRounds.ts'
-import { begunAgain, nightNow } from './begunAgain.ts'
+import { againFrom, nightNow } from './begunAgain.ts'
 import { gunRounds } from './ownHands.ts'
 import { goneAgain } from './tide.ts'
 
@@ -98,14 +100,14 @@ const onFoot = (b: BreachState): boolean =>
   && (b.player.jeep === undefined || b.jeeps?.[b.player.jeep.id]?.runs !== true)
 
 /** One tick of it: at one of them, the night as it is now is what he wakes to there, till he goes on. */
-export function stepReached(level: BreachLevel, b: BreachState): BreachState {
+export function stepReached(level: BreachLevel, b: BreachState, journey?: Journey): BreachState {
   if (!R.on || !onFoot(b)) return b
   const here = placeHere(level, b)
   if (here === null) return b
   const { what, id, at } = here, was = b.reached ?? [], last = was.at(-1), fell = was.find((r) => r.id === id)?.fell
   const came = last?.id === id && last.snapshot.tick === b.tick - 1 ? last.came : { ...b.player.at, y: b.player.feet ?? groundAt(level, b.player.at) }
   const now: Reached = {
-    what, id, at, came, ...nightNow(b),
+    what, id, at, came, ...nightNow(b), ...(journey === undefined ? {} : { deeds: deedsOf(journey) }),
     ...(b.jeeps === undefined ? {} : { jeeps: b.jeeps }), ...(b.part === undefined ? {} : { part: b.part }), ...(b.aidUsed === undefined ? {} : { aidUsed: b.aidUsed }), ...(fell === undefined ? {} : { fell }),
   }
   const all = [...was.filter((r) => r.id !== id && distance(r.at, at) >= R.apart), now]
@@ -195,7 +197,7 @@ export function atTheLastThing(b: BreachState, level: BreachLevel, base: BreachS
     const { up: _up, jeep: _jeep, fell: _fell, lip: _lip, brink: _brink, landed: _landed, shoved: _shoved, stoop: _stoop, stoppedMetres: _stopped, fireHeld: _held, ...body } = r.snapshot.player
     const player: PlayerState = { ...body, ...standsAt(level, r), pitch: 0, stance: 'walk', inside: null, cooldown: 0 }
     if (distance(player.at, fell.at) < R.least) continue
-    const { part: _part, aidUsed: _aid, jeeps: _jeeps, ...then } = begunAgain(level, b, r, player)
+    const { part: _part, aidUsed: _aid, jeeps: _jeeps, ...then } = againFrom(level, b, r, player)
     const whole = armed({ ...then, ...(r.part === undefined ? {} : { part: r.part }), ...(r.aidUsed === undefined ? {} : { aidUsed: r.aidUsed }), ...(r.jeeps === undefined ? {} : { jeeps: r.jeeps }) }, base)
     const again = goneAgain(level, about(level, whole, fell, killers(b)), b.tide)
     // What is kept in a pen stays in it, and what sleeps or eats there did so as he came by.

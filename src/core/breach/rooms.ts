@@ -5,7 +5,7 @@
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
 import { aloft } from './aloft.ts'
-import { begunAgain } from './begunAgain.ts'
+import { againFrom } from './begunAgain.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { PenId, Tick } from '../../contract/ids.ts'
@@ -534,5 +534,5 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
   const last = b.rooms?.last
   if (!roomsOn(level) || last === undefined || b.rooms === undefined) return null
   const { player } = last.snapshot
-  return begunAgain(level, b, last, { ...player, at: stoodIn(level.rooms[last.zone]!, player.at, b.rooms.zones[last.zone]!.bolted), inside: null })
+  return againFrom(level, b, last, { ...player, at: stoodIn(level.rooms[last.zone]!, player.at, b.rooms.zones[last.zone]!.bolted), inside: null })
 }

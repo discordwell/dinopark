@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, Deeds, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -661,6 +661,8 @@ export interface Reached extends NightThen {
   readonly jeeps?: readonly JeepNight[]
   readonly part?: JeepWant
   readonly aidUsed?: readonly SiteCell[]
+  /** What he had done by then in the area, for the morning after. Absent: it is no leg of the journey. */
+  readonly deeds?: Deeds
   /** Where he fell the last time he had woken here: falls he there again, he wakes one thing further back. Absent: he has not woken here. */
   readonly fell?: Vec2
 }

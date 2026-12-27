@@ -25,7 +25,8 @@ export function nightNow(b: BreachState): NightThen {
   return { snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) }
 }
 
-export function begunAgain(level: BreachLevel, b: BreachState, then: NightThen, player: PlayerState): BreachState {
+/** `b`, lost, from there on. */
+export function againFrom(level: BreachLevel, b: BreachState, then: NightThen, player: PlayerState): BreachState {
   const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, tide: _tide, racksSeen: _seen, reached: _reached, ...rest } = b
   const { snapshot: was } = then
   const actors = spawnActors(level).map((a): Actor => {

@@ -477,7 +477,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     }
     const again = nightLost(hit.state, level)
     events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
-    return { ok: true, state: { ...act, breach: again, ...(act.journey === undefined ? {} : { journey: begunAgain(act.journey) }) }, events }
+    return { ok: true, state: { ...act, breach: again, ...(act.journey === undefined ? {} : { journey: begunAgain(act.journey, again.reached?.at(-1)?.deeds) }) }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   // R160: a man down is seen dead only once his body stands in your frame.
@@ -543,7 +543,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) { const { reached: _behind, ...rest } = b; b = { ...rest, rooms: { ...b.rooms, last: { zone, ...nightNow(b) } } } }
   }
   // R436: and coming to a thing above ground that he can name, at that.
-  b = stepReached(level, b)
+  b = stepReached(level, b, act.journey)
   // R266: what you meet for the first time.
   b = stepJokes(level, stepMenHeard(stepFirstTimes(level, tellsRoll(b, events), events), level.seed, events))
   b = stepMoon(level, b, act.journey)
