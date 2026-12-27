@@ -8,7 +8,8 @@ import { define } from '../definition.ts'
 import { Cut, instance, PI } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
 import { journeyHand, type JeepLook } from './index.ts'
-import { arrow, part, wiper } from './part.ts'
+import { arrow, part } from './part.ts'
+import { wiper } from './wiper.ts'
 
 /** How it stands, as an entity carries it. */
 export const jeepVariant = (l: JeepLook): number => l.door + 2 * (l.within ? 1 : 0) + 4 * l.lamps + 16 * l.struck
