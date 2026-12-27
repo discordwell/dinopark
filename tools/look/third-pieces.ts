@@ -1,11 +1,12 @@
 // What R418 has of its own to draw, photographed in Node with no browser, in seconds: node tools/look/third-pieces.ts [folder] [scale,small,ball,steam,wiper,card,lantern]
 // `scale-near` the stables' great scale from four metres, its hand half round; `scale-far` from the siren, 27 m off, as he looks over his shoulder; `small` its small face beside the siren, from his eye; `ball-lid` the
 // play ball from under a hatch's lid as it touches it, `ball-comes` five metres off; `steam-N` what goes up from the straw N seconds in, from nine metres; `wiper-N` the jeep's wiper parked, up and half way, from the
-// seat; `cards` two on the floor before the clock; `lantern` the old woods' lantern hung out of the upright. The triangles of each.
+// seat; `bay-N` who sleeps in the first hall's bay N seconds after its siren holds (548; -1: asleep), from before the glass; `cards` two on the floor before the clock; `lantern` the old woods' lantern hung out of the upright. The triangles of each.
 import { Group, type Object3D } from 'three'
 import { shoot, type View } from './cut-view.ts'
 import { Cut, type Press } from '../../src/assets/looks/brochure/ink.ts'
 import { moves, scale } from '../../src/assets/looks/brochure/halls/behind.ts'
+import bay from '../../src/assets/looks/brochure/assets/keeper.bay.ts'
 import bed from '../../src/assets/looks/brochure/assets/keeper.bed.ts'
 import ball from '../../src/assets/looks/brochure/assets/prop.ball.ts'
 import steam from '../../src/assets/looks/brochure/assets/prop.steam.ts'
@@ -43,4 +44,9 @@ if (wants.has('wiper')) for (const [name, roll] of [['parked', 1.42], ['up', -0.
   look(`wiper-${name}`, { eye: [0.44, 1.62, -0.2], at: [0.44, 1.58, 1], fov: 58, lamps: [[0.4, 1.4, -0.1, 0.35]] }, [pane, stand(cut('wiper', wiper), 0.34, 1.34, 0.662, 0, roll, -0.315)])
 }
 if (wants.has('card')) look('cards', { eye: [0, 1.68, 2.2], at: [0, 0, 0], lamps: [[0, 2.6, 0.6, 1]] }, [stand(cut('card', (m) => moves(m, 4)), -0.25, 0.004, 0, 0.5), stand(cut('card', (m) => moves(m, 4)), 0.3, 0.004, 0.25, -0.3), floor(0, '#788887')])
+if (wants.has('bay')) for (const t of [-1, 2.1, 5, 10, 14]) {
+  const b = bay.make(0, 'breach')
+  b.setPose(t < 0 ? 'idle' : 'stir', Math.max(0, t))
+  look(`bay-${t}`, { eye: [-1.6, 1.68, 2.2], at: [-0.9, 1.35, -2.6], fov: 48, lamps: [[-1.7, 3.9, -1.7, 2.4], [1.3, 3.9, -1.7, 2.4]] }, [b.root])
+}
 if (wants.has('lantern')) look('lantern', { eye: [0, 1.68, 3.4], at: [0, 2.1, 0], lamps: [[0, 2, 0.3, 1.3]] }, [stand(cut('lantern', (m) => moves(m, 2)), 0, 2.69, 0, 0, 0.3), floor()])

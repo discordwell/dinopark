@@ -139,9 +139,9 @@ export function ballAt(t: number, hand: 1 | -1): { readonly out: number; readonl
   return { out: B.close + way * left, aside: hand * ballBends(left), rolled: way * (1 - left) }
 }
 
-/** The large one and its young one, `t` seconds in: how far along the crest each is, and whether it stands; null: they are past. */
-export function crestAt(t: number): { readonly large: number; readonly small: number; readonly stands: boolean } | null {
-  const C = LIDS.crest, way = 2 * C.half, at = way * C.stops, arrives = at / C.pace, catches = (C.behind - C.near) / (C.pace * 1.25), small = Math.min(way + 9, (t < arrives + catches ? t * C.pace + Math.max(0, t - arrives) * C.pace * 0.25 : at + C.behind - C.near + (t - arrives - catches) * C.pace)) - C.behind
+/** The large one and its young one, `t` seconds in, going to `hand`: how far along the crest each is, and whether it stands, which is always to the right of his look: his own arm holds the lid up left of it; null: they are past. */
+export function crestAt(t: number, hand: 1 | -1 = 1): { readonly large: number; readonly small: number; readonly stands: boolean } | null {
+  const C = LIDS.crest, way = 2 * C.half, at = way * (0.5 + hand * C.stops), arrives = at / C.pace, catches = (C.behind - C.near) / (C.pace * 1.25), small = Math.min(way + 9, (t < arrives + catches ? t * C.pace + Math.max(0, t - arrives) * C.pace * 0.25 : at + C.behind - C.near + (t - arrives - catches) * C.pace)) - C.behind
   const large = t < arrives ? t * C.pace : at + Math.max(0, t - arrives - catches - 0.5) * C.pace
   return large > way ? null : { large: large - C.half, small: small - C.half, stands: t >= arrives && large <= at }
 }

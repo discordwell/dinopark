@@ -15,7 +15,7 @@ export default define('prop.steam', (press) => {
   const wisps = places.map((_, k) => {
     const m = new Cut(press)
     // Seen from nine metres, where a pixel is five centimetres: strands as thin as steam is, and lit by themselves, came out as white scratches (its picture in the game, 2026-12-27). It has its light from the lamp over the straw.
-    const tones = ['#b68b76', '#b08873', '#a0847a', '#8f7b75', '#79706d', '#625c5c', '#4b494b']
+    const tones = ['#f6d6c2', '#ecccb9', '#dcc2b5', '#c8b5ad', '#aea39e', '#8f8a88', '#6e6c6d']
     for (const thread of [0, 1]) {
       const edge = (i: number, side: number): V => {
         const t = i / 7, u = thread ? .21 + .63 * t : t

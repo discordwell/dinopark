@@ -46,7 +46,7 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
     put(now, 'nose', 'animal.compy', at.out, at.aside * now.hand, { facing: facing + 0.6 * sniffs, clip: at.does, clipTime: at.seconds, tilt: sniffs })
   }
   if (now.what === 'crest') {
-    const at = crestAt(t), C = LIDS.crest
+    const at = crestAt(t, now.hand), C = LIDS.crest
     if (at === null) return out
     const asset = `animal.${crestKind(level)}` as const, along = outFrom(now, now.off, -now.hand), on_ = outFrom(now, now.off, now.hand), facing = toward(along, on_), seconds = b.tick / TICK_HZ
     put(now, 'large', asset, now.off, now.hand * at.large, { facing, clip: at.stands ? 'idle' : 'walk', clipTime: seconds })

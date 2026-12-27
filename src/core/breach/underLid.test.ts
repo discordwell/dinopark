@@ -119,7 +119,11 @@ it('the small one is heard two seconds before it is seen, comes up to the lid an
   const close = Math.min(...Array.from({ length: 140 }, (_, i) => noseAt(i / 10)?.out ?? 99))
   expect(close).toBeCloseTo(LIDS.nose.close, 1)
   expect(noseAt(LIDS.most)).toBeNull()
-  const crest = Array.from({ length: 140 }, (_, i) => crestAt(i / 10)).filter((x) => x !== null), stands = crest.filter((x) => x.stands)
-  expect(stands.length).toBeGreaterThan(5)
-  expect(stands.at(-1)!.large - stands.at(-1)!.small).toBeLessThan(LIDS.crest.near + 0.8)
+  for (const hand of [1, -1] as const) {
+    const crest = Array.from({ length: 140 }, (_, i) => crestAt(i / 10, hand)).filter((x) => x !== null), stands = crest.filter((x) => x.stands)
+    expect(stands.length).toBeGreaterThan(5)
+    expect(stands.at(-1)!.large - stands.at(-1)!.small).toBeLessThan(LIDS.crest.near + 0.8)
+    // Right of his look, whichever way they go: left of it is his arm (its picture, 2026-12-27).
+    expect(hand * stands[0]!.large).toBeCloseTo(2 * LIDS.crest.half * LIDS.crest.stops, 5)
+  }
 })
