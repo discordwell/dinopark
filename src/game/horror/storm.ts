@@ -27,7 +27,7 @@ const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 
 /** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
 /** R402, lightning over the high land at its brightest: what it adds to the light that lies on everything and to the light from above that gives the ground its shape, and to the air far off. The ground is to be pale under it and whoever walks there dark. */
-const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** No shadow it throws is narrower than this to each side, metres. */ wide: 1.5 } as const
+export const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** No shadow it throws is narrower than this to each side, metres; half its length to the height of what throws it; and how far from straight across his look towards him it lies, radians, so that those of two side by side are two. */ wide: 1.6, long: 2.8, toHim: 0.5 } as const
 /** So many shadows lie on the ground at once: a night's hunters, by lightning. */
 const SHADES = 14
 /** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
