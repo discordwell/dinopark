@@ -46,7 +46,8 @@ function walked(act: BreachAct, w: NonNullable<BreachAct['level']['land']>['ways
       const to = on_ ? on(Math.min(long, m + 2)) : first
       p = movePlayer(level, { ...p, yaw: Math.atan2(-(to.x - p.at.x), -(to.z - p.at.z)) }, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player as typeof p
     }
-    if ((p.feet ?? 0) > foot[2] + 0.4) { up++; continue }
+    // Up is so much higher, or so far along it where it is a gentle one.
+    if ((p.feet ?? 0) > foot[2] + 0.4 || (p.at.x - foot[0]) * u.x + (p.at.z - foot[1]) * u.z > m + 1.2) { up++; continue }
     const by = [...new Set(collidersIn(g.set, { min: { x: p.at.x - 1, z: p.at.z - 1 }, max: { x: p.at.x + 1, z: p.at.z + 1 } }, (c) => c.blocksMove && signedDistance(c.shape, p.at).distance < PLAYER.radius + 0.06).map((c) => c.id.replace(/\d+/g, 'N')))]
     for (const id of by.length === 0 ? ['nothing'] : by) n.held.set(id, (n.held.get(id) ?? 0) + 1)
     if (which) console.log(`held: ${where}, ${w.id} foot ${foot[0].toFixed(1)}, ${foot[1].toFixed(1)}, from ${(k * 360) / DIRS} degrees off its way up, ${METRES} m, for the steps ${m} m up, at ${p.at.x.toFixed(2)}, ${p.at.z.toFixed(2)}, ${distance(p.at, first).toFixed(2)} m short: ${by.join(' ')}`)

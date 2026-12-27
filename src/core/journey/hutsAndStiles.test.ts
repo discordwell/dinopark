@@ -14,6 +14,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { aidPoint, rackPoint } from '../breach/power.ts'
+import { withStiles } from '../breach/stiles.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import type { HutTurn } from '../../contract/park.ts'
 import { onHut } from '../../level/hutTurn.ts'
@@ -47,7 +48,15 @@ describe('the huts', () => {
 })
 
 describe('the stiles', () => {
-  const all = legs.flatMap((act) => (act.level.stiles ?? []).map((s) => ({ act, s })))
+  // Which of an island's pens has its gate's name over its own fence changes with the island: here the gate is put where it has, seventy metres before a hatch, some way or other.
+  const all = legs.filter((a) => a.level.road === undefined).flatMap((act) => {
+    for (const h of act.level.rooms!.flatMap((r) => r.hatches)) for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4, gate = { ...act.level.way!.town.gate, at: { x: h.at.x - Math.sin(a) * 70, z: h.at.z - Math.cos(a) * 70 }, yaw: a }, { stiles: _s, ...bare } = act.level
+      const level = withStiles({ ...bare, way: { ...bare.way!, town: { ...bare.way!.town, gate } } } as BreachLevel)
+      if ((level.stiles?.length ?? 0) > 0) return level.stiles!.map((s) => ({ act: { ...act, level }, s }))
+    }
+    return []
+  })
   it('there is one', () => expect(all.length).toBeGreaterThan(0))
   it('whoever walks at one from the pen comes down outside it', () => {
     for (const { act, s } of all) {
