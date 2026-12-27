@@ -44,7 +44,6 @@ export const POST_SAYS = { low: 'close by, not over roofs', high: 'sees far, and
 /** What the hand says, first line first. */
 export const LINE_HAND = {
   first: 'The first station: beside a path.',
-  tower: 'A tower, or the last station on a path.',
   far: (n: number): string => `${n} more ${n === 1 ? 'tower' : 'towers'} on the way: too far for one cable.`,
   ring: 'Back where it began: a ring.',
   soFar: (m: number): string => `${sum(m)} so far`,
@@ -60,6 +59,11 @@ export const LINE_HAND = {
   takesCable: (m: number): string => `Pull the cable here for one more tower: ${sum(m)}.`,
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
   onPath: 'No tower stands on a path, and a last station has no room here. The lit squares take a tower.',
+  /** Over a path, before the first press and before the second (day-7, D372: "a press near a path ends the line as a station"). */
+  beside: 'A tower beside the path. Press here twice for the last station.',
+  /** Where none stands as he points: the nearest that would, shown there; or that none would. */
+  gold: 'The gold tower is the nearest that would do.',
+  nowhere: 'Nothing in reach takes a tower now. Right click takes the last one back.',
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
   noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'The gold squares are the nearest that take one.' : 'No ground of ours takes one now.'}`,
   inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
