@@ -15,7 +15,7 @@ import type { PenId } from '../../contract/ids.ts'
 import { watched } from '../breach/room.ts'
 import { moveSeconds, moveShare, rimShares } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
-import { fromDoor } from '../breach/roomDoors.ts'
+import { atWheel, fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, atLeaf, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
@@ -188,17 +188,18 @@ const openTo = (b: BreachState, h: RoomHatch, night: ZoneNight, zone: number, i:
  * 542 (ROOM_ART.lid): how far open the lid is `seconds` after he puts his weight under it, from `from` on: up, slower and slower, to its height, and over by itself. Then, as he goes down, it comes to again over his head,
  * past its height once more and shut, faster and faster.
  */
-export function lidUp(seconds: number, from: number): number {
+export function lidUp(seconds: number, from: number, takes: number = ROOM_ART.lid.up): number {
   const L = ROOM_ART.lid
-  if (seconds < L.up) return from + (L.height - from) * ease(seconds / L.up)
-  const f = (seconds - L.up) / L.falls, after = (seconds - L.up - L.falls) / (0.8 * L.falls)
+  if (seconds < takes) return from + (L.height - from) * ease(seconds / takes)
+  const f = (seconds - takes) / L.falls, after = (seconds - takes - L.falls) / (0.8 * L.falls)
   return f < 1 ? L.height + (L.over - L.height) * f * f : L.over - (after < 1 ? L.knock * exact.sin(Math.PI * after) : 0)
 }
 /** Whether E, held on, took him down: his weight was under the lid already. */
 const heldDown = (b: BreachState, move: RoomMove): boolean => move.since - b.rooms!.zones[move.zone]!.hatches[move.hatch]!.since === Math.round(ROOM.ajarSeconds * TICK_HZ)
+const liftsIn = (move: RoomMove): number => (move.first === true ? ROOM_ART.lid.slow : ROOM_ART.lid.up)
 function lidOver(b: BreachState, move: RoomMove): number {
   const L = ROOM_ART.lid, k = Math.min(1, Math.max(0, (downTheLadder(b) - LID_SHUTS[0]) / (LID_SHUTS[1] - LID_SHUTS[0])))
-  return Math.min(L.over * (1 - k * k), lidUp((b.tick - move.since) / TICK_HZ, heldDown(b, move) ? L.strains : L.ajar))
+  return Math.min(L.over * (1 - k * k), lidUp((b.tick - move.since) / TICK_HZ, heldDown(b, move) ? L.strains : L.ajar, liftsIn(move)))
 }
 /** How far a room's bay lies behind its wall, metres. */
 const BAY = FURNITURE.kinds.bay.behind
@@ -413,7 +414,7 @@ export function doorHand(level: BreachLevel, b: BreachState): WorldReach | null 
   const room = zoneBelow(level, b.player), W = ROOM_ART.door.wheel, { doors, dogs } = b.rooms ?? {}
   if (room === undefined || doors === undefined || dogs === undefined || b.rooms!.move !== undefined) return null
   const left = b.rooms!.zones[level.rooms!.indexOf(room)]!.left
-  const hatch = room.hatches.findIndex((h, i) => h.own === undefined && dogs[i]! > 0 && doors[i]! < W.lets && fromDoor(h, b.player.at) <= W.reach + 0.2)
+  const hatch = room.hatches.findIndex((h, i) => h.own === undefined && dogs[i]! > 0 && doors[i]! < W.lets && atWheel(h, b.player.at))
   if (hatch < 0 || (doors[hatch] === 0 && left?.includes(hatch) === true)) return null
   const h = room.hatches[hatch]!, [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(on, mouth)))
   const [high, deep] = W.hub, { x, z } = b.player.at, side = (x - mouth.x) * into.x + (z - mouth.z) * into.z < deep ? -1 : 1, up = doors[hatch]!
@@ -434,11 +435,11 @@ export function ladderHand(level: BreachLevel, b: BreachState): WorldReach | nul
   if (move?.kind !== 'down') return null
   const h = level.rooms![move.zone]!.hatches[move.hatch]!, seconds = (b.tick - move.since) / TICK_HZ
   if (h.own !== undefined) return null
-  if (seconds < L.up) { const open = lidOver(b, move); return open < L.lets ? { grip: 'lever', at: onLid(level, h, open, ROOM_ART.grip.rim.at), done: 1, strain: 0.8 } : null }
+  if (seconds < liftsIn(move)) { const open = lidOver(b, move); return open < L.lets ? { grip: 'lever', at: onLid(level, h, open, ROOM_ART.grip.rim.at), done: 1, strain: 0.8 } : null }
   const [, to] = rimShares(move), u = (moveShare(move, b.tick) - to) / (1 - to), hangs = ladderAt(h), way = sub(hangs, b.player.at), look = forward(b.player.yaw)
   if (move.first !== true || u <= 0 || seconds > moveSeconds(move) - FIRST_DOWN.turns || look.x * way.x + look.z * way.z < 0.4 * length(way)) return null
   // Every other rung is this hand's: it holds it while he sinks past it, and goes down to the next.
-  const k = (u * FIRST_DOWN.rungs) / 2, held = Math.floor(k), goes = (k - held - 0.72) / 0.28, rung = (2 * (held + ease(goes)) + 1) / FIRST_DOWN.rungs
+  const k = (u * FIRST_DOWN.rungs) / 2, held = Math.floor(k), goes = (k - held - 0.72) / 0.28, rung = (2 * (held + ease(goes)) + 0.75) / FIRST_DOWN.rungs
   const eye = eyeDrop(level, b) + eyeHeightOf(b.player), side = right(b.player.yaw)
   return { grip: 'lever', at: v3(hangs.x - 0.12 * side.x, eye + FLOOR_Y * rung - downTheLadder(b) - 0.06, hangs.z - 0.12 * side.z), done: goes > 0 ? null : 1, strain: 0.3 }
 }

@@ -50,6 +50,20 @@ describe('a steel door below ground', () => {
     }
   })
 
+  // Seen on the page, 2026-12-27: from the tunnel he stood with his face to the leaf and saw the wheel's upper edge and no more.
+  it('holds him an arm\'s length off while its wheel goes round, on either side, and never puts him aside', () => {
+    for (const h of room.hatches) for (const from of [3, -3]) {
+      let w = by(h, from)
+      const goes = scale(outOf(h), -Math.sign(from)), leaf = (x: Below): number => Math.abs(beyond(h, x) - W.hub[1])
+      for (let k = 0; k < 90 && (w.now?.doors?.[room.hatches.indexOf(h)] ?? 0) < W.through; k++) {
+        w = walks(room, w, goes, TICK_SECONDS)
+        if ((w.now?.dogs?.[room.hatches.indexOf(h)] ?? 0) > 0.2) expect(leaf(w), `pen ${h.pen} from ${from}`).toBeGreaterThan(W.stands - 0.12)
+      }
+      expect(leaf(w)).toBeLessThan(W.reach)
+      expect(Math.abs((w.at.x - h.mouth.x) * outOf(h).z - (w.at.z - h.mouth.z) * outOf(h).x)).toBeLessThan(0.05)
+    }
+  })
+
   it('stays shut before one who stands three metres off, or walks by along its wall', () => {
     const [h] = room.hatches, out = outOf(h!), along = { x: -out.z, z: out.x }
     const stands = walks(room, by(h!, 3), null, 3)

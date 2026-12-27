@@ -264,7 +264,7 @@ export const ROOM_MOVES = { gate: 0.8, down: 2.4, up: 0.7, peek: 1, back: 0.7 } 
  * `lid` over, over the `rim`, and down the `ladder` hand under hand, so many `rungs`, resting on each for the last share `rests` of it. His look is his own till the last `turns` of it, in which he comes round to
  * the tunnel. Nothing can reach him from the first of it on. Undo: `on` false.
  */
-export const FIRST_DOWN = { on: true, lid: 1, rim: 0.8, ladder: 3, rungs: 7, rests: 0.3, turns: 1.1 } as const
+export const FIRST_DOWN = { on: true, lid: 1.5, rim: 0.8, ladder: 3, rungs: 7, rests: 0.3, turns: 1.1 } as const
 
 /**
  * On a ladder you are in its shaft and nowhere else (2026-12-23: the way down cut slantwise through the shaft's wall, and a player saw it from

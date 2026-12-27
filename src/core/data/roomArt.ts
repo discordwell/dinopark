@@ -24,11 +24,11 @@ export const ROOM_ART = {
    */
   door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2,
     /**
-     * 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up, wheel not turned by anybody. Did NOT believe it. This one swings like a shop door"): walking at it, within `reach` of its sill, his free
+     * 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up, wheel not turned by anybody. Did NOT believe it. This one swings like a shop door"): walking at it, within `reach` of its leaf, his free
      * hand turns its wheel, so many `turns`, in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through under it from `through` of its way on. `hub`: over the floor and into the bulkhead from
-     * the sill, the wheel's own two sides `off` that; `rim`: how far out his hand has it, metres. `lets`: so far up it is out of his hand.
+     * the sill, the wheel's own two sides `off` that; `rim`: how far out his hand has it, metres. `lets`: so far up it is out of his hand. While it turns he is held `stands` off the leaf: nearer, he saw its upper edge and no more (on the page).
      */
-    wheel: { reach: 1.2, seconds: 1, runs: 0.5, turns: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.16, rim: 0.26, rises: 2.26 } },
+    wheel: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, turns: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.16, rim: 0.26, rises: 2.26 } },
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**
@@ -43,10 +43,10 @@ export const ROOM_ART = {
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
   /**
    * The lid's share open: a hand's width, how long it takes to come up to it, and so far with E held on, his weight under it. 542 (2026-12-27, far-11: "went over in half a second and weighs nothing; one hand does it"):
-   * then up in `up` seconds, slower and slower to where it stands on its hinge, `height`; past that it falls over by its own weight in `falls`, till its chain holds it at `over`, and knocks back once by `knock`. Out of
+   * then up in `up` seconds, the first time tonight in `slow`, slower and slower to where it stands on its hinge, `height`; past that it falls over by its own weight in `falls`, till its chain holds it at `over`, and knocks back once by `knock`. Out of
    * his hand from `lets` on. (1: the 1.91 radians it stood open until then, short of upright, for its lamp was behind it.)
    */
-  lid: { ajar: 0.03, seconds: 0.25, strains: 0.1, up: 0.7, height: 1.142, falls: 0.3, over: 1.325, knock: 0.045, lets: 0.55 },
+  lid: { ajar: 0.03, seconds: 0.25, strains: 0.42, up: 0.7, slow: 1.2, height: 1.142, falls: 0.3, over: 1.325, knock: 0.045, lets: 0.55 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
   light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85, /** R371: what of these is left with every lamp out. */ dark: 0.2 },
 } as const

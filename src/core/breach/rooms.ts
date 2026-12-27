@@ -54,7 +54,7 @@ export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
 export const boltedUnder = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): PenId | undefined => { const z = hatchOfPen(level, b.player.underground)?.zone; return z === undefined ? undefined : b.rooms?.zones[z]?.bolted }
 
 /** The pens whose doors hold him below as they stand (roomDoors.ts barredBy). */
-export function barredUnder(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): ReadonlySet<PenId> | undefined {
+export function barredUnder(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): ReadonlyMap<PenId, number> | undefined {
   const z = b.player.underground === null ? undefined : hatchOfPen(level, b.player.underground)?.zone, room = z === undefined ? undefined : level.rooms?.[z], night = z === undefined ? undefined : b.rooms?.zones[z]
   return room === undefined || night === undefined ? undefined : barredBy(room, b.rooms, night.bolted, night.left)
 }

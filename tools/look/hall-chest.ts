@@ -1,4 +1,4 @@
-// Usage: node tools/look/hall-chest.ts <out dir> <island seed> [--days 16] [--leg 0] [--size 480x270]
+// Usage: node tools/look/hall-chest.ts <out dir> <island seed> [--days 16] [--leg 0] [--size 480x270] [--well 1: not hurt]
 // The cupboard in a keepers' hall on the page (src/core/breach/keeperChest.ts): seen from across the hall, from before it, its three parts opened one after another by his own hand, what is in them taken,
 // and the dressing out of its tin; in the landing's hall the medicine rack as well. ISLES: the folder the islands are kept in. DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -24,7 +24,7 @@ const act = layLeg(isle, { ...journey, seen: journey.areas.slice(0, leg + 1), do
 const room = act.level.rooms!.at(-1)! as ZoneRoom, chest = chestOf(room), rack = furnitureOf(room).find((f) => f.kind === 'rack'), b = act.breach
 if (chest === undefined) throw new Error('no cupboard in this hall')
 /** Him before a piece, `x` along it and `z` out, hurt and with no roll. */
-const stands = (by: typeof chest, x: number, z: number, pitch: number): object => ({ ...act, breach: { ...b, tick: 6000, opening: null, phase: 'crossing', armed: true, hurt: { at: 5000, by: 'fall' }, map: { raisedSeconds: 0, circle: null, notes: [] },
+const stands = (by: typeof chest, x: number, z: number, pitch: number): object => ({ ...act, breach: { ...b, tick: 6000, opening: null, phase: 'crossing', armed: true, ...(flag('--well', '') === '' ? { hurt: { at: 5000, by: 'fall' } } : {}), map: { raisedSeconds: 0, circle: null, notes: [] },
   hands: { ...b.hands!, roll: undefined, tried: [] }, player: { ...b.player, at: onChest(by, x, z), yaw: Math.atan2(by.front.x, by.front.z), pitch, underground: room.hatches[0]!.pen, inside: null, jeep: undefined } } })
 mkdirSync(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {

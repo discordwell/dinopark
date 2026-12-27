@@ -166,13 +166,20 @@ function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
   return back > F.thick + r - ROOM.rungsMetres
 }
 
-/** The pen, or the pens, whose doors nobody goes through (roomDoors.ts barredBy). */
-export type Barred = PenId | ReadonlySet<PenId>
+/** The pen whose door nobody goes through; or the pens, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
+export type Barred = PenId | ReadonlyMap<PenId, number>
 const isBarred = (pen: PenId, by: Barred | undefined): boolean => (typeof by === 'object' ? by.has(pen) : pen === by)
 
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of one that is `bolted`. */
 export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
   const r = PLAYER.radius
+  // At a wheel he stands an arm's length off it.
+  if (typeof bolted === 'object') for (const h of room.hatches) {
+    const off = bolted.get(h.pen) ?? 0
+    if (off === 0) continue
+    const { along, side } = byDoor(h, p), [mouth, on] = tunnelLegs(h)[0]!
+    if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.wheel.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
+  }
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))
   // On the journey a ladder stands in a little room and is walked round.

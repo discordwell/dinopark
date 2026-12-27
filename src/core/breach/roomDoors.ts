@@ -13,13 +13,13 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { distance, dot, length, sub } from '../geom/vec2.ts'
 import { tunnelLegs } from './roomPlace.ts'
 
-/** How far `p` is from the way through a tunnel's bulkhead: from its sill, side to side. */
-export function fromDoor(h: RoomHatch, p: Vec2): number {
+/** How far `p` is from the way through a tunnel's bulkhead, side to side: from its sill, or `deep` metres into it. */
+export function fromDoor(h: RoomHatch, p: Vec2, deep = 0): number {
   const [mouth, on] = tunnelLegs(h)[0]!
   const d = Math.max(1e-6, distance(mouth, on))
   const side = { x: -(on.z - mouth.z) / d, z: (on.x - mouth.x) / d }
   const off = Math.max(-ROOM_ART.door.half, Math.min(ROOM_ART.door.half, (p.x - mouth.x) * side.x + (p.z - mouth.z) * side.z))
-  return distance(p, { x: mouth.x + side.x * off, z: mouth.z + side.z * off })
+  return distance(p, { x: mouth.x + side.x * off + ((on.x - mouth.x) / d) * deep, z: mouth.z + side.z * off + ((on.z - mouth.z) / d) * deep })
 }
 
 /**
@@ -50,10 +50,13 @@ export interface DoorsNow { readonly doors?: readonly number[]; readonly dogs?: 
 export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; readonly bolted?: PenId | undefined; readonly swung?: PenId | undefined; readonly left?: readonly number[] | undefined }
 
 /** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a wheel that is not up far enough yet (ROOM_ART.door.wheel). */
-export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlySet<PenId> {
+export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlyMap<PenId, number> {
   const up = (hatch: number): number => now?.doors?.[hatch] ?? (now?.doors === undefined && left?.includes(hatch) === true ? 1 : 0)
-  return new Set(room.hatches.flatMap((h, hatch) => (h.pen === bolted || (h.own === undefined && up(hatch) < ROOM_ART.door.wheel.through) ? [h.pen] : [])))
+  return new Map(room.hatches.flatMap((h, hatch) => (h.pen === bolted ? [[h.pen, 0] as const] : h.own === undefined && up(hatch) < ROOM_ART.door.wheel.through ? [[h.pen, (now?.dogs?.[hatch] ?? 0) > 0 ? ROOM_ART.door.wheel.stands : 0] as const] : [])))
 }
+
+/** Whether he is where his hand is on its wheel, or is coming to it. */
+export const atWheel = (h: RoomHatch, p: Vec2): boolean => fromDoor(h, p, ROOM_ART.door.wheel.hub[1]) <= ROOM_ART.door.wheel.reach
 
 /** Whether one who would go `goes` from `at` goes for the way through a door: at its middle, from whichever side. */
 function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
@@ -66,7 +69,7 @@ function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
 /**
  * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
  * `swung` up with nobody at it (sirens.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a wheel is turned open first, by him who goes for it; once he has it going
- * round it goes on while he is by it, whatever his feet do, and half turned it stays so.
+ * round it goes on while he stands by it, and left half turned it stays so.
  */
 export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
   const D = ROOM_ART.door, W = D.wheel, dogs: number[] = []
@@ -77,7 +80,7 @@ export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2,
     let turned = 1
     if (h.own === undefined && !stays && up === 0) {
       turned = had
-      if (h.pen !== bolted && gap <= W.reach && had < 1 && (had > 0 || goesFor(h, at, goes))) {
+      if (h.pen !== bolted && atWheel(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && (goes === undefined || length(goes) < 1e-9)))) {
         turned = Math.min(1, had + dt / (runs === true ? W.runs : W.seconds))
         events.push({ kind: 'doorWheel', hatch, share: turned, at: h.mouth })
       }
