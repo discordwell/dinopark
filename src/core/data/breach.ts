@@ -292,15 +292,17 @@ export const WAKE = {
 } as const
 
 /**
- * R436 (src/core/breach/reached.ts): he wakes at the last thing he came to that he can name. `near`: how close he has to have come to each kind, metres;
- * `keeps`: so many of them are kept. None nearer than `least` to where he fell; and fallen again within `same` of where he fell before he last woke there,
- * he wakes one further back. He stands `stands` metres before it, the first of them he can, with no fewer than `rounds` in his guns and his coat, or what the gate
- * would give him if that is less. Undo: `on` false.
+ * R436 (src/core/breach/reached.ts): he wakes at the last thing he came to that he can name. `near`: how close he has to have come to each kind, metres; the first six are what a night is told by, and where one of them stands
+ * none of the others counts within `apart` of it. The others (a house, a footbridge, an ice-cream stall, an area's or a road's own tall thing, a lamp that burns) are what stands between: over 16 scripted nights of two players on foot the
+ * six alone left half of all moments over 54 s and one in four over 100, with them it is 32 s and one in seventeen. `keeps`: so many are kept, `apart` from each other. None nearer than `least` to where he fell; and
+ * fallen again within `same` of where he fell before he last woke there, he wakes one further back. He stands `stands` metres before it, the first of them he can, with no fewer than `rounds` in his guns and his coat, or what
+ * the gate would give him if that is less. Undo: `on` false.
  */
 export const REACHED = {
   on: true,
-  near: { hut: 6, camp: 8, jeep: 5, fork: 10, gate: 6, hatch: 4 },
+  near: { hut: 7, camp: 8, jeep: 5, fork: 10, gate: 7, hatch: 4, house: 14, bridge: 8, stall: 6, mark: 10, lamp: 7 },
   keeps: 4,
+  apart: 15,
   least: 25,
   same: 30,
   stands: [6, 5, 7, 4, 3],

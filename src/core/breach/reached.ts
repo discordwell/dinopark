@@ -1,5 +1,5 @@
 /**
- * R436: a death above ground costs him a minute and not six. As he goes he comes to things he can name: a hut, a camp, the road's car, a fork, a gate, the hatch he came out of. The last few of them are kept, each with the night as he
+ * R436: a death above ground costs him a minute and not six. As he goes he comes to things he can name: a hut, a camp, the road's car, a fork, a gate, the hatch he came out of, and between them a house, a footbridge, a lamp that burns. The last few of them are kept, each with the night as he
  * left it there (`BreachState.reached`), and killed, he wakes before the last one that is not where he fell, looking at it. Before him it is as it was; behind him what he had done stands. Those that killed him are up ahead, looking for him.
  * With none kept he wakes as he always did: in the keepers' hall he has been in, else at the gate he came in by (hits.ts atTheDoorAgain). Pure.
  */
@@ -29,20 +29,29 @@ const HUT_DOOR = { x: -1.9, z: 1.9 } as const
 
 // ---------------------------------------------------------------- coming to them
 
-/** One that stays where it is. `side`: he has to be on that side of it. `after`: only once he has been in the hall. */
-interface Place extends Pick<Reached, 'what' | 'id' | 'at'> { readonly side?: Vec2; readonly after?: true }
+/** One that stays where it is. `side`: he has to be on that side of it. `after`: only once he has been in the hall. `size`: how far its body goes from its middle, metres. */
+interface Place extends Pick<Reached, 'what' | 'id' | 'at'> { readonly side?: Vec2; readonly after?: true; readonly size?: number }
 const memo = new WeakMap<BreachLevel, readonly Place[]>()
 function placesOf(level: BreachLevel): readonly Place[] {
   const had = memo.get(level)
   if (had !== undefined) return had
-  const { road } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
-  const places: readonly Place[] = [
+  const { road, land } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const first: readonly Place[] = [
     ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): Place => ({ what: 'hut', id: `hut:${s.cell}`, at: inHut(level, s.cell, HUT_DOOR.x, HUT_DOOR.z) })),
     ...(level.finds ?? []).map((f, i): Place => ({ what: 'camp', id: `camp:${i}`, at: f.at })),
     ...(road?.fork == null ? [] : [{ what: 'fork' as const, id: 'fork', at: road.fork }]),
     ...(road?.shut ?? []).map((g, i): Place => ({ what: 'gate', id: `gate:${i}`, at: g.at })),
+    ...(road === undefined && level.way !== undefined ? [{ what: 'gate' as const, id: 'gate', at: level.way.town.gate.at }] : []),
     ...hatches.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
   ]
+  const between: readonly Place[] = [
+    ...(level.houses?.houses ?? []).map((h): Place => ({ what: 'house', id: `house:${h.key}`, at: h.at })),
+    ...(land?.crossings ?? []).map((c): Place => ({ what: 'bridge', id: `bridge:${c.id}`, at: scale(add(c.a, c.b), 0.5) })),
+    ...(land?.things ?? []).filter((t) => t.asset === 'prop.ices').map((t): Place => ({ what: 'stall', id: `stall:${t.id}`, at: t.at, size: 1.5 })),
+    ...(land?.stands ?? []).filter((s) => s.kind === 'mark' || s.kind === 'place').map((s): Place => ({ what: 'mark', id: `mark:${s.id}`, at: s.at, size: s.radius + 0.5 })),
+    ...(land?.lamps ?? []).flatMap((l, i): Place[] => (l.on ? [{ what: 'lamp', id: `lamp:${i}`, at: l.at, size: 0.5 }] : [])),
+  ]
+  const places = [...first, ...between.filter((p) => first.every((q) => distance(p.at, q.at) >= R.apart))]
   memo.set(level, places)
   return places
 }
@@ -78,22 +87,24 @@ export function stepReached(level: BreachLevel, b: BreachState): BreachState {
   if (!R.on || !onFoot(b)) return b
   const here = placeHere(level, b)
   if (here === null) return b
-  const { what, id, at } = here, was = b.reached ?? [], fell = was.find((r) => r.id === id)?.fell
+  const { what, id, at } = here, was = b.reached ?? [], last = was.at(-1), fell = was.find((r) => r.id === id)?.fell
+  const came = last?.id === id && last.snapshot.tick === b.tick - 1 ? last.came : { ...b.player.at, y: b.player.feet ?? groundAt(level, b.player.at) }
   const now: Reached = {
-    what, id, at, ...nightNow(b),
+    what, id, at, came, ...nightNow(b),
     ...(b.jeeps === undefined ? {} : { jeeps: b.jeeps }), ...(b.part === undefined ? {} : { part: b.part }), ...(b.aidUsed === undefined ? {} : { aidUsed: b.aidUsed }), ...(fell === undefined ? {} : { fell }),
   }
-  return { ...b, reached: [...was.filter((r) => r.id !== id), now].slice(-R.keeps) }
+  return { ...b, reached: [...was.filter((r) => r.id !== id && distance(r.at, at) >= R.apart), now].slice(-R.keeps) }
 }
 
 // ---------------------------------------------------------------- waking at one
 
-/** Before it, where he can stand and sees it, as near as may be to where he stood. */
-function standsAt(level: BreachLevel, { at, snapshot }: Reached): Pick<PlayerState, 'at' | 'yaw' | 'feet'> {
-  const stood = snapshot.player, y = stood.feet ?? groundAt(level, stood.at), world = worldOf(level)
-  const from = stood.jeep === undefined ? { ...stood.at, y } : (openNear(level, 'person', { ...stood.at, y }, 4) ?? { ...stood.at, y })
-  const sees = (p: Vec2): boolean => openBetween(level, p, at, 1)
-  for (const metres of R.stands) {
+/** Before it, on the side he came from, where he can stand and sees it; before a house, or where there is no such place, where he was as he came. */
+function standsAt(level: BreachLevel, { what, id, at, came, snapshot }: Reached): Pick<PlayerState, 'at' | 'yaw' | 'feet'> {
+  const world = worldOf(level), size = placesOf(level).find((p) => p.id === id)?.size ?? 0
+  const from = what === 'jeep' && snapshot.player.jeep !== undefined ? (openNear(level, 'person', came, 4) ?? came) : came
+  const sees = (p: Vec2): boolean => openBetween(level, p, size === 0 ? at : add(at, scale(sub(p, at), size / distance(p, at))), 1)
+  if (what !== 'house') for (const metres of R.stands) {
+    if (metres < size + 1) continue
     const round = Array.from({ length: 16 }, (_, k): Spot => { const p = add(at, { x: exact.cos((k * Math.PI) / 8) * metres, z: exact.sin((k * Math.PI) / 8) * metres }); return { ...p, y: groundAt(level, p) } })
     const best = round.filter((p) => fitsAt(world, p, p.y, PLAYER.radius, HEIGHTS.you.stand) && walksStraight(netOf(level), PERSON, from, p) && sees(p)).sort((p, q) => distance(p, from) - distance(q, from))[0]
     if (best !== undefined) return { at: { x: best.x, z: best.z }, feet: best.y, yaw: yawOf(best, at) }
