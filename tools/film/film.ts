@@ -4,6 +4,7 @@
 //   node tools/film/film.ts play <url> <take dir> [port]        then POST a JSON list of commands to localhost:port
 //   node tools/film/film.ts shoot <url> <take dir> <from-to,from-to,...> - <out.mp4> [tape.json]   ticks; the pieces follow each other in the file
 //   node tools/film/film.ts tape <url> <take dir> <tape.json>      no pictures: only what the sound engine was given
+//   node tools/film/film.ts time <url> <take dir>                  no pictures: what each picture of the take costs the page itself, the slowest named (a graphics card's work is not in it)
 // FILM_GL=swiftshader draws without a GPU; FILM_SCALE=1 draws a page's pixel as one of the film's (1.5); FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
 //
 // Commands (one a tick unless ticks is given; each is kept in take.jsonl as it was carried out):
@@ -37,6 +38,7 @@ await page.addInitScript(() => {
   const w = window as any
   w.__heard = []
   w.__tape = []
+  w.__took = []
   // The page makes its sound's seed and small choices with Math.random: the same each time a take is played.
   let s = 20261221
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 2 ** 32)
@@ -58,7 +60,12 @@ await page.addInitScript(() => {
     look(dx: number, dy: number) { if (dx || dy) dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy, bubbles: true })) },
     // The first `unseen` of them are not drawn.
     async run(looks: [number, number][], unseen = 0) {
-      for (const [i, [dx, dy]] of looks.entries()) { this.look(dx, dy); await w.__handClock.run(1, i < unseen ? 1 : 0) }
+      for (const [i, [dx, dy]] of looks.entries()) {
+        // The page's clock is the tool's (stepClock.ts); the real one is under it.
+        const from = Performance.prototype.now.call(performance)
+        this.look(dx, dy); await w.__handClock.run(1, i < unseen ? 1 : 0)
+        w.__took.push(Performance.prototype.now.call(performance) - from)
+      }
       const el = document.getElementById('__cursor')
       if (el && (document.pointerLockElement || getComputedStyle(document.body).cursor === 'none')) el.style.display = 'none'
     },
@@ -120,7 +127,7 @@ async function load(): Promise<void> {
 const takeFile = join(dir, 'take.jsonl')
 const takes = (): Beat[] => (existsSync(takeFile) ? readFileSync(takeFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
 
-if (mode === 'tape') {
+if (mode === 'tape' || mode === 'time') {
   // Nobody sees a tape: nothing is drawn, so a machine without a GPU runs it fast.
   await page.addInitScript(() => {
     for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) (WebGL2RenderingContext.prototype as any)[name] = () => {}
@@ -129,6 +136,12 @@ if (mode === 'tape') {
   const began = performance.now()
   let told = 0
   for (const beat of takes()) { await carry(beat); if (tick >= told + 1000) { told = tick - (tick % 1000); console.log(`tick ${tick}: ${await where()}`) } }
+  if (mode === 'time') {
+    const took = await page.evaluate(() => (window as any).__took as number[]), all = took.map((ms, i) => ({ ms, tick: i + 1 })), sorted = [...took].sort((a, b) => a - b)
+    console.log(`${took.length} pictures: median ${sorted[took.length >> 1]!.toFixed(1)} ms, 99 in 100 under ${sorted[Math.floor(took.length * 0.99)]!.toFixed(1)}; the slowest: ${all.sort((a, b) => b.ms - a.ms).slice(0, 24).map((x) => `${x.tick}: ${x.ms.toFixed(0)}`).join(', ')}`)
+    await browser.close()
+    process.exit(0)
+  }
   writeFileSync(rest[0]!, await page.evaluate(() => JSON.stringify((window as any).__tape)))
   console.log(`the tape of ${tick} ticks, in ${((performance.now() - began) / 1000).toFixed(0)} s; it ends: ${await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 80))}`)
   await browser.close()
