@@ -53,7 +53,7 @@ function placesOf(level: BreachLevel): readonly Place[] {
     ...(level.houses?.houses ?? []).map((h): Place => ({ what: 'house', id: `house:${h.key}`, at: h.at })),
     ...(land?.crossings ?? []).map((c): Place => ({ what: 'bridge', id: `bridge:${c.id}`, at: scale(add(c.a, c.b), 0.5) })),
     ...(land?.things ?? []).flatMap((t): Place[] => { const what = STANDS_ABOUT[t.asset]; return what === undefined ? [] : [{ what, id: `${what}:${t.id}`, at: t.at, size: 1.5 }] }),
-    ...(land?.stands ?? []).filter((s) => s.kind === 'mark' || s.kind === 'place').map((s): Place => ({ what: 'mark', id: `mark:${s.id}`, at: s.at, size: s.radius + 0.5 })),
+    ...(land?.stands ?? []).filter((s) => s.kind === 'mark' || s.kind === 'place').map((s): Place => ({ what: 'mark', id: `mark:${s.id}`, at: s.at, size: Math.max(s.radius, s.half ?? 0) + 0.5 })),
     ...(land?.lamps ?? []).flatMap((l, i): Place[] => (l.on ? [{ what: 'lamp', id: `lamp:${i}`, at: l.at, size: 0.5 }] : [])),
   ]
   const places = [...first, ...between.filter((p) => first.every((q) => distance(p.at, q.at) >= R.apart))]
@@ -108,19 +108,22 @@ export function stepReached(level: BreachLevel, b: BreachState): BreachState {
     what, id, at, came, ...nightNow(b),
     ...(b.jeeps === undefined ? {} : { jeeps: b.jeeps }), ...(b.part === undefined ? {} : { part: b.part }), ...(b.aidUsed === undefined ? {} : { aidUsed: b.aidUsed }), ...(fell === undefined ? {} : { fell }),
   }
-  return { ...b, reached: [...was.filter((r) => r.id !== id && distance(r.at, at) >= R.apart), now].slice(-R.keeps) }
+  const all = [...was.filter((r) => r.id !== id && distance(r.at, at) >= R.apart), now]
+  // The oldest goes; but about a square, with every other one near him, it stays, and the next does.
+  if (all.length > R.keeps) all.splice(all.slice(1).some((r) => distance(r.at, at) >= R.least + R.apart) ? 0 : 1, 1)
+  return { ...b, reached: all }
 }
 
 // ---------------------------------------------------------------- waking at one
 
 /** Before it, on the side he came from, where he can stand and sees it; before a house, one he only saw, or where there is no such place, where he was as he came. */
 function standsAt(level: BreachLevel, { what, id, at, came, snapshot }: Reached): Pick<PlayerState, 'at' | 'yaw' | 'feet'> {
-  const world = worldOf(level), size = placesOf(level).find((p) => p.id === id)?.size ?? 0
-  const from = what === 'jeep' && snapshot.player.jeep !== undefined ? (openNear(level, 'person', came, 4) ?? came) : came
+  const world = worldOf(level), { size = 0, side } = placesOf(level).find((p) => p.id === id) ?? {}
+  // Up against it, or in its seat, no straight way goes from where he was: from the nearest open ground.
+  const from = openNear(level, 'person', came, what === 'jeep' && snapshot.player.jeep !== undefined ? 4 : 1.5) ?? came
   if (what !== 'house' && distance(came, at) <= R.near[what] + 1) for (const metres of R.stands) {
-    if (metres < size + 1) continue
-    const round = Array.from({ length: 16 }, (_, k): Spot => { const p = add(at, { x: exact.cos((k * Math.PI) / 8) * metres, z: exact.sin((k * Math.PI) / 8) * metres }); return { ...p, y: groundAt(level, p) } })
-    const best = round.filter((p) => fitsAt(world, p, p.y, PLAYER.radius, HEIGHTS.you.stand) && walksStraight(netOf(level), PERSON, from, p) && sees(level, p, { what, at, size })).sort((p, q) => distance(p, from) - distance(q, from))[0]
+    const round = Array.from({ length: 16 }, (_, k): Spot => { const p = add(at, { x: exact.cos((k * Math.PI) / 8) * (size + metres), z: exact.sin((k * Math.PI) / 8) * (size + metres) }); return { ...p, y: groundAt(level, p) } })
+    const best = round.filter((p) => (side === undefined || dot(sub(p, at), side) > 0) && fitsAt(world, p, p.y, PLAYER.radius, HEIGHTS.you.stand) && walksStraight(netOf(level), PERSON, from, p) && sees(level, p, { what, at, size })).sort((p, q) => distance(p, from) - distance(q, from))[0]
     if (best !== undefined) return { at: { x: best.x, z: best.z }, feet: best.y, yaw: yawOf(best, at) }
   }
   return { at: { x: from.x, z: from.z }, feet: from.y, yaw: yawOf(from, at) }
@@ -195,7 +198,8 @@ export function atTheLastThing(b: BreachState, level: BreachLevel, base: BreachS
     const { part: _part, aidUsed: _aid, jeeps: _jeeps, ...then } = begunAgain(level, b, r, player)
     const whole = armed({ ...then, ...(r.part === undefined ? {} : { part: r.part }), ...(r.aidUsed === undefined ? {} : { aidUsed: r.aidUsed }), ...(r.jeeps === undefined ? {} : { jeeps: r.jeeps }) }, base)
     const again = goneAgain(level, about(level, whole, fell, killers(b)), b.tide)
-    if (again.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < R.tooNear)) continue
+    // What is kept in a pen stays in it, and what sleeps or eats there did so as he came by.
+    if (again.actors.some((a) => { const round = a.mode === 'dead' ? undefined : roundOf(level, a.pack); return round !== undefined && round.pen === undefined && distance(a.at, player.at) < (round.habit === 'rounds' ? R.tooNear : R.tooNear / 2) })) continue
     return { ...again, reached: [...things.slice(0, i), { ...r, fell: fell.at }] }
   }
   return null
