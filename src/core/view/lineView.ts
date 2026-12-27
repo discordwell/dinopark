@@ -147,7 +147,8 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
   if (!last || next === 'station') return station(posts)
   // Over a path a press sets a tower beside it and the line goes on; pressed again on the same place, that tower is its last station (day-7, D372: a press near a path had ended a line he was going on with).
   const { pressed } = hold
-  if (path && pressed?.post === last && (pressed.x - at.x) ** 2 + (pressed.y - at.y) ** 2 <= SAME ** 2) { const end = station(posts.slice(0, -1)); if (!end.fault) return end }
+  const off = pressed && { x: pressed.x - at.x, y: pressed.y - at.y }
+  if (path && off && pressed?.post === last && off.x * off.x + off.y * off.y <= SAME * SAME) { const end = station(posts.slice(0, -1)); if (!end.fault) return end }
   const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
   let cell = under
   const ground = postFault(park, stands(under), own, posts), his = plantedOn(park)

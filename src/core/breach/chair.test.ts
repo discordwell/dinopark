@@ -100,10 +100,10 @@ describe("the high land's cable (R402)", () => {
   it('goes as high over a house as it stands, and over none that is not there tonight', () => {
     const m = night.level.cellWorldMetres, corner = 407, park = { ...night.park, bunker: corner as typeof night.park.bunker }, grid = (kind: 'open' | 'bunker') => night.level.grid.map((g, i) => (i === corner ? kind : g))
     expect(cableTops(park, m, grid('bunker')).length - cableTops(park, m, grid('open')).length).toBe(1)
-    // The bottom of its dip is in reach of what looks up from under it, and no nearer.
+    // The bottom of its dip is in reach of what looks up from under it, and no nearer: 4.9 m as it is laid (CHAIR.dipM), by the highest of the ground along it, which rolls by less than a metre.
     const p = cabinNow(c, { run: lift.dips, cabin: 0 }, 0), over = p.y - groundAt(night.level, p)
     expect(over).toBeGreaterThan(4)
-    expect(over).toBeLessThan(5.6)
+    expect(over).toBeLessThan(5.9)
   })
 
   it('is his own line where he hung one on the high land, whole and by its name', () => {
