@@ -949,6 +949,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       threatens.toggle()
       sound?.play('ui.card', 0.7)
       if (!threatens.isOpen()) return
+      if (t.soon) named(t.pens)
       // The map stays where he has it (D249): the one it names is ringed, and pointed at where it is off the window.
       inspecting = null
       asked = null
@@ -1046,6 +1047,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       seconds: more ? 18 : 8, slows: more !== null, ...(more ? { holds: () => furtherView(run) !== null } : {}),
     })
   }
+  /** Those of whom somebody has said, or THREAT has told him, that they would be next to try their fence, by name, till they have been out. */
+  const tipped = new Set<string>(), named = (pens: readonly number[]): void => { for (const id of pens) { const p = penById(run.park, id); if (p) tipped.add(p.name) } }
   /** A question of a month gone by whose card he has up again (D339). */
   let askedAgain: number | null = null
   const waitsNow = (): Offer | null => run.waiting?.find((o) => o.month === askedAgain) ?? null
@@ -1164,7 +1167,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
-        voice.say(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? '', sentOut), FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6))
+        // Whoever had been named as the next to try its fence is no surprise (D340).
+        const before = { nth: run.met.length - 1, named: r.animals.find((a) => tipped.has(a.name))?.name ?? null }
+        for (const a of r.animals) tipped.delete(a.name)
+        voice.say(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? '', sentOut, [], before), FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6))
         if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }
@@ -1827,7 +1833,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const t = threatView(run, quiet)
       // Counted as said when it has stood to be read: in the whole zoo by hand Nettle went on the eighth day and nobody had been told.
       const key = `fence:${t?.pen}`
-      if (t?.warns && !saidOnce.has(key)) voice.say(() => (threatView(run, quiet)?.warns === t.warns ? t.warns : null), FB_VIEW.reactSeconds * 2.5, () => saidOnce.add(key))
+      if (t?.warns && !saidOnce.has(key)) voice.say(() => (threatView(run, quiet)?.warns === t.warns ? t.warns : null), FB_VIEW.reactSeconds * 2.5, () => { saidOnce.add(key); named(t.pens) })
     }
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
     if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && silent()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
