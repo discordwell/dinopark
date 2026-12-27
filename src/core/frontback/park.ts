@@ -59,6 +59,8 @@ export interface FbPen {
   readonly casts?: readonly Cast[]
   /** The colour the player painted its crate (data/theMove.ts CRATE_WOODS); absent: plain wood. */
   readonly wood?: number
+  /** R410: who looks after it, by his place in ROSTER (data/risk.ts); absent: nobody has been asked yet. */
+  readonly carer?: number
   /** R349: what has happened to it, the oldest first (moments.ts); absent: nothing yet. */
   readonly had?: readonly Had[]
   /** The day of the park on which it came to stand where it stands; absent in saves from before it (2026-12-25). */

@@ -37,7 +37,7 @@ export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on)
 const pen = thing<FbPen>({
   thatNight: maybe(thing<NonNullable<FbPen['thatNight']>>({ day: num, out: flag, met: flag, held: flag, struck: flag })),
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
+  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({

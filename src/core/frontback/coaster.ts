@@ -191,6 +191,23 @@ export function restOf(station: CoasterStation, after: readonly TrackNode[]): re
   if (!path || !first) return []
   return [{ x: xOf(first.cell) + 0.5, y: yOf(first.cell) + 0.5, s: 0, h: metresOf(first.up), slope: 0, crest: 0, piece: 0 }, ...path.at, ...homeHalf(station, path.at.at(-1)?.s ?? 0)].map((p) => ({ ...p, bend: 0, v: 0, t: 0 }))
 }
+/** A stretch of a track that lies on the ground: its points, and which piece runs from where to where among them. */
+export interface Stretch { readonly points: readonly TrackPoint[]; readonly pieces: readonly { readonly i: number; readonly a: number; readonly b: number }[] }
+/** A track some of whose ends lie beyond the edge of the ground (`cell` -1), as far as it lies on it: a whole one is one stretch. Such a track is no run, and nothing at all was drawn of it (D294). */
+export function stretchesOf({ station, track }: Laid): readonly Stretch[] {
+  const nodes = [endsOfStation(station).out, ...track], out: Stretch[] = []
+  for (let from = 0; from < nodes.length;) {
+    let to = from
+    while (to + 1 < nodes.length && nodes[to + 1]!.cell >= 0 && nodes[to]!.cell >= 0) to++
+    const first = nodes[from]!, path = to > from ? pathOf(nodes.slice(from, to + 1), 0, false) : null
+    if (path) out.push({
+      points: [{ x: xOf(first.cell) + 0.5, y: yOf(first.cell) + 0.5, s: 0, h: metresOf(first.up), slope: 0, crest: 0, piece: 0 }, ...path.at].map((p) => ({ ...p, bend: 0, v: 0, t: 0 })),
+      pieces: path.spans.map((q, k) => ({ i: from + k, a: q.a + 1, b: q.b + 1 })),
+    })
+    from = to + 1
+  }
+  return out
+}
 /** Home is the square before the one it left from: its half goes on to the middle between them. */
 function homeHalf(station: CoasterStation, s: number): P[] {
   const { out } = endsOfStation(station), [ux, uy] = WAY[out.way]!, ox = xOf(out.cell) + 0.5, oy = yOf(out.cell) + 0.5

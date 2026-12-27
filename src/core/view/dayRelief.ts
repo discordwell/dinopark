@@ -40,7 +40,7 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
   const cols = (W * M) / STEP + 1, rows = (H * M) / STEP + 1
   // His own hedges and beds stand on level ground too: the whole square of them, and beside a walk or a lane, whose squares are level along their paving only, the spots themselves
   // and what a height reaches round them (D287: the bench far-8 set by a lane's end stood half in the bank).
-  const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), kept = new Set([...level, ...spots.map(cellOfSpot)])
+  const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), whole = new Set(level), kept = new Set([...level, ...spots.map(cellOfSpot)])
   const set = new Map<number, (readonly [number, number, number, number])[]>()
   for (const s of spots) { const c = cellOfSpot(s), x = sxOf(s) * SPOT.metres, z = syOf(s) * SPOT.metres, r = SPOT.metres; set.set(c, [...(set.get(c) ?? []), [x - ROUND_SPOT, z - ROUND_SPOT, x + r + ROUND_SPOT, z + r + ROUND_SPOT]]) }
   const isWay = (c: number): boolean => park.kind[c] === KIND.path || park.kind[c] === KIND.lane
@@ -49,7 +49,7 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
   const flat = Array.from({ length: W * H }, (_, c): readonly (readonly [number, number, number, number])[] => {
     if (!isFlat(c)) return []
     const x = c % W, y = Math.floor(c / W), [x0, z0, x1, z1] = [x * M, y * M, (x + 1) * M, (y + 1) * M]
-    if (!isWay(c)) return [[x0, z0, x1, z1]]
+    if (!isWay(c) || whole.has(c)) return [[x0, z0, x1, z1]]
     const e = EDGE.path
     const goes = (dx: number, dy: number): number => (x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < H && isFlat(c + dx + dy * W) ? 0 : e)
     return [[x0 + goes(-1, 0), z0 + e, x1 - goes(1, 0), z1 - e], [x0 + e, z0 + goes(0, -1), x1 - e, z1 - goes(0, 1)], ...(set.get(c) ?? [])]

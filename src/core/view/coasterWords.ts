@@ -68,8 +68,25 @@ export const COASTER_HAND = {
   stuck: (why: string): string => `Nothing can follow the last piece: ${why}.`,
   wayBack: (n: number): string => (n === 0 ? 'Right click takes a piece back.' : n === 1 ? 'Click a ring: the last piece goes, and one that goes on comes instead.' : `Click a ring: the last ${n} pieces go, and one that goes on comes instead.`),
   instead: (n: number): string => (n === 1 ? 'In place of the last piece.' : `In place of the last ${n} pieces.`),
-  misfit: (n: number): string => (n === 1 ? 'One piece does not fit here. You lay it.' : `${n} pieces do not fit here. You lay those.`),
+  /** `what`: everything that is in the way of them, once each, as COASTER_WAY calls it. In one line with their number: of two, where room is short, the second was left out (looked at, 2026-12-27). */
+  misfit: (n: number, what: readonly string[]): string => {
+    const way = what.length ? ` In the way: ${what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0]}.` : ''
+    return n === 1 ? `One piece does not fit here.${way} You lay it.` : `${n} pieces do not fit here.${way} You lay those.`
+  },
   fits: 'All of it fits.',
+} as const
+
+/** What is in the way of a piece of a drawing, as it is called in a row of them, and as the mark on that piece says it (D294). */
+export const COASTER_WAY = {
+  thing: (what: string): { readonly what: string; readonly says: string } => ({ what, says: `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way` }),
+  'off-site': { what: 'the edge of our land', says: 'Our land ends here' },
+  'parcel-closed': { what: 'land that is not ours yet', says: 'This land is not ours yet' },
+  tall: { what: 'something too high to go over', says: 'This is too high to go over' },
+  post: { what: 'ground that takes no post', says: `No ground for a post within ${COASTER.post} squares` },
+  station: { what: 'its own station', says: 'Its own station is in the way' },
+  own: { what: 'its own track', says: 'Its own track is in the way' },
+  steep: { what: 'a piece too steep to lay', says: 'Too steep' },
+  other: { what: 'something that stands there', says: 'Something is in the way' },
 } as const
 
 /** What is in the way of every piece that could come next. */

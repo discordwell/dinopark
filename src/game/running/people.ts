@@ -26,6 +26,7 @@ import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { Walker } from '../builder/crowd.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 
 const M = CELL_WORLD_METRES
 /** The crowd's copies, taken in this many at a time as the zoo fills; never more than the plan draws. */
@@ -252,7 +253,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         const feeding = run.tick < k.feedUntil
         const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
         const to = pen ? towards(run.park, pen.id, a) : null
-        return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z), variant: k.id % 2, ...(feeding ? { clip: 'idle' as const } : {}) }
+        return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(feeding ? { clip: 'idle' as const } : {}) }
       })
       return { guests: people, keepers: [...keepers, ...crew(run)] }
     },

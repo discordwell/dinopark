@@ -14,6 +14,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
+import { ROSTER } from '../../core/data/risk.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
@@ -136,6 +137,8 @@ export interface TopDownScene {
   pointer(): { readonly x: number; readonly z: number } | null
   /** Half the view's height in metres. */
   half(): number
+  /** The step of PLAN_LOOK.zoomSteps he can zoom in to. */
+  nearest(step: number): void
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
   /** The same for ground that is off the window too, so that a mark at its edge can point there. */
@@ -339,7 +342,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
   const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS + PLAN_LOOK.eveningGuests)
   // The lab's keepers, and before opening the few who walk the walk.
-  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
+  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length,PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
   // The walk's flags, swinging (art/crowd).
@@ -501,11 +504,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
   /** While the view is on its way to frame what has grown: what it framed before, for when that is cut short. */
   let framedBefore: Framed | null = null
+  /** A view was asked for, and nothing has been framed since: what waited to be framed is let go. */
+  let askedView = false
   const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number, still: boolean) => {
     if (!gliding) framedBefore = null
     if (still && framedBefore) { framed = framedBefore; framedBefore = gliding = null }
-    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still), first = framed === null, was = framed
+    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still, askedView), first = framed === null, was = framed
     framed = next.framed
+    if (!still) askedView = false
     if (!next.go) return
     const rect = stage.renderer.domElement.getBoundingClientRect()
     // art/morning2: the park fitted and centred in the room the panels leave, not under them.
@@ -627,6 +633,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     },
     pointer: () => pointer.hover()?.point ?? null,
     half: () => halfHeight(pointer.view().step),
+    nearest: (step) => pointer.nearest(step),
     toScreen,
     pageAt,
     animalAt(pen) {
@@ -667,6 +674,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     glide(x, z, step, seconds) {
       const from = pointer.view()
       before = from
+      askedView = true
       glideTo({ target: { x, z }, step: Math.min(from.step, step) }, seconds)
     },
     glideBack(seconds) {

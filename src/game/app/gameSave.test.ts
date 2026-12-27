@@ -82,6 +82,12 @@ describe('three games in one browser', () => {
     expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own })
     expect(games.putIn(3, games.file(1)!)).toBe(true)
     expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own })
+    // With the place on the island where he has stood it (D295), and without one that is none.
+    const stood = { ...kept, at: { area: 'stables', x: 210.5, z: 96 } }
+    save.keeps(stood)
+    expect(openGames(() => {}).play(1).keepsake).toEqual(stood)
+    save.keeps({ ...kept, at: { area: 'stables', x: Number.NaN, z: 96 } })
+    expect(openGames(() => {}).play(1).keepsake).toEqual(kept)
     save.keeps(null)
     expect(games.play(1).keepsake).toBeNull()
     games.clear(3)

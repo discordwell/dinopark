@@ -3,7 +3,7 @@
  * the card on which he does it. No rule in it.
  */
 import { Group } from 'three'
-import { coatInk, lettering, lookStock, type Coat } from '../../assets/looks/brochure/index.ts'
+import { coatInk, guestOutfits, guestScale, lettering, lookStock, type Coat } from '../../assets/looks/brochure/index.ts'
 import { gardenAsset, statueVariant } from '../../assets/looks/brochure/garden/index.ts'
 import { town } from '../../assets/looks/brochure/island/arrival.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
@@ -17,8 +17,10 @@ import { TOWN, TOWN_NAME } from '../../core/data/areas.ts'
 import { lookOf } from '../../core/data/genes.ts'
 import { GATE_NAMES } from '../../core/data/journey.ts'
 import { LANDMARKS } from '../../core/data/landmarks.ts'
+import { createCrowd } from '../builder/crowd.ts'
 import { esc } from '../builder/panels.ts'
 import { SAY_TOWN } from './areasWords.ts'
+import { townFolk } from './townLife.ts'
 
 /** Where on the square it stands, metres from the town's middle, and how many times the size of one in a garden: as tall as the hall beside it. */
 const SQUARE = { x: -4, z: 6, times: 2.7 } as const
@@ -42,8 +44,15 @@ function gate(m: Cut, name: string): void {
   for (const turn of [0, Math.PI]) m.at([0, 0, 0], turn, () => lettering(m, name, 0, 18.4, 0.55, wide, 3.4))
 }
 
-export interface TownScene { /** `is`: null while it is not his. */ set(is: TownIs | null): void; dispose(): void }
+export interface TownScene {
+  /** `is`: null while it is not his. */
+  set(is: TownIs | null): void
+  /** Its people at an hour, for a view `half` metres half-high (townLife.ts): from high up they are too small to see. */
+  live(hour: number, half: number, time: number): void
+  dispose(): void
+}
 export function createTown(parent: Group): TownScene {
+  const folk = createCrowd(parent, 'person.guest', guestOutfits, 16)
   let was: TownIs | null | undefined, up: AssetInstance[] = []
   const clear = (): void => { for (const a of up) { a.root.removeFromParent(); a.dispose() } up = [] }
   return {
@@ -65,7 +74,8 @@ export function createTown(parent: Group): TownScene {
       }
       for (const a of up) parent.add(a.root)
     },
-    dispose: clear,
+    live(hour, half, time) { folk.draw(half <= 330 ? townFolk(hour, time) : [], time, guestScale(half)) },
+    dispose() { clear(); folk.dispose() },
   }
 }
 

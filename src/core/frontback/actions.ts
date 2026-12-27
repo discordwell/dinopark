@@ -7,7 +7,8 @@ import {
   ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
-import type { Genes } from '../data/genes.ts'
+import { bornCoat, type Genes } from '../data/genes.ts'
+import { ROSTER } from '../data/risk.ts'
 import {
   KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
   type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
@@ -59,8 +60,10 @@ export type Action =
   | { readonly type: 'tower'; readonly id: number }
   /** R148: the next of LAND.plots bought, for its price, once its round has opened and while the zoo lasts: its columns are the park's from then on. */
   | { readonly type: 'land' }
-  /** R150: an exhibit animal painted a coat (the screen's to name and draw). Free; it changes no rule, only the animal's attention. */
+  /** R150: an exhibit animal painted a coat (the screen's to name and draw), or with none, '', in its own colours again. Free; it changes no rule, only the animal's attention. */
   | { readonly type: 'paint'; readonly id: number; readonly coat: string }
+  /** R410: one of the keepers, by his place in ROSTER, looks after the animal of a pen from now on. Free, whenever he likes. */
+  | { readonly type: 'carer'; readonly id: number; readonly who: number }
   /** R150: the screen opened an exhibit animal's card. Free; it changes nothing but the animal's attention. */
   | { readonly type: 'look'; readonly id: number }
   /** R288: a gondola built, changed, dressed, or its last change taken back (lineAct.ts). Sold as anything is, by its id. */
@@ -577,10 +580,19 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'paint': {
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen) return refuse({ code: 'unknown', id: action.id })
-      const coat = action.coat.trim()
-      if (!coat || coat === pen.coat) return refuse({ code: 'same' })
+      // With no colour named the paint comes off, and it is as it came: far-8 tried yellow on its own and could not take it off again (D289).
+      const coat = action.coat.trim() || bornCoat(pen.genes)
+      if (coat === pen.coat) return refuse({ code: 'same' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p))
+      draft.pens = draft.pens.map((p) => { if (p.id !== pen.id) return p; const { coat: _, ...bare } = p; return coat === undefined ? bare : { ...bare, coat } })
+      return finish(draft, 0, NONE)
+    }
+    case 'carer': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen || ROSTER[action.who] === undefined) return refuse({ code: 'unknown', id: action.id })
+      if (pen.carer === action.who) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, carer: action.who } : p))
       return finish(draft, 0, NONE)
     }
     case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, 'line') })
