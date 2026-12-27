@@ -16,6 +16,7 @@ import { cutJourney, layLeg, layingOf, legAfter, onToLeg, stepInto } from '../..
 import { atTheDoor } from '../../testing/cut.ts'
 import { isleWith } from '../../testing/isleWith.ts'
 import { withOneNight } from '../oneNight.ts'
+import { bringsNear } from './prowl.ts'
 import { roundOf } from './prowlRounds.ts'
 import { whoIs } from './spawn.ts'
 
@@ -91,6 +92,14 @@ describe('a night on an island with too few', () => {
     expect(fastest, 'on its feet').toBeLessThan((PASSES.hurryPace * 1.5) / TICK_HZ)
   }, 300_000)
 })
+
+it('has none run over him in the tunnel that cannot have come there (R384): not one he had by him just now, far off', () => {
+  const { level, breach: b } = landing, tick = tickOf(600 * TICK_HZ), far = level.prowl!.open!.map((r) => r.home).find((p) => freeOnes(landing).every((m) => distance(p, b.actors.find((a) => a.pack === m.pack)!.at) > 90))!
+  const over = (about: number) => bringsNear(level, { ...b, tick, prowl: b.prowl!.map((m) => ({ ...m, about: tickOf(about) })) }, far, 40, 30)
+  expect(over(tick as number)).toBeNull()
+  const came = over(0)!, one = came.state.actors.find((a) => a.pack === came.pack)!
+  expect(distance(one.at, far)).toBeLessThan(45)
+}, 300_000)
 
 describe('from one leg to the next', () => {
   /** The landing as he goes through its gate, `with` something done to it since the road was laid, and the road as he steps on to it. */
