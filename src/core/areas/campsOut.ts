@@ -76,9 +76,9 @@ function pictureOn(nth: number, after: boolean): number {
   if (!after) return Math.min(PAINTED, Math.floor(nth / every))
   return nth < left - 1 ? 4 : nth === left - 1 ? 5 : Math.min(PAINTED, Math.floor((nth - left) / every))
 }
-/** Whether the finished picture may come with this morning's post, and from before whose gate; `last`: on a morning as loud as it likes, for it is the last it waits for. Null: it does not come. */
-export function pictureComes(isle: Isle): { readonly by: Goal; readonly last: boolean } | null {
+/** Whether the finished picture may come with the post today, and from before whose gate; `loud`: it has waited for a quiet morning for long enough. Null: it does not come. */
+export function pictureComes(isle: Isle): { readonly by: Goal; readonly loud: boolean } | null {
   if (isle.big?.came == null || isle.day < isle.big.came) return null
-  const done = evenings(isle, 'easel')[CAMPS.picture.after - 1], { comes } = CAMPS.picture, by = campsAt(isle).find((c) => c.kind === 'easel')?.by
-  return done === undefined || by === undefined || isle.day - done > comes ? null : { by, last: isle.day - done === comes }
+  const { after, loud, comes } = CAMPS.picture, done = evenings(isle, 'easel')[after - 1], by = campsAt(isle).find((c) => c.kind === 'easel')?.by
+  return done === undefined || by === undefined || isle.day - done > comes ? null : { by, loud: isle.day - done >= loud }
 }

@@ -115,7 +115,8 @@ await driveBuild(3000, async (page, url) => {
   if (flag('post') === undefined) return
   const first = Array.from({ length: 40 }, (_, i) => i + 1), start = await isleNow(), n = first.find((k) => pictureComes({ ...start, day: came + k - 1 }) !== null)!
   await evening(n, 8)
-  for (let i = 0; i < 90; i++) { await step(0.5); if (await page.evaluate(() => document.querySelector('.town-note') !== null)) break }
-  console.log(`on morning ${n} after it:`, await page.evaluate(() => document.querySelector<HTMLElement>('.town-note')?.innerText.replace(/\s+/g, ' ') ?? 'NO NOTE'))
+  let gone = 0
+  for (let i = 0; i < 1400; i++) { await step(0.5); gone = i / 216; if (await page.evaluate(() => document.querySelector('.town-note') !== null)) break }
+  console.log(`${gone.toFixed(1)} days on from morning ${n} after it:`, await page.evaluate(() => document.querySelector<HTMLElement>('.town-note')?.innerText.replace(/\s+/g, ' ') ?? 'NO NOTE'))
   await shot('post')
 })

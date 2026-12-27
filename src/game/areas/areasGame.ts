@@ -457,10 +457,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     post({ html: townNote(picture), seconds: 30, slows: true })
     sound('ui.letter')
   }
-  /** The painter's by the road, on a quiet morning once it is done (R432); one that hangs there has come. */
+  /** The painter's by the road, on a quiet morning once it is done, or when there has been none (R432); one that hangs there has come. */
+  let painted = false
   const paintingComes = (): boolean => {
-    const comes = hourAt(r.tick) < TOWN_POST.till ? pictureComes(r.isle) : null, picture = comes && (comes.last || !heardToday) ? painting(comes.by) : null
+    const comes = painted ? null : pictureComes(r.isle), picture = comes && (comes.loud || (!heardToday && hourAt(r.tick) < TOWN_POST.till)) ? painting(comes.by) : null
     if (!picture || onWall.some((h) => h.url === picture.url)) return false
+    painted = true
     hangs([...onWall, { ...picture, day: r.isle.day + 1 }])
     post({ html: townNote(picture, PICTURE.from), seconds: 30, slows: true })
     sound('ui.letter')

@@ -63,8 +63,9 @@ describe('after it', () => {
     const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => campsThis(i).find((c) => c.kind === 'easel')!.picture!
     expect(out.slice(0, 4).map(stage)).toEqual([4, 4, 5, 0])
     const comes = all.filter((i) => pictureComes(i) !== null).map((i) => i.day - out[2]!.day)
-    expect(comes).toEqual([1, 2])
-    expect(pictureComes(on(out[2]!.day + 2, big))!.last).toBe(true)
+    expect(comes).toEqual([1, 2, 3, 4, 5, 6, 7])
+    // Two mornings it waits for a quiet one, and then for nothing.
+    expect([1, 2, 3, 7].map((d) => pictureComes(on(out[2]!.day + d, big))!.loud)).toEqual([false, false, true, true])
     expect(pictureComes(on(20))).toBeNull()
   })
   it('has a third mug on one evening, for one of the men who came home, and whose it was', () => {
