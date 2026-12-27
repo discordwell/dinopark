@@ -15,6 +15,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'park.siren': 'an alarm, the park\'s own',
   'park.gasp': 'people crying out',
   'park.chime': 'the chime before an announcement',
+  'play.rope': 'a rope on a wooden bar',
+  'play.laugh': 'a child laughing',
   'chair.roll': 'castors rolling and a creak',
   'room.hum': 'the hum of a room full of machines',
   'truck.arrive': 'a truck\'s engine',

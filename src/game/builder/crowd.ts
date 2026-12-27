@@ -11,10 +11,12 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuestView } from '../../contract/view.ts'
 
-/** A person to draw: where on the ground (or at height `y`, a step or a rise), and, for a walk of the caller's own, its clip time. */
+/** A person to draw: where on the ground (or at height `y`, a step or a rise), and, for a walk or a clip of the caller's own, its clip time. */
 export interface Walker extends GuestView {
   readonly y?: number
   readonly clipTime?: number
+  /** Radians he leans back, his front raised (EntityView's own `tilt`): on a swing as it goes forward. */
+  readonly tilt?: number
   /** Nobody stands here now: the copy is kept, unseen and unposed, so people who come and go never make the batch again (the running zoo's pool). */
   readonly hidden?: boolean
   /** Of the size of the others; a child is smaller. */
@@ -70,9 +72,9 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
           return
         }
         copy.root.position.set(person.x, person.y ?? 0, person.z)
-        copy.root.rotation.set(0, person.facing, 0)
+        copy.root.rotation.set(-(person.tilt ?? 0), person.facing, 0, 'YXZ')
         copy.root.scale.setScalar(size * (person.size ?? 1))
-        if (person.clip && spec.clips.includes(person.clip)) copy.setPose(person.clip, seconds + phase)
+        if (person.clip && spec.clips.includes(person.clip)) copy.setPose(person.clip, person.clipTime ?? seconds + phase)
         else if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
       })
       batch?.update()

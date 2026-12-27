@@ -1338,6 +1338,15 @@ what whoever knows him since the night does (R389, R429). No count, no pay, no w
 And the same player's trolley ("22 s and four tries to get hold; a second E took me off again"): from wherever he stands within some two metres of it and looks at any of it, his hand goes to its bar, and E has him go round it to his place by himself;
 for the first two seconds on it a further E does not let go (`TROLLEY.reach`, `round`, `holds`).
 
+**R439. A swing.** The coordinating session's (2026-12-27, `home/swing`), reversible, and cut to R441 to R443 on the same day. day-6, who had built for eighteen hours, followed a creak along a road by night: "a child's swing by a
+brook, a lamp ... I built resorts for families by the hundred beds and never thought of one child. That is the first thing I will put up when it is day, by a brook, with a lamp." It could not: no shelf had one. Now a swing, a see-saw
+and a sandpit with a wooden beast in it to climb on stand in the Garden beside the bench, in the zoo from its first animal on and on the island, each on one spot, turned with R, in six colours or in those of the corner they stand in.
+Whoever comes past with a child stops there once: the children run over the open grass to it, not over water, and wait their turn; on the swing a child goes higher the longer it is on it; the see-saw goes with two, and one alone sits at its low end till
+another comes; one rides the wooden beast and others sit in the sand. Whoever came with them sits on a bench within 20 metres, two families to a bench, with the coats over its back, or stands by his child. From close by a rope and a small
+laugh are heard, very low. Parties of three and more are drawn with their children wherever they go. It is found by looking: no line, no card, no letter, no number, and nothing is earned by it. By night the player's own swing stands where he set it and goes to and
+fro in the gusts, without a sound; the one by the road is untouched. Undo: the three out of `SHED.first` and `SCENERY`; `plays` in `running/guests.ts` giving false. `src/core/running/playground.ts` (`PLAY` in `src/core/data/scenery.ts`),
+`src/assets/looks/brochure/garden/play.ts`, `src/game/running/children.ts`, `src/game/builder/playParts.ts`; `tools/look/play-pieces.ts` has the pieces in seconds, `tools/look/children.ts` the page.
+
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
 ride; they are the picture's alone and pay nothing (`src/game/running/eveningCrowd.ts`). Measured in one page: no draw call more, 45,000 triangles more (a tenth),
