@@ -25,7 +25,7 @@ export async function plan(h: See): Promise<void> {
   await h.js((run) => { for (let i = 0; i < 90 && ((run.run().tick % 1080) / 70 + 7 < 13.7 || (run.run().tick % 1080) / 70 + 7 > 14.5); i++) { if (run.run().escape) run.answer(); run.skip(9); run.step(0.02) } })
   const control = await h.js((run) => run.isle().areas[0].site.buildings.find((b: any) => b.kind === 'control').corner) as number
   await near(control, 75)
-  await steps(50, 0.5)
+  await steps(28, 0.5)
   let said = ''
   for (let y = 380; y < 620 && !said; y += 24) for (let x = 440; x < 860 && !said; x += 24) { await h.page.mouse.move(x, y); await h.js((run) => run.step(0.02)); const t = await h.says('.run-said'); if (/^(Reyes|Dana|Marsh|Abara):/.test(t)) said = `${x},${y} ${t}` }
   h.log('hour', await h.js((run) => (run.run().tick % 1080) / 70 + 7), 'at the wreath', said || 'nobody')
