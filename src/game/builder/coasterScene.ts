@@ -58,7 +58,7 @@ export interface CoasterModel {
   /** A train going round by itself, on a standing coaster or on the drawn one: squares along it. */
   readonly test: { readonly coaster: number | null; readonly s: number } | null
   /** The train he sits in himself (R405): its front car is drawn as from in it, and his guests sit behind him. */
-  readonly mine?: { readonly coaster: number; readonly train: number; /** Where it is, squares along, when it goes out for him alone. */ readonly s?: number } | null
+  readonly mine?: { readonly coaster: number; readonly train: number } | null
   /** A piece of a standing one that is picked, to be changed. */
   readonly picked?: { readonly coaster: number; readonly piece: number } | null
   /** Half the view's height in metres. */
@@ -330,7 +330,7 @@ export function createCoasterScene(): CoasterScene {
       let k = 0
       for (const c of running) {
         const run = runFor(c)!
-        for (let i = 0; i < c.trains; i++) { const s = (m.mine?.coaster === c.id && m.mine.train === i ? m.mine.s : undefined) ?? trainAt(run, c.trains, i, m.clock).s; for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, s + STANDS_AHEAD, j, size) }
+        for (let i = 0; i < c.trains; i++) { const { s } = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, s + STANDS_AHEAD, j, size) }
       }
       cars?.batch.update()
 

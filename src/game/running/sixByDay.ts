@@ -1,8 +1,8 @@
 /**
- * The six keepers through a day, with their things and with each other (R417). Between the rounds each is by his animal's back gate, off and on, and what is his lies by him: a lunch tin, a mouth organ, a toy
- * with one horn gone, a book with a pair of glasses on it, a patience, a drawing. They are the things that lie in the cupboards of the island's night (data/keeperChest.ts `whose`). In the forenoon Okafor takes
- * the tin to where Abara sits, sets it down and goes; at noon two of them sit on a bench with a kettle and two mugs, on each day another two; some afternoons Dana and Lindqvist carry one bucket.
- * All of it is seen and nobody speaks of it: no mark, no tip, no line at the foot of the page. On some forenoons Lindqvist has his daughter with him.
+ * The six keepers through a month, with their things and with each other (R417). Between the rounds each is by his animal's back gate, and what is his lies by him: a lunch tin, a mouth organ, a toy
+ * with one horn gone, a book with a pair of glasses on it, a patience, a drawing. They are the things that lie in the cupboards of the island's night (data/keeperChest.ts `whose`). After the first round Okafor takes
+ * the tin to where Abara sits, sets it down and goes; for a part of the month two of them sit on a bench with a kettle and two mugs, in each another two; in some Dana and Lindqvist carry one bucket.
+ * All of it is seen and nobody speaks of it: no mark, no tip, no line at the foot of the page. In some Lindqvist has his daughter with him.
  *
  * Each is one figure and never two: on his round he is the keeper of the lane (core/running/keepers.ts), and from there he goes where he sits on foot. Where nobody looks he is there at once.
  * For the zoo and an area of the island alike. What he says when he is pressed is core/view/carerWords.ts's. No page in it.
@@ -23,8 +23,8 @@ import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
-/** Hours: by his animal, from when he has fed it till the evening; two of them at noon on the bench; when the tin goes to Abara, and till when it stands there; and when the two carry the bucket. A round takes a keeper hours of the zoo's short day, and so does a walk to somebody else. */
-export const HOURS = { by: [8.2, 19], noon: [10, 15.2], tin: [8.2, 15.5], bucket: [15.6, 19] } as const
+/** Shares of a month: when two of them sit on the bench; when the tin goes to Abara, and till when it stands there; when the two carry the bucket; and when Lindqvist's daughter is there. A round takes a keeper a good part of it, and so does a walk to somebody else. */
+export const PARTS = { bench: [0.37, 0.8], tin: [0.22, 0.82], bucket: [0.83, 1], visit: [0.2, 0.53] } as const
 /** Metres a second he goes on foot, as the keeper on his lane; metres from him at which he and the keeper of the lane are one. */
 const GOES = 17, ONE = 4
 /** Pixels round him that are him, at the most, and how high he has to be on the page to be pressed at all: from farther off a press is for the pen beside him. */
@@ -33,8 +33,8 @@ const PICK = 26, TALL = 13
 const SAYS = 9
 /** Seconds he stops for it who is pressed on his way, his face to the player; and how much quicker he goes till he has caught up with his round. */
 const HALTS = 6, HURRIES = 1.6
-/** Hours the clock goes on between two frames that are more than a frame: the night of the zoo is over in a few seconds, and nobody is about then. */
-const JUMP = 0.7
+/** The share of a month the clock goes on between two frames that is more than a frame. */
+const JUMP = 0.06
 /** How much larger than he is his thing is drawn: life size it is a dot. */
 const THING = 2.1
 
@@ -52,11 +52,12 @@ export interface Ground {
   readonly on: string
   readonly site: FbPark
   readonly seed: number
+  /** Which month, and how much of it is over, 0 to 1. */
   readonly day: number
-  readonly hour: number
+  readonly part: number
   /** Keepers on their lanes who are one of the six, where they are drawn. */
   readonly lanes: readonly { readonly who: number; readonly x: number; readonly z: number; readonly facing: number; readonly idle: boolean; /** He is on his way home from the last of his own. */ readonly homeward: boolean }[]
-  /** The day goes its usual way: nothing is out, no evening of its own, and the six are not standing at the yard. */
+  /** Everything goes its usual way: nothing is out, no evening of his, and the six are not standing at the yard. */
   readonly usual: boolean
   /** Pens whose animal is not there. */
   readonly out: ReadonlySet<number>
@@ -68,13 +69,13 @@ export interface Ground {
 
 /** The fifteen pairs, dealt so that it is not one man with each of the others in turn. */
 const EACH_TWO = ROSTER.flatMap((_, a) => ROSTER.flatMap((_n, b) => (a < b ? [[a, b] as const] : []))), PAIRS = EACH_TWO.map((_, i) => EACH_TWO[(i * 4) % EACH_TWO.length]!)
-/** Who sit on the bench that day. */
+/** Who sit on the bench that month. */
 export const pairOn = (day: number, seed: number): readonly [number, number] => PAIRS[(((day + seed) % 15) + 15) % 15]!
-/** The two carry the bucket on every third day. */
+/** The two carry the bucket in every third month. */
 export const bucketOn = (day: number, seed: number): boolean => (day + seed) % 3 === 1
-const within = (hour: number, [from, to]: readonly [number, number]): boolean => hour >= from && hour < to
-/** Lindqvist's daughter comes along on the forenoon of every ninth day. */
-export const visitAt = (day: number, seed: number, hour: number): boolean => (day + seed) % 9 === 4 && within(hour, [8, 12])
+const within = (part: number, [from, to]: readonly [number, number]): boolean => part >= from && part < to
+/** Lindqvist's daughter comes along for a while in every ninth month. */
+export const visitAt = (day: number, seed: number, part: number): boolean => (day + seed) % 9 === 4 && within(part, PARTS.visit)
 /** The house of a back gate, about the middle of its pen's edge: half as long as it is along that, how far it comes out over it to either side, and how high it is, metres (gate.keeper). */
 const GATE = { along: 11, across: 8, high: 10 }, RISE = Math.tan((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180), TO_VIEW = Math.PI / 4
 /** So far at most he is turned from the player while he stands by his animal, radians. */
@@ -105,11 +106,10 @@ export function placeBy(site: FbPark, pen: FbPen): Place {
   return out
 }
 
-/** What is his he has out before noon or after it, and some days both: but for Abara, who always has the cards. */
-const HALF = 13
-const hasOut = (who: number, { day, seed, hour }: Pick<Ground, 'day' | 'seed' | 'hour'>): boolean => who === ABARA || (day * 2 + who + seed + (hour >= HALF ? 1 : 0)) % 3 !== 0
+/** What is his he has out in the first half of a month or in the other, and sometimes in both: but for Abara, who always has the cards. */
+const hasOut = (who: number, { day, seed, part }: Pick<Ground, 'day' | 'seed' | 'part'>): boolean => who === ABARA || (day * 2 + who + seed + (part >= 0.5 ? 1 : 0)) % 3 !== 0
 
-/** The one of his animals there that he is with today. */
+/** The one of his animals there that he is with this month. */
 export function ownPen(g: Pick<Ground, 'site' | 'out' | 'day'>, who: number): FbPen | undefined {
   const his = g.site.pens.filter((p) => p.carer === who && !g.out.has(p.id))
   return his[g.day % Math.max(1, his.length)]
@@ -136,30 +136,30 @@ function onBench(host: Place, first: boolean, stays: boolean): Scene {
   ] : [] }
 }
 
-/** Where somebody of the six is to be now, on that ground; null: on no page, in his yard. `set`: the tin has been set down by Abara today. */
+/** Where somebody of the six is to be now, on that ground; null: on no page, in his yard. `set`: the tin has been set down by Abara this month. */
 export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
   if (!g.usual) return null
-  const own = ownPen(g, who), { day, seed, hour } = g
+  const own = ownPen(g, who), { day, seed, part } = g
   if (g.visit && who === LINDQVIST && own) return { ...placeBy(g.site, own), pose: 'hold', props: [], stays: true }
-  if (within(hour, HOURS.noon)) {
+  if (within(part, PARTS.bench)) {
     // Whose place it is waits there with the kettle and both mugs; the other comes over once he has fed his own.
     const two = pairOn(day, seed), host = two.find((w) => ownPen(g, w))
-    if (two.includes(who) && host !== undefined) return onBench(placeBy(g.site, ownPen(g, host)!), who === host, hour >= RUN_KEEPERS.rounds[1])
+    if (two.includes(who) && host !== undefined) return onBench(placeBy(g.site, ownPen(g, host)!), who === host, part >= RUN_KEEPERS.rounds[1])
   }
   const abara = ownPen(g, ABARA)
-  if (who === OKAFOR && own && abara && !set && within(hour, HOURS.tin)) {
+  if (who === OKAFOR && own && abara && !set && within(part, PARTS.tin)) {
     const at = placeBy(g.site, abara), [fx, fz] = [Math.sin(at.facing), Math.cos(at.facing)]
     // He comes up from behind, and Abara does not look round.
     return { x: at.x - fx * 4.4 + fz * 2.2, z: at.z - fz * 4.4 - fx * 2.2, facing: at.facing, pose: 'idle', props: [], carries: { ...thing(OKAFOR, 0.05, 0.42, 0.72), large: 1.5 } }
   }
-  if (bucketOn(day, seed) && (who === DANA || who === LINDQVIST) && within(hour, HOURS.bucket)) {
+  if (bucketOn(day, seed) && (who === DANA || who === LINDQVIST) && within(part, PARTS.bucket)) {
     const from = ownPen(g, LINDQVIST)
     if (from) {
       const at = placeBy(g.site, from), left = who === DANA ? 1 : -1, facing = at.facing
       return { x: at.x + Math.cos(facing) * 1.35 * left, z: at.z - Math.sin(facing) * 1.35 * left, facing, pose: 'hold', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.8, fore: 0.3, up: 0.12, large: 1.25 }] : [] }
     }
   }
-  return own && within(hour, HOURS.by) ? atGate(g, who, own, !abara || hour >= HOURS.tin[1]) : null
+  return own ? atGate(g, who, own, !abara || part < PARTS.tin[0] || part >= PARTS.tin[1]) : null
 }
 
 interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean; /** He has stopped to speak. */ halts: boolean }
@@ -195,9 +195,9 @@ export function createSixByDay(): SixByDay {
       tall = 1.75 * sizeAt(half)
       if (!g) return clear()
       // As the page opens, comes to another ground, or the clock has been put on, everybody is where he is by then.
-      const now = g.day * 24 + g.hour, opens = g.on !== last.on || now < last.at || now - last.at > JUMP
+      const now = g.day + g.part, opens =g.on !== last.on || now < last.at || now - last.at > JUMP
       if (opens) clear()
-      if (opens || g.day !== last.day) set = opens && g.hour >= 12
+      if (opens || g.day !== last.day) set = opens && g.part >= 0.5
       last = { on: g.on, day: g.day, at: now }
       scenes = new Map()
       for (const who of ROSTER.keys()) {
@@ -272,7 +272,7 @@ export function createSixByDay(): SixByDay {
         prop({ ...BUCKET, left: 0, fore: 0.34, up: 0.1, large: 0.9 }, she)
       }
       // The tin, where it was set down: by the stool, whether Abara has seen it or not.
-      if (set && g.usual && abara && within(g.hour, HOURS.tin)) {
+      if (set && g.usual && abara && within(g.part, PARTS.tin)) {
         const at = a && !a.moves && !a.lane && scenes.get(ABARA)?.pose === 'sit' ? { ...a } : placeBy(g.site, abara)
         prop({ ...thing(OKAFOR, -0.85, 0.1, 0), key: 'tin' }, at)
       }

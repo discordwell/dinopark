@@ -24,33 +24,33 @@ export const MASON = {
 /** A moment, as the mason says it of `name`. */
 export function momentSays(m: Moment, name: string): string {
   switch (m.what) {
-    case 'out': return `The day ${name} got out`
+    case 'out': return `When ${name} got out`
     case 'beside': return `${DOES[m.does ?? 'looks']} ${m.ride ?? 'the train'}`
     case 'hatched': return 'Just hatched'
     case 'posters': return 'On the posters'
     case 'night': return 'Out in the night'
-    case 'day': return `On ${m.ride ?? 'its day'}`
+    case 'day': return `On ${m.ride ?? 'its evening'}`
   }
 }
 /** The two lines cut under the name. */
 export function cutLines(m: Moment): readonly [string, string] {
   switch (m.what) {
-    case 'out': return ['The day of the escape', m.when]
+    case 'out': return ['The escape', m.when]
     case 'beside': return [DOES[m.does ?? 'looks'], `${m.ride ?? 'the train'} - ${m.when}`]
     case 'hatched': return ['Just hatched', m.when]
     case 'posters': return ['On the posters', m.when]
     case 'night': return ['Out in the night', m.when]
-    case 'day': return [m.ride ?? 'Its day', m.when]
+    case 'day': return [m.ride ?? 'Its evening', m.when]
   }
 }
 /** What one who stops before it says, `here` where it happened. */
 export function momentTold(m: Moment, name: string, here: boolean): string {
   switch (m.what) {
-    case 'out': return here ? `It was right here that ${name} got out.` : `That’s the day ${name} got out.`
+    case 'out': return here ? `It was right here that ${name} got out.` : `That’s when ${name} got out.`
     case 'beside': return here ? `This is where ${name} always waits for the train.` : `That’s ${name} with ${m.ride ?? 'the train'}!`
     case 'hatched': return `Look how small ${name} was!`
     case 'posters': return `I’ve got that poster of ${name} at home.`
     case 'night': return `${name} was out that whole night, they say.`
-    case 'day': return `On ${m.ride ?? 'that day'} ${name} went right past me.`
+    case 'day': return `On ${m.ride ?? 'that evening'} ${name} went right past me.`
   }
 }

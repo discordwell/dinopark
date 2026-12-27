@@ -68,7 +68,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL_BOTH, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_COMES, FENCE_HELD, KIN, THREAT_SAYS, THREAT_THEN, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -533,7 +533,7 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const says = line + (then.length ? THREAT_THEN(then.map((id) => nameOf(run.park, id))) : '')
   if (kept && rest) {
     const after = next.pens.filter((id) => id !== kept.id)
-    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id]), soon: false, warns: null }
+    return { pen: kept.id, pens: [kept.id], then: after, says: FENCE_HELD(kept.name) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id]), soon: false, warns: null }
   }
   return {
     pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${FENCE_HELD(kept.name)} ${says}` : says, well: wellOf(run.park, next.pens), soon: !rest,

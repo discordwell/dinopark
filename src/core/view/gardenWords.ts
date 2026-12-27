@@ -65,7 +65,7 @@ export const GARDEN_SAYS = {
   rests: (names: string): string => `A rest on the way to ${names}.`,
   tooSoon: 'Too near the gate: nobody is tired yet.',
   sits: 'People who have walked a while sit down here.',
-  passes: (n: number): string => `About ${n} a day come past.`,
+  passes: (n: number): string => `About ${n} a month come past.`,
   /** Everybody buys at one stall a visit. */
   soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
@@ -97,9 +97,9 @@ export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and 
 
 /** A piece clicked: what became of it today. */
 export const PIECE_SAYS = {
-  sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
-  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
-  looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
+  sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here this month.` : 'Nobody has sat here this month.'),
+  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here this month: ${m}.` : 'Nobody has bought anything this month.'),
+  looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look this month.` : 'Nobody has stopped here this month.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,
 } as const

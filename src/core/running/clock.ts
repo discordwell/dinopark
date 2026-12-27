@@ -24,6 +24,8 @@ export const isStep = (tick: number): boolean => tick % STEP_TICKS === 0
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
 /** A month by its name alone, counted from the first of the zoo. */
 export const monthOf = (month: number): string => NAMES[(RUN_CLOCK.opensIn + month) % NAMES.length]!
+/** The same by its number, from 1, as a letter's date and an evening's are counted: `by June`. */
+export const monthNamed = (n: number): string => monthOf(n - 1)
 /** The date, and nothing smaller. (the owner, 2026-12-27: "measured in months"; 13-the-park-builder.md: `June, year 2`) */
 export const dateOf = (month: number): string => `${monthOf(month)}, year ${Math.floor((RUN_CLOCK.opensIn + month) / NAMES.length) + 1}`
 

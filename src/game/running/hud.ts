@@ -14,8 +14,9 @@ import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
 import { FURTHER_WORDS, type FurtherRow, type FurtherView } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
-import { BILL_NEXT, CLOCK_WORDS, FOLDED, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
-import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, FOLDED, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, SEALED, THREAT_IS, MONTH_MONEY } from '../../core/view/runWords.ts'
+import { LETTER, PER_MONTH, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
+import { dateOf, monthNamed } from '../../core/running/clock.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
@@ -44,7 +45,7 @@ const CSS = `
 .run-ask .date{left:517px;top:3px;width:59px;height:45px}
 .run-ask .date svg{position:absolute;inset:0;width:100%;height:100%}
 .run-ask .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
-.run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
+.run-ask .date span{position:absolute;left:0;right:0;top:20px;text-align:center;font:800 19px Georgia,serif}
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
 .run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:12px;top:3px;right:69px;padding:0 5px;border-width:2px;letter-spacing:.03em}
 /* Beside its party's question (R406). */
@@ -169,17 +170,20 @@ export interface Strip {
   readonly mark: string
   readonly from: string
   readonly says: string
-  /** Under the count: "today" in the zoo. */
+  /** Under the count: "a month" in the zoo. */
   readonly counts: string
   readonly byDay: number | null
 }
+
+/** On a leaf of the calendar: the month by whose end something is due, `n` from 1 of a calendar that began `since` months ago. */
+const byMonth = (since: number, n: number): string => `<b>BY</b><span>${esc(monthNamed(since + n).slice(0, 3).toUpperCase())}</span>`
 
 /** A party's seal, the island's among them. */
 export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : party === 'cruise' ? cruiseSeal() : party === 'record' ? recordSeal() : party === 'paper' ? paperSeal() : party === 'television' ? televisionSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
 
 export interface HudView {
   readonly ask: Pick<AskView, 'party' | 'ask' | 'byDay'> | null
-  /** A letter that lies there unopened, or a morning without one (R308). */
+  /** A letter that lies there unopened, or none (R308). */
   readonly between?: Between | null
   /** The island's letter, in place of the zoo's party. */
   readonly strip?: Strip
@@ -188,10 +192,8 @@ export interface HudView {
   /** What shuts the park, in the Act's red, or null. */
   readonly shut: string | null
   readonly calendar: readonly CalendarDay[]
-  /** Share of today gone, and yesterday's count at this hour. */
-  readonly today: number
-  readonly hour: number
-  readonly byNow: number | null
+  /** Months of the calendar gone by before the first of these: the date runs on from the zoo to the island. */
+  readonly since: number
   readonly why: Why
   readonly counted: number
   readonly cashM: number
@@ -200,6 +202,7 @@ export interface HudView {
   readonly threat: number | null
   /** On the island, what the page says beside the dial as it is pointed at: who goes next and what would hold it. */
   readonly threatIs?: string | null
+  /** Which month it is, from 1. */
   readonly day: number
   /** The month of the closing year it is, from 1; null while the parties ask. */
   readonly month: number | null
@@ -210,8 +213,9 @@ export interface HudView {
   readonly evening?: { readonly can: boolean; readonly says: string | null } | null
   /** The same for the town's last day. */
   readonly lastDay?: { readonly can: boolean; readonly says: string | null; /** On the island: what the button is called there. */ readonly title?: string } | null
-  /** The closing year's month: what it offers. */
+  /** The closing year's month: what it offers; and how much of the time for it is left, 0 to 1. */
   readonly offer: OfferView | null
+  readonly offerLeft?: number
   /** Those of months gone by that wait for a yes or a no, a small button each under the purse (D339); `on`: whose card is up. */
   readonly waits?: readonly { readonly month: number; readonly says: string; readonly on: boolean }[]
 /** What the landing leaves of the cash, said under the move's button. */
@@ -298,40 +302,26 @@ function calendarSvg(v: HudView): string {
     if (today) parts.push(`<rect x="${(x + 2).toFixed(1)}" y="3" width="${(w - 4).toFixed(1)}" height="${CAL_H - 7}" rx="5" fill="#ffe2ad"/>`)
     const bw = w * 0.42
     if (today && d.expected! > (d.guests ?? 0)) parts.push(`<rect x="${(mid - bw / 2).toFixed(1)}" y="${(base - h(d.expected!)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(d.expected!).toFixed(1)}" fill="#123849" fill-opacity=".07" stroke="#123849" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 3"/>`)
-    if (d.guests !== null && d.guests > 0) {
-      const ahead = !today || v.byNow === null || d.guests >= v.byNow
-      parts.push(`<rect x="${(mid - bw / 2).toFixed(1)}" y="${(base - h(d.guests)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(d.guests).toFixed(1)}" fill="${today ? (ahead ? '#2f9e6b' : '#e0803a') : '#8fb9b4'}"/>`)
-    }
-    if (today && v.byNow !== null && v.byNow > 0) {
-      const y = base - h(v.byNow)
-      parts.push(`<path d="M${(mid - bw / 2 - 5).toFixed(1)} ${y.toFixed(1)}H${(mid + bw / 2 + 5).toFixed(1)}" stroke="#123849" stroke-width="2"/><path d="M${(mid - bw / 2 - 11).toFixed(1)} ${(y - 4).toFixed(1)}l6 4l-6 4z" fill="#123849"/>`)
-    }
+    if (d.guests !== null && d.guests > 0) parts.push(`<rect x="${(mid - bw / 2).toFixed(1)}" y="${(base - h(d.guests)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(d.guests).toFixed(1)}" fill="${today ? ((v.why.ahead ?? 0) >= 0 ? '#2f9e6b' : '#e0803a') : '#8fb9b4'}"/>`)
     // A string of lamps over the month of a night by lamplight, under its number.
     if (d.lamps) parts.push(`<g><title>${esc(d.lamps)}</title><path d="M${(x + 6).toFixed(1)} 8Q${mid.toFixed(1)} 19 ${(x + w - 6).toFixed(1)} 8" fill="none" stroke="#123849" stroke-width="1.4"/>${[0.2, 0.4, 0.6, 0.8].map((k) => `<circle cx="${(x + 6 + k * (w - 12)).toFixed(1)}" cy="${(8 + 22 * k * (1 - k) + 3).toFixed(1)}" r="3.1" fill="#ffb928" stroke="#123849" stroke-width="1.2"/>`).join('')}</g>`)
     if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" stroke="${today ? '#ffe2ad' : '#fff5d5'}" stroke-width="3.5" paint-order="stroke">${d.guests}</text>`)
-    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today && v.month === null ? 'Today' : v.month !== null && v.month + d.day - v.day >= 1 ? CLOCK_WORDS.monthOf(v.month + d.day - v.day) : `Day ${d.day}`}</text>`)
+    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${esc(monthNamed(v.since + d.day))}</text>`)
     const mark = d.stamp?.party ?? d.due
     if (mark) parts.push(sealOf(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
-    // The morning the letter that lies there opens itself.
+    // The month in which the letter that lies there opens itself.
     if (d.opens) parts.push(envelope(d.opens).replace('<svg', `<svg x="${(x + 5).toFixed(1)}" y="6" width="29" height="21"`))
-    // A day somebody has asked for: a pennant, empty till he has said yes.
+    // A month somebody has asked for: a pennant, empty till he has said yes.
     if (d.asked) parts.push(`<g><title>${esc(d.asked.says)}</title><path d="M${(x + 9).toFixed(1)} 6V27" stroke="#123849" stroke-width="2.4" stroke-linecap="round"/><path d="M${(x + 10).toFixed(1)} 7l17 5.5l-17 5.5z" fill="${d.asked.given ? '#ffb928' : '#fff5d5'}" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/></g>`)
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
   })
-  // The ask, a line from now to the day it falls due.
+  // The ask, a line from now to the month it falls due.
   const at = days.findIndex((d) => d.expected !== null), due = days.findIndex((d) => d.due !== null)
   if (ask > 0 && at >= 0) {
     const y = base - h(ask), end = (due >= 0 ? due + 1 : days.length) * w - 4
     parts.push(`<path d="M${(at * w + 4).toFixed(1)} ${y.toFixed(1)}H${end.toFixed(1)}" stroke="#ed4034" stroke-width="2.4" stroke-dasharray="7 4"/>`)
   }
-  // Now: the sun or the moon along the day's foot.
-  if (at >= 0) {
-    const x = at * w + 6 + v.today * (w - 12)
-    const night = v.hour >= 20.5 || v.hour < 6.5
-    parts.push(`<path d="M${(at * w + 6).toFixed(1)} ${base + 1.5}H${((at + 1) * w - 6).toFixed(1)}" stroke="#123849" stroke-opacity=".35" stroke-width="2"/>`)
-    parts.push(night ? `<circle cx="${x.toFixed(1)}" cy="${base + 1.5}" r="5.5" fill="#dfe6ff" stroke="#123849" stroke-width="1.8"/>` : `<circle cx="${x.toFixed(1)}" cy="${base + 1.5}" r="5.5" fill="#ffb928" stroke="#123849" stroke-width="1.8"/>`)
-  }
-  return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The days">${parts.join('')}</svg>`
+  return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The months">${parts.join('')}</svg>`
 }
 
 
@@ -466,16 +456,16 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
       const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
       const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.packing.animals.length) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: '' } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: '' }
-      const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : v.more ? `<button class="open">${esc(FURTHER_WORDS.open)}</button>` : ''
+      const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}${byMonth(v.since, v.ask.byDay)}</div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : v.more ? `<button class="open">${esc(FURTHER_WORDS.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
-      const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
+      const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.counts, byDay: null }
       set(mark, stamped)
       const fresh = set(words, `${stationery(s.paper, true)}<div class="seal">${s.mark}</div><strong>${esc(s.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? s.says)}</div>` +
-        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(s.counts)}</i></div>${s.byDay === null ? tile : `<div class="date">${dater(s.paper)}<b>BY DAY</b><span>${s.byDay}</span></div>`}`)
+        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(s.counts)}</i></div>${s.byDay === null ? tile : `<div class="date">${dater(s.paper)}${byMonth(v.since, s.byDay)}</div>`}`)
       if (fresh) fitLines(words, [['strong', 342], ['.says:not(.shut)', 342]])
       set(cal, calendarSvg(v))
       const n = v.why.ahead
-      const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
+      const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on last month</b>` : `<b class="down">&#9660; ${-n} on last month</b>`
       set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
@@ -484,10 +474,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(c.early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
-      const comes = v.comes ? `<div class="bill comes${v.comes.there ? ' there' : ''}" title="${esc(v.comes.title)}"><span>${esc(`Day ${v.comes.day}: ${v.comes.what}`)}</span><b>${esc(v.comes.has)}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}</b></div>` : ''
+      const comes = v.comes ? `<div class="bill comes${v.comes.there ? ' there' : ''}" title="${esc(v.comes.title)}"><span>${esc(`${monthNamed(v.since + v.comes.day)}: ${v.comes.what}`)}</span><b>${esc(v.comes.has)}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}</b></div>` : ''
       const lamps = v.evening &&(v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay"${v.lastDay.title ? ' class="plain"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${(v.waits ?? []).map((w) => `<div class="act"><button class="plain waits${w.on ? ' on' : ''}" data-do="waits" data-month="${w.month}">${esc(w.says)}</button></div>`).join('')}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(MONTH_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(dateOf(v.since + v.day - 1))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : ''}</span></div>${keys}${pass}${threat}${(v.waits ?? []).map((w) => `<div class="act"><button class="plain waits${w.on ? ' on' : ''}" data-do="waits" data-month="${w.month}">${esc(w.says)}</button></div>`).join('')}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.
@@ -499,7 +489,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
         set(offer, html)
         offered += seconds
         const bar = offer.querySelector<HTMLElement>('.left i')
-        if (bar) bar.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`
+        if (bar) bar.style.transform = `scaleX(${(v.offerLeft ?? 1).toFixed(3)})`
       }
       const under = cash.offsetTop + cash.offsetHeight, foot = cash.offsetParent!.clientHeight - CORNER
       /** Under the purse where it fits over the corner's buttons, beside it where it does not. */
@@ -553,13 +543,13 @@ const LEFT = '<div class="left"><i></i></div>'
 export type Sender = Pick<Strip, 'paper' | 'mark' | 'from' | 'says'>
 export const partySends = (party: Seal): Sender => ({ paper: party, mark: seal(party), ...LETTER[party] })
 
-/** A party's letter, on art's sheet as the round's letter always was; `per` says what is counted, `grantM` what it pays once its ask is met. */
-export function letterNote(L: Sender, guests: number, byDay: number, grantM: number, note: string | null, sections: readonly SectionId[], per: string = PER_DAY): string {
+/** A party's letter, on art's sheet as the round's letter always was; `by`: the month it is due, from 1 of the zoo's; `per` says what is counted, `grantM` what it pays once its ask is met. */
+export function letterNote(L: Sender, guests: number, by: number, grantM: number, note: string | null, sections: readonly SectionId[], per: string = PER_MONTH): string {
   const long = note !== null
   const act = sections.map((id) => `<div class="sec"><b>s.${id.slice(1)}</b><span>${esc(SECTIONS[id].text)}</span></div>`).join('')
   return `<div class="dp-panel fb-letter${long ? ' tall' : ''}">${stationery(L.paper, long ? 'tall' : false)}<div class="seal">${L.mark}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
     `${note ? `<div class="note long">${esc(note)}</div>` : ''}` +
-    `<div class="guests">${guestsMark}${guests} <em>${esc(per)}</em></div>${grantM > 0 ? `<div class="grant">${esc(PAYS(grantM))}</div>` : ''}<div class="date">${dater(L.paper)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
+    `<div class="guests">${guestsMark}${guests} <em>${esc(per)}</em></div>${grantM > 0 ? `<div class="grant">${esc(PAYS(grantM))}</div>` : ''}<div class="date">${dater(L.paper)}${byMonth(0, by)}</div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
 }
 
 /** A stamp on a party's sheet: how many came of how many asked, and what follows. */
@@ -571,7 +561,7 @@ export function stampNote(L: Sender, stamp: 'met' | 'late' | 'bridge' | 'missed'
 /** Under a stamp set before its day: what its party would come to see, what that pays, and the two answers. The gold one is what "OK" is, too. */
 export const furtherNote = (v: FurtherView): string =>
   `<div class="run-card further"><p>${v.come ? '&ldquo;' : ''}${esc(v.says)}${v.come ? '&rdquo;' : ''}</p><p class="costs">${esc(v.terms)}</p><div class="two">${v.come ? `<button class="plain" data-further="come">${esc(v.come)}</button>` : ''}<button class="${v.come ? '' : 'plain'}" data-further="now">${esc(v.now)}</button></div></div>`
-/** They have been, on the evening of the letter's own day: on their own paper's card, what they say and what comes for it. */
+/** They have been, at the end of the letter's own month: on their own paper's card, what they say and what comes for it. */
 export const beenNote = (v: { readonly party: Seal; readonly from: string; readonly says: string; readonly pays: string }): string =>
   `<div class="run-card party"><div class="who">${sealOf(v.party)}<b>${esc(v.from)}</b></div><p>&ldquo;${esc(v.says)}&rdquo;</p><p class="pays">${esc(v.pays)}</p>${LEFT}<button>OK</button></div>`
 

@@ -3,10 +3,8 @@
  * what each is like is seen, where he sits and what lies by him (game/running/sixByDay.ts). By day none of it points to the night. In the order of ROSTER (data/risk.ts).
  */
 import { ROSTER } from '../data/risk.ts'
-import { hourAt } from '../running/clock.ts'
 import type { FbPen } from '../frontback/park.ts'
 import type { Run } from '../running/state.ts'
-import { clockText } from './runWords.ts'
 
 export const CARERS = {
   /** The assistant, that morning, in place of "Nobody wants anything today": a click goes to them. */
@@ -32,7 +30,7 @@ export const wellSays = (who: number | undefined, name: string): string => `${RO
 export function carerSays(run: Pick<Run, 'park' | 'holds'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
   const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out'), held = run.holds?.findLast((h) => h.pen === pen.id)
   if (name === undefined) return null
-  return { name, text: out ? `${pen.name} got out on ${out.when.replace(/^D/, 'd')}.` : held ? `The fence stopped ${pen.name} at ${clockText(hourAt(held.tick))}.` : '' }
+  return { name, text: out ? `${pen.name} got out in ${out.when}.` : held ? `The fence has stopped ${pen.name}.` : '' }
 }
 /** The same of one of them who is pressed: `pen`, the animal he stands by, or the first of his. */
 export function keeperSays(run: Pick<Run, 'park' | 'holds'>, pen: FbPen | undefined): { readonly who: string; readonly text: string } | null {

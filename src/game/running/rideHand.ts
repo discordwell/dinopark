@@ -132,8 +132,6 @@ export interface RideHand {
   next(ride: number): { readonly k: number; readonly ticks: number; readonly at: { readonly x: number; readonly z: number } } | null
   /** The one he sits in: it is drawn for him, and his guests sit behind him. */
   mine(at: { readonly ride: number; readonly k: number } | null): void
-  /** He waits for one of this ride's; null: no more. */
-  waits(ride: number | null): void
   /** What a sign over the park says, pointed at (rideMarks.ts). */
   saysAt(x: number, y: number): string | null
   dispose(): void
@@ -229,7 +227,6 @@ export function createRideHand(host: RideHost): AllRides {
     seat: (ride, car, k) => of(ride).seat(ride, car, k),
     car: (ride, k) => of(ride).car(ride, k),
     next: (ride) => of(ride).next(ride),
-    waits(ride) { for (const h of both) h.waits(ride !== null && of(ride) === h ? ride : null) },
     mine(at) { for (const h of both) h.mine(at && of(at.ride) === h ? at : null) },
     testing: () => clock < readTo,
     trains: () => coaster.trains(),

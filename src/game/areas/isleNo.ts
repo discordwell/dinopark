@@ -9,7 +9,7 @@ import { animalName } from '../../core/view/fbWords.ts'
 import { noSays, type Purse } from '../../core/view/noWords.ts'
 import { NOT_HERE_YET, REFUSED } from './areasWords.ts'
 
-export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, dayM: n ? n.inM - n.outM : null, per: 'day' } }
+export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
 
 type Own = Exclude<AreaRefusal['code'], Refusal['code']>
 type By<C extends Own> = (r: Extract<AreaRefusal, { readonly code: C }>, at: { readonly isle: Isle; readonly a: AreaAct; readonly area: Area | undefined }) => string
