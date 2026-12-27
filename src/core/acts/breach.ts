@@ -43,6 +43,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { lifts } from '../breach/phone.ts'
@@ -507,7 +508,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // R266: what you meet for the first time.
-  b = stepMenHeard(stepFirstTimes(level, b, events), level.seed, events)
+  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }

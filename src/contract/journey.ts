@@ -14,6 +14,7 @@ import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, PenId, Tick } from './ids.ts'
+import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
@@ -65,6 +66,8 @@ export interface Journey {
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
+  /** R415: the houses' jokes that have been told tonight (RoomsNight.jokes). Absent: none. */
+  readonly jokes?: readonly Joke[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
   readonly below?: MetBelow
   /**

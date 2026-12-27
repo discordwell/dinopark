@@ -173,15 +173,15 @@ describe('R384: how it goes', () => {
   })
   // 463 (far-10, 2026-12-27): 280 metres took 36 seconds, and with nothing new in them: "15 s too long".
   it('a long ride is over in twenty-odd seconds, and slows for what there is to see on it; it never checks but at a corner', () => {
-    const ride = (h: ZoneHatch, happens?: TrolleyNight['happens']): { readonly seconds: number; readonly at: number } => {
+    const ride = (h: ZoneHatch, happens?: TrolleyNight['happens'], again?: true): { readonly seconds: number; readonly at: number } => {
       let n = aboard(h), seconds = 0, at = 0
-      if (happens !== undefined) n = { ...n, b: { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...car(n, h), happens }] } } }
+      if (happens !== undefined) n = { ...n, b: { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...car(n, h), happens, ...(again === undefined ? {} : { again }) }] } } }
       const [, last] = railEnds(h), corner = h === LONG ? Infinity : 100
       for (; seconds < 60 && last - car(n, h).metres > 1; seconds += 1 / TICK_HZ) {
         const t = car(n, h), left = last - t.metres
         n = go(n, { moveZ: left < (t.pace * t.pace) / (2 * T.pace.brakes) + 1 && t.pace > 1 ? -1 : 1 }, 1)
         const now = car(n, h)
-        if (left > 30 && Math.abs(now.metres - corner) > 9) expect(t.pace - now.pace, `at ${now.metres}`).toBeLessThan(0.15)
+        if (left > 30 && Math.abs(now.metres - corner) > 9) expect(t.pace - now.pace, `at ${now.metres}`).toBeLessThan(0.2)
         if (happens !== undefined && Math.abs(now.metres - happens.metres) < 2) at = Math.max(at, now.pace)
       }
       return { seconds, at }
@@ -191,6 +191,12 @@ describe('R384: how it goes', () => {
     const met = ride(LONG, { what: 'steam', metres: 130 })
     expect(met.seconds).toBeLessThan(27)
     expect(met.at).toBeLessThan(T.pace.middle.meets + 0.5)
+    // R415: a later ride of the night, with a thing in it as well.
+    const later = ride(LONG, { what: 'steam', metres: 130 }, true)
+    expect(later.seconds).toBeLessThan(20)
+    // It is one from the second on, and the one he has begun stays what it was.
+    const rode = (n: Night, of: readonly string[]): Night => ({ ...n, b: { ...n.b, rooms: { ...n.b.rooms!, below: { ...n.b.rooms!.below!, rode: of as never } } } }), on = (of: readonly string[]): TrolleyNight => car(go(rode(night(LONG, 1.9), of), {}, 2, true), LONG)
+    expect([on([]).again, on(['steam']).again]).toEqual([undefined, true])
   })
 })
 

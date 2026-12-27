@@ -42,8 +42,10 @@ export const TROLLEY = {
    */
   pace: {
     top: 12, middle: { most: 18, eases: 3, meets: 9 },
+    /** R415 (the coordinating session, 2026-12-27: each ride of a night after the first is another one, "half as long, or with a thing in it no other has"): it is both. He knows by now how it goes, and throws his weight on it. */
+    again: { top: 15, most: 24, eases: 4.5, meets: 11, gathers: 5.5 },
     /** Leaning on it, metres a second a second; let run; and braked, his boot on the brake. */
-    gathers: 3.1, runsDown: 0.5, brakes: 5.5,
+    gathers: 3.1, runsDown: 0.5, brakes: 7,
     /** At a corner the flanges bite: no faster than this from so far before it to so far after it, whatever he does. */
     corner: { most: 4.6, metres: 4.6, bites: 14 },
     /** Slower than this it stands. */

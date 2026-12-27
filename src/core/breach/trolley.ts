@@ -88,7 +88,7 @@ function handAt(level: BreachLevel, b: BreachState, room: ZoneRoom, events: Game
   // 462 (far-10, 2026-12-27: "overshot the trolley, took it from the wrong side, I nearly rode back; 25 s of fumbling round it: cut"): one that nobody has ridden yet goes on, away from the end he came in at, from whichever side he
   // takes it: he climbs over to its bar. Ridden, it goes from the side he takes it from.
   const here = inTunnel(room, b.player.at)!, way = t.rolled === 0 ? t.way : here.metres < t.metres ? 1 : -1, swings = way !== t.way
-  const set: TrolleyNight = { ...t, way, pace: 0, ...(swings ? { swings: b.tick } : {}) }, { happens: _was, ...plain } = set
+  const set: TrolleyNight = { ...t, way, pace: 0, ...(swings ? { swings: b.tick } : {}), ...(t.rolled === 0 && (b.rooms!.below?.rode?.length ?? 0) > 0 ? { again: true as const } : {}) }, { happens: _was, ...plain } = set
   // What lies on the rails lies there until it is out of the way, whoever rides.
   const happens = set.happens?.what === 'sacks' && set.happens.over === undefined ? set.happens : dealt(level, b, room, h, set)
   const next: TrolleyNight = happens === undefined ? plain : { ...plain, happens }
@@ -106,12 +106,14 @@ function offIt(b: BreachState, h: ZoneHatch, t: TrolleyNight, jumped: boolean): 
 /** How loud and how hard it goes, 0 to 1: as at nine metres a second, which was its full speed, and no more over that. */
 export const ofFull = (pace: number): number => Math.min(1, pace / P.middle.meets)
 
+/** Its paces on this ride: the night's first, or one after it. */
+const pacesOf = (t: TrolleyNight): { readonly top: number; readonly most: number; readonly eases: number; readonly meets: number; readonly gathers: number } => (t.again === true ? P.again : { ...P.middle, top: P.top, gathers: P.gathers })
 /** 463: how fast it runs at most where it is: falling away in the middle, and eased by the first board, a corner, and what happens on this ride. */
 function runsAt(b: BreachState, h: ZoneHatch, t: TrolleyNight): number {
-  const M = P.middle, [first, last] = railEnds(h), corner = cornerOf(h), w = t.happens, to = (m: number): number => (m - t.metres) * t.way
+  const M = pacesOf(t), [first, last] = railEnds(h), corner = cornerOf(h), w = t.happens, to = (m: number): number => (m - t.metres) * t.way
   const eased = (at: number, metres: number): number => Math.min(M.most, Math.sqrt(at * at + 2 * M.eases * Math.max(0, metres)))
   const turns = corner === null || to(corner.metres) < 0 ? Infinity : to(corner.metres) - corner.radius - P.corner.metres
-  let most = Math.min(eased(P.top, to(t.way > 0 ? last : first) - T.counts[0]), eased(P.top, turns))
+  let most = Math.min(eased(M.top, to(t.way > 0 ? last : first) - T.counts[0]), eased(M.top, turns))
   if (w !== undefined) {
     const lasts = 'seconds' in T.happens[w.what] && w.what !== 'steam' ? (T.happens[w.what] as { readonly seconds: number }).seconds : w.what === 'heavy' ? 4 : w.what === 'ahead' ? 4.5 : null
     const before = beginsBefore(w.what), over = lasts === null ? w.over !== undefined || to(w.metres) < -4 : w.since !== undefined && ago(b, w.since) > lasts
@@ -127,11 +129,11 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
   const h = hatchOfPen(level, t.pen)!.at, ride = given.rooms!.ride?.pen === t.pen ? given.rooms!.ride : undefined, dt = TICK_SECONDS, on = ride !== undefined && ago(given, ride.since) >= T.onSeconds
   if (ride !== undefined && !on) return given
   let b = given, pace = t.pace
-  const most = runsAt(given, h, t)
-  if (on && input.moveZ > 0) pace += P.gathers * (1 - 0.55 * (pace / most)) * dt
+  const most = runsAt(given, h, t), { gathers, eases } = pacesOf(t)
+  if (on && input.moveZ > 0) pace += gathers * (1 - 0.55 * (pace / most)) * dt
   else pace = Math.max(0, pace - (on && input.moveZ < 0 ? P.brakes : P.runsDown) * dt)
   // Where the way before him is less than it was a tick ago (a ride's thing dealt anew), it still eases, and is not caught.
-  pace = Math.min(pace, Math.max(most, t.pace - P.middle.eases * 1.2 * dt))
+  pace = Math.min(pace, Math.max(most, t.pace - eases * 1.2 * dt))
   const braked = on && input.moveZ < 0 && t.pace > 1.2
   // The corner bites, whoever leans on what.
   const corner = cornerOf(h), nears = corner === null ? Infinity : (corner.metres - t.metres) * t.way
