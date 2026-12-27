@@ -24,7 +24,7 @@ const SEEN: Readonly<Partial<Record<Copy, readonly [string, string]>>> = {
   high: ['a higher voice', 'a high voice'], deep: ['a deeper voice', 'a deep voice'],
   gentle: ['calm', 'gentle'], fierce: ['restless', 'fierce'],
   lean: ['a little lean', 'lean'], stout: ['a little stout', 'stout'],
-  red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines at dusk'],
+  red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines in the dark'],
 }
 /** Under an egg: what the red light in it will be good for. */
 export const THROAT = ['A pink throat: will lay four at a time', 'A red throat: will lay four, and two may be kept'] as const
@@ -114,7 +114,7 @@ export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[
 export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
   size: 'Big draws more and eats more, small wants a smaller pen.', coat: 'Two colours nobody has seen draw like a first.', marking: 'Guests like it, but nobody sees it over a moat.',
   crown: 'Guests like it, and it tries the fence more.', voice: 'Deep is heard far off, high is liked by the resorts.',
-  temper: 'Gentle can be ridden, fierce draws more and gets out more.', build: 'Stout eats more and sells for more.', brood: 'More eggs to choose from.', glow: 'Guests come for it at dusk.',
+  temper: 'Gentle can be ridden, fierce draws more and gets out more.', build: 'Stout eats more and sells for more.', brood: 'More eggs to choose from.', glow: 'It shines in the dark, and guests come for it.',
 }
 
 /** One of so many, in words a person says. */
@@ -238,8 +238,8 @@ export const SAY_BREED = {
       : c === 'fierce' ? 'One egg is fierce: it will draw more and get out more.' : c === 'gentle' ? 'One egg is gentle: it can be ridden, and leaves fences alone.'
         : c === 'deep' ? 'One egg has a deep voice, which is heard far off.' : c === 'high' ? 'One egg has a high voice, which resorts like near them.'
           : t === 'brood' ? 'One egg has a red throat, and will lay four at once.'
-            : c === 'stout' ? 'One egg is stout: it eats more and sells for more.' : c === 'lean' ? 'One egg is lean: it eats less and sells for less.' : 'One egg has a shining belly: guests come for it at dusk.',
-  lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
+            : c === 'stout' ? 'One egg is stout: it eats more and sells for more.' : c === 'lean' ? 'One egg is lean: it eats less and sells for less.' : 'One egg has a shining belly: guests will come for it.',
+  lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose before they hatch, or I shall.' },
   swap: (name: string): string => `It takes ${name}'s pen and mate, and ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `I chose one, and ${n === 1 ? 'the other' : 'the others'} went to another park for ${paid}.`,
   nearest: (name: string, called: string, looks: string): string => `${name} has hatched, the nearest yet to ${called}: ${looks.charAt(0).toLowerCase()}${looks.slice(1)}.`,
@@ -301,7 +301,7 @@ export const SAY_LAB = {
   /** The first jar, before and after the hatchery is ours. */
   jarFar: (name: string, what: string): string => `We have a sample of ${name}, ${what}, for the hatchery’s laboratory.`,
   jarHere: (name: string, what: string): string => `We have a sample of ${name}, ${what}: it goes into any egg.`,
-  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came with the money: a belly that shines at dusk.' : `The falconer found a sample under the net: ${COPY_NAME[c]}.`),
+  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came with the money: a belly that shines in the dark.' : `The falconer found a sample under the net: ${COPY_NAME[c]}.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `It has ${what} as well.`,

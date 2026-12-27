@@ -1721,7 +1721,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${w > 0 ? '+' : ''}${w} ${Math.abs(w) === 1 ? 'guest wants' : 'guests want'} to come</span>`)
     if (w > 1 && t.guests < w * 0.4 && t.after.heldBy !== 'wanted') out.push(`<span class="bad">${t.after.heldBy === 'beds' ? SAY.noRooms : SAY.noSeats}</span>`)
     if (Math.abs(t.rooms) >= 1) out.push(`<span class="n ${t.rooms > 0 ? 'good' : 'bad'}">${t.rooms > 0 ? '+' : ''}${t.rooms} rooms</span>`)
-    if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${t.netM > 0 ? 'brings' : 'costs'} ${money(Math.abs(t.netM))} a day</span>`)
+    if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${t.netM > 0 ? 'brings' : 'costs'} ${money(Math.abs(t.netM))} a month</span>`)
     return out
   }
   /** What the click would cost what stands already: riders, where a path or a lane would cross the loop, and those whose guests would see it. */

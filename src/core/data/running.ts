@@ -60,8 +60,11 @@ export const RUN_GUESTS = {
   legs: [48, 84],
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
-  /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */
-  room: { plain: 28, 3: 48, 5: 72 },
+  /**
+   * Parties a platform holds at once: plain, a tower of three, of five. [measured: tools/play/running.ts, 2026-12-27: 28, 48 and 72 while a day's guests came
+   * within nine hours of it; they come at one rate the whole month now, and a rail was never full]
+   */
+  room: { plain: 18, 3: 31, 5: 46 },
   /** Ticks a party waits for room at a platform before it gives up. */
   patience: 120,
   /** How many animals a party would like to see: drawn from these. [guess] */
@@ -103,8 +106,8 @@ export const RUN_DRAW = {
 export const RUN_MONEY = {
   /** $M a guest pays at the gate. [measured: with `treatM` about the old day's 0.012 a guest] */
   gateM: 0.008,
-  /** $M a guest spends at the stall by a platform after a look, by the pen's stars. */
-  treatM: [0, 0.0015, 0.003, 0.005],
+  /** $M a guest spends at the stall by a platform after a look, by the pen's stars. [measured, 2026-12-27: nobody is sent home at seven any more, so each looks at a sixth more pens: a sixth less at each] */
+  treatM: [0, 0.0013, 0.0026, 0.0043],
 } as const
 
 export const RUN_KEEPERS = {

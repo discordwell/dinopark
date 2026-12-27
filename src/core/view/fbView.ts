@@ -476,7 +476,7 @@ export function stationSpots(park: FbPark, held: Held, turn: Turn): readonly num
 }
 
 /** The species' name and its crowd, for a palette tile's title. */
-export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`
+export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a month`
 
 export { partId }
 

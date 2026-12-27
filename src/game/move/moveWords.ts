@@ -42,7 +42,7 @@ export const MOVE_WORDS = {
   next: (m: number): string => `One piece of the island is ours; the next costs $${m}M.`,
   endForced: 'The clock ran out, and the park moved.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
-  endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} people came in ${open} days, ${best.toLocaleString('en-US')} on the best one.`,
+  endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} people came in ${open} months, ${best.toLocaleString('en-US')} in the best one.`,
   endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
   /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
   endThings: (looks: number, statues: number, garden: boolean, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {
