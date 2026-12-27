@@ -9,6 +9,7 @@ import { drawsOn, goesM, livesAt, mayHaveDays, ownDayAhead, ownDayM, ownDayNow, 
 import { kinOf } from '../areas/bred.ts'
 import { calledNow, inTheHall } from '../areas/given.ts'
 import { readIsle } from '../areas/reading.ts'
+import { asPen, looseIn, type Living } from '../areas/roamers.ts'
 import { areaOf, type Area, type Given, type Isle } from '../areas/state.ts'
 import { OWN_DAY, type HeartId, type LetterId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
@@ -44,13 +45,13 @@ export interface OwnDayView {
   readonly way: readonly number[]
 }
 
-const beast = (area: HeartId, p: FbPen): Beast => { const coat = p.coat ?? bornCoat(p.genes); return { area, pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}) } }
+const beast = (area: HeartId, p: Living): Beast => { const coat = p.coat ?? bornCoat(p.genes); return { area, pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}) } }
 /** How much of him is in one of them. */
 const much = (isle: Isle, a: Area, p: FbPen): number =>
   (isle.bred.got.some((g) => g.who === p.who) ? 40 : 0) + (p.named ? 6 : 0) + (p.coat || p.look ? 4 : 0) + (kinOf(isle.bred, p.who)?.of ? 5 : 0) + (p.zoo ? 3 : 0) + (a.site.decor?.some((d) => d.of?.pen === p.id) ? 5 : 0) + attentionOf(a.site.attention[p.id])
 /** All of them, the one he cares for most first. */
 function dearest(isle: Isle): readonly { readonly a: Area; readonly p: FbPen; readonly much: number }[] {
-  return isle.areas.flatMap((a) => a.site.pens.map((p) => ({ a, p, much: much(isle, a, p) }))).sort((x, y) => y.much - x.much || x.p.id - y.p.id)
+  return isle.areas.flatMap((a) => [...a.site.pens.map((p) => ({ a, p, much: much(isle, a, p) })), ...looseIn(a).map((l) => { const p = asPen(l); return { a, p, much: much(isle, a, p) + attentionOf(l.who.care) } })]).sort((x, y) => y.much - x.much || x.p.id - y.p.id)
 }
 /** TIGER'S DAY; and ROSS' DAY. */
 const dayOf = (name: string): string => `${name}${/s$/i.test(name) ? '’' : '’s'} day`.slice(0, OWN_DAY.nameMax)

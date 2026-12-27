@@ -195,6 +195,25 @@ export const carerTakes = (who: number, pen: Pick<FbPen, 'name' | 'species'>): s
 /** `tick`: when it was, on the clock of the run. */
 export const carerParts = (who: number, pen: Pick<FbPen, 'name' | 'species'>, how: Parted, tick: number): string => (PARTS[who]![how] ?? PARTS[who]!.fetched)({ a: pen.name, when: clockText(hourAt(tick)), hunts: hunts(pen) })
 
+/** Of one that runs loose on a range (R425), two each, in the order of ROSTER. It is where he goes to see it that has changed, and nothing else has. */
+const LOOSE: readonly (readonly [(a: string) => string, (a: string) => string])[] = [
+  [(a) => `${a} finds its own breakfast out there. I bring one all the same.`, (a) => `I bang the bucket, and ${a} comes from the far end. That is what I call an appetite.`],
+  [(a) => `It is a big field, so I shout. ${a} hears every word.`, (a) => `I walked all the way across to tell ${a} something. Then I had forgotten what.`],
+  [(a) => `${a} ran the whole length of it this morning, for nothing at all. That is how you know.`, (a) => `Put a horse out on grass and it tells you what it thought of the stable. So does ${a}.`],
+  [(a) => `${a} comes at eight and at two. Out there, without a clock. I was impressed.`, (a) => `I used to know where ${a} was at any hour. Now I know where it is at eight.`],
+  [(a) => `I sit by the gate, and after a while ${a} is there. It takes longer now. I do not mind.`, (a) => `${a} looks up when I come, and then it goes on with its day. I like that.`],
+  [(a) => `There is no fence between ${a} and me now. One of us has got used to it.`, (a) => `${a} runs up to me, and it stops in time. So far it has always stopped in time.`],
+]
+/** What its keeper says of one that runs loose; null while nobody looks after it. */
+export function looseSays(who: { readonly id: number; readonly name: string; readonly carer?: number }): { readonly name: string; readonly text: string } | null {
+  const name = ROSTER[who.carer ?? -1], voice = LOOSE[who.carer ?? -1]
+  return name && voice ? { name, text: voice[who.id % 2 as 0 | 1](who.name) } : null
+}
+
+/** The two of them as what is always so of one that runs loose, the one looseSays has first: he has the other for the next of his (view/keeperTalk.ts). */
+export type Loosely = 'loose' | 'looser'
+export const looselyOf = (id: number): readonly { readonly what: Loosely; readonly when: '' }[] => (id % 2 ? [{ what: 'looser', when: '' }, { what: 'loose', when: '' }] : [{ what: 'loose', when: '' }, { what: 'looser', when: '' }])
+
 /** All that is true of an animal, the newest first; where nothing is, `none`. */
 export function aboutOf(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): readonly { readonly what: About; readonly when: string }[] {
   const out = pen.had?.findLast((h) => h.what === 'out'), held = run.holds?.findLast((h) => h.pen === pen.id), lamps = run.evenings?.some((e) => e.pen === pen.id && e.guests !== null)
@@ -204,7 +223,8 @@ export function aboutOf(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPe
   ]
   return all.length ? all : [{ what: 'none', when: '' }]
 }
-export const aboutSays = (who: number, pen: Pick<FbPen, 'name' | 'species'>, { what, when }: { readonly what: About; readonly when: string }): string => SIX[who]!.of[what]({ a: pen.name, when, hunts: hunts(pen) })
+export const aboutSays = (who: number, pen: Pick<FbPen, 'name' | 'species'>, { what, when }: { readonly what: About | Loosely; readonly when: string }): string =>
+  (what === 'loose' ? LOOSE[who]![0](pen.name) : what === 'looser' ? LOOSE[who]![1](pen.name) : SIX[who]!.of[what]({ a: pen.name, when, hunts: hunts(pen) }))
 
 /** What whoever looks after an animal has to say of it, on its card, where he says nothing new today (view/keeperTalk.ts): the newest thing that is true of it. Null while nobody looks after it. */
 export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {

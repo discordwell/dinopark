@@ -31,11 +31,12 @@ import { givenHere, goneBefore, goneFrom } from './given.ts'
 import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
 import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
-import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
+import { RANGE_FENCE, atJeepGate, fenceSides, huntsIn, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
+import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
 import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
@@ -63,8 +64,10 @@ export type AreaAct =
   | { readonly do: 'herdBack'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number }
   /** A lot of animals let loose on a range. */
   | { readonly do: 'lot'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind }
-  /** One of the island's own out of its crate and loose on a range: its herd's kind or the first there, and the herd takes after it. */
+  /** One of the island's own out of its crate and loose on a range, as itself (R425): its herd's kind or the first there, and the herd takes after it. */
   | { readonly do: 'found'; readonly area: HeartId; readonly range: number; readonly crate: number }
+  /** And off it again, whoever it is (its number on the site): into its crate, by that area's road. */
+  | { readonly do: 'fetchHome'; readonly area: HeartId; readonly id: number }
   | { readonly do: 'keep'; readonly area: HeartId; readonly range: number; readonly n: number | null }
   | { readonly do: 'hunt'; readonly area: HeartId; readonly range: number; readonly on: boolean }
   /** The riding loop, whole, from gate to gate; null takes it up. */
@@ -80,7 +83,7 @@ export type AreaAct =
   /** One that is ready and waits for room let into the place in the yard the nurse keeps for the animal he wants (R363). */
   | { readonly do: 'hatch'; readonly area: HeartId; readonly clutch: number }
   /** A grown young one, or one in its crate, into the pen of another of its kind, beside that one's mate; the other goes into a crate. Or into a pen that stands empty (R331), of whatever kind it is. */
-  | { readonly do: 'swap'; readonly area: HeartId; readonly pen: number; readonly from: Exclude<Owned['at'], { readonly kind: 'pen' }> }
+  | { readonly do: 'swap'; readonly area: HeartId; readonly pen: number; readonly from: Exclude<Owned['at'], { readonly kind: 'pen' | 'range' }> }
   /** The one of a kind that is for sale, into a pen that stands empty. */
   | { readonly do: 'refill'; readonly area: HeartId; readonly pen: number; readonly species: SpeciesId }
   /** A pen's animal by road from one area to a new pen in another, in one click: crated up there and let out here. */
@@ -113,6 +116,8 @@ export type AreaAct =
   | TownAct
   /** One who was there has said so (R399). The page's own, and nobody clicks it. */
   | { readonly do: 'seenWhy'; readonly what: DeedKind }
+  /** A keeper has said that those let loose have their names again (R425). The page's own too. */
+  | { readonly do: 'saidBack' }
   /** One of the four has told him of the hunt he comes home from (R412). The page's own as well. */
   | { readonly do: 'toldHunt'; readonly man: string }
   /** He went to one of the keepers, and heard what he had to say (R417). */
@@ -153,6 +158,8 @@ export type AreaRefusal =
   | { readonly code: 'bank' }
   /** Hunting only where the jeeps go. */
   | { readonly code: 'no-jeeps' }
+  /** Nothing on that range that this hunter takes (R425). */
+  | { readonly code: 'nothing-to-eat' }
   /** Still too small to leave the yard. */
   | { readonly code: 'young' }
   /** The nursery has eggs or young ones in it; or there is one here already. */
@@ -312,6 +319,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'seenWhy') { const said = saidWhy(isle, a.what); return said ? pay(said, 0) : no({ code: 'same' }) }
+  if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
   if (a.do === 'toldHunt') { const told = toldHunt(isle, a.man); return told ? pay(told, 0) : no({ code: 'same' }) }
   if (a.do === 'heard') { const heard = hears(isle.heard, a.told, isle.day); return heard ? pay({ ...isle, heard }, 0) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
@@ -347,6 +355,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     case 'site': {
       // Whoever did not come back from the night looks after nobody (R410).
       if (a.action.type === 'carer' && !carersHere(isle).includes(a.action.who)) return no({ code: 'unknown', id: a.action.id })
+      if ('id' in a.action && a.action.id !== null && looseBy(area, a.action.id)) return dressed(isle, area, a.action, pay)
       // What he keeps on paper is the island's, whichever area he looks at.
       if (a.action.type === 'coaster') {
         const out = onSite({ ...area, site: { ...area.site, ...(isle.drawings ? { drawings: isle.drawings } : {}) } }, a.action, isle.day)
@@ -403,9 +412,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}), ...theirs(crate) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM - fenceM(fence) + MOVE_IN.crateM
-      // The hatchery keeps count of those it raised that stand in another area.
-      const home = crate.raised && crate.at && crate.at !== a.area ? areaOf(isle, crate.at) : undefined
-      const placed = withArea(home?.brood ? withArea(isle, { ...home, brood: { ...home.brood, away: home.brood.away + 1 } }) : isle, next)
+      const placed = withArea(countedAway(isle, crate, a.area), next)
       const stands = crate.own ? withArea(placed, furnished(areaOf(placed, a.area)!, id, crate.own)) : placed
       return pay({ ...stands, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
     }
@@ -564,40 +571,45 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if (!r) return no({ code: 'unknown', id: a.range })
       const draft = siteDraft(area)
       dropGround(draft, r.id)
-      const back = (r.prey ? r.prey.n * PREY[r.prey.kind].eggM : 0) + (r.pack ? r.pack.n * HUNTER[r.pack.kind].eggM : 0)
-      return done({ ...area, site: fromDraft(area, draft), ranges: area.ranges.filter((x) => x.id !== r.id) }, -back / 2)
+      // Whoever has a name goes into its crate, for nothing (R425); the rest are sold.
+      const back = (r.prey ? namelessIn(r, 'prey') * PREY[r.prey.kind].eggM : 0) + (r.pack ? namelessIn(r, 'pack') * HUNTER[r.pack.kind].eggM : 0)
+      const out = done({ ...area, site: fromDraft(area, draft), ranges: area.ranges.filter((x) => x.id !== r.id) }, -back / 2)
+      return out.ok ? { ...out, isle: allHome(out.isle, area, r) } : out
     }
     case 'lot': {
       const r = area.ranges.find((x) => x.id === a.range)
       if (!r) return no({ code: 'unknown', id: a.range })
-      const lot = LOTS.find((l) => l.kind === a.kind), lives = isHunterKind(a.kind) ? r.pack : r.prey
+      const what = isHunterKind(a.kind) ? 'pack' : 'prey', was = r[what]?.kind === a.kind ? r : makesRoom(r, what), lot = LOTS.find((l) => l.kind === a.kind), lives = was[what]
       if (!lot || (lot.led && lives?.kind !== a.kind)) return no({ code: 'unknown', id: a.range })
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
       if (a.kind === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
-      const n = (lives?.n ?? 0) + lot.heads
-      const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
-      return done(withRange(area, next), lotPriceM(a.kind))
+      // Of those with a name that ran along with the others some may be of this kind.
+      const n = (lives?.n ?? (r.named ?? []).filter((q) => q.species === a.kind).length) + lot.heads
+      return done(withRange(area, settledRange({ ...was, [what]: { kind: a.kind, n } })), lotPriceM(a.kind))
     }
     case 'found': {
       const r = area.ranges.find((x) => x.id === a.range), c = isle.crates.find((x) => x.key === a.crate)
       if (!r) return no({ code: 'unknown', id: a.range })
-      if (!c || !(c.species in PREY)) return no({ code: 'unknown', id: a.crate })
-      const kind = c.species as PreyKind
-      if (r.prey && r.prey.kind !== kind) return no({ code: 'other', kind: r.prey.kind })
-      const next: Range = { ...r, prey: { kind, n: (r.prey?.n ?? 0) + 1 }, founders: [...(r.prey ? r.founders ?? [] : []), c.genes ?? {}].slice(-2) }
-      return pay({ ...withArea(isle, withRange(area, next)), crates: isle.crates.filter((x) => x !== c) }, 0)
+      if (!c || !(grazes(c.species) || isHunterKind(c.species))) return no({ code: 'unknown', id: a.crate })
+      // A hunter wants something of its size to hunt there that nobody knows by name.
+      if (isHunterKind(c.species) && !(huntsIn(c.species, r.prey) && namelessIn(r, 'prey') > 0)) return no({ code: 'nothing-to-eat' })
+      if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
+      return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c, isle.day)), crates: isle.crates.filter((x) => x !== c) }, 0)
     }
+    case 'fetchHome': { const next = fetchedHome(isle, area, a.id); return next ? pay(next, 0) : no({ code: 'unknown', id: a.id }) }
     case 'clear': {
       const r = area.ranges.find((x) => x.id === a.range), lives = r?.[a.what]
-      if (!r || !lives) return no({ code: 'unknown', id: a.range })
-      const n = Math.min(lives.n, Math.max(1, Math.floor(a.n ?? lives.n))), left = lives.n - n
-      return done(withRange(area, { ...(a.what === 'prey' && !left ? leaderless(r) : r), [a.what]: left ? { ...lives, n: left } : null }), -(n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
+      // Nobody with a name is sold with the herd (R425).
+      const most = r ? namelessIn(r, a.what) : 0
+      if (!r || !lives || !most) return no({ code: 'unknown', id: a.range })
+      const n = Math.min(most, Math.max(1, Math.floor(a.n ?? most))), left = lives.n - n
+      return done(withRange(area, settledRange({ ...r, [a.what]: left ? { ...lives, n: left } : null })), -(n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
     }
     case 'herdBack': {
       const r = area.ranges.find((x) => x.id === a.range), what = isHunterKind(a.kind) ? 'pack' : 'prey', lives = r?.[what], n = Math.floor(a.n)
       if (!r || n < 1) return no({ code: 'unknown', id: a.range })
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
-      return done(withRange(area, { ...r, [what]: { kind: a.kind, n: (lives?.n ?? 0) + n } }), (n * (isHunterKind(a.kind) ? HUNTER[a.kind] : PREY[a.kind]).eggM) / 2)
+      return done(withRange(area, settledRange({ ...r, [what]: { kind: a.kind, n: (lives?.n ?? 0) + n } })), (n * (isHunterKind(a.kind) ? HUNTER[a.kind] : PREY[a.kind]).eggM) / 2)
     }
     case 'keep': {
       const r = area.ranges.find((x) => x.id === a.range)
@@ -636,6 +648,7 @@ function send(isle: Isle, a: Extract<AreaAct, { do: 'send' }>, pay: Pay): AreaOu
   if (share === 0) return no({ code: 'not-it' })
   let next = isle, fence: FenceKind | undefined
   if (from.kind === 'crate') { fence = isle.crates.find((c) => c.key === from.key)?.fence; next = { ...isle, crates: isle.crates.filter((c) => c.key !== from.key) } }
+  else if (from.kind === 'range') { const off = offRange(areaOf(isle, from.area)!, from.pen)!; fence = off.animal.fence; next = withArea(isle, off.area) }
   else {
     const area = areaOf(isle, from.area)!
     const pen = from.kind === 'pen' ? area.site.pens.find((p) => p.id === from.pen) : undefined
@@ -656,8 +669,22 @@ export const crateSellsM = (c: Pick<Crate, 'species' | 'genes' | 'fence'>): numb
 /** What sending an animal brings, $M: what a buyer gives for one of its kind, and what the order pays for its being the one. */
 export const sentM = (o: Order, who: Pick<Owned, 'species' | 'genes'>, share: number): number => youngPriceM(NO_BROOD, who.species, who.genes) + orderPaysM(o, share)
 
-/** A range whose herd is gone has nobody left to take after. */
-const leaderless = ({ founders: _gone, ...r }: Range): Range => r
+/** The hatchery keeps count of those it raised that live in another area. */
+function countedAway(isle: Isle, crate: Crate, into: HeartId): Isle {
+  const home = crate.raised && crate.at && crate.at !== into ? areaOf(isle, crate.at) : undefined
+  return home?.brood ? withArea(isle, { ...home, brood: { ...home.brood, away: home.brood.away + 1 } }) : isle
+}
+/** One loose on a range named, painted, looked at, or given to another keeper: the zoo's own act, done on it as on a pen's animal. */
+function dressed(isle: Isle, area: Area, action: Action, pay: Pay): AreaOutcome {
+  const l = 'id' in action && action.id !== null ? looseBy(area, action.id) : undefined
+  if (!l || !['rename', 'paint', 'look', 'carer'].includes(action.type)) return no({ code: 'unknown', id: l?.who.id ?? -1 })
+  const { id, care } = l.who, out = onSite({ ...area, site: { ...area.site, pens: [...area.site.pens, asPen(l)], attention: { ...area.site.attention, ...(care ? { [id]: care } : {}) } } }, action, isle.day)
+  if (!out.ok) return no(out.refusal)
+  const now = out.area.site.pens.find((p) => p.id === id)!, looked = out.area.site.attention[id]
+  const next = changed(area, id, ({ coat: _coat, ...who }) => ({ ...who, name: now.name, ...(now.coat ? { coat: now.coat } : {}), ...(now.carer === undefined ? {} : { carer: now.carer }), ...(now.lately ? { lately: now.lately } : {}), ...(looked ? { care: looked } : {}) }))
+  return pay({ ...withArea(isle, next), ...(action.type === 'rename' ? { bred: renamed(isle.bred, l.who.who, now.name) } : {}) }, 0)
+}
+
 const withRange = (area: Area, r: Range): Area => ({ ...area, ranges: area.ranges.map((x) => (x.id === r.id ? r : x)) })
 
 interface Stood { readonly id: number; readonly site: Area['site']; readonly priceM: number; readonly laid: Laid }
@@ -784,7 +811,7 @@ function fence(area: Area, a: Extract<AreaAct, { do: 'range' }>, done: (next: Ar
   const ground: FbGround = { id, use: was?.hunted ? 'hunt' : 'safari', species: 'gallimimus', head: 0, name: 'range', cells, fence: RANGE_FENCE, front, back: -1 }
   draft.grounds.push(ground)
   const jeeps = atJeepGate(area, ground)
-  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, hunted: false }
+  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, named: [], hunted: false }
   const priceM = Math.max(0, fenceSides(cells) - fenceSides(before)) * RANGE.fenceM + pathM
   return done({ ...area, site: fromDraft(area, draft), ranges: was ? area.ranges.map((r) => (r.id === id ? next : r)) : [...area.ranges, next] }, priceM, { path: laidCells, lane: [], pathM, laneM: 0 })
 }

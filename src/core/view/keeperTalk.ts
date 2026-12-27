@@ -12,14 +12,14 @@ import { cheb, penById, penEnds, type FbPark, type FbPen } from '../frontback/pa
 import { DAY_TICKS, hourAt } from '../running/clock.ts'
 import { USUAL, hasHeard, heardOn, isUsual, type Heard, type Told, type Where } from '../running/keeperTalk.ts'
 import type { Run } from '../running/state.ts'
-import { aboutOf, aboutSays, carerSelf, carerTakes, type About } from './carerWords.ts'
+import { aboutOf, aboutSays, carerSelf, carerTakes, type About, type Loosely } from './carerWords.ts'
 import { AFTER, ANSWERS, NIGHTS, THREADS, VISIT, afterId, nextAfter, nextOf, nightsSince, type Deed, type Of } from './talkWords.ts'
 
 /** What the player did: the words a sentence needs of it (his plate, or the name of the one that calls), and how many nights ago; Infinity: nobody knows any more. */
 interface Did { readonly w: string; readonly nights: number }
 export type Dids = Readonly<Partial<Record<Deed, Did>>>
 /** One of his animals: where it stands, what is so of it, and how many nights it has been with him. */
-export interface Stands { readonly on: Where; readonly pen: FbPen; readonly nights: number; readonly about: readonly { readonly what: About; readonly when: string }[]; readonly did: Dids }
+export interface Stands { readonly on: Where; readonly pen: FbPen; readonly nights: number; readonly about: readonly { readonly what: About | Loosely; readonly when: string }[]; readonly did: Dids }
 export interface Talk {
   readonly heard: readonly Heard[]
   readonly day: number
@@ -37,12 +37,12 @@ export interface Sentence { readonly who: string; readonly text: string; readonl
 export const withTalk = <C extends { readonly text: string }, V extends { readonly carer?: C }>(v: V, says: Sentence | null): V => (v.carer?.text && says ? { ...v, carer: { ...v.carer, text: says.text } } : v)
 
 /** In which order what is so of an animal is spoken of. */
-const FIRST: readonly (Deed | About)[] = ['plate', 'home', 'out', 'held', 'lamps', 'page', 'egg', 'dress', 'painted', 'walk', 'moved', 'statue', 'film', 'class', 'calls']
+const FIRST: readonly (Deed | About | Loosely)[] = ['plate', 'home', 'out', 'held', 'lamps', 'page', 'egg', 'dress', 'painted', 'walk', 'moved', 'statue', 'loose', 'looser', 'film', 'class', 'calls']
 /** Squares from its rail within which a plate is his to have read. */
 const NEAR = 3
 const isDeed = (line: string): line is Deed => line in ANSWERS[0]!
-const ABOUTS: readonly string[] = ['out', 'held', 'lamps', 'statue', 'none'] satisfies readonly About[]
-const isAbout = (line: string): line is About => ABOUTS.includes(line)
+const ABOUTS: readonly string[] = ['out', 'held', 'lamps', 'statue', 'none', 'loose', 'looser'] satisfies readonly (About | Loosely)[]
+const isAbout = (line: string): line is About | Loosely => ABOUTS.includes(line)
 
 /** Nights from a day to this one. */
 const ago = (day: number, since: number | undefined): number => (since === undefined ? Infinity : day - since)
@@ -132,7 +132,7 @@ function nextNew(t: Talk, who: number, asked: Stands | null, known: readonly Sta
   const last = t.heard.findLast((h) => h.who === who && !isUsual(h.line)), here = asked ? (asked.nights >= NIGHTS ? asked : undefined) : known.find((s) => s.on === last?.on && s.pen.id === last?.pen) ?? known[0], with_ = asked ?? here
   // The first of his animal is what R410 has him say.
   if (here && !t.heard.some((h) => h.who === who && isAbout(h.line))) return tells(here.about[0]!.what, here)
-  const isSo = (s: Stands, x: Deed | About): boolean => (isDeed(x) ? (s.did[x]?.nights ?? -1) >= nightsSince(who, x) : s.about.some((a) => a.what === x))
+  const isSo = (s: Stands, x: Deed | About | Loosely): boolean => (isDeed(x) ? (s.did[x]?.nights ?? -1) >= nightsSince(who, x) : s.about.some((a) => a.what === x))
   const deed = FIRST.flatMap((x) => { const s = hasHeard(t.heard, who, x) ? undefined : (asked ? (here ? [here] : []) : known).find((y) => isSo(y, x)); return s ? [{ x, s }] : [] })[0]
   const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, t.after.theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1, t.day)?.id
   // While she stands beside him he does not say yet that she came.

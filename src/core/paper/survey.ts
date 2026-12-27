@@ -65,20 +65,24 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
       hatch: hatch?.at ?? null,
     }
   })
-  for (const g of park.grounds ?? [])
+  for (const g of park.grounds ?? []) {
+    // Whoever has a name on it is on the map by that (R425).
+    const his = (park.roamers ?? []).filter((r) => r.ground === g.id).map(({ name, species }) => ({ name, species })), first = his.slice(0, his.length > 4 ? 3 : 4).map((r) => r.name)
     pens.push({
       id: g.id,
       kind: 'ground',
       outline: outlineOf(g.cells, m),
       cells: g.cells.map(corner),
       species: built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species),
-      name: g.name,
+      name: his.length > first.length ? `${first.join(', ')} and ${his.length - first.length} more` : first.length ? [first.slice(0, -1).join(', '), first.at(-1)!].filter((w) => w).join(' and ') : g.name,
       head: g.head,
+      ...(his.length ? { named: his } : {}),
       fence: built?.grounds.find((b) => b.id === g.id)?.fence ?? 'electric',
       front: null,
       gates: groundGates(level, g),
       hatch: null,
     })
+  }
 
   // The ways as they are paved at night: every paved cell joined to its paved neighbours.
   const paved = pavedLayout(level, park)

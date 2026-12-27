@@ -104,6 +104,8 @@ export interface AnimalCardHandlers {
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
   unfence?(pen: number): void
   crate?(pen: number): void
+  /** And one that runs on a range fetched home, into the hand (R425). */
+  home?(pen: number): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
   carer?(pen: number, who: number): void
   /** R301: the pen's own look: one of its four choices changed. */
@@ -213,6 +215,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'furnish') on.furnish(pen)
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
+    else if (action === 'home') on.home?.(pen)
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }
     else if (action === 'leaf') { leafed = opened !== (data.of === 'pen'); opened = data.of === 'pen' }
@@ -300,13 +303,15 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       el.classList.toggle('near', near)
       el.classList.toggle('docked', born !== undefined && !near)
       set(glass, `<i>${esc(v.does)}</i>`)
-      const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
+      const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
       const fenceSays = v.stopped ? CARD_WORDS.fenceHeld(v.stopped) : CARD_WORDS.fenceDoes
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
       const leaf = (of: string, text: string, on: boolean): string => `<button data-action="leaf" data-of="${of}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(text)}</button>`
+      if (v.loose) opened = false
+      leaves.style.display = v.loose ? 'none' : ''
       set(leaves, leaf('animal', CARD_WORDS.itself, !opened) + leaf('pen', PEN_WORDS.open, opened))
       const pens = !opened ? '' : PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') + walkRows(v)
       // The same for every animal, so that each button is where it was on the last one's card.
@@ -317,7 +322,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       if (v.furnish) offered.set('furnish', CARD_WORDS.furnish)
       const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}${what === 'furnish' ? small(CARD_WORDS.furnished) : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
-      const does = [
+      const does = v.loose ? `<button class="wide" data-action="home">${esc(CARD_WORDS.home)}${small(CARD_WORDS.homeDoes)}</button>` : [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).

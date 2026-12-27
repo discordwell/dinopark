@@ -9,7 +9,7 @@ import { HURRIED, playRunning } from '../running/play.ts'
 import { cashOf } from '../running/state.ts'
 import { enter, runs, tickRun } from '../running/step.ts'
 import { saysToday, visitNow, visitOn, zooTalk, type Stands, type Talk } from './keeperTalk.ts'
-import { carerSelf, carerTakes } from './carerWords.ts'
+import { carerSelf, carerTakes, looselyOf } from './carerWords.ts'
 import { SPOILERS } from './spoilers.ts'
 import { AFTER, ANSWERS, THREADS, VISIT, afterId, type Deed } from './talkWords.ts'
 
@@ -106,6 +106,12 @@ describe('a second thing, and a third', () => {
     expect(day('4')).toBeGreaterThan(day('3'))
     for (const [who, own] of THREADS.entries()) for (const l of own) if (l.after) expect(own.findIndex((x) => x.id === l.after), `${ROSTER[who]} ${l.id}`).toBeLessThan(own.indexOf(l))
   })
+})
+
+it('has two that run loose on a range each their own sentence, and those are of the range (R425)', () => {
+  const loose = [2, 4].map((id): Stands => ({ on: 'savanna', pen: pen(id, `N${id}`), nights: 9, about: looselyOf(id), did: {} })), t: Talk = { heard: [{ who: DANA, line: 'none', day: 1 }, { who: DANA, line: '1', day: 3, pen: 9, on: 'zoo' }], day: 3, hour: 9, self, of: () => loose }
+  const first = saysToday(t, DANA, { on: 'savanna', pen: 2 })!, second = saysToday({ ...t, heard: hears(t.heard, first.told!, 3)! }, DANA, { on: 'savanna', pen: 4 })!
+  expect([first.text, second.text]).toEqual(['N2 ran the whole length of it this morning, for nothing at all. That is how you know.', 'Put a horse out on grass and it tells you what it thought of the stable. So does N4.'])
 })
 
 describe('what a sentence says of time is so', () => {
