@@ -224,6 +224,12 @@ export const underRails = (level: BreachLevel, park: ParkState, at: Vec2, wide: 
   return s.path.some((p) => p.y - 0.6 < tall && Math.abs(p.x - at.x) < near + 1.5 && Math.abs(p.z - at.z) < near + 1.5) || s.walk.at.some((p) => p.y - 0.6 < tall && Math.abs(p.x - at.x) < wide + 2 && Math.abs(p.z - at.z) < wide + 2)
 })
 
+/** R438: whether the rails of one of them pass within `by` metres of a place, lower than `under` over the ground: nothing the night puts up by itself stands there, for he may sit in the train. */
+export const railsNear = (level: BreachLevel, park: ParkState, at: Vec2, by: number, under: number): boolean => (park.coasters ?? []).some((of) => {
+  const { path } = planOf(of, level, park)
+  return path.some((p, i) => { const q = path[(i + 1) % path.length]!, d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d)))); return Math.min(p.y, q.y) < under && distance(at, add(p, scale(d, t))) < by })
+})
+
 // ---------------------------------------------------------------- on the land
 
 type Run = { readonly a: Vec2; readonly b: Vec2 }

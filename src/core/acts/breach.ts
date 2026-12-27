@@ -30,6 +30,7 @@ import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
+import { seenFromHigh } from '../breach/fromHigh.ts'
 import { asTheyHaveHim, hidesInSeat, ridesIt } from '../breach/seat.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { springsAtHim, trainWakes } from '../breach/animals/alongside.ts'
@@ -533,7 +534,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, knocksMap(level, warnedNear, hit.events.length > 0)) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
-  b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
+  b = seenFromHigh(level, stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld), events)
   // home/rooms (R236; 09 rule 8): coming into a room, the night as it is now is where a lost one begins again.
   if (b.rooms !== undefined && events.some((e) => e.kind === 'roomEntered')) {
     const zone = b.rooms.zones.findIndex((z) => z.enteredAt === b.tick)
