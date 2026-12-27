@@ -56,15 +56,15 @@ export const RUN_GUESTS = {
   /** Ticks a party takes to walk a cell; and running from an animal that is out. */
   ticksACell: 13,
   runTicks: 5,
-  /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
-  legs: [48, 84],
+  /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured, 2026-12-27: 48 to 84 while the gate shut at seven and sent home whoever was far off] */
+  legs: [42, 76],
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
   /**
    * Parties a platform holds at once: plain, a tower of three, of five. [measured: tools/play/running.ts, 2026-12-27: 28, 48 and 72 while a day's guests came
    * within nine hours of it; they come at one rate the whole month now, and a rail was never full]
    */
-  room: { plain: 18, 3: 31, 5: 46 },
+  room: { plain: 16, 3: 28, 5: 41 },
   /** Ticks a party waits for room at a platform before it gives up. */
   patience: 120,
   /** How many animals a party would like to see: drawn from these. [guess] */
@@ -130,8 +130,8 @@ export const RUN_ESCAPE = {
   restSeconds: 240,
   /** And after a try that a fence held, which cost him nothing: half of it, so that strong fences do not end the escapes. */
   heldSeconds: 120,
-  /** The first comes in this month of the first round with keepers, the letter's own the first, once so many seconds have been played. */
-  firstMonth: 2,
+  /** The first comes in this month of the first round with keepers, the one its letter was opened in the first, once so many seconds have been played. [measured: about the sixth minute, as it was] */
+  firstMonth: 3,
   firstSeconds: 150,
   /** At a moment of its own, a share of its month: the earliest, and so much later at the most; and the first of the closing year, so that a hurried player's second falls in the third month. */
   moment: { from: 0.1, spread: 0.8, closing: 0.25 },
@@ -266,8 +266,8 @@ export const FURTHER = {
 export const RUN_LETTERS = {
   /** Ticks before the first letter of all. */
   firstTicks: 10,
-  /** Months from a stamp to the post: what the party pays, and the next letter. */
-  post: 0.33,
+  /** Months from a stamp to the post: what the party pays, and the next letter. [measured, 2026-12-27: it came the morning after, 0.4 to 1 of a day on; with 0.33 the zoo's news was a tenth sooner] */
+  post: 0.6,
   /**
    * R308: a letter lies unopened till the player opens it, and asks for nothing till then; so many months on it opens itself.
    * The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]

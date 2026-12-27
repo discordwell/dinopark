@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M, RUN_TALK } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M, RUN_TALK, RUN_WHEN } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
@@ -191,7 +191,7 @@ describe('the guests', () => {
   it('find their way home when the pen they walk to is sold and its path taken up under them', () => {
     const run = zoo()
     put(run, 'triceratops')
-    to(run, 1, months(1 / 3))
+    to(run, 1, months(0.7))
     expect(run.parties.length).toBeGreaterThan(1)
     enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: run.park.pens[0]!.id } })
     go(run, 400)
@@ -299,8 +299,14 @@ describe('the year the zoo has to close', () => {
     expect(run.move!.month).toBe(1)
     expect(cashOf(run)).toBeGreaterThan(cash)
     expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'rename', id: run.park.pens[0]!.id, name: 'Fern' } })).toBe(true)
-    for (let m = 1; m < MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter; m++) go(run, MONTH_TICKS)
-    expect(run.events.some((e) => e.kind === 'news' && e.news === 'lease')).toBe(true)
+    // It is said a while into the month.
+    const heard = new Set<string>()
+    for (let i = 0; i < (MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter - 1) * MONTH_TICKS + months(RUN_WHEN.news); i++) {
+      const { told } = run
+      go(run, 1)
+      for (const e of run.events.slice(run.events.length - (run.told - told))) if (e.kind === 'news') heard.add(e.news)
+    }
+    expect([...heard]).toContain('lease')
     const left = cashOf(run)
     expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)
     expect(run.stage).toBe('moved')

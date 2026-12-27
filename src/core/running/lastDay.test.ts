@@ -24,6 +24,8 @@ const until = (run: Run, day: number): void => { while (run.park.day < day && ru
 /** The zoo as the fourth month begins, with money. */
 function zoo(cashM = 120): Run {
   const run = structuredClone(base)
+  // Whatever was out as the player stopped is home: the clock stands while one is.
+  run.escape = null
   while (run.move!.month < LAST_DAY.from || ofDay(run.tick) > 100) tickRun(run)
   run.park = { ...run.park, cashM }
   run.flowM = 0
@@ -153,7 +155,7 @@ describe('the town\'s last day', () => {
 
 describe('the way they go round', () => {
   it('goes over his own paths, past some of his rails, over nothing twice, and is not longer than one watches', () => {
-    for (const seed of [2, 8]) {
+    for (const seed of [3, 8]) {
       const { run } = playRunning(seed, 'careful', { days: 9 }), way = walkWay(run.park)!
       expect(way, `seed ${seed}`).not.toBeNull()
       way.cells.slice(1).forEach((c, i) => { const b = way.cells[i]!; expect(Math.abs(xOf(c) - xOf(b)) + Math.abs(yOf(c) - yOf(b))).toBe(1) })
