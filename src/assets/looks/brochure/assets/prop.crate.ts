@@ -19,6 +19,12 @@ export default define('prop.crate', (press) => {
         m.panel(ink, 0, 0.866, 0.575, 0.377, 0.108)
         m.label(stripe, 0, 0.277, 0.578, 0.51, 0.117)
         m.label(reserve, 0, 0.52, 0.579, 0.524, 0.085)
+        // 535 (far-11, 2026-12-27: "nothing opens, nothing says why ... I did not know what I had touched"): its lid is shut by a hasp and a padlock, which hang where the hand goes to it.
+        m.box(ink, 0, 0.965, 0.582, 0.15, 0.17, 0.014)
+        for (const s of [-1, 1]) m.box(paper, s * 0.045, 0.875, 0.588, 0.022, 0.11, 0.016)
+        m.box(paper, 0, 0.935, 0.588, 0.112, 0.022, 0.016)
+        m.box(gold, 0, 0.785, 0.588, 0.16, 0.135, 0.022)
+        m.panel(ink, 0, 0.78, 0.5995, 0.028, 0.052)
       } else m.label(badge, 0, 0.62, 0.581, 0.569, 0.54, m.night)
       if (m.night && i < 2) {
         m.surface = tile.leaflet

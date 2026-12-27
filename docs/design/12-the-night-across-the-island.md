@@ -206,7 +206,12 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **The keepers' trolley** (R384; `src/core/breach/trolley.ts`, `src/core/data/trolley.ts`, `src/core/view/trolleyView.ts`): on rails in every tunnel of 130 m and more. Its place is metres along the tunnel, as everything below is; the rails go
   round a corner in a curve and end short of one that is within 8 m of the door or the ladder. What happens on a ride is laid with it as he comes in (`happens`), and what a night has had is in `rooms.below.rode`, carried from area to area.
 - **The first passage's door** (`OPENING_HUNT.door`; `src/core/breach/openingHunter.ts`): the raptor is in the doorway no sooner than 2.7 s after he is, growls first, and then a leaf not yet over half shut is flung back.
-- **A hall's doors** (`src/core/breach/roomDoors.ts` `doorsLeft`): each goes up by itself the first time he comes to it and stays up for the night, but for the one whose bolt goes home behind him (R371).
+- **What is worked by hand has weight** (2026-12-27, from a playtester who mends lifts: "this one swings like a shop door", "weighs nothing; one hand does it"). Nothing of it asks for a key he did not press before.
+  - **A hall's doors** (`src/core/breach/roomDoors.ts`): he walks at one, his free hand goes to its wheel and turns it, a second, half of that at a run; then the leaf goes up and he is through under it. Till it is up it holds him. Once open it stays up for
+    the night (`doorsLeft`), but for the one whose bolt goes home behind him (R371). Numbers: `ROOM_ART.door.wheel`.
+  - **A hatch's lid** comes up slowly under his hand, all but stands on its hinge, and falls over by its own weight (`ROOM_ART.lid`).
+  - **The first way down a shaft in a night** is three seconds hand under hand, and he may look about him; later ones are as short as before (`FIRST_DOWN`).
+  - **The leaf of a keepers' gate** he walks into gives as far as its latch and rattles (`KEEPER_GATE.gives`); the staff door's wheel is wound home by him while he holds E (`DOGS`).
 - **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
   seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
 - **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and does not know him

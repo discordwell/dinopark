@@ -70,7 +70,7 @@ function goIn(p: Played, h: ZoneHatch, crouch: boolean): Played {
   let s = h.hold === 'out' ? walkTo(p, h.gate.inside, { straight: true, seconds: 10 }) : hold(press(p), ROOM_MOVES.gate + 0.1)
   s = walkTo(s, h.at, { straight: true, within: 2, seconds: 15, crouch })
   for (let i = 0; i < 12 * TICK_HZ && s.act.breach.player.underground === null; i++) s = tick(s, { ...using(s), crouch })
-  return hold(s, ROOM_MOVES.down + 0.1)
+  return hold(waitUntil(s, (x) => x.act.breach.rooms!.move === undefined, 6), 0.1)
 }
 
 describe('the switch off', () => {

@@ -80,8 +80,8 @@ export interface EndNow {
 type Order = Omit<EndLeg, 'how' | 'from' | 'lead' | 'leg' | 'since'>
 const hunter = (a: Actor): Gait => HUNTER(a.kind)
 const stand = (does: readonly Does[], tick: Tick, seconds: number): Order => ({ to: [null, null], does, until: after(tick, seconds) })
-/** Beside a place, for the other of the two. */
-const beside = (level: BreachLevel, a: Actor, at: Spot, from: Vec2): Spot => { const p = off(at, yawOf(from, at) + Math.PI / 2, E.besideMetres); return openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 2) ?? at }
+/** Beside a place, for the other of the two, and a little behind it (536: side by side they were one drawn over the other). */
+const beside = (level: BreachLevel, a: Actor, at: Spot, from: Vec2): Spot => { const p = off(off(at, yawOf(from, at) + Math.PI / 2, E.besideMetres), yawOf(at, from), E.behindMetres); return openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 2) ?? at }
 
 /** Where he comes out, as far as they can think: open ground on the far side of where they lost him, the way he was going, on a way before off it. */
 function outBy(level: BreachLevel, a: Actor, from: Spot, heading: Vec2 | undefined): Spot | null {

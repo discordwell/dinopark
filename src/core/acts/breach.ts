@@ -27,7 +27,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
-import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
+import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
@@ -52,7 +52,8 @@ import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
-import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
@@ -97,7 +98,7 @@ import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEy
 import { feetOf, groundAt } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
-import { ARM } from '../data/ownHands.ts'
+import { ARM, SLIPS } from '../data/ownHands.ts'
 import { GRAZE } from '../data/prowl.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
@@ -147,9 +148,17 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // And what E was put to it stays with: from the stove's damper the same press went on to the siren, and in the stables as he turned round (far-9, 2026-12-27: twice it "began a siren I did not mean to").
   if (input.use && b.useDone !== true && b.hands !== undefined) {
     const at = usableOf(level, b), on = at === null ? null : handIsAt(at)
-    if (on !== null && b.useOn === undefined) b = { ...b, useOn: on }
+    if (on !== null && b.useOn === undefined) b = { ...b, useOn: on, useFrom: b.tick }
     else if (on !== null && on !== b.useOn && heldFor(at!)) b = { ...b, useDone: true }
-  } else if (!input.use && b.useOn !== undefined) { const { useOn: _on, ...free } = b; b = free }
+  } else if (!input.use && b.useOn !== undefined) {
+    const { useOn, useFrom, ...free } = b, at = usableOf(level, free), tapped = useFrom !== undefined && b.tick - useFrom <= SLIPS.within * TICK_HZ && b.useDone !== true
+    b = free
+    // 592: tapped at what wants it held.
+    if (tapped && at !== null && b.hands !== undefined && wantsHold(at) && handIsAt(at) === useOn) {
+      b = { ...b, hands: { ...b.hands, slips: b.tick } }
+      events.push({ kind: 'handSlips' })
+    }
+  }
   if (b.useDone === true) {
     if (input.use) input = { ...input, use: false }
     else { const { useDone: _let, ...free } = b; b = free }
@@ -175,7 +184,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R384: and a trolley under the ground.
   if (b.rooms !== undefined && b.player.underground !== null) b = stepTrolleys(level, b, input, input.use && !b.useHeld && b.rooms.move === undefined && usableOf(level, b)?.kind === 'trolley', events)
   const before = b.player
-  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), boltedUnder(level, b), !nothingAfterHim(b))
+  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), barredUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
@@ -205,7 +214,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
-  const blocker = walled ? 'penWall' : stop.blocker
+  // 541: and a keepers' gate in its fence as what hangs there.
+  const blocker = walled ? 'penWall' : stop.bump === 'solid' && hatchesOf(level).some((x) => x.h.hold !== 'out' && atLeaf(x.h.gate, player.at)) ? 'penGate' : stop.blocker
   if (climbs(level, before, player)) events.push({ kind: 'climbs' })
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player

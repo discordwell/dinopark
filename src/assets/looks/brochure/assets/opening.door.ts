@@ -35,7 +35,8 @@ function dogs(m: Cut) {
   }
 }
 
-function wheel(m: Cut) {
+/** Its hub at the origin, its face to +Z (opening.wheel.ts has the one he turns). */
+export function wheel(m: Cut) {
   m.surface = tile.leaflet
   m.at([0, 0, 0.112], 0, () => rim(m, 0.337, 0.061, 0.049, m.night ? red : gold))
   for (let i = 0; i < 5; i++) {
@@ -78,7 +79,7 @@ function panel(m: Cut) {
       m.surface = tile.enamel
       m.label(stripe, 0, 0.24, 0.107, 2.05, 0.193, true)
       for (let i = 0; i < 3; i++) m.box(ink, 0, 0.538 + i * 0.102, 0.089, 1.37, 0.045, 0.043)
-      m.at([s * 0.524, 1.181, 0.098], 0, () => wheel(m))
+      if (s < 0) m.at([s * 0.524, 1.181, 0.098], 0, () => wheel(m))
       if (m.night) {
         for (let i = 0; i < 3; i++) {
           const x = -s * 0.74 + i * 0.113

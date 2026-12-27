@@ -14,7 +14,7 @@ import { LAND } from '../data/land.ts'
 import { feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { wadedStep, wades } from '../ground/wade.ts'
 import { footingOf } from '../ground/ways.ts'
-import { walkBelow, zoneBelow } from './roomPlace.ts'
+import { walkBelow, zoneBelow, type Barred } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
@@ -28,7 +28,7 @@ import * as exact from '../geom/exactMath.ts'
  * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf). `bolted`: whose door below does not open (roomDoors.ts). `flees`: something is after him, and an edge
  * holds him no longer than it must (HEIGHTS.lip).
  */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: PenId, flees = false): { readonly player: PlayerState; readonly walkedCells: number } {
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: Barred, flees = false): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)

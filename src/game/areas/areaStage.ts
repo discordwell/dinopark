@@ -27,7 +27,7 @@ import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
-import { clearInside } from '../builder/rideRoom.ts'
+import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -71,6 +71,8 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
+  /** He looks out from a hatch here (R429): the animals of the pens are as large as life, and not as the plan has them to be seen from above; and nothing grows before his eyes. */
+  readonly under?: { readonly x: number; readonly z: number } | undefined
 }
 
 const NO_COATS: ReadonlyMap<string, string> = new Map()
@@ -195,6 +197,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
   let watched: string | null = null
+  /** The metres each has gone while it is drawn as large as life. */
+  const went = new Map<string, { x: number; z: number; metres: number }>()
+  const gone = (key: string, at: AnimalPose): number => {
+    const was = went.get(key), by = was ? Math.hypot(at.x - was.x, at.z - was.z) : 0, metres = (was?.metres ?? 0) + (by < 3 ? by : 0)
+    went.set(key, { x: at.x, z: at.z, metres })
+    return metres
+  }
   let lights: { x: number; z: number; r: number }[] = []
   let ownLines: GondolaScene | null = null, laid: Also | null = null
   let walked: Walking | null = null
@@ -254,7 +263,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         if (lived) {
           // One that calls to its young leaves what it was about for it (brood.ts).
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
-          const at = livedAt(e, pen, called ?? lived, half, time)
+          const at = livedAt(e, pen, called ?? lived, half, time, about?.under ? gone(e.key, lived) : undefined)
           bodies.set(e.key, at.body)
           if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
           return e.key === close ? { ...at.entity, variant: 0 } : at.entity
@@ -271,14 +280,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const pieceSet = areaPieces(a.area, full, crates)
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const standing = `${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      const standing = `${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
       stand(level ? null : banked)
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? banks.on(views) : views)
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
-      clearInside(stillRoot, fbMeadow(stands).rides ?? null)
+      const rode = fbMeadow(stands).rides ?? null
+      clearInside(stillRoot, about?.under ? roundLid(rode, about.under) : rode)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       const planted = all.filter(isGarden)

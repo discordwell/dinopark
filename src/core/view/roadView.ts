@@ -2,7 +2,7 @@
  * What a road of the night's journey has that no area has (R340): its gates, each with the name of where it leads on its lintel, and the
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
-import type { RoadLevel } from '../../contract/journey.ts'
+import type { Goal, RoadLevel } from '../../contract/journey.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
@@ -39,9 +39,12 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
   return end === undefined || shutting === undefined ? [] : leavesOf('road:gate', end, shutting.open)
 }
 
-/** The names that stand over the gates it goes to, seen from afar; a letter fails where the area has fared badly. */
+/**
+ * The names that stand over the gates it goes to, seen from afar; a letter fails where the area has fared badly.
+ * 591 (playtest day-6, 2026-12-27: crept round two hunters at the stables' arch, and out of it again along the road for 45 seconds: "the arch reads STABLES from both sides"): from within it says where it leads.
+ */
 export const namesOver = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => road.ends.slice(1).map((e, i) => (
-  { text: GATE_NAMES[e.to!], at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
+  { text: GATE_NAMES[e.to!], behind: GATE_NAMES.road, at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
 
 /** R386: the park's own name on the ribs that stand over its roads, its tubes dead. */
 export const nameOnRibs = (land: LandLevel, road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => land.stands.filter((s) => s.kind === 'mark' && s.of === 'garden' && s.look === undefined && road.lines.some((l) => offLine(l, s.at).d < 1)).map((s) => (
@@ -60,8 +63,8 @@ export const numbersOver = (level: BreachLevel, road: RoadLevel, heightAt: (p: V
   return { text: String(3 * road.spec.late + i + 1), at: v3(at.x, heightAt(at), at.z), facing: Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * (Math.PI / 2) : dz > 0 ? 0 : Math.PI, fails: false, hut: true }
 })
 
-/** The same over an area's gate on its road, seen from within: the road is what it leads to. */
-export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']>[number] => ({ text: GATE_NAMES.road, at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })
+/** The same over an area's gate on its road, seen from within: the road is what it leads to; from without, the area (`of`). */
+export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number, of?: Goal): NonNullable<SceneryView['gateNames']>[number] => ({ text: GATE_NAMES.road, ...(of === undefined ? {} : { behind: GATE_NAMES[of] }), at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })
 
 /** The smoke over the areas it goes to (R341), each as far past its gate as the area's middle is, and none over one that is as it was. */
 const PAST_GATE = 250

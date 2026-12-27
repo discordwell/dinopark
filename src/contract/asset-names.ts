@@ -182,6 +182,7 @@ export const ASSETS = [
   { name: 'opening.dome', size: [16.4, 8.2, 16.4], pivot: 'base', clips: ['idle', 'breached'], what: "The command center's domed room, 8 m in radius, origin at the floor's centre: whole, then torn open above the console where the claw comes through (breached)." },
   { name: 'opening.tunnel', size: [7.2, 3.6, 24], pivot: 'base', clips: [], what: 'The 24 m tunnel, 2.4 m wide inside, at the back of the dome that you entered by, origin at the middle of its floor; outside, an earth berm with the doorway at its end.' },
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
+  { name: 'opening.wheel', size: [0.76, 0.76, 0.26], pivot: 'centre', clips: [], what: "The wheel on the outer face of that door, which turns under his hand: its hub at the origin, its face to +Z." },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 
@@ -213,7 +214,7 @@ export const ASSETS = [
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it. 0 amber, 1 a cold tube, 2 dead and hanging by one end.' },
   { name: 'keeper.shaft', size: [4, 6.4, 5.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
-  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 up in its wall.' },
+  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'turn'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; turn 0 to 1 its wheel under a hand, open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   // R354: an area's own hall on the journey, by its place in HALL_IDS (src/core/data/halls.ts; src/assets/looks/brochure/halls).
   // R354: what happens in a tunnel, laid over a plain bay of it, local +X toward the pen (src/core/view/belowView.ts).

@@ -50,13 +50,14 @@ export const staysByHouses = (level: BreachLevel, e: EntityView): boolean => lev
 
 /** The lamps of the houses. A lamp that hangs in a house has no post of its own. */
 export function houseLamps(level: BreachLevel, tick: number): LampView[] {
-  return houseLampsOf(level).map((l) => ({ key: `lamp:built:${l.key}`, at: v3(l.at.x, 0, l.at.z), lightY: l.y, colour: 0xffffff, on: l.on && onTheBeat(l.beat, tick), light: LIGHT[l.kind] }))
+  return houseLampsOf(level).map((l) => ({ key: `lamp:built:${l.key}`, at: v3(l.at.x, 0, l.at.z), lightY: l.y, colour: 0xffffff, on: l.on && onTheBeat(l.beat, tick), light: LIGHT[l.kind], ...(l.kind === 'nail' ? { far: true as const } : {}) }))
 }
 /** Each kind's light as the look takes it: its power (below 0: red) and the shape of its pool. */
 const LIGHT = {
   tube: { power: 7.5 },
   bulb: { power: 7, pool: 'hall' },
   lantern: { power: 11, pool: 'street' },
+  /** Its pool is what the picture goes by, and no power: five metres round it (lights.ts poolShape). */ nail: { power: 1.9, pool: 'ember' },
   red: { power: -3 },
   glow: { power: 2.6 },
   ember: { power: 7.5, pool: 'hall' },

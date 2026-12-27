@@ -13,8 +13,8 @@ export const CHEST = {
   /** What opens, in its own frame (+X along the wall, +Z into the room): the middle of each across, how high his hand goes, and where what is in it lies once it is open. */
   opens: [
     { what: 'door', x: -0.57, high: 1.12, lies: { y: 1.21, z: 0.3 } },
-    { what: 'drawer', x: 0.03, high: 0.76, lies: { y: 0.665, z: 0.72 } },
-    { what: 'drawer', x: 0.58, high: 0.76, lies: { y: 0.665, z: 0.72 } },
+    { what: 'drawer', x: 0.03, high: 0.76, lies: { y: 0.665, z: 0.66 } },
+    { what: 'drawer', x: 0.58, high: 0.76, lies: { y: 0.665, z: 0.66 } },
   ],
   /** Seconds each takes to open. */
   seconds: { door: 0.7, drawer: 0.4 },

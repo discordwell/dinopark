@@ -13,10 +13,10 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { CHAIR } from '../data/chair.ts'
-import { DOOR_TRIES } from '../data/opening.ts'
-import { doorTry } from './opening.ts'
+import { DOGS, DOOR_TRIES } from '../data/opening.ts'
+import { doorAcross, doorTry, doorWheel, wheelTurned, winds } from './opening.ts'
 import { JEEP } from '../data/journey.ts'
-import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
+import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SLIPS, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
@@ -32,7 +32,7 @@ import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
-import { belowRoom, roomReachOf } from './roomView.ts'
+import { belowRoom, doorHand, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -40,12 +40,30 @@ import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
 /** How the hand takes what is shut. */
 const GRIPS = {
-  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', bin: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
+  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
 } as const satisfies Record<LockedThing['what'], string>
 
-/** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
+/** 592: how his hand slides off what he only tapped at (SLIPS); null: it does not. */
+function slipping({ hands, tick, useHeld }: Pick<BreachState, 'hands' | 'tick' | 'useHeld'>): { readonly grip: number; readonly slip: number; readonly pull: number } | null {
+  const t = hands?.slips === undefined ? Infinity : (tick - hands.slips) / TICK_HZ, ease = (k: number): number => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x) }
+  if (useHeld || t >= SLIPS.again) return null
+  return { grip: 1 - ease(t / SLIPS.off), slip: ease(t / SLIPS.off) * (1 - ease((t - SLIPS.stays) / (SLIPS.again - SLIPS.stays))), pull: 0 }
+}
+
+/** What the free hand goes to, and how it slides off what he only tapped at (592). */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
+  const r = reachesFor(act, caps, hold, shut), tries = slipping(act.breach)
+  return r === null || tries === null || r.done !== null || r.grip === 'lean' ? r : { ...r, strain: 0.6 * tries.grip, tries }
+}
+
+/** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
+function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
+  // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
+  if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
+  if (b.rooms?.move !== undefined) return ladderHand(level, b)
+  const wheel = b.useHeld ? null : doorHand(level, b)
+  if (wheel !== null) return wheel
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
   // Nor to a wreck, by a hut or on the road: a jeep that goes has its bell and its lamps, and the hand is for that one (R369, R370; far-5, 149: "wasted"). E at a wreck is answered all the same.
@@ -121,9 +139,9 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   // The opening's door: what the other nights drew an E on.
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
   if (cap === undefined || cap.at === null || b.opening === null) return null
-  const done = b.useHeld || (shut !== null && shut > 0) ? (shut ?? hold ?? 0) : null
+  const done = b.useHeld || (shut !== null && shut > 0) ? (shut === null ? (hold ?? 0) : wheelTurned(b.opening)) : null
   const tries = done === null ? doorTry(b.opening) : null
-  return { grip: 'wheel', at: cap.at, done, strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
+  return { grip: 'wheel', at: cap.at, done, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw), strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
 }
 
 const secondsSince = (b: BreachState, tick: number | undefined): number | null => (tick === undefined ? null : (b.tick - tick) / TICK_HZ)
