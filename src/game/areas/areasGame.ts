@@ -12,7 +12,7 @@ import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HEART, HEARTS, HOLD, ISLE_DAY, LETTERS, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { HEART, HEARTS, HOLD, ISLE_DAY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
@@ -34,10 +34,7 @@ import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
 import { fedIn, nearestPlace, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
-import { savesNow, smallThings, type Small } from '../../core/areas/idle.ts'
-import { LENT_M, groundOf, lent, newArea } from '../../core/areas/site.ts'
-import { coasterById, readCoasters } from '../../core/frontback/coasterRead.ts'
-import { betterRide, type Better } from '../../core/view/betterRide.ts'
+import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
@@ -95,7 +92,6 @@ import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt } from '../running/rideHand.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
-import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
@@ -147,7 +143,7 @@ import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST
 import { ASHORE, atTheRail, partyLacks, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, shipGone, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, footSmall, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_RULE, WISH_SAYS } from './areasWords.ts'
+import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
@@ -278,8 +274,6 @@ const NOBODY_RIDES: UiModel['riding'] = new Map()
 const PAID_SECONDS = 7
 /** Seconds with nobody speaking before advice nobody asked for. */
 const BREATH = 5
-/** Seconds without a click on the island after which he is waiting, and something small of his own may be named. */
-const STILL = 12
 
 const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** As many guests as an area's are heard as from under a lid in one of its pens. */
@@ -1674,7 +1668,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const at = forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
     if (area && tool && p && nearBy?.to && place?.best && place.best === nearBy.found) {
-      const own = p.ignore >= 0 ? p.ignore : area.site.nextId, pen = place.best.way.tried.after.areas.find((a) => a.area.id === active)?.site.pens.find((q) => q.pen.id === own)
       return { text: NEAREST_SAYS(callIt(tool), nearBy.to.why, area), button: null, good: true }
     }
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, areaSpec(active).name, place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === active ? null : areaSpec(to.area).name.replace(/^The /, 'the ')))(rangeFor(tool)), askedRoom(tool)) : null
@@ -2626,7 +2619,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')
-      leads = { text, go: () => goSmall({ ...tells, kind: 'ride', name: '' }) }
+      leads = { text, go: () => { enter(tells.area); putDown(); tab = 'rides'; lines.now().open(tells.ride) } }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldSeat' } })
     }
     // Once, some days after that, while the hatch of the pen whose card is open shows on its ground: one of the men who came home with him (R429).
@@ -2757,41 +2750,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const a of r.isle.areas) { const p = a.site.pens.find((x) => x.who === g.who); if (p) return { area: a.id, pen: p.id } }
     return null
   }
-  /** The day something small was last offered, and the way to it from the line that says so. */
-  let suggested = -1, leads: { readonly text: string; readonly go: () => void } | null = null
-  /** What would better a coaster of his with a stretch where nothing happens, tried on its drawing a few at a time while the page draws; null: nothing would; undefined: not known yet (D347). */
-  let tries: { readonly areas: Isle['areas']; readonly of: Map<string, { readonly steps: ReturnType<typeof betterRide>; found?: Better | null }> } | null = null
-  const betterOf = (area: HeartId, ride: number): Better | null | undefined => {
-    if (tries?.areas !== r.isle.areas) tries = { areas: r.isle.areas, of: new Map() }
-    const key = `${area}:${ride}`
-    let t = tries.of.get(key)
-    if (!t) {
-      const site = lent(areaOf(r.isle, area)!, r.isle.day), read = readCoasters(site).get(ride), c = coasterById(site, ride)
-      if (!read || !c) return null
-      tries.of.set(key, (t = { steps: betterRide(site, c, read) }))
-    }
-    for (const end = performance.now() + 4; t.found === undefined && performance.now() < end; ) { const s = t.steps.next(); if (s.done) t.found = s.value }
-    return t.found
-  }
-  const goSmall = (s: Small): void => {
-    if (s.kind === 'ride') {
-      const b = betterOf(s.area, s.ride)
-      enter(s.area)
-      putDown()
-      tab = 'rides'
-      lines.now().open(s.ride)
-      if (b) glideTo({ ...localOf(s.area, b.cell), half: Math.min(view.half, 190) }, 1.1)
-    }
-    else if (s.kind === 'plate') {
-      if (active !== s.area) setActive(s.area)
-      putDown()
-      inspect = asked = null
-      const p = areaOf(r.isle, s.area)?.site.decor?.find((x) => x.id === s.piece), at = p && middleOfPiece(p), o = areaSpec(s.area)
-      if (at) glideTo({ x: o.x + at.x, z: o.z + at.z, half: FOUND * 1.9 }, 1.1)
-      garden.hand.open(s.piece)
-    } else if (s.kind === 'garden') { if (active !== s.area) enter(s.area); putDown(); tab = 'garden' }
-    else { find(s.area, s.pen); if (s.kind === 'pen') card.dressing() }
-  }
+  /** The way from a line at the foot of the page to what it speaks of. */
+  let leads: { readonly text: string; readonly go: () => void } | null = null
   /** One new thing, in the words of whoever knows of it; false where that has been said. */
   const brings = (thing: Thing): boolean => {
     const { isle } = r

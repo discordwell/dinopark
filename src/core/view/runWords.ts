@@ -16,7 +16,7 @@ import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
 import type { GaveUp, Offer, Thought } from '../running/state.ts'
 import type { SceneryKind } from '../data/scenery.ts'
-import { SCENE_NAME, TOWER_KIND } from './fbWords.ts'
+import { SCENE_NAME } from './fbWords.ts'
 import { PIECE_NAME, SCREENS } from './gardenWords.ts'
 import type { Screen } from '../frontback/screen.ts'
 import type { Doing, WhyKind } from './runView.ts'
@@ -61,8 +61,6 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
 export const LEAVING = 'They hear we are leaving'
-/** "a", "a and b", "a, b and c". */
-const listed = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
 /** Why the closing year is worth playing: on its notice, and the advisor's line through its first month. The packing list has all of it by name. */
 export const CLOSING_LINE = 'The animals, their pens’ look, statues, garden and money go with us.'
 /** The closing year after that, when nothing presses: something that can still be made for the crossing, and then that all is ready. */

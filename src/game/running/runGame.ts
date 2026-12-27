@@ -29,7 +29,7 @@ import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerUnread, offerView, waitsView,pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, LOBBY_SAYS, OFFER_GOES, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, LOBBY_SAYS, OFFER_GOES, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -115,7 +115,6 @@ import { lastDayAhead, lastDayBackM, lastDayNow } from '../../core/running/lastD
 import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
-import { packingOf } from '../../core/frontback/packing.ts'
 import { leftStanding, lookedAt } from '../../core/frontback/brought.ts'
 import { LEFT_HOUR, LEFT_PRINT, leftSays, strollers } from './leftPicture.ts'
 import { reachOfHeld } from '../../core/view/yardReach.ts'
@@ -1148,7 +1147,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'shed': {
           // The closing year's own line speaks of the statue (packSays).
         const { piece } = e, star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
-        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '', run.park.lines?.some((l) => l.open) === true)
+        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '')
         const { day } = run.park
         if (text) chat.push({ text, holds: () => run.park.day === day && !run.park.decor?.some((p) => p.kind === piece) })
         break
@@ -1426,7 +1425,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const landsWith = (early: boolean): string => {
     // What is paid for a last day he would not see comes back as he goes.
     const cashM = cashOf(run) + lastDayBackM(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
-    return early ? MOVE_WORDS.leaveDoes(cashM, councilM, startM) : `${MOVE_WORDS.moveDoes(cashM, councilM, startM)} ${MOVE_WORDS.next(MOVE_WORDS.nextPieceM)}`
+    return early ? MOVE_WORDS.leaveDoes(startM) : `${MOVE_WORDS.moveDoes(cashM, councilM, startM)} ${MOVE_WORDS.next(MOVE_WORDS.nextPieceM)}`
   }
 
   /** While nobody asks for anything the advisor has no "that should do" to say. */

@@ -6,7 +6,7 @@
 import type { Hung } from '../app/gameSave.ts'
 import { esc } from '../builder/panels.ts'
 
-export const SAY_WALL = { take: 'Take it', away: 'Put the camera away', words: 'In your own words, or none', hang: 'Hang it up', again: 'Take another', down: 'Take it down', sure: 'Throw it away?', full: 'This browser has no room for another picture. One of the others would have to come down.' } as const
+export const SAY_WALL = { take: 'Take it', away: 'Put the camera away', words: 'In your own words, or none', hang: 'Hang it up', again: 'Take another', down: 'Take it down', sure: 'Throw it away?', full: 'This browser has no room for another picture: take one down.' } as const
 /** The most letters under a picture. */
 const LINE = 64
 /** The print, pixels across; a picture is so much wider than it is high. */

@@ -6,7 +6,6 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { lookedAt } from '../../core/frontback/brought.ts'
 import { isPath, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
-import type { Run } from '../../core/running/state.ts'
 import { townKeeps } from '../../core/view/broughtWords.ts'
 import type { Walker } from '../builder/crowd.ts'
 

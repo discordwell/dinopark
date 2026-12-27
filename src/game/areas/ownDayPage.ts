@@ -218,8 +218,6 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       if (open.n) sound('sky.rocket', Math.min(1.3, 0.7 + open.n * 0.15), { at: there(open) })
       if (show.walk.cheers() > 0) sound('park.crowd', show.walk.cheers())
       for (const c of show.walk.called()) { const p = run.park.pens.find((q) => q.id === c.pen); if (p) sound('animal.call', 0.6, { at: there(c), by: p.species }) }
-      // One after another while they go by, each from beside whoever is out there then.
-      const walks = slow && now!.part === null ? now!.walkers.filter((w) => w.is === 'goes') : []
       const part = slow && !host.paused() ? whereNow(run, frac) : null, plays = part && musicOf(part, RUN_CLOCK.speeds[host.speed()]!, pictureAt(run.lastDay!))
       if (plays && plays.key !== phrase) {
         if (plays.into < 0.4 && clock > phraseTo - 0.2) { sound('evening.phrase', 1, { count: plays.count, beat: plays.beat }); phraseTo = clock + 0.2 }
