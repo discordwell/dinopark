@@ -43,18 +43,18 @@ export const HALL_SOUND = {
    * bundle as it `gives` (louder at each), the wet that `stings` him and `spits` by itself; `out`: it tears, spits, and tube and hum are gone; and the `relay` that falls in the wall after it. `mast`: its horns over the ground.
    */
   wire: {
-    hum: { level: 0.34, hz: [50, 100, 200], parts: [0.6, 1, 0.3], whineHz: 3900, whine: 0.018, seconds: 2.8, every: 2.2, metres: 13 },
+    hum: { level: 0.28, hz: [50, 100, 200], parts: [0.6, 1, 0.3], whineHz: 3900, whine: 0.018, seconds: 2.8, every: 2.2, metres: 13 },
     bell: { level: 0.3, hz: [1180, 1490], beatHz: 19, lowpassHz: 900, seconds: 0.7, every: 7.3 },
-    in: { level: 0.7, clothHz: 1500, knockAt: 0.34, knockHz: 430, seconds: 0.8 },
+    in: { level: 0.38, clothHz: 1500, knockAt: 0.34, knockHz: 430, seconds: 0.8 },
     feels: { level: 0.6, clothHz: 1700, ribHz: 2500, ribs: 6, apart: 0.052, seconds: 0.6 },
-    gives: { level: 0.95, groanHz: [118, 176], groanSeconds: 0.34, clipHz: 1900, ringHz: 1250, spitHz: 4200 },
+    gives: { level: 1.5, groanHz: [118, 176], groanSeconds: 0.34, clipHz: 1900, ringHz: 1250, spitHz: 4200 },
     stings: { level: 1.15, hz: 3900, seconds: 0.34, knockAt: 0.13, knockHz: 210 },
     spits: { level: 0.75, hz: 4300, wetHz: 2300, drops: 5, dropHz: 1500, seconds: 1.4 },
     slides: { level: 0.6, clothHz: 1500, ribHz: 2300, ribs: 9, apart: 0.035, seconds: 0.55 },
-    out: { level: 1.2, snaps: 13, tears: 0.42, snapHz: 2100, groanHz: [150, 260], spits: 0.42, spitHz: 3800, tubeHz: [5200, 11800], folds: 0.34, humHz: 100, dies: 0.5 },
+    out: { level: 0.95, snaps: 13, tears: 0.42, snapHz: 2100, groanHz: [150, 260], spits: 0.42, spitHz: 3800, tubeHz: [5200, 11800], folds: 0.34, humHz: 100, dies: 0.5 },
     /** The slat with this place's name: it springs apart, and its halves drop in the little gate's case. */
-    slat: { level: 0.7, springHz: [210, 340], at: [0.13, 0.36, 0.43], clackHz: 1500, ringHz: 640 },
-    relay: { level: 0.95, clickHz: 2300, thudHz: 88, bodyHz: 310, echoes: [0.02, 0.17, 0.39] },
+    slat: { level: 1.1, springHz: [210, 340], at: [0.13, 0.36, 0.43], clackHz: 1500, ringHz: 640 },
+    relay: { level: 0.8, clickHz: 2300, thudHz: 88, bodyHz: 310, echoes: [0.02, 0.17, 0.39] },
   },
   mast: {
     drone: { level: 0.3, hz: [87, 130.5], beatHz: 1.3, lowpassHz: 420, seconds: 5, every: 3.9, metres: 42 },
