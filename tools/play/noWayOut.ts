@@ -10,7 +10,7 @@
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
 // - gates: an area's gate, a road's, the town's, open and all its jobs done, that his own body does not get through.
-// - keepers: a keepers' gate that E does not take him through, in and out.
+// - keepers: a keepers' gate that E does not take him through, in and out, or that stands open and he does not walk through.
 // - hatches: a wheel that does not turn or a lid he does not get down by; no way below from its ladder to the siren's wheel or to another ladder; up again, a place he does not get away from.
 // - cable: the high land's own way: from its gate to the stair, over the land and down to the siren's wheel by plain steps and E, nobody about. No board on the way to it: a `note`.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in, that door bolted and not): no step, no siren's wheel, no other ladder.
@@ -89,9 +89,10 @@ function gates(act: BreachAct): Found[] {
 }
 
 function keepers(act: BreachAct): Found[] {
-  return (act.level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out').flatMap((h): Found[] => {
+  return (act.level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole').flatMap((h): Found[] => {
     for (const [name, from, to] of [['in', h.gate.outside, h.gate.inside], ['out', h.gate.inside, h.gate.outside]] as const) {
-      const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : { use: t % 45 > 3 && t % 45 < 9 }))
+      // Where the animal is out it stands open, and he walks: half of one opened on a wall of earth, and nothing here asked (island 1022, 2026-12-27).
+      const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 }))
       if (distance(went.act.breach.player.at, to) >= 0.6) return [{ what: `the keepers' gate of pen ${h.pen} does not take him ${name}`, at: h.gate.at, why: standing(act, h.gate.at, 0.6).join(', '), act: at }]
       // And past it he is not in something's way.
       const here = goesOn(went.act, TICK_HZ, () => ({})).act, goal = name === 'in' ? h.at : mean(act)
