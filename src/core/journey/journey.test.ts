@@ -176,15 +176,16 @@ describe('the night across the island', () => {
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
   })
 
-  it('has near him in an area whoever looks after its animals by day, while that one lives', () => {
-    const to = road.level.road!.ends.map((e) => e.to).find((x): x is Exclude<Goal, 'town'> => x !== 'town')!, was = road.breach.withYou
-    const his = was.at(-1)!, second = was.at(-2)!
-    const cared: Isle = { ...isle, areas: isle.areas.map((a) => (a.id !== to ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => ({ ...p, carer: i === 0 ? (second as number) : (his as number) })) } })) }
-    const into = nextLeg(cared, goneOut(road, to))
-    expect(into.level.kept!.length).toBeGreaterThan(2)
-    expect(into.breach.withYou.slice(0, 2), 'who has most of them there first').toEqual([his, second])
-    expect([...into.breach.withYou].sort(), 'nobody is lost by it').toEqual([...was].sort())
-    expect(nextLeg(isle, goneOut(road, to)).breach.withYou, 'and where nobody has any, as they were').toEqual(was)
+  it('has near him in an area whoever looks after its animals by day', () => {
+    const to = road.level.road!.ends.map((e) => e.to).find((x) => x === 'stables') as 'stables', men = [1, 3, 4, 5].map((m) => m as (typeof road.breach.withYou)[number])
+    const out = goneOut({ ...road, breach: { ...road.breach, withYou: men } }, to), into = (carers: readonly (number | undefined)[]): BreachAct => nextLeg({ ...isle, areas: isle.areas.map((a) => (a.id !== to ? a : {
+      ...a, site: { ...a.site, pens: a.site.pens.map(({ carer: _, ...p }, i) => { const carer = carers[Math.min(i, carers.length - 1)]; return { ...p, ...(carer === undefined ? {} : { carer }) } }) },
+    })) }, out)
+    const his = into([4, 5])
+    expect(his.level.kept!.length, 'one of them has one, the other the rest').toBeGreaterThan(2)
+    expect(his.breach.withYou, 'who has most of them there comes first, the others keep their places').toEqual([5, 4, 1, 3])
+    expect(into([2]).breach.withYou, 'one who is dead is not brought back by it').toEqual(men)
+    expect(into([undefined]).breach.withYou, 'and where nobody has any, they are as they were').toEqual(men)
   })
 
   it('leaves him his hands beyond a gate: he binds his arm there, looks into the gun and changes it, and no shot is fired', () => {
