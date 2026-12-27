@@ -35,8 +35,8 @@ import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { savesNow, smallThings, type Small } from '../../core/areas/idle.ts'
 import { LENT_M, groundOf, lent, newArea } from '../../core/areas/site.ts'
-import { readCoasters } from '../../core/frontback/coasterRead.ts'
-import { lullOf } from '../../core/view/coasterView.ts'
+import { coasterById, readCoasters } from '../../core/frontback/coasterRead.ts'
+import { betterRide, type Better } from '../../core/view/betterRide.ts'
 import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
@@ -2422,10 +2422,29 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The day something small was last offered, and the way to it from the line that says so. */
   let suggested = -1, leads: { readonly text: string; readonly go: () => void } | null = null
-  /** A coaster of his with a stretch where nothing happens, or little of a Thrill. */
-  const hasLull = (area: HeartId, ride: number): boolean => { const read = readCoasters(lent(areaOf(r.isle, area)!, r.isle.day)).get(ride); return !!read && lullOf(read) }
+  /** What would better a coaster of his with a stretch where nothing happens, tried on its drawing a few at a time while the page draws; null: nothing would; undefined: not known yet (D347). */
+  let tries: { readonly areas: Isle['areas']; readonly of: Map<string, { readonly steps: ReturnType<typeof betterRide>; found?: Better | null }> } | null = null
+  const betterOf = (area: HeartId, ride: number): Better | null | undefined => {
+    if (tries?.areas !== r.isle.areas) tries = { areas: r.isle.areas, of: new Map() }
+    const key = `${area}:${ride}`
+    let t = tries.of.get(key)
+    if (!t) {
+      const site = lent(areaOf(r.isle, area)!, r.isle.day), read = readCoasters(site).get(ride), c = coasterById(site, ride)
+      if (!read || !c) return null
+      tries.of.set(key, (t = { steps: betterRide(site, c, read) }))
+    }
+    for (const end = performance.now() + 4; t.found === undefined && performance.now() < end; ) { const s = t.steps.next(); if (s.done) t.found = s.value }
+    return t.found
+  }
   const goSmall = (s: Small): void => {
-    if (s.kind === 'ride') { enter(s.area); putDown(); tab = 'rides'; lines.now().open(s.ride) }
+    if (s.kind === 'ride') {
+      const b = betterOf(s.area, s.ride)
+      enter(s.area)
+      putDown()
+      tab = 'rides'
+      lines.now().open(s.ride)
+      if (b) glideTo({ ...localOf(s.area, b.cell), half: Math.min(view.half, 190) }, 1.1)
+    }
     else if (s.kind === 'plate') {
       if (active !== s.area) setActive(s.area)
       putDown()
@@ -2463,8 +2482,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (mayBring(brought, r.tick)) for (const thing of thingsReady(isle, looking ? null : h)) if (brings(thing)) { brought = { thing, at: r.tick, looked: false }; return }
     if (h && !looking && isle.day !== suggested && !paused && !tool && inspect === null && clock > didAt + STILL && savesNow(isle)) {
-      const s = smallThings(isle, h).find((x) => !said.has(`small:${JSON.stringify(x)}`) && (x.kind !== 'ride' || hasLull(x.area, x.ride)))
-      if (s) { suggested = isle.day; const text = SAY.small[s.kind](s.name); if (once(`small:${JSON.stringify(s)}`, null, text, 14)) leads = { text, go: () => goSmall(s) }; return }
+      const s = smallThings(isle, h).find((x) => !said.has(`small:${JSON.stringify(x)}`) && (x.kind !== 'ride' || betterOf(x.area, x.ride) !== null)), better = s?.kind === 'ride' ? betterOf(s.area, s.ride) : null
+      if (better === undefined) return
+      if (s) { suggested = isle.day; const text = s.kind === 'ride' ? SAY.small.ride(s.name, better!) : SAY.small[s.kind](s.name); if (once(`small:${JSON.stringify(s)}`, null, text, 14)) leads = { text, go: () => goSmall(s) }; return }
     }
   }
 

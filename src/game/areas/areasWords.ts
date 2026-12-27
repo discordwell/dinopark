@@ -6,6 +6,7 @@ import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
+import type { Better } from '../../core/view/betterRide.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
@@ -404,7 +405,8 @@ export const SAY = {
   gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   /** While he saves, one a day at the most: something of his own that costs little. A click on it goes there. */
   small: {
-    ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
+    /** What it says has been tried on the drawing (view/betterRide.ts): the hump he built on its word made his ride worse (day-6, D347). */
+    ride: (name: string, b: Pick<Better, 'kind' | 'was' | 'then'>): string => `While we save: ${name} has a quiet stretch. I drew a ${b.kind} into it, and the Thrill goes from ${b.was.toFixed(1)} to ${b.then.toFixed(1)}.`,
     pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
     coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
     plate: PLATE.offer,
