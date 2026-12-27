@@ -12,8 +12,15 @@ const text = (a: ArrayBufferView): string => {
 
 const KIND = new Map<T.TextureDataType, string>([[T.HalfFloatType, 'half'], [T.UnsignedByteType, 'byte'], [T.FloatType, 'float']])
 
+/** A canvas as the card has it: its lowest row first. */
+function painted(t: T.CanvasTexture): object {
+  const { width, height } = t.image as HTMLCanvasElement, { data } = (t.image as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, width, height), rows = new Uint8Array(data.length)
+  for (let j = 0; j < height; j++) rows.set(data.subarray(j * width * 4, (j + 1) * width * 4), (t.flipY ? height - 1 - j : j) * width * 4)
+  return { texture: text(rows), kind: 'byte', width, height }
+}
+
 function value(v: unknown): unknown {
-  if (v instanceof T.DataTexture) return { texture: text(v.image.data as Uint8Array), kind: KIND.get(v.type), width: v.image.width, height: v.image.height, linear: v.magFilter === T.LinearFilter, repeat: v.wrapS === T.RepeatWrapping, mips: v.generateMipmaps }
+  if (v instanceof T.DataTexture || v instanceof T.CanvasTexture) return { ...(v instanceof T.CanvasTexture ? painted(v) : { texture: text(v.image.data as Uint8Array), kind: KIND.get(v.type), width: v.image.width, height: v.image.height }), linear: v.magFilter === T.LinearFilter, repeat: v.wrapS === T.RepeatWrapping, mips: v.generateMipmaps && v.minFilter === T.LinearMipmapLinearFilter }
   if (v instanceof T.Texture) return null
   if (v instanceof T.Vector2 || v instanceof T.Vector3 || v instanceof T.Vector4 || v instanceof T.Matrix3) return v.toArray()
   if (v instanceof Float32Array) return Array.from(v)

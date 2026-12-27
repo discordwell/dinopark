@@ -62,9 +62,11 @@ function drawIt({ name, bare, shader, clock }: { name: string; bare: boolean; sh
   const { program } = held.made
   gl.useProgram(program)
   let unit = 0
+  const given = new Set<string>()
   const lay = (name: string, key: string, of: () => Omit<Texture, 'texture'> & { readonly data: ArrayBufferView; readonly one?: boolean }): void => {
     const at = gl.getUniformLocation(program, name)
     if (at === null) return
+    given.add(name)
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.uniform1i(at, unit++)
     const had = textures.get(key), texture = had ?? gl.createTexture()!
@@ -91,7 +93,8 @@ function drawIt({ name, bare, shader, clock }: { name: string; bare: boolean; sh
   }
   for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
     const u = gl.getActiveUniform(program, i)!, name = u.name.replace('[0]', ''), at = gl.getUniformLocation(program, u.name), v = uniforms[name]
-    if (u.type === gl.SAMPLER_2D) continue
+    // A picture that was not kept would be read as another one, and nothing would say so.
+    if (u.type === gl.SAMPLER_2D) { if (given.has(name)) continue; throw new Error(`the picture ${name} was not kept`) }
     if (v === undefined || v === null) throw new Error(`nothing kept for ${name}`)
     const flat = (Array.isArray(v) ? v.flat() : [Number(v)]) as number[]
     if (u.type === gl.FLOAT) gl.uniform1fv(at, flat)
@@ -199,6 +202,7 @@ for (const v of shown) {
   const { width: W, height: H } = v.now, whole = await pictureOf(v), plain = await drawn(v, 'now'), over = new Uint8Array(W * H)
   for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const [i, k] = [(H - 1 - j) * W + x, j * W + x]; if ([0, 1, 2].some((c) => Math.abs(whole[k * 4 + c]! - plain[i * 4 + c]!) > 10)) over[i] = 1 }
   under.set(v.name, { whole, plain, over })
+  console.log(`${v.name}: the pass run here gives the page's own picture but for ${over.reduce((a, b) => a + b, 0)} of ${W * H} points (far lights, letters, eyes)`)
 }
 async function draw(way: string): Promise<void> {
   for (const v of shown) {
