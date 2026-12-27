@@ -4,7 +4,9 @@ import type { HomeNight, LovedPen } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { notAtHome, tracksOf, voiceOf, whereIs } from '../breach/atHome.ts'
+import { eatsYet } from '../breach/eats.ts'
 import { AT_HOME as H } from '../data/atHome.ts'
+import { TREATS } from '../data/unasked.ts'
 import { bornScale, centsOf, lookOf } from '../data/genes.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
@@ -49,6 +51,10 @@ export function homeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
     const cents = l.genes === undefined ? 0 : centsOf(lookOf(l.species, l.genes)), at = v3(from.x, groundAt(level, from) + 1.4, from.z)
     const say = (name: string, sound: SoundCue['sound'], volume: number): void => void out.push({ key: `${key(l)}:${name}`, cue: { sound, at, volume, by: l.species, ...(cents === 0 ? {} : { cents }) } })
     if (n.called !== undefined && b.tick - n.called < 0.5 * TICK_HZ) say(`calls:${n.called}`, 'animal.call', 1)
+    // R389: a treat held out to it, and eaten off his palm: it breathes on it first.
+    if (n.does === 'stands' && (b.hands?.offers ?? 0) === Math.round(TREATS.leans * TICK_HZ)) say(`leans:${b.tick}`, 'animal.sniff', 0.9)
+    // Its chewing is heard as any animal's that feeds (game/sound/feeding.ts).
+    if (eatsYet(n.fed, b.tick)) return out
     if (n.does === 'stands') {
       const t = (b.tick - n.since) / TICK_HZ, k = Math.floor(t / H.breathes)
       if (t - k * H.breathes < 0.5) say(`breath:${n.since}:${k}`, k % 2 === 0 ? 'animal.snort' : 'animal.breath', 0.7)

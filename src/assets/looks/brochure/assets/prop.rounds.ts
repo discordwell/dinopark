@@ -1,5 +1,6 @@
 import { Cut, define, instance, PI, random, tile } from '../kit.ts'
 import { cutLamp } from '../ownhands/lamp.ts'
+import { cutTreat } from '../ownhands/rounds.ts'
 
 // A guard's belt pouch burst on the ground and the .44 rounds out of it, one to six (the variant), or 7: a small carton on
 // its side with a few spilled. The rounds are drawn half as large again as they are, so that they can be counted from where
@@ -23,7 +24,14 @@ export default define('prop.rounds', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.leaflet
   const dice = random(41 + variant * 17)
-  if (variant === 9) {
+  if (variant === 10) {
+    // R389: a paper bag of treats, its neck open, three of them slid out on the counter; as much larger as the rounds are.
+    m.box('#c9b283', 0, 0.075, -0.02, 0.16, 0.15, 0.1)
+    m.box('#b59d6e', 0, 0.15, -0.02, 0.13, 0.02, 0.075)
+    m.box('#6c8a4c', 0, 0.08, 0.0315, 0.07, 0.07, 0.003)
+    m.box('#e8dfc2', 0, 0.08, 0.0335, 0.012, 0.055, 0.002)
+    for (const [x, z, a] of [[0.11, 0.05, 0.3], [0.03, 0.1, 1.4], [-0.09, 0.07, 2.2]] as const) m.at([x, 0.014, z], a, () => cutTreat(m), 1.15, -PI / 2)
+  } else if (variant === 9) {
     // R381: a keepers' hand lamp standing on the floor, out; as much larger than it is as the rounds are, so that it can be told from where one stands over it.
     m.at([0, 0, 0], 0, () => cutLamp(m, false), 1.6)
   } else if (variant === 8) {

@@ -5,6 +5,7 @@
  * the same rules then run on to the bell. A ground (core round nine) is counted as a pen is: its fence broken
  * when its animals were out, and its dead gone from its head.
  */
+import type { Deed } from '../../contract/journey.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
 import { draftOf, occupiedRoom, type FbPark } from './park.ts'
 import { nightAhead } from './iceAge.ts'
@@ -32,6 +33,9 @@ export interface NightReport {
    * and in no row of the night: the morning's to say. Absent: a man who died in the player's frame.
    */
   readonly fallen: readonly { readonly name: string; readonly building: number; readonly cut?: true; /** Out on a road between two areas, metres of the island (R394): his wreath lies there. */ readonly road?: { readonly x: number; readonly z: number } }[]
+  /** R389, on the island: the pens whose animals know him since the night; and what he did for one there that nobody asked of him. Absent: none, nothing. */
+  readonly knows?: readonly number[]
+  readonly did?: readonly Deed[]
 }
 
 /**

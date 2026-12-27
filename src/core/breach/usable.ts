@@ -28,6 +28,10 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
+import { pipeAt } from './knocker.ts'
+import { phoneAt } from './phone.ts'
+import { mouthBy } from './treats.ts'
+import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
 import { CHEST } from '../data/keeperChest.ts'
 import { chestUses, type ChestUse } from './keeperChest.ts'
@@ -48,6 +52,14 @@ export type Usable =
   /** R372: his own arm, while he bleeds (aid.ts). */
   | { readonly kind: 'arm'; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
+  /** R389, 357: the pipe the knocks came from (knocker.ts). */
+  | { readonly kind: 'pipe'; readonly at: Vec3 }
+  /** R389, 392: a telephone that rings (phone.ts). */
+  | { readonly kind: 'phone'; readonly at: Vec3 }
+  /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
+  | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
+  /** R389: what nobody asks of him here (unasked.ts). */
+  | { readonly kind: 'unasked'; readonly at: Vec3 }
   | RoomUsable
   | UpUsable
   /** R340: a jeep's door, what it wants, its key (core/journey/jeep.ts). */
@@ -76,7 +88,7 @@ export type RoomUsable =
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -253,6 +265,18 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     // Begun, it goes on whatever comes into reach.
     if (b.hands.arm !== undefined && b.useHeld) return u
     found.push({ u, off: 0.9 * Math.PI })
+  }
+  const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
+  if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off }) }
+  const phone = phoneAt(level, b)
+  if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
+  // R389: his open palm, to one of his at its fence.
+  const mouth = mouthBy(level, b)
+  if (mouth !== null) { const off = (b.hands.offers ?? 0) > 0 && b.useHeld ? -1 : offLook(at, yaw, mouth.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'palm', pen: mouth.pen, at: mouth.at }, off }) }
+  const his = unaskedAt(level, b)
+  if (his !== null) {
+    const held = b.useHeld && (b.unasked?.share ?? 0) > 0, off = held ? -1 : offLook(at, yaw, his)
+    if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'unasked', at: his }, off })
   }
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
   // Behind everything that can be used (its `off` a half turn more).

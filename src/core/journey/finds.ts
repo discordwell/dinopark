@@ -5,7 +5,7 @@
  * no saying what comes when. None of it is an animal, and none is explained.
  */
 import type { BreachState } from '../../contract/breach.ts'
-import type { Find, FindKind, Journey } from '../../contract/journey.ts'
+import { STILL_KINDS, type Find, type FindKind, type Journey } from '../../contract/journey.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -102,8 +102,13 @@ export function stepFinds(level: BreachLevel, b: BreachState, events: GameEvent[
   if (finds === undefined || finds.length === 0 || b.player.underground !== null) return b
   const met = b.finds ?? finds.map(() => null), now = finds.map((f, i): Tick | null => met[i] ?? (distance(f.at, b.player.at) <= FINDS.near[f.kind] ? b.tick : null))
   finds.forEach((f, i) => { if ((met[i] ?? null) === null && now[i] !== null) events.push({ kind: 'find', what: f.kind, at: f.at }) })
-  return now.every((t, i) => t === (met[i] ?? null)) ? b : { ...b, finds: now }
+  if (now.every((t, i) => t === (met[i] ?? null))) return b
+  // 388, 392 (playtest far-8: the tap, the easel, the kite, the telephone and the tune all stopped as it came: "the fifth of the kind"): the first of them in a night does, and no other.
+  const first = b.stopped === undefined ? finds.findIndex((f, i) => canStop(f.kind) && (met[i] ?? null) === null && now[i] !== null) : -1
+  return { ...b, finds: now, ...(first < 0 ? {} : { stopped: first }) }
 }
+/** Whether it goes on by itself and may stop as he comes to it: what somebody left at a light, and the set that plays; a telephone is answered (breach/phone.ts). */
+export const canStop = (k: FindKind): boolean => k === 'radio' || (k !== 'telephone' && (STILL_KINDS as readonly FindKind[]).includes(k))
 
 /** Seconds since he came to the `i`th; null: he has not. */
 export const metFor = (b: Pick<BreachState, 'finds' | 'tick'>, i: number): number | null => { const t = b.finds?.[i] ?? null; return t === null ? null : (b.tick - t) / TICK_HZ }

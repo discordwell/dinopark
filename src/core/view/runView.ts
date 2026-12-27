@@ -544,7 +544,7 @@ export function keeperIn(run: Run, quiet: number, pen: number): keyof typeof WEL
 // ---------------------------------------------------------------- an animal's card
 
 /** What an animal is about in its pen: src/game/running/life.ts draws it. */
-export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'tramps' | 'gazes' | 'hails' | 'sleeps' | 'hides' | 'beside' | 'tries' | 'stung'
+export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'tramps' | 'gazes' | 'knows' | 'hails' | 'sleeps' | 'hides' | 'beside' | 'tries' | 'stung'
 
 /** The animal of a clicked pen, as its card says it. */
 export interface AnimalView {

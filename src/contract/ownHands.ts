@@ -17,7 +17,7 @@ export type Chamber = 'live' | 'spent' | 'empty'
 
 /** What the free hand does at the thing it goes out to: closes on a bar and pulls it down, turns a wheel, goes round with a knob or a crank's handle (`at` is where that is now), picks up, presses. */
 /** `arm`: on his own other forearm, wherever `at` is. */
-export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press'
+export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press' | /** R389: his open palm held out, a treat on it. */ 'offer'
 
 /** The free (left) hand gone out toward a thing it can use. */
 export interface Reach {
@@ -143,6 +143,9 @@ export interface HandsState {
   readonly bound?: true
   /** A dressing in the coat, taken out of a hut's box or a pack while he was whole; he winds it on himself once he is hurt (src/core/breach/aid.ts). Absent: none. */
   readonly roll?: true
+  /** R389: treats in his coat, and one held out on his palm for so many ticks (treats.ts). Absent: none. */
+  readonly treats?: number
+  readonly offers?: number
   /** R372: what those that hunt him have learnt of his guns by `at`: one for each that fell to them, over all the night's areas, the older ones counting for less (animals/learned.ts). Absent: nothing. */
   readonly fell?: number
   readonly fellAt?: Tick
@@ -185,6 +188,6 @@ export interface LooseRounds {
   /** Which way they lie, radians about up. */
   readonly facing: number
   /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. 'lamp' (R381): a hand lamp (handLamp.ts). */
-  readonly what: 'rounds' | 'box' | 'roll' | 'lamp'
+  readonly what: 'rounds' | 'box' | 'roll' | 'lamp' | /** R389: the stables' own treats, for whoever of his takes one from his palm (treats.ts). */ 'treats'
   readonly rounds: number
 }

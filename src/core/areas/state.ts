@@ -7,6 +7,7 @@
  */
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { Sets } from './setBy.ts'
+import type { UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
@@ -87,6 +88,8 @@ export interface Brood {
   /** How many raised here stand in another area. */
   readonly away: number
   readonly next: number
+  /** R389: the young one (its `key`) that sleeps under a lamp in the yard since the night. Absent: none. */
+  readonly lamp?: number
 }
 /** Nothing laid yet. */
 export const NO_BROOD: Brood = { courting: [], clutches: [], young: [], sold: [], away: 0, next: 1 }
@@ -153,7 +156,11 @@ export interface Area {
   /** Nests, lamps and a yard for the young: the hatchery's, or a nursery's (`nursery`). */
   readonly brood?: Brood
   readonly nursery?: Nursery
+  /** R389: the small ones of the night he did something for, who have stayed about here since. Absent: none. */
+  readonly small?: readonly SmallOne[]
 }
+/** R389: whom the morning has: the calf from the sling, the chick from the great tree, the one from under the net, the runner from the crate. */
+export type SmallOne = Exclude<UnaskedWhat, 'grate' | 'sack'>
 
 /** An animal of the zoo's in its crate by the plane, or one crated up on the island to be moved. */
 export interface Crate {

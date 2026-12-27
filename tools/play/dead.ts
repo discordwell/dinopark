@@ -3,7 +3,7 @@
  * own (SHOWS), asked by the rules' own reach: he stands beside it on every side he can stand on, looks at it, and either something is in his hand's reach there (usable.ts: it opens, or rattles, or knocks), or, for a
  * stair, his feet go up it.
  *
- *   node tools/play/dead.ts <seed>... [--all]
+ *   node tools/play/dead.ts <seed>... [--all] [--which]     --which: each that is dead, and where
  *
  * --all: every drawn thing one can stand beside, and not those of SHOWS alone. ISLES: a folder with islands ways.ts has kept (SEED-16.v8).
  */
@@ -42,7 +42,7 @@ function asked(act: BreachAct, e: EntityView): boolean | null {
   if (typeof shows === 'object') {
     const foot = turn(...shows.foot), ahead = { x: shows.up[0] * Math.cos(e.facing) + shows.up[1] * Math.sin(e.facing), z: -shows.up[0] * Math.sin(e.facing) + shows.up[1] * Math.cos(e.facing) }
     let p = him(foot, Math.atan2(-ahead.x, -ahead.z)).player, top = 0
-    const from = groundAt(level, foot)
+    const from = groundAt(level, e.at)
     if (!stands(foot)) return null
     for (let t = 0; t < 5 / TICK_SECONDS; t++) { p = movePlayer(level, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player; top = Math.max(top, (p.feet ?? 0) - from) }
     return top >= shows.high - 0.4
@@ -54,7 +54,7 @@ function asked(act: BreachAct, e: EntityView): boolean | null {
     const a = (i * Math.PI) / 12, hx = (wide * k) / 2, hz = (deep * k) / 2, r = Math.min(hx / Math.max(1e-6, Math.abs(Math.cos(a))), hz / Math.max(1e-6, Math.abs(Math.sin(a)))), edge = turn(Math.cos(a) * r, Math.sin(a) * r), p = turn(Math.cos(a) * (r + off), Math.sin(a) * (r + off))
     if (!stands(p)) continue
     reached = true
-    if (usableOf(level, him(p, Math.atan2(-(edge.x - p.x), -(edge.z - p.z)))) !== null) return true
+    for (const to of [edge, e.at]) if (usableOf(level, him(p, Math.atan2(-(to.x - p.x), -(to.z - p.z)))) !== null) return true
   }
   return reached ? false : null
 }
@@ -69,6 +69,7 @@ for (const seed of seeds) {
         if (seen.has(e.key) || (all ? SKIP.test(e.asset) : SHOWS[e.asset] === undefined)) continue
         seen.add(e.key)
         const name = `${act.level.road === undefined ? 'area' : 'road'} ${e.asset}${all && (e.variant ?? 0) !== 0 ? `#${e.variant}` : ''}`, row = table.get(name) ?? { n: 0, answers: 0, reached: 0 }, a = asked(act, e)
+        if (a === false && args.includes('--which')) console.log(`dead: island ${seed}, ${act.level.road === undefined ? area : `the road out of ${area}`}, ${e.asset} ${e.key} at ${e.at.x.toFixed(1)}, ${e.at.z.toFixed(1)}`)
         table.set(name, { n: row.n + 1, answers: row.answers + (a === true ? 1 : 0), reached: row.reached + (a === null ? 0 : 1) })
       }
     }

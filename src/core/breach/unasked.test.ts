@@ -1,0 +1,150 @@
+/**
+ * R389 (playtest day-4: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and nobody asks of him. It is within his reach,
+ * it takes its time, let go of it falls back, and the animal answers it.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { Seed, Tick } from '../../contract/ids.ts'
+import type { HeartId } from '../data/areas.ts'
+import { UNASKED } from '../data/unasked.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { nightOf } from '../frontback/night.ts'
+import { distance } from '../geom/vec2.ts'
+import { atTheDoor } from '../testing/cut.ts'
+import { stepNight } from '../testing/oneNight.ts'
+import { referencePark } from '../testing/referenceParks.ts'
+import { pipeMoments, slingNow, unaskedEntities, unaskedMoments } from '../view/unaskedView.ts'
+import { spoken } from '../view/speech.ts'
+import { pipeAt, pipeIn, withHallPipe } from './knocker.ts'
+import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
+import { withOneNight } from './oneNight.ts'
+import { clearBelow } from './roomPlace.ts'
+import { unaskedAt, unaskedIn } from './unaskedAt.ts'
+import { usableOf } from './usable.ts'
+
+const nights = new Map<HeartId, BreachAct>()
+/** The compact park as the area `hall` of a journey, as it is laid. */
+const hallOf = (hall: HeartId): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }
+/** The compact park as the area `hall` of a journey, he below ground at its thing, his face to it and every hunter dead. */
+function at(hall: HeartId): BreachAct {
+  let act = nights.get(hall)
+  if (act === undefined) {
+    const laid = hallOf(hall)
+    const unasked = unaskedIn(laid.level)!, room = laid.level.rooms![unasked.zone!]!, out = { x: Math.sin(unasked.facing), z: Math.cos(unasked.facing) }, you = { x: unasked.at.x + out.x * 0.75, z: unasked.at.z + out.z * 0.75 }
+    expect(clearBelow(room, you), `${hall}: one can stand before it`).toBe(true)
+    const b = laid.breach
+    act = { ...laid, level: { ...laid.level, unasked }, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at: you, yaw: Math.atan2(out.x, out.z), underground: room.hatches[0]!.pen, inside: null, stance: 'walk' } } as BreachState }
+    nights.set(hall, act)
+  }
+  return act
+}
+const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput>): { readonly act: BreachAct; readonly events: GameEvent[] } => {
+  let a = act
+  const events: GameEvent[] = []
+  for (let t = 0; t < seconds * TICK_HZ; t++) { const r = stepNight(a, { ...IDLE_INPUT, ...input }); a = r.act; events.push(...r.events) }
+  return { act: a, events }
+}
+
+describe.each(['landing', 'woods', 'high', 'safari', 'townroad'] as const)('%s', (hall) => {
+  it('is within his reach from where one stands before it, takes its time, and falls back if he lets go', () => {
+    const from = at(hall), what = from.level.unasked!.what
+    expect(unaskedAt(from.level, from.breach)).not.toBeNull()
+    expect(usableOf(from.level, from.breach)?.kind).toBe('unasked')
+    const half = goes(from, UNASKED.seconds[what] / 2, { use: true }).act
+    expect(half.breach.unasked!.share).toBeGreaterThan(0.4)
+    expect(half.breach.unasked!.done).toBeUndefined()
+    expect(goes(half, UNASKED.seconds[what], {}).act.breach.unasked!.share).toBe(0)
+    const { act: done, events } = goes(half, UNASKED.seconds[what] / 2 + 0.2, { use: true })
+    expect(done.breach.unasked!.done).toBeDefined()
+    expect(events.filter((e) => e.kind === 'unasked' && e.share === 1)).toHaveLength(1)
+    // Done, there is nothing left for his hand there; and nothing of his is more or less for it.
+    expect(unaskedAt(done.level, done.breach)).toBeNull()
+    expect(done.breach.rounds).toBe(from.breach.rounds)
+    expect(done.breach.relaysOn).toEqual(from.breach.relaysOn)
+  })
+})
+
+it.each([['one of his men is near', true], ['nobody of his is left', false]] as const)('whoever knocks can be found, once, and is who is alive in it: %s', (_name, lives) => {
+  const from = at('landing'), { level } = from, z = from.level.unasked!.zone!, hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!, metres = 32, b0 = from.breach
+  const met = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres, out: true, since: (b0.tick - 9 * TICK_HZ) as Tick }] }
+  const stands = (p: { readonly x: number; readonly z: number }, yaw: number): BreachAct => ({ ...from, breach: { ...b0, withYou: (lives ? [3, 1] : []) as unknown as BreachState['withYou'], rooms: { ...b0.rooms!, below: met }, player: { ...b0.player, at: p, yaw, underground: h.pen } } })
+  const pipe = pipeIn(level, stands(alongTunnel(h, metres).at, 0).breach)!, you = { x: pipe.at.x + pipe.front.x * 1.2, z: pipe.at.z + pipe.front.z * 1.2 }, act = stands(you, Math.atan2(pipe.front.x, pipe.front.z))
+  expect(clearBelow(level.rooms![z]!, you)).toBe(true)
+  // Behind where he met the knocks, and his hand goes to nothing there before they are over.
+  expect(distance(pipe.at, alongTunnel(h, metres).at)).toBeGreaterThan(10)
+  expect(usableOf(level, act.breach)?.kind).toBe('pipe')
+  expect(usableOf(level, { ...act.breach, tick: (act.breach.tick - 4 * TICK_HZ) as Tick })?.kind).not.toBe('pipe')
+  const heard = new Set<string>()
+  let a = act
+  const said: number[] = []
+  for (let t = 0; t < 9 * TICK_HZ; t++) {
+    const r = stepNight(a, { ...IDLE_INPUT, use: t < 6 })
+    a = r.act
+    for (const e of r.events) if (e.kind === 'manHeard') said.push(e.by)
+    for (const m of pipeMoments(a.level, a.breach)) heard.add(m.key)
+  }
+  expect([...heard]).toContain('unasked:pipe:answers')
+  expect(said).toEqual(lives ? [3] : [])
+  // Out loud, from there: what he said at the roll call.
+  if (lives) expect(spoken({ ...a, breach: a.breach }, [{ kind: 'manHeard', by: 3, there: true }], []).map((c) => c.line)).toEqual(['there.3'])
+  expect(heard.has('unasked:pipe:sniffs')).toBe(!lives)
+  expect(usableOf(level, a.breach)?.kind).not.toBe('pipe')
+})
+
+it.each([['high', 'diplodocus', 'unasked:grate'], ['safari', 'compy', 'unasked:thief'], ['townroad', 'stegosaurus', 'unasked:cold']] as const)('%s: who it was done for answers', (hall, by, key) => {
+  const from = at(hall), { level } = from, heard = new Set<string>(), seen = new Set<string>()
+  let a = goes(from, UNASKED.seconds[level.unasked!.what] + 0.2, { use: true }).act
+  for (let t = 0; t < 12 * TICK_HZ; t++) {
+    a = stepNight(a, IDLE_INPUT).act
+    for (const m of unaskedMoments(level, a.breach)) if (m.cue.by !== undefined) heard.add(m.cue.by)
+    for (const e of unaskedEntities(level, a.breach)) seen.add(e.key)
+  }
+  expect([...heard]).toContain(by)
+  expect([...seen]).toContain(key)
+})
+
+it('where nobody has knocked back, the knocks come again in the hall of a later area, from a pipe he can stand before', () => {
+  for (const area of ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad'] as const) {
+    const { level: bare, breach: b0 } = hallOf(area), level = withHallPipe(bare, 1), p = level.hallPipe
+    expect(withHallPipe(bare, 0).hallPipe, `${area}, the night's first`).toBeUndefined()
+    expect(p, area).toBeDefined()
+    const room = level.rooms![p!.zone]!, you = { x: p!.at.x + p!.front.x * 1, z: p!.at.z + p!.front.z * 1 }
+    expect(clearBelow(room, you), `${area}: one can stand before it`).toBe(true)
+    const after = (seconds: number, more: Partial<BreachState> = {}): BreachState => ({ ...b0, tick: (3000 + seconds * TICK_HZ) as Tick, withYou: [3, 1] as unknown as BreachState['withYou'], ...more, rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p!.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: you, yaw: Math.atan2(p!.front.x, p!.front.z), underground: room.hatches[0]!.pen } })
+    const knocks = [...Array(20 * TICK_HZ).keys()].flatMap((t) => pipeMoments(level, after(t / TICK_HZ)).map((m) => m.key))
+    expect(new Set(knocks).size, `${area}: knocks`).toBe(3)
+    expect(pipeAt(level, after(7 + 8.3)), area).not.toBeNull()
+    expect(pipeAt(level, after(3)), area).toBeNull()
+    // Found on a leg before, nobody knocks here, and no pipe is his.
+    expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
+  }
+}, 180_000)
+
+it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {
+  const from = at('landing'), z = from.level.unasked!.zone!
+  expect(slingNow(from.level, from.breach, z)).toBeNull()
+  const done = goes(from, UNASKED.seconds.sling + 0.1, { use: true }).act
+  let seen = done
+  const heard = new Set<string>()
+  for (let t = 0; t < 9 * TICK_HZ; t++) { seen = stepNight(seen).act; for (const m of unaskedMoments(seen.level, seen.breach)) heard.add(m.key.replace(/:\d+$/, '')) }
+  expect(slingNow(seen.level, seen.breach, z)).toMatchObject({ clip: 'on' })
+  for (const what of ['unasked:sighs', 'unasked:foot', 'unasked:there']) expect([...heard]).toContain(what)
+})
+
+it('the woods: who taps in the tree is let out, taps no more, and goes with him', () => {
+  const from = at('woods'), room = from.level.rooms![from.level.unasked!.zone!]!
+  const taps = (a: BreachAct): boolean => { let any = false, x = a; for (let t = 0; t < 7 * TICK_HZ; t++) { x = stepNight(x).act; any ||= unaskedMoments(x.level, x.breach).some((m) => m.key.startsWith('unasked:taps')) } return any }
+  expect(taps(from)).toBe(true)
+  let a = goes(from, UNASKED.seconds.hollow + 0.1, { use: true }).act
+  expect(taps(a)).toBe(false)
+  // He walks off round the trunk; it comes after him by the way he went, and through nothing.
+  a = goes(a, 1, {}).act
+  for (const yawDelta of [1.2, 0.5, 0.4]) a = goes(goes(a, 1 / TICK_HZ, { yawDelta }).act, 1.6, { moveZ: 1 }).act
+  a = goes(a, 3, {}).act
+  const small = a.breach.unasked!.small!
+  expect(distance(small.at, a.breach.player.at)).toBeLessThan(UNASKED.chick.behind + 0.5)
+  expect(distance(small.at, from.level.unasked!.at)).toBeGreaterThan(1)
+  expect(clearBelow(room, small.at)).toBe(true)
+  expect(unaskedEntities(a.level, a.breach).some((e) => e.key === 'unasked:chick')).toBe(true)
+})

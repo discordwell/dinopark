@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight } from './journey.ts'
+import type { CallNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -750,6 +750,19 @@ export interface BreachState extends BreachSnapshot {
   readonly dears?: readonly DearNight[]
   /** R389: the animals he is fond of by whose pens he has stood tonight, and what came of it (breach/atHome.ts). Absent: by none. */
   readonly homes?: readonly HomeNight[]
+  /** R389: how far he is with what nobody asks of him here (`BreachLevel.unasked`). Absent: not touched. */
+  readonly unasked?: UnaskedNight
+  /**
+   * 361, 387: since when none of his men has been heard of, since when it is quiet about him, and who of them has been, by roster place (breach/menHeard.ts). It is the night's and no area's: a road has no `rooms`, and
+   * each leg goes on from the one before (journey/legs.ts `stepInto`). Absent: not asked yet.
+   */
+  readonly men?: { readonly since: Tick; readonly calm: Tick; readonly heard: readonly number[] }
+  /** R389, 357: he has knocked on the pipe the knocks came from: when, and which of his men is in it, by roster place; null: nobody of his (breach/knocker.ts); `away`: it was on a leg before. Absent: not. */
+  readonly pipe?: { readonly at: Tick; readonly by: number | null; readonly away?: true }
+  /** R389, 392: the last telephone he has lifted on this leg (breach/phone.ts). Absent: none. */
+  readonly call?: CallNight
+  /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */
+  readonly stopped?: number
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -1087,6 +1100,7 @@ export type BreachEvent =
   | ProwlEvent
   | CableEvent
   | JeepEvent
+  | UnaskedEvent
   | FindEvent
   | CoasterEvent
   | GlassEvent

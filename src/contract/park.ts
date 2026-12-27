@@ -143,6 +143,9 @@ export interface ParkStray {
   readonly tries: number
 }
 
+/** A hut's front: 0 to the south, 1 to the east, 2 to the north, 3 to the west. */
+export type HutTurn = 0 | 1 | 2 | 3
+
 export interface ParkState {
   readonly version: 1
   readonly rulesVersion: string
@@ -173,6 +176,8 @@ export interface ParkState {
   readonly otherCenters: readonly SiteCell[]
   readonly strongpoint: SiteCell | null
   readonly stations: readonly SiteCell[]
+  /** Which way each of `stations` looks, by its cell, in quarter turns (src/level/hutTurn.ts). Absent, and for one not named: south, as every one did. */
+  readonly hutTurns?: Readonly<Record<number, HutTurn>>
   readonly pens: readonly PenState[]
   readonly views: readonly ViewState[]
   /** Ordered, visitor center to visitor center; may repeat cells; each distinct cell is paid once (r18). */

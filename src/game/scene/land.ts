@@ -779,6 +779,9 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
   })
 }
 
+/** The night's light on a culvert's bricks, from its mouth inward. */
+const MOUTH_LIGHT = ['#4d5d66', '#3a474e', '#29333a', '#1c2429'] as const
+
 /** A culvert: a brick bore under the path, dark, with a ring of stone at each mouth. */
 function culvert(m: Cut, c: LandCrossing): void {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
@@ -798,6 +801,17 @@ function culvert(m: Cut, c: LandCrossing): void {
       }
       m.quad(i % 2 ? '#3a3b33' : '#424338', [-w, 0.02, z1], [w, 0.02, z1], [w, 0.02, z0], [-w, 0.02, z0])
     }
+    // 380 (playtest far-8, 2292 to 2329: sixty seconds turning round in the black of one): what is left of the sky's light comes in at each mouth and lies on the bore, less and less, so that he who is in it sees both his ways out.
+    m.surface = tile.lit
+    for (const o of [-1, 1]) for (const [i, ink] of MOUTH_LIGHT.entries()) {
+      const [z0, z1] = [0.7 + i * 0.5, 1.2 + i * 0.5].map((d) => o * (l / 2 - d)).sort((a, b) => a - b) as [number, number]
+      if (o * (z0 + z1) <= 0) continue
+      for (let k = 0; k + 1 < ring.length; k++) {
+        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!], n = 0.985
+        m.quad(ink, [x0 * n, y0, z0], [x0 * n, y0 * n, z1], [x1 * n, y1 * n, z1], [x1 * n, y1 * n, z0])
+      }
+    }
+    m.surface = tile.outcrop
     // The mouths: wedges of pale stone round the bore, standing proud of the wall.
     const end = [-l / 2 + 1.05, l / 2 - 1.05]
     for (const [i, z] of end.entries()) {

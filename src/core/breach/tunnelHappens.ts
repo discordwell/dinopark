@@ -99,8 +99,8 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
         else { events.push({ kind: 'tunnel', what: t.what, at: alongTunnel(room.hatches[t.hatch]!, t.metres).at }); if (!met.includes(t.what)) met = [...met, t.what] }
         return { ...t, since: b.tick }
       }
-      // The telephone rings until he stands before it, or has gone by.
-      return t.what === 'phone' && t.over === undefined && (Math.abs(t.metres - here.metres) <= HAPPENS.answers || (b.tick - t.since) / TICK_HZ > HAPPENS.over.phone) ? { ...t, over: b.tick } : t
+      // The telephone rings until he answers it (phone.ts), or has been gone from it so long.
+      return t.what === 'phone' && t.over === undefined && Math.abs(t.metres - here.metres) > HAPPENS.answers && (b.tick - t.since) / TICK_HZ > HAPPENS.over.phone ? { ...t, over: b.tick } : t
     })
     if (things.some((t, i) => t !== below.things[i])) below = { ...below, met, stood, things }
   }

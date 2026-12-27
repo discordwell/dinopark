@@ -22,6 +22,7 @@ import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
 import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
+import { hutBox, hutStep, onHut } from './hutTurn.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
 import { gapBetween, networkCells, occupancy, penFacts } from '../core/park/facts.ts'
 import { buildingCells, neighbours, penCells } from '../core/park/footprint.ts'
@@ -471,19 +472,20 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   // sign (on the platform's local X at half the platform's width, as viewEntities stands it).
   if (NIGHT_BODIES.on) {
     for (const s of park.stations) {
-      const c = cellCentreWorld(s, m)
+      const c = cellCentreWorld(s, m), turn = park.hutTurns?.[s]
       NIGHT_BODIES.station.forEach(([x0, x1, z0, z1, sight], i) =>
-        colliders.push({ id: `stationBody:${s}#${i}`, shape: { kind: 'box', min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, blocksMove: true, blocksSight: sight }))
+        colliders.push({ id: `stationBody:${s}#${i}`, shape: { kind: 'box', ...hutBox(c, turn, x0, x1, z0, z1) }, blocksMove: true, blocksSight: sight }))
       // R217: the counter beside the door stops a walk; one sees and shoots over it.
       const counter = NIGHT_BODIES.counter
       if (counter !== null) {
         const [x0, x1, z0, z1] = counter
-        colliders.push({ id: counterId(s), shape: { kind: 'box', min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, blocksMove: true, blocksSight: false })
+        colliders.push({ id: counterId(s), shape: { kind: 'box', ...hutBox(c, turn, x0, x1, z0, z1) }, blocksMove: true, blocksSight: false })
       }
       const w = assetSpec('station.security').size[0] as number
       const r = NIGHT_BODIES.regulation
-      const at = { x: c.x + w, z: c.z + w / 2 }
-      wall(`signBoard:station:${s}`, { x: at.x - r.half + r.depth / 2, z: at.z }, { x: at.x + r.half - r.depth / 2, z: at.z }, r.depth, false)
+      // Summed in the order it always was, so that a night whose huts look south is the same to the bit (tools/level-pins.test.ts).
+      const at = onHut(c, turn, w, w / 2), by = hutStep(turn, 1, 0)
+      wall(`signBoard:station:${s}`, { x: at.x - r.half * by.x + (r.depth / 2) * by.x, z: at.z - r.half * by.z + (r.depth / 2) * by.z }, { x: at.x + r.half * by.x - (r.depth / 2) * by.x, z: at.z + r.half * by.z - (r.depth / 2) * by.z }, r.depth, false)
     }
   }
 
@@ -613,6 +615,8 @@ interface Hut {
   /** The doorway's middle (NIGHT_BODIES.door): inside behind the door, and out in front of it. */
   readonly behind: Vec2
   readonly out: Vec2
+  /** Its front runs north and south. */
+  readonly across: boolean
 }
 const hutMemo = new WeakMap<BreachLevel, readonly Hut[]>()
 
@@ -624,7 +628,7 @@ function hutsOf(level: BreachLevel): readonly Hut[] {
     const { x, behind, out } = NIGHT_BODIES.door
     huts = level.stations.filter((s) => ids.has(counterId(s.cell))).map((s) => {
       const c = cellCentreWorld(s.cell, level.cellWorldMetres)
-      return { footprint: { min: { x: c.x + x0, z: c.z + z0 }, max: { x: c.x + x1, z: c.z + z1 } }, behind: { x: c.x + x, z: c.z + behind }, out: { x: c.x + x, z: c.z + out } }
+      return { footprint: hutBox(c, s.turn, x0, x1, z0, z1), behind: onHut(c, s.turn, x, behind), out: onHut(c, s.turn, x, out), across: s.turn === 1 || s.turn === 3 }
     })
     hutMemo.set(level, huts)
   }
@@ -638,7 +642,7 @@ function hutsOf(level: BreachLevel): readonly Hut[] {
 export function outOfHut(level: BreachLevel, at: Vec2): Vec2 | null {
   const hut = hutAt(level, at)
   if (hut === undefined) return null
-  return Math.abs(at.x - hut.behind.x) <= NIGHT_BODIES.door.half ? hut.out : hut.behind
+  return Math.abs(hut.across ? at.z - hut.behind.z : at.x - hut.behind.x) <= NIGHT_BODIES.door.half ? hut.out : hut.behind
 }
 
 /** R217: out in front of the door of the hut `at` stands in, where the grid's way from inside it begins; null outside every hut. */

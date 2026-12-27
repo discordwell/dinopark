@@ -59,7 +59,7 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
   if (b.rooms === undefined) return false
   if (b.rooms.move !== undefined || b.rooms.peek !== undefined) return true
   const works = use ? usableOf(level, b)?.kind : undefined
-  return b.rooms.ride !== undefined || works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own' || works === 'trolley'
+  return b.rooms.ride !== undefined || works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own' || works === 'trolley' || works === 'unasked' || works === 'palm'
 }
 
 /**

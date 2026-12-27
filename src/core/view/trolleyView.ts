@@ -99,7 +99,7 @@ export function trolleyThings(b: BreachState, room: ZoneRoom, key: string): Enti
     out.push(entity(`${key}:sacks`, 'keeper.rails', v3(lies.at.x - lies.dir.z * aside, FLOOR_Y, lies.at.z + lies.dir.x * aside), { facing: spanAlong(lies.dir) + 0.9 * aside, variant: PIECE.sacks }))
   }
   // On the wall as on foot (belowView.ts): the pipe that bursts, and the telephone, by the side the rails leave open.
-  if (w?.what === 'steam' || w?.what === 'phone') {
+  if (w?.what === 'steam' || (w?.what === 'phone' && w.since === undefined)) {
     const { at: p, dir: d } = alongTunnel(h, w.metres), since = w.since === undefined ? null : ago(b, w.since), on = since !== null && (w.what === 'steam' || w.over === undefined)
     out.push(entity(`${key}:rides:${w.what}`, 'keeper.happens', v3(p.x, FLOOR_Y, p.z), { facing: spanAlong(d), variant: w.what === 'steam' ? 0 : 2, ...(on ? { clip: 'on' as const, clipTime: since } : { clip: 'idle' as const, clipTime: 0 }) }))
   }
@@ -161,11 +161,8 @@ export function trolleyMoments(level: BreachLevel, b: BreachState, room: ZoneRoo
       for (let k = 0; k < 9; k++) once(k * 0.42, `ahead:${k}`, 'over.pack', t.metres + t.way * (-15 + k * 5.2), 0.75 + 0.35 * (1 - Math.abs(k - 3) / 6), 0, over)
     } else if (w.what === 'steam') once(0, 'steam', 'way.steam', w.metres, 1, FLOOR_Y + 2)
     else if (w.what === 'heavy') T.happens.heavy.treads.forEach((when, k) => once(when, `heavy:${k}`, 'felt.tread', treadAt(t, when, k), 1.15, 0, over))
-    else if (w.what === 'phone') {
-      if (w.over === undefined) { const k = Math.floor(since / T.happens.phone.every); if (since - k * T.happens.phone.every < 0.5) say(`phone:${k}`, 'way.phone', v(alongTunnel(h, w.metres).at, FLOOR_Y + 1.5), 1) }
-      // Lifted, and nothing is said.
-      else if (ago(b, w.over) < 0.5) say('phone:lifted', 'trolley.takes', v(alongTunnel(h, w.metres).at, FLOOR_Y + 1.5), 0.5)
-    } else if (w.what === 'small') { for (let k = 0; k < 6; k++) once(k * 1, `small:${k}`, 'way.scurry', t.metres + t.way * T.happens.small.lead, 0.9, FLOOR_Y + 0.1) }
+    // The telephone is the tunnel's from its first ring (belowView.ts).
+    else if (w.what === 'small') { for (let k = 0; k < 6; k++) once(k * 1, `small:${k}`, 'way.scurry', t.metres + t.way * T.happens.small.lead, 0.9, FLOOR_Y + 0.1) }
   }
   return out
 }

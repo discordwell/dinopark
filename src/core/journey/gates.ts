@@ -7,7 +7,9 @@
 import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { Goal, Journey, LeftArea, RoadEnd, RoadSpec } from '../../contract/journey.ts'
+import type { Deed, Goal, Journey, LeftArea, RoadEnd, RoadSpec } from '../../contract/journey.ts'
+import { pensOfPacks } from '../breach/animals/alongside.ts'
+import { doneIn } from '../breach/hallAt.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -82,8 +84,23 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
   }
   // Only who fell here: a hit of an earlier leg lies before this one's first tick.
   const fallen = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0).map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: h.fell?.at ?? null }))
-  const seen = (journey?.stood ?? []).filter((id) => !dead.has(id))
-  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}) }
+  const seen = (journey?.stood ?? []).filter((id) => !dead.has(id)), knows = knowHim(level, breach)
+  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}), ...(knows.length === 0 ? {} : { knows }) }
+}
+
+/** R389, 332: whoever of his knows him since tonight: it has stood before him at its fence or on its ground; or it bit him, or came for him, and he let it live (day-4: "I did not shoot. He bit."). */
+export function knowHim(level: BreachLevel, b: BreachState): readonly number[] {
+  const met = (b.homes ?? []).filter((n) => n.came !== undefined).map((n) => n.pen as number)
+  const pens = level.loved === undefined ? undefined : pensOfPacks(level), alive = (pack: number): boolean => b.actors.some((a) => (a.pack as number | null) === pack && a.mode !== 'dead')
+  const spared = b.hits.filter((h) => h.takenBy === 'player' && h.tick >= 0 && typeof h.by === 'number').flatMap((h) => { const pack = b.actors.find((a) => a.id === h.by)?.pack ?? null, pen = pack === null ? undefined : pens?.get(pack); return pack === null || pen == null || !alive(pack as number) || !level.loved!.some((l) => l.pen === pen) ? [] : [pen as number] })
+  return [...new Set([...met, ...spared])].sort((x, y) => x - y)
+}
+/** R389: what he has done on this leg, and where the morning has it. */
+function didHere(act: BreachAct, b: BreachState, to: Goal | 'road'): Journey['did'] {
+  const j = act.journey!, { leg } = j, area = leg.kind === 'area' ? leg.area : to === 'road' || to === 'town' ? null : to, u = act.level.unasked
+  if (area === null) return j.did
+  const here: Deed[] = [...(b.unasked?.done !== undefined && u !== undefined ? [u.what] : []), ...((act.level.rooms ?? []).some((_, z) => doneIn(act.level, b, z, 'lamp')) ? ['lamp' as const] : [])]
+  return here.length === 0 ? j.did : [...(j.did ?? []), ...here.map((what) => ({ area, what }))]
 }
 
 /** Who fell on a road, at its place on the island's own map: as the paper has it (paper/onIsle.ts), which is where the day's road runs. */
@@ -100,8 +117,9 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   const { leg } = j
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
+  const did = didHere(act, b, to)
   const journey: Journey = {
-    ...j, through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
+    ...j, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
   return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }

@@ -34,6 +34,8 @@ const PLACES: readonly Spot[] = [
   { x: 42, z: -10, facing: 1.57, clip: 'idle' }, { x: 27, z: 6, facing: -1.2, clip: 'idle' }, { x: -34, z: 22, facing: 0.4, clip: 'call' }, { x: 42, z: 6, facing: 1.57, clip: 'idle' },
   { x: 4, z: 14, facing: 0.5, clip: 'idle' }, { x: -34, z: -20, facing: 0.9, clip: 'idle' }, { x: 10, z: -22, facing: 3, clip: 'call' },
 ]
+/** R389, 332: where the one of the night's lamp has its straw and the lamp over it, by day and by night (areas/state.ts `Brood.lamp`), and how large that is drawn. */
+const LAMP = { x: -45, z: 5, facing: 1.2, scale: 3 }
 /** The mouth of their sleeping hut. */
 const HUT = { x: -38, z: -25 }
 interface Spot { readonly x: number; readonly z: number; readonly facing: number; readonly clip: 'walk' | 'idle' | 'call' }
@@ -83,7 +85,7 @@ export function createYard(parent: Object3D): Yard {
   parent.add(root)
   interface One { readonly key: string; readonly asset: AssetInstance; x: number; z: number; facing: number }
   let young: One[] = [], eggs: { readonly key: string; readonly clutch: number; readonly root: Object3D; readonly asset: AssetInstance }[] = []
-  let keeper: AssetInstance | null = null
+  let keeper: AssetInstance | null = null, bed: AssetInstance | null = null
   let batch: ReturnType<typeof batchCopies> | null = null
   let made = '', clock = 0
   const clear = (): void => {
@@ -91,17 +93,25 @@ export function createYard(parent: Object3D): Yard {
     for (const y of young) y.asset.dispose()
     for (const e of eggs) { e.root.removeFromParent(); e.asset.dispose() }
     keeper?.dispose()
-    young = []; eggs = []; keeper = null
+    bed?.root.removeFromParent(); bed?.dispose()
+    young = []; eggs = []; keeper = null; bed = null
   }
   const sync = (a: AreaReading): boolean => {
     const b = a.brood!
-    const key = `${b.young.map((y) => `${y.young.key}${y.young.coat ?? ''}${y.hides}`).join()}|${b.clutches.map((c) => `${c.clutch.key}x${c.clutch.eggs.length}`).join()}|${a.area.nursery ? `${a.area.nursery.corner}${a.area.nursery.turn}` : ''}`
+    const key = `${b.young.map((y) => `${y.young.key}${y.young.coat ?? ''}${y.hides}`).join()}|${b.clutches.map((c) => `${c.clutch.key}x${c.clutch.eggs.length}`).join()}|${a.area.nursery ? `${a.area.nursery.corner}${a.area.nursery.turn}` : ''}|${a.area.brood?.lamp ?? ''}`
     if (key === made && keeper) return false
     made = key
     const was = young.map(({ key: k, x, z, facing }) => ({ k, x, z, facing }))
     clear()
     const mid = groundOf(a)!
     keeper = getAsset('person.keeper', assetSpec('person.keeper').size, 0, 'builder')
+    if (b.young.some((y) => y.hides === null && y.young.key === a.area.brood?.lamp)) {
+      bed = getAsset('keeper.bed', assetSpec('keeper.bed').size, 0, 'builder')
+      bed.root.position.set(mid.x + LAMP.x * mid.k, 0.08, mid.z + LAMP.z * mid.k)
+      bed.root.rotation.y = LAMP.facing
+      bed.root.scale.setScalar(LAMP.scale * mid.k)
+      root.add(bed.root)
+    }
     young = b.young.filter((y) => y.hides === null).map((y, i) => {
       const asset = hatchling(pressOf('builder', y.young.genes && lookOf(y.young.species, y.young.genes)), y.young.species)
       setCoat(asset, y.young.coat ?? null)
@@ -145,7 +155,10 @@ export function createYard(parent: Object3D): Yard {
         const caller = row.calls === null ? null : a.area.site.pens.find((p) => p.id === row.calls)
         const call = row.calls === null ? -1 : callAt(row.calls, clock)
         let to: Spot
-        if (!open) to = { ...HUT, facing: 0, clip: 'idle' }
+        const lamp = bed !== null && row.young.key === a.area.brood?.lamp
+        // It goes round with the others behind their keeper; whenever they are let go, and all night, it is under its lamp.
+        if (lamp && (!open || !walking)) to = { x: LAMP.x, z: LAMP.z, facing: LAMP.facing + Math.PI, clip: 'idle' }
+        else if (!open) to = { ...HUT, facing: 0, clip: 'idle' }
         else if (caller && call >= CALL.walk * 0.6) {
           // To the rail nearest the one that calls, side by side.
           const px = (xOf(caller.corner) + 2) * M - mid.x, pz = (yOf(caller.corner) + 2) * M - mid.z
@@ -172,7 +185,7 @@ export function createYard(parent: Object3D): Yard {
         const r = y.asset.root
         r.position.set(y.x, 0.12, y.z)
         r.rotation.y = y.facing
-        r.scale.setScalar(!open && Math.hypot(mid.x + HUT.x * k - y.x, mid.z + HUT.z * k - y.z) < 6 ? 0 : long)
+        r.scale.setScalar(!open && !lamp && Math.hypot(mid.x + HUT.x * k - y.x, mid.z + HUT.z * k - y.z) < 6 ? 0 : long)
         y.asset.setPose(goes ? 'walk' : to.clip === 'walk' ? 'walk' : to.clip, clock * (goes ? 1.7 : 1) + i * 0.8)
       })
       const warm = new Map(a.brood.clutches.map((c) => [c.clutch.key, c]))
