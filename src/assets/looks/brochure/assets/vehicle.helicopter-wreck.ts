@@ -130,10 +130,11 @@ function brokenTail(m: Cut, nose: boolean) {
   })
 }
 
+/** 0 rolled, 1 nose down; and by day, where it lies there still the morning after (R409), 2 and 3 the same two. */
 export default define('vehicle.helicopter-wreck', (press, variant) => {
-  if (!press.night) return nightOnly(press)
+  if (!press.night && variant < 2) return nightOnly(press)
   const m = new Cut(press),
-    nose = variant === 1
+    nose = variant % 2 === 1
   m.surface = tile.aircraft
   m.disc('#19211c', 0, 0.01, 0, 7, 7, 32)
   // Hardstand paint under the skid marks.

@@ -77,6 +77,8 @@ export interface RideHand {
   pick(): boolean
   /** Right click: the last of it back; false with nothing in hand. */
   back(): boolean
+  /** The key that takes back: what was last done to the drawing, or to the open one; false where there is nothing. */
+  undo(): boolean
   putDown(): boolean
   turn(): boolean
   /** A press that takes a post up and moves it, or draws a track along. */
@@ -157,6 +159,7 @@ export function createRideHand(host: RideHost): AllRides {
     showing: () => both.some((h) => h.showing()),
     pick: () => (now().holding() ? now().pick() : both.some((h) => h.pick())),
     back: () => now().back(),
+    undo: () => now().undo(),
     putDown: () => both.map((h) => h.putDown()).some(Boolean),
     turn: () => both.some((h) => h.turn()),
     draws: () => (now().holding() ? now().draws() : both.some((h) => h.draws())),

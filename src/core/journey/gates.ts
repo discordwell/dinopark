@@ -28,6 +28,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, leftDone, litFor } from './deeds.ts'
+import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
 
@@ -124,7 +125,16 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
     ...j, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
-  return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
+  const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
+  return { ...act, journey: kept, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
+}
+
+/** The journey as his last road closes it, on which no gate shuts behind him: who fell there, and what lies there. */
+export function closedLeg(act: BreachAct): Journey | undefined {
+  const { journey: j } = act
+  if (j?.leg.kind !== 'road') return j
+  const lies = leavesLying(act)
+  return { ...j, ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
 }
 
 /** Whether a step of his is heard now, `ticks` into the dark between two legs, though he holds no key (LEG_GATE.steps): his own two feet, and not a jeep's wheels. */

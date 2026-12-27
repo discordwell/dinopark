@@ -22,14 +22,14 @@ export function offWindow(window: { readonly width: number; readonly height: num
 }
 
 const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355);z-index:3}
-.dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
+.dp-edge.through{pointer-events:none}.dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
 /** Whether one of the page's marks points to ground that is off the window. */
 export const pointsOff = (page: ParentNode): boolean => page.querySelector('.dp-edge.off:not([hidden])') !== null
 /** A star, for the best ground there is. */
 export const GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
 
 /** The mark itself, its point towards what is off the window; a click on it goes there and builds nothing where it stands. */
-export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** It stands over the place itself, on the window, and points down at it. */ readonly over?: boolean } | null, margin: number, covered: (at: Point) => boolean): void } {
+export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** It stands over the place itself, on the window, and points down at it; 'through': and a click there is for the ground under it. */ readonly over?: boolean | 'through' } | null, margin: number, covered: (at: Point) => boolean): void } {
   const el = Object.assign(document.createElement('button'), { className: 'dp-edge', hidden: true, ariaLabel: 'Show it' }), style = document.createElement('style')
   style.textContent = CSS
   el.addEventListener('click', go)
@@ -40,6 +40,7 @@ export function createEdgeButton(parent: HTMLElement, go: () => void): { show(ma
       el.hidden = mark === null
       if (!mark) return
       // Off the window, and not under a panel on it: there the map has to be slid (slides.ts).
+      el.classList.toggle('through', mark.over === 'through')
       el.classList.toggle('off', mark.at.x < 0 || mark.at.y < 0 || mark.at.x > innerWidth || mark.at.y > innerHeight)
       const at = mark.over ? mark.at : edgeMark({ width: innerWidth, height: innerHeight }, mark.at, margin, covered)
       const angle = mark.over ? 90 : (Math.atan2(mark.at.y - innerHeight / 2, mark.at.x - innerWidth / 2) * 180) / Math.PI, key = `${mark.colour}:${mark.icon}:${Math.round(angle)}`

@@ -68,6 +68,9 @@ export const FB_VIEW = {
    */
   towerSpotOpacity: 0.5,
   towerEdgePixels: 34,
+  /** A marked square whose side is fewer pixels than this has its mark standing over it, so many above its middle. */
+  goldSmallPixels: 64,
+  goldMarkUp: 30,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,
   /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */

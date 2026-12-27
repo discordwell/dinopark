@@ -13,6 +13,7 @@ import { LANDMARKS } from '../../core/data/landmarks.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import type { Isle } from '../../core/areas/state.ts'
+import type { LitterNow } from '../../core/areas/litter.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
 /** How many times the night's they are drawn, as every house here is drawn over its size: the ribs as wide as the road wants. */
@@ -36,6 +37,22 @@ function bridge(m: Cut): void {
   }
 }
 
+/** How many times life size each is drawn: as the van that fetches an animal (builder/fetched.ts), and the helicopter less, which is long. */
+const LITTER_TIMES = { jeep: 2.7, helicopter: 2, tree: 2.7 } as const
+function posed(name: 'vehicle.box' | 'vehicle.helicopter-wreck' | 'prop.jeep', clip: string, t: number, variant = 0): AssetInstance {
+  const a = getAsset(name, assetSpec(name).size, variant, 'builder')
+  a.setPose(clip, t)
+  return a
+}
+/** A great tree down across the road: its trunk along its own X, root and all, and what is left of its crown. */
+function fallenTree(): AssetInstance {
+  const m = new Cut(lookStock('builder'))
+  m.beam('#8a7159', [-4.3, 0.6, 0], [4.3, 0.55, 0], 1.15)
+  for (const [y, z] of [[0.2, 0.9], [1.5, 0.5], [1.1, -0.9], [0.1, -0.7]] as const) m.beam('#7b644e', [-4.2, 0.6, 0], [-5.2, y, z], 0.3)
+  for (const [x, z, r, ink] of [[4.7, 0.9, 1.5, '#3f9a55'], [6, -0.6, 1.7, '#57b05c'], [4.9, -1.1, 1.2, '#4aa556']] as const) m.lathe(() => ink, [[0, r * 0.8, r * 0.7, x, z], [r * 0.7, r * 1.1, r, x, z], [r * 1.3, r * 0.75, r * 0.7, x, z], [r * 1.55, 0.05, 0.05, x, z]], 7)
+  return instance(m.finish())
+}
+const THING: Readonly<Record<LitterNow['what'], () => AssetInstance>> = { helicopter: () => posed('vehicle.helicopter-wreck', 'idle', 0, 2), jeep: () => posed('prop.jeep', 'wreck', 0, 1), tree: fallenTree }
 /** At the road's edge, on the side he fell: among the trees that begin a little further off a wreath lay half under a crown. */
 const EDGE = 13
 function atTheEdge(p: Vec2): Vec2 {
@@ -44,7 +61,7 @@ function atTheEdge(p: Vec2): Vec2 {
   return { x: q.at.x + q.along.z * side * EDGE, z: q.at.z - q.along.x * side * EDGE }
 }
 
-export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; dispose(): void }
+export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; /** What the night left lying, and the lorries that take it (R409), as it is now. */ lies(all: readonly LitterNow[]): void; dispose(): void }
 export function createRoadside(): Roadside {
   const m = new Cut(lookStock('builder')), root = new Group()
   LANDMARKS.forEach(({ what, x, z, turn }, i) => {
@@ -54,6 +71,7 @@ export function createRoadside(): Roadside {
   m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
   const stands = instance(m.finish())
   root.add(stands.root)
+  const lying = new Map<string, AssetInstance>()
   let laid: Isle['fell'], wreaths: AssetInstance[] = []
   const clear = (): void => { for (const w of wreaths) { w.root.removeFromParent(); w.dispose() } wreaths = [] }
   return {
@@ -72,6 +90,20 @@ export function createRoadside(): Roadside {
         return w
       })
     },
-    dispose() { clear(); stands.dispose(); root.removeFromParent() },
+    lies(all) {
+      const keep = new Set(all.flatMap((l) => [l.key, ...(l.lorry ? [`${l.key}:lorry`] : [])]))
+      for (const [key, a] of lying) if (!keep.has(key)) { a.root.removeFromParent(); a.dispose(); lying.delete(key) }
+      const put = (key: string, make: () => AssetInstance, times: number, at: Vec2, turn: number): void => {
+        let a = lying.get(key)
+        if (!a) { lying.set(key, (a = make())); a.root.scale.setScalar(times); root.add(a.root) }
+        a.root.position.set(at.x, 0.1, at.z)
+        a.root.rotation.y = turn
+      }
+      for (const l of all) {
+        put(l.key, () => THING[l.what](), LITTER_TIMES[l.what], l.at, l.turn)
+        if (l.lorry) put(`${l.key}:lorry`, () => posed('vehicle.box', 'closed', 9), LITTER_TIMES.jeep, l.lorry.at, l.lorry.turn)
+      }
+    },
+    dispose() { clear(); for (const a of lying.values()) a.dispose(); lying.clear(); stands.dispose(); root.removeFromParent() },
   }
 }

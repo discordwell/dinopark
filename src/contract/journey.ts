@@ -49,6 +49,8 @@ export interface Journey {
   readonly crossed?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
   readonly stood?: readonly number[]
+  /** R409: what lies about in the areas and on the roads he has been over. */
+  readonly litter?: readonly LitterThing[]
   /** R399, of the area he is in (core/journey/deeds.ts): the rounds he has fired in it, the squares he has gone over on foot, and the pens whose animal stood before him while his gun was loaded. */
   readonly shots?: number
   readonly trod?: readonly number[]
@@ -75,6 +77,8 @@ export interface LedInto { readonly pen: number; readonly slept: boolean; readon
 /** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
 export type Deed = 'lamp' | UnaskedWhat
 
+/** R409: something that lay about on his way, at its place on the island's map, metres; `turn`: its front, radians from +Z toward +X (a tree lies along its own X). */
+export interface LitterThing { readonly what: 'helicopter' | 'jeep' | 'tree'; readonly x: number; readonly z: number; readonly turn: number }
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
   /** R389: the pens whose animals know him since: he has stood by them at their fence, or one bit him and he let it live. Absent: none. */

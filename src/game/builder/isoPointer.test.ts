@@ -23,6 +23,30 @@ describe('a mouse at the window\'s edge', () => {
   })
 })
 
+// day-6, 2026-12-26 (D263): the map moved by itself as it was about to click, and an animal was not set down.
+describe('a click', () => {
+  afterEach(() => void vi.unstubAllGlobals())
+  it('is for what lay under the pointer as the button went down, wherever the map has gone since', () => {
+    const on = { addEventListener: () => {}, removeEventListener: () => {} }, heard = new Map<string, (e: unknown) => void>()
+    vi.stubGlobal('window', { ...on, innerWidth: 1280, innerHeight: 720 })
+    vi.stubGlobal('document', on)
+    const canvas = { addEventListener: (type: string, f: (e: unknown) => void) => heard.set(type, f), removeEventListener: () => {}, setPointerCapture: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), style: {} } as unknown as HTMLCanvasElement
+    const picked: { i: number; j: number }[] = [], during: unknown[] = []
+    const p = createIsoPointer({ canvas, camera: createIsoCamera(), scene: new Scene(), grid: { cellSize: 24, origin: { x: 0, z: 0 } }, bounds: { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }, view: { target: { x: 300, z: 200 }, step: 3 }, onPick: (h) => { picked.push(h.cell); during.push(p.hover()?.cell) } })
+    const at = { button: 0, pointerId: 1, clientX: 640, clientY: 360, pointerType: 'mouse' }
+    heard.get('pointerdown')!(at)
+    heard.get('pointermove')!(at)
+    const meant = p.hover()!.cell
+    p.show({ target: { x: 420, z: 300 }, step: 3 })
+    p.frame(0.1, false)
+    expect(p.hover()!.cell).not.toEqual(meant)
+    heard.get('pointerup')!(at)
+    expect(picked).toEqual([meant])
+    expect(during).toEqual([meant])
+    expect(p.hover()!.cell).not.toEqual(meant)
+  })
+})
+
 describe('the pan keys', () => {
   const far = (v: { x: number; z: number }) => Math.hypot(v.x, v.z)
   it('never move the view further in one slow frame than in a quick one (a stranger at three frames a second was thrown to the map edge)', () => {

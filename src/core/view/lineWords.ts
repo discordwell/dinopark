@@ -55,6 +55,9 @@ export const LINE_HAND = {
   path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
   loses: (names: string): string => `It takes what hides the works from ${names}`,
   back: 'Right click takes the last one back.',
+  /** Under the pointer, before the press: what it would take up, or that it adds a tower (day-6 pulled at a tower and had a second one). */
+  takes: (station: boolean): string => `Pull it, and the ${station ? 'station' : 'tower'} goes along.`,
+  takesCable: (m: number): string => `Pull the cable here for one more tower: ${sum(m)}.`,
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
   onPath: 'No tower stands on a path, and a last station has no room here. The lit squares take a tower.',
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */

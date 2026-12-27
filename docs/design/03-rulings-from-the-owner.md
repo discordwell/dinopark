@@ -865,6 +865,17 @@ On the nurse's wall, a page beside the family's, hang the animals he drew; and o
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
 game and into its file. Undo: `hasWall` false in `breedGame.ts`. `src/game/areas/hisWall.ts`, `src/game/app/gameSave.ts` (`Hung`).
 
+**R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
+or word. That is the worst thing about the morning". So one of those who came home says good morning, with his own face, before a letter comes and before anybody speaks of money: who is with him, and who is not ("Okafor was in the room with
+you as it began"). From then on, for as long as the island stands, each works at a guard station (a keepers' yard where there is none), whose card has his name and face; he can be seen before its door and pointed at; and of an afternoon one of
+them goes to the stone or the wreath of somebody who did not come back. Who died is spoken of by them and by nobody else: with none of them alive nobody says good morning. An animal's card tells for eight days that it was out in that night, and
+what it was to him; and the strip says how many were hurt, or that it was the night. Undo: `Isle.crew` never set. `src/core/areas/crew.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`.
+
+**R409. What the night left lies there.** The coordinating session's (2026-12-27, `home/late`), reversible; the same playtester: "I saw no wreck and no siren." The wrecked helicopters lie on the airfield in the morning, the smashed jeeps by
+the roads, the jeep he left where it stopped, and the trees across a road, each where it lay. The day after the first a lorry comes for each jeep and tree, one after another, stands by it, and tows it along the island's roads to the landing; the
+helicopters have a day more. What stood below ground nobody sees by day. By the town's gate its lamp stands, and the street behind it has its walls. Undo: `LITTER.lies` 0 and no `litter` in the morning's entry. `src/core/areas/litter.ts`,
+`src/core/journey/leavesLying.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
@@ -969,6 +980,18 @@ Watched and heard on 2026-12-26 (`home/evening`), when it had been seen on still
 where they are seen best, comes with the last of them to its stand and travels without a jolt (`lineFocus`, `gfx/rigs/follow.ts`); it is evening from the first step on, and light makes what it falls on brighter
 in its own colours in place of white (`LIT_UP`); the rockets of the end open in the picture; it has a waltz of its own that ends as the photograph is taken (`core/data/eveningTune.ts`), and the zoo's tune, the
 stations' and the till are silent for it; the photograph is held up through the night, and the panels and the next letter come with the morning.
+
+**R406. Whoever is ahead of a letter is asked whether he would go further.** The coordinating session's (2026-12-26, `home/own-way`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and for day-6, who knows such
+games and met every ask of the zoo two to four days early: "is this a phone game?", "nice, funny, probably done by tonight". Under a stamp set before the letter's own day its party says, in its own voice, what it would come to see on that day,
+and three sums: what comes now, what the morning after if it is there, what if it is not. The founders would see all three kinds they have hatched, or stand before one; the Welfare Board a pool, shade and a post at every rail, or company for
+one that has none of its kind; the investors one kind more from one ride, or a hundred more still here at seven (`running/further.ts`, `view/furtherWords.ts`; what each asks and why: `round-15/further.md`). The money now is what "OK" is, and saying
+nothing; the next letter comes the next morning either way. Measured over forty zoos and three scripted builders (`tools/play/wise/further.ts`): going further was right in 38, 58 and 67 of a hundred for the three letters, more often for whoever
+had money lying about (51, 63, 75) than for whoever had none (25, 53, 58), and what they wanted was there in 69, 95 and 79. Undo: `FURTHER.pays` empty.
+
+**R407. The gold steps back for whoever does well without it.** The coordinating session's (2026-12-26, `home/own-way`), reversible; day-6: "The gold square and the gold frame play the game for me if I let them." Whoever has set three animals
+down elsewhere than on the assistant's gold square and was no worse off for it (as well fed, as clear a view, nine tenths of the guests for the money) no longer sees the square, nor the gold frame round the animal he would buy: "You do not need
+me for this. Call me." His key (F), held, or his button under the list has both back at once, for what is in hand, and pressed once more for good. One set on the gold takes one back from the count, so whoever goes by it never sees a difference
+(`game/running/ownWay.ts`, `view/goodSpot.ts` `judged`). It goes with the browser, as the keys do. Undo: `OWN_TIMES` Infinity.
 
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
