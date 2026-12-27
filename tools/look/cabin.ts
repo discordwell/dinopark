@@ -91,7 +91,7 @@ await driveBuild(3710, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
     await page.evaluate(([s, u, map]) => {
-      const act = (hold: object): void => window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, map: false, ...hold } } as never)
+      const act = (hold: object): void => { window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, map: false, ...hold } } as never) }
       if (map === true) { act({ map: true }); window.__dino!.step(1 / 30); act({}); for (let i = 0; i < 40; i++) window.__dino!.step(1 / 30); return }
       for (let i = 0; i < Math.max(2, Math.round((s as number) * 30)); i++) { act({ use: u === true }); window.__dino!.step(1 / 30) }
     }, [seconds, use === true, name === 'map'] as const)
