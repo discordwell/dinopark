@@ -1,7 +1,7 @@
 /** Unit `breach-animals`. The actors and the headline when the breach starts, and where each pen is. */
 import { onOwnSide } from '../tunnels.ts'
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
-import type { PenId, SiteCell } from '../../../contract/ids.ts'
+import type { PackId, PenId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import type { HunterIs } from '../../../contract/journey.ts'
 import { FODDER, LONG, STANDS_CLEAR } from '../../data/animals.ts'
@@ -128,6 +128,9 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
   return { x: a.feedsAt.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: a.feedsAt.z + exact.sin(angle) * FODDER.feedSpreadMetres }
 }
 
+/** Whose an animal is, away from them with a round of his in it or not (R423). For who hunts with whom ask `Actor.pack`. */
+export const packOf = (a: Pick<Actor, 'pack' | 'grazed'>): PackId | null => a.pack ?? a.grazed?.away?.pack ?? null
+
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
 export function indexInPack(level: BreachLevel, a: Actor): number {
   if (a.pack === null) return 0
@@ -142,8 +145,9 @@ export function indexInPack(level: BreachLevel, a: Actor): number {
 
 /** R427: who an animal of a pack is by day; null: nobody he knows; undefined: it is in no pack, or on a night whose hunters are not told apart. */
 export function whoIs(level: BreachLevel, a: Actor): HunterIs | null | undefined {
-  const who = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.who
-  return who === undefined ? undefined : (who[indexInPack(level, a)] ?? null)
+  // One that was only grazed is of no pack while it is off (R423), and is who it is.
+  const pack = packOf(a), who = pack === null ? undefined : level.packs.find((p) => p.id === pack)?.who
+  return who === undefined ? undefined : (who[indexInPack(level, { ...a, pack })] ?? null)
 }
 
 // ---------------------------------------------------------------- pens

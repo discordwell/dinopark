@@ -12,7 +12,7 @@ const stage = openStage()
 /** Kind, pose, from how far round it (degrees), metres. */
 const WORST = [
   ['dilophosaurus', 'looks', 0, 2], ['dilophosaurus', 'tracks', 0, 5], ['dilophosaurus', 'sleeps', 180, 10], ['dilophosaurus', 'eats', 45, 5], ['dilophosaurus', 'coils', 180, 2],
-  ['velociraptor', 'walks', 0, 5], ['velociraptor', 'sniffs', 0, 5], ['velociraptor', 'sleeps', 90, 5], ['velociraptor', 'comes', 0, 5], ['velociraptor', 'growls', 90, 5],
+  ['velociraptor', 'walks', 0, 5], ['velociraptor', 'sniffs', 0, 5], ['velociraptor', 'sleeps', 90, 5], ['velociraptor', 'comes', 0, 5], ['velociraptor', 'growls', 90, 5], ['velociraptor', 'screams', 0, 3], ['dilophosaurus', 'screams', 45, 5],
 ] as const
 
 describe('the picture and the rules have one body', () => {

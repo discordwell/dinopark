@@ -108,6 +108,9 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   for (const a of his) expect(coats?.[`actor:${a.id}`]).toBe('violet')
   expect(Object.entries(coats ?? {}).filter(([k, c]) => k.startsWith('actor:') && c === 'violet')).toHaveLength(first.breach.actors.some((a) => (a.pen as number | null) !== null && coats?.[`actor:${a.id}`] === 'violet') ? 1 : his.length)
 
+  // One that was only grazed is of no pair while it is off by itself (R423), and is who it is.
+  for (const a of first.breach.actors) if (a.pack !== null) expect(whoIs(first.level, { ...a, pack: null, grazed: { away: { pack: a.pack } } } as unknown as typeof a)).toEqual(whoIs(first.level, a))
+
   // A night begun before this goes on with the hunters it has.
   const { hunters: _h, ...old } = first.journey, was = { ...old, leg: { kind: 'area' as const, area: 'landing' as const } }, older = layLeg(isle, was)
   expect(older.level.packs.every((p) => p.who === undefined)).toBe(true)

@@ -13,6 +13,7 @@ import type { HadHunters, HisHunters, HomeOf, HuntersOf, Journey } from '../../c
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
 import { looseIn, namedIn } from '../areas/roamers.ts'
+import { packOf } from '../breach/animals/spawn.ts'
 import type { Area, Isle } from '../areas/state.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -59,7 +60,7 @@ export function hadAfter(was: HadHunters, level: Pick<BreachLevel, 'packs' | 'ro
   let { came, fell } = was
   for (const p of level.packs) {
     if (p.who === undefined) continue
-    const own = p.cause.kind === 'fence' || p.cause.kind === 'stun', bodies = b.actors.filter((a) => a.pack === p.id).sort((x, y) => x.id - y.id)
+    const own = p.cause.kind === 'fence' || p.cause.kind === 'stun', bodies = b.actors.filter((a) => packOf(a) === p.id).sort((x, y) => x.id - y.id)
     p.who.forEach((h, i) => {
       if (h === null) return
       const home = { area: h.area, home: h.home }

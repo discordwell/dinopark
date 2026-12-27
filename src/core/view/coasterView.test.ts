@@ -4,7 +4,7 @@ import { drawingsLeft, setDown, stood } from '../frontback/coasterAct.ts'
 import { readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
-import { xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
+import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
 import { NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, misfitsOf, type CoasterHold } from './coasterView.ts'
@@ -39,6 +39,18 @@ describe('laying a coaster never ends in a silence', () => {
 })
 
 /** day-1, step 719: "Nothing spoils it" stood under a strip with the keepers' lane crossed out on it, for a dull stretch was worse. */
+// day-7, 2026-12-27 (D333): it wanted its track home through the strip beside its own, which was for sale: no ring there and no word why.
+it('says over land that is not ours that it is not, before anything else, and whether it can be bought', () => {
+  const whole = playRunning(5, 'careful', { days: 8, leaves: true }).run.park, park = { ...whole, round: 2, bought: 0, cashM: 1000 }, sale = plotOnOffer(park)!
+  const post = stationSpots(park).find((s) => s.post.what === 'station' && s.wayM < 0.5)!.post as Extract<ReturnType<typeof stationSpots>[number]['post'], { what: 'station' }>
+  const hold: CoasterHold = { ...NO_COASTER, station: { corner: post.corner, turn: post.turn, door: post.door, flip: false } }
+  const says = (h: CoasterHold, x: number): string[] => { const at = { x: x + 0.5, y: 9.5 }, aim = aimCoaster(park, h, at)!; return coasterSays(park, h, aim, groundOf(park, h), null, null, { guests: 0, loses: [] }, 1000).map((r) => r.text) }
+  for (const h of [NO_COASTER, hold]) {
+    expect(says(h, sale.x)[0]).toMatch(/not ours.*for sale/)
+    if (sale.x + sale.columns < W) expect(says(h, sale.x + sale.columns)[0]).toBe('This land is not ours.')
+    expect(says(h, sale.x - 1).join(' ')).not.toMatch(/not ours/)
+  }
+}, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {
   const { park } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run, [r] = [...readCoasters(park).values()]
   expect(r!.worst!.mark).toBe('dull')

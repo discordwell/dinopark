@@ -11,11 +11,12 @@
  */
 import type { AssetName } from '../../contract/asset-names.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
+import type { BodyPart } from '../../contract/breach.ts'
 import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
 
 import { BODY_ROOM, EYES, GAIT, GROWL_BODY, LIFE, NOTICE } from '../data/look.ts'
-import { ASLEEP, FRAMES, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
+import { ASLEEP, FRAMES, GRAZED_BODY, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { stoodBack } from '../view/stoodBack.ts'
@@ -23,11 +24,14 @@ import { stoodBack } from '../view/stoodBack.ts'
 /** What an animal of a prowling pair does (FirstPersonView.prowls). */
 export type NightDoes = Does | 'comes'
 
-const DOING: Readonly<Partial<Record<NightDoes, HoldName>>> = { walks: 'walk', goes: 'track', listens: 'look', looks: 'stare', sniffs: 'scent', guards: 'guard' }
+const DOING: Readonly<Partial<Record<NightDoes, HoldName>>> = { walks: 'walk', goes: 'track', listens: 'look', looks: 'stare', sniffs: 'scent', guards: 'guard', screams: 'cry' }
+/** Held so, a hunter's head is on you whatever its pair knows of you. */
+export const AT_YOU: ReadonlySet<HoldName> = new Set<HoldName>(['warn', 'coil', 'spring', 'cry', 'down'])
 
 /** How a two-legged one holds itself: by what its pair has it do, where that is not told by its clip; else by its clip. */
-export function holdOf(e: Pick<EntityView, 'clip'>, looks: boolean, does: NightDoes | undefined): HoldName {
-  const doing = does === undefined ? undefined : DOING[does]
+export function holdOf(e: Pick<EntityView, 'clip' | 'hurt'>, looks: boolean, does: NightDoes | undefined): HoldName {
+  // R423: with a round in its tail or a foot it is down on the ground, and no more on its feet.
+  const doing = does === undefined ? undefined : does === 'lies' && e.hurt !== undefined ? 'down' : DOING[does]
   if (doing !== undefined) return doing
   switch (e.clip) {
     case 'warn': case 'roar': case 'feint': case 'wait': return 'warn'
@@ -83,7 +87,7 @@ const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); r
  * radians. `toYou`: how far round from the way its body lies you are; off to its side you have the near eye: the far one would turn its face round over its own back.
  */
 export function eyesYouFrom(name: HoldName, toYou: number, clipTime: number, seed: number, seconds: number): number {
-  const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((clipTime - 0.12) / 0.3) : 0
+  const eyed = name === 'warn' || name === 'look' || name === 'down' ? 0.62 : name === 'coil' ? 0.62 * smooth((clipTime - 0.12) / 0.3) : 0
   return eyed * (Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : exact.sin(seconds / 3.1 + seed * 40) > 0 ? 1 : -1)
 }
 
@@ -145,6 +149,10 @@ export interface Bar {
   readonly ra: number
   readonly rb: number
   readonly flat: number
+  /** R423: what of the body it is; absent: its trunk, its neck or its head, a thigh. */
+  readonly part?: Exclude<BodyPart, 'trunk'>
+  /** A thigh of a leg that goes, at one place of its swing: it counts as the trunk where the round meets nothing else of it (roundMeets). */
+  readonly thigh?: true
 }
 
 type Yz = readonly [y: number, z: number]
@@ -192,9 +200,12 @@ function strideOf(k: number, speed: number): number {
   return going * stride * (1 - Math.max(0.36 + 0.28 * run * run * (3 - 2 * run), 1 - (0.94 * k) / stride)) * 0.5
 }
 
+/** R423: the rings of its spine that are its tail: those behind the last over its hips, from which on it is thinner than they are. */
+const TAIL_RINGS = 5
+
 /** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you; `stirs`: what its bent head does;
- * `sunk`: how far into its coil it is; `leapt`: how far up in its leap. */
-function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stirs, sunk, leapt }: { readonly gaze: { readonly across: number; readonly down: number } | null; readonly speed: number; readonly stirs: ReturnType<typeof headStirs>; readonly sunk: number; readonly leapt: number }): Bar[] {
+ * `sunk`: how far into its coil it is; `leapt`: how far up in its leap; `hangs`: how much lower it holds its tail. */
+function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stirs, sunk, leapt, hangs }: { readonly gaze: { readonly across: number; readonly down: number } | null; readonly speed: number; readonly stirs: ReturnType<typeof headStirs>; readonly sunk: number; readonly leapt: number; readonly hangs: number }): Bar[] {
   const frame: Frame = FRAMES[kind]
   const held = (n: HoldName): Hold => frame.holds?.[n] ?? HOLDS[n]
   // Sinking into its coil out of its call it is on the way from the one to the other.
@@ -228,7 +239,7 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
   const tails: { readonly from: Yz; readonly p: number }[] = []
   let from = plus(hip, turned(minus(t1, pelvis), back))
   for (const [i, bone] of [t1, t2, t3, t4].entries()) {
-    const p = H.tail + 0.05 - 0.02 * i
+    const p = H.tail + hangs + 0.05 - 0.02 * i
     tails.push({ from, p })
     const next = [t2, t3, t4][i]
     if (next !== undefined) from = plus(from, turned(minus(next, bone), p))
@@ -249,7 +260,7 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
     const [p, q] = [on(Math.max(0, n - 1)), on(n)]
     return [mix(p[1], q[1], share), mix(p[0], q[0], share), w, h]
   })
-  const bars = tube(posed)
+  const bars = tube(posed).map((bar, i): Bar => (i < TAIL_RINGS ? { ...bar, part: 'tail' } : bar))
   const S = SKULLS[kind]
   const [across, down] = gaze === null ? [0, DOWN[name] ?? 0.06] : [gaze.across, gaze.down]
   const reach = S.reach * 0.9
@@ -260,7 +271,8 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
   // Which foot is where as it goes only the screen's clock says: a leg is met anywhere in its swing.
   const swing = 0.8 * strideOf(k, speed)
   for (const side of [1, -1]) {
-    const x = side * frame.hipX
+    // Its front is +Z and up is +Y: its left is +X.
+    const x = side * frame.hipX, part = side > 0 ? 'left' : 'right'
     const socket = plus(hip, turned([-0.03 * k, 0], back))
     // Its feet stay where they stood in its call while the hips go back.
     const rest = (name === 'coil' && sunk < 1 ? was.lean : H.lean) * k + 0.05 * k
@@ -273,10 +285,10 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
       if (longOf(gap) > most) ankle = [socket[0] + (gap[0] * most) / longOf(gap), socket[1] + (gap[1] * most) / longOf(gap)]
       const knee = kneeOf(socket, ankle, thigh, shin)
       bars.push(
-        { a: [x, socket[0], socket[1]], b: [x, knee[0], knee[1]], ra: 1.15 * thick, rb: 0.5 * thick, flat: 0.6 },
-        { a: [x, knee[0], knee[1]], b: [x, ankle[0], ankle[1]], ra: 0.5 * thick, rb: 0.3 * thick, flat: 0.8 },
-        { a: [x, ankle[0], ankle[1]], b: [x, toe[0] + 0.1 * thick, toe[1]], ra: 0.25 * thick, rb: 0.22 * thick, flat: 1 },
-        { a: [x, toe[0] + 0.1 * thick, toe[1]], b: [x, toe[0] + 0.05 * thick, toe[1] + toes], ra: 0.25 * thick, rb: 0.1 * thick, flat: 1.8 },
+        { a: [x, socket[0], socket[1]], b: [x, knee[0], knee[1]], ra: 1.15 * thick, rb: 0.5 * thick, flat: 0.6, ...(feet.length > 1 ? { thigh: true as const } : {}) },
+        { a: [x, knee[0], knee[1]], b: [x, ankle[0], ankle[1]], ra: 0.5 * thick, rb: 0.3 * thick, flat: 0.8, part },
+        { a: [x, ankle[0], ankle[1]], b: [x, toe[0] + 0.1 * thick, toe[1]], ra: 0.25 * thick, rb: 0.22 * thick, flat: 1, part },
+        { a: [x, toe[0] + 0.1 * thick, toe[1]], b: [x, toe[0] + 0.05 * thick, toe[1] + toes], ra: 0.25 * thick, rb: 0.1 * thick, flat: 1.8, part },
       )
     }
   }
@@ -330,7 +342,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
   if (asleep !== undefined) return { at: place, yaw, scale, bars: largeBars(asleep) }
   const name = holdOf(e, looks, does)
   const frame: Frame = FRAMES[kind]
-  const aims = looks || (frame.gentle !== true && (name === 'warn' || name === 'coil' || name === 'spring'))
+  const aims = looks || (frame.gentle !== true && AT_YOU.has(name))
   const head = e.at.y + frame.hip * scale
   const toYou = wrap(exact.atan2(eye.x - at.x, eye.z - at.z) - yaw), seed = seedOf(e.key)
   const gaze = aims ? {
@@ -341,6 +353,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
     gaze, speed: speed / scale, stirs: headStirs(name, seed, seconds),
     sunk: e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1,
     leapt: name === 'spring' ? exact.sin(Math.PI * Math.min(1, e.clipTime / LEAP.seconds)) : 0,
+    hangs: e.hurt === 'tail' ? GRAZED_BODY.tail : 0,
   }) }
 }
 
@@ -357,18 +370,22 @@ export function middleOf(seen: Seen, eye: Spot): Spot {
   return { x: at.x + x * cos + z * sin, y: at.y + y, z: at.z - x * sin + z * cos }
 }
 
+/** Where a round meets a body: how far along its line, metres from the eye, and what of it. */
+export interface Met { readonly metres: number; readonly part: BodyPart }
+
 /**
- * How far along its line (metres from the eye) a round flown along `way`, a step of length 1, meets the body of `seen`; null where
- * it passes it, or meets it no nearer than `reach`.
+ * Where a round flown along `way`, a step of length 1, meets the body of `seen`; null where it passes it, or meets it no nearer than `reach`.
+ * R423: its back, its neck or its head before all else, whatever of it the round goes through on its way there: a tail before the hips it hangs from stops nothing. A shin or a foot before a thigh: as one walks each leg
+ * is met anywhere in its swing, and a thigh that is not where it is drawn just now is no reason that a round under the knee he sees should kill.
  */
-export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): number | null {
+export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): Met | null {
   const { at, yaw, scale, bars } = bodyOf(seen, eye)
   const [sin, cos] = [exact.sin(yaw), exact.cos(yaw)]
   // The eye and the way in the body's own frame, its front +Z, at scale 1.
   const own = (x: number, y: number, z: number): readonly [number, number, number] => [(x * cos - z * sin) / scale, y / scale, (x * sin + z * cos) / scale]
   const o = own(eye.x - at.x, eye.y - at.y, eye.z - at.z)
   const u = own(way.x, way.y, way.z)
-  let best: number | null = null
+  let best: Met | null = null, first = 0
   for (const bar of bars) {
     // Across, the frame is drawn in until the bar is round; lines stay lines.
     const f = bar.flat
@@ -382,8 +399,9 @@ export function roundMeets(seen: Seen, eye: Spot, way: Spot, reach: number): num
     const gap = exact.hypot(px + dx * t - ux * s, py + dy * t - uy * s, pz + dz * t - uz * s)
     const radius = bar.ra + (bar.rb - bar.ra) * t + SLACK / scale
     if (gap > radius) continue
-    const met = Math.max(0, s - Math.sqrt((radius * radius - gap * gap) / uu))
-    if (met < reach && (best === null || met < best)) best = met
+    const metres = Math.max(0, s - Math.sqrt((radius * radius - gap * gap) / uu)), part = bar.part ?? 'trunk'
+    const rank = bar.thigh === true ? 0 : part === 'trunk' ? 2 : 1
+    if (metres < reach && (best === null || rank > first || (rank === first && metres < best.metres))) [best, first] = [{ metres, part }, rank]
   }
   return best
 }

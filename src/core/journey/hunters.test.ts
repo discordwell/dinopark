@@ -61,6 +61,9 @@ it('writes down who walked and who fell, each by its own home', () => {
   } as unknown as Pick<BreachLevel, 'packs' | 'rooms'>
   const actors = [[0, 0, 'prowl'], [1, 1, 'dead'], [2, 1, 'dead'], [3, 2, 'dead'], [4, 2, 'prowl']].map(([id, pack, mode]) => ({ id, pack, mode })) as unknown as BreachState['actors']
   const had = hadAfter(NONE_YET, level, { actors }, 0)
+  // One that a round only grazed is off by itself, in no pack (R423): it is counted as who it is, and the one beside it is not taken for it.
+  const off = actors.map((a) => ((a.id as number) === 1 ? { ...a, mode: 'prowl', pack: null, grazed: { away: { pack: 1 } } } : a)) as unknown as BreachState['actors']
+  expect(hadAfter(NONE_YET, level, { actors: off }, 0).fell).toEqual([{ area: 'hatchery', home: 9, n: 1 }])
   // Nettle never left her pen, and died in it; nobody misses the one he did not know.
   expect(had.came).toEqual([{ area: 'landing', home: 12, n: 1, leg: 0 }, { ...saf, n: 2, leg: 0 }])
   expect(had.fell).toEqual([{ ...saf, n: 1 }, { area: 'hatchery', home: 9, n: 1 }])

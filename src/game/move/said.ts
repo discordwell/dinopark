@@ -9,6 +9,8 @@ export interface MoveCard {
   readonly head: string | null
   readonly text: string
   readonly print: MovePrint
+  /** One sentence of ours under his. */
+  readonly beside?: string
 }
 
 /**
@@ -39,7 +41,7 @@ export function saidInOrder(heard: readonly MoveLineId[]): Said[] {
   const out: Said[] = []
   for (const id of heard) {
     const line = MOVE_LINES[id]
-    if (line.show === 'card') out.push({ card: { id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice' } })
+    if (line.show === 'card') out.push({ card: { id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice', ...(id === 'resorts' ? { beside: MOVE_NOTE.yours } : {}) } })
     else if (line.show === 'chat') out.push({ chat: { id, text: line.text, print: CHAT_PRINT[id] ?? null } })
     else if (id === 'clock') out.push({ card: { id, head: null, text: MOVE_NOTE.notice, print: 'notice' } }, { chat: { id, text: MOVE_NOTE.options, print: null } })
   }

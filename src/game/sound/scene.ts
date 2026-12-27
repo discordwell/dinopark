@@ -466,7 +466,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
   return {
     ...animal(a.at, a.kind),
     key: `actor:${a.id}`,
-    voice: voiceOf(a.pack === null ? 1000 + a.id : a.pack),
+    voice: voiceOf(a.grazed?.away?.pack ?? (a.pack === null ? 1000 + a.id : a.pack)),
     ...(stirred ? { stirred } : {}),
     ...(a.mode === 'crouch' ? { crouching: true, coiled: a.timer } : {}),
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
@@ -474,7 +474,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(a.pack === null ? { alone: true as const } : {}),
     ...(coming !== undefined ? { coming } : {}),
     // Sound eleven: hurt and going, in any mode (the view draws a damaged walk and run as Astra's limp): gait.ts hears it.
-    ...(a.damaged ? { limping: true as const } : {}),
+    // R423: and one with a round of his in a foot.
+    ...(a.damaged || (a.grazed !== undefined && a.grazed.where !== 'tail' && a.mode === 'prowl') ? { limping: true as const } : {}),
     // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
     ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
     // Sound thirteen: and runs from you, the pair your round turned.
