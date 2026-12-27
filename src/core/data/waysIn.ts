@@ -8,19 +8,23 @@
  */
 import type { HeartId } from './areas.ts'
 
-/** Under the barn's boards; through the burrow under the mother's nest; along the face of the gorge. In the order of the art's variants (src/assets/looks/brochure/ways). */
-export type WayIn = 'feed' | 'nest' | 'nets'
-export const WAY_IDS: readonly WayIn[] = ['feed', 'nest', 'nets']
+/** Under the barn's boards; through the burrow under the mother's nest; along the face of the gorge; over the high land in a cabin of the cable. In the order of the art's variants (src/assets/looks/brochure/ways). */
+export type WayIn = 'feed' | 'nest' | 'nets' | 'cable'
+export const WAY_IDS: readonly WayIn[] = ['feed', 'nest', 'nets', 'cable']
+/** Those that go under the ground, from a mouth in the area's house to a door of its hall; the cable goes over it (CHAIR). */
+export type WayBelow = Exclude<WayIn, 'cable'>
 
 /** Whose hall has a way of its own. */
-export const WAY_OF: Readonly<Partial<Record<HeartId, WayIn>>> = { stables: 'feed', hatchery: 'nest', aviary: 'nets' }
+export const WAY_OF: Readonly<Partial<Record<HeartId, WayIn>>> = { stables: 'feed', hatchery: 'nest', aviary: 'nets', high: 'cable' }
+/** The same for those with a way under the ground. */
+export const wayBelowOf = (hall: HeartId | undefined): WayBelow | undefined => { const way = hall === undefined ? undefined : WAY_OF[hall]; return way === 'cable' ? undefined : way }
 
 /** What the rules and the art share of a way: how high it is inside, and where its mouth's handle is, in the mouth's own frame (its front +Z, the opening in its middle). */
 export interface WayShape {
   readonly high: number
   readonly handle: { readonly x: number; readonly y: number; readonly z: number }
 }
-export const WAY_SHAPE: Readonly<Record<WayIn, WayShape>> = {
+export const WAY_SHAPE: Readonly<Record<WayBelow, WayShape>> = {
   feed: { high: 2.2, handle: { x: 0, y: 0.95, z: 0.9 } },
   nest: { high: 1.45, handle: { x: 0, y: 0.6, z: 0.95 } },
   nets: { high: 2.7, handle: { x: 0.35, y: 1.05, z: 0.9 } },
@@ -31,23 +35,23 @@ export const WAY_BAYS = { plain: [0, 1, 2], thing: 3 } as const
 
 export const WAY_LAID = {
   /** The hall is laid no nearer to its own way's mouth than the first and no farther than the second, middle to mouth: so long is the passage, less the hall's half and a little more where it turns. */
-  reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayBelow, readonly [least: number, most: number]>>,
   /** How many places the hall is tried on; and no nearer than this to either of its ends does it turn, where that can be had. */
   tries: 14,
   turnsFrom: 10,
   /** So long it is to be, from the hall's door to its outer end: of the places the hall can stand and the ways it can face the one that comes nearest to that. */
-  long: { feed: [55, 92], nest: [34, 54], nets: [55, 92] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  long: { feed: [55, 92], nest: [34, 54], nets: [55, 92] } as Readonly<Record<WayBelow, readonly [least: number, most: number]>>,
   /** One bay; its outer end and the square where it turns are pieces of their own, so far each from their middles. */
   bay: 4,
   foot: 1.5,
   turn: 1.6,
   /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end: along the nets he is to hear a gust come and go before he is under the first of them (walked on the page, 2026-12-27: struck in four seconds). */
-  every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayIn, number>>,
+  every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayBelow, number>>,
   first: 2,
-  last: { feed: 1, nest: 1, nets: 4 } as Readonly<Record<WayIn, number>>,
+  last: { feed: 1, nest: 1, nets: 4 } as Readonly<Record<WayBelow, number>>,
   /** Who sleeps there lies or hangs so far off its middle, along the nets by turns to either hand, and he goes round so much of them. */
-  aside: { feed: 0, nest: 1.15, nets: 0.82 } as Readonly<Record<WayIn, number>>,
-  body: { feed: 0, nest: 0.5, nets: 0.42 } as Readonly<Record<WayIn, number>>,
+  aside: { feed: 0, nest: 1.15, nets: 0.82 } as Readonly<Record<WayBelow, number>>,
+  body: { feed: 0, nest: 0.5, nets: 0.42 } as Readonly<Record<WayBelow, number>>,
 } as const
 
 /** Its boards from the gate to the house (journey/waySigns.ts): metres along the way to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle they are tried; how far back along it whoever comes reads one; drawn so large; its posts, by its middle. */

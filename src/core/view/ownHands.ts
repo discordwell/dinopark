@@ -12,6 +12,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import { CHAIR } from '../data/chair.ts'
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
@@ -75,6 +76,13 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'brake': {
         const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
+      }
+      // R402: the brake, the lamp and the crank of the cabin that goes to the high land's hall.
+      case 'chair': {
+        const x = b.cables![u.line]!.chair!
+        if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+        if (u.part === 'crank') return { grip: 'wheel', at: u.at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0 }
+        return { grip: 'lever', at: u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
       }
       // R389: what nobody asks of him.
       case 'unasked':

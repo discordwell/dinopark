@@ -8,6 +8,7 @@ const boards: Record<WayIn, [string, string, Point[]]> = {
   feed: ['#41241b', '#ffbd3e', [[-1.5, 1], [.53, 1], [1.5, .04], [1.5, -1], [.48, -1], [-1.5, -.2]]],
   nest: ['#902825', '#ffe3ab', [[-1.5, .05], [-1.35, .48], [-.72, .88], [0, 1], [.72, .88], [1.35, .48], [1.5, .05], [1.24, -.64], [.65, -.95], [-.65, -.95], [-1.24, -.64]]],
   nets: ['#143851', '#8ce3e6', [[-1.5, 1], [1.5, 1], [1.5, -.31], [0, -1.26], [-1.5, -.31]]],
+  cable: ['#3b2f4f', '#ffd98a', [[-1.5, .52], [-.2, 1], [1.5, .3], [1.5, -.9], [-1.5, -.9]]],
 }
 
 function picture(m: Cut, way: WayIn, face: string, ink: string) {
@@ -42,6 +43,13 @@ function picture(m: Cut, way: WayIn, face: string, ink: string) {
       stroke([.84 * s, -.6], [-.28 * s, -.47], .088, s < 0 ? .03 : .035)
     }
     stroke([-.22, -.69], [.22, -.69], .112)
+  } else if (way === 'cable') {
+    // A cabin on its cable over a ridge.
+    stroke([-1.36, .5], [1.36, .12], .06)
+    stroke([.02, .3], [.02, -.02], .06)
+    poly(ink, .024, [-.36, -.02], [.4, -.02], [.34, -.5], [-.3, -.5])
+    poly(ink, .02, [-1.36, -.82], [-.9, -.42], [-.5, -.7], [.2, -.82])
+    poly(ink, .02, [.2, -.82], [.8, -.5], [1.36, -.74], [1.36, -.82])
   } else {
     // A swept wing caught across two diamonds. Scalloped membrane under the long finger.
     for (const s of sides) for (let i = 0; i < 5; i++)

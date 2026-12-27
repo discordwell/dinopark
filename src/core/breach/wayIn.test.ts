@@ -11,7 +11,7 @@ import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { FEED, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayIn } from '../data/waysIn.ts'
+import { FEED, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance } from '../geom/vec2.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -33,7 +33,8 @@ function area(id: HeartId): BreachAct {
   }
   return act
 }
-const WAYS = Object.entries(WAY_OF) as [HeartId, WayIn][]
+/** Those that go under the ground; the high land's is chair.test.ts's. */
+const WAYS = (Object.entries(WAY_OF) as [HeartId, WayIn][]).filter((x): x is [HeartId, WayBelow] => x[1] !== 'cable')
 const own = (act: BreachAct) => ownWay(act.level)!
 type Way = Extract<RoomsEvent, { kind: 'way' }>
 interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly met: readonly Way['what'][] }

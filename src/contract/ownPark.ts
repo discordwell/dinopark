@@ -36,9 +36,12 @@ export interface OwnPiece {
   readonly pen?: PenId
 }
 
-/** What holds one of his cables up: a station on its two squares by two, its stairs on the side it faces; a tower, low or high; or a mouth of a glass tunnel (R351), two of them one after the other with the glass between. `x`, `z`: the middle of its ground. */
+/**
+ * What holds one of his cables up: a station on its two squares by two, its stairs on the side it faces; a tower, low or high; or a mouth of a glass tunnel (R351), two of them one after the other with the glass between.
+ * `shaft` (R402): the last wheel of a line that is the high land's way to its hall, over the shaft that goes down into it; the night's own (breach/liftLine.ts), never the day's. `x`, `z`: the middle of its ground.
+ */
 export interface OwnPost {
-  readonly what: 'station' | 'low' | 'high'
+  readonly what: 'station' | 'low' | 'high' | 'shaft'
   readonly x: number
   readonly z: number
   readonly turn?: OwnTurn
@@ -54,6 +57,17 @@ export interface OwnLine {
   readonly cabin: CabinKind
   readonly cabins: number
   readonly ink: { readonly cabins: LineInk; readonly towers: LineInk; readonly lamps: LineInk }
+  /** R402: tonight it is the high land's way to its hall. Absent: a gondola as every other. */
+  readonly lift?: LiftOf
+}
+
+/** R402 (src/core/breach/liftLine.ts): the post he gets in at, the post the long span with the dip begins at, the middle of the hall's shaft and the way the hall's siren looks, and the animal whose head its cabin wears. */
+export interface LiftOf {
+  readonly from: number
+  readonly dips: number
+  readonly shaft: Vec2
+  readonly facing: number
+  readonly head?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
 }
 
 /**
@@ -197,6 +211,19 @@ export interface Cableway {
   readonly long: number
   readonly stations: readonly CableStation[]
   readonly masts: readonly CableMast[]
+  /** R402: it is the high land's way to its hall. */
+  readonly lift?: CableLift
+}
+
+/** R402: a line that is the way to the high land's hall: which of its stations he gets in at; metres along the cable at which its cabin begins, hangs at the bottom of the dip, and comes to rest over the shaft; how fast it goes; and the shaft. */
+export interface CableLift {
+  readonly station: number
+  readonly starts: number
+  readonly dips: number
+  readonly ends: number
+  readonly pace: number
+  readonly shaft: { readonly at: Vec2; readonly facing: number; /** The ground round it, a cabin's floor as it comes in over it, and the wheel's own middle. */ readonly y: number; readonly floor: number; readonly wheel: Vec2 }
+  readonly head?: NonNullable<LiftOf['head']>
 }
 
 /** A deck one climbs to, by its stairs or the keepers' ladder at its back, with a lever and a lamp on it. */
@@ -264,7 +291,28 @@ export interface CableNight {
   readonly dies?: number
   readonly until?: Tick
   readonly died?: true
+  /** R402: it is the high land's way to its hall, and its cabin (`cabin`) goes by its own weight and by his hands. All above it then stands still. */
+  readonly chair?: ChairNight
 }
+
+/** R402 (src/core/breach/chair.ts): the cabin that goes to the high land's hall. */
+export interface ChairNight {
+  /**
+   * `stands`: at its first station, its door open, its brake on. `goes`. `held`: he has it on the brake. `hangs`: at the bottom of the dip, its way lost, till it is wound out of it. `lowers`: down the shaft.
+   * `there`: over the basin in the hall, its door open. `rises`: up again, empty. `gone`: under its wheel for the rest of the night.
+   */
+  readonly does: 'stands' | 'goes' | 'held' | 'hangs' | 'lowers' | 'there' | 'rises' | 'gone'
+  readonly since: Tick
+  /** Its lamp burns: it is his to put out. */
+  readonly lit: boolean
+  /** Metres it has been let down under its cable. */
+  readonly drop: number
+  /** Seconds its brake has been pulled at the first station; how far it has been wound out of the dip, 0 to 1 (1: it is past it). */
+  readonly pull?: number
+  readonly wound?: number
+}
+/** What of it his hands work. */
+export type ChairPart = 'brake' | 'lamp' | 'crank'
 
 /** Where somebody is who is off the ground and on nothing the ground's rules know (`PlayerState.up`). */
 export type Aloft =
@@ -280,8 +328,9 @@ export interface CableEvent {
   readonly kind: 'cable'
   readonly line: number
   readonly at: Spot
-  /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`). */
-  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung'
+  /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`).
+   * R402, the high land's: its brake `lets` go and `bites`; it `hangs` in the dip; a tooth of the crank (`tooth`); its `lamp` out or lit; it is let down the shaft (`lowers`) and `lands` in the hall. */
+  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands'
 }
 
 /**

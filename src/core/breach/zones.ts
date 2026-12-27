@@ -16,7 +16,8 @@ import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
 import { RIDE, type HeartId } from '../data/areas.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
-import { WAY_LAID, WAY_OF } from '../data/waysIn.ts'
+import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
+import { LIFT } from '../data/chair.ts'
 import type { SirenPlace } from '../data/sirens.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
@@ -252,6 +253,16 @@ function mastsOf(level: BreachLevel & { readonly way: WayLevel }, nav: NavGrid, 
   return found.map((f) => ({ cell: f.cell, at: relayBox(levelColliders(level), level.grid, f.cell, null, m) }))
 }
 
+/** R402: over a hall that a cabin of the cable is let down into the wheel stands on its middle, and its siren's mast some way off, on open ground; where there is none, where it was. */
+function mastAside(level: BreachLevel, nav: NavGrid, door: number, mast: { readonly at: Vec2; readonly cell: SiteCell }): { readonly at: Vec2; readonly cell: SiteCell } {
+  const free = (p: Vec2): boolean => [0, 1, 2, 3, 4].every((k) => { const q = k === 0 ? p : add(p, scale(forward((k * Math.PI) / 2), 1.6)); return regionAt(nav, q) === door && !level.geometry.colliders.some((c) => c.blocksMove && signedDistance(c.shape, q).distance < 0.6) })
+  for (const metres of LIFT.mastAside) for (let k = 0; k < 12; k++) {
+    const at = add(mast.at, scale(forward((k * Math.PI) / 6 + Math.PI / 12), metres)), cell = cellOfWorld(at, level.cellWorldMetres), kind = cell === null ? undefined : level.grid[cell]
+    if (cell !== null && (kind === 'open' || kind === 'path') && free(at)) return { at, cell }
+  }
+  return mast
+}
+
 /** How near two tunnels' middles may pass: their walls (ROOM_LOOK's 3.2 m) apart. */
 const TUNNELS_APART = 4
 
@@ -472,7 +483,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const mastAt = one ? undefined : given.houses?.mast
   const stalls = given.houses?.stalls ?? []
   // R402: the area's own way down lies where its heart's hatch does.
-  const ownWay = hall === undefined || stalls.length === 0 ? undefined : WAY_OF[hall]
+  const ownWay = stalls.length === 0 ? undefined : wayBelowOf(hall)
   const brought = new Map<HeartStall, LevelAnimal>()
   for (const s of stalls) {
     if (s.who !== 'mount') continue
@@ -639,7 +650,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
-      zone, room: { at: mast.at, half }, mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
+      zone, room: { at: mast.at, half }, mast: hall !== undefined && WAY_OF[hall] === 'cable' ? mastAside(bare, nav, door, mast) : mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
       hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares), ...(hall === undefined ? {} : { hall }), ...(siren === undefined ? {} : { siren }),
     })
   }

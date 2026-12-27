@@ -41,7 +41,9 @@ import type { Laying } from '../../contract/journey.ts'
 import { GATE_NAMES } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
-import { cableTops, withCableways } from './cableways.ts'
+import { cableTops, withCableways, withPostsOf } from './cableways.ts'
+import { withLift } from './liftLine.ts'
+import { WAY_OF } from '../data/waysIn.ts'
 import { clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 import { withDecks } from './decks.ts'
@@ -62,14 +64,19 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   // R341: his statues lie where he comes late.
   const cleared = new Set<number>((how?.late ?? 0) === 0 ? [] : thrownDown(act.park))
   let open: Opened = NOTHING_OPENED
+  /** What he built, as it stands tonight: on the high land with the cable to its hall. */
+  let park = act.park
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, siren: how.siren }) })
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
-    const roomed = how === undefined ? all : { ...all, level: darkened(how.chair === true ? all.level : byRoad(all.level, act.park), how.late) }
+    const lit = how === undefined ? all : { ...all, level: darkened(how.chair === true ? all.level : byRoad(all.level, act.park), how.late) }
+    // R402: the high land's own way to its hall, hung from there to near its gate.
+    park = how !== undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
+    const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
     // The heart's houses, and the walk's bodies laid again round them.
-    const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
+    const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), park, act.risk)
     // The town's wall stands where the town is: an area's gate on the journey (R339) leads to a road.
     const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
@@ -81,7 +88,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   /** And the land dug round them. */
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
     const { housed } = own
-    const whole = landOf(housed, act.park, [...open.raised, ...glassPens(act.park).filter((p) => !open.raised.has(p))])
+    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))])
     const laid = whole === null || how === undefined ? whole : clearLanes(passable(lowHedges(openUnder(whole))))
     return { ...own, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
   }
@@ -91,8 +98,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const kept = housed.geometry.colliders.filter((c) => !open.solids.has(c.id))
     const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
-    const his = ownStands(grounded, act.park, open.own)
-    const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, act.park, [...topsOf(his), ...tunnelTops(his, act.park), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park), act.park, act.risk, frame), act.park)))
+    const his = ownStands(grounded, park, open.own)
+    const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, park, [...topsOf(his), ...tunnelTops(his, park), ...railTops(his, park), ...cableTops(park, his.cellWorldMetres)]), park), park), park, act.risk, frame), park)))
     return { tall, traps }
   }
   let ground = dug(built())
@@ -107,7 +114,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   }
   // Whatever still shuts a place off or holds him is opened, and what that opens is asked again.
   for (let n = 0; n < OPENS; n++) {
-    const more = toOpen(tall, act.park, act.risk, open)
+    const more = toOpen(tall, park, act.risk, open)
     if (more === null) break
     const again = more.raised.size > open.raised.size
     open = more

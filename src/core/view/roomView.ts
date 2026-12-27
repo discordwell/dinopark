@@ -17,6 +17,7 @@ import { moveShare } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
+import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, planOf, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
@@ -95,6 +96,8 @@ export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms 
 export function eyeDrop(level: BreachLevel, b: Rooms): number {
   const under = zoneBelow(level, b.player)
   if (under === undefined) return 0
+  // R402: let down the shaft of the high land's hall he stands on the floor of a cabin; and stepping off it, from that to the hall's.
+  if (b.player.up?.on === 'cabin') return liftFloor(level, b.player)
   const down = downTheLadder(b) + (PLAYER.eyeHeight - eyeHeightOf(b.player)) * upright(b)
   // Below the lid the room's own depth, above it the pen's ground: between the two, where a pen lies higher than its zone's lowest, the shaft is not seen.
   if (belowRoom(level, b)) return down - depthUnder(level, under)

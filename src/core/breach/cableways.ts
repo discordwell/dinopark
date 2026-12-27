@@ -5,8 +5,9 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { CableMast, CableNight, CableStation, Cableway, OwnFloor, OwnLevel, OwnLine, OwnTurn } from '../../contract/ownPark.ts'
+import type { CableLift, CableMast, CableNight, CableStation, Cableway, LiftOf, OwnFloor, OwnLevel, OwnLine, OwnPost, OwnTurn } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
+import { CHAIR, LIFT } from '../data/chair.ts'
 import { CABIN, CABLE } from '../data/ownNight.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LINE } from '../data/gondola.ts'
@@ -40,8 +41,8 @@ const beside = (h: Hung, side: 1 | -1): Vec2 => ({ x: h.at.x + exact.cos(h.way) 
 const sagOf = (a: Vec2, b: Vec2): number => C.sagM * exact.square(distance(a, b) / (LINE.reach * CELL_WORLD_METRES))
 
 type Point = { x: number; z: number; y: number; m: number }
-/** The closed cable round its posts, and the metres along it at which it passes each: out, and home. */
-function cableOf(hung: readonly Hung[], ring: boolean): { readonly path: Point[]; readonly long: number; readonly passes: number[][] } {
+/** The closed cable round its posts, and the metres along it at which it passes each: out, and home. `dip`: the post a span begins at that hangs lower than the rest, and how far (R402). */
+function cableOf(hung: readonly Hung[], ring: boolean, dip?: { readonly from: number; readonly sag: number }): { readonly path: Point[]; readonly long: number; readonly passes: number[][] } {
   const path: Point[] = [], passes: number[][] = hung.map(() => [])
   let m = 0
   const put = (x: number, z: number, y: number): void => {
@@ -50,7 +51,7 @@ function cableOf(hung: readonly Hung[], ring: boolean): { readonly path: Point[]
     if (last === undefined || m > last.m + 1e-6) path.push({ x, z, y, m })
   }
   const span = (a: Hung, b: Hung, side: 1 | -1): void => {
-    const [p, q] = [beside(a, side), beside(b, side)], n = Math.max(1, Math.round(distance(p, q))), sag = sagOf(p, q)
+    const [p, q] = [beside(a, side), beside(b, side)], n = Math.max(1, Math.round(distance(p, q))), sag = dip !== undefined && Math.min(hung.indexOf(a), hung.indexOf(b)) === dip.from ? Math.max(dip.sag, sagOf(p, q)) : sagOf(p, q)
     for (let i = 1; i <= n; i++) { const t = i / n; put(p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t, a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t)) }
   }
   /** Round the wheel at an end: half a circle, `from` one side to the other by the far side of it. */
@@ -97,6 +98,18 @@ export function cabinSpot(c: Cableway, run: number, k: number): Spot & { readonl
   const p = onCable(c, run + (k * c.long) / c.line.cabins)
   return { ...p, y: p.y - HANG }
 }
+
+/**
+ * The same as its line has it now: the one that goes down the high land's shaft (R402) hangs as far under the cable as it has been let down, and turns on its way till its door looks to the hall's siren.
+ */
+export function cabinNow(c: Cableway, n: Pick<CableNight, 'run' | 'cabin' | 'chair'>, k: number): Spot & { readonly facing: number } {
+  const p = cabinSpot(c, n.run, k), drop = k === n.cabin ? (n.chair?.drop ?? 0) : 0
+  if (drop === 0 || c.lift === undefined) return p
+  const to = c.lift.shaft.facing - Math.PI / 2 - p.facing, turn = exact.atan2(exact.sin(to), exact.cos(to)), t = Math.min(1, drop / TURNS_IN), eased = t * t * (3 - 2 * t)
+  return { ...p, y: p.y - drop, facing: p.facing + turn * eased }
+}
+/** It has turned to the shaft before it is in the ground. */
+const TURNS_IN = 3.6
 
 // ---------------------------------------------------------------- stations and towers
 
@@ -146,6 +159,40 @@ function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: reado
 /** Something under a cable: its ground and its top. */
 interface Under { readonly box: Bounds; readonly top: number }
 
+/** R402: how far a span is let hang so that a cabin's floor comes down to `over` metres over the ground at its middle, and no lower than what stands under any of it leaves clear. */
+function sagTo(over: number, a: Vec2, b: Vec2, ha: number, hb: number, ground: (p: Vec2) => number, under: readonly Under[]): number {
+  // The side he goes out on alone: the cabins that come home the other way hang as low and are nobody's.
+  const all = distance(a, b), steps = Math.max(4, Math.ceil(all / 2)), R = CABIN.half.z, u = { x: (b.x - a.x) / all, z: (b.z - a.z) / all }
+  let sag = Infinity
+  for (let k = 1; k < steps; k++) {
+    const t = k / steps, p = { x: a.x + (b.x - a.x) * t + u.z * G, z: a.z + (b.z - a.z) * t - u.x * G }
+    const lies = Math.max(...TURNS.map((q) => ground(add(p, scale(OUT[q], R)))), ground(p))
+    // Where it hangs it is so high; on its way there it only keeps clear of a fence and of whoever stands on a bank.
+    const top = Math.max(lies + (Math.abs(t - 0.5) * all < HANGS ? over : PASSES), ...under.flatMap((x) => (p.x > x.box.min.x - R && p.x < x.box.max.x + R && p.z > x.box.min.z - R && p.z < x.box.max.z + R ? [x.top + C.clearM] : [])))
+    sag = Math.min(sag, (ha + (hb - ha) * t - top) / (4 * t * (1 - t)))
+  }
+  return Math.max(0, sag)
+}
+
+/** So far to each side of a dip's middle its floor hangs as high as it is to; and the least over the ground on the way there. */
+const HANGS = 8, PASSES = 3.4
+
+/** R402: the way of a cabin over a line that goes to the high land's hall, by metres along its cable: from its station, out, to the bottom of the dip and to where it hangs over the shaft. */
+function liftOn(line: OwnLine, lift: LiftOf, c: Pick<Cableway, 'path' | 'long'>, passes: readonly (readonly number[])[], spots: readonly Vec2[], y: readonly number[], floor: readonly number[]): CableLift {
+  const last = line.posts.length - 1, ends = passes[last]![0]!, past = (m: number, from: number): number => (((m - from) % c.long) + c.long) % c.long
+  // Of a station on the way the cabin on its way out, which has the shorter way to go.
+  const starts = [...passes[lift.from]!].sort((a, b) => past(ends, a) - past(ends, b))[0]!, way = past(ends, starts)
+  /** Where the cable hangs lowest in the long span. */
+  const out = (post: number): number => Math.min(...passes[post]!.map((m) => past(m, starts))), [from, to] = [lift.dips === lift.from ? 0 : out(lift.dips), out(lift.dips + 1)]
+  let dips = (from + to) / 2, low = Infinity
+  for (let m = from; m <= to; m += 0.5) { const p = onCable(c, starts + m); if (p.y < low - 1e-9) { low = p.y; dips = m } }
+  const [slow, fast] = CHAIR.pace, stations = line.posts.flatMap((p, i) => (p.what === 'station' ? [i] : []))
+  return {
+    station: stations.indexOf(lift.from), starts, dips: starts + dips, ends: starts + way, pace: Math.max(slow, Math.min(fast, way / CHAIR.seconds)),
+    shaft: { at: lift.shaft, facing: lift.facing, y: y[last]!, floor: y[last]! + floor[last]!, wheel: spots[last]! }, ...(lift.head === undefined ? {} : { head: lift.head }),
+  }
+}
+
 /** A line laid over the night's ground: a cabin's floor over each tower at its height, and more where it would not clear what stands below. */
 export function cablewayOf(line: OwnLine, ground: (p: Vec2) => number, under: readonly Under[]): Cableway {
   const n = line.posts.length, posts = line.posts
@@ -166,7 +213,7 @@ export function cablewayOf(line: OwnLine, ground: (p: Vec2) => number, under: re
         const top = Math.max(ground(p) + C.overGroundM, ...under.flatMap((u) => (p.x > u.box.min.x - R && p.x < u.box.max.x + R && p.z > u.box.min.z - R && p.z < u.box.max.z + R ? [u.top + C.clearM] : [])))
         if (at >= top) continue
         // Near a station, whose deck is no higher than it is, nothing would help.
-        const mine = [[i, 1 - t], [j, t]].filter(([q, share]) => posts[q!]!.what !== 'station' && share! > 0.4) as [number, number][]
+        const mine = [[i, 1 - t], [j, t]].filter(([q, share]) => posts[q!]!.what !== 'station' && posts[q!]!.what !== 'shaft' && share! > 0.4) as [number, number][]
         const all = mine.reduce((s, [, share]) => s + share, 0)
         for (const [q] of mine) lift[q] = Math.max(lift[q]!, (top - at) / all)
       }
@@ -174,13 +221,13 @@ export function cablewayOf(line: OwnLine, ground: (p: Vec2) => number, under: re
     if (lift.every((l, i) => l <= 0.05 || floor[i]! >= most[i]! - 1e-6)) break
     lift.forEach((l, i) => { floor[i] = Math.min(most[i]!, floor[i]! + l) })
   }
-  const laid = cableOf(hang(), line.ring)
-  const hung = hang(), { path, long, passes } = laid
+  const { lift } = line, dip = lift === undefined ? undefined : { from: lift.dips, sag: sagTo(LIFT.dipM, spots[lift.dips]!, spots[lift.dips + 1]!, y[lift.dips]! + floor[lift.dips]!, y[lift.dips + 1]! + floor[lift.dips + 1]!, ground, under) }
+  const hung = hang(), laid = cableOf(hung, line.ring, dip), { path, long, passes } = laid
   return {
-    line, path, long,
+    line, path, long, ...(lift === undefined ? {} : { lift: liftOn(line, lift, { path, long }, passes, spots, y, floor) }),
     stations: posts.flatMap((p, i) => (p.what === 'station' ? [stationOf(i, spots[i]!, p.turn ?? 'south', y[i]!, path, passes[i]!)] : [])),
     masts: posts.flatMap((p, i): CableMast[] => {
-      if (p.what === 'station') return []
+      if (p.what === 'station' || p.what === 'shaft') return []
       const u = { x: exact.sin(ways[i]!), z: exact.cos(ways[i]!) }, board = add(spots[i]!, scale(u, C.board.out))
       return [{ post: i, at: spots[i]!, high: p.what === 'high', y: y[i]!, head: hung[i]!.y, way: ways[i]!, board: { ...board, y: hung[i]!.y - HANG }, foot: add(spots[i]!, scale(u, C.board.out + C.board.along + 0.3)), ms: passes[i]! }]
     }),
@@ -196,13 +243,17 @@ const about = (p: Vec2, x: number, z = x): Shape => box({ x: p.x - x, z: p.z - z
 /** The flat footprints of his stations, stair and landing with them, and of his towers, for what the night lays before the land. */
 export const flatPosts = (park: ParkState): Collider[] => (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p, i): Collider[] => {
   const solid = (part: string, shape: Shape): Collider => ({ id: `line:${l.id}:${i}:${part}`, shape, blocksMove: true, blocksSight: false })
+  if (p.what === 'shaft') return [solid('house', about(l.lift!.shaft, LIFT.shaft.half + 0.2)), solid('foot', { kind: 'circle', center: { x: p.x, z: p.z }, radius: LIFT.shaft.pole + 0.3 })]
   if (p.what !== 'station') return [solid('foot', { kind: 'circle', center: { x: p.x, z: p.z }, radius: C.mast.foot + 0.6 })]
   const o = OUT[p.turn ?? 'south'], u = alongEdge(p.turn ?? 'south'), H = C.deck.half + 0.5, R = C.deck.half + C.stair.run + 2
   return [solid('deck', about(p, H)), solid('stair', box(add(p, add(scale(o, H), scale(u, -H))), add(p, add(scale(o, R), scale(u, H)))))]
 }))
+/** R402: the level with the flat footprints of a park's lines as they are now, one of them hung or led on since the rest was laid. */
+export const withPostsOf = (level: BreachLevel, park: ParkState): BreachLevel => ({ ...level, own: level.own ?? { pieces: [], water: [] }, geometry: { ...level.geometry, colliders: [...level.geometry.colliders.filter((c) => !isLine(c)), ...flatPosts(park)] } })
 /** Ground kept level under a station and its stair (the land's pads), and about a tower. */
 export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly box: Bounds; readonly round: number }[] {
   return level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => {
+    if (p.what === 'shaft') { const { x, z } = l.lift!.shaft, R = LIFT.shaft.level; return [{ round: 2, box: { min: { x: x - R, z: z - R }, max: { x: x + R, z: z + R } } }] }
     if (p.what !== 'station') return []
     const o = OUT[p.turn ?? 'south'], H = C.deck.half + 1.5, R = C.deck.half + C.stair.run + 2.5
     const b = box({ x: p.x - H, z: p.z - H }, { x: p.x + H, z: p.z + H }) as Extract<Shape, { kind: 'box' }>
@@ -210,7 +261,7 @@ export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { re
   }))
 }
 export const lineSpots = (level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] =>
-  level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])))
+  level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' || p.what === 'shaft' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])))
 
 /** The blocks of a stair out along `turn`, each a little under its tread (a foot takes 0.45 m, and the block ahead of it is two treads up), and its rails. */
 export function stairSolids(id: string, s: Pick<CableStation, 'turn' | 'stair' | 'y' | 'deck'>, { half, run }: { readonly half: number; readonly run: number } = C.stair): Collider[] {
@@ -244,8 +295,18 @@ function stationSolids(id: string, s: CableStation): Collider[] {
   ]
 }
 
+/** R402: the house over the shaft of the high land's hall: four walls of bars with no gate, seen through, and the pole of the wheel beside it. */
+function shaftSolids(id: string, { shaft: s }: CableLift): Collider[] {
+  const H = LIFT.shaft.half, corners = [[-H, -H], [H, -H], [H, H], [-H, H]].map(([x, z]): Vec2 => ({ x: s.at.x + x!, z: s.at.z + z! })), band = { from: s.y - 0.5, to: s.y + LIFT.shaft.walls }
+  return [
+    ...corners.map((a, i): Collider => ({ id: `${id}:shaft#${i}`, shape: { kind: 'wall', a, b: corners[(i + 1) % 4]!, thickness: LIFT.shaft.thick }, blocksMove: true, blocksSight: false, band })),
+    { id: `${id}:shaft#pole`, shape: { kind: 'circle', center: s.wheel, radius: LIFT.shaft.pole }, blocksMove: true, blocksSight: true, band: { from: s.y - 0.5, to: s.floor + HANG } },
+  ]
+}
+
 /** What of a line stops a body or an eye. */
 export const cableSolids = (c: Cableway): Collider[] => [
+  ...(c.lift === undefined ? [] : shaftSolids(`line:${c.line.id}:lift`, c.lift)),
   ...c.stations.flatMap((s) => stationSolids(`line:${c.line.id}:${s.post}`, s)),
   ...c.masts.flatMap((m): Collider[] => [
     { id: `line:${c.line.id}:${m.post}:mast#foot`, shape: { kind: 'circle', center: m.at, radius: C.mast.foot }, blocksMove: true, blocksSight: true, band: { from: m.y - 0.6, to: m.y + 1.1 } },
@@ -282,6 +343,9 @@ export function withCableways(level: BreachLevel, park: ParkState, under: readon
   return { ...level, own, geometry: { ...level.geometry, colliders: [...level.geometry.colliders.filter((c) => !isLine(c)), ...laid.flatMap(cableSolids)] } }
 }
 
-/** The lines of a night begun again: each stands where it was, nobody in it. What died once does not a second time. */
-export const stoodStill = (cables: readonly CableNight[], tick: Tick): readonly CableNight[] =>
-  cables.map(({ run, station, cabin, rides, died }) => ({ run, speed: 0, phase: 'still', since: tick, station, cabin, to: run, rides, ...(died === undefined ? {} : { died }) }))
+/** The lines of a night begun again: each stands where it was, nobody in it. What died once does not a second time. R402: whoever had not come down to the high land's hall by its own finds that where it began. */
+export const stoodStill = (level: Pick<BreachLevel, 'own'>, cables: readonly CableNight[], tick: Tick): readonly CableNight[] =>
+  cables.map(({ run, station, cabin, rides, died, chair }, i): CableNight => {
+    const down = chair !== undefined && ['there', 'rises', 'gone'].includes(chair.does), lift = level.own?.lines?.[i]?.lift, at = chair === undefined || down || lift === undefined ? run : lift.starts
+    return { run: at, speed: 0, phase: 'still', since: tick, station, cabin, to: at, rides, ...(died === undefined ? {} : { died }), ...(chair === undefined ? {} : { chair: { does: down ? 'gone' : 'stands', since: tick, lit: !down, drop: 0 } }) }
+  })
