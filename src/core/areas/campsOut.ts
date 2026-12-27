@@ -14,7 +14,7 @@ import type { Isle } from './state.ts'
 /** The third at the kettle, one evening: one of the men who came home; `of`: whose mug it was, of those who fell. */
 export interface ThirdMug { readonly man: string; readonly of: string | null }
 /** One of them now: before whose gate, and how many evenings it has been out before this one, since the night where that has been. */
-export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug }
+export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number }
 
 /** Whether it is one of the evenings of a kind, by the island's own turns. */
 function turnOf(seed: number, day: number, kind: CampKind): boolean {
@@ -30,6 +30,8 @@ function outOn({ seed, big }: Dated, day: number, kind: CampKind): boolean {
   const since = day + 1 - big.came, back = CAMPS.back[kind]
   return since === back || (since > back && turnOf(seed, day, kind))
 }
+/** It is the evening of the big night, or could be. */
+const nights = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big?.came === null && day + 1 >= big.on
 /** The evenings of a kind before this day's: since the big night where that has been. */
 function evenings(isle: Dated & Pick<Isle, 'day'>, kind: CampKind): number[] {
   const from = isle.big?.came ?? 0
@@ -52,7 +54,8 @@ export function campsThis(isle: Isle): readonly CampOut[] {
   const came = isle.big?.came ?? null, after = came !== null && isle.day >= came
   return campsAt(isle).filter((c) => outOn(isle, isle.day, c.kind)).map(({ kind, by }) => {
     const [x, z] = SITS[by], nth = evenings(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined
-    return { kind, by, at: { x, z }, nth, after, ...(third ? { third } : {}) }
+    // On the evening of the night the picture is as the night finds it, however few evenings the painter had.
+    return { kind, by, at: { x, z }, nth, after, ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
   })
 }
 
@@ -65,11 +68,13 @@ export function campsNow(isle: Isle, hour: number): readonly CampOut[] {
   return asked.out
 }
 
+/** The animal is painted, all but its legs. */
+const PAINTED = 3
 /** How far the painter's picture is on the `nth` evening: before the night from a moon in pencil to all but done; after it what the rain left, done, and then the next one. */
-export function pictureOn({ nth, after }: Pick<CampOut, 'nth' | 'after'>): number {
+function pictureOn(nth: number, after: boolean): number {
   const { every, after: left } = CAMPS.picture
-  if (!after) return Math.min(3, Math.floor(nth / every))
-  return nth < left - 1 ? 4 : nth === left - 1 ? 5 : Math.min(3, Math.floor((nth - left) / every))
+  if (!after) return Math.min(PAINTED, Math.floor(nth / every))
+  return nth < left - 1 ? 4 : nth === left - 1 ? 5 : Math.min(PAINTED, Math.floor((nth - left) / every))
 }
 /** Whether the finished picture may come with this morning's post, and from before whose gate; `last`: on a morning as loud as it likes, for it is the last it waits for. Null: it does not come. */
 export function pictureComes(isle: Isle): { readonly by: Goal; readonly last: boolean } | null {

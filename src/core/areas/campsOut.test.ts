@@ -8,7 +8,7 @@ import { campsOf } from '../journey/camps.ts'
 import { wokenAfter } from '../testing/wokenAfter.ts'
 import { CAMP_AGAIN, CAMP_SAYS, campSays, PICTURE, thirdSays } from '../view/campWords.ts'
 import { spoilersIn } from '../view/spoilers.ts'
-import { campsAt, campsNow, campsThis, pictureComes, pictureOn, withCamps } from './campsOut.ts'
+import { campsAt, campsNow, campsThis, pictureComes, withCamps } from './campsOut.ts'
 import { playIsle } from './play.ts'
 import type { Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
@@ -33,7 +33,7 @@ describe('before the night', () => {
     }
   })
   it('has the painter further on from week to week, and never quite done', () => {
-    const stages = DAYS.flatMap((d) => campsThis(on(d)).filter((c) => c.kind === 'easel').map(pictureOn))
+    const stages = DAYS.flatMap((d) => campsThis(on(d)).filter((c) => c.kind === 'easel').map((c) => c.picture!))
     expect(stages).toEqual([...stages].sort((a, b) => a - b))
     expect([stages[0], stages.at(-1)]).toEqual([0, 3])
   })
@@ -42,6 +42,8 @@ describe('before the night', () => {
 it('on the evening of the night all of them are out whom its roads will have', () => {
   expect(kinds(on(20, { on: 21, came: null })).sort()).toEqual([...CAMP_TURNS].sort())
   expect(kinds(on(19, { on: 21, came: null })).length).toBeLessThan(3)
+  // The picture is what the same night finds, on an island as young as one with a night can be.
+  expect(campsThis(on(4, { on: 5, came: null })).find((c) => c.kind === 'easel')!.picture).toBe(3)
   // A day late, for want of a calm evening.
   expect(kinds(on(21, { on: 21, came: null }))).toHaveLength(4)
 })
@@ -58,7 +60,7 @@ describe('after it', () => {
     expect(campsAt(fewer)).toEqual(campsOf(night))
   })
   it('has the picture done on the painter’s third evening, and with the post a morning or two later, once', () => {
-    const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => pictureOn(campsThis(i).find((c) => c.kind === 'easel')!)
+    const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => campsThis(i).find((c) => c.kind === 'easel')!.picture!
     expect(out.slice(0, 4).map(stage)).toEqual([4, 4, 5, 0])
     const comes = all.filter((i) => pictureComes(i) !== null).map((i) => i.day - out[2]!.day)
     expect(comes).toEqual([1, 2])

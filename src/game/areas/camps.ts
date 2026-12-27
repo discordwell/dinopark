@@ -9,7 +9,7 @@ import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import { STILL_KINDS, type CampKind } from '../../contract/journey.ts'
 import type { EntityView, SoundCue } from '../../contract/view.ts'
 import { CAMP_SOUND, campCount, phraseSeconds } from '../../core/data/campSound.ts'
-import { pictureOn, type CampOut } from '../../core/areas/campsOut.ts'
+import type { CampOut } from '../../core/areas/campsOut.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { campSays, thirdSays } from '../../core/view/campWords.ts'
 import type { Light } from '../running/dusk.ts'
@@ -55,7 +55,7 @@ function sceneOf(camp: CampOut, time: number): Scene {
     case 'easel': {
       // He steps back now and then, and looks.
       const t = time % 17, back = t > 12
-      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + pictureOn(camp), { x: 0.1, z: 0 })] }
+      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + (camp.picture ?? 0), { x: 0.1, z: 0 })] }
     }
     case 'kite': return { people: [{ who: 'child', clip: 'fly', x: 0, z: 0, turn: 1.1 }, { who: 'coat', clip: 'hold', x: -1.05, z: -0.2, turn: 0.9 }], things: [day('still', CAMP_DAY.kite, { x: 0.2, z: 0.1, up: 0.78 })] }
   }
@@ -105,14 +105,16 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       ...shown.flatMap((c) => [...sceneOf(c, time).things, LAMP].map((t) => entity(`camp:${c.kind}:${t.key}`, t.asset, c, t, t.variant, t.asset === 'prop.handlamp' || t.variant === CAMP_DAY.stool && t.asset === 'camp.day' ? null : 'on', time))),
     ],
     press(p, page) {
+      const was = talk?.key
       talk = null
-      let best: ReturnType<typeof people>[number] | null = null, near = PICK
-      for (const one of people()) {
+      const hit = people().flatMap((one) => {
         const foot = page(one.x, one.z, 0), head = page(one.x, one.z, tall())
-        if (!foot || !head) continue
+        if (!foot || !head) return []
         const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
-        if (high >= TALL && d < Math.min(near, Math.max(TALL, high * 0.7))) { near = d; best = one }
-      }
+        return high >= TALL && d < Math.min(PICK, Math.max(TALL, high * 0.7)) ? [{ one, d }] : []
+      }).sort((a, b) => a.d - b.d)
+      // Two who dance are one before the other: pressed again, it is the other who answers.
+      const best = (hit.find((h) => h.one.key !== was) ?? hit[0])?.one ?? null
       if (best) {
         const { third, kind, nth, after } = best.camp
         talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : `“${campSays(kind, best.nth, nth, after)}”`, for: 0 }

@@ -104,6 +104,12 @@ describe('a press', () => {
     // From so far off that they are a few points nobody is hit.
     expect(c.press(page(1)(c.where()[0]!.x, c.where()[0]!.z, 1), page(1))).toBe(false)
   })
+  it('on two who stand one before the other has first the one and then the other answer', () => {
+    const c = shown(out('gramophone')), to = page(5), [a, b] = c.where().map((w) => to(w.x, w.z, 1.7)), mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }
+    const said = [0, 1, 2].map(() => { c.press(mid, to); return c.says()!.text })
+    expect(new Set(said.slice(0, 2))).toEqual(new Set([`“${CAMP_SAYS.gramophone[0]![0]}”`, `“${CAMP_SAYS.gramophone[1]![0]}”`]))
+    expect(said[2]).toBe(said[0])
+  })
   it('after the night: a line of that evening; and the man with the third mug by his name', () => {
     const c = shown(out('kettle', { after: true, nth: 1, third: { man: 'Reyes', of: 'Marsh' } })), to = page(14), at = c.where().find((w) => w.who === 'third')!
     expect(c.man()).toBe('Reyes')
