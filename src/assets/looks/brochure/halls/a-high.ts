@@ -121,8 +121,7 @@ function shaft(m: Cut) {
       }
     })
     lit(m, () => m.wash('#2c5270', '#7fa9bf', [-1.78, 7.81, -1.78], [1.78, 7.81, -1.78], [1.78, 7.81, 1.78], [-1.78, 7.81, 1.78]))
-    for (let i = -4; i <= 4; i++) m.box(K.iron, i * .38, 7.46, 0, .046, .065, 3.51)
-    for (const z of [-1.27, -.47, .47, 1.27]) m.box(K.iron, 0, 7.46, z, 3.51, .075, .056)
+    // Its grate goes down on a chain, and is prop.unasked's (R389).
   })
 }
 

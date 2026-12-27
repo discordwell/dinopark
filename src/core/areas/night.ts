@@ -18,7 +18,7 @@ import { BUILDING_SIDE, ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
 import { parkStateOf } from '../frontback/night.ts'
-import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -140,7 +140,9 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   const state = parkStateOf(park)
-  return { heart, park, state: { ...state, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}) } }
+  // 316: each hut looks the way it does by day, its door to the walk it was set by.
+  const hutTurns = Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, ({ south: 0, east: 1, north: 2, west: 3 } as const)[b.turn]]))
+  return { heart, park, state: { ...state, hutTurns, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}) } }
 }
 
 /**

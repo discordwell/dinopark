@@ -19,7 +19,7 @@ export type Happens =
   | 'speaker'
   /** A barrow rolls a little way out of the dark, by itself, and stands. */
   | 'cart'
-  /** A telephone on the wall rings till he stands before it. */
+  /** A telephone on the wall rings till he answers it. */
   | 'phone'
   /** R377: after the night's last siren, and then alone: all of them go over him, from one side to the other, the way to the gate; and it is quiet again. */
   | 'goes'
@@ -49,11 +49,11 @@ export const HAPPENS = {
   },
   /** The dark: how far ahead the first lamp goes, seconds from one to the next, how long until the first comes back. */
   dark: { ahead: 30, each: 0.36, back: 5.4 },
-  /** How far the barrow rolls; how near the telephone lets him come. */
+  /** How far the barrow rolls; nearer than `answers` metres to it the telephone goes on ringing however long it has. */
   rolls: 7.5,
   /** The barrow: so far off the tunnel's middle, half as long and half as wide as it is. */
   barrow: { off: 1.08, long: 0.7, wide: 0.36 },
-  answers: 2.6,
+  answers: 9,
   /** Its lamp burns on so many seconds after it is silent: it went out as he came to it, and whoever turned to answer found a bare wall (day-3, 246). */
   glows: 25,
 } as const

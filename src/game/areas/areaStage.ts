@@ -36,6 +36,7 @@ import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
+import { createSmallOnes } from './smallOnes.ts'
 import { createHerds } from './herds.ts'
 import type { Walking } from './ownDayShow.ts'
 
@@ -125,7 +126,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot)
-  const yard = createYard(movingRoot)
+  const yard = createYard(movingRoot), small = createSmallOnes(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
   const cliffs = HEART[heart].net ? createCliffs(root, movingRoot) : null
   let bare: { of: readonly EntityView[]; park: readonly EntityView[] } | null = null
@@ -275,7 +276,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), yardChanged = yard.draw(a, seconds, grow, open)
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open) || smallChanged
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -324,7 +325,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose(); ownLines?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

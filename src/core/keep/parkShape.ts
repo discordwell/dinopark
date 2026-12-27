@@ -36,7 +36,7 @@ const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }
 const pen = thing<FbPen>({
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num),
+  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({

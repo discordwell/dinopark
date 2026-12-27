@@ -104,10 +104,10 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
 }
 
 /** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
-export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room'): EntityView[] {
+export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
-    if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), clip: 'idle', clipTime: seconds % 2.5 })]
+    if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
     if (f.kind !== 'board') return []
     const u = rightOf({ x: -f.front.x, z: -f.front.z })
     return room.hatches.map((h, i) => {

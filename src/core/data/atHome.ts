@@ -26,7 +26,7 @@ export const AT_HOME = {
   /** Drawn no farther off than this. */
   seen: 62,
   /** Its round, trodden into the wet ground just inside its fence for as long as it lived there: so far in (its ground is dug, and nearer the edge they lie out of his sight), its prints seen from so far; and where it went out, so far on past the gap. */
-  round: { inside: 4.8, seen: 16, goesOut: 13 },
+  round: { inside: 4.8, seen: 9, goesOut: 13, /** One that is out has come back and gone round its fence from without, so far off it: at his feet, where what he carries lights the ground. */ outside: 1.35 },
   /** The night's largest hunter, waited for at its own pen: so far from him it comes (BIG_ONE_NIGHT.home has the rest). */
   big: { from: [21, 23.5, 19, 26] },
   /** One that is out with its pack comes home to so near him, and runs for so long while he cannot hear it. */

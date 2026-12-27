@@ -39,6 +39,8 @@ export interface Journey {
   readonly leg: Leg
   /** The night's clock as this leg began, ticks: the leg's own tick goes on from it. */
   readonly before: Tick
+  /** R389: what he did tonight for an animal, unasked, and the area where the morning has it (of a road's, the area it led to). Absent: nothing. */
+  readonly did?: readonly { readonly area: HeartId; readonly what: Deed }[]
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
   /** R394: the men who fell on the roads he has been over, each at its place on the island, metres: a wreath lies there by day. */
@@ -68,8 +70,13 @@ export interface Journey {
 
 /** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
 export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
+/** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
+export type Deed = 'lamp' | UnaskedWhat
+
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
+  /** R389: the pens whose animals know him since: he has stood by them at their fence, or one bit him and he let it live. Absent: none. */
+  readonly knows?: readonly number[]
   readonly area: HeartId
   readonly broken: readonly number[]
   readonly dead: readonly { readonly home: number; readonly count: number }[]
@@ -105,7 +112,7 @@ export interface Laying {
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
 export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'
 /**
- * R386: what lies at a light out by a road of the night (src/core/journey/atLights.ts): something somebody left a minute ago, still going, that stops as he comes to it; and `brood`: small ones asleep in the
+ * R386: what lies at a light out by a road of the night (src/core/journey/atLights.ts): something somebody left a minute ago, still going, and some of it stops as he comes to it (AT_LIGHTS.stops); and `brood`: small ones asleep in the
  * warmth under it, who run.
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
@@ -237,9 +244,30 @@ export interface HomeNight {
   readonly facing?: number
   readonly to?: Vec2
   readonly home?: Vec2
+  /** It has had a treat from his palm, last at. */
+  readonly fed?: Tick
   /** How far it was from there a little while ago, metres (AT_HOME.heldUp). */
   readonly toGo?: number
 }
+
+/** R389: what an area has for him to do for an animal, unasked (core/data/unasked.ts). */
+export type UnaskedWhat = 'sling' | 'hollow' | 'net' | 'crate' | 'coat' | 'grate' | 'sack'
+/** The place of it: where the hand goes, how high over the floor (or the ground), the way its front looks (an entity's facing); the zone in whose hall it is, below ground. */
+export interface Unasked { readonly what: UnaskedWhat; readonly at: Vec2; readonly high: number; readonly facing: number; readonly zone?: number }
+/** How far it is held, 0 to 1, and when it was done; and the small one that has come out and goes after him: where it is, which way it looks, and the way he went that it has still to go. */
+export interface UnaskedNight {
+  readonly share: number
+  readonly done?: Tick
+  readonly small?: { readonly at: Vec2; readonly facing: number; readonly path: readonly Vec2[]; readonly walks: boolean; /** The road's: it has gone off. */ readonly gone?: Tick; /** And is going: from the road, for good. */ readonly off?: true }
+}
+/** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
+export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
+
+/**
+ * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
+ * lives; and the area it is rung from, null: the town.
+ */
+export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null; readonly left: boolean; readonly from: HeartId | null }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {

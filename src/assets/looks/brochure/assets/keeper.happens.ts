@@ -73,12 +73,17 @@ export default define('keeper.happens', (press, variant) => {
   for (const s of [-1, 1]) piece.box('#22292a', s * 0.16, 1.63, wall + 0.19, 0.08, 0.1, 0.09)
   lamp.surface = tile.interlock
   lamp.box('#ff8a4a', 0.19, 1.86, wall + 0.1, 0.06, 0.06, 0.05)
-  const [b, p, l] = [bells.finish(false), piece.finish(false), lamp.finish(false)]
-  root.add(b, p, l)
+  const line = new Cut(press)
+  line.beam('#22292a', [0.14, 1.3, wall + 0.2], [0.28, 1.18, wall + 0.2], 0.02, 0.02)
+  const [b, p, l, cord] = [bells.finish(false), piece.finish(false), lamp.finish(false), line.finish(false)]
+  root.add(b, p, l, cord)
   return instance(root, { idle: 1, on: 1e9 }, (clip, t) => {
     // Two rings and a rest, as it is heard.
     const k = t % 2.7, rings = clip === 'on' && (k < 0.75 || (k > 0.95 && k < 1.7)), shake: V = [0.012 * Math.sin(t * 131), 0.01 * Math.sin(t * 97), 0]
     b.position.set(...(rings ? shake : [0, 0, 0] as V)); p.position.set(0, rings ? 0.012 * Math.abs(Math.sin(t * 131)) : 0, 0)
+    // Off its hook (`idle` at 1): it hangs beside the box on its cord.
+    if (clip === 'idle' && t > 0.9) { p.rotation.z = PI / 2 - 0.12; p.position.set(1.95, 0.92, 0.02) } else p.rotation.z = 0
+    cord.visible = clip === 'idle' && t > 0.9
     l.visible = clip === 'on' ? rings || k < 0.1 : t > 0.5
   })
 }, (clip, t, variant): Light[] => {

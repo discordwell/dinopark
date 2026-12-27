@@ -6,6 +6,7 @@
  * chain and dark stations are gone); only a command center you did not sit in (R39) is a dark refuge.
  */
 import { CRATES } from '../data/ownHands.ts'
+import { inHut } from '../../level/hutTurn.ts'
 import { robbedAt } from './crates.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
@@ -130,7 +131,7 @@ export function packsInEarshot(b: Pick<BreachState, 'actors' | 'attention'>, rel
 /** Round nineteen (RACK): where a station's rack (its ammunition locker) stands, out from the station's left side; on the one night, before it. */
 export function rackPoint(level: BreachLevel, station: SiteCell): Vec2 {
   const c = cellCentreWorld(station, level.cellWorldMetres)
-  if (level.heights !== undefined) return { x: c.x + RACK.front.x, z: c.z + RACK.front.z }
+  if (level.heights !== undefined) return inHut(level, station, RACK.front.x, RACK.front.z)
   return { x: c.x - (assetSpec('station.security').size[0] as number) / 2 - RACK.besideMetres, z: c.z }
 }
 
@@ -159,8 +160,7 @@ export function aidAt(level: BreachLevel, b: Pick<BreachState, 'aidUsed'>, stati
 
 /** The lid of a station's first-aid box, metres (`y` over the station's floor). */
 export function aidPoint(level: BreachLevel, station: SiteCell): Vec2 & { readonly y: number } {
-  const c = cellCentreWorld(station, level.cellWorldMetres)
-  return { x: c.x + AID.box.x, y: AID.box.y, z: c.z + AID.box.z }
+  return { ...inHut(level, station, AID.box.x, AID.box.z), y: AID.box.y }
 }
 
 /** R333: whether anything of a station is lit: there are rounds in its case or a dressing in its box. */

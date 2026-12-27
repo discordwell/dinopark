@@ -35,6 +35,7 @@ import { bigComesTo } from './animals/bigWay.ts'
 import { homeward } from './animals/bigOneNight.ts'
 import { comesHome, setLooking } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { eatsYet } from './eats.ts'
 import { alongRing, penSquare, ringLength } from './roomPlace.ts'
 
 /** An entity's facing that looks from one place to another. */
@@ -112,13 +113,13 @@ const nightOf = (b: Pick<BreachState, 'homes'>, pen: PenId): HomeNight | undefin
 export const besideHim = (l: LovedPen, ground: Bounds, you: Vec2): Vec2 => within(you, ground, halfOf(l) + H.inside)
 
 /** What the animals' step is told: whose fence to go to, and whom to look at. */
-export interface HomePlace { readonly pen: PenId; readonly at: Vec2; readonly toward: Vec2; readonly pace: number }
-export function homePlaces(level: BreachLevel, b: Pick<BreachState, 'homes' | 'player' | 'actors' | 'headline'>): readonly HomePlace[] | undefined {
+export interface HomePlace { readonly pen: PenId; readonly at: Vec2; readonly toward: Vec2; readonly pace: number; /** It has a treat in its mouth (treats.ts). */ readonly eats?: true }
+export function homePlaces(level: BreachLevel, b: Pick<BreachState, 'homes' | 'player' | 'actors' | 'headline' | 'tick'>): readonly HomePlace[] | undefined {
   const out = (b.homes ?? []).flatMap((n): HomePlace[] => {
     if ((n.does !== 'comes' && n.does !== 'stands') || n.at === undefined) return []
     const l = level.loved!.find((x) => x.pen === n.pen)!
     const w = whereIs(level, b, l), pace = SPECIES[l.species].breach.role.kind === 'flock' ? H.pace.quick : H.pace.heavy
-    return w.is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: distance(w.at, n.at) > H.pace.near ? pace.far : pace.near }]
+    return w.is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: distance(w.at, n.at) > H.pace.near ? pace.far : pace.near, ...(eatsYet(n.fed, b.tick) ? { eats: true as const } : {}) }]
   })
   return out.length === 0 ? undefined : out
 }
@@ -189,6 +190,8 @@ function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean)
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
   const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null
   if (where.is === 'kept') {
+    // Whatever he does, it finishes what it has.
+    if (eatsYet(n.fed, b.tick)) return n
     if (leaves) return { pen: n.pen, does: 'quiet', still: 0, since: b.tick, left: b.tick, ...(n.called === undefined ? {} : { called: n.called }), ...(n.came === undefined ? {} : { came: n.came }) }
     const at = besideHim(l, where.ground, you), along = distance(at, n.at!) > H.along, moved = along ? at : n.at!, left = distance(where.at, moved)
     // How far it had to go a little while ago: it has come no nearer.
@@ -256,14 +259,14 @@ function across(level: BreachLevel, l: LovedPen, you: Vec2): Vec2 | null {
 export interface Track { readonly at: Vec2; readonly facing: number; readonly of: Exclude<PrintOf, 'many'> }
 const printOf = (s: LovedPen['species']): Track['of'] => (s === 'velociraptor' || s === 'gallimimus' ? 'raptor' : s === 'dilophosaurus' ? 'crested' : s === 'tyrannosaurus' ? 'king' : 'heavy')
 const tracks = new WeakMap<BreachLevel, Map<number, readonly Track[]>>()
-/** Of one that is not in its pen: its round inside the fence, as it walked it all the time it lived there, and out by the gap. Every foot on open ground. */
+/** Of one that is not in its pen: its round inside the fence, as it walked it all the time it lived there, and out by the gap; and round the fence from without, for it has been back. Every foot on open ground. */
 export function tracksOf(level: BreachLevel, l: LovedPen): readonly Track[] {
   let known = tracks.get(level)
   if (known === undefined) tracks.set(level, (known = new Map()))
   let all = known.get(l.pen)
   if (all === undefined) {
     const sq = squareOf(level, l.pen)!, i = H.round.inside, of = printOf(l.species), P = TIDE.prints[of], w = worldOf(level)
-    const ring: Vec2[] = [{ x: sq.min.x + i, z: sq.min.z + i }, { x: sq.max.x - i, z: sq.min.z + i }, { x: sq.max.x - i, z: sq.max.z - i }, { x: sq.min.x + i, z: sq.max.z - i }]
+    const ringAt = (by: number): Vec2[] => [{ x: sq.min.x + by, z: sq.min.z + by }, { x: sq.max.x - by, z: sq.min.z + by }, { x: sq.max.x - by, z: sq.max.z - by }, { x: sq.min.x + by, z: sq.max.z - by }], ring = ringAt(i), without = ringAt(-H.round.outside)
     const free = (p: Vec2): boolean => !collidersIn(w.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (c) => c.blocksMove && !isEdge(c)).some((c) => signedDistance(c.shape, p).distance < 0.4)
     const along = (at: (s: number) => Vec2, long: number, wobble: boolean): Track[] => Array.from({ length: Math.floor(long / P.stride) }, (_, k): Track => {
       const s = k * P.stride, p = at(s), on = sub(at(s + 0.5), p), n = Math.max(1e-6, exact.hypot2(on.x, on.z)), side = { x: -on.z / n, z: on.x / n }, off = (k % 2 === 0 ? 1 : -1) * P.apart + (wobble ? 0.5 * exact.sin(s / 7.3) : 0)
@@ -274,7 +277,9 @@ export function tracksOf(level: BreachLevel, l: LovedPen): readonly Track[] {
       const out = sub(gate.outside, gate.inside), n = Math.max(1e-6, exact.hypot2(out.x, out.z)), from = add(gate.inside, scale(out, -i / n))
       return along((s) => add(from, scale(out, s / n)), i + n + H.round.goesOut, false)
     })()
-    known.set(l.pen, (all = [...round, ...goes]))
+    // Not one that got away days ago.
+    const back = level.animals.find((a) => a.pen === l.pen)?.away === true ? [] : along((s) => alongRing(without, s), ringLength(without), true)
+    known.set(l.pen, (all = [...round, ...goes, ...back]))
   }
   return all
 }

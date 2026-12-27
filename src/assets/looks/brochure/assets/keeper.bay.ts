@@ -3,6 +3,7 @@ import { K, stencil } from '../keeper.ts'
 import calf from './animal.triceratops.ts'
 import hunter from './animal.velociraptor.ts'
 import type { Light } from '../press.ts'
+import { UNASKED } from '../../../../core/data/unasked.ts'
 
 // The treatment bay behind its glass, eight metres along the room's wall and five deep: the one white place down here. Origin on
 // the glass line at the floor, the room at +Z. Who lies in it is the variant's (roomDress.ts), for no two rooms of a park are the same:
@@ -65,8 +66,8 @@ function shell(m: Cut, who: number) {
   stencil(m, String(who + 1), -3.55, 4.32, 0.02, 0.4, 0.62, 0.12, K.bone)
 }
 
-/** A beam on two frames, the travelling block and its chains, and the canvas: whole, or torn through. */
-function hoist(m: Cut, torn: boolean) {
+/** A beam on two frames, the travelling block and its chains, and the canvas on `c`: whole, or torn through. */
+function hoist(m: Cut, torn: boolean, c: Cut = m) {
   for (const x of [-3.2, 2.7]) {
     m.box(K.ochre, x, 2.1, -4.3, 0.16, 4.2, 0.16)
     m.box(K.ochre, x, 2.1, -1.1, 0.16, 4.2, 0.16)
@@ -83,17 +84,31 @@ function hoist(m: Cut, torn: boolean) {
         const foot = 2.5 - (x > 0 ? 0.5 : 0) + s * 0.24
         m.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x + 0.05 * s, foot, -2.7 + s * 0.93], 0.2, 0.04)
         for (const [k, l] of [[-0.07, 0.3], [0, 0.17], [0.06, 0.38]] as const) m.beam('#8a7850', [x + k + 0.05 * s, foot, -2.7 + s * 0.93], [x + k * 1.8, foot - l, -2.7 + s * 0.9], 0.025, 0.02)
-      } else m.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x, 1.7, -2.7 + s * 0.74], 0.2, 0.04)
+      } else c.beam(canvas, [x, 3.42, -2.7 + s * 0.95], [x, 1.7, -2.7 + s * 0.74], 0.2, 0.04)
     }
     if (torn) continue
     // The band under it, wide on the flank, its edge stitched dark.
-    m.box(canvas, x, 0.93, -2.7, 0.56, 0.07, 1.3)
+    c.box(canvas, x, 0.93, -2.7, 0.56, 0.07, 1.3)
     for (const s of [-1, 1]) {
-      m.beam(canvas, [x, 1.74, -2.7 + s * 0.74], [x, 0.93, -2.7 + s * 0.66], 0.56, 0.04)
-      m.beam('#8a7850', [x - 0.24, 1.72, -2.7 + s * 0.77], [x - 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
-      m.beam('#8a7850', [x + 0.24, 1.72, -2.7 + s * 0.77], [x + 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
+      c.beam(canvas, [x, 1.74, -2.7 + s * 0.74], [x, 0.93, -2.7 + s * 0.66], 0.56, 0.04)
+      c.beam('#8a7850', [x - 0.24, 1.72, -2.7 + s * 0.77], [x - 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
+      c.beam('#8a7850', [x + 0.24, 1.72, -2.7 + s * 0.77], [x + 0.24, 0.95, -2.7 + s * 0.69], 0.04, 0.02)
     }
   }
+}
+
+/** R389: its winch, on this side of the glass: a drum on a plate with its pawl, the cable up the wall and over to the beam; `h` its handle, about its own axle. */
+function winch(m: Cut, h: Cut) {
+  const { x, high } = UNASKED.sling.hand
+  m.box(K.iron, x, high, 0.05, 0.34, 0.42, 0.06)
+  m.box(K.ochre, x, high, 0.14, 0.2, 0.2, 0.16)
+  for (const y of [-0.07, 0, 0.07]) m.box(K.soot, x, high + y, 0.145, 0.205, 0.012, 0.165)
+  m.beam(K.steel, [x + 0.05, high + 0.1, 0.12], [x + 0.05, 4.5, 0.08], 0.022)
+  m.beam(K.steel, [x + 0.05, 4.5, 0.08], [-1.15, 4.5, -0.1], 0.022)
+  m.box(K.iron, x + 0.05, 4.5, 0.06, 0.12, 0.16, 0.1)
+  h.box(K.bright, 0, 0.08, 0, 0.035, 0.2, 0.03)
+  h.box(K.bone, 0, 0.16, 0.08, 0.045, 0.045, 0.14)
+  h.box(K.iron, 0, 0, 0, 0.07, 0.07, 0.05)
 }
 
 const TRACES: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
@@ -212,7 +227,9 @@ export default define('keeper.bay', (press, variant) => {
   const who = variant >= 1 && variant <= 4 ? variant : 0
   const m = new Cut(press)
   shell(m, who)
-  if (who < 2) hoist(m, who === 1)
+  const cloth = new Cut(press), handle = new Cut(press)
+  if (who < 2) hoist(m, who === 1, who === 0 ? cloth : m)
+  if (who === 0) winch(m, handle)
   if (who === 2 || who === 4) table(m)
   gear(m, who, who === 0 ? [0.7, 1.9, -2.0] : who === 2 ? [0.4, 1.35, -2.3] : null)
   if (who === 1) gone(m)
@@ -229,14 +246,43 @@ export default define('keeper.bay', (press, variant) => {
     body.root.position.set(-0.3, 0.42, -2.7)
     body.root.rotation.y = -PI / 2 + 0.06
     root.add(body.root)
-    const neck = body.root.getObjectByName('neck')
-    return asleep(root, (breath) => {
-      // Asleep on its feet in the canvas: the head hangs, the sling takes the weight of each breath.
+    const neck = body.root.getObjectByName('neck'), sling = cloth.finish(false), turns = handle.finish(false), S = UNASKED.sling
+    turns.position.set(S.hand.x, S.hand.high, 0.25)
+    root.add(sling, turns)
+    const put = (breath: number, high: number): void => {
+      body.root.position.y = high + 0.02 * breath
+      body.root.scale.set(0.56 * (1 + 0.018 * breath), 0.56, 0.56)
+    }
+    /** Asleep on its feet in the canvas: the head hangs, the sling takes the weight of each breath; let down by `share`. */
+    const hangs = (breath: number, share: number): void => {
       body.setPose('idle', 0.4)
       if (neck) neck.rotation.x += 0.62
-      body.root.position.y = 0.42 + 0.02 * breath
-      body.root.scale.set(0.56 * (1 + 0.018 * breath), 0.56, 0.56)
+      body.root.position.x = -0.3
+      body.root.position.z = -2.7
+      body.root.rotation.y = -PI / 2 + 0.06
+      put(breath, 0.42 * (1 - share))
+      sling.position.y = -0.42 * share
+      turns.rotation.z = -2 * PI * 9 * share
+    }
+    const bay = instance(root, { idle: 2.5, hold: 1, on: 600 }, (clip, t) => {
+      const breath = Math.sin(((clip === 'hold' ? 0 : t) / 2.5) * 2 * PI)
+      if (clip === 'idle') return hangs(breath, 0)
+      if (clip === 'hold') return hangs(0, Math.max(0, Math.min(1, t)))
+      // R389: its feet are down. It wakes and lifts its head; steps out of the canvas and round to the glass; stands there with its brow against it; and lies down by it at last.
+      hangs(breath, 1)
+      const ease = (from: number, to: number): number => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * (3 - 2 * k) }
+      const up = ease(S.wakes, S.wakes + 1.2), round = ease(S.walks, S.there), low = ease(S.there, S.there + 1.5)
+      body.setPose(t > S.walks && t < S.there ? 'walk' : 'idle', t > S.walks && t < S.there ? (t - S.walks) * 0.9 : t)
+      if (neck) neck.rotation.x += 0.62 * (1 - up) + 0.3 * low
+      body.root.position.x = -0.3 - 0.6 * round
+      body.root.position.z = -2.7 + 0.05 * round
+      body.root.rotation.y = (-PI / 2 + 0.06) * (1 - round) - 0.28 * round
+      // The bands go down on the tiles, out of its way.
+      sling.position.y = -0.42 - 0.47 * ease(S.wakes + 1.2, S.walks)
+      if (t >= S.lies) body.setPose('stunned', Math.min(body.clipLength('stunned'), (t - S.lies) * 0.8))
     })
+    bay.setPose('idle', 0)
+    return bay
   }
   if (who === 2) {
     const body = hunter.make(0, press.night ? 'breach' : 'builder')

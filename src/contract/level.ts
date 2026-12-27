@@ -13,15 +13,16 @@ import type { Collider } from '../core/geom/shapes.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
-import type { PackSpecies, SpeciesId } from './park.ts'
+import type { HutTurn, PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
 import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
+import type { Stile } from '../core/breach/stiles.ts'
 import type { OwnFloor, OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, LovedPen, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
+import type { Find, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -259,6 +260,8 @@ export interface BreachLevel {
     readonly woundRounds?: number
     /** R333: whether a dressing hangs in its box, for one mending (src/core/breach/aid.ts). Absent (a night before the one night): it mends whoever comes in, as often as he comes. */
     readonly aid?: boolean
+    /** Which way its open side looks (src/level/hutTurn.ts). Absent: south. */
+    readonly turn?: HutTurn
   }[]
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
@@ -353,8 +356,14 @@ export interface BreachLevel {
   readonly passing?: PassingLevel
   /** R377 (src/core/journey/tide.ts): what those that went to the town after the last siren leave behind. Absent: neither the night's last area nor the road to the town. */
   readonly tide?: TideLevel
+  /** 354: the keepers' stiles over its pens' fences (breach/stiles.ts), whose steps are among `decks`. Absent: none. */
+  readonly stiles?: readonly Stile[]
   /** 348: the planks and stairs of its feeding decks, as floors one stands on (breach/decks.ts). Absent: a road, or no such night. */
   readonly decks?: readonly OwnFloor[]
+  /** R389, 357: where the pipe stands on the wall of a later area's hall that somebody knocks on (breach/knocker.ts). Absent: none. */
+  readonly hallPipe?: { readonly at: Vec2; readonly front: Vec2; readonly zone: number }
+  /** R389: the one thing here he can do for an animal and nobody asks of him (breach/unasked.ts). Absent: none. */
+  readonly unasked?: Unasked
   /** R389: the animals of this area he has done something for by day, by their pens (core/journey/loved.ts). Absent: a road, or no island's night. */
   readonly loved?: readonly LovedPen[]
 }

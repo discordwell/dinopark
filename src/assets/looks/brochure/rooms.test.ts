@@ -42,7 +42,8 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
     ['keeper.clear', [0, 4, 314], 1700, 9, 1],
     // Whose room it is (src/core/view/roomDress.ts): the bay's hunter on its table is the dearest of them.
-    ['keeper.bay', [0], 3300, 8, 2],
+    // R389: with the winch of its sling on this side of the glass.
+    ['keeper.bay', [0], 3420, 10, 2],
     ['keeper.bay', [2], 3500, 9, 2],
     ['keeper.bay', [3], 3300, 8, 2],
     ['keeper.bay', [1, 4], 3300, 8, 1],

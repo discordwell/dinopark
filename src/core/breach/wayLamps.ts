@@ -13,6 +13,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
+import { inHut } from '../../level/hutTurn.ts'
 import { doorRelaysOf, stationHolds } from './power.ts'
 import { hidesAName } from './ringSight.ts'
 import { beforeTheGatesName } from './wayBodies.ts'
@@ -71,9 +72,9 @@ export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly po
  * Where a hut's own lamp stands: before its west corner; on a road at whichever corner is clear of the wheels' way (R369; far-5, 1732 to 1735: "a lamp post stands
  * straight on the bonnet and is gone").
  */
-export function stationLampAt(level: Pick<BreachLevel, 'cellWorldMetres' | 'road'>, cell: SiteCell): Vec2 {
+export function stationLampAt(level: Pick<BreachLevel, 'cellWorldMetres' | 'road' | 'stations'>, cell: SiteCell): Vec2 {
   const m = level.cellWorldMetres, by = WALK_LAMP.offsetShare, lines = level.road?.lines ?? []
-  const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]): Vec2 => ({ x: (cellX(cell) + 0.5 + x! * by) * m, z: (cellY(cell) + 0.5 + z! * by) * m }))
+  const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]): Vec2 => inHut(level, cell, x! * by * m, z! * by * m))
   const off = (p: Vec2): number => Math.min(Infinity, ...lines.map((l) => offLine(l, p).d))
   return corners.find((p) => off(p) >= ROAD_LIES.half + WALK_LAMP.offRoadMetres) ?? corners.reduce((a, b) => (off(b) > off(a) ? b : a))
 }

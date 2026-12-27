@@ -11,6 +11,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MapSource, PaperBuilding, PaperFence, PaperLine, PaperPen, PaperPlace, PaperRun, ParkPaper } from '../../contract/paper.ts'
 import type { FenceTier, PublicPark } from '../../contract/park.ts'
+import { hutStep } from '../../level/hutTurn.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
 import { isLane, isPath } from '../frontback/park.ts'
@@ -196,7 +197,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   // The visitor center and the laboratory stand on the middle of their two by two cells, their fronts to the south.
   const square = (c: SiteCell): Vec2 => ({ x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m })
   const south: Vec2 = { x: 0, z: 1 }
-  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south, aid: s.aid ?? true }))
+  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: s.turn === 1 || s.turn === 3 ? ((w) => ({ x: w.z, z: w.x }))(size('station.security')) : size('station.security'), door: hutStep(s.turn, 0, 1), aid: s.aid ?? true }))
   if (level.road !== undefined) return huts
   return [
     { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },

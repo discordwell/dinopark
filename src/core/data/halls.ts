@@ -131,7 +131,8 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   safari: {
     half: { long: 13, wide: 7.5 },
     corner: 3,
-    solids: [...rows(LARDER.xs, LARDER.zs, LARDER.w, LARDER.d), { x: 0, z: -11.2, w: 2.2, d: 1.2 }],
+    // The last is the bundle that hangs by itself (data/unasked.ts `sack`).
+    solids: [...rows(LARDER.xs, LARDER.zs, LARDER.w, LARDER.d), { x: 0, z: -11.2, w: 2.2, d: 1.2 }, { x: 4.9, z: 5.2, w: 0.5, d: 0.5 }],
     pieces: [{ own: 0, wide: 3, deep: 1, by: 'lever' }, { own: 1, wide: 3, deep: 1.1, by: 'far' }, { own: 2, wide: 2.6, deep: 0.8, by: 'mouth' }, { own: 3, wide: 3.4, deep: 0.5, by: 'far' }],
     work: { what: 'hoist', at: { x: -3.6, z: 12.3 }, turn: Math.PI, hand: { high: 1.35, out: 0.5 }, seconds: 1.8 },
     over: 'pack',
@@ -140,7 +141,8 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   aviary: {
     half: { long: 12, wide: 8 },
     corner: 3,
-    solids: NETS.zs.map((z, i) => ({ x: i % 2 === 0 ? -1.6 : 1.6, z, w: NETS.w, d: NETS.d })),
+    // 381 (playtest far-8, 2427): his head went through the bars beside a beak. He stops at arm's length of them.
+    solids: [...NETS.zs.map((z, i) => ({ x: i % 2 === 0 ? -1.6 : 1.6, z, w: NETS.w, d: NETS.d })), { x: (NETS.bars.from + NETS.bars.to) / 2, z: 11.7, w: NETS.bars.to - NETS.bars.from + 0.3, d: 0.6 }],
     pieces: [{ own: 0, wide: 2.4, deep: 1.1, by: 'lever' }, { own: 1, wide: 3, deep: 0.9, by: 'far' }, { own: 2, wide: 2.8, deep: 0.5, by: 'mouth' }, { own: 3, wide: 2.2, deep: 1, by: 'mouth' }],
     work: { what: 'beam', at: { x: -4.6, z: 9.6 }, turn: Math.PI, hand: { high: 1.32, out: 0.42 }, seconds: 1 },
     over: 'wings',

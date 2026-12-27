@@ -211,9 +211,10 @@ it('bounds the visible costs on foot, including the flash and the independent ma
     ['station.checkpoint', 0, '', 0, 784, 1, 1],
     ['vehicle.helicopter-wreck', 0, '', 0, 1458, 1, 0],
     ['vehicle.helicopter-wreck', 1, '', 0, 1458, 1, 0],
-    ['gate.containment', 0, 'closed', 0, 976, 1, 0],
+    // 331: GATE stands on its bare walls, 300 triangles.
+    ['gate.containment', 0, 'closed', 0, 1276, 1, 0],
     // R214 (2026-12-21): open, two lamps under its lintel light the way through (gateOpen.test.ts).
-    ['gate.containment', 0, 'open', 0, 976, 1, 2],
+    ['gate.containment', 0, 'open', 0, 1276, 1, 2],
   ] as const) {
     const a = mounted(name, variant)
     if (clip) a.setPose(clip, t)

@@ -1,0 +1,63 @@
+/**
+ * 316, 322, 325, 331 (playtests far-8 and day-4: round each hut to find its open side): a hut of the island's night stands with it to the way that leads by, and all that is in it turned with it. 354: over the fence
+ * before a gate whose lit name draws him goes a stile, and whoever walks at it is on the other side.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { aidPoint, rackPoint } from '../breach/power.ts'
+import { ahead } from '../breach/unaskedAt.ts'
+import type { HutTurn } from '../../contract/park.ts'
+import { onHut } from '../../level/hutTurn.ts'
+import { stepNight } from '../testing/oneNight.ts'
+import { startJourney } from './areas.ts'
+import { layLeg, legAfter } from './legs.ts'
+
+const { isle } = playIsle(5, landingZoo(5), 'sensible', 12), j = startJourney(isle)
+const legs: BreachAct[] = j.areas.flatMap((area, k) => {
+  const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } } as typeof j
+  return [layLeg(isle, at), layLeg(isle, legAfter(isle, { ...at, done: j.areas.slice(0, k + 1) }, 'road'))]
+})
+/** How far the nearest solid of a hut is from a place. */
+const wall = (level: BreachLevel, p: Vec2): number => Math.min(...level.geometry.colliders.filter((c) => c.blocksMove && c.id.startsWith('station')).map((c) => signedDistance(c.shape, p).distance))
+
+describe('the huts', () => {
+  const huts = legs.flatMap(({ level }) => level.stations.map((s) => ({ level, s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })))
+  it('stand every way, not one', () => expect(new Set(huts.map(({ s }) => s.turn ?? 0)).size).toBeGreaterThan(1))
+  it('are open on the side they are turned to and on no other, with what hangs in them inside', () => {
+    for (const { level, s, c } of huts) {
+      const turn = s.turn ?? 0
+      expect(wall(level, onHut(c, turn, -1.9, 3)), `hut ${s.cell}, its doorstep`).toBeGreaterThan(0.35)
+      // He walks in from there: nothing stands across it.
+      for (let z = 3; z > 0.6; z -= 0.2) expect(wall(level, onHut(c, turn, -1.9, z)), `hut ${s.cell}, ${z.toFixed(1)} m out`).toBeGreaterThan(0.3)
+      // Behind it there is a wall in the way.
+      const back = ((turn + 2) % 4) as HutTurn
+      expect(Math.min(...Array.from({ length: 25 }, (_, i) => 0.6 + i * 0.1).map((z) => wall(level, onHut(c, back, 0, z)))), `hut ${s.cell}, its back`).toBeLessThan(0)
+      for (const p of [rackPoint(level, s.cell), aidPoint(level, s.cell)]) expect(distance(p, onHut(c, turn, -1.9, 0.6)), `hut ${s.cell}, from within`).toBeLessThan(4)
+    }
+  })
+})
+
+describe('the stiles', () => {
+  const all = legs.flatMap((act) => (act.level.stiles ?? []).map((s) => ({ act, s })))
+  it('there is one', () => expect(all.length).toBeGreaterThan(0))
+  it('whoever walks at one from the pen comes down outside it', () => {
+    for (const { act, s } of all) {
+      const f = ahead(s.facing), foot = s.within * 0.3 + 1.2, from = { x: s.at.x - f.x * foot, z: s.at.z - f.z * foot }, { level, breach: b } = act
+      let a: BreachAct = { ...act, breach: { ...b, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', player: { ...b.player, at: from, feet: groundAt(level, from), underground: null, inside: null, yaw: Math.atan2(-f.x, -f.z), pitch: 0 } } }
+      const out = (p: Vec2): number => (p.x - s.at.x) * f.x + (p.z - s.at.z) * f.z
+      let top = -Infinity
+      for (let t = 0; t < 14 * TICK_HZ && out(a.breach.player.at) < s.without * 0.3 + 0.6; t++) { a = stepNight(a, { ...IDLE_INPUT, moveZ: 1 }).act; top = Math.max(top, a.breach.player.feet ?? -Infinity) }
+      expect(top, `${level.stations.length} huts, stile at ${s.at.x.toFixed(0)}, ${s.at.z.toFixed(0)}: over the board`).toBeGreaterThan(s.y - 0.1)
+      expect(out(a.breach.player.at), 'outside').toBeGreaterThan(s.without * 0.3 + 0.5)
+    }
+  })
+})
