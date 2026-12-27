@@ -5,13 +5,14 @@
  */
 import type { HeartId } from '../data/areas.ts'
 import { TURNS, type Turn } from '../frontback/park.ts'
+import { carried, nextBack, type Did } from '../frontback/since.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { parted } from './names.ts'
-import { areaOf, withArea, type Area, type Isle } from './state.ts'
+import { areaOf, withArea, type Isle } from './state.ts'
 
-/** A click made while the clock stood, and the island before it. */
-export interface Done { readonly act: AreaAct; readonly before: Isle }
+/** A click of today, and the island before it. */
+export type Done = Did<Isle, AreaAct>
 /** What a click sets on the ground: where, under which number, and which way round. */
 export interface Set { readonly area: HeartId; readonly id: number; readonly turn: Turn }
 /** The island as it would be, and the clicks that make it so. */
@@ -19,29 +20,19 @@ export interface Undone { readonly isle: Isle; readonly done: readonly Done[] }
 
 /** What was done while the clock stood: at which tick, the clicks, and the island after the last. */
 export interface Stood { readonly tick: number; readonly clicks: readonly Done[]; readonly isle: Isle }
-/** What a moment of the clock may do to the island with a click of a moment ago still to be taken back: money, and who is here. */
-const GOES_ON: readonly (keyof Isle)[] = ['cashM', 'guests', 'most']
 /**
- * The same clicks after the clock has gone on a little, for as long as a ride just built can be taken back (day-4, D137): what the time brought and took lies under each of them
- * as well. Null where more has happened than that: a dawn, a letter, an animal out.
+ * The same clicks after the clock has gone on (day-4, D137), as far as the day began (D319): what the time brought and took lies under each of them as well (frontback/since.ts), and
+ * where it has changed what a click changed there is no way back past that one. Null once another day has begun, or none is left.
  */
 export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
   if (isle === s.isle) return tick === s.tick ? s : { ...s, tick }
-  if ((Object.keys({ ...s.isle, ...isle }) as (keyof Isle)[]).some((k) => isle[k] !== s.isle[k] && !GOES_ON.includes(k) && k !== 'areas')) return null
-  // In an area only what lies on the lamps and grows in the yard goes on by the hour.
-  const grown = new Map<HeartId, Area['brood']>()
-  if (isle.areas !== s.isle.areas) for (const [i, a] of isle.areas.entries()) {
-    const was = s.isle.areas[i]
-    if (a === was) continue
-    if (was?.id !== a.id || !a.brood || !was.brood || (Object.keys({ ...was, ...a }) as (keyof Area)[]).some((k) => a[k] !== was[k] && k !== 'brood')) return null
-    grown.set(a.id, a.brood)
-  }
-  const m = isle.cashM - s.isle.cashM, under = (x: Isle): Isle => ({
-    ...x, cashM: x.cashM + m, guests: isle.guests, ...(isle.most === undefined ? {} : { most: isle.most }),
-    ...(grown.size ? { areas: x.areas.map((a) => (a.brood && grown.has(a.id) ? { ...a, brood: grown.get(a.id)! } : a)) } : {}),
-  })
-  return { tick, isle, clicks: s.clicks.map((d) => ({ act: d.act, before: under(d.before) })) }
+  const clicks = isle.day === s.isle.day ? carried(s.clicks, s.isle, isle) : []
+  return clicks.length ? { tick, isle, clicks } : null
 }
+/** What else than an act on a site is a step for Z: what he sets on the ground of an area, or draws on it. */
+const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast'])
+/** The click Z takes back next; -1 with none. */
+export const lastStep = (done: readonly Done[]): number => nextBack(done, ({ act }) => (act.do === 'site' ? act.action : STEPS.has(act.do)))
 
 /** The thing a click sets down, or moves; null for one that sets nothing with a front. */
 export function setBy({ act, before }: Done): Set | null {
@@ -86,10 +77,13 @@ function again(isle: Isle, before: readonly Done[], acts: readonly AreaAct[]): U
   }
   return { isle: now, done }
 }
-/** The numbers things are given go on from where they were: what was set down later keeps its own. */
-function numbered(isle: Isle, as: Isle): Isle {
+/** The numbers things are given go on from where they were: what was set down later keeps its own, and no new thing goes by the number of one that was taken back. */
+export function numbered(isle: Isle, as: Isle): Isle {
   let out: Isle = { ...isle, nextCrate: Math.max(isle.nextCrate, as.nextCrate) }
-  for (const a of as.areas) { const was = areaOf(out, a.id); if (was && was.site.nextId < a.site.nextId) out = withArea(out, { ...was, site: { ...was.site, nextId: a.site.nextId } }) }
+  for (const a of as.areas) {
+    const was = areaOf(out, a.id), piece = a.site.nextPiece
+    if (was && (was.site.nextId < a.site.nextId || (was.site.nextPiece ?? 1) < (piece ?? 1))) out = withArea(out, { ...was, site: { ...was.site, nextId: Math.max(was.site.nextId, a.site.nextId), ...(piece === undefined ? {} : { nextPiece: Math.max(was.site.nextPiece ?? 1, piece) }) } })
+  }
   return out
 }
 

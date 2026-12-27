@@ -185,7 +185,7 @@ export function staff(press: Press, kit: Staff) {
     walk: 1.04,
     run: 0.645,
     death: 1.14,
-    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
+    ...(keeper ? { interact: 1.66, sit: 4.1, hold: 2.9 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
       thrown: saveLengths.saveApex, trampled: saveLengths.saveApex }),
   }
   // Recover the exact floor transform in the moving torso's frame
@@ -354,6 +354,13 @@ export function staff(press: Press, kit: Staff) {
       body.rotation.x = -.12
       head.rotation.x = .13
     }
+    // By day (R417): on a stool or a bench, knees bent, hands in his lap.
+    const sits = keeper && clip === 'sit'
+    if (sits) {
+      pelvis.position.y = .53 + .004 * Math.sin(a)
+      body.rotation.x = .1
+      head.rotation.x = .16
+    }
     if (intercept) {
       body.rotation.z += 0.34 * Math.sin(stepIn * PI) + 0.56 * blow
       body.rotation.x -= 0.66 * blow
@@ -392,6 +399,11 @@ export function staff(press: Press, kit: Staff) {
         hip.rotation.x = -1.58
         knot.rotation.x = .19
         ankle.rotation.x = 1.29
+      }
+      if (sits) {
+        hip.rotation.x = -1.48
+        knot.rotation.x = 1.5
+        ankle.rotation.x = -.02
       }
       if (panic) {
         const flail = struggle * (0.5 + s * 0.5 * Math.sin(7 * a))
@@ -437,6 +449,9 @@ export function staff(press: Press, kit: Staff) {
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241 - aim * 0.074).applyMatrix4(rifle.matrix)
       else wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
       if (seated) wrist.set(-s*.11,.27,.27)
+      if (sits) wrist.set(s * .1, .13, .33)
+      // A hand held out low before him: on somebody's hood, or on the bow of a bucket.
+      if (s > 0 && keeper && clip === 'hold') wrist.set(.14, .16 + .008 * Math.sin(a), .46)
       if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
       if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
       if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)

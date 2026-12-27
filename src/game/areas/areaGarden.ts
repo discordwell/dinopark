@@ -9,14 +9,14 @@ import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
-import { setNow, standing, statueFor } from '../../core/areas/parties.ts'
-import { countsOn, isDone } from '../../core/areas/setBy.ts'
+import { setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
+import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
 import { areaOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
-import { PARTY_COUNTS, PARTY_FROM, PARTY_HAND, PARTY_VIOLET } from '../../core/view/partyWords.ts'
+import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
-import { PARTY, RESORT, type HeartId } from '../../core/data/areas.ts'
+import { PARTY, RESORT, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
@@ -143,18 +143,28 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.85 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
   }
   /** What the piece in hand is to whoever has written (R395): how many of those he asks for would stand there with it, and the ground on which it counts, in violet; or a statue that stands in for one of two. */
-  let letter: { readonly area: Area; readonly decor: FbPark['decor']; readonly party: Party; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
+  let letter: { readonly kind: SceneryKind; readonly area: Area; readonly decor: FbPark['decor']; readonly party: Party; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const letterBy = (after: FbPark): NonNullable<typeof letter> | null => {
     const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding(), p = isle.party
     if (!p || !kind || kind === 'take' || !isDone(p)) return null
-    if (letter?.area === area && letter.decor === after.decor && letter.party === p) return letter
+    // By what is in the hand too: over ground that takes none of them the last thing's words, or its silence, had stayed.
+    if (letter?.kind === kind && letter.area === area && letter.decor === after.decor && letter.party === p) return letter
     const next = withArea(isle, { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }), at = standing(isle, p.who[0]!), good = (t: string): string => `<span class="good">${esc(t)}</span>`
-    const out = (lines: readonly string[], cells: readonly number[] = []): NonNullable<typeof letter> => (letter = { area, decor: after.decor, party: p, lines, washes: cells.length ? [{ cells, colour: '#8f63d9', opacity: 0.3 }] : [] })
+    const out = (lines: readonly string[], cells: readonly number[] = []): NonNullable<typeof letter> => (letter = { kind, area, decor: after.decor, party: p, lines, washes: cells.length ? [{ cells, colour: '#8f63d9', opacity: 0.3 }] : [] })
+    // Whom the statue in the hand is of, by its number among the kin; undefined where it cannot stand and is not known.
+    const had = new Set(area.site.decor?.map((d) => d.id)), statue = kind === 'statue' ? next.areas.find((a) => a.id === area.id)!.site.decor?.find((d) => !had.has(d.id)) : undefined
+    const of = (who: number): boolean => { const s = standing(isle, who); return !!statue && !!s && isStatueOf(statue, area, s) }
     if (p.sets?.piece === kind && at) {
       const ground = countsOn(isle, at, p.sets, area), has = setNow(next, p) ?? 0
-      return out(!ground.length ? [] : has > (setNow(isle, p) ?? 0) ? [good(PARTY_COUNTS(p, has))] : [esc(PARTY_VIOLET(p))], ground)
+      // Whatever he holds for a letter says whether it counts there, in every part of the island: twenty tries at a statue for the airline, and nothing by the hand had spoken of it (day-3b, D317).
+      if (statue && !of(p.who[0]!)) return out([esc(PARTY_OF_OTHER(p, at.pen.name))], ground)
+      if (!ground.length) return out([esc(PARTY_ELSEWHERE(p, at.pen.name, areaSpec(p.sets.at === 'landing' ? 'landing' : at.area.id).name.replace(/^The /, 'the ')))])
+      return out(has > (setNow(isle, p) ?? 0) ? [good(PARTY_COUNTS(p, has))] : [esc(PARTY_VIOLET(p))], ground)
     }
-    return out(kind === 'statue' && statueFor(next, p) && !statueFor(isle, p) ? [good(`${PARTY_HAND.does(PARTY_FROM(p))}: +${money(p.paysM * PARTY.statue)}`)] : [])
+    if (kind !== 'statue' || p.who.length < 2 || statueFor(isle, p)) return out([])
+    if (statueFor(next, p)) return out([good(`${PARTY_HAND.does(PARTY_FROM(p))}: +${money(p.paysM * PARTY.statue)}`)])
+    const one = p.who.find(of), ground = one === undefined ? [] : standsInOn(isle, p, one, area)
+    return out(ground.length ? [esc(PARTY_HAND.not(PARTY_FROM(p)))] : [], ground)
   }
   /**
    * With something in hand that hides: who still sees whom through what is laid, a red line for each, and in violet the spots

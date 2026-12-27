@@ -1,6 +1,7 @@
 import { TREES, HALL_WORK } from '../../../../core/data/halls.ts'
 import { Cut, PI, loft, random, tile } from '../ink.ts'
 import { K, pipe, streak } from '../keeper.ts'
+import { scale } from './behind.ts'
 import { clamp, control, flat, gauge, grip, lamp, lit, part, shade, sides, type Room } from './a-common.ts'
 
 const oak = '#926339', tar = '#37291e', hide = '#8f4827', russet = '#b96936', brass = '#ffcc55'
@@ -140,7 +141,9 @@ function shell(m: Cut) {
     m.tri('#432f22', [x, .018, z], [x, .018, z + .078], [s * (2.85 + j * .28), .018, z - .84])
     m.tri('#ce9f58', [x, .019, z + .067], [x, .019, z + .101], [s * (2.4 + j * .24), .019, z - .624])
   }
-  TREES.zs.forEach((z, i) => tree(m, z, i))
+  // The one with none on it is the second, where the gouges are; the far end is the scale's (R418).
+  TREES.zs.forEach((z, i) => tree(m, z, i + 1))
+  scale(m)
   for (const [x, z] of lights) shade(m, x, z, 3.04)
   for (const s of sides) {
     m.box(K.green, s * 3, 3.22, 15.89, 1.74, .54, .2)

@@ -9,7 +9,8 @@ import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
-import { SAYS, stripGLSL } from './dark.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
+import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
@@ -40,15 +41,16 @@ export function fromAfar(away: number, dot: number, facing: number, to: number):
   return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share), behind: Math.abs(off) > Math.PI / 2 }
 }
 /** What a name takes of the sky, radians: the way to its middle and half its width, its foot and its head over the eye's level; `after`: it gives way first (a hut's number), and then how far off it is. */
-export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean }
+export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean; /** What it says, where he can read it. */ readonly says?: string }
 /**
  * 470, 477 (playtests far-9 and far-10, 2026-12-27: TOWN GATE over CALDERA "one muddle from the seat"; "the letters stand one behind the other: HATC STABLES"): one name to a piece of the sky. Which of them stand there: the nearest,
  * and of the others each that is clear of those.
+ * 559 (playtest far-11, 2026-12-27, from the jeep's seat at a fork: "sometimes the same word twice at two places: looks like a fault"): and one word once. The arm's own sign says STABLES, and the stables' gate behind it waits till he is past.
  */
 export function clearOnSky(all: readonly OnSky[]): readonly boolean[] {
   const shown = all.map(() => false), kept: OnSky[] = [], order = all.map((_, i) => i).sort((a, b) => Number(all[a]!.after ?? false) - Number(all[b]!.after ?? false) || all[a]!.away - all[b]!.away || a - b)
   for (const i of order) {
-    const x = all[i]!, over = kept.some((k) => Math.abs(Math.atan2(Math.sin(x.to - k.to), Math.cos(x.to - k.to))) < x.half + k.half + SKY.beside && x.low < k.high + SKY.over && k.low < x.high + SKY.over)
+    const x = all[i]!, over = kept.some((k) => (x.says !== undefined && x.says === k.says) || Math.abs(Math.atan2(Math.sin(x.to - k.to), Math.cos(x.to - k.to))) < x.half + k.half + SKY.beside && x.low < k.high + SKY.over && k.low < x.high + SKY.over)
     if (!over) { shown[i] = true; kept.push(x) }
   }
   return shown
@@ -136,7 +138,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, facing, dot, far, back, hid, width, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, text, at, facing, dot, far, back, hid, width, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
@@ -145,9 +147,9 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
       const dt = Math.max(0, Math.min(0.2, seconds - clock.value))
       clock.value = seconds
       const seen = each.filter(({ at, from }) => Math.hypot(at.x - eye.x, at.z - eye.z) < from)
-      const clear = clearOnSky(seen.map(({ at, facing, dot, foot, size, width, turn, hut }): OnSky => {
+      const clear = clearOnSky(seen.map(({ text, at, facing, dot, foot, size, width, turn, hut }): OnSky => {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), to = Math.atan2(-dx, -dz), as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
-        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut }
+        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut, ...(turn && as.behind ? {} : { says: text }) }
       }))
       for (const n of each) {
         const i = seen.indexOf(n), hides = i >= 0 && !clear[i]

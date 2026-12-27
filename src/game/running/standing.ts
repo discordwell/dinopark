@@ -7,7 +7,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 import { KIND, cellOf, type FbPark } from '../../core/frontback/park.ts'
 import { spotUnder, spotsOf } from '../../core/frontback/pieces.ts'
-import { standsOpen } from '../running/eveningCrowd.ts'
+import { standsOpen } from './eveningCrowd.ts'
 
 export interface At { readonly x: number; readonly z: number }
 

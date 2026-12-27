@@ -7,7 +7,9 @@
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { Today } from './back.ts'
 import type { FirstPage } from './firstPage.ts'
+import type { Heard } from './keeperTalk.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { FbPark } from '../frontback/park.ts'
@@ -336,6 +338,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** Nobody answered, and the month it was for is over. */
+  | { readonly kind: 'offerOver'; readonly offer: Offer }
   /** Word of one that went away: how it lives there. */
   | { readonly kind: 'fares'; readonly gone: Gone }
   /** What was promised of one of his has been fetched, and paid for (offers.ts giftGoes). */
@@ -360,6 +364,8 @@ export interface Run {
   offers: Offers | null
   /** The park as the last act left it. Its cash is that moment's: `cashOf` adds what has come and gone since. */
   park: FbPark
+  /** What he has clicked since this morning, for Z (back.ts); it goes with no save. */
+  did?: Today
   /** $M come in and gone out since the last act. */
   flowM: number
   stage: Stage
@@ -398,6 +404,8 @@ export interface Run {
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
+  /** Those of months gone by that wait for a yes or a no yet (offers.ts isPatient), the oldest first; absent while there is none. */
+  waiting?: readonly Offer[] | undefined
   /** Those he made something of that are gone, the oldest first; absent until one is. */
   gone?: readonly Gone[] | undefined
   /** The animals DinoTopia has had for sale, oldest first. */
@@ -421,6 +429,8 @@ export interface Run {
   carers?: { readonly on: number; readonly over?: true } | undefined
   /** The town's paper wants one of them on its first page, or has had it there (firstPage.ts, R411); absent until it writes. */
   page?: FirstPage | undefined
+  /** What he has heard of the six keepers, the oldest first (keeperTalk.ts, R417); absent until he has gone to one. */
+  heard?: readonly Heard[] | undefined
   /** The day the coaster came (11 section 2b); absent until it has. */
   coaster?: number
   /** The day the round's letter came: the calendar's first. */

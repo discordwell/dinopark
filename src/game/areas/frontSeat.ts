@@ -132,6 +132,8 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   const over = (): void => {
     if (!now) return
     const { from, at } = now
+    // The lid comes down over him.
+    if (now.lid && now.sits) sound('hatch.ajar', 0.5)
     now = null
     ears = null
     letGo()

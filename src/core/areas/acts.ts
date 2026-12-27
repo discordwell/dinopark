@@ -22,7 +22,9 @@ import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
+import { hostTold, withPlanes, withSeats } from './host.ts'
 import { toldHunt } from './hunt.ts'
+import { carriedOver, hears, type Told } from '../running/keeperTalk.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
@@ -41,6 +43,7 @@ import { answered } from './parties.ts'
 import { hatchSaid } from './hatchTold.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
+import { seatSaid } from './seatTold.ts'
 import { withBrought } from './brought.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Courting, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
@@ -55,6 +58,8 @@ export type AreaAct =
   | { readonly do: 'crate'; readonly area: HeartId; readonly pen: number }
   | { readonly do: 'resort'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
   | { readonly do: 'pullDown'; readonly area: HeartId; readonly resort: number }
+  /** A house beside the runway let to people who love planes, at half the price, or as any other again (D352). */
+  | { readonly do: 'spotters'; readonly area: HeartId; readonly resort: number; readonly on: boolean }
   /** Open range: the rectangle from cell `from` to `to` fenced in (or given back), to a range or as a new one. */
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
@@ -111,6 +116,8 @@ export type AreaAct =
   /** The animal he wants, drawn and named (R292); null: none. */
   | { readonly do: 'want'; readonly want: Want | null }
   | { readonly do: 'planes' }
+  /** The hotel manager's question, which the page puts, and what he is told (host.ts, R422). */
+  | { readonly do: 'host'; readonly says: Parameters<typeof hostTold>[1] }
   /** The town bought out. */
   | { readonly do: 'town' }
   | TownAct
@@ -120,6 +127,10 @@ export type AreaAct =
   | { readonly do: 'saidBack' }
   /** One of the four has told him of the hunt he comes home from (R412). The page's own as well. */
   | { readonly do: 'toldHunt'; readonly man: string }
+  /** One of them has told him of the front seat (seatTold.ts, D326). The page's own too. */
+  | { readonly do: 'toldSeat' }
+  /** He went to one of the keepers, and heard what he had to say (R417). */
+  | { readonly do: 'heard'; readonly told: Told }
   /** The cliffs' net (R275): a mast on a rock or off it, a pteranodon bought, sold, named or painted, a lookout set or moved. */
   | { readonly do: 'mast'; readonly area: HeartId; readonly cell: number; readonly down?: true }
   | { readonly do: 'flyer'; readonly area: HeartId }
@@ -216,7 +227,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
-    crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
+    crates, nextCrate: crates.length + 1, ...(zoo.heard?.length ? { heard: carriedOver(zoo.heard) } : {}), ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   })
@@ -268,8 +279,9 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
-    return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
+    return next ? pay(withPlanes(isle), next.priceM) : no({ code: 'most' })
   }
+  if (a.do === 'host') { const next = hostTold(isle, a.says); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'send') return send(isle, a, pay)
   if (a.do === 'noOrder') return isle.bred.orders.some((o) => o.key === a.order) ? pay({ ...isle, bred: { ...isle.bred, orders: isle.bred.orders.filter((o) => o.key !== a.order) } }, 0) : no({ code: 'unknown', id: a.order })
   if (a.do === 'ask') {
@@ -320,8 +332,10 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'seenWhy') { const said = saidWhy(isle, a.what); return said ? pay(said, 0) : no({ code: 'same' }) }
+  if (a.do === 'toldSeat') { const said = seatSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
   if (a.do === 'toldHunt') { const told = toldHunt(isle, a.man); return told ? pay(told, 0) : no({ code: 'same' }) }
+  if (a.do === 'heard') { const heard = hears(isle.heard, a.told, isle.day); return heard ? pay({ ...isle, heard }, 0) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'buy') {
     if (areaOf(isle, a.area)) return no({ code: 'same' })
@@ -516,7 +530,20 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const c = { key: brood.next, species: p.species, parents: [p.name, p.name] as const, of: [p.who ?? 0, p.who ?? 0] as const, eggs: [{ genes: p.genes ?? {} }], keep: 1, kept: [0], settled: true, days: 0, needs: LAB.twinDays }
       return done({ ...area, brood: { ...brood, clutches: [...brood.clutches, c], next: brood.next + 1 } }, twinM(p.species))
     }
-    case 'resort': return resort(area, a, resortPriceM(isle), done)
+    case 'resort': {
+      const out = resort(area, a, resortPriceM(isle), done)
+      if (!out.ok || a.moving !== undefined) return out
+      // With the seats it needs in the same click, where the hotel manager sees to them (R422).
+      const seated = withSeats(out.isle)
+      return seated.priceM ? pay(seated.isle, out.priceM + seated.priceM, out.laid) : out
+    }
+    case 'spotters': {
+      const was = area.resorts.find((r) => r.id === a.resort)
+      if (!was) return no({ code: 'unknown', id: a.resort })
+      if ((was.spotters === true) === a.on) return no({ code: 'same' })
+      const { spotters: _, ...plain } = was
+      return done({ ...area, resorts: area.resorts.map((r) => (r === was ? (a.on ? { ...plain, spotters: true as const } : plain) : r)) }, 0)
+    }
     case 'mast': return mast(area, a, done)
     case 'lookout': return lookout(area, a, done)
     case 'flyer': {
@@ -681,7 +708,7 @@ function dressed(isle: Isle, area: Area, action: Action, pay: Pay): AreaOutcome 
   const { id, care } = l.who, out = onSite({ ...area, site: { ...area.site, pens: [...area.site.pens, asPen(l)], attention: { ...area.site.attention, ...(care ? { [id]: care } : {}) } } }, action, isle.day)
   if (!out.ok) return no(out.refusal)
   const now = out.area.site.pens.find((p) => p.id === id)!, looked = out.area.site.attention[id]
-  const next = changed(area, id, ({ coat: _coat, ...who }) => ({ ...who, name: now.name, ...(now.coat ? { coat: now.coat } : {}), ...(now.carer === undefined ? {} : { carer: now.carer }), ...(looked ? { care: looked } : {}) }))
+  const next = changed(area, id, ({ coat: _coat, ...who }) => ({ ...who, name: now.name, ...(now.coat ? { coat: now.coat } : {}), ...(now.carer === undefined ? {} : { carer: now.carer }), ...(now.lately ? { lately: now.lately } : {}), ...(looked ? { care: looked } : {}) }))
   return pay({ ...withArea(isle, next), ...(action.type === 'rename' ? { bred: renamed(isle.bred, l.who.who, now.name) } : {}) }, 0)
 }
 
@@ -718,7 +745,7 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: numbe
   if (was?.given) return no({ code: 'fixed' })
   const s = standHouse(area, 'resort', RESORT.side, a, was?.id ?? null)
   if ('code' in s) return no(s)
-  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false }
+  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false, ...(was?.spotters ? { spotters: true as const } : {}) }
   return done({ ...area, site: s.site, resorts: was ? area.resorts.map((x) => (x.id === r.id ? r : x)) : [...area.resorts, r] }, (was ? 1 : buildM) + s.priceM, s.laid)
 }
 

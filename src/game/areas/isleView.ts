@@ -14,6 +14,7 @@ import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { hasHeldIn, nextOut, restOn, roadTo, talkOf, thenOut, threatOn, type Goes } from '../../core/areas/escapes.ts'
+import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
 import { partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
@@ -47,8 +48,13 @@ export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAs
   const p = l ? undefined : isle.party, row = p && partyRow(isle), house = p?.said?.startsWith('great:') ? (p.said.slice(6) as GreatKey) : null
   if (row) return { strip: { paper: house ? PAPER[house] : 'tourism', mark: sealOf(house ?? 'council'), from: row.from, says: row.text.replace(/, by day \d+$/, ''), counts: STRIP.counts, byDay: p.by }, ask: null }
   if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: LETTERS[isle.letter.open] && !isle.letter.waits ? STRIP.waitsSays : STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
-  return { strip: { ...senderOf(l.id), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
+  // On a day of his own there are more here than it asks for, and they go home at night: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
+  const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
+  return { strip: { ...senderOf(l.id), ...(guests ? { says: STRIP.homeTonight } : {}), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
 }
+
+/** The strip before anybody has written: who came (R421). */
+export const cameStrip = (isle: Isle): Strip => ({ paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.cameSays(isle.crates.length), counts: STRIP.counts, byDay: null })
 
 /** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {

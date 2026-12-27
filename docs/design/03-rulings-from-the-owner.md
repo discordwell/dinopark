@@ -819,9 +819,9 @@ this, a second like it among them. Under a small one stands no price; the one he
 not. A bit ashamed"; "the young ones have become stock"). The head nurse can be told once what he looks for, on a card of her own and in words he would use: what he drew and any step to it, a colour, small or big, what somebody has written
 for, all the eggs of a pair, or none for now. Then she calls him only for a clutch with something of it in a shell, and says what ("Fern and Basil have laid, and there is violet in one of those shells"), or for one nobody has ever seen
 the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
-every clutch is his to choose from, as it was; she offers it once, after ten clutches. Told once, she also finds a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and then word
-comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants, and he can bid them
-stay. And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+every clutch is his to choose from, as it was; she offers it once, after ten clutches. On the same card he can have her find a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and
+then word comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants. Until he says so
+they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
 
 **R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
 bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
@@ -861,6 +861,18 @@ minutes, whichever pair it is, nine; after that none of them minds it, and every
 lie in wait for it as they did. Bites a night, over nine islands (`tools/play/hidden.ts`): one who never fires 4.9; one who fires at the sky once when he is bitten 6.6 before and 5.1 now; one who does so at every growl 6.7 before, and 4.2
 now with sixteen shots. With a longer run and each pair counting for itself that last one had 1.9: then the sky was the answer to everything. Undo: `BANG.runs` empty; `HandsState.hurtOne` set by any shot.
 
+**R423. A round in the tail does not kill.** The coordinating session's (2026-12-27, `home/graze`), reversible; two players of one night, neither knowing of the other: "the sights were NOT on it, only its tail there, yet it died. Not
+sure I believe it" (far-11); "shot past the tail killed it" (far-10). What a round meets decides what it does. The trunk, the neck, the head, a thigh: as before. The tail behind the hips, or a foot below the knee: it screams and throws
+itself round, its head at him, once, close, and does not bite; then it runs, bleeding, drags itself on and lies down somewhere. It is out of that hunt. Its other hears it as it hears a death, and stays. Whoever follows the drops by his
+lamp finds it lying there, and it gets up and goes farther. After four minutes and more, once he is nowhere near, it is one of its pair again: lame on that foot or its tail hanging for the rest of the night, it leaves the first bite to
+the other, keeps farther off, and alone it goes about him out of his sight. The large ones are stunned as ever, wherever they are met. Nothing says a word about it. And he sees where the round went in: dust and dark fly off it there, and
+the dark stays there; until then the picture put that mark on the flank he saw, whichever part he had shot. Behind it lay R135 (2): a round also met an animal where it had stood at any moment of the quarter second before, so that behind the
+tail of one that ran by it met its breast. Now it is the last of those moments at which it meets anything of it. What that costs (`tools/feel/late-one-night.ts`): a hand that has the breast of a running raptor under its sight and presses a
+tenth of a second late fells it as before; a quarter of a second late, at ten metres and less, it fells none of a hundred where it felled every one, and wounds them all.
+What it does to a night (`tools/play/fights.ts`, islands 1 to 24, the two scripted players, before and after): he who shoots, 4.04 hurts a night and 4.00, 39.9 rounds and 38.1, 22.6 felled and 20.3, 2.3 grazed; he who hides, 3.25 hurts and 3.21, 11.8 rounds and
+11.6, 5.8 felled and 4.6, 0.8 grazed. All of them reach the town, and none was bitten by one that had had a round of his. Numbers: `GRAZE` in `src/core/data/prowl.ts`; the rule:
+`src/core/breach/animals/grazed.ts`. Undo: `GRAZE.on` false (any part of it kills); for R135 (2) as it was, the nearest of all moments in `fireRay`.
+
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
 On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
@@ -875,6 +887,8 @@ a rail wave. Once the frame of R400 is there, a picture he takes from his seat i
 of it, nor of the rattle, where the settings have the shake off. The other areas stand on the horizon as plain shapes with his coasters over them, with lamps and strings of bulbs by night.
 **And nothing stands in the way of a ride.** From above nobody had seen it, from the front seat he went through a fence, a lamp, a cabin and another train. What the day draws beside a ride opens, shrinks or steps aside for it (`rideRoom.ts`), and the
 rules count with what is drawn: a cable against another line's, its stations and towers, a track against cabins, a station's whole roof, the corner of a house. What stands already stays as it is and may be changed.
+**And he is told of it, once** (2026-12-27, D326): an old hand with a ride on its island never opened its card. On a quiet morning after the night, of the first four at the latest, one of the men who came home with him says: "They run the first train
+round empty, before the gates. Nobody sits in front. I thought of you." A press on it opens that ride's card; never again once he has sat there (`src/core/areas/seatTold.ts`).
 Undo: `hasSeat` false in `src/core/areas/frontSeat.ts`; the rest of it stands by itself. `src/game/areas/frontSeat.ts`, `around.ts`, `seatAnswers.ts`; `src/game/builder/rideWays.ts`; `tools/play/struck.ts`.
 
 **R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
@@ -969,6 +983,16 @@ what is known that night: how many there were, how many had got out by the town 
 **R404. The key that binds a wound is named once.** The coordinating session's (2026-12-27, `home/ways-in`), reversible. The same player carried a bandage for three hours and found its key "by guessing", on the last road. The first time he is hurt
 and has one, and his hand would go to his arm, one line names the key, as one names the map's and one the lamp's, and never again; and it stands on the sign every night opens with and every pause shows. Undo: `BIND_ASKS` 0.
 
+**R418. The third time is another time.** The coordinating session's (2026-12-27, `home/third`), reversible; it goes on from R371 and R402. A playtester who cuts films (far-10) kept a list of everything that came a second and a third time in
+its night. The ways to the wheel held; what it "minded" was the third siren ("nothing in the picture moved but the wheel. This one had nothing new"), the third lid ("empty pen, nothing happens: a set-up without a pay-off"), the starter ("no
+longer funny") and what ran beside the car ("exactly the scene of 1004"). So in one night no siren, no lid and no car gives him the same moment twice. **Each hall's siren** has one thing of its own while he winds, made of what stands in that
+hall: seen at the edge of his eye or heard behind him; it bears to be looked at, or is gone by then, for his hands stay on the crank wherever he looks; and it is over as the note holds. The landing's is simple. The sinking lamps of R371 are the
+cliffs' alone. What follows the note goes by the siren's place in the night, as before. **Every lid** shows him one thing worth it within ten seconds, on the side he looks to: what lives there, where something is about, and where nothing is, one
+of a few things that are each there once in a night. **The car** coughs once in a night and dies once, and starts at the first turn from then on; what comes at it is each time another thing, and none after the first is worse for him than that
+was. Two more of the same list: **not always two**: once in a night, on a road, one that is alone; it calls the other, waits, and nobody comes, and nothing explains it. And **past an area's gate** it does not grow dark while he looks at the house
+that stands there, for eight seconds at the most. Nothing of it is explained to him, nothing counts it for him, and nothing in it hurts him that did not before. The tables are in `12-the-night-across-the-island.md`, section 10. Undo:
+`OWN_OF` and `BEHIND` (src/core/data/sirens.ts), `LID_SIGHTS` empty (src/core/data/lids.ts), `RoadSpec.cars` and `RoadSpec.lone` left out (src/core/journey/areas.ts), `LEG_GATE.looks` as `stays`.
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought
@@ -1051,6 +1075,23 @@ map, and may write a line under it (72 letters, as a plate takes; 44 until day-7
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
 
+**R424. Once a night the cloud opens.** The coordinating session's (2026-12-27, `home/see-moon`), reversible; of the four ways tried for R416 the moon on the water was the finest single picture, and no light for a whole night. Once in a night, on a road between
+two areas, for half a minute at the most, the cloud tears before him and a moon's light goes slowly over the land: over water if he has any before him, else, late in the night, over open ground. Everything that walks there has a shadow, he too, and who stands in the
+light is seen, he and they: the rules have the same light and the same shadows as the picture. It comes with nothing after him and nothing near him, slowly enough to stop or to run, never where there is nothing to go behind and never on a bridge, and nobody says a
+word. Undo: `MOON.on` false in `src/core/data/moon.ts`.
+
+**R417. The second thing they say, and whose things they are.** The coordinating session's (2026-12-27, `home/second`), reversible; day-7, who had matched all six to its animals by who they are: "Animal Crossing's villagers talk more; the
+keepers here have better first sentences. In Stardew a friendship grows by my doing things each day. Here I do not know yet whether the keepers will ever say a second thing." So each has a thread of nine half lines (Dana eight) that tells
+something over a week: Okafor and what he cooks and for whom, Reyes and what he thinks was an answer, Dana and the toy that nobody comes for, Marsh and his book, Abara and the patience, Lindqvist and the bucket; one of each is not funny. And
+each answers once to what the player did for his animal: its pen, its walk, its coat, a plate, the first page, an egg, that it was moved, that it came home. One a day at most, on a day the player goes to him: a press on him where he walks,
+stands or sits, or his animal's card. No heart, no bar, no count, no mark, no reward; whoever never goes to them is told nothing of it, and a test holds that guests and cash are the same to the cent. THE SENTENCES STAND IN
+`docs/design/round-15/second.md` AND ARE NOT TO BE CHANGED WITHOUT A REASON; a test compares them. THE THINGS that somebody left in the cupboards of the island's night are the six's, and nobody ever says so: by day each is seen with his own, the
+very piece that lies there by night; at noon two of them sit on a bench with a kettle and two mugs, on each day another two; Okafor carries the lunch tin to where Abara sits, sets it down and goes; Dana takes the other side of Lindqvist's
+bucket. Nothing by day points to the night. In a hall's cupboard the things of the keepers whose animals live in that area come first; nothing else of the night is touched. It goes over to the island with the animals and goes on there. After
+the night only those who live speak, of themselves and of whoever did not come back, and there is NO SECOND HALF WITHOUT THE FIRST: each of those sentences is said only to a player who heard the one it answers. D316 (day-7, of "Nettle knows my
+step by now": "she had been here ONE MINUTE"): until an animal has been two nights with its keeper he says of it what he said as it was given to him, and every sentence that says something of time waits until it is so, with a test for each. No two of a
+man's animals have the same sentence of him on one day, while he has another; after that he is quiet
+(`core/running/keeperTalk.ts`, `core/view/talkWords.ts`, `core/view/keeperTalk.ts`, `core/view/isleTalk.ts`, `game/running/sixByDay.ts`, `core/data/keeperChest.ts` `whose`). Undo: `saysToday` null, `sceneOf` null, `whose` empty.
 **R416. Between the lamps, something behind them.** The coordinating session's (2026-12-27, `home/see`), reversible; three players running saw next to nothing there ("everything dark grey on black outside: I steer by letters and lamps
 only"; "the path's edge dark on dark: fell"; "twenty seconds with my nose on a black wall"). Out of doors the picture is as dark as it was, or darker, and tells the ground from the bank from the water, shows a way going on, and shows that something stands
 there before it shows what. Not by more light on things: a narrow strip of sky is left under the cloud; what is wet and smooth gives it back, a way first, its gutters most, then water; a bank and whatever is upright stand black before it. Where something
@@ -1093,10 +1134,35 @@ of its zoo in its save and is told nothing. In money it is little: $2.5M to $3.9
 `gardenOf` in `src/core/frontback/brought.ts` empty, and `leftBehind` in `src/game/running/runGame.ts` giving null. `src/core/areas/brought.ts`, `src/core/view/broughtWords.ts`, `src/game/running/leftPicture.ts`, `src/game/areas/townPost.ts`;
 `tools/look/garden-comes.ts` walks through all of it on the built page.
 
+**R421. The island begins with who came.** The coordinating session's (2026-12-27, `home/garden`), reversible; the same playtester, on its first sight of the island: "Words: rooms, planes, loan, '-$2.9M a day'. My heart sank a little: this smells of a
+business. Then the list 'Off the plane' with my thirteen names, and it was all right." So as the page opens the names stand there at once, each on its crate, over the ground they could have, and the strip says how many of his came over with him.
+What the rest of the island costs is on it once he looks at the whole of it, and what can be bought stands under the crates once the first of them has a place. Then the council writes (after a minute and a half in any case), and the letter is the
+same. Rooms, what holds guests back and the hotel manager's wish for a resort are not spoken of on that first day until somebody finds no room or no seat, or every crate is empty; what a day costs, the bills and the bank are one small button in the
+money's panel, which opens all of it, until the money runs short or the second day begins. No new window and no lesson: less than there was, in another order. The assistant's word that it needs resorts is the owner's and stays, and one of
+ours stands beside it: "They are still your animals, and it is your ground." Undo: `onlyThey` false and `tellsMoney`, `tellsRooms` true in `src/game/areas/arrival.ts`.
+
+**R422. What he has understood, somebody does for him.** The coordinating session's (2026-12-27, `home/host`), reversible; it goes on from R393. A playtester twelve hours in, who loves the island and draws coasters nobody asked for: "What
+I no longer want is the big buttons: planes, rooms, seats. Rooms, seats and guests are bookkeeping by now: want / rooms / seats, five clicks and a look for windows, at each new resort." The same player, of the nurse who asks once what he
+looks for in an egg: "Just as the eggs began to be a chore: WELL WATCHED." So once he has built his third resort and bought larger planes twice, the hotel manager asks him, on a card with three answers, whether he shall count the beds and the
+seats from now on. **No** is never asked again, **later** is asked again after three days (a day without an answer counts as later), and **yes** can be taken back, or given after all, by a switch in the Build list where resorts and planes are
+bought. From then on: **Planes** follow by themselves. When people who have a bed find no seat, he orders the next larger ones at dawn; he says so, the bill stands with the others under the purse all morning and is paid at noon (R327). He borrows
+nothing, leaves the next of the day's bills and $10M in the purse, and lets the order go when the money was spent meanwhile. A resort set down by hand comes with the seats it needs in the same click, and the label says so. **Resorts** stay his to
+place. Where twelve people or more have no bed, and there is the money, one more is offered as one thing in a row of the hotel manager's: how many are wanting, where, what its windows would see, what it brings and what it costs with its planes. A
+press goes there with the resort in the hand and the ground with the most to look at, of all his areas, in gold; a second takes it, or he sets it down somewhere else, or "Not now", and it is not spoken of for two days. Nothing new is asked in
+the place of what goes. Whoever counts himself has the label's money with the planes in it as well ("With larger planes, $46.0M more: brings $9.2M a day"). Measured with the same scripted hands twice over (`tools/areas/host.ts`): six islands players had kept, gone on with
+for eight days, take 3.1 presses a day for beds and seats by hand and 2.0 seen to, and earn $5,656M and $5,700M in all, each between 2% less and 3% more. Eight islands from the landing, whose scripted owner spends to the last million and borrows,
+take 1.6 and 1.0, and earn 1.5% less in all over 24 days (six of the eight 2% to 7% less, two 1% and 8% more): the hotel manager neither borrows nor empties the purse, and he waits for the morning. Undo:
+`hostMayAsk` false. `src/core/areas/host.ts`, `src/core/areas/hostOffer.ts`, `src/game/areas/hostUi.ts`; `HOST` in `src/core/data/areas.ts`.
+From the same sitting: **the old hotel** says why its rooms stand empty and what would help, or that nothing would: so many for the planes, so many for one with a deep voice, by its name and how far off it is; and beside the runway a house can
+be let to people who love planes, every room of it, at half the price (`Resort.spotters`). **What the assistant proposes on a coaster** he has tried on its drawing, a hump or a dip at every piece of the quiet stretch, and he says what the Thrill
+goes to; where nothing betters it he says nothing (`src/core/view/betterRide.ts`). **Refused six times** with the same thing in the hand, a player is shown the nearest ground to there that would do, in gold, and why it does (`nearestPlace` in
+`src/core/areas/places.ts`). **A list** waits with whatever would push the row under the pointer up or down (`src/game/areas/stillList.ts`), and the name of a land on the island's map keeps its place however many live there.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
-after it, and nothing waits for that; two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
+after it, and nothing waits for that; its sign comes down as the van's doors shut, and the card of its place hangs it up again with one press (2026-12-27, D341: "after Tansy left, her empty pen kept its sign");
+two mornings later word comes once from where it lives now, by whom it was let go to (`frontback/left.ts`, `running/gone.ts`, `game/builder/fetched.ts`). What was heard of in the zoo hangs in the
 hotel's hall and is not told again. One without a name or a statue is stock, and goes as stock does. In the zoo and on the island. Undo: leave `to` off the sales (`sell` in `runGame.ts`, `areasGame.ts`, `offers.ts`, `areas/acts.ts`).
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
@@ -1132,6 +1198,8 @@ good coaster of $33M 10 and 13, his own for $8M 8 and 12, a gondola of $9M 7 and
 **R359. While the clock stands nothing is lost.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; a resort turned the wrong way round, $22.4M. What was set down
 since the clock last moved is turned where it stands or taken back whole, by two buttons under it, on its card, or by the turning key; what was done after it stays, each thing under its own
 number (`src/core/areas/undo.ts`). In the hand a resort that looks out on nothing says so in red, and what is wrong with a place is never the line that is cut. Undo: `justSet` null.
+**And Z goes back over the whole day** (2026-12-27, D319), in the zoo and on the island: with each press the last thing he laid, took up, moved, sold, built, fenced, painted or named, and all of its money, as if he had never done it, while what the
+clock has done since stays done (`src/core/frontback/since.ts`). It ends at the morning, and at a thing the clock has changed as well.
 
 **R360. What he has drawn is ground he means to use.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. No gold square lies under a coaster in chalk, in the zoo or on the island,
 nor there under a gondola half drawn. Undo: `chalkGround` empty.

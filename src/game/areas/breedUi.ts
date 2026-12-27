@@ -108,7 +108,7 @@ export const BREED_CSS = `
 .wantstrip{z-index:auto;width:206px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:thin}
 .wantstrip>*{flex-shrink:0}
 .wantstrip:hover{border-color:#ffb928}
-.wantstrip .more{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
+.wantstrip .more{position:sticky;bottom:0;margin-top:auto;display:flex;flex-direction:column;gap:3px;padding:5px 6px 6px;background:#fff5d5;border-top:1.5px solid #12384929}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
 .wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}.wantstrip.small .pic{height:44px}.wantstrip.small .pic img{height:56px}
 .wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .nigh{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:#45616a}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
@@ -170,7 +170,8 @@ const pairSays = (species: SpeciesId, t: Trait, p: Pair): string => {
 const nudgeSays = (a: Owned, b: Owned, [t, c]: Asked): string => (t === 'coat' ? `with some ${COPY_NAME[c]}` : copySays(a.species, c, [a, b].every((o) => copiesOf(o.genes, t).includes(c)) ? 2 : 1))
 /** Two animals side by side: who they are, and of each trait the four equal chances of an egg. */
 export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owned; readonly now: boolean }[], met: readonly Trait[], want: Want | null, picture: Picture, paired: boolean, lab: { readonly nudge: Asked | null; readonly may: readonly Asked[]; readonly priceM: number; readonly affordable: boolean } | null): string {
-  const one = (o: Owned): string => `<div class="one">${img(picture(o.species, o.genes, o.coat ?? null))}<b>${esc(o.name)}</b>${bornHtml(o.species, o.genes, met, want, null)}</div>`
+  // Its name leads to it, as in the family: from the list this page is one press, and the animal the next.
+  const one = (o: Owned): string => `<div class="one">${img(picture(o.species, o.genes, o.coat ?? null))}<button data-b="fly" data-at='${JSON.stringify(o.at)}' title="Go to ${esc(o.name)}">${esc(o.name)}</button>${bornHtml(o.species, o.genes, met, want, null)}</div>`
   const rows = TRAITS.filter((t) => met.includes(t) && [...copiesOf(givesOf(a), t), ...copiesOf(givesOf(b), t)].some((c) => c !== null))
   const wanted = (t: Trait, p: Pair): boolean => !!want && want.species === a.species && want.genes[t] !== undefined && lacks(copiesOf(want.genes, t), p, t) === 0
   return `<div class="hd"><h3>${esc(a.name)} and ${esc(b.name)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
@@ -223,9 +224,10 @@ export const wishSignHtml = (w: Want | null, ours: boolean, picture: Picture): s
 export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, days = '', nest = ''): string => {
   const ask = w ? askButton(w.species, step, hand) : ''
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
-  // The doors stand still over the sentence, which is long one day and short the next.
-  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
-    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b class="nest">${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${chanceHtml(step, w.species, w.genes)}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
+  // The strip hangs from the window's foot, and its doors are the last of it: they stand still under the sentence, which is long one day and short the next, and whatever comes into the purse
+  // over it. A row more in the day's bills had put the animal under the hand that went for "Orders" (day-6, D321).
+  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>` +
+    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b class="nest">${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${chanceHtml(step, w.species, w.genes)}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>${more}`
 }
 
 /** One click on a copy: all of it, then a little, then none. */

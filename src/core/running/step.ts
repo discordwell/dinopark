@@ -11,14 +11,16 @@ import { nightAhead } from '../frontback/iceAge.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
+import { takeBack } from './back.ts'
 import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
 import { breakOut, endEscape, fenceHeld } from './escapes.ts'
 import { pageOf } from './firstPage.ts'
+import { hears, type Told } from './keeperTalk.ts'
 import { answerFurther } from './further.ts'
-import { answerOffer, sayGoodbye } from './offers.ts'
+import { answerOffer, answerWaiting, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
 import { putOn, type EveningAsked } from './evening.ts'
 import { callOffLastDay, nameLastDay, type LastDayAsked } from './lastDay.ts'
@@ -66,6 +68,8 @@ export function tickRun(run: Run): void {
 /** What the player did, at the tick it was done. Pausing and the speeds are not rules and are not kept. */
 export type Entry = { readonly tick: number } & (
   | { readonly kind: 'act'; readonly action: Action }
+  /** The last thing he did today taken back (back.ts, D319). */
+  | { readonly kind: 'back' }
   /** An animal got out (escapes.ts dueEscape: when it does is asked in the player's own seconds, so it is kept here). */
   | { readonly kind: 'out'; readonly case: Case }
   /** One tried its electric fence, and it held (escapes.ts). */
@@ -78,9 +82,12 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'further'; readonly go: boolean }
   /** Whom the town's paper has on its first page tomorrow, and his line under it (firstPage.ts, R411). */
   | { readonly kind: 'page'; readonly pen: number; readonly line: string }
+  /** He went to one of the six keepers, and heard what he had to say (keeperTalk.ts, R417). */
+  | { readonly kind: 'heard'; readonly told: Told }
   | { readonly kind: 'lobby' }
   /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
-  | { readonly kind: 'offer'; readonly take: boolean }
+  /** `waits`: not this month's, but the one of that month, which waits yet. */
+  | { readonly kind: 'offer'; readonly take: boolean; readonly waits?: number }
   | { readonly kind: 'goodbye' }
   /** A night by lamplight put on (evening.ts). */
   | ({ readonly kind: 'evening' } & EveningAsked)
@@ -107,14 +114,16 @@ export interface RunLog {
 export function enter(run: Run, e: Entry): boolean {
   switch (e.kind) {
     case 'act': return actNow(run, e.action).ok
+    case 'back': return takeBack(run)
     case 'out': return breakOut(run, e.case)
     case 'held': return fenceHeld(run, e.pen, e.case)
     case 'result': return endEscape(run, e.result)
     case 'open': return openLetter(run)
     case 'further': return answerFurther(run, e.go)
     case 'page': return pageOf(run, e.pen, e.line)
+    case 'heard': { const heard = hears(run.heard, e.told, run.park.day); if (heard) run.heard = heard; return heard !== null }
     case 'lobby': return payLobby(run)
-    case 'offer': return answerOffer(run, e.take)
+    case 'offer': return e.waits === undefined ? answerOffer(run, e.take) : answerWaiting(run, e.waits, e.take)
     case 'goodbye': return sayGoodbye(run)
     case 'evening': return putOn(run, { pen: e.pen, ride: e.ride, ahead: e.ahead })
     case 'lastDay': return nameLastDay(run, e)

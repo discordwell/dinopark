@@ -32,6 +32,8 @@ export interface Crew {
   readonly owes?: true
   /** An animal one of the lost had looked after, and who does from this morning on (R410). */
   readonly passed?: Passed
+  /** All the animals the lost had looked after, by name, and whose each was: those who are left speak of them later (R417). */
+  readonly theirs?: readonly Omit<Passed, 'now'>[]
   /** The last time something got out by day, and what they did about it (hunt.ts, R412). */
   readonly hunt?: Hunt
 }

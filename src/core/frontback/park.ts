@@ -61,6 +61,8 @@ export interface FbPen {
   readonly wood?: number
   /** R410: who looks after it, by his place in ROSTER (data/risk.ts); absent: nobody has been asked yet. */
   readonly carer?: number
+  /** D316: the day whoever looks after it took it on, and the days the player last gave it a look and a coat, as the ground it stands on counts them; absent: long ago. */
+  readonly lately?: { readonly carer?: number; readonly look?: number; readonly coat?: number }
   /** R349: what has happened to it, the oldest first (moments.ts); absent: nothing yet. */
   readonly had?: readonly Had[]
   /** The day of the park on which it came to stand where it stands; absent in saves from before it (2026-12-25). */
@@ -124,6 +126,8 @@ export interface FbPiece {
   readonly names?: readonly string[]
   /** R362: a plate on it with his own words. */
   readonly plate?: string
+  /** The day those words were put on it; absent: long ago. */
+  readonly plated?: number
   /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
   readonly came?: true
   /** R420: on the island, the line of the zoo's garden it is from (`Brought.key`), whatever it looks like by now. It cost nothing either, and lies there again when it is taken up. */
@@ -238,7 +242,7 @@ export interface FbGround {
   readonly front: number
   readonly back: number
   /** A pen whose animal is gone, as it stood, name and all, and the day it was left: on the island since R331, and in the zoo where one he made something of was given or sold away (`to`: to whom; left.ts, R391). Nobody lives in it until the player has somebody move in, or takes it up. */
-  readonly empty?: { readonly pen: FbPen; readonly since: number; readonly to?: GoneTo }
+  readonly empty?: { readonly pen: FbPen; readonly since: number; readonly to?: GoneTo; /** One that went to live elsewhere takes its name off the gate; he has hung it up again (D341). */ readonly sign?: true }
 }
 
 /** R138 (1): the park's best day, the most guests it drew in one day of the whole run. */

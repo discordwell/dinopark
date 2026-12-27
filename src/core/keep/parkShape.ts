@@ -35,15 +35,16 @@ export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
 const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */
 export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }
+export const lately = maybe(thing<NonNullable<FbPen['lately']>>({ carer: maybe(num), look: maybe(num), coat: maybe(num) }))
 const pen = thing<FbPen>({
   thatNight: maybe(thing<NonNullable<FbPen['thatNight']>>({ day: num, out: flag, met: flag, held: flag, struck: flag })),
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
+  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), lately, had: maybe(list(had)), stands: maybe(num), knows: flag,
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag, from: maybe(num),
+  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), plated: maybe(num), came: flag, from: maybe(num),
 })
 /** A player with a garden brings some twenty of them. */
 export const brought = asRow(thing<Brought>({ key: num, kind: namesOf(SCENERY), look: num, ink: num, turn, n: num }), ['key', 'kind', 'look', 'ink', 'turn', 'n'])
@@ -56,7 +57,7 @@ const roundRecord = thing<RoundRecord>({ round: num, firstDeadline: bool, met: b
 const plot = thing<FbPlot>({ id: num, part: num, corner: num, side: num, day: num })
 const herd = thing<FbHerd>({ id: num, day: num, cells, front: num, back: num })
 export const goneTo = thing<GoneTo>({ kind: namesOf<GoneTo['kind']>({ park: 1, buyer: 1, company: 1, order: 1 }), nth: num })
-const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num, to: maybe(goneTo) })) })
+const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num, to: maybe(goneTo), sign: flag })) })
 const bestDay = thing<BestDay>({ day: num, guests: num })
 const attack = thing<Attack>({
   by: oneOf('part', 'pickUp', 'bell'), round: num, day: num, parts: num, wait: num, security: list(namesOf<Security>({ stations: 1, armouries: 1, moats: 1, kept: 1 })), pens: num, ending: orNull(oneOf('contain', 'escape')),

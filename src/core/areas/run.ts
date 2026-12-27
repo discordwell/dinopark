@@ -7,7 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
-import { HATCHERY, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
+import { HATCHERY, HOST, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -25,9 +25,10 @@ import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
-import { askable, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { askable, billM, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { givenComes } from './given.ts'
+import { hostDawn, hostPays } from './host.ts'
 import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -35,6 +36,7 @@ import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
+import { seatDawn } from './seatTold.ts'
 import { stoneDawn } from './stone.ts'
 import { crewPosted, greeted, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
@@ -139,6 +141,7 @@ export function tickIsle(r: IsleRun): void {
   if (t === OPEN_TICKS) dusk(r)
   const due = PAYS.includes(t) ? 1 / PAYS.length : 0
   if (due) moves(r, -heldFor(r.isle) * due)
+  if (t === HOST_PAYS) take(r, hostPays(r.isle))
   walked(r)
   const read = readIsle(r.isle)
   let m = 0
@@ -160,11 +163,12 @@ const GUNS = tickAt(ISLE_DAY.guns)
 const WRITES = tickAt(LOST.hour)
 const BROODS: ReadonlySet<number> = new Set(HATCHERY.hours.map(tickAt))
 const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
+const HOST_PAYS = tickAt(HOST.hour)
 
 /** What goes out next today for keepers, the lease and the bank, $M, and at what hour; null once the day is paid for. */
 export function billsNext(r: IsleRun): { readonly hour: number; readonly m: number } | null {
   const i = PAYS.findIndex((at) => at > ofDay(r.tick))
-  return i < 0 ? null : { hour: ISLE_DAY.pays[i]!, m: (heldFor(r.isle) + readIsle(r.isle).areas.reduce((n, a) => n + a.costsM, 0)) / PAYS.length }
+  return i < 0 ? null : { hour: ISLE_DAY.pays[i]!, m: billM(r.isle) }
 }
 
 /** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */
@@ -201,6 +205,7 @@ function dawn(r: IsleRun): void {
   r.inM = r.outM = 0
   if (r.isle.crew?.owes) { tell(r, { kind: 'greets' }); r.isle = greeted(r.isle) }
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
+  const { told } = r
   take(r, night(r.isle))
   const own = ownDayDawn(r.isle)
   r.isle = own.isle
@@ -230,7 +235,7 @@ function dawn(r: IsleRun): void {
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
-  r.isle = litterDawn(crewPosted(stoneDawn(r.isle)))
+  r.isle = hostDawn(litterDawn(crewPosted(stoneDawn(r.isle))))
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {
@@ -240,6 +245,7 @@ function dawn(r: IsleRun): void {
     walk?.fame.set(morn.shut.pen, { share: PARTY.rail.fame, from: morn.shut.until })
   }
   take(r, partyComes(r.isle))
+  r.isle = seatDawn(r.isle, r.told === told && r.isle.letter.from !== r.isle.day && !(r.isle.stone && !r.isle.stone.yes))
   r.began = r.isle
 }
 

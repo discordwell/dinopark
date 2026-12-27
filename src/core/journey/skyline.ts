@@ -64,7 +64,11 @@ function hung(a: Spot3, b: Spot3, thick: number): Raw['bars'] {
   return [0, 1, 2, 3].map((i) => ({ a: at(i / 4), b: at((i + 1) / 4), thick }))
 }
 
-/** All of it as it stands from this road, on the road's own ground. */
+/** How far a place is from the nearest of the road's arms. */
+export const offRoad = (road: Pick<RoadLevel, 'lines'>, p: Vec2): number => Math.min(...road.lines.flatMap((l) => l.slice(1).map((b, i) => distance(p, nearestOn(l[i]!, b, p)))))
+const nearestOn = (a: Vec2, b: Vec2, p: Vec2): Vec2 => { const d = sub(b, a), n = d.x * d.x + d.z * d.z; return n === 0 ? a : add(a, scale(d, Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / n)))) }
+
+/** All of it as it stands from this road, on the road's own ground; nothing that would stand on the road itself or close by it (SKYLINE.clear). */
 export function skylineOf(isle: Cuttable, road: RoadLevel): Skyline {
   const out: { -readonly [K in keyof Skyline]: Skyline[K][number][] } = { bars: [], blocks: [], lights: [] }
   const places: { readonly area: HeartId; readonly at: Vec2; readonly yaw: number }[] = [
@@ -76,10 +80,10 @@ export function skylineOf(isle: Cuttable, road: RoadLevel): Skyline {
     if (cut === null) continue
     const gate = wayLevelOf(cut.act).town.gate, [r, f] = [right(gate.yaw), forward(gate.yaw)], [across, into] = [scale(right(yaw), -1), scale(forward(yaw), -1)]
     const to = ([x, y, z]: Spot3): Spot3 => { const d = sub({ x, z }, gate.at), p = add(at, add(scale(across, d.x * r.x + d.z * r.z), scale(into, d.x * f.x + d.z * f.z))); return [p.x, y, p.z] }
-    const raw = standsIn(cut.act.park, isle.seed * 8 + places.length), [o, x1] = [to([0, 0, 0]), to([1, 0, 0])], turn = exact.atan2(-(x1[2] - o[2]), x1[0] - o[0])
-    out.bars.push(...raw.bars.map((b) => ({ ...b, a: to(b.a), b: to(b.b) })))
-    out.lights.push(...raw.lights.map((l) => ({ ...l, at: to(l.at) })))
-    out.blocks.push(...raw.blocks.map((b) => { const [x, , z] = to([b.at.x, 0, b.at.z]); return { ...b, at: { x, z }, turn } }))
+    const raw = standsIn(cut.act.park, isle.seed * 8 + places.length), clear = (x: number, z: number, wide = 0): boolean => offRoad(road, { x, z }) - wide >= K.clear, [o, x1] = [to([0, 0, 0]), to([1, 0, 0])], turn = exact.atan2(-(x1[2] - o[2]), x1[0] - o[0])
+    out.bars.push(...raw.bars.map((b) => ({ ...b, a: to(b.a), b: to(b.b) })).filter(({ a, b }) => clear((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)))
+    out.lights.push(...raw.lights.map((l) => ({ ...l, at: to(l.at) })).filter(({ at: [x, , z] }) => clear(x, z)))
+    out.blocks.push(...raw.blocks.map((b) => { const [x, , z] = to([b.at.x, 0, b.at.z]); return { ...b, at: { x, z }, turn } }).filter((b) => clear(b.at.x, b.at.z, Math.max(...b.half))))
   }
   return out
 }

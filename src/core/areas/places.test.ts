@@ -1,12 +1,13 @@
 /** A place for whatever is in hand, or the one thing to move (R330); and what shuts out a hunter that looks on. */
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
-import { cellOf, type Turn } from '../frontback/park.ts'
+import { KIND, TURNS, cellOf, xOf, yOf, type Turn } from '../frontback/park.ts'
+import { fitCorners, partSide } from './fits.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
 import { screened } from './hatchery.ts'
 import { openLooks, rowAgainst, rowLaid, rowsAgainst, watchedNow } from './hideFrom.ts'
 import { leftEmpty } from './empty.ts'
-import { fedIn, placeFor, type Found, type InHand } from './places.ts'
+import { fedIn, nearestPlaceTo, placeFor, type Found, type InHand } from './places.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
@@ -31,6 +32,24 @@ describe('what is in hand', () => {
     expect(said.one).toBeGreaterThan(0)
   }, 120_000)
 })
+
+/** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */
+it('refused where he wants it, it has the nearest place to there at which it would be fed, and none nearer would do', () => {
+  const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }
+  let found = 0
+  for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
+    // In the middle of a lane.
+    const lanes = [...site.kind.keys()].filter((c) => site.kind[c] === KIND.lane), cell = lanes[lanes.length >> 1]
+    if (cell === undefined) continue
+    const hand = pen(species), side = partSide(hand.part), near = nearestPlaceTo(isle, id, hand, cell), far = (corner: number): number => Math.hypot(xOf(corner) + (side - 1) / 2 - xOf(cell), yOf(corner) + (side - 1) / 2 - yOf(cell))
+    const does_ = TURNS.flatMap((turn) => fitCorners(areaOf(isle, id)!, hand.part, turn).flatMap((corner) => { const t = areaAct(rich, hand.act(id, corner, turn)); return t.ok && readIsle(t.isle).areas.find((a) => a.area.id === id)!.site.pens.at(-1)!.kept ? [far(corner)] : [] }))
+    if (!near) { expect(does_, `${species} at ${id}`).toEqual([]); continue }
+    found++
+    expect(near.way.fed, `${species} at ${id}`).toBe(1)
+    expect(far(near.corner), `${species} at ${id}`).toBeCloseTo(Math.min(...does_), 6)
+  }
+  expect(found).toBeGreaterThan(2)
+}, 120_000)
 
 describe('a pen that stands empty', () => {
   // Played by hand: a raptor moved into the pen of a runner that had got away, and went hungry there: its food is carried less far.

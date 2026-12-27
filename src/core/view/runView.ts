@@ -49,9 +49,11 @@ import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
 import { acrossLane } from './laneWay.ts'
+import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
 import { noSays, purseOf } from './noWords.ts'
+import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { kinOf } from '../frontback/looksOver.ts'
@@ -67,7 +69,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -427,7 +429,7 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind'] | PartyKind | 'stone'
+  readonly kind: Offer['kind'] | PartyKind | 'stone' | 'host'
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
   /** On the island: who asks, over what is said, and what it costs him, under it. */
@@ -439,22 +441,28 @@ export interface OfferView {
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
+  /** It waits for an answer however long that takes: no time runs out under it (D339). */
+  readonly patient?: true
+  /** A third answer, where he may be asked again (R422). */
+  readonly later?: string
 }
-/** This month's offer as its card says it. */
-export function offerView(run: Run): OfferView | null {
-  const o = run.offer
+/** Those who wait yet from months gone by, a small button each. */
+export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>
+  (run.waiting ?? []).flatMap((o) => { const pen = penById(run.park, o.pen); return pen && (o.kind === 'buyer' || o.kind === 'company' || o.kind === 'sign' || o.kind === 'museum') ? [{ month: o.month, says: WAITS_YET[o.kind](pen.name, o.nth) }] : [] })
+/** This month's offer as its card says it, or one of those that wait. */
+export function offerView(run: Pick<Run, 'park' | 'offer'>, o: Offer | null = run.offer): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
-  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
+  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
 
 /** Seconds a month's offer has to have been before him to be read. */
 const OFFER_READ = 6
-/** The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
+/** (Of those that end with the month, D339: the others wait.) The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
 export const offerUnread = (run: Pick<Run, 'offer' | 'tick'>, seconds: number): boolean =>
-  run.offer !== null && run.offer.taken === undefined && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
+  run.offer !== null && run.offer.taken === undefined && !isPatient(run.offer.kind) && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
 
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */
@@ -739,9 +747,9 @@ function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview 
 /**
  * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
  * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `golden`: the gold square is
- * on the plan, and can be spoken of (R407).
+ * on the plan, and can be spoken of (R407). `yard`: where another keepers' yard would feed it just here (yardSpot.ts), marked in blue.
  */
-export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, golden = true): HandLine[] {
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, golden = true, yard: { readonly priceM: number } | null = null): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
@@ -751,14 +759,15 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
-      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, golden).slice(1)]
+      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, golden, yard).slice(1)]
     }
     const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
     const kin = held.kind === 'part' && held.part.type === 'pen' ? penById(park, park.owner[middleCell(hand)] ?? -1) : undefined, own = kin && held.kind === 'part' && held.part.type === 'pen' && kin.species === held.part.species ? ONE_A_PEN(kin.name) : null
-    return [line(null, own ?? blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(park, held, near, golden))]
+    // On land that is for sale what it would lack there is said before the land is paid for (day-7, D314).
+    return [line(null, own ?? blockedBy(park, r) ?? why, true), ...(yard && r.code === 'parcel-closed' ? [line('bowl', HAND_SAYS.yardThere(yard.priceM), true)] : []), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(park, held, near, golden))]
 )]
   }
   if (held.kind === 'stake') return []
@@ -778,6 +787,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const across = mine.kept || best?.fed || gold?.fed ? null : acrossLane(park, mine.pen)
       // What is wrong and what mends it are one line.
       if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear) : litFor(park, held, TURNS).near.length ? (across ? HAND_SAYS.across(across) : mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
+      if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     }
     if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
@@ -792,7 +802,9 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (near.length) out.push({ ...line('paw', KIN.near(names(near.slice(0, 2)))), own: true })
     else if (kin.length) out.push(line('paw', KIN.far(kin[0]!.name)))
   } else {
-    out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
+    const reach = pr.feeds.length ? null : reachOfHeld(park, hand)
+    if (pr.feeds.length) out.push(line('bowl', HAND_SAYS.feeds(names(pr.feeds))))
+    else if (reach) out.push(line('bowl', yardSays(reach), reach.misses !== null))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
     out.push(...cutRows(cut))
   }

@@ -177,6 +177,8 @@ export interface PairMind {
   readonly ends?: EndLeg
   /** The last end of its own you could hear or see, and when: the newest of all the pairs' is not taken again next. */
   readonly ended?: { readonly how: End; readonly at: Tick }
+  /** R418, of one that is alone (animals/lonely.ts): when it last called the other, and from where. Absent: it has not, or it is one of a pair. */
+  readonly lone?: { readonly at: Tick; readonly from: Spot }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** One that was up and has lain down again (a stall has no room for a round): since when. Its pen's `risen` goes with it (holders.ts). */
@@ -209,6 +211,8 @@ export type Does =
   | 'lies'
   /** R326: flat out beside his coaster's train, its eyes on that; or out of a gun's sight. */
   | 'runs'
+  /** R423: a round in its tail or a foot, it has thrown itself round and screams at him. */
+  | 'screams'
 
 export interface Prowling {
   readonly does: Does

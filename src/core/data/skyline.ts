@@ -11,6 +11,12 @@ export const SKYLINE = {
   windows: { slept: 3, else: 1 }, decks: { every: 2, high: 5.5 },
   /** Nothing is drawn farther off than this, and nothing less high to the eye than from `as` metres, up to `most` times what it is. */
   far: 1100, as: 230, most: 2.2,
+  /**
+   * 575 (playtest day-6, 2026-12-27, driving to the stables in its own night: "huge black wedges stand over the road, and when I drive into one everything is black"): an area is wider than the island's roads lie apart, and
+   * rocks of the cliffs stood on the road before the stables' gate. What would stand within `clear` metres of a road is not seen from it; and what is left goes into the air as he comes near, from the second of `near` on and
+   * wholly at the first.
+   */
+  clear: 45, near: [45, 85],
 } as const
 /** The houses people sleep in. */
 export const SLEEPS = ['hotel', 'resort', 'lodge'] as const

@@ -24,7 +24,9 @@ import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind } from '../breach/aid.ts'
+import { leansOn } from '../breach/leansOn.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
+import { GRAZE } from '../data/prowl.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -111,6 +113,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
     const look = forward(b.player.yaw)
     return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
   }
+  const held = leansOn(level, b.player)
+  if (held !== null) return { grip: 'lean', at: held, done: null, strain: 0 }
   // The opening's door: what the other nights drew an E on.
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
   if (cap === undefined || cap.at === null || b.opening === null) return null
@@ -224,5 +228,10 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({
     key: `bled:${p.seq}`, asset: 'prop.drops', at: { x: p.at.x, y: liesAt(level, { at: p.at }) + 0.012, z: p.at.z }, facing: p.seq * 1.7, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: p.seq % 4,
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose, ...bled], sounds: spoken(act, events, view.sounds), hands }
+  // R423: and where one went off with a round of his in it, a drop at a time.
+  const lost = room !== undefined || breach.player.underground !== null ? [] : breach.actors.flatMap((a) => (a.grazed?.drops ?? []).flatMap((p, i) => (distance(p, you) <= BINDING.drops.seenMetres ? [{ ...p, scale: GRAZE.drops.large[i < GRAZE.drops.first ? 0 : 1]! }] : [])).map(({ scale, ...p }): EntityView => {
+    const n = Math.abs(Math.round((p.x + p.z) * 10))
+    return { key: `lost:${a.id}:${p.x.toFixed(1)}:${p.z.toFixed(1)}`, asset: 'prop.drops', at: { x: p.x, y: liesAt(level, { at: p }) + 0.012, z: p.z }, facing: n * 1.7, clip: null, clipTime: 0, scale, length: null, tint: 'none', variant: n % 4 }
+  }))
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose, ...bled, ...lost], sounds: spoken(act, events, view.sounds), hands }
 }

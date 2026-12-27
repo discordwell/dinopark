@@ -20,15 +20,16 @@ const yard = (isle: Isle): string[] => isle.areas.flatMap((a) => a.brood?.young 
 describe('the grown ones', () => {
   it('go when he has told her, a day after they are grown, for what a buyer pays; those he has named, painted or looks for stay', () => {
     const all = [plain(1), plain(2, { named: true }), plain(3, { coat: 'moss' }), plain(4, { genes: { size: ['small', 'small'] } }), plain(5, { days: HATCHERY.growDays })]
-    const out = broods(withYard(all, { ...NOTHING, sizes: ['small'] })), home = out.happened.filter((h) => h.kind === 'home')
+    const out = broods(withYard(all, { ...NOTHING, sizes: ['small'], homes: true })), home = out.happened.filter((h) => h.kind === 'home')
     expect(yard(out.isle)).toEqual(['Plain2', 'Plain3', 'Plain4', 'Plain5'])
     expect(home).toMatchObject([{ name: 'Plain1', species: 'triceratops' }])
     expect(out.paidM).toBeGreaterThan(0)
     expect(yard(broods(withYard(all, null)).isle)).toHaveLength(5)
-    expect(yard(broods(withYard(all, { ...NOTHING, sizes: ['small'], stay: true })).isle)).toHaveLength(5)
+    // day-6 and day-3b, 2026-12-27 (D322): "Find them good homes" was chosen by itself as soon as they asked her for less.
+    expect(yard(broods(withYard(all, { ...NOTHING, sizes: ['small'] })).isle)).toHaveLength(5)
   })
   it('are heard of once each, some days later, never two at a time', () => {
-    let isle = withYard([plain(1), plain(2)], NOTHING)
+    let isle = withYard([plain(1), plain(2)], { ...NOTHING, homes: true })
     const words: { day: number; name: string | null }[] = []
     for (let d = 0; d < 14; d++) for (let i = 0; i < HATCHERY.hours.length; i++) {
       const out = broods({ ...isle, day: base.day + d })

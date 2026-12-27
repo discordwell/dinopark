@@ -65,7 +65,7 @@ export type PropName =
   | 'nest' | 'nestRock' | 'eggTable' | 'hut' | 'ball' | 'log' | 'bowl' | 'crag' | 'cragMast' | 'hung' | 'spyglass'
   | 'table' | 'tableOver' | 'bench' | 'stall' | 'bin' | 'mount' | 'skeleton' | 'rack' | 'cart' | 'cage' | 'urn' | 'turnstile' | 'lampPost' | 'vending' | 'barrier' | 'ferry'
 export type DressName =
-  | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'
+  | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | /** On a kitchen's hatch: what was to be carried out, and the orders on their rail under its head. */ 'crockery' | 'strawHeap' | 'beam' | 'vane'
   | 'chick' | 'eggSign' | 'eggShells' | 'wingDead' | 'ropes'
   | 'shards' | 'leaves' | 'cables' | 'paper' | 'poster' | 'menu' | 'awning' | 'lampOut' | 'pipes' | 'planks' | 'canopy' | 'drip' | 'streamer' | 'shopSign' | 'reptileSign' | 'foodSign' | 'staffSign' | 'arrowsSign'
   /** The keepers' lit lantern with a hatch's lid on it, by each way in to a hatch that lies inside; `size` 2: on a post of its own. */

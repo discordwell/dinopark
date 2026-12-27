@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { coatInk } from '../../assets/looks/brochure/coats.ts'
 import { GARDEN_SAYS } from '../../core/view/gardenWords.ts'
 import { FETCHED, LEAVE } from '../../core/view/runWords.ts'
-import { emptied } from '../../core/frontback/left.ts'
-import type { FbPen } from '../../core/frontback/park.ts'
+import { act } from '../../core/frontback/actions.ts'
+import { emptied, emptyOf, type EmptyPen } from '../../core/frontback/left.ts'
+import { newFbPark, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { fbEntities } from '../builder/fbScene.ts'
 import { placeHtml } from './placeCard.ts'
 
 const pen: FbPen = { id: 4, species: 'triceratops', corner: 100, turn: 'south', fence: 'wire', name: 'Juniper', named: true, coat: 'moss' }
@@ -15,6 +17,19 @@ describe('the place one of his has left', () => {
     for (const s of ['Juniper’s place', 'Juniper lives at the small zoo upstate now', coatInk.moss, 'Take the place up']) expect(html).toContain(s)
     expect(placeHtml(g, true)).toContain('class="up sure"')
     expect(html).not.toMatch(/undefined|null|NaN/)
+  })
+  // day-7, 2026-12-27 (D341): "after Tansy left, her empty pen kept its sign."
+  it('has its name over the gate no more, till he hangs it up again; one that got away has', () => {
+    const park = newFbPark(3), at = (of: EmptyPen): FbPark => ({ ...park, grounds: [of] }), signs = (p: FbPark): number => fbEntities(p).filter((e) => e.key === `pen:${g.id}:sign`).length
+    expect(signs(at(g))).toBe(0)
+    expect(signs(at(emptied(pen, 9)))).toBe(1)
+    expect(placeHtml(g, false)).toContain('Hang its sign up again')
+    const up = act(at(g), { type: 'placeSign', id: g.id, up: true })
+    expect(up.ok && signs(up.park)).toBe(1)
+    expect(up.ok && placeHtml(emptyOf(up.park, g.id)!, false)).toContain('Take its sign down')
+    const down = up.ok ? act(up.park, { type: 'placeSign', id: g.id, up: false }) : up
+    expect(down.ok && down.park.grounds).toEqual([g])
+    expect(act(at(g), { type: 'placeSign', id: g.id, up: false }).ok).toBe(false)
   })
   it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo upstate\./) })
 })

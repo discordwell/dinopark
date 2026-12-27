@@ -14,7 +14,8 @@ import type { Joke } from './houses.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
-import type { SirenPlace } from '../core/data/sirens.ts'
+import type { LidSight } from '../core/data/lids.ts'
+import type { SirenOwn, SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
 import type { WayBelow } from '../core/data/waysIn.ts'
@@ -107,6 +108,8 @@ export interface RoomNight {
   readonly enteredAt?: Tick
   /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
   readonly own?: { readonly share: number; readonly done?: Tick }
+  /** R418: what this hall has of its own while its siren is wound (data/sirens.ts BEHIND) goes, since then and from so much of it, 0 to 1 (breach/behindHim.ts). Absent: it has not been seen yet, nor has the note held. */
+  readonly behind?: { readonly at: Tick; readonly share: number }
 }
 
 // ---------------------------------------------------------------- the view (for look and actors)
@@ -297,6 +300,9 @@ export interface WayNight {
 }
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
+/** R418: one thing seen from under a lid (data/lids.ts): since when, from which lid, the way it was set (a yaw), how far off, and to which hand it goes. */
+export interface LidNow { readonly what: LidSight; readonly since: Tick; readonly from: Vec2; readonly yaw: number; readonly off: number; readonly hand: 1 | -1 }
+
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
   readonly move?: RoomMove
@@ -308,6 +314,8 @@ export interface RoomsNight {
     /** C was held as you came up and has not been let go: only a fresh press of it takes you down again. */
     readonly low?: true
   }
+  /** R418: what he has had from under a lid tonight where nothing that lives was about (breach/underLid.ts); the peek it was last settled for (its `since`); the one that goes on, or went on last; and the ball, which stays where it has come to. */
+  readonly lids?: { readonly had: readonly LidSight[]; readonly peek?: Tick; readonly now?: LidNow; readonly ball?: LidNow }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
@@ -374,8 +382,10 @@ export type RoomsEvent =
   /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */
   | { readonly kind: 'clearLetGo'; readonly zone: number }
   /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
-  /** R371: the second siren begins to take the lamps' current. */
+  /** R371, R418: the cliffs' siren begins to take the lamps' current. */
   | { readonly kind: 'lampsSink'; readonly at: Vec2 }
+  /** R418: of what a hall has of its own while he winds, there: it has come one step further of its `of`, or it goes (breach/behindHim.ts). `by`: the part of it that is beside the siren. */
+  | { readonly kind: 'behind'; readonly what: SirenOwn; readonly step: number | 'goes'; readonly of: number; readonly at: Vec2; readonly by: Vec2 }
   /** R371: the bolt of the door he came by goes home, as the siren holds. */
   | { readonly kind: 'doorBolts'; readonly zone: number; readonly hatch: number; readonly at: Vec2 }
   | { readonly kind: 'allClear'; readonly zone: number; readonly at: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }

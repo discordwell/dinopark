@@ -14,7 +14,7 @@ import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { giftGoes, offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
-import { packSays } from '../view/runView.ts'
+import { offerView, packSays, waitsView } from '../view/runView.ts'
 import { PACK_SAYS } from '../view/runWords.ts'
 import { settled } from './rounds.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
@@ -48,6 +48,47 @@ const standing = (run: Run, kind: Offer['kind']): Offer => {
   throw new Error(`no offer of ${kind}`)
 }
 const yes = (run: Run): boolean => enter(run, { tick: run.tick, kind: 'offer', take: true })
+
+// day-7, 2026-12-27 (D339): the museum's question "went while I was looking elsewhere (2x) and did not come back. I wanted to give it. REGRET."
+describe('a question about one of his own that nobody has answered', () => {
+  const nextMonth = (run: Run): void => { const { month } = run.move!; while (run.move!.month === month && run.stage === 'closing') { run.escape = null; tickRun(run) } }
+  it('waits for the statue through the months, and is done with one yes', () => {
+    const run = closing(1), of = made(run), asks = standing(run, 'museum'), { month } = asks
+    expect(asks.pen).toBe(of)
+    nextMonth(run)
+    if (run.offer) enter(run, { tick: run.tick, kind: 'offer', take: false })
+    nextMonth(run)
+    expect(run.waiting?.map((o) => [o.kind, o.month])).toEqual([['museum', month]])
+    expect(waitsView(run)).toEqual([{ month, says: `The museum still asks for the statue of ${run.park.pens.find((p) => p.id === of)!.name}` }])
+    // Beside whatever this month asks, which stays as it is.
+    const now = run.offer, cash = cashOf(run), statues = (): number => (run.park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === of).length, had = statues()
+    expect(offerView(run, run.waiting![0]!)?.patient).toBe(true)
+    expect(enter(run, { tick: run.tick, kind: 'offer', take: true, waits: month })).toBe(true)
+    expect([statues(), run.offer, run.waiting]).toEqual([had - 1, now, undefined])
+    expect(cashOf(run)).toBeCloseTo(cash + asks.m, 6)
+    expect(run.events.some((e) => e.kind === 'fetched' && e.offer.month === month)).toBe(true)
+    expect(enter(run, { tick: run.tick, kind: 'offer', take: true, waits: month })).toBe(false)
+  }, 60_000)
+  it('takes a no, and waits for nobody who is gone', () => {
+    const run = closing(1), asks = standing(run, 'buyer')
+    nextMonth(run)
+    const { month } = run.waiting![0]!
+    expect(enter(run, { tick: run.tick, kind: 'offer', take: false, waits: month })).toBe(true)
+    expect(run.park.pens.some((p) => p.id === asks.pen)).toBe(true)
+    expect(run.waiting).toBeUndefined()
+    run.waiting = [asks]
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: asks.pen } })).toBe(true)
+    nextMonth(run)
+    expect(run.waiting?.some((o) => o.pen === asks.pen)).not.toBe(true)
+  }, 60_000)
+  it('is over with its month where it asked for that month alone, and that is said', () => {
+    const run = closing(1)
+    standing(run, 'film')
+    nextMonth(run)
+    expect(run.waiting).toBeUndefined()
+    expect(run.events.filter((e) => e.kind === 'offerOver').map((e) => e.offer.kind)).toEqual(['film'])
+  }, 60_000)
+})
 
 describe('the closing year', () => {
   it('has one person ask about an animal of his in each month, never one of a kind twice running, and another animal at half its price beside it', () => {

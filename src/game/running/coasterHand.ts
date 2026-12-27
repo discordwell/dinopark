@@ -285,6 +285,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     setHold({ before: withAdd(held.before, a.add), ...(hold.glass ? { glass: false } : {}) })
     host.play('coaster.piece', 1, { count: hold.before.length })
     runOver(n)
+    // While it is pulled along the pointer has the map; let go, the end is brought out (D333).
+    if (!pulling) host.clears(hold.before.at(-1)!.cell)
   }
 
   // ---------------------------------------------------------------- the track under the pointer
@@ -696,7 +698,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           if (a && !a.fault && a.add.length === 1 && !a.closes && !a.back) { lay(); pulled++ }
         }
       }
-      if (done) { pulling = false; if (!pulled) lay() }
+      if (done) { pulling = false; if (!pulled) lay(); else if (inHand && hold.before.length) host.clears(hold.before.at(-1)!.cell) }
     },
     open(id) {
       if (!coasterById(host.park(), id)) return

@@ -20,7 +20,7 @@ import { nothingAfterHim } from './mapNight.ts'
 const oneCame = (b: BreachState): boolean => b.hits.some((h) => h.takenBy !== 'player' && h.cause.kind !== 'opening')
 
 /** He is out in the open on his feet with nothing after him and nothing that hunts near. */
-const quiet = (b: BreachState): boolean =>
+export const quiet = (b: BreachState): boolean =>
   b.player.underground === null && b.player.jeep === undefined && b.player.up === undefined && (b.wokeAt === undefined || b.tick - b.wokeAt > M.woke * TICK_HZ) && nothingAfterHim(b) && !heartUp(b) && !bigOneNear(b) && b.actors.every((a) => a.pack === null || a.mode === 'dead' || distance(a.at, b.player.at) > M.clear)
 
 export function stepMenHeard(b: BreachState, seed: number, events: GameEvent[]): BreachState {

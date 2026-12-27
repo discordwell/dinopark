@@ -9,6 +9,7 @@ import { Cut, random, type V } from '../../assets/looks/brochure/ink.ts'
 import { journeyHand } from '../../assets/looks/brochure/journey/index.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { wetGLSL, wetSkin } from './wetSkin.ts'
 
 /** It is drawn at this distance from the eye, inside the clip planes, scaled to match. */
@@ -61,11 +62,11 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
           vec3 fire=mix(vec3(.3,.03,.006),vec3(.92,.27,.03),smoothstep(.12,.7,heat));
           fire=mix(fire,vec3(1.,.43,.07),smoothstep(.82,1.,heat));
           // A light, and no painted thing with the night's air before it (storm.ts lets it through as one, by its red).
-          gl_FragColor=vec4(screen(fire*flicker,.6),1.);
+          gl_FragColor=vec4(screen(fire*flicker,.6),${SAYS.far});
           return;
         }
         float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.86*smoothstep(.12,.5,hot));
-        gl_FragColor=vec4(screen(mix(c,air,haze),.6),1.);
+        gl_FragColor=vec4(screen(mix(c,air,haze),.6),${SAYS.far});
       }`,
   })
   const each = all.map(({ at, strength }, i) => {

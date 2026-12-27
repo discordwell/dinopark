@@ -272,6 +272,25 @@ export interface Actor {
   readonly rushes?: Tick
   /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
+  /** R423: a round went into its tail, or a foot of it, and it lives, hurt for the rest of the night. Absent: whole. */
+  readonly grazed?: Grazed
+}
+
+/** R423: what a round has met of an animal: its trunk, neck or head, or a thigh (`trunk`), its tail behind the hips, or a foot below the knee, the one on its own left or right. */
+export type BodyPart = 'trunk' | 'tail' | 'left' | 'right'
+/** R423 (src/core/breach/animals/grazed.ts; far-11: "the sights were NOT on it, only its tail there, yet it died. Not sure I believe it"). */
+export interface Grazed {
+  readonly where: Exclude<BodyPart, 'trunk'>
+  /** When a round last did it, and how often one has. */
+  readonly at: Tick
+  readonly times: number
+  /** What it has lost on its way, the newest last. */
+  readonly drops: readonly Vec2[]
+  /**
+   * While it is out of the hunt, by itself: `Actor.pack` is null so long, and this is whose it is. It throws itself round at him (`turns`), runs (`runs`), drags itself on (`limps`) and lies (`lies`), each since tick
+   * `since`; `gun`: where it was shot from, or where he last came too near it; from `back` on it is one of its pair again. Absent: it is.
+   */
+  readonly away?: { readonly pack: PackId; readonly does: 'turns' | 'runs' | 'limps' | 'lies'; readonly since: Tick; readonly gun: Vec2; readonly back: Tick }
 }
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
@@ -794,6 +813,8 @@ export interface BreachState extends BreachSnapshot {
   readonly call?: CallNight
   /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */
   readonly stopped?: number
+  /** R424: the one tear in the cloud tonight (breach/moon.ts): since when, where the middle of its light lies half way through, and which way the moon stands (a yaw); `from` -1: it was on a leg before. Absent: not yet. */
+  readonly moon?: { readonly from: number; readonly at: Vec2; readonly yaw: number }
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -891,15 +912,16 @@ export interface CompanionSignal {
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 /** What a round goes into where it ends. */
 export type RoundIn = 'earth' | 'water' | 'stone' | 'wood' | 'metal'
-/** 2026-12-24 (playtest far-2: three rounds and "no sign why"): a round's way in the world, `from` the eye to `at`; `in` null where it met a body or flew out of its range. */
-export interface RoundEnds { readonly from: Vec3; readonly at: Vec3; readonly in: RoundIn | null; readonly leaves?: Vec3 }
+/** 2026-12-24 (playtest far-2: three rounds and "no sign why"): a round's way in the world, `from` the eye to `at`; `in` null where it met a body or flew out of its range; `of` (R423): whose body. */
+export interface RoundEnds { readonly from: Vec3; readonly at: Vec3; readonly in: RoundIn | null; readonly leaves?: Vec3; readonly of?: ActorId | 'headline' }
 
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
   /** `gun`, `rounds` (lane/way): under the map's night, the gun that fired and the rounds left in it after; absent on today's night (the rifle). */
   /** `heavy` (lane/no-screen, R238): the .44 revolver's. */
   /** `ends`: on the one night, where it ended and in what, and the first leaves it went through: seen and heard there (RoundEnds). */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true; readonly ends?: RoundEnds }
+  /** `part` (R423): what of `hit` it met, where that is not its trunk. */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly part?: Grazed['where']; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true; readonly ends?: RoundEnds }
   | { readonly kind: 'dryFire'; readonly heavy?: true }
   /**
    * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
@@ -942,6 +964,8 @@ export type BreachEvent =
    * `from` (where you fired). Every hit raises one. The animal's mind is unchanged (whether a hit turns it is design round 5's).
    */
   | { readonly kind: 'flinch'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2 }
+  /** R423: a round went into the tail or a foot of one that would have fallen to it (Actor.grazed): it screams, where it stands. */
+  | { readonly kind: 'grazed'; readonly actor: ActorId; readonly at: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
   /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number; /** The jeep he sat in. */ readonly jeep?: number }; readonly mapUp?: true }
@@ -1173,6 +1197,8 @@ export interface AnimalTickInput {
   readonly shotFrom: Vec2 | null
   /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
   readonly shotHit: ActorId | null
+  /** R423: what of it, where that is its tail or a foot. Absent: its trunk, or nobody was hit. */
+  readonly shotPart?: Grazed['where']
   /** R54: the loud acts this tick (a shot, a sprint's footfalls, a relay's hold starting, a station door). */
   readonly noises: readonly Noise[]
   readonly actors: readonly Actor[]

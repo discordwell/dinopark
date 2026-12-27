@@ -72,6 +72,25 @@ export const HALL_SOUND = {
     voices: [{ hz: [96, 138, 70], rasp: 17, seconds: 2.5 }, { hz: [210, 262, 168], rasp: 0, seconds: 1.9 }, { hz: [320, 430, 190], rasp: 31, seconds: 1.1 }, { hz: [124, 171, 88], rasp: 23, seconds: 2.1 }],
     roof: { level: 2.6, stepHz: 40, callAt: 0.7, hz: [62, 96, 44], rasp: 14, seconds: 2.7, lowpassHz: 1300, rattleHz: 1900, breathAt: 3.9, breathHz: 460, breath: 0.8 },
   },
+  /** R418: what a hall has of its own while he winds. The scale: a tooth of its small face; its plate giving, low, and what lies loose under it; and the foot that leaves it, the plate springing up. */
+  behind: {
+    tooth: { level: 2.1, hz: 2450, bodyHz: 690, seconds: 0.03 },
+    bears: { level: 1.6, hz: [88, 61], bandHz: 420, seconds: 1.9, groans: 0.8, thudHz: 46, rattles: 6, rattleHz: 1500 },
+    off: { level: 1.5, springHz: [58, 96], ringHz: 236, padAt: 0.34, padHz: 48, dustHz: 280, seconds: 0.9 },
+    /** Rain into the basin under the shaft, a grain that runs into the next; and one drop. The tree: its wood, long and low, and earth. The clock: the lever down on a card, and its bell. */
+    rain: { level: 0.5, hz: 1500, body: 0.5, drops: 26, dropHz: [820, 1900], seconds: 2.5 },
+    drop: { level: 1.1, hz: [620, 1180], ringSeconds: 0.12, tail: 0.5 },
+    leans: { level: 1.5, hz: [64, 47], bandHz: 310, seconds: 2.3, crackHz: 520, cracks: 5, earthHz: 2300, earth: 0.16, earthSeconds: 1.9 },
+    stamps: { level: 1.1, leverHz: 340, thudHz: 128, clackHz: 1750, bellAt: 0.16, bellHz: [1568, 3136, 4230], rings: 1.3 },
+  },
+  /** R418: from under a lid: two small feet in wet grass; three short breaths in and one out; a sneeze and its shake; a ball through grass, slower and slower; and it against the steel. */
+  lid: {
+    trot: { level: 0.7, hz: 2100, padHz: 190, apart: 0.13 },
+    sniffs: { level: 0.75, hz: 2600, outHz: 1500, at: [0, 0.22, 0.4], long: 0.13 },
+    sneezes: { level: 1.1, inHz: 1900, hz: [2700, 950], seconds: 0.16, shakes: 5 },
+    rolls: { level: 0.8, hz: 1250, seconds: 5.9, bumps: 13, bumpHz: 92 },
+    touches: { level: 0.8, hz: [226, 171], ringHz: 905, seconds: 0.6 },
+  },
   /** R377: one of them calling far off over open ground: a raptor, one of the crested ones, a heavy one, the tyrannosaurus. */
   far: { level: 0.3, lowpassHz: 1500, voices: [{ hz: [330, 396, 190], rasp: 0, seconds: 1.5 }, { hz: [205, 262, 128], rasp: 0, seconds: 2.1 }, { hz: [104, 146, 78], rasp: 19, seconds: 2.4 }, { hz: [66, 98, 45], rasp: 14, seconds: 3 }] },
   /** R371: an area's largest hunter felt: a tread through the ground, and all that is loose about him rattling after it; one long breath in, and out. */

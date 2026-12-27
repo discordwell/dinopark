@@ -4,15 +4,19 @@
  */
 import { describe, expect, it } from 'vitest'
 import { AGAIN, GREAT, LETTERS, LETTER_ONCE, PARTY, type AgainKey, type GreatKey } from '../data/areas.ts'
-import { CAME_TO_SEE, PARTY_COSTS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_THANKS } from '../view/partyWords.ts'
+import { CAME_TO_SEE, DUSK_THANKS, PARTY_COSTS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_THANKS, TILL_DUSK } from '../view/partyWords.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { letterDawn, lettersMet } from './day.ts'
 import { missingOf, partySees, seenSo, standing, statueFor, wroteAs } from './parties.ts'
 import { partyComes, partyNoon, wayTo } from './partyAsks.ts'
 import { playIsle } from './play.ts'
-import { startIsle } from './run.ts'
-import { setBy } from './setBy.ts'
+import { createRng } from '../rng.ts'
+import { DAY_TICKS } from '../running/clock.ts'
+import { goodLine } from '../running/lineBuilders.ts'
+import { actOn, startIsle, tickIsle, type IsleRun } from './run.ts'
+import { ridePast, setBy } from './setBy.ts'
+import { lent } from './site.ts'
 import { letterNow, type Isle, type Party, type Said } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
@@ -122,6 +126,16 @@ describe('what is asked for instead', () => {
     expect(CAME_TO_SEE('again:rail:1')!.heads).toEqual({ all: 41, small: 40 })
     expect(CAME_TO_SEE('rail:1')).toBeNull()
   })
+
+  // day-3b, 2026-12-27 (D328): "Nine million people watched Wren go to sleep", at a quarter past three with the clock standing still.
+  it('is thanked at nightfall for what is only seen then, once, and for nothing of another day', () => {
+    const on = (day: number, said: Said, how: 'met' | 'missed' = 'met') => ({ kind: 'sets' as const, day, how, who: [7], said })
+    expect(TILL_DUSK('great:television')).toMatch(/dusk/)
+    expect(TILL_DUSK('great:airline')).toBeNull()
+    expect(DUSK_THANKS([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_THANKS([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
+  })
 })
 
 // day-5, D216: "Refused the photographer: I uproot nobody for a calendar."
@@ -148,6 +162,28 @@ it('takes a statue of the one beside the other, for half, where he moves neither
   }
   expect(tried).toBeGreaterThan(0)
 }, 240_000)
+
+/** day-6 (D349): "The cruise line's 53M 'by the night of day 16': not seen arriving." It had come four days before, as the gondola opened. */
+it('the cruise line pays once, in the moment a ride of his that goes past the animal is open, and nothing on the night it would have waited for', () => {
+  const start = bare(isle5()), area = start.areas[0]!
+  // A gondola past somebody, open as it is hung.
+  const opens = { do: 'site', area: area.id, action: goodLine(lent(area, start.day), createRng(3).fork('cruise:0'), 200, 0)! } as const, would = areaAct(start, opens)
+  if (!would.ok) throw new Error(would.refusal.code)
+  const line = would.isle.areas[0]!.site.lines!.at(-1)!, past = would.isle.areas[0]!.site.pens.find((p) => p.who !== undefined && ridePast(would.isle.areas[0]!, p.id, start.day))!
+  const party: Party = { kind: 'sets', nth: 2, on: start.day + 1, by: start.day + 3, paysM: 53, costM: 1, said: 'great:cruise', sets: { piece: 'ride', n: 1, at: 'pen' }, who: [past.who!], ride: line.name, way: 'set' }
+  const paidIn = (r: IsleRun): number => r.events.reduce((n, e) => n + (e.kind === 'party' && e.how === 'met' ? e.party.paysM : 0), 0)
+  const r = startIsle({ ...start, party }), before = r.isle.cashM
+  expect(actOn(r, opens).ok).toBe(true)
+  expect(r.isle.cashM - before).toBeCloseTo(53 - would.priceM, 6)
+  expect(r.isle.party).toBeUndefined()
+  for (let i = 0; i < 4 * DAY_TICKS; i++) tickIsle(r)
+  expect(paidIn(r)).toBe(53)
+  // And one for whom nothing was built has paid nothing when his night is over.
+  const none = startIsle({ ...start, party })
+  for (let i = 0; i < 4 * DAY_TICKS; i++) tickIsle(none)
+  expect(paidIn(none)).toBe(0)
+  expect(none.isle.parties!.at(-1)).toMatchObject({ how: 'missed', said: 'great:cruise', day: party.by })
+}, 60_000)
 
 it('is kept with the island, letter and answers', () => {
   const isle = isle5(), who = isle.areas[0]!.site.pens.find((p) => p.who !== undefined)!.who!

@@ -17,16 +17,19 @@ import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Brought, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
+import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
+import type { Heard } from '../running/keeperTalk.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
+import type { Host } from './host.ts'
 import type { OwnDay } from './ownDay.ts'
 import type { Litter } from './litter.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
+import type { SeatTold } from './seatTold.ts'
 import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -37,6 +40,8 @@ export interface Resort {
   readonly turn: Turn
   /** It came with the heart: it stands where it stands. */
   readonly given: boolean
+  /** Where the planes are heard its rooms are let to people who love them, for less (LOUD.spottersPay, D352). */
+  readonly spotters?: true
 }
 
 export interface Head<K> { readonly kind: K; readonly n: number }
@@ -204,7 +209,7 @@ export interface Crate {
 }
 
 /** One of his own loose on a range, as itself (R425): what its crate had of it, and its number among the site's things, by which a card, a statue or a day of his own finds it as they find a pen's animal. */
-export interface Roamer extends Omit<Crate, 'key' | 'at'> { readonly id: number }
+export interface Roamer extends Omit<Crate, 'key' | 'at'> { readonly id: number; /** D316: since when its keeper has it. */ readonly lately?: FbPen['lately'] }
 
 /**
  * One of the island's own that got away through a gate (R331). `animal` is who it is, as in a crate. Its pen stands empty
@@ -288,6 +293,8 @@ export interface ZooLeft {
   readonly met?: readonly CaseKind[]
   /** What he gave there in its last year, the first asked first. */
   readonly given?: readonly Pick<Given, 'kind' | 'nth' | 'species' | 'name' | 'came'>[]
+  /** What he has heard of the six keepers there (R417): on the island it goes on. */
+  readonly heard?: readonly Heard[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
@@ -310,6 +317,8 @@ export interface Isle {
   readonly planes: number
   /** The most there have been at once; absent on an island from before it was counted. */
   readonly most?: number
+  /** Whether the hotel manager sees to the seats and the beds (host.ts, R422). Absent: he has not asked. */
+  readonly host?: Host
   /** The town is ours, and with it the council: nobody takes a lease any more. */
   readonly town: boolean
   /** What he has made of it (R398). */
@@ -334,6 +343,8 @@ export interface Isle {
   readonly litter?: readonly Litter[]
   /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
   readonly crew?: Crew
+  /** What he has heard of the keepers, there and here, the oldest first (running/keeperTalk.ts, R417). */
+  readonly heard?: readonly Heard[]
   /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */
   readonly deeds?: readonly Deed[]
   readonly seenWhy?: readonly DeedKind[]
@@ -364,6 +375,8 @@ export interface Isle {
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
   readonly sat?: number
+  /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
+  readonly seat?: SeatTold
   /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R428); absent till then. */
   readonly hatch?: number
   /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
@@ -386,6 +399,8 @@ export type Happened =
   | { readonly kind: 'dusk'; readonly day: number }
   /** A plane is down, and so many more or fewer guests are on the island for it. */
   | { readonly kind: 'plane'; readonly n: number }
+  /** The larger planes the hotel manager had ordered are paid for (R422), so many seats; `paidM` null: he let them go, for the money went elsewhere. */
+  | { readonly kind: 'planes'; readonly seats: number; readonly paidM: number | null }
   /** A broken pen stands again. */
   | { readonly kind: 'mended'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number }

@@ -13,7 +13,7 @@ import { postFault, stationNearest } from '../frontback/lineAct.ts'
 import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
 import { drawsOf } from './sights.ts'
-import { BACK_HOME } from '../view/runWords.ts'
+import { BACK_HOME, LAND_BACK, WITH_THE_POST } from '../view/runWords.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
 import { nextBill } from './keepers.ts'
@@ -155,6 +155,10 @@ it('gives back what land cost that was bought in the last days before the zoo is
   expect(had).toBeLessThan(60)
   // And what he had bought himself in the days before it.
   expect(told).toBeGreaterThanOrEqual(60 - had - 1e-6)
+  // The land stays his, and that is what is said: "they sold my yellow strip behind my back" (day-7, D332).
+  expect(run.park.bought).toBe(2)
+  expect(`${LAND_BACK(told)} ${WITH_THE_POST.land(told).for}`).not.toMatch(/\bsale\b|sold|through yet/i)
+  expect(LAND_BACK(told)).toContain('stays ours')
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.

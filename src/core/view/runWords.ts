@@ -104,7 +104,6 @@ export const LEAVE = {
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
   /** `early`: what stays of the ground is said with the gate's own words; `also`: something else that stays stands over it. (day-5, D211: "What you made comes with you" and right under it "the garden stays too".) */
   rest: ({ statues, garden, early, also }: { readonly statues: boolean; readonly garden: boolean; readonly early: boolean; readonly also: boolean }): string => [...(statues || garden ? [`Your ${[...(statues ? ['statues'] : []), ...(garden ? ['garden'] : [])].join(' and your ')} ${statues ? 'come' : 'comes'} along.`] : []), ...(early ? [] : [`The houses and the walks stay here${also ? ' too' : ''}.`])].join(' '),
-  notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const
 
@@ -290,6 +289,9 @@ export const HAND_SAYS = {
   tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, who go ${reach}. The light ground they reach.`,
   /** The gold square, where it would be fed. */
   toGold: (m: number, clear: boolean): string => `Hungry here. On the gold square they feed it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
+  /** Where a yard would have to stand for it to be fed just here (yardSpot.ts, D314): marked in blue. */
+  yardHere: (m: number): string => `Another keepers’ yard on the blue ground would feed it here: $${m.toFixed(1)}M.`,
+  yardThere: (m: number): string => `And it would go hungry here, unless a keepers’ yard stood on the blue ground: $${m.toFixed(1)}M.`,
   clear: 'A clear view.',
   /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
   works: 'Guests would see the works, crossed out in red.',
@@ -300,7 +302,10 @@ export const HAND_SAYS = {
   get turnClear() { return `Guests would see the works. Turned another way they do not (${KEY.turn}).` },
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
-  feedsNone: 'Feeds nobody new here.',
+  /** A yard that feeds nobody it finds hungry: whom it is still too far from, or that nobody is; and what the gold ground round it is (yardReach.ts). */
+  short: (name: string, steps: number, reach: number): string => `${name} is too far from here: ${steps} squares, and they walk ${reach}. On the gold ground they would feed one more.`,
+  noLane: (name: string): string => `No lane gets from here to ${name}. On the gold ground they would feed one more.`,
+  allFed: 'Everybody is fed already. On the gold ground they would feed one more.',
   spoils: (names: string): string => `Spoils the view of ${names}.`,
 } as const
 
@@ -421,7 +426,7 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
  * `by`: whom the four brought home, by their names (R412, areas/hunt.ts).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = []): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = [], before: Before = { nth: 0, named: null }): string => {
   const named = new Set(by.flatMap((b) => b.animals))
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
@@ -436,16 +441,33 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
-    ...(out ? [SENT_OUT(out, r.hurt)] : []),
+    ...(out ? [SENT_OUT(out, r.hurt, before)] : []),
   ].join(' ')
 }
 /**
  * After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"), as the escape played again without it
  * has it. No fault of anybody's: at "This time it changed nothing" far-8 felt it had sent them into its way (D293, 2026-12-26).
  */
-const SENT_OUT = ({ billM, spared, fewer }: Evacuated, hurt: number): string =>
-  (spared > 0 ? `Sending everybody out was right: it kept ${count(spared, 'guest')} from being hurt.`
-    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. ${!hurt ? 'This time nobody needed it.' : fewer > 0 ? 'Nobody could have known which way it would run.' : hurt > 1 ? 'It would have caught as many without that.' : 'It would have caught somebody without that too.'}`)
+const SENT_OUT = ({ billM, spared, fewer }: Evacuated, hurt: number, { nth, named }: Before): string => {
+  if (spared > 0) return (SPARED[nth] ?? SPARED.at(-1)!)(count(spared, 'guest'))
+  // Said once each in a game: "Nobody could have known which way it would run", word for word the same the second time, and after a tip that had said who would try it (day-7, D340).
+  const after = !hurt ? AFTER.none[nth] : fewer > 0 ? (named ? AFTER.known[nth]?.(named) : AFTER.way[nth]) : hurt > 1 ? AFTER.many[nth] : AFTER.one[nth]
+  return [`Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way.`, after].filter(Boolean).join(' ')
+}
+/** What came before this escape: how many there had been, the zoo's before the island's, and the name of one of these that somebody had said would try its fence; null for none. */
+export interface Before { readonly nth: number; readonly named: string | null }
+const SPARED: readonly ((guests: string) => string)[] = [
+  (n) => `Sending everybody out was right: it kept ${n} from being hurt.`, (n) => `They were out of its way because you sent them: ${n} more would be hurt.`,
+  (n) => `You shut the gate in time. ${n.charAt(0).toUpperCase()}${n.slice(1)} would have been in its way.`, (n) => `It ran where they had stood. Sending them out kept ${n} whole.`,
+]
+/** By the number of the escape in the game. Past the last there is nothing new to say of it, and nothing is said. */
+const AFTER = {
+  none: ['This time nobody needed it.', 'It never came near where they had been.', 'As it went, they could have stayed.', 'They grumbled at the gate, and all of them are well.', 'It kept to itself this time.'],
+  way: ['Which way one of them runs, nobody can say.', 'It turned where nobody would have.', 'Once they are out they go where they like.', 'It took the one way that had people on it.', 'A step to the left, and it would have met nobody.'],
+  known: [(n) => `We had seen ${n} at the fence. Which way it would run we had not.`, (n) => `${n} we had been expecting. The way it took we had not.`, (n) => `It was ${n}, as we had thought, and it went where nobody had thought.`, (n) => `That ${n} would try it was no news. Where it went was.`, (n) => `${n} had been at that fence for days. It never looked that way.`],
+  many: ['It would have caught as many without that.', 'It was too quick for the gate, too.', 'As many stood in its way before the bell.', 'It was among them before anybody could walk.', 'They were on their way out when it came.'],
+  one: ['It would have caught somebody without that too.', 'One of them was slower than the rest.', 'Somebody always stops to look.', 'One had gone back for a hat.', 'It was one, and it might have been more.'],
+} as const satisfies { readonly none: readonly string[]; readonly way: readonly string[]; readonly known: readonly ((name: string) => string)[]; readonly many: readonly string[]; readonly one: readonly string[] }
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
@@ -515,6 +537,18 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
   museum: { promised: (who) => `The statue of ${who} stays here. The museum fetches it as the month goes out.`, fetched: (who, m) => `The statue of ${who} is in the museum’s hall now. They paid ${sum(m)}.` },
 }
 export const GIFT_BACK = 'No, it comes with us'
+/** Whoever asked in a month gone by and waits yet, on a small button under the purse; and who asked for one month and no other, once it is over without a word (D339). */
+export const WAITS_YET: Readonly<Record<'buyer' | 'company' | 'sign' | 'museum', (who: string, nth: number) => string>> = {
+  buyer: (who, nth) => `${nth ? 'The shipping man' : 'The rancher'} still asks for ${who}`,
+  company: (who, nth) => `${nth ? 'The twins still ask' : 'The small zoo still asks'} for ${who}`,
+  sign: (who) => `The two still ask for ${who}’s sign`,
+  museum: (who) => `The museum still asks for the statue of ${who}`,
+}
+export const OFFER_OVER: Readonly<Record<'film' | 'class' | 'camp', (who: string, nth: number) => string>> = {
+  film: (who, nth) => `${nth ? 'The band' : 'The film crew'} waited a month for a yes or a no about ${who}, and has gone home.`,
+  class: (who, nth) => `${nth ? 'The old couple have' : 'Class 3b has'} not heard from us about ${who}. The month they asked for is over.`,
+  camp: (who, nth) => `${nth ? 'The choir' : 'The people with the tents'} never heard from us about ${who}’s fence. They have found another field.`,
+}
 /** "On to next month" with a yes pressed once and not again. */
 export const STILL_ASKS = 'They still wait for a yes or a no.'
 /** The assistant, as the month goes out over an offer he has hardly had before him (day-6, D267: "do not let a cheap offer pass unread"). */
@@ -534,6 +568,8 @@ export const LOBBY_SAYS = {
   answer: (says: string): string => `“${says}”. They lost, so the zoo still has to close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
+/** The row the cards are folded to while something is in his hand (D311): whose they are. */
+export const FOLDED = { who: (from: readonly string[]): string => (from.length > 2 ? `${from[0]!}, and ${from.length - 1} more` : from.join(', and ').replace(/, and (An?|The|Two|Somebody)\b/g, (s) => s.toLowerCase())), when: 'When your hands are free.' } as const
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 
 /** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */
@@ -601,13 +637,14 @@ export const HELD_TODAY = (name: string, at: string): string => `${HELD_AT(name,
 export const PAYS = (m: number): string => `+${sum(m)} when met`
 
 /** After the Ministry's news, of land bought in the last days before it. */
-export const LAND_BACK = (m: number): string => `The land next door: that sale was not through yet. ${sum(m)} is ours again, and we have the use of it till we go.`
+/** Nothing is sold: what was paid for land in the last days comes back, and the land stays (rounds.ts landBackM). "They sold my yellow strip behind my back, then 'that sale was not through yet'" (day-7, D332): one thing, said once and as it is. */
+export const LAND_BACK = (m: number): string => `What we paid for the land next door has come back to us, ${sum(m)}. The land stays ours till we go.`
 /** The lab clicked: where they come from, and what to do about it (day-2 hoped to hatch something there, and had a line of text). */
 export const LAB_CLICKED = 'They all hatch in here. Choose the next one on the left, and set it down.'
 
 /** Money that came with the post, beside the purse for a while: the sum, and whose. */
 export const WITH_THE_POST = {
-  land: (m: number) => ({ m: `+${sum(m)}`, for: 'for the land next door' }),
+  land: (m: number) => ({ m: `+${sum(m)}`, for: 'back: what the land cost us' }),
   party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}` }),
 } as const
 
@@ -616,7 +653,10 @@ export const WITH_THE_POST = {
 export const FETCHED = (name: string, to: GoneTo): string => `${name} goes to live ${livesNow(to)}. The van is on its way to the back of the pen. Whoever wants to wave can.`
 export const PLACE = {
   of: (name: string): string => `${name}’s place`,
-  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now. Nothing here changes until you take it up.`,
+  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now. Nothing else here changes until you take it up.`,
+  /** The sign that came down with the van (D341): one press has it up again, and one more down. */
+  signUp: 'Hang its sign up again',
+  signDown: 'Take its sign down',
   up: 'Take the place up',
   sure: 'Sure? Then it is grass',
 } as const

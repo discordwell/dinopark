@@ -32,6 +32,9 @@ export const LEG_GATE = {
   shutSeconds: 2.6,
   /** Whoever does not go on along the road stands so long outside the shut leaves before it begins by itself. */
   stays: 6,
+  /** R418: and who looks at the visitor center out there, or walks up to it, so long, whatever he does: with it no farther than that, and the middle of his look on it, half as wide as it is. */
+  looks: 8,
+  house: { metres: 48, half: 6 },
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
   /** What was close behind him is at them so long after he is through. */
@@ -284,6 +287,26 @@ export const JEEP = {
  * night, one has the dressing, one the rounds, and one nothing.
  */
 export const JEEP_GIFTS = { first: { roll: true, shells: true }, later: [{ roll: true, shells: false }, { roll: false, shells: true }, { roll: false, shells: false }] } as const
+
+/**
+ * R418 (journey/carScenes.ts): what the second, the third and the fourth car he drives in a night have for him, each once. Metres and seconds; every number a [guess].
+ */
+export const CARS = {
+  /** From the second on it starts at the first turn of the key, so long after that. */
+  once: 1.5,
+  /** What hunts by the road goes this far off all of it as the motor of any but the first catches, for so long, and `in` from the ground's edge; tried so far about where it is. What is nearer to him than `near` stays at him. One pair every so many ticks. */
+  off: { every: 3, metres: 48, seconds: 170, in: 14, near: 24, tries: [0, 25, 50, 75, 100] },
+  /** The second. One alone comes up beside it, `from` behind to `level` (its middle: its head is `head` farther on, at his window and short of the mirror), from `wide` out to `off` from the jeep's middle, in `comes`; stays so long, looking in between these; and falls back so far in
+   *  `goes`. Not before he has driven for `after`, at `pace` or more; under `leaves` it is gone at once. Its feet are heard every so often. */
+  alone: { after: 7, pace: 7, leaves: 5, from: -11, level: -0.75, head: 0.9, wide: 4.4, off: 2.35, comes: 2.6, stays: 8.6, goes: 2.4, back: 17, looks: [[2.4, 4.3], [6, 7.9]] as readonly (readonly [number, number])[], turns: 0.32, feet: 0.21 },
+  /** Its lamps go down by themselves so long after it has stopped, over so long. */
+  dims: { after: 13, over: 5 },
+  /** The third. What feeds across the road is put there while he is between these from it; the road goes on for no more than `ends` past it, and round it on either hand `room` metres are open. A shot nearer than
+   *  `shot` frees it. For the horn it looks round for so long, its body turned so far. */
+  feeds: { seen: 120, unseen: 45, away: 28, beyond: 2, ends: 52, room: 10, bough: 3.4, shot: 40, looks: 3.2, turns: 0.3 },
+  /** The fourth. A stroke of its wiper; it goes up, back, and up once more to so much of its way. */
+  wiper: { after: 0.9, stroke: 1.05, stops: 0.52, swings: 1.75 },
+} as const
 
 /** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
 export const ROAD_JEEPS = {

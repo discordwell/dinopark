@@ -15,16 +15,18 @@ export const carersHere = (isle: Pick<Isle, 'crew'>): readonly number[] => (isle
 export function carersAfterNight(isle: Isle): Isle {
   const met = carersMet(isle)
   if (!met.crew) return met
-  const was = isle.areas.flatMap(livingIn), now = met.areas.flatMap(livingIn)
-  const i = met.crew.lost.map((l) => was.findIndex((p) => p.carer !== undefined && ROSTER[p.carer] === l.name)).find((k) => k >= 0 && now[k]!.carer !== undefined)
-  return i === undefined ? met : { ...met, crew: { ...met.crew, passed: { animal: now[i]!.name, was: ROSTER[was[i]!.carer!]!, now: ROSTER[now[i]!.carer!]! } } }
+  const was = isle.areas.flatMap(livingIn), now = met.areas.flatMap(livingIn), { lost } = met.crew
+  const theirs = was.flatMap((p) => { const name = ROSTER[p.carer ?? -1]; return name !== undefined && lost.some((l) => l.name === name) ? [{ animal: p.name, was: name }] : [] })
+  const crew = theirs.length ? { ...met.crew, theirs } : met.crew
+  const i = lost.map((l) => was.findIndex((p) => p.carer !== undefined && ROSTER[p.carer] === l.name)).find((k) => k >= 0 && now[k]!.carer !== undefined)
+  return i === undefined ? { ...met, crew } : { ...met, crew: { ...crew, passed: { animal: now[i]!.name, was: ROSTER[was[i]!.carer!]!, now: ROSTER[now[i]!.carer!]! } } }
 }
 
 /** Every animal in a pen or loose on a range (R425) has somebody who is here. The same island where that is so already. */
 export function carersMet(isle: Isle): Isle {
   const here = carersHere(isle), gone = (x: { readonly carer?: number }): boolean => x.carer !== undefined && !here.includes(x.carer)
   const left = <T extends { readonly carer?: number }>(x: T): T => { if (!gone(x)) return x; const { carer: _, ...rest } = x; return rest as T }
-  const all = isle.areas.flatMap((a) => livingIn(a).map(left)), its = sharedOut(all, isle.seed, here)
+  const all = isle.areas.flatMap((a) => livingIn(a).map(left)), its = sharedOut(all, isle.seed, isle.day, here)
   const same = its === all && !isle.areas.some((a) => livingIn(a).some(gone)) && !isle.crates.some(gone) && !isle.lost?.some((l) => gone(l.animal))
   if (same) return isle
   let from = 0

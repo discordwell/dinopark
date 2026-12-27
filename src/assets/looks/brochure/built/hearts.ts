@@ -448,7 +448,7 @@ export const HEART_PROPS: Pick<Readonly<Record<PropName, (m: Cut, seed: number) 
   },
 }
 
-export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>>, 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'> = {
+export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>>, 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'crockery' | 'strawHeap' | 'beam' | 'vane'> = {
   headBig, headSmall, headHorns,
   horns(m, _seed, size) {
     // The pair over a door, white against the sky: a skull between them.
@@ -592,6 +592,26 @@ export const HEART_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number,
     for (let i = 0; i < 14; i++) for (let k = 0; k < 3; k++) {
       m.box('#a98d45', -2.95 + i * 0.454, 0.88 - k * 0.36, 0.06, 0.04, 0.05, 0.05)
       if ((i * 5 + k * 7 + seed) % 6 === 0) m.box('#b9ad88', -2.95 + i * 0.454, 0.74 - k * 0.36, 0.07, 0.07, 0.17, 0.03)
+    }
+  },
+  crockery(m, seed) {
+    // 555 (playtest day-6): a hatch five metres wide was taken for a doorway in the dark. What stands on it at both ends, and the slips over it, say that it is a counter; its middle is bare, and worn pale.
+    const rng = random(seed + 3), china = '#fff5d5'
+    m.box('#c9bf9a', 0, 0.012, 0.27, 4.9, 0.03, 0.08)
+    m.box('#c9bf9a', 0, 0.012, -0.27, 4.9, 0.03, 0.08)
+    m.box('#e4dab2', -0.1, 0.012, 0, 1.7, 0.02, 0.44)
+    for (const [x, z, n] of [[-2.1, 0.06, 7], [-1.72, -0.1, 4], [1.5, 0.08, 9], [1.92, -0.06, 5]] as const) for (let k = 0; k < n; k++) m.at([x + (rng() - 0.5) * 0.03, 0.03 + k * 0.034, z + (rng() - 0.5) * 0.03], 0, () => m.lathe(k % 2 ? china : '#d6cba4', [[0, 0.09, 0.09], [0.026, 0.155, 0.155]], 9))
+    // One went over, and one is in pieces.
+    m.at([-1.18, 0.05, 0.12], 0.7, () => m.lathe(china, [[0, 0.09, 0.09], [0.026, 0.155, 0.155]], 9))
+    for (let k = 0; k < 4; k++) { const [x, z] = [1.02 + rng() * 0.26, (rng() - 0.5) * 0.34]; m.tri(china, [x, 0.03, z], [x + 0.13, 0.03, z + 0.05], [x + 0.04, 0.045, z + 0.14]) }
+    for (const [x, z] of [[-1.42, 0.14], [-1.4, -0.16], [2.24, 0.12]] as const) m.at([x, 0.02, z], 0, () => m.lathe('#d6cba4', [[0, 0.034, 0.034], [0.09, 0.05, 0.05]], 7))
+    // The bell for whoever was to fetch it.
+    m.at([1.24, 0.02, 0.2], 0, () => m.lathe('#a98d45', [[0, 0.07, 0.07], [0.05, 0.055, 0.055], [0.075, 0.012, 0.012], [0.1, 0.012, 0.012]], 8))
+    // The rail under its head, with the orders of that night on it: short, and none over the middle, or one hangs before his eyes as he goes through.
+    m.box('#8a9a95', 0, 1.03, 0, 4.7, 0.05, 0.04)
+    for (let k = 0; k < 11; k++) {
+      const x = -2.15 + k * 0.43 + (rng() - 0.5) * 0.14, h = 0.1 + rng() * 0.06
+      if (Math.abs(x) > 0.9) m.box(k % 3 === 0 ? '#ffdd99' : china, x, 1.01 - h / 2, 0.026, 0.1, h, 0.008)
     }
   },
   liftFrame(m) {

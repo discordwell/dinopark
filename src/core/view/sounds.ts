@@ -6,6 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
+import { BEHIND } from '../data/sirens.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -312,6 +313,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // turned (PACK_FLEE); settling at its distance, one chuckle (the scene's follower clock takes turns with it: follow.ts);
     // rising on easy prey, its clicks quickening into the chitter where it stands (PACK_RISE), the hiss after them.
     // Sound thirteen (a far wound): its own cry, the hurt one with yelps after it that carry (PACK_WOUND).
+    // R423: and one with a round in its tail or a foot screams at once, as it throws itself round.
+    case 'grazed':
+      return [cue('pack.wound', ground(event.at))]
     case 'packWounded':
       return [{ ...cue('pack.wound', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
     case 'packRuns':
@@ -437,6 +441,19 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R371: behind him, from the door he came by, a moment after the siren holds.
     case 'lampsSink':
       return [cue('hall.dims', ground(event.at))]
+    // R418: the thing a hall has of its own while he winds: beside him, and behind him.
+    case 'behind': {
+      const at = ground(event.at), goes = event.step === 'goes', first = event.step === 1
+      switch (event.what) {
+        case 'scale': return goes ? [{ ...cue('behind.off', at), after: BEHIND.scale.off }, ...[0.7, 0.95, 1.25, 1.6].map((after) => ({ ...cue('behind.tooth', ground(event.by), 0.6), after }))] : [cue('behind.tooth', ground(event.by)), ...(first ? [cue('behind.bears', at)] : [])]
+        case 'eggs': return [goes ? { ...cue('hall.peep', at, 0.45), after: BEHIND.eggs.peeps } : cue('hall.tap', at, 0.5 + 0.5 * ((event.step as number) / event.of))]
+        case 'shaft': return goes ? [{ ...cue('behind.drop', at), after: BEHIND.shaft.drop }, { ...cue('felt.breath', at, 0.5), after: BEHIND.shaft.breath }] : first ? [{ ...cue('over.looks', at), over: ROOM.floorDepthMetres }] : []
+        case 'hooks': return goes ? [] : [cue('hall.hooks', at)]
+        case 'tree': return goes ? [] : [cue('behind.leans', at)]
+        case 'cards': return [cue('behind.stamps', at)]
+        case 'lamps': return []
+      }
+    }
     case 'doorBolts':
       return [{ ...cue('hall.bolts', ground(event.at)), after: HALL_SOUND.work.bolts.after }]
     case 'allClear':
@@ -611,7 +628,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
     // Sound eleven: a large animal struck is heard in its flinch (that event's), not twice.
     // Sound twelve: a pair hunter's wound is heard on its buckle (packWounded's), not also on the round.
-    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'packWounded') && d.actor === e.hit)) {
+    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch' || d.kind === 'packWounded' || d.kind === 'grazed') && d.actor === e.hit)) {
       const at = hearing?.actorAt(e.hit)
       return [...cuesOf(e, hearing), cue('animal.hurt', at ? ground(at) : null)]
     }
