@@ -31,6 +31,22 @@ it('523: shot a step before a wall it is thrown no farther back than there is ro
   expect([near, open]).toEqual([6, 2])
 }, 60_000)
 
+it('572: shot on a bank that rises behind it, it comes down on the ground that is there', () => {
+  const act = onToLeg(isle, first, 1), { level, breach: b } = act, a = b.actors.find((x) => x.kind === 'velociraptor') ?? b.actors[0]!
+  let banks = 0
+  for (let i = 0; i < 9000 && banks < 5; i++) {
+    const turn = i * 2.399, p = { x: b.player.at.x + Math.sqrt(i) * 1.3 * Math.cos(turn), z: b.player.at.z + Math.sqrt(i) * 1.3 * Math.sin(turn) }, d = { x: Math.cos(i), z: Math.sin(i) }
+    const rise = groundAt(level, { x: p.x + 1.2 * d.x, z: p.z + 1.2 * d.z }) - groundAt(level, p)
+    if (rise < 0.3 || rise > 0.8) continue
+    const from = { x: p.x - 3 * d.x, z: p.z - 3 * d.z }, actors = b.actors.map((x) => (x.id === a.id ? { ...x, at: p, feet: groundAt(level, p), mode: 'dead' as const, timer: 0 } : x))
+    const view = breachView({ ...act, breach: { ...b, opening: null, actors, player: { ...b.player, at: from } } }, [{ kind: 'shot', from, to: p, hit: a.id }]), back = view.thrown![`actor:${a.id}`]!, lands = view.lands![`actor:${a.id}`]!
+    banks++
+    expect(groundAt(level, p) + lands.up).toBeCloseTo(groundAt(level, { x: p.x + back * d.x, z: p.z + back * d.z }), 5)
+    if (back > 1) expect(lands.slope.x * d.x + lands.slope.z * d.z).toBeGreaterThan(0)
+  }
+  expect(banks).toBe(5)
+}, 60_000)
+
 const isle = playIsle(3, landingZoo(3), 'sensible', 14, { desk: 'good' }).isle, first = layLeg(isle, startJourney(isle))
 it.each([1, 2])('leg %s: one of each pair shot near him lies there and is drawn there two minutes later, with its mate about', (leg) => {
   const act = onToLeg(isle, first, leg), b = act.breach, him = b.player.at, packs = [...new Set(b.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))]

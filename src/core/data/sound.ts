@@ -1864,6 +1864,8 @@ export const DESK_SOUND = {
  * - `voice`: what hit it, behind the steel, `after` seconds on.
  */
 export const TOWN_GATE_SOUND = {
+  /** 558: the bell on its pier before it moves, a stroke at each of GATE_WARNS.strikes. */
+  bell: { level: 0.42, hz: 742, ring: [[1, 1, 1.5], [2.02, 0.5, 0.9], [2.76, 0.42, 0.7], [5.4, 0.2, 0.35]], click: { hz: 3100, q: 4, seconds: 0.02, gain: 1.4 } },
   roll: { level: 1, seconds: 1.15, rumbleHz: 420, rumble: 2.6, wheelHz: 13, clatterHz: 1150, clatter: 1.5, groanHz: [54, 78], groanBandHz: 640, groan: 2.2 },
   /** Two boots on the plates in its road, a long hollow ring under them, and the rain on the lintel over him till he is out from under it. */
   /** `level` halved on 2026-12-24: at 0.95 it was the loudest of the night's 204 sounds (-8.6 LUFS), above the rifle. */
