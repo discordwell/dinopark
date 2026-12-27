@@ -236,7 +236,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
 }
 /** And of a statue that stands there for one of the two and does not do yet (day-7, D359: "his card says nothing about whether it does"). */
 export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; readonly squares: number | null; readonly most: number }, name: (who: number) => string): string =>
-  (s.squares === null ? `No window has ${name(s.by)} and the statue of ${name(s.of)} in it` : `The statue of ${name(s.of)} is ${s.squares} squares from ${name(s.by)}’s rail: ${s.most} at most`)
+  (s.squares === null ? `No window has ${name(s.by)} and ${name(s.of)}’s statue in it` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s rail: ${s.most} at most`)
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
 /** On the strip while the island is quiet. */

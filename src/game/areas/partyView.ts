@@ -56,10 +56,13 @@ export function partyRow(isle: Isle): PartyRow | null {
   const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
   return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}) }
 }
-/** What of a wish is not so yet; of two to be seen together also what a statue lacks that he has set for one of them. Empty where nothing is, or nothing that is not said already. */
+/** A statue so many times further off than it may be stands there for something else: of it nothing is said. */
+const MEANT = 2
+/** What of a wish is not so yet: of two to be seen together, what a statue lacks that he has set for one of them, else what the animals do. Empty where nothing is, or nothing that is not said already. */
 export function partyLacks(isle: Isle, p: Party): string {
   const m = missingOf(isle, p), s = statueShort(isle, p), name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
-  return [...(m ? [PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the '))] : []), ...(m && s ? [PARTY_STATUE(s, name)] : [])].filter(Boolean).join('. ')
+  if (!m) return ''
+  return s && (s.squares === null || s.squares <= s.most * MEANT) ? PARTY_STATUE(s, name) : PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the '))
 }
 
 /** The colours of the plane's tail, once the airline has the statue it asked for: that animal's body and its back, wherever it lives now; null: as it came. */

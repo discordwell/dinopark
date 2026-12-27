@@ -190,7 +190,7 @@ it('a statue at the corner of the garden of the one counts for the other, and wh
       not++
       expect(short).toMatchObject({ of: b.who, by: a.who, most: 3 })
       const text = PARTY_STATUE(short!, (who) => (who === a.who ? 'BRAMBLE' : 'HAZEL'))
-      expect(text).toBe(`The statue of HAZEL is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s rail: 3 at most`)
+      expect(text).toBe(`HAZEL’s statue is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s rail: 3 at most`)
       expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer waited till tonight, and has gone home without it. ${text}.`)
     }
   }

@@ -242,6 +242,8 @@ const CSS = `
 .ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .ar .wish .w.wrote{background:#fffdf2;border:1.5px solid #12384955;border-radius:7px;padding:5px 6px;margin:-1px -4px 2px}
+/* What is missing has the whole width of the row under it: beside the sum it had been ten lines of a word each (looked at, 2026-12-27). */
+.ar .wish .w.wrote:has(.lacks){flex-wrap:wrap}.ar .wish .w.wrote>span{min-width:0}.ar .wish .w .lacks{flex:1 0 100%;font-family:inherit;color:var(--bad)}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
@@ -584,7 +586,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
-    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}${party.missing ? `<small class="bad" style="display:block;font-family:inherit">${esc(party.missing)}</small>` : ''}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em></div>` : ''
+    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em>${party.missing ? `<small class="bad lacks">${esc(party.missing)}</small>` : ''}</div>` : ''
     const asks = wrote + (offer ? offerRow(offer) : '') + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join('')
     if (!still.waits(wish, asks)) set(wish, asks)
   }
