@@ -22,6 +22,7 @@ import { hurtStill } from '../breach/animals/grazed.ts'
 import { packOf } from '../breach/animals/spawn.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
 import { goneAgain } from '../breach/tide.ts'
+import { townGround } from '../breach/townWall.ts'
 import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -113,9 +114,23 @@ function backOnTheRoad(level: BreachLevel, you: PlayerState, start: PlayerState)
   }
   return { ...start, yaw: you.yaw }
 }
-/** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
-function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
-  const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you), there = (p: PlayerState): PlayerState => backOnTheRoad(level, p, start)
+/** What of an area hangs together with the ground inside its gate, on his feet. */
+const insideGate = new WeakMap<BreachLevel, Uint8Array>()
+/**
+ * 597: till 2026-12-27 an area's gate stood free on the journey, and one walked round it (far-11). Whoever left his night outside it without having gone through would be shut in between the gate and the wall it stands in
+ * now (breach/townWall.ts): he stands before it, on the inside.
+ */
+function backInside(level: BreachLevel, you: PlayerState): PlayerState {
+  const gate = level.way?.town.gate, [closed] = townGround(level)
+  if (level.road !== undefined || gate === undefined || closed === undefined || you.at.x < closed.min.x - 1 || you.at.x > closed.max.x + 1 || you.at.z < closed.min.z - 1 || you.at.z > closed.max.z + 1) return you
+  const at = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), y = groundAt(level, at)
+  let land = insideGate.get(level)
+  if (land === undefined) insideGate.set(level, (land = reached(level, PERSON, { ...at, y })))
+  return isReached(level, land, { ...you.at, y: you.feet ?? groundAt(level, you.at) }, 1) ? you : { ...you, at, feet: y, inside: null }
+}
+/** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. `out`: he has gone out at the leg's gate, and stands outside it. */
+function standing(level: BreachLevel, you: PlayerState, start: PlayerState, out: boolean): PlayerState {
+  const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you), there = (p: PlayerState): PlayerState => backOnTheRoad(level, out ? p : backInside(level, p), start)
   if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : stoodIn(room, start.at), inside: null }
   const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
   if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return there({ ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) })
@@ -138,7 +153,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   // Still in its first scene: that begins again.
   if (was.phase === 'bunker') return laid
   const fresh = { ...laid, player: begins(level, laid.player) }
-  const you = standing(level, was.player, fresh.player), player = goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
+  const out = act.journey?.through !== undefined, you = standing(level, was.player, fresh.player, out), player = goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]
     if (then === undefined || then.kind !== a.kind || packOf(then) !== a.pack) return a
@@ -154,14 +169,14 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     return z ? { ...z_, wheels: byPlace(z.wheels, f.wheels), hatches: byPlace(z.hatches, f.hatches), gates: byPlace(z.gates, f.gates), stirred: byPlace(z.stirred, f.stirred), risen: f.risen.map((r, k) => (level.rooms![i]!.hatches[k]!.keeps === undefined ? null : z.risen[k] ?? r)) } : f
   })
   const { move: _move, peek: _peek, acts: _acts, last, ...kept } = rooms ?? { zones: [] }
-  const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: standing(level, s.player, fresh.player) })
+  const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: standing(level, s.player, fresh.player, out) })
   return goneAgain(level, {
     ...rest, ...lives, ...jobs, player, holding: null, noises: [], party: [], trail: [], companion: fresh.companion,
     save: { at: was.save.at, snapshot: snapshot(was.save.snapshot) },
     // R340: where he comes in again on this leg, and the road's jeeps where they stand.
     ...(was.arrived ? { arrived: { ...was.arrived, snapshot: snapshot(was.arrived.snapshot) } } : {}),
     ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}),
-    ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player) } } : {}),
+    ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player, out) } } : {}),
     ...(zones ? { rooms: { ...kept, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),
     ...(fresh.cables ? { cables: fresh.cables } : {}),

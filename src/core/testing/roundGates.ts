@@ -22,7 +22,7 @@ interface Stand { readonly y: number; readonly up: number; readonly foot?: numbe
 /** The ground on its grid: per cell whether something he does not climb stands there; and whether he comes to a cell. */
 export interface Grid { readonly cell: number; readonly cols: number; readonly rows: number; readonly origin: Vec2; readonly stops: Uint8Array }
 /** What is asked of it: `shut` stops him where it holds, `gone` stands nowhere, and by `holes` he goes under the earth. */
-interface Ask { readonly from: Vec2; readonly to: Vec2; readonly near: number; readonly shut?: (p: Vec2) => boolean; readonly gone?: (c: Collider) => boolean; readonly holes?: boolean }
+interface Ask { readonly from: Vec2; readonly to: Vec2; readonly near: number; readonly shut?: (p: Vec2) => boolean; readonly gone?: (c: Collider) => boolean; readonly holes?: boolean; /** No farther from where he sets out than this, metres. */ readonly within?: number }
 interface Went { /** Null: he does not come there. */ readonly way: readonly Vec2[] | null; readonly seen: Uint8Array }
 interface Asked extends Grid { readonly goes: (ask: Ask) => Went }
 
@@ -52,7 +52,7 @@ function askedOf(level: BreachLevel): Asked {
   for (const c of w.land?.land.crossings ?? []) each({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } }, c.half, (k) => { const p = at(k); if (onCrossing(c, p.x, p.z) === null) return; if (c.kind === 'deck') floor(k, c.upper); else bored.set(k, c.lower) })
   const land = level.land === undefined ? null : groundOf(level.land), earth = (k: number): number => { if (land === null) return 0; const p = at(k); return surfaceAt(land, p.x, p.z) }
 
-  const goes = ({ from, to, near, shut, gone, holes = true }: Ask): Went => {
+  const goes = ({ from, to, near, shut, gone, holes = true, within = Infinity }: Ask): Went => {
     /** Where he can stand over a cell, each height once; a cell is asked when he first comes to it. */
     const heights = new Map<number, readonly Stand[]>()
     const standing = (k: number): readonly Stand[] => {
@@ -84,7 +84,7 @@ function askedOf(level: BreachLevel): Asked {
     for (let h = 0; h < queue.length; h += 2) {
       const k = queue[h]!, y = queue[h + 1]!, i = k % cols
       if (end === -1 && distance(at(k), to) < near) end = k
-      for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, k - cols, k + cols]) if (m >= 0 && m < cells) comes(m, k, y)
+      for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, k - cols, k + cols]) if (m >= 0 && m < cells && (within === Infinity || distance(at(m), from) < within)) comes(m, k, y)
     }
     if (end === -1) return { way: null, seen }
     const way: Vec2[] = []
@@ -113,9 +113,9 @@ export interface Round {
 const GREAT = { off: 10, near: 2.5, half: 6.3 } as const
 
 /** An area's great gate, a road's or the town's. */
-export function goesRound(level: BreachLevel, { at, yaw }: GateAt): Round {
+export function goesRound(level: BreachLevel, { at, yaw }: GateAt, within = Infinity): Round {
   const grid = askedOf(level), f = forward(yaw), r = right(yaw), into = (p: Vec2): number => { const d = sub(p, at); return d.x * f.x + d.z * f.z }, across = (p: Vec2): number => { const d = sub(p, at); return d.x * r.x + d.z * r.z }
-  const ask = { from: add(at, scale(f, GREAT.off)), to: add(at, scale(f, -GREAT.off)), near: GREAT.near }
+  const ask = { from: add(at, scale(f, GREAT.off)), to: add(at, scale(f, -GREAT.off)), near: GREAT.near, within }
   const shut = grid.goes({ ...ask, shut: (p) => Math.abs(across(p)) < GREAT.half && Math.abs(into(p)) < 0.4 }), way = shut.way ?? [], over: number[] = []
   for (let i = 1; i < way.length; i++) if (into(way[i - 1]!) > 0 !== into(way[i]!) > 0) over.push(across(way[i]!))
   // The leaves, and whatever else stands between the piers.
