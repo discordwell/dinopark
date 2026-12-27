@@ -234,6 +234,23 @@ export function daysLeft(isle: Isle, want: Want): number | null {
     if (p === undefined) of.set(b, (p = shareMet(goal, a, b)))
     return p
   }
+  const wants = named(goal).flatMap((t) => [...new Set(copiesOf(goal, t))].flatMap((c) => (c === null ? [] : [[t, c] as const]))), has = (g: Genes, [t, c]: (typeof wants)[number]): boolean => copiesOf(g, t).includes(c)
+  const leads = new Map<Genes, Map<Genes, number>>()
+  /**
+   * What two are worth to put together: next to nothing where no egg of theirs could be nearer than the nearer of them, nor carry something of each. Two like each other are the nearest pair there is, and
+   * lead nowhere: as he had kept an egg that was a step to Heather those two were put together for good, and 24 days became "two months or more" (day-7, 2026-12-27, D360).
+   */
+  const led = (a: Genes, b: Genes): number => {
+    let of = leads.get(a)
+    if (!of) leads.set(a, (of = new Map()))
+    let w = of.get(b)
+    if (w === undefined) {
+      const least = named(goal).reduce((m, t) => m + Math.min(...eggsMay(a, b, t).map((pair) => lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0))), 0)
+      const both = wants.filter((x) => has(a, x) || has(b, x)).length, on = least < Math.min(far(a), far(b)) - 1e-9 || both > Math.max(wants.filter((x) => has(a, x)).length, wants.filter((x) => has(b, x)).length)
+      of.set(b, (w = good(a, b) * (on ? 1 : 0.01)))
+    }
+    return w
+  }
   const once = (n: number): number => {
     const rng = createRng(n).fork('ahead'), all = [...herd].sort((x, y) => far(x.g) - far(y.g))
     for (let day = HATCHERY.seasonDays - HATCHERY.soonDays; day < AHEAD.days; day += HATCHERY.seasonDays) {
@@ -241,7 +258,7 @@ export function daysLeft(isle: Isle, want: Want): number | null {
       const pairs = ready.flatMap((x, i) => ready.slice(i + 1).map((y) => ({ a: x.g, b: y.g })))
       const top = (score: (a: Genes, b: Genes) => number): (typeof pairs)[number] | undefined => pairs.reduce<{ pair: (typeof pairs)[number]; w: number } | undefined>((m, pair) => { const w = score(pair.a, pair.b); return w > (m?.w ?? 0) ? { pair, w } : m }, undefined)?.pair
       // Two pairs lay at once: the one whose eggs come nearest, and the likeliest to have all of it. With the first alone two that wanted for the same one thing were put together for good (played: 22 days said, then "two months" with a nearer parent).
-      const twos = [...new Set([top(good), top(all$)])].flatMap((p) => (p ? [p] : []))
+      const twos = [...new Set([top(led), top(all$)])].flatMap((p) => (p ? [p] : []))
       for (const { a, b } of twos) {
         const eggs = Array.from({ length: CLUTCH.eggs }, () => childOf(a, b, rng)).sort((x, y) => far(x) - far(y))
         if (lacksOf(goal, eggs[0]!) === 0) return day + HATCHERY.hatchDays
@@ -249,7 +266,9 @@ export function daysLeft(isle: Isle, want: Want): number | null {
       }
       if (!twos.length) continue
       all.sort((x, y) => far(x.g) - far(y.g))
-      all.length = Math.min(all.length, AHEAD.keeps)
+      // The nearest are kept, and of each thing he wants one that carries it.
+      const stays = new Set(wants.map((w) => all.find((x) => has(x.g, w))))
+      all.splice(0, all.length, ...all.filter((x, i) => i < AHEAD.keeps || stays.has(x)))
     }
     return AHEAD.days
   }

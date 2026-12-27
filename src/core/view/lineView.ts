@@ -36,6 +36,8 @@ export interface Hold {
   readonly next: 'low' | 'high' | 'station' | 'glass'
   /** The standing line that is gone on with from one of its ends: `posts` are its own, then the new ones. */
   readonly of?: FbLine
+  /** Where he pressed for the tower that stands last, in squares: a second press there, on a path, makes a station of it (D372). */
+  readonly pressed?: { readonly x: number; readonly y: number; readonly post: LinePost }
 }
 const ownOf = (hold: Hold): number => hold.of?.id ?? -1
 export const NOTHING_HELD: Hold = { posts: [], next: 'low' }
@@ -50,10 +52,21 @@ export interface Aim {
   readonly station: boolean
   /** A tower was in hand, over a path: a station there is what the click would mean. */
   readonly onPath?: true
+  /** The tower stands beside the path he points at, and the line goes on: a second press on the same place is its last station. */
+  readonly beside?: true
+  /** That second press: what is added stands in the place of the tower the first one set. */
+  readonly instead?: true
+  /** With a fault: the tower nearest the pointer that would do, for the hand to show in gold; null where none in reach does. */
+  readonly would?: LinePost | null
   /** The pointer is over a home the cable could go right through instead (R351). */
   readonly offers?: true
 }
 
+/** The line as this click leaves it. */
+export const withAim = (posts: readonly LinePost[], a: Pick<Aim, 'add' | 'instead'>): readonly LinePost[] => [...(a.instead ? posts.slice(0, -1) : posts), ...a.add]
+
+/** Squares between two presses that are on the same place. */
+const SAME = 1.2
 /** Squares off the pointer a tower may stand and still be the one pointed at. */
 const SNAP = 3.2
 /** And beside what he planted himself, where the square pointed at would take that up. */
@@ -93,8 +106,15 @@ export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readon
     const bad = ownTwice(park, [...hold.posts, ...way.add], own)
     return { add: way.add, closes: null, fault: bad, station: false }
   }
-  const aim = aimOver(park, hold.next === 'glass' ? { ...hold, next: 'low' } : hold, at), place = aim && last ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
+  const over = aimOver(park, hold.next === 'glass' ? { ...hold, next: 'low' } : hold, at), place = over && last ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
+  // Where no tower does, the nearest that would (day-7, D372: "no tower may stand in the meadow", "No cabin turns as sharply as that", fifteen tries).
+  const aim = over?.fault && last && hold.next !== 'station' && over.fault.code !== 'half-line' ? { ...over, would: nearestTower(park, hold, at) } : over
   return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, own) && !mouthsIn(hold.posts).some((i) => lineTunnelAt(park, hold.posts, i, own) === place.key) ? { ...aim, offers: true } : aim
+}
+/** The tower nearest a place that the line can go on to with one cable; null where nothing in reach takes one. */
+function nearestTower(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): LinePost | null {
+  const tower: Hold = hold.next === 'high' ? hold : { ...hold, next: 'low' }, n = nearest(litFor(park, tower), at)
+  return n && { what: 'mast', cell: n.cell, high: tower.next === 'high' }
 }
 /** The home one of its own tunnels goes through. */
 function lineTunnelAt(park: FbPark, posts: readonly LinePost[], i: number, own: number): string | null {
@@ -113,32 +133,42 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     const way = towersToward(park, last, first, next === 'high', own, posts)
     return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
-  if (!last || next === 'station' || isPath(park.kind[under]!)) {
-    const s = stationNear(park, at, own, posts), tower = last !== undefined && next !== 'station' ? ({ onPath: true } as const) : {}
+  const path = isPath(park.kind[under]!), high = next === 'high'
+  /** A station near the pointer: the first of the line, or its last, after the posts in `kept`. */
+  const station = (kept: readonly LinePost[]): Aim => {
+    const from = kept.at(-1), s = stationNear(park, at, own, kept), tower = from !== undefined && next !== 'station' ? ({ onPath: true } as const) : {}, again = kept === posts ? {} : ({ instead: true } as const)
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
-    if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
-    const way = towersToward(park, last, s.post, next === 'high', own, posts)
+    if (!from || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
+    const way = towersToward(park, from, s.post, high, own, kept)
     // Said here and not first on its card, where the button to build it was shut (looked at, 2026-12-24).
-    if (way && ropeOf(park, { posts: [...hold.posts, ...way, s.post], ring: false }).long < LINE.least) return { add: [s.post], closes: null, fault: { code: 'half-line' }, station: false }
-    return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
+    if (way && ropeOf(park, { posts: [...kept, ...way, s.post], ring: false }).long < LINE.least) return { add: [s.post], closes: null, fault: { code: 'half-line' }, station: false }
+    return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true, ...again }
   }
-  const high = next === 'high'
+  if (!last || next === 'station') return station(posts)
+  // Over a path a press sets a tower beside it and the line goes on; pressed again on the same place, that tower is its last station (day-7, D372: a press near a path had ended a line he was going on with).
+  const { pressed } = hold
+  const off = pressed && { x: pressed.x - at.x, y: pressed.y - at.y }
+  if (path && off && pressed?.post === last && off.x * off.x + off.y * off.y <= SAME * SAME) { const end = station(posts.slice(0, -1)); if (!end.fault) return end }
   const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
   let cell = under
-  const fault = postFault(park, stands(under), own, posts), his = plantedOn(park)
+  const ground = postFault(park, stands(under), own, posts), his = plantedOn(park)
+  // One cable reaches it, and may not go there: too low over a roof, or too sharp a turn.
+  const fault = ground ?? (reaches(last, stands(under), park) ? cableFault(park, last, stands(under), own) ?? turnFault(park, posts, stands(under), own) : null)
   if (fault || his.has(under)) {
     // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not. On his own trees and beds, one beside them where there is one (day-5, D182).
     const within = (cells: readonly number[], most: number): number | null => { const n = nearest(cells, at); return n && n.d <= most ? n.cell : null }
     const by = (cells: readonly number[]): number | null => within(cells.filter((c) => !his.has(c)), BESIDE) ?? (fault ? within(cells, SNAP) : cells.includes(under) ? under : null)
     const free = by(litFor(park, hold)) ?? by(freeSquares(park, posts, own))
-    if (free === null) return { add: [stands(under)], closes: null, fault, station: false }
+    // Beside a path with no room for a tower a station is all that can be meant.
+    if (free === null) return path ? station(posts) : { add: [stands(under)], closes: null, fault, station: false }
     cell = free
   }
-  const post = stands(cell)
-  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false }
+  // Said only where a second press would do it.
+  const post = stands(cell), beside = path && !station(posts).fault ? ({ beside: true } as const) : {}
+  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false, ...beside }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
   const way = towersToward(park, last, post, high, own, posts)
-  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false }
+  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false, ...beside }
 }
 const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** Every square a tower could stand on, reach aside. */
@@ -262,12 +292,13 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(park.about?.herds.length !== undefined && park.about.herds.length > 0) : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), true), ...through]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(park.about?.herds.length !== undefined && park.about.herds.length > 0) : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
     const cell = 'cell' in aim.fault ? aim.fault.cell : -1, what = (code === 'occupied' || code === 'ground') && cell >= 0 ? standsAt(park, cell, hold.posts) : null
     return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
-  const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
+  const posts = withAim(hold.posts, aim), priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]
+  if (aim.beside) out.push(row(null, LINE_HAND.beside))
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))

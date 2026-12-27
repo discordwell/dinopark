@@ -1742,7 +1742,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
     const cabin = control ? null : rides.window()
-    hud.clears(cabin?.box ?? null)
+    hud.clears(cabin?.card ?? null)
     if (cabin) screen.closeUp(cabin.at, cabin.box)
     control?.rendered()
     sent = ghost
