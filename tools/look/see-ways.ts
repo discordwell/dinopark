@@ -231,8 +231,7 @@ const pad = (s: string, n = 13): string => s.padStart(n)
 function say(of: readonly string[]): string {
   const names = Object.keys(rows[0]!.told), num = (x: number): string => pad(Number.isNaN(x) ? '-' : x.toFixed(1)), lines = [pad('', 18) + names.map((n) => pad(n)).join('')]
   for (const v of shown) for (const way of of) { const r = rows.find((q) => q.way === way && q.name === v.name)!; lines.push(`${v.name.padEnd(13)}${way.padEnd(5)}${names.map((n) => num(r.told[n]!)).join('')}`) }
-  // The lamp's place is none of the twelve.
-  for (const way of of) { const all = rows.filter((q) => q.way === way && q.name !== 'lamp'); lines.push(`${'TWELVE'.padEnd(13)}${way.padEnd(5)}${names.map((n) => { const xs = all.map((q) => q.told[n]!).filter((x) => !Number.isNaN(x)); return num(xs.reduce((p, q) => p + q, 0) / xs.length) }).join('')}`) }
+  for (const way of of) { const all = rows.filter((q) => q.way === way && /^\d\d-/.test(q.name)); lines.push(`${'TWELVE'.padEnd(13)}${way.padEnd(5)}${names.map((n) => { const xs = all.map((q) => q.told[n]!).filter((x) => !Number.isNaN(x)); return num(xs.reduce((p, q) => p + q, 0) / xs.length) }).join('')}`) }
   return lines.join('\n')
 }
 for (const way of ways) if (own(way) || existsSync(fileOf(way))) await draw(way)

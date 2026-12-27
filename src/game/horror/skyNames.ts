@@ -9,7 +9,7 @@ import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
-import { stripGLSL } from './dark.ts'
+import { SAYS, stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
@@ -128,7 +128,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           if (of<-.5) haze=.35+.65*smoothstep(${N.whole.toFixed(1)},reach,far);
           // Lit, it says so to the last pass, which then lays no air on it, and how far it gives way to another (dark.ts).
           bool lit=of>.5 && back<.5;
-          gl_FragColor=vec4(screen(mix(c,air,lit ? haze : max(haze,hid)),.5),lit ? .5+.5*hid : 1.);
+          gl_FragColor=vec4(screen(mix(c,air,lit ? haze : max(haze,hid)),.5),lit ? mix(${SAYS.shines.toFixed(2)},${SAYS.gone.toFixed(2)},hid) : 1.);
         }`,
     })
     const mesh = new T.Mesh(geometry, material)

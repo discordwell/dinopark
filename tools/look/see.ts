@@ -1,8 +1,8 @@
 // What he sees between the lamps (R416), from twelve places of far-10's night (see-places.ts), each at the same second, on the built page.
-//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@][#NAME]'] [--no-keep] [--strip=NAME,NAME]
+//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME]
 // Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
 // for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
-//   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter twenty metres on the way there
+//   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter so many metres on the way there
 //   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
 //            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'
@@ -19,39 +19,44 @@ import { driveBuild, root } from '../drive.ts'
 import { LEGS, legOf } from './see-places.ts'
 
 type P = readonly [x: number, z: number]
-interface Place { readonly name: string; readonly leg: number; readonly from: P; readonly to: P; /** How far over the ground there he looks. */ readonly high?: number; /** One of the night's hunters stands across the way twenty metres before him. */ readonly met?: true }
+interface Place { readonly name: string; readonly leg: number; readonly from: P; readonly to: P; /** How far over the ground there he looks. */ readonly high?: number; /** One of the night's hunters stands across the way so many metres before him. */ readonly met?: number }
 /** The places. The first five stand for far-10's pictures 2344, 2404, 2410, 2790 and 2850. */
 export const PLACES: readonly Place[] = [
   { name: '01-kerb', leg: 2, from: [250, 275], to: [270, 300] },
   { name: '02-bed', leg: 2, from: [350, 345], to: [390, 362] },
   { name: '03-square', leg: 2, from: [400, 375], to: [372, 417] },
   { name: '04-hills', leg: 3, from: [440, 440], to: [484, 414] },
-  { name: '05-road', leg: 3, from: [339, 244], to: [376, 310], met: true },
+  { name: '05-road', leg: 3, from: [339, 244], to: [376, 310], met: 20 },
   { name: '06-shore', leg: 3, from: [215, 205], to: [203, 189] },
   { name: '07-lane', leg: 2, from: [225, 340], to: [255, 290] },
   { name: '08-landing', leg: 0, from: [425, 165], to: [455, 125] },
-  { name: '09-stables', leg: 4, from: [170, 160], to: [240, 160], met: true },
+  { name: '09-stables', leg: 4, from: [170, 160], to: [240, 160], met: 20 },
   { name: '10-hatchery', leg: 6, from: [360, 231], to: [400, 231] },
-  { name: '11-wood', leg: 0, from: [551, 413], to: [580, 400], met: true },
-  { name: '12-town', leg: 7, from: [430, 237], to: [470, 248], met: true },
-  // Not one of the twelve: a lamp's own light, of which nothing is to change.
+  { name: '11-wood', leg: 0, from: [551, 413], to: [580, 400], met: 20 },
+  { name: '12-town', leg: 7, from: [430, 237], to: [470, 248], met: 20 },
+  // The middle of three walks of a minute and more on which far-10 saw nothing: along Tansy's fence, the road to the stables, the last one to THE ROAD.
+  { name: 'walk-tansy', leg: 0, from: [262, 88], to: [205, 84] },
+  { name: 'walk-road', leg: 3, from: [388, 328], to: [416, 356] },
+  { name: 'walk-last', leg: 6, from: [130, 282], to: [60, 252], high: 4 },
+  // And what is to stay as it is: a face beside the gun, and a lamp's own light.
+  { name: 'face', leg: 0, from: [262, 88], to: [205, 84], met: 3 },
   { name: 'lamp', leg: 0, from: [210, 302], to: [240, 330] },
 ]
-const SECOND = 200, OFF = 20, HUNTERS: readonly Actor['kind'][] = ['velociraptor', 'dilophosaurus']
+const SECOND = 200, HUNTERS: readonly Actor['kind'][] = ['velociraptor', 'dilophosaurus']
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'see')
 const only = flags.get('only')?.split(',')
 const also = (flags.get('also') ?? '').split(';').filter(Boolean).map((t, i): Place => {
-  const [leg, rest] = t.split(':') as [string, string], [line, called] = rest.split('#') as [string, string?], met = line.endsWith('@'), [a, b] = line.replace('@', '').split('>').map((q) => q.split(',').map(Number)) as [number[], number[]]
-  return { name: called ?? `also-${String(i).padStart(2, '0')}`, leg: Number(leg), from: [a[0]!, a[1]!], to: [b[0]!, b[1]!], ...(b[2] === undefined ? {} : { high: b[2] }), ...(met ? { met } : {}) }
+  const [leg, rest] = t.split(':') as [string, string], [line, called] = rest.split('#') as [string, string?], [run, metres] = line.split('@') as [string, string?], [a, b] = run.split('>').map((q) => q.split(',').map(Number)) as [number[], number[]]
+  return { name: called ?? `also-${String(i).padStart(2, '0')}`, leg: Number(leg), from: [a[0]!, a[1]!], to: [b[0]!, b[1]!], ...(b[2] === undefined ? {} : { high: b[2] }), ...(metres === undefined ? {} : { met: Number(metres) }) }
 })
 const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also]
 
 function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { readonly act: BreachAct; readonly eye: { x: number; y: number; z: number; yaw: number; pitch: number }; readonly at: P | null } {
   const act = legOf(LEGS[leg]!), { level, breach: b } = act, land = level.land!, g = groundOf(land), feet = groundAt(level, { x, z }), y = feet + 1.62, l = Math.hypot(tx - x, tz - z)
   const eye = { x, y, z, yaw: Math.atan2(-(tx - x), -(tz - z)), pitch: Math.atan2(surfaceAt(g, tx, tz) + high - y, l) }
-  const at = met === undefined ? null : ([x + ((tx - x) / l) * OFF, z + ((tz - z) / l) * OFF] as const)
+  const at = met === undefined ? null : ([x + ((tx - x) / l) * met, z + ((tz - z) / l) * met] as const)
   // Nobody else is by: whoever would be stands far off, dead.
   const one = b.actors.findIndex((a) => HUNTERS.includes(a.kind))
   if (met !== undefined && one < 0) throw new Error(`no hunter on ${LEGS[leg]}: ${[...new Set(b.actors.map((a) => a.kind))].join(', ')}`)

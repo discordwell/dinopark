@@ -43,7 +43,7 @@ export function layOf({ land }: Pick<SceneryView, 'land'>, heights: Float32Array
 const BURNS = { lamp: 0.5, still: 0.35, lost: 40, fire: 0.28, town: 0.7, near: 10, whole: 24 } as const
 
 /** How far the air over the ground is lit on each bearing from the eye, 0 to 1. Only by what is there: the lamps that burn, the fires of an area that has fared badly, the town. */
-export function glowsAt(into: Float32Array, eye: { readonly x: number; readonly z: number }, view: Pick<FirstPersonView, 'lamps'>, { land, smoke = [], town }: Pick<SceneryView, 'land' | 'smoke' | 'town'>): void {
+export function glowsAt(into: Float32Array, eye: { readonly x: number; readonly z: number }, view: Pick<FirstPersonView, 'lamps' | 'way'>, { land, smoke = [], town }: Pick<SceneryView, 'land' | 'smoke' | 'town'>): void {
   into.fill(0)
   const add = (x: number, z: number, strength: number, wide: number): void => {
     const [dx, dz] = [x - eye.x, z - eye.z], d = Math.hypot(dx, dz), t = Math.min(1, Math.max(0, (d - BURNS.near) / (BURNS.whole - BURNS.near)))
@@ -55,7 +55,8 @@ export function glowsAt(into: Float32Array, eye: { readonly x: number; readonly 
   for (const l of view.lamps) if (l.on) add(l.at.x, l.at.z, BURNS.lamp / lost(l.at.x, l.at.z), 0.9)
   for (const l of land?.lamps ?? []) if (l.on) add(l.at.x, l.at.z, BURNS.still / lost(l.at.x, l.at.z), 0.9)
   for (const s of smoke) add(s.at.x, s.at.z, BURNS.fire * s.strength, 1.4)
-  if (town !== undefined) add(town.gate.at.x + town.gate.out.x * 60, town.gate.at.z + town.gate.out.z * 60, BURNS.town, 1.6)
+  // From the slam of its gate on every light down there is out (R335, R355), and what is lit again says so itself.
+  if (town !== undefined && view.way?.leaving?.dark !== true) add(town.gate.at.x + town.gate.out.x * 60, town.gate.at.z + town.gate.out.z * 60, BURNS.town, 1.6)
   for (let i = 0; i < BEARINGS; i++) into[i] = 1 - Math.exp(-into[i]!)
 }
 
@@ -70,6 +71,12 @@ export function laneAt(into: T.Vector2, { land }: Pick<SceneryView, 'land'>, x: 
   if (rim > -Infinity) into.y = rim
   into.x += ((rim > -Infinity ? 1 : 0) - into.x) * Math.min(1, seconds * 2)
 }
+
+/**
+ * What a thing says of itself to `dark` in the frame's fourth number, which no eye sees (1 else): `shines`, a letter that burns, and by how much more than that it gives way to another, to `gone`; `lives`, a body: it stays as it is
+ * drawn, black before the strip, and no rain runs down it as down a wall. A drop of rain before either takes a little of it.
+ */
+export const SAYS = { shines: 0.5, gone: 0.9, lives: 0.95 } as const
 
 /** What `dark` may read; `Here`: a point of the picture. */
 export const darkHeadGLSL = `
@@ -173,7 +180,8 @@ export const darkGLSL = `
         // Under the horizon the land goes on, and is darker than the strip it ends at.
         // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
         vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
-        if(own.a<.99) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp(2.-2.*own.a,0.,1.));
+        if(own.a<${(SAYS.gone + 0.02).toFixed(2)}) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp((${SAYS.gone.toFixed(2)}-own.a)*${(1 / (SAYS.gone - SAYS.shines)).toFixed(2)},0.,1.));
+        bool lives=own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
         // Down in a keepers' lane its walls stand before the strip: there it stays as it was, under the sky it had.
         float feet=lie(origin.xz).r;
         if(h.sky){
@@ -195,7 +203,7 @@ export const darkGLSL = `
         float channel=smoothstep(.36,1.8,h.lay.z);
         float pool=(1.-smoothstep(.45,.75,h.lay.y))*smoothstep(.87,.98,h.face.y)*smoothstep(-.3,.0,h.at.y-h.lie.x)*(1.-smoothstep(1.5,2.,h.at.y-h.lie.x));
         // Under a wall the land's own picture may have a floor: only what lies gives anything back.
-        if((h.ground && h.face.y>.43) || pool>0.){
+        if(!lives && ((h.ground && h.face.y>.43) || pool>0.)){
           vec3 loam=texture2D(soil,h.at.xz/9.3).rgb;
           float wetPatch=smoothstep(.42,.64,loam.b), grit=(bumps(3.*h.at.xz)-.5)*(1.-smoothstep(8.,19.,r)), grain=.43*loam.r+.26*grit+.57*bumps(h.at.xz*1.14);
           float verge=h.lay.x+.31*(grain-.5), way=1.-smoothstep(.025,.16,verge), stone=1.-smoothstep(.12,.52,h.lie.z), slope=1.-smoothstep(.90,.965,h.up.y), hard=max(way,stone);
@@ -214,7 +222,7 @@ export const darkGLSL = `
           // Rain runs in long dark streaks down stone; only what turns up gives a little of the strip back.
           float upright=1.-smoothstep(.02,.17,abs(h.face.y)), run=bumps(vec2(h.at.x*.94+h.at.z*1.31,h.at.y*.38));
           float glint=(.026+.126*run)*(.75+.25*dot(h.face.xz,vec2(.6,-.8)))*upright+.124*smoothstep(.65,.98,h.face.y);
-          bounce=pearl*smoothstep(1.25,1.82,r)*glint*(.64+.25*channel+.19*(1.-smoothstep(.1,1.2,h.lay.x)))*(1.-smoothstep(10.,18.,r));
+          bounce=lives ? vec3(0.) : pearl*smoothstep(1.25,1.82,r)*glint*(.64+.25*channel+.19*(1.-smoothstep(.1,1.2,h.lay.x)))*(1.-smoothstep(10.,18.,r));
           base*=1.-.11*upright*channel;
           if(h.ground) bounce*=smoothstep(3.8,5.,r);
         }
