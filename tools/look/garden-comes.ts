@@ -119,7 +119,7 @@ await driveBuild(2400, async (page: Page, url) => {
   const hotel = HEART.landing.pieces.find((p) => p.what === 'hotel')!, at = { x: (hotel.x + hotel.w / 2) * M, z: (hotel.y + hotel.d / 2) * M }
   await page.evaluate((v) => { const a = (window as Win).__areas!; a.enter('landing'); a.look({ ...v, half: 120 }); a.step(0) }, { x: at.x + areaSpec('landing').x, z: at.z + areaSpec('landing').z })
   await isleOn(0.5)
-  const on = await page.evaluate((v) => (window as Win).__areas!.pageOf(v.x, v.z), at)
+  const on = await page.evaluate((v) => (window as Win).__areas!.pageOf(v.x, v.z), { x: at.x + areaSpec('landing').x, z: at.z + areaSpec('landing').z })
   await page.mouse.move(on.x, on.y)
   await isleOn(0.2)
   await page.mouse.click(on.x, on.y)
