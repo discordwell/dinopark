@@ -20,7 +20,7 @@ import { LESSON } from '../../core/data/mapNight.ts'
 import { brochure, SHEET_SHAPE } from './brochure.ts'
 import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
 import { createPictures, drawAhead } from './pictures.ts'
-import { loadFaces, onSheet, printSheet, scatter, SHEET, unitsOf, type SheetDrawing, type Printed } from './sheet.ts'
+import { loadFaces, onSheet, printSheet, scatter, SHEET, unitsOf, type SheetDrawing, type Printed, type SheetShape } from './sheet.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
 import { SLANTED, slantedSheet } from './slantedSheet.ts'
 import { dayPicture } from './dayPicture.ts'
@@ -165,6 +165,8 @@ const drawnAhead = new WeakMap<ParkPaper, ReturnType<typeof drawAhead>>()
 const daysAhead = new WeakMap<ParkPaper, Promise<HTMLCanvasElement>>()
 /** For the trial of 2026-12-27: `?paper=flat` in the address prints the plan he had till then. */
 const flat = (): boolean => new URLSearchParams(location.search).get('paper') === 'flat'
+/** Every sheet of a night is of one size. */
+const shapeOfSheet = (): SheetShape => (flat() ? SHEET_SHAPE : SLANTED.shape)
 /** The area as he left it, printed (R445). */
 function dayOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<HTMLCanvasElement> {
   let made = daysAhead.get(paper)
@@ -252,8 +254,7 @@ export interface PaperStand {
  * Made while the night's screen is, and drawn once with nothing on it: made with the sheet, it was whole only once that was printed, half a second after he took the control, and with programs the card
  * had never seen that frame stood 75 to 200 ms (far-faults 180, 2026-12-25).
  */
-export function createPaperStand(night: HTMLCanvasElement): PaperStand {
-  const { width: W, height: H } = SHEET_SHAPE
+export function createPaperStand(night: HTMLCanvasElement, { width: W, height: H }: Pick<SheetShape, 'width' | 'height'> = shapeOfSheet()): PaperStand {
   const canvas = document.createElement('canvas')
   canvas.className = 'paper-map'
   canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;display:none'

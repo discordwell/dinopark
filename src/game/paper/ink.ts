@@ -34,7 +34,9 @@ export const INKED = {
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
   leastGuess: 11,
   /** The same on a slanted sheet, where the ring lies back and is half as high as it is wide. */
-  leastSlanted: 15,
+  leastSlanted: 19,
+  /** There a pin stands in it besides, for the ring lies flat among all that is printed: its height, and its head's half width. */
+  pin: { high: 27, head: 6.2 },
   /**
    * 556 (playtest day-6, 2026-12-27: "it took me five looks to work out that the centre of the thin ring is me"): the pen set down in the middle of his ring, sheet units to its edge; paler as the ring widens, and
    * gone where he shades the whole of where he may be, for there the middle is no better than the rest of it (R174).
@@ -311,7 +313,7 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
 }
 
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.says === undefined ? 0 : SAYS.halfWide)
+export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.lay === undefined ? 0 : INKED.pin.high + 2 * INKED.pin.head + 3, g.says === undefined ? 0 : SAYS.halfWide)
 /** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
 const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
@@ -344,7 +346,7 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   }
   ctx.stroke()
   ctx.restore()
-  pen(ctx, loops(0, 0, r, 2.1, 5, lay), 2)
+  pen(ctx, loops(0, 0, r, 2.1, 5, lay), g.lay === undefined ? 2 : 2.4)
   if (lost < 1) {
     // Clear of the shading, so that at arm's length it is a dot and no darker patch.
     const sure = Math.min(1, 2 * (1 - lost))
@@ -354,6 +356,16 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
       ctx.arc(0, 0, out, 0, Math.PI * 2)
       ctx.fill()
     }
+  }
+  if (lost < 1 && g.lay !== undefined) {
+    // It leans out of the way he looks, where that goes up the sheet.
+    const { high, head } = INKED.pin, [ax, ay] = lay(Math.cos(g.facing), Math.sin(g.facing)), lean = ay < -0.7 * Math.abs(ax) ? (ax > 0 ? -0.85 : 0.85) : 0, [tx, ty] = [Math.sin(lean) * high, -Math.cos(lean) * high]
+    ctx.globalAlpha = Math.min(1, 2 * (1 - lost))
+    pen(ctx, [[0.4, -1], [tx * 0.45 - 0.7, ty * 0.45], [tx, ty]], 2.6)
+    ctx.fillStyle = 'rgba(24,62,230,.96)'
+    round(Array.from({ length: 20 }, (_, i): Point => [tx * 1.2 + Math.cos((i / 20) * Math.PI * 2) * head, ty * 1.2 + Math.sin((i / 20) * Math.PI * 2) * head * 1.06]))
+    ctx.fill()
+    ctx.globalAlpha = 1
   }
   // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).

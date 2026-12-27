@@ -11,7 +11,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { dayThings, type DayThing } from '../../core/paper/dayThings.ts'
 import { slantBox, SLANT } from '../../core/paper/slant.ts'
-import { brochure, FOLDS, hunts } from './brochure.ts'
+import { brochure, hunts } from './brochure.ts'
 import { nthOfKind } from './brochure/animal.ts'
 import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Ctx, type Set as Setting } from './brochure/ink.ts'
 import { nthMark } from './brochure/marks.ts'
@@ -22,7 +22,8 @@ import { drawKit, lie, type Box, type PrintedThing, type PrintedWord, type Sheet
 
 type Point = readonly [number, number]
 const W = SITE.width * M, H = SITE.height * M
-const SIZE = { width: 1060, height: 620, edge: 13 } as const
+/** Wider than the plan was for its height, as the ground seen so is: at arm's length the window's height is what holds a sheet's size. */
+const SIZE = { width: 1060, height: 552, edge: 10 } as const
 const DIAMOND = slantBox(W, H), K = (SIZE.width - 2 * SIZE.edge) / (DIAMOND.right - DIAMOND.left)
 const FAR: Point = [SIZE.edge - DIAMOND.left * K, SIZE.height - SIZE.edge - DIAMOND.foot * K]
 const SHAPE: SheetShape = { width: SIZE.width, height: SIZE.height, map: { x: SIZE.edge, y: FAR[1], w: SIZE.width - 2 * SIZE.edge, h: DIAMOND.foot * K }, slant: { k: K, far: FAR } }
@@ -54,6 +55,8 @@ function inkUnder(day: HTMLCanvasElement): (b: Box) => number {
     return (sum[y1 * c + x1]! - sum[y0 * c + x1]! - sum[y1 * c + x0]! + sum[y0 * c + x0]!) * STEP * STEP
   }
 }
+/** The hunters' names: the sheet's red, deep enough to be read by a night's light. */
+const HUNTER = '#b4211a'
 /** What a name pays for each square unit of ink under it. */
 const OVER_INK = 0.09
 
@@ -101,7 +104,7 @@ export function slantedSheet(paper: ParkPaper, day: HTMLCanvasElement): SheetDra
       })
       const blocks = new Map<string, { readonly block: Block; readonly of: string; readonly nth: number | null }>()
       const wishes: Wish[] = pens.flatMap(({ p, mid, holds, box }) => {
-        const { name, kind } = saysOf(p), red = hunts(p.species) ? INK.red : INK.navy, nth = nthOfKind(paper.pens, p)
+        const { name, kind } = saysOf(p), red = hunts(p.species) ? HUNTER : INK.navy, nth = nthOfKind(paper.pens, p)
         const lines = name === null ? [] : [...linesOf(name)].sort((a, b) => Math.max(...a.map((l) => l.length)) - Math.max(...b.map((l) => l.length)))[name.length > 11 ? 0 : linesOf(name).length - 1]!
         const b = block(ctx, [...lines.map((text) => ({ text, font: TYPE.name, size: 14, ink: red })), { text: kind, font: TYPE.label, size: LEAST_TYPE, ink: red }])
         const id = `pen:${p.id}`, spots: Spot[] = []
@@ -148,7 +151,7 @@ export function slantedSheet(paper: ParkPaper, day: HTMLCanvasElement): SheetDra
         for (const row of b.rows) words.push({ text: row.set.text, of, box: say(ctx, plate ? row.set : { ...row.set, halo: INK.cream }, spot.box.x + pad + row.x, spot.box.y + pad + row.y) })
         if (nth !== null) { const last = b.rows.at(-1)!; things.push({ key: of, what: 'front', box: nthMark(ctx, [spot.box.x + last.x - 8, spot.box.y + last.y + last.h / 2], nth, 5.4) }) }
       }
-      wear(ctx, SIZE.width, SIZE.height, FOLDS, { x: 966, y: 520, r: 36 })
+      wear(ctx, SIZE.width, SIZE.height, { across: [265, 530, 795], down: [SIZE.height / 2] }, { x: 972, y: 72, r: 36 })
       return { words, things, busy: pens.map((q) => q.box) }
     },
   }
@@ -180,7 +183,7 @@ function plaque(ctx: Ctx, area: string): Box {
 
 /** The four ways, lying on the ground as the park does, and how far 60 metres are. */
 function compass(ctx: Ctx): Box {
-  const [x, y] = [84, 552], on = lie(SHAPE), r = 34, p = (east: number, south: number): Point => { const [a, b] = on(east, south); return [x + a, y + b] }
+  const [x, y] = [80, SIZE.height - 58], on = lie(SHAPE), r = 34, p = (east: number, south: number): Point => { const [a, b] = on(east, south); return [x + a, y + b] }
   const shape = (points: readonly Point[], ink: string): void => { ctx.beginPath(); points.forEach((q, i) => (i === 0 ? ctx.moveTo(...q) : ctx.lineTo(...q))); ctx.closePath(); ctx.fillStyle = ink; ctx.fill() }
   for (const [e, s, ink] of [[1, 0, INK.navy], [0, 1, INK.navy], [-1, 0, INK.navy], [0, -1, INK.red]] as const) {
     shape([p(e * r, s * r), p(s * 7, -e * 7), p(0, 0)], ink)
@@ -189,8 +192,8 @@ function compass(ctx: Ctx): Box {
     say(ctx, set, tx - m.w / 2, ty - m.h / 2)
   }
   // A bar as long as one of the edge's, along the ground to the east.
-  const bar = BAR * K, [ax, ay] = [150, 566], [bx, by] = on(bar, 0), [tx, ty] = on(0, 5)
+  const bar = BAR * K, [ax, ay] = [146, SIZE.height - 46], [bx, by] = on(bar, 0), [tx, ty] = on(0, 5)
   shape([[ax, ay], [ax + bx, ay + by], [ax + bx + tx, ay + by + ty], [ax + tx, ay + ty]], INK.navy)
   say(ctx, { text: `${BAR} m`, font: TYPE.label, size: LEAST_TYPE }, ax + bx + 6, ay + by - 2)
-  return { x: 30, y: 516, w: 200, h: 88 }
+  return { x: 26, y: SIZE.height - 98, w: 200, h: 88 }
 }

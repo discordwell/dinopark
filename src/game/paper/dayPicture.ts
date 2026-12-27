@@ -18,6 +18,9 @@ import { createCoasterScene } from '../builder/coasterScene.ts'
 import { groundOnce } from '../builder/dayGround.ts'
 import { createGondolaScene } from '../builder/gondolaScene.ts'
 
+// An area's houses, which a night opened by itself has not.
+registerAssets(heartAssets)
+
 /** What of the picture's plane is taken, in its own metres (core/paper/slant.ts), and how many pixels a metre has. */
 export interface Taken { readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly scale: number }
 
@@ -29,7 +32,7 @@ const PRINT = {
   /** The eye's own reach, metres. */
   near: 1000, far: 3000,
   /** How much of its colour the ground keeps on the paper, and what stands. */
-  ground: 0.5, stands: 0.86,
+  ground: 0.44, stands: 0.76,
 } as const
 
 const FLAT = 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }'
@@ -88,13 +91,12 @@ const inks = (): ShaderMaterial => new ShaderMaterial({
         ink += line(at) * max(c.a, .001);
       }
       if (sum.a <= 0.) discard;
-      gl_FragColor = vec4(mix(sum.rgb / sum.a, NAVY, min(1., ink / 4.) * .82), sum.a / 4.);
+      gl_FragColor = vec4(mix(sum.rgb / sum.a, NAVY, min(1., ink / 4.) * .74), sum.a / 4.);
     }`,
 })
 
 /** The day's scene of an area with his rides in it, as it stands there with nobody about. */
 async function sceneOf(day: PaperDay): Promise<{ readonly root: Group; draw(high: number): void; bind(): void; dispose(): void }> {
-  registerAssets(heartAssets)
   const { area, seed, breeds } = day, { site } = area
   const ground = await groundOnce({ seed, area })
   const stage = createAreaStage(area.id, () => ground)

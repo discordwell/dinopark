@@ -32,13 +32,13 @@ const you = act.breach.player
 console.log(`leg ${JSON.stringify(act.journey?.leg)}, he at ${you.at.x.toFixed(0)},${you.at.z.toFixed(0)}, seen ${act.journey?.seen.join(', ')}; rings ${JSON.stringify(act.breach.mapNight?.rings.map((r) => [r.kind, r.crossed]))}`)
 const places = flags.has('at') ? flags.get('at')!.split(';').map((p) => p.split(',').map(Number) as [number, number, number]) : [[you.at.x, you.at.z, (-you.yaw * 180) / Math.PI] as const]
 const [width, height] = (flags.get('size') ?? '1280x720').split('x').map(Number) as [number, number]
-await mkdir(served, { recursive: true })
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width, height })
   for (const [k, [x, z, degrees]] of places.entries()) {
     const at = { x, z }, b = act.breach, state: BreachAct = { ...act, breach: { ...b, tick: Math.max(b.tick, 200 * TICK_HZ) as Tick, opening: null, player: { ...b.player, at, feet: groundAt(act.level, at), yaw: (-degrees * Math.PI) / 180, pitch: 0, inside: null, underground: null } } }
-    await writeFile(join(served, `kept-${k}.json`), JSON.stringify(state))
+    await mkdir(served, { recursive: true })
+    await writeFile(join(served, `kept-${k}.json`), JSON.stringify(state, (_, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as Uint8Array) : v)))
     for (const as of (flags.get('as') ?? 'slant,flat').split(',')) {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/kept-${k}.json&paper=${as}`))
