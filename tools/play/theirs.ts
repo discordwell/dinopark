@@ -1,15 +1,18 @@
 // What his men say of the animals they look after by day (R413, src/core/breach/ofTheirs.ts), over whole nights played by script: which lines, how many a night, on which leg, how far apart,
 // and whether anything was after him as one was said. `--policy=looks`: he raises the gun at an animal he can see, for two seconds, now and then, and fires none.
 //
-//   node tools/play/theirs.ts [--seeds=1-8] [--days=14] [--policy=sneak|driver|looks] [--minutes=70]
+//   node tools/play/theirs.ts [--seeds=1-8] [--days=14] [--policy=sneak|driver|looks] [--minutes=70] [--why]
 import type { BreachAct } from '../../src/contract/game.ts'
 import { carersMet } from '../../src/core/areas/carers.ts'
+import { whereIs } from '../../src/core/breach/atHome.ts'
+import { manNear } from '../../src/core/breach/hits.ts'
 import { nothingAfterHim } from '../../src/core/breach/mapNight.ts'
 import { offLook } from '../../src/core/breach/usable.ts'
 import { ROSTER } from '../../src/core/data/risk.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { LINES } from '../../src/core/data/speech.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
+import { youSee } from '../../src/core/ground/sight.ts'
 import { spoken } from '../../src/core/view/speech.ts'
 import { isleOf, playJourney } from './journey.ts'
 
@@ -20,6 +23,7 @@ let nights = 0, total = 0, silent = 0
 const count = new Map<string, number>()
 for (let seed = from; seed <= (to ?? from); seed++) {
   const isle = carersMet(isleOf(seed, days, undefined)), said: { readonly line: string; readonly at: number; readonly leg: string }[] = []
+  const where = new Map<string, { readonly near: string; readonly kept: number; readonly his: number; readonly seen: number; readonly seconds: number }>()
   let ticks = 0, bad = 0, raisedAt = -Infinity
   const looks = (act: BreachAct): { aim?: boolean } => {
     const { breach: b } = act
@@ -31,6 +35,14 @@ for (let seed = from; seed <= (to ?? from); seed++) {
   }
   const row = playJourney(isle, seed, days, policy === 'looks' ? 'sneak' : policy, most, undefined, (act, events) => {
     ticks++
+    const leg = act.journey!.leg, name = leg.kind === 'area' ? leg.area : 'road'
+    if (name !== 'road' && ticks % TICK_HZ === 0) {
+      // Whether the man who is near has any of his own here at all, and how long one of them was before the player's eyes.
+      const near = manNear(act.level, act.breach) as number | undefined, own = (act.level.kept ?? []).filter((l) => l.carer === near)
+      const w = where.get(name) ?? { near: ROSTER[near ?? -1] ?? 'nobody', kept: act.level.kept?.length ?? 0, his: own.length, seen: 0, seconds: 0 }
+      const eyes = own.some((l) => { const at = whereIs(act.level, act.breach, l); return 'at' in at && distance(at.at, act.breach.player.at) < 50 && offLook(act.breach.player.at, act.breach.player.yaw, at.at) < 0.44 && youSee(act.level, act.breach.player, { at: at.at }, 1) })
+      where.set(name, { ...w, seen: w.seen + (eyes && nothingAfterHim(act.breach) ? 1 : 0), seconds: w.seconds + 1 })
+    }
     for (const e of events) if (e.kind === 'ofTheirs') {
       const line = spoken(act, [e], []).at(-1)!.line!, l = act.journey!.leg
       if (!nothingAfterHim(act.breach)) bad++
@@ -44,5 +56,6 @@ for (let seed = from; seed <= (to ?? from); seed++) {
   const near = said.slice(1).map((s, i) => s.at - said[i]!.at)
   console.log(`${seed}: ${row.ended ?? 'NOT OUT'} in ${row.minutes} min, ${row.areas.length} areas; ${said.length} said, nearest ${near.length ? Math.min(...near).toFixed(0) : '-'} s apart${bad ? `, ${bad} WITH SOMETHING AFTER HIM` : ''}`)
   for (const s of said) console.log(`     ${(s.at / 60).toFixed(1)} min, ${s.leg}: ${ROSTER[Number(s.line.split('.').at(-1))]}: "${LINES[s.line]!.text}"`)
+  if (flags.has('why')) for (const [name, w] of where) console.log(`     ${name}: ${w.near} near, ${w.his} of ${w.kept} his; one of them before his eyes ${w.seen} of ${w.seconds} s`)
 }
 console.log(`${policy}: ${nights} nights, ${(total / nights).toFixed(1)} a night, ${silent} without any; ${[...count].sort().map(([k, n]) => `${k} ${n}`).join(', ')}`)
