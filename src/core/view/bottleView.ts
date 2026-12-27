@@ -71,12 +71,11 @@ export function bottleHand(level: BreachLevel, b: BreachState): OwnHandsView['bo
   const held = b.bottles?.held
   if (held === undefined) return undefined
   const room = bottleRoom(level, b), teat = offered(level, b), full = { parts: parts(held.milk), took: ago(b, held.since) }
-  if (room === undefined || b.young === undefined) return full
-  const u = toward(b.player.at, b.young.at), floor = -ROOM.floorDepthMetres - depthUnder(level, room)
-  // Empty, it hangs from the hand of the arm that the head is wiped on.
-  if (teat === null) return held.empty === undefined ? full : { ...full, held: { at: v3(b.player.at.x + u.x * (B.hold - 0.12), floor + DRINKS[youngBy(level, room) as Grown].high - 0.1, b.player.at.z + u.z * (B.hold - 0.12)), way: v3(u.x * 0.6, -0.8, u.z * 0.6) } }
-  const push = held.sucks === undefined ? 0 : butts(ago(b, held.sucks)), back = B.butts.metres * push
-  return { ...full, held: { at: v3(teat.x - u.x * back, floor + teat.y + 0.03 * push, teat.z - u.z * back), way: v3(u.x * 0.94, -0.34 - 0.1 * push, u.z * 0.94) } }
+  // Empty, he has it upright before him again, and the head is at the sleeve under it.
+  if (room === undefined || b.young === undefined || teat === null) return full
+  const u = toward(b.player.at, b.young.at), floor = -ROOM.floorDepthMetres - depthUnder(level, room), push = held.sucks === undefined ? 0 : butts(ago(b, held.sucks)), back = B.butts.metres * push
+  // From his left and from above, so that he sees it from the side: the milk go down in it, and the teat in the mouth.
+  return { ...full, held: { at: v3(teat.x - u.x * back, floor + teat.y + 0.03 * push, teat.z - u.z * back), way: v3(u.x * 0.5 - u.z * 0.66, -0.56 - 0.08 * push, u.z * 0.5 + u.x * 0.66) } }
 }
 
 /** Milk on the floor, and what he has put down. `floor`: the hall's, world y. */

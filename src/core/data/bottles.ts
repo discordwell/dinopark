@@ -15,8 +15,8 @@ export const BOTTLES = {
   hears: 0.6, pace: 2.7, round: 0.55,
   /** The teat is so far before him, and he holds it out as soon as its mouth is so near to that, no farther off his look than this, radians. */
   hold: 0.66, offers: 0.8, look: 0.95,
-  /** His look comes down to that so quickly a tick, till so long after it has the teat: from an eye bent down `bends` (game/fp/ownHands.ts), to so far beyond the teat. */
-  looks: { comes: 0.09, seconds: 0.5, bends: 0.4, over: 0.22 },
+  /** He bends down to it till the teat is no farther than `far` from his eye, by `most` at the most (game/fp/ownHands.ts); and his look comes down with him, so quickly a tick, till so long after it has the teat, to so much of the way there. */
+  bends: { far: 0.72, most: 0.62 }, looks: { comes: 0.09, seconds: 0.5, share: 0.9 },
   /** It drinks while he goes no faster than `still` and it is before him, no farther off its place than `slack`; a whole bottle in `drinks`. */
   still: 0.5, slack: 0.3, drinks: 10,
   /** It pushes against his hand as a calf does, every so often, for so long, so far; and at each push some of it runs over: so many places of it on the floor. */

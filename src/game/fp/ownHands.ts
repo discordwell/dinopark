@@ -8,6 +8,7 @@ import type { OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createOwnHands } from '../../assets/looks/brochure/ownHands.ts'
+import { BOTTLES } from '../../core/data/bottles.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
 const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12, holds: 0.035 } as const
@@ -54,7 +55,7 @@ export function createHeldOut(): (bottle: OwnHandsView['bottle'], seconds: numbe
  * How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres; and `arm`: you lean
  * in to a bar farther off than this, for the hand goes out to it from a step back and an arm is no longer than it is. [guess]
  */
-const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1, /** R433: he bends down to one he holds a bottle to, till it is so near his eye, no farther than so; slowly. */ bottle: 0.72, bends: 0.62, bendsEase: 0.35 } as const
+const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1, /** R433: he bends down to one he holds a bottle to (BOTTLES.bends), slowly. */ bendsEase: 0.35 } as const
 
 /** Where your body puts your eye this frame, off where you stand (metres, the world's axes): on to the bar you are leaning on, down to what you pick up, and back in a moment. */
 export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: number; readonly y: number; readonly z: number }, seconds: number) => T.Vector3 | null {
@@ -68,7 +69,7 @@ export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: nu
     if (teat !== undefined) {
       // Down more than on.
       const far = Math.hypot(teat.x - eye.x, teat.y - eye.y, teat.z - eye.z)
-      to.set((teat.x - eye.x) * 0.45, teat.y - eye.y, (teat.z - eye.z) * 0.45).setLength(Math.min(LEAN.bends, Math.max(0, far - LEAN.bottle)))
+      to.set((teat.x - eye.x) * 0.45, teat.y - eye.y, (teat.z - eye.z) * 0.45).setLength(Math.min(BOTTLES.bends.most, Math.max(0, far - BOTTLES.bends.far)))
     } else if (r !== null && r.grip === 'lever' && r.done !== null) {
       const [x, z] = [r.at.x - eye.x, r.at.z - eye.z]
       const far = Math.hypot(x, z)

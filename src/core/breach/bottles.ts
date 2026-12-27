@@ -49,6 +49,7 @@ export function withBottle(level: BreachLevel, b: BreachState, input: FirstPerso
   if (gun || other || over || bottleRoom(level, b) === undefined) return [putDown(level, b, events), { ...input, fire: false, swap: false }]
   // As it takes the teat his look comes down to its mouth, once, if it was not there; from then on it is his own.
   const teat = held.sucks !== undefined && b.tick - held.sucks > B.looks.seconds * TICK_HZ ? null : offered(level, b)
-  const to = teat === null ? 0 : exact.atan2(teat.y - eyeHeightOf(b.player) + B.looks.bends, B.hold + B.looks.over)
+  const under = teat === null ? 0 : eyeHeightOf(b.player) - teat.y, bent = Math.min(B.bends.most, Math.max(0, exact.hypot2(B.hold, under) - B.bends.far))
+  const to = -exact.atan2(under - bent, B.hold) * B.looks.share
   return [b, teat === null || b.player.pitch <= to ? input : { ...input, pitchDelta: input.pitchDelta + (to - b.player.pitch) * B.looks.comes }]
 }
