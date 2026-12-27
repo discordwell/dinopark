@@ -10,11 +10,12 @@ import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/v
 import { youngOnItsWay } from '../breach/hallAt.ts'
 import { hallFacing, hallPoint, inHallFrame, inTheRoom, planOf } from '../breach/roomPlace.ts'
 import { criesNow } from '../breach/youngOne.ts'
+import { youngBy } from '../journey/deeds.ts'
 import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
 import { SIREN } from '../data/sirens.ts'
-import { HALL_IDS, HALL_WORK, TUBS, YOUNG_OF, YOUNG_ONE, type Grown, type HallId } from '../data/halls.ts'
+import { HALL_IDS, HALL_WORK, TUBS, YOUNG_ONE, type Grown, type HallId } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -46,10 +47,8 @@ export function windTurns(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState
 
 /** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw. */
 function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: number, key: string, floor: number, young: BreachState['young']): EntityView[] {
-  const count = new Map<Grown, number>()
-  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
-  const kind: Grown = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
-  const from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at), { share, at: p } = youngOnItsWay(tick, night.own?.done, from), way = { x: TUBS.young.lies.x - from.x, z: TUBS.young.lies.z - from.z }
+  const kind = youngBy(level, room) as Grown, from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at)
+  const { share, at: p } = youngOnItsWay(tick, night.own?.done, from), way = { x: TUBS.young.lies.x - from.x, z: TUBS.young.lies.z - from.z }
   const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up ? YOUNG.straw * clamp((share - YOUNG_ONE.up) / 0.12) : 0
   const toward = share > 0 ? exact.atan2(way.x, way.z) : exact.atan2(-1, -0.35)
   // 407: with somebody by it, before its lamp burns (breach/youngOne.ts).

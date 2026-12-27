@@ -14,7 +14,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { mendTurns } from '../frontback/rules.ts'
 import { reading as readSite } from '../frontback/hand.ts'
-import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { DAY_TICKS, OPEN_TICKS, hourAt, ofDay, tickAt } from '../running/clock.ts'
 import { walkTick } from '../running/guests.ts'
 import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
@@ -35,6 +35,7 @@ import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, staying } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
+import { withDeeds, type Deed } from './deeds.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -126,6 +127,8 @@ export function tickIsle(r: IsleRun): void {
     const b = broods(r.isle)
     take(r, b)
     if (b.paidM) moves(r, b.paidM)
+    // The head nurse was there as each came out of its shell (R399).
+    r.isle = withDeeds(r.isle, b.happened.flatMap((h) => (h.kind === 'hatched' ? [{ what: 'hatched' as const, area: h.area, day: r.isle.day, who: h.who, hour: hourAt(r.tick) }] : [])))
     // An egg laid or a call heard can be what the head nurse asked for.
     take(r, wishesMet(r.isle))
   }
@@ -247,7 +250,7 @@ export type IsleEntry = { readonly tick: number } & (
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number; readonly case: CaseKind }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
-  | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[] }
+  | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[]; /** R399: what he did in it. */ readonly deeds?: readonly Deed[] }
 )
 
 /** One click, with what follows from it at once: a wish it fulfils, a letter it meets. */
@@ -274,6 +277,6 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
     case 'held': return heldOn(r, e.area, e.pen, e.case)
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
-    case 'morning': return morningAfterBig(r, e.report, e.others)
+    case 'morning': return morningAfterBig(r, e.report, e.others, e.deeds)
   }
 }

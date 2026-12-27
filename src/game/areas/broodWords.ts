@@ -50,6 +50,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'nests') out.push(bad(`It sees ${mate}. They would wait: ${TAKEN(now)}`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
+    else if (pair.why === 'rests') out.push(dim(`It sees ${mate}, and the two rest`))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
   else if (!now.pairs.length) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
@@ -97,7 +98,7 @@ export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : bad(`They wait: ${TAKEN(a.brood!)}`)
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('They rest, until you say otherwise') : bad(`They wait: ${TAKEN(a.brood!)}`)
 }
 
 /** A pen's card: what it is to the nests. */

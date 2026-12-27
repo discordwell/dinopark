@@ -19,17 +19,23 @@ import { feltWayOf } from '../felt.ts'
 import { wrapAngle } from '../player.ts'
 import { yawOf } from './prowlRounds.ts'
 
-test('one who walks from an area\'s gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted', () => {
-  // An island whose plain has one of its own on that day.
-  let isle = playIsle(2, landingZoo(2), 'sensible', 22, { breeds: 'none' }).isle
+/** The plain of a scripted island in the night on which its large one crosses his way. */
+function crossesOn(seed: number): BreachAct | undefined {
+  let isle = playIsle(seed, landingZoo(seed), 'sensible', 22, { breeds: 'none' }).isle
   const areas = ['landing', 'safari', 'stables', 'high'] as const
   for (const a of areas) if (areaOf(isle, a) === undefined) isle = { ...isle, areas: [...isle.areas, newArea(2, a, 0)] }
   const start = layLeg(isle, startJourney(isle)), j = { ...startJourney(isle), areas: [...areas] }
   const at = [1, 2].map((n) => ({ ...j, areas: ['landing', ...(n === 1 ? ['safari', 'stables'] as const : ['stables', 'safari'] as const), 'high'] as const })).map((x) => ({ ...x, seen: x.areas.slice(0, x.areas.indexOf('safari') + 1) }))
-  const act = at.map((x) => {
+  return at.map((x) => {
     const done = x.seen.slice(0, -1), before = { ...start, journey: { ...x, areas: [...x.areas], seen: done, done }, breach: { ...start.breach, tick: tickOf(240 * TICK_HZ), armed: true, rounds: 6, opening: null, phase: 'crossing' as const } }
     return stepInto(before, layLeg(isle, { ...x, areas: [...x.areas], done, leg: { kind: 'area', area: 'safari' } })) as BreachAct
-  }).find((a) => feltWayOf(a.level, a.journey!) === 'crosses')!
+  }).find((a) => feltWayOf(a.level, a.journey!) === 'crosses')
+}
+
+test('one who walks from an area\'s gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted', () => {
+  // An island whose plain has one of its own on that day: which has changes with whatever changes how they grow.
+  let act!: BreachAct
+  for (const seed of [9, 2, 12, 17]) { const a = crossesOn(seed); if (a) act = a; if (act?.level.bigOne?.species === 'tyrannosaurus') break }
   expect(act.level.bigOne?.species).toBe('tyrannosaurus')
   // Nothing else is about.
   let now: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }

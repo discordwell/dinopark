@@ -52,6 +52,24 @@ describe('three games in one browser', () => {
     expect(other.putIn(2, file)).toBe(true)
     expect(other.all()[1]).toMatchObject({ n: 2, says: { where: 'The zoo, day 1' }, photo: { seen: jpeg, whole: jpeg } })
   })
+  it('keeps the pictures he took and hung with their game, in its file too, and says so where there is no room for one more (R400)', () => {
+    const one = { url: jpeg, says: 'Where the lamp was', day: 24 }, two = { url: jpeg, says: '', day: 26 }, games = openGames(() => {}), save = games.play(1)
+    save.put(zoo(5))
+    expect(save.wall).toEqual([])
+    expect(save.hangs([one])).toBe(true)
+    expect(openGames(() => {}).play(1).wall).toEqual([one])
+    expect(games.putIn(3, games.file(1)!)).toBe(true)
+    expect(games.play(3).wall).toEqual([one])
+    // One that finds no room does not hang, those that hang stay, and the game is saved as before.
+    shelf.room = 40
+    expect(save.hangs([one, two])).toBe(false)
+    expect(save.wall).toEqual([one])
+    expect(save.works).toBe(true)
+    expect(save.hangs([])).toBe(true)
+    expect(save.wall).toEqual([])
+    games.clear(3)
+    expect(shelf.getItem('dinopark.wall.3')).toBeNull()
+  })
   it('keeps the photograph of the town\'s last day with its game, in its file too, and none of it for the next game in that place', () => {
     const kept = { url: jpeg, says: 'Our last day with the town, month 6.' }, games = openGames(() => {}), save = games.play(1)
     save.put(zoo(5))

@@ -117,6 +117,8 @@ export interface Beast {
   /** Where people will say it happened (R349): where it hurt somebody, else the farthest from its gate it came. No rule of the escape reads it. */
   mark: Spot
   marked: boolean
+  /** It went home behind a keeper's feed, nobody having shot at it (R399). */
+  led?: true
 }
 
 export type UnitMode = 'post' | 'board' | 'ride' | 'down' | 'stand' | 'walk' | 'load' | 'lead' | 'lift' | 'fly' | 'back' | 'fill'
