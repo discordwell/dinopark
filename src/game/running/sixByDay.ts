@@ -16,11 +16,11 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { doorOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { doorOf, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { yardOf } from '../../core/running/carers.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { Sentence } from '../../core/view/keeperTalk.ts'
-import { gateOfPen } from './carerStands.ts'
+import { inSight, stands } from '../areas/standing.ts'
 import { laneKeeper } from './people.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
@@ -75,6 +75,36 @@ export const pairOn = (day: number, seed: number): readonly [number, number] => 
 /** The two carry the bucket on every third day. */
 export const bucketOn = (day: number, seed: number): boolean => (day + seed) % 3 === 1
 const within = (hour: number, [from, to]: readonly [number, number]): boolean => hour >= from && hour < to
+/** The house of a back gate, about the middle of its pen's edge: half as long as it is along that, how far it comes out over it to either side, and how high it is, metres (gate.keeper). */
+const GATE = { along: 11, across: 8, high: 10 }, RISE = Math.tan((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180), TO_VIEW = Math.PI / 4
+/** Places looked at, from the middle of the lane before the gate: metres along it, and toward the pen. */
+const TRIED = [0, 6, -6, 11, -11, 15, -15, 19, -19].flatMap((along) => [4, 0, -5, -10, -15].map((toward) => ({ along, toward }))).sort((a, b) => Math.hypot(a.along, a.toward - 4) - Math.hypot(b.along, b.toward - 4))
+const placesIn = new WeakMap<FbPark, Map<number, Place>>()
+/** By a pen's back gate, where the player can see him: where the pen lies toward the view the gate's own house had hidden him and all he had with him (looked at, 2026-12-27). He looks at the pen, and never quite away from the player. */
+export function placeBy(site: FbPark, pen: FbPen): Place {
+  const kept = placesIn.get(site) ?? new Map<number, Place>(), had = kept.get(pen.id)
+  placesIn.set(site, kept)
+  if (had) return had
+  const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? ends.back : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
+  // The pen's edge is straight ahead: north, east, south or west.
+  const dx = mid.x - c.x, dz = mid.z - c.z, to = Math.abs(dx) - half > Math.abs(dz) - half ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }
+  const at = (p: (typeof TRIED)[number]): At => ({ x: c.x + to.x * p.toward + to.z * p.along, z: c.z + to.z * p.toward + to.x * p.along })
+  const hidden = (p: (typeof TRIED)[number]): boolean => {
+    for (let d = 0; d * RISE < GATE.high; d += 1.5) {
+      const v = d * Math.SQRT1_2, toward = p.toward - M / 2 + (to.x + to.z) * v, along = p.along + (to.x + to.z) * v
+      if (Math.abs(along) < GATE.along && Math.abs(toward) < GATE.across) return true
+    }
+    return false
+  }
+  const free = (p: (typeof TRIED)[number]): boolean => { const q = at(p); return stands(site, q.x, q.z) && inSight(site, q.x, q.z) && !hidden(p) }
+  const best = at(TRIED.find(free) ?? TRIED[0]!), away = Math.atan2(mid.x - best.x, mid.z - best.z) - TO_VIEW, turn = Math.atan2(Math.sin(away), Math.cos(away))
+  const out: Place = { ...best, facing: TO_VIEW + Math.max(-MOST, Math.min(MOST, turn)) }
+  kept.set(pen.id, out)
+  return out
+}
+/** So far at most he is turned from the player while he stands by his animal, radians. */
+const MOST = 1.7
+
 /** What is his he has out before noon or after it, and some days both: but for Abara, who always has the cards. */
 const HALF = 13
 const hasOut = (who: number, { day, seed, hour }: Pick<Ground, 'day' | 'seed' | 'hour'>): boolean => who === ABARA || (day * 2 + who + seed + (hour >= HALF ? 1 : 0)) % 3 !== 0
@@ -92,9 +122,10 @@ const KETTLE = STILL_KINDS.indexOf('kettle') * 2
 
 /** By his own gate, with what is his. `tin`: the tin is there, and not on its way or by Abara's stool. */
 function atGate(g: Ground, who: number, pen: FbPen, tin: boolean): Scene {
-  const at = gateOfPen(pen)
+  const at = placeBy(g.site, pen)
   if (who === ABARA) return { ...at, pose: 'sit', props: [stool(who), box(`${who}`, 1.05, 0), thing(who, 0, 1.05)] }
-  const his = hasOut(who, g) && (who !== OKAFOR || tin) ? [box(`${who}`), thing(who)] : []
+  // On his side toward the player: on the other he would stand before it.
+  const side = Math.cos(at.facing) >= Math.sin(at.facing) ? 0.95 : -0.95, his = hasOut(who, g) && (who !== OKAFOR || tin) ? [box(`${who}`, 0.35, side), thing(who, side, 0.35)] : []
   return { ...at, pose: 'idle', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.1, fore: 0.85, large: 1.25 }, ...his] : his }
 }
 /** Two seats on one bench by a gate, looking the same way as whoever stands there would not: at the player. */
@@ -109,22 +140,22 @@ function onBench(host: Place, first: boolean, stays: boolean): Scene {
 export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
   if (!g.usual) return null
   const own = ownPen(g, who), { day, seed, hour } = g
-  if (g.visit && who === LINDQVIST && own) return { ...gateOfPen(own), pose: 'hold', props: [], stays: true }
+  if (g.visit && who === LINDQVIST && own) return { ...placeBy(g.site, own), pose: 'hold', props: [], stays: true }
   if (within(hour, HOURS.noon)) {
     // Whose place it is waits there with the kettle and both mugs; the other comes over once he has fed his own.
     const two = pairOn(day, seed), host = two.find((w) => ownPen(g, w))
-    if (two.includes(who) && host !== undefined) return onBench(gateOfPen(ownPen(g, host)!), who === host, hour >= RUN_KEEPERS.rounds[1])
+    if (two.includes(who) && host !== undefined) return onBench(placeBy(g.site, ownPen(g, host)!), who === host, hour >= RUN_KEEPERS.rounds[1])
   }
   const abara = ownPen(g, ABARA)
   if (who === OKAFOR && own && abara && !set && within(hour, HOURS.tin)) {
-    const at = gateOfPen(abara), [fx, fz] = [Math.sin(at.facing), Math.cos(at.facing)]
+    const at = placeBy(g.site, abara), [fx, fz] = [Math.sin(at.facing), Math.cos(at.facing)]
     // He comes up from behind, and Abara does not look round.
     return { x: at.x - fx * 4.4 + fz * 2.2, z: at.z - fz * 4.4 - fx * 2.2, facing: at.facing, pose: 'idle', props: [], carries: { ...thing(OKAFOR, 0.05, 0.42, 0.72), large: 1.5 } }
   }
   if (bucketOn(day, seed) && (who === DANA || who === LINDQVIST) && within(hour, HOURS.bucket)) {
     const from = ownPen(g, LINDQVIST)
     if (from) {
-      const at = gateOfPen(from), left = who === DANA ? 1 : -1, facing = at.facing
+      const at = placeBy(g.site, from), left = who === DANA ? 1 : -1, facing = at.facing
       return { x: at.x + Math.cos(facing) * 1.35 * left, z: at.z - Math.sin(facing) * 1.35 * left, facing, pose: 'hold', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.8, fore: 0.3, up: 0.12, large: 1.25 }] : [] }
     }
   }
@@ -240,7 +271,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       }
       // The tin, where it was set down: by the stool, whether Abara has seen it or not.
       if (set && g.usual && abara && within(g.hour, HOURS.tin)) {
-        const at = a && !a.moves && !a.lane && scenes.get(ABARA)?.pose === 'sit' ? { ...a } : gateOfPen(abara)
+        const at = a && !a.moves && !a.lane && scenes.get(ABARA)?.pose === 'sit' ? { ...a } : placeBy(g.site, abara)
         prop({ ...thing(OKAFOR, -0.85, 0.1, 0), key: 'tin' }, at)
       }
       return out
@@ -255,7 +286,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       }
       return best
     },
-    by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = gateOfPen(pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
+    by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = placeBy(g.site, pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
     speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0 } : null },
     says() {
       const m = talk && men.get(talk.who)
