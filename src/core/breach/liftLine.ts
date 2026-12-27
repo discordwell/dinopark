@@ -54,7 +54,9 @@ function groundOf(level: Zoned): Ground {
     free(p, round) {
       const c = cellOfWorld(p, m), kind = c === null ? undefined : level.grid[c]
       if (kind !== 'open' && kind !== 'path' && kind !== 'forest') return false
-      if (p.x < 14 || p.z < 14 || p.x > SITE.width * m - 14 || p.z > SITE.height * m - 14 || pens.some((q) => inBox(q.box, p, round + 1.5)) || Math.abs(gateFrame(level.way, p).out) < TOWN_GATE.way.out + 6) return false
+      if (p.x < 14 || p.z < 14 || p.x > SITE.width * m - 14 || p.z > SITE.height * m - 14 || pens.some((q) => inBox(q.box, p, round + 1.5))) return false
+      // On the area's side of its gate: there is ground behind it too, and nobody goes there.
+      if (gateFrame(level.way, p).out < TOWN_GATE.way.out + 6) return false
       if (level.rooms.some((r) => distance(r.mast.at, p) < round + 1.5) || regionAt(nav, p) !== door) return false
       const at = { min: { x: p.x - round, z: p.z - round }, max: { x: p.x + round, z: p.z + round } }
       return collidersIn(set, at, (x) => x.blocksMove && !x.id.startsWith('line:')).every((x) => signedDistance(x.shape, p).distance >= round)
