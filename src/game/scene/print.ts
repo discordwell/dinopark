@@ -26,6 +26,8 @@ export interface NightPrint extends Print {
   readonly over: T.Scene
   /** The scene's depth of the last frame. */
   readonly depth: T.Texture
+  /** The camera's planes of that frame, by which its depth is read: from over the mist the far one lies farther out than NIGHT_PRINT's (R294). */
+  readonly clip: { readonly near: { value: number }; readonly far: { value: number } }
   dispose(): void
 }
 
@@ -92,6 +94,7 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
     cost,
     over,
     depth: frame.depthTexture,
+    clip,
     fit(width, height) {
       const rows = P.rows
       const cols = Math.max(1, Math.round((rows * width) / Math.max(1, height)))

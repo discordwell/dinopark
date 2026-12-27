@@ -218,7 +218,9 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
     const was = noneBack(asOfToday(read, laid.breach))
     if (was.opening === null) wayOutWhole(laid.level)
-    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => letOut(laid.level, was)] : []), (): BreachState => onOtherGround(was, laid)]
+    // One from before the high land's cable went down to its hall (R402) has other cables than hang there now.
+    const cables = (b: Pick<BreachState, 'cables'>): string => (b.cables ?? []).map((n) => (n.chair === undefined ? 'line' : 'lift')).join()
+    const ways = [...(file.ground !== undefined && file.ground === laid.ground && cables(was) === cables(laid.breach) ? [(): BreachState => letOut(laid.level, was)] : []), (): BreachState => onOtherGround(was, laid)]
     for (const way of ways) {
       try {
         const act = { ...laid, breach: way() }

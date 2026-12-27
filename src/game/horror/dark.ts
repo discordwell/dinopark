@@ -186,9 +186,10 @@ export const darkGLSL = `
         float feet=lie(origin.xz).r;
         if(h.sky){
           vec3 sky=laid(light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.));
-          return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),lane.x);
+          return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),max(lane.x,bolt));
         }
-        float keep=max(h.lamp,lane.x*smoothstep(.1,.6,lane.y-h.at.y));
+        // And while lightning stands over the land (storm.ts `bolt`), which lights all of it and throws shadows, nothing is laid on them.
+        float keep=max(bolt,max(h.lamp,lane.x*smoothstep(.1,.6,lane.y-h.at.y)));
         // From high up all of it lies so much farther out, as sight does.
         float r=h.r*34./far;
         // Under a roof no sky lies on anything.
@@ -231,6 +232,6 @@ export const darkGLSL = `
         // Far off the ground gives back whatever burns there.
         bounce=mix(bounce,bounce*vec3(1.6,.96,.52),.85*(1.-pool)*smoothstep(.40,.88,glowAt(h.ray))*smoothstep(9.,24.,r));
         vec3 seen=max(base,laid((bounce*(1.-.68*drift-.31*farRain)+air)*open));
-        return mix(seen,c+airBefore(h,feet)*open,keep);
+        return mix(seen,c+airBefore(h,feet)*open*(1.-bolt),keep);
       }
       /*:dark*/`

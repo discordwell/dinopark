@@ -9,6 +9,7 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import type { PairMind, Prowling } from '../../../contract/prowl.ts'
 import { noseOf } from '../../data/animals.ts'
 import { CABLE_HEARD, FOLLOWS as F } from '../../data/ownNight.ts'
+import { UNDER } from '../../data/chair.ts'
 import { JEEP } from '../../data/journey.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ } from '../../data/scale.ts'
@@ -33,6 +34,9 @@ export interface Hum {
   readonly stair: Vec2
   /** He is in it. */
   readonly his: boolean
+  /** R402: the high land's, which nothing gets in at however low it hangs (breach/underChair.ts has what it does there); and `lets`: what stood under it has had enough of it, and goes. */
+  readonly lift?: true
+  readonly lets?: true
 }
 
 const EPSILON = 1e-9
@@ -55,7 +59,7 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const say = (m: PairMind, a: Actor | undefined, what: Extract<BreachEvent, { kind: 'prowl' }>['what']): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
   const free = (m: PairMind): boolean => roundOf(level, m.pack)!.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   /** Over anything it could come up to: a bound's height over its feet. */
-  const outOfReach = (m: PairMind): boolean => player.up !== undefined && pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
+  const outOfReach = (m: PairMind): boolean => hums.some((h) => h.his && h.lift === true) || player.up !== undefined && pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   const next = minds.map((m): PairMind => {
     if (m.follows?.line === MOTOR_LINE) return m
     if (m.knows !== 'following') {
@@ -67,6 +71,7 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
     const pair = pairs.get(m.pack) ?? [], lead = pair[0]
     const hum = hums.find((h) => h.line === m.follows!.line), sees = pair.some((a) => eyes.has(a.id))
     let f = m.follows!
+    if (hum?.lets === true) return { ...lets(m, 'givingUp', tick), ...(lead === undefined ? {} : { senser: lead.id }), wary: tickOf((tick as number) + Math.round(UNDER.leaves * TICK_HZ)) }
     if (hum !== undefined && (hum.moves || hum.metres === 0)) {
       const { waits: _w, until: _t, ...on } = f
       f = { ...on, at: hum.at, side: hum.side }
@@ -96,7 +101,8 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   })
   for (const h of hums) {
     if (h.metres === 0 || !h.moves) continue
-    const heard = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
+    // R402: what has just let the high land's cabin be is not called back to it by a crank wound low.
+    const heard = (m: PairMind): boolean => !(h.lift === true && h.metres <= UNDER.heard.quietly && m.wary !== undefined && m.wary > tick) && (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
     const after = next.find((m) => m.knows === 'following' && m.follows!.line === h.line && m.follows!.waits === undefined)
     const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), h.at) })).filter((x) => heard(x.m) && x.d <= h.metres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (after === undefined) {

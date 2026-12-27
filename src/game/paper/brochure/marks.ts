@@ -178,7 +178,7 @@ export function gallery(ctx: Ctx, runs: readonly Point[]): void {
   }
   ctx.restore()
 }
-/** R402: the plate that shows an area's own way down, the picture its boards have (ways/a-signs.ts), nearly twice as large as a hatch: a sack on a chute, an egg in a nest, a net with a wing in it. */
+/** R402: the plate that shows an area's own way down, the picture its boards have (ways/a-signs.ts), nearly twice as large as a hatch: a sack on a chute, an egg in a nest, a net with a wing in it, a cabin on its cable. */
 export function wayMark(ctx: Ctx, [x, y]: Point, way: WayIn, r = 11.5): Box {
   ctx.save()
   ctx.beginPath()
@@ -210,6 +210,13 @@ export function wayMark(ctx: Ctx, [x, y]: Point, way: WayIn, r = 11.5): Box {
     ctx.lineWidth = r * 0.09
     ctx.stroke()
     for (const k of [0, 1, 2]) { ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(x, y - (0.34 - 0.13 * k) * r, r * 0.72, Math.PI * (0.16 + 0.04 * k), Math.PI * (0.84 - 0.04 * k)); ctx.stroke() }
+  } else if (way === 'cable') {
+    // A cabin on its cable.
+    line(0.12, [-1, -0.36], [1, -0.72])
+    line(0.12, [0, -0.54], [0, -0.16])
+    ctx.fillRect(x - r * 0.46, y - r * 0.2, r * 0.92, r * 0.74)
+    ctx.fillStyle = '#fbf3da'
+    for (const k of [-0.3, 0.06]) ctx.fillRect(x + r * k, y - r * 0.06, r * 0.24, r * 0.26)
   } else {
     for (const k of [-1.1, -0.66, -0.22, 0.22, 0.66, 1.1]) { line(0.055, [k - 0.7, -0.9], [k + 0.7, 0.9]); line(0.055, [k + 0.7, -0.9], [k - 0.7, 0.9]) }
     ctx.beginPath()

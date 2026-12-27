@@ -8,6 +8,9 @@ import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 import { underLid } from '../horror/storm.ts'
 
+/** The camera's planes in the mist, as the frame's print has them. */
+const planes = { near: { value: NIGHT_PRINT.near }, far: { value: NIGHT_PRINT.far } }
+
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
   // every direction read as eyes watching, and one shot at them. Far fences show no mark; near ones do.
@@ -25,7 +28,7 @@ describe("under a hatch's lid", () => {
     const viewport = new T.Vector2(320, 200)
     const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 1.6, NIGHT_PRINT.near, NIGHT_PRINT.far)
     camera.updateMatrixWorld()
-    const marks = createMarks({ viewport, depth: new T.Texture(), over: new T.Scene() } as unknown as NightPrint)
+    const marks = createMarks({ viewport, depth: new T.Texture(), over: new T.Scene(), clip: planes } as unknown as NightPrint)
     const lamp = (y: number) => [0, y, -30, 8, 'walk'] as const
     const drawn = (y: number, lid: number): number => {
       marks.set([lamp(y)], camera, 0, { covered: (x, v) => underLid(lid, x, v) })
@@ -398,7 +401,7 @@ describe('the one arrow', () => {
 // plate let the world show through. It is written over everything, last, with a dark ring round it.
 describe('the lead is never behind the world', () => {
   it('is written over the frame as it is, after every other mark, ringed in the dark', () => {
-    const print = { viewport: new T.Vector2(320, 180), over: new T.Scene(), depth: new T.Texture() } as unknown as NightPrint
+    const print = { viewport: new T.Vector2(320, 180), over: new T.Scene(), depth: new T.Texture(), clip: planes } as unknown as NightPrint
     const marks = createMarks(print)
     const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 320 / 180, NIGHT_PRINT.near, NIGHT_PRINT.far)
     camera.updateMatrixWorld()

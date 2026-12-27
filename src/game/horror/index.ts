@@ -43,7 +43,7 @@ import { smokes } from './smoke.ts'
 import { createStrikes } from './strikes.ts'
 import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
-import { storm } from './storm.ts'
+import { BOLT, storm } from './storm.ts'
 import { wetSkin } from './wetSkin.ts'
 
 const BUILDS: Readonly<Record<string, Build>> = { 'animal.velociraptor': RAPTOR, 'animal.dilophosaurus': FRILL, 'animal.gallimimus': RUNNER, 'animal.compy': PICKER }
@@ -129,6 +129,8 @@ export const makeHorror: MakeHorror = (stage) => {
   const headAt = new T.Matrix4()
   /** Where the body is drawn: the day's place for it, turned the way it goes. */
   const frame = new T.Object3D()
+  /** R402: which way the shadows of the lightning that stands over the land lie: across his look as it struck, or they are too short to him to be seen. Null: none stands. */
+  let thrown: number | null = null
   /** The ground under a hunter's hips, which on a fallen one is not where it stood. */
   const under = new T.Object3D()
   const desk = still.find((e) => e.asset === 'bunker.console')
@@ -262,6 +264,7 @@ export const makeHorror: MakeHorror = (stage) => {
       }
       pairs = []
       weather.clear()
+      thrown = (view?.sky ?? 0) <= 0 ? null : (thrown ?? view!.camera.yaw + Math.PI / 2 - BOLT.toHim)
       for (const d of all) {
         d.mesh.visible = false
         if (d.head) d.head.visible = false
@@ -301,7 +304,8 @@ export const makeHorror: MakeHorror = (stage) => {
         }
         r.traverseVisible(dress)
       }
-      if (seen && metres < 16 && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
+      // R402: by lightning, from over the high land, each throws its shadow however far off it is.
+      if (seen && metres < (thrown !== null ? 150 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown === null ? undefined : { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown })
       trail(e, r, hip, seen)
     },
     person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),

@@ -22,7 +22,9 @@ import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { hash } from '../land/ground.ts'
 import { besideCabin, intoCabin, isInCabin, outOfCabin, type Pose } from './cabin.ts'
-import { cabinSpot } from './cableways.ts'
+import { cabinNow, cabinSpot } from './cableways.ts'
+import { isLift, letDown, startChair, stepChair } from './chair.ts'
+import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
@@ -35,13 +37,13 @@ export const linesOf = (level: Pick<BreachLevel, 'own'>): readonly Cableway[] =>
 /** Every line still, its cabins hanging where they stopped: none in a station. */
 export function startCables(level: BreachLevel, tick: Tick): readonly CableNight[] | undefined {
   if (linesOf(level).length === 0) return undefined
-  return linesOf(level).map((c, i): CableNight => ({ run: (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
+  return linesOf(level).map((c, i): CableNight => (isLift(c) ? startChair(c, tick) : { run: (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
 }
 
 /** Whether its door stands open: only the one that waits at a deck. */
-export const doorOpenOf = (n: CableNight, cabin: number): boolean => n.phase === 'waits' && n.cabin === cabin
-/** Whether its lamp burns: while the cable is meant to run. */
-export const cabinLit = (n: CableNight, cabin: number): boolean => cabin === n.cabin && (n.phase === 'comes' || n.phase === 'waits' || n.phase === 'carries')
+export const doorOpenOf = (n: CableNight, cabin: number): boolean => n.cabin === cabin && (n.phase === 'waits' || n.chair?.does === 'stands' || n.chair?.does === 'there')
+/** Whether its lamp burns: while the cable is meant to run; in the high land's (R402) till he puts it out. */
+export const cabinLit = (n: CableNight, cabin: number): boolean => cabin === n.cabin && (n.chair?.lit === true || n.phase === 'comes' || n.phase === 'waits' || n.phase === 'carries')
 /** Whether the motor of a line runs. */
 export const motorRuns = (n: CableNight): boolean => n.phase === 'comes' || n.phase === 'waits' || n.phase === 'carries'
 
@@ -143,7 +145,7 @@ function diesAt(level: BreachLevel, c: Cableway, n: CableNight, towers: readonly
 
 /** The two hands on a lever or a brake, on rungs or on the cable: no gun. */
 export const cableHolds = (level: BreachLevel, b: UsableFrom, use: boolean): boolean =>
-  (b.cables !== undefined || b.coasters !== undefined) && (b.player.up?.on === 'climb' || (use && ['cable', 'brake'].includes(usableOf(level, b)?.kind ?? '')))
+  (b.cables !== undefined || b.coasters !== undefined) && (b.player.up?.on === 'climb' || (use && ['cable', 'brake', 'chair'].includes(usableOf(level, b)?.kind ?? '')))
 
 const climb = (b: BreachState, how: Extract<Aloft, { on: 'climb' }>['how'], line: number, from: Spot, to: Spot, mast: number | null): Aloft => {
   const metres = exact.hypot2(distance(from, to), to.y - from.y)
@@ -180,11 +182,19 @@ export function stepCables(level: BreachLevel, given: BreachState, input: Pick<F
   const up = b.player.up
   const anyDied = cables.some((n) => n.died === true || n.dies !== undefined)
   const was = cables
-  cables = cables.map((n, i) => stepCable(level, lines[i]!, n, i, b.tick, up?.on === 'cabin' && up.line === i ? up.cabin : null, anyDied, events))
+  cables = cables.map((n, i) => {
+    const c = lines[i]!, inIt = up?.on === 'cabin' && up.line === i ? up.cabin : null
+    if (n.chair === undefined || !isLift(c)) return stepCable(level, c, n, i, b.tick, inIt, anyDied, events)
+    const on = stepChair(level, c, n, i, b.tick, { inIt: inIt === n.cabin, works: works?.kind === 'chair' && works.line === i ? works.part : null, pressed, low: b.player.stance === 'crouch' })
+    events.push(...on.events)
+    return on.n
+  })
   if (up?.on === 'cabin') {
-    const c = lines[up.line]!, before = cabinSpot(c, was[up.line]!.run, up.cabin), now = cabinSpot(c, cables[up.line]!.run, up.cabin)
+    const c = lines[up.line]!, before = cabinNow(c, was[up.line]!, up.cabin), now = cabinNow(c, cables[up.line]!, up.cabin)
     const at = outOfCabin(now, intoCabin(before, b.player.at)), turn = wrapAngle(now.facing - before.facing)
     b = { ...b, player: { ...b.player, at, feet: now.y, yaw: wrapAngle(b.player.yaw + turn), up: { ...up, at: { x: now.x, z: now.z, y: now.y }, facing: now.facing } } }
+    // R402: down the shaft, and off it in the hall.
+    if (isLift(c)) b = letDown(level, c, cables[up.line]!, b)
   }
 
   // ---- ladders, and hand over hand to a tower
@@ -207,7 +217,7 @@ const RUNG_TICKS = 12
 
 /** His step this tick where the ground's walk is not the whole of it; null where it is. */
 export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInput, dt: number): ReturnType<typeof movePlayer> | null {
-  if ((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null) return null
+  if ((b.cables === undefined && b.coasters === undefined) || (b.player.underground !== null && b.player.up?.on !== 'cabin')) return null
   const { player } = b, { up } = player
   const lines = linesOf(level)
   if (up?.on === 'climb' || up?.on === 'tower') {
@@ -224,13 +234,15 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
   if (up?.on === 'cabin') {
     const pose: Pose = { ...up.at, facing: up.facing }, n = b.cables![up.line]!, open = doorOpenOf(n, up.cabin)
     const { yaw, pitch, dir, stance, sprintLeft, winded, metres } = stride(player, { ...input, sprint: false }, dt)
+    // R402: down in the hall he does not walk out of it over the basin: he is set down beside that (chair.ts letDown), the look his own.
+    if (n.chair?.does === 'there') return { player: { ...player, yaw, pitch, stance, sprintLeft }, walkedCells: 0 }
     const at = besideCabin(pose, player.at, add(player.at, scale(dir, metres)), open)
     const { winded: _w, fell: _f, up: _u, ...rest } = player
     const still = isInCabin(pose, at, up.at.y)
     return { player: { ...rest, yaw, pitch, stance, sprintLeft, at, feet: up.at.y, inside: null, walkedMetres: player.walkedMetres + distance(at, player.at), ...(winded ? { winded } : {}), ...(still ? { up } : {}) }, walkedCells: 0 }
   }
   // On a deck a cabin's sides stop him as a wall does; through the open door he is in it.
-  const near = lines.flatMap((c, line) => (c.stations.some((s) => distance(s.at, player.at) < CABLE.deck.half + 6 && (player.feet ?? 0) > s.deck - 1) ? Array.from({ length: c.line.cabins }, (_, k) => ({ line, k, pose: cabinSpot(c, b.cables![line]!.run, k) })).filter((x) => distance(x.pose, player.at) < 4) : []))
+  const near = lines.flatMap((c, line) => (c.stations.some((s) => distance(s.at, player.at) < CABLE.deck.half + 6 && (player.feet ?? 0) > s.deck - 1) ? Array.from({ length: c.line.cabins }, (_, k) => ({ line, k, pose: cabinNow(c, b.cables![line]!, k) })).filter((x) => distance(x.pose, player.at) < 4) : []))
   if (near.length === 0) return null
   const walked = movePlayer(level, player, input, dt)
   let next = walked.player
@@ -258,6 +270,14 @@ export function fallen(before: PlayerState, b: BreachState, events: GameEvent[])
 export function humsOf(level: BreachLevel, b: Pick<BreachState, 'cables' | 'player'>): readonly Hum[] | undefined {
   if (b.cables === undefined) return undefined
   return b.cables.flatMap((n, line): Hum[] => {
+    const own = linesOf(level)[line]!
+    // R402: the high land's has no motor: it is heard by its wheels and by the crank, and what goes along below waits for him by the house over the shaft.
+    if (n.chair !== undefined && isLift(own)) {
+      const up = b.player.up, his = up?.on === 'cabin' && up.line === line
+      if (!his || !['goes', 'held', 'hangs'].includes(n.chair.does)) return []
+      const at = cabinNow(own, n, n.cabin), { metres, moves, lets } = chairHeard(own, n, b.player.stance === 'crouch')
+      return [{ line, at: { x: at.x, z: at.z, y: at.y }, side: { x: exact.cos(at.facing), z: -exact.sin(at.facing) }, moves, metres, stair: own.lift.shaft.at, his, lift: true, ...(lets ? { lets: true as const } : {}) }]
+    }
     if (!motorRuns(n) && n.phase !== 'stuck') return []
     const c = linesOf(level)[line]!, at = cabinSpot(c, n.run, n.cabin), up = b.player.up
     return [{ line, at: { x: at.x, z: at.z, y: at.y }, side: { x: exact.cos(at.facing), z: -exact.sin(at.facing) }, moves: n.phase === 'comes' || n.phase === 'carries', metres: n.phase === 'stuck' ? 0 : n.phase === 'waits' ? CABLE_HEARD.waits : CABLE_HEARD.hum, stair: c.stations[n.station]!.stair.foot, his: up?.on === 'cabin' && up.line === line && up.cabin === n.cabin }]
