@@ -86,7 +86,7 @@ export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|tak
 
 /** R369: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
 const SHUT_SOUNDS = {
-  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', bin: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
+  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', bin: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'aid.lid', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
 } as const satisfies Record<ShutKind, SoundName>
 
 /** lane/no-screen (R238): what each of the hands' doings sounds like, with the revolver and with the rifle. */
@@ -156,6 +156,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
     // What came down the tunnel after you is behind its door still, and hears you at it.
     case 'tried':
+      // 535: a crate's lid, which gives by a finger and is held by its padlock. (It knocked like a lever: "I did not know what I had touched.")
+      if (event.what === 'crate') return [cue(SHUT_SOUNDS.crate, event.at), { ...cue('gate.clack', event.at, 0.45), after: 0.16 }]
       if (event.what in SHUT_SOUNDS) return [cue(SHUT_SOUNDS[event.what as keyof typeof SHUT_SOUNDS], event.at)]
       return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
