@@ -24,9 +24,9 @@ import { breachView } from '../view/firstPersonView.ts'
 import { nameSpots } from '../view/roomPieces.ts'
 import { lampBurns, lampIn } from './handLamp.ts'
 import { looseNow } from './looseRounds.ts'
-import { add } from '../geom/vec2.ts'
+import { add, distance } from '../geom/vec2.ts'
 import { tunnelWay } from './roomPlace.ts'
-import { usableOf } from './usable.ts'
+import { offLook, usableOf } from './usable.ts'
 
 const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
@@ -83,6 +83,9 @@ describe('the hand lamp', () => {
       // Where he stands as he is down (rooms.ts), and looks.
       const at = h.at, on = add(at, tunnelWay(h))
       const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.pen } } }
+      // In the picture from there, and his hand is out to it.
+      const l = looseNow(level, b).filter((r) => r.what === 'lamp').reduce((p, q) => (distance(q.at, at) < distance(p.at, at) ? q : p))
+      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.pen}`).toBeLessThan((40 * Math.PI) / 180)
       expect(usableOf(level, down.breach), `pen ${h.pen}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
       const took = step(down, { use: true })
       expect(lampBurns(took.act.breach), `pen ${h.pen}`).toBe(true)

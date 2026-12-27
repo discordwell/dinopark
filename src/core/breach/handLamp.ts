@@ -40,10 +40,10 @@ export function lampIn(level: Pick<BreachLevel, 'rooms'>, zone: number): LooseRo
 
 /**
  * 600 (playtest far-11, 2026-12-27: E at the foot of a post put a hand lantern in his fist, "after 36 minutes of dark, by chance ... Liked it, late"): under the landing one hangs on the wall by the foot of every ladder, on the
- * side the rails leave free, at his chest, where his hand goes to it as he turns from the rungs: whichever pen he goes down by, some ten minutes into his night, he comes by one. The dark over the ground before that is as it was
+ * side the rails leave free, at his chest, burning low before a pale board, where he has it before him as he turns from the rungs and his hand goes to it: whichever pen he goes down by, some ten minutes into his night, he comes by one. The dark over the ground before that is as it was
  * (R416), and so is what it gives.
  */
-const HANGS = { /** So far on from where he stands at the ladder's foot, the first that is clear; how high over the floor; how far off the wall. */ before: [1.3, 1.6, 1, 2], high: 1.18, off: 0.17 } as const
+const HANGS = { /** So far on from where he stands at the ladder's foot, the first that is clear: in the picture, and in reach of his hand, as he turns from the rungs; how high over the floor; how far off the wall. */ before: [1.7, 1.55, 1.8, 1.3], high: 1.18, off: 0.17 } as const
 const hung = new WeakMap<ZoneRoom, readonly LooseRounds[]>()
 function lampsBy(level: BreachLevel, zone: number): readonly LooseRounds[] {
   const room = level.rooms![zone]!, known = hung.get(room)
