@@ -6,6 +6,38 @@ A `[...]` in the owner's notes marks a passage he set aside on purpose. Nothing 
 
 Each ruling says whose it is: **Owner** quotes him, **Reading** is the coordinator's interpretation and can be changed.
 
+## The owner's direction of 2026-12-27: three games, each to stand alone
+
+His words whole are in `docs/owner-notes.md`. Where an older ruling says otherwise, these hold. "The coordinating session's" is said where a line is not his.
+
+**R440. Three parts, each a finished game.** The park builder, the first-person horror, the containment game. Each is looked at, polished and judged by itself, "a polished game that works as a standalone". The horror's look is right and stays.
+
+**R441. The park runs in months.** "It's like rollercoaster tycoon, they don't show you the individual day!" The player sees a month and a year. No day number, no clock of hours, no morning report, nothing that asks for him day by day.
+
+**R442. The builder keeps out of the way.** "It feels overly intrusive"; "there's still too much slop text". He had said it on the 17th ("There's way too much text", R35), and between the two the text had grown. A card opens because he clicked. What must be told him is short, and is told once. Zooming from the whole park to one bench is loved and stays.
+
+**R443. Small scenes are found, not served.** "Being able to zoom in and see a school trip, or visitors saying things, is cool!" A visitor, a keeper, a class has something of its own to do, and he may build something for each. He finds it by looking. None of it praises him, the park or the game. "Check them for slop" is said of `The Brambling` and of the forty flowers called Wren.
+
+**R444. After the night he may walk in his own park.** From then on he switches as he likes between building from above and walking in first person, "during park hours or night hours", and rides what he has built: coaster, train, whatever carries people between the parts of the park.
+
+**R445. The night's map is the park he built.** "The map *must* match the park." Where the two differ an animal has done it, and he scribbles over the map with his pen once he is near enough to see it.
+
+**R446. How the night begins.** The command centre has blast shutters. The animal has to tear its way through them, "really ripping the metal", and that gives him time to find his bearings and the door. A couple of other people are in the room; they run out ahead of him into the night and are not seen again. When he comes out, one of his larger animals eats a man, as a scene that always plays.
+
+**R447. No crank.** "It doesn't fit the setting." In a zone's hub he presses a button (E), reaches behind a terminal and rips out wiring, and that disconnects the sensor. This takes the place of the all-clear that was wound by hand. The coordinating session's: what else is worked by a large hand wheel is looked at by the same measure.
+
+**R448. Hubs differ.** Each is "a bit unique, or at least changes slightly based on what kind of zone it is". At least one has an incubator right beside the terminal. The scene with the eggs, where he keeps glancing back over his shoulder, stays.
+
+**R449. The island is squares, and he makes the zones.** Squares are combined into a zone of a kind he chooses. Some kinds have a least size: to breed the large, valuable animals takes more room. He may build twenty zoo zones; he is told that visitors want variety; and if he makes it work all the same, his night leads through dozens of hubs "each stuffed with deadly, territorial predators". "The game will let you play your way!"
+
+**R450. A small break.** It has fewer options than the other two parts, plays well, looks good, and belongs. Tranquillisers save an animal that would have to be replaced; live rounds are right where guests are in danger or the team is too small. What a death does to the park depends on what he could have done:
+- nobody could have prevented it: little;
+- his people could not get there in time: more;
+- his people were there, firing tranquillisers, and somebody died: the park's rating falls hard.
+It does not end a park that is doing well. It weighs on visitor numbers and wears off slowly.
+
+**R451. Maneater.** An animal that has killed a guest carries the tag `Maneater`, from the second one on `Maneater x 2` and so on, and a very high danger rating. One that kills in two separate escapes is put down, whatever he wants; when it is over the adviser says so plainly: "We had to put <name> down." Some visitors come for the thrill of a maneater, and whoever arranges for one on purpose is playing the game.
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.
