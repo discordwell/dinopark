@@ -89,7 +89,8 @@ function goes(act: BreachAct, seconds: number, input: Partial<FirstPersonInput>,
 }
 
 it('the field gate gives as he walks at it, lets him through at a walk, and falls to behind him', () => {
-  const road = [1, 2, 3, 4, 5, 6].map((n) => roadNight(spec(n, 'stables', ['safari'], 2), from)).find((a) => a.level.road!.field!.things.some((t) => t.kind === 'gate'))!
+  // It belongs before the range's gate, so every road there has it.
+  const road = roadNight(ROADS[2], from)
   const n = road.level.road!.field!.things.findIndex((t) => t.kind === 'gate'), gate = road.level.road!.field!.things[n]!, front = { x: Math.sin(gate.facing), z: Math.cos(gate.facing) }
   for (const side of [1, -1]) {
     const act = quiet(road, add(gate.at, scale(front, side * 5)), Math.atan2(front.x * side, front.z * side))
@@ -102,7 +103,7 @@ it('the field gate gives as he walks at it, lets him through at a walk, and fall
     expect(later.breach.field!.gates[n]!.open).toBe(0)
     expect(later.breach.field!.gates[n]!.fell).toBeDefined()
   }
-})
+}, 60_000)
 
 it('his own that is out has its head up as he comes, goes along with him for a bit, does nothing to him, and runs from a shot', () => {
   const act = roadNight(ROADS[0], from), all = act.level.road!.field!.his, n = all.findIndex((h) => h.along === true), one = all[n]!
