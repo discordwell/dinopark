@@ -11,9 +11,8 @@ import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { sirenOwnOf } from '../../src/core/breach/hallAt.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
-import { clear } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { HATCH_PEEK } from '../../src/core/data/room.ts'
+import { seenFrom } from '../../src/core/breach/underLid.ts'
 import { playNight } from './ways.ts'
 
 const [, , way = 'sneak', seed = '1', days = '22', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--'))
@@ -23,8 +22,8 @@ const PLAIN = 16
 
 /** The nearest living thing he has in plain sight from the gap, whichever way he looks. */
 function nearest({ level, breach: b }: BreachAct): Lid['near'] {
-  const eye = { ...b.player.at, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres }
-  const seen = b.actors.filter((a) => a.mode !== 'dead' && distance(a.at, eye) <= PLAIN && clear(level, eye, { ...a.at, y: groundAt(level, a.at) + 0.9 })).map((a) => [a.kind as string, Math.round(distance(a.at, eye) * 10) / 10] as const).sort((p, q) => p[1] - q[1])
+  const { at } = b.player, lid = b.rooms!.peek!
+  const seen = b.actors.filter((a) => a.mode !== 'dead' && distance(a.at, at) <= PLAIN && seenFrom(level, lid, { ...a.at, y: groundAt(level, a.at) + 0.9 })).map((a) => [a.kind as string, Math.round(distance(a.at, at) * 10) / 10] as const).sort((p, q) => p[1] - q[1])
   return seen[0] ?? null
 }
 

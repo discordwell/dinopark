@@ -76,6 +76,7 @@ import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
+import { stepUnderLid } from '../breach/underLid.ts'
 import { stepPalm } from '../breach/treats.ts'
 import { stepYoung } from '../breach/youngOne.ts'
 import { knocks } from '../breach/knocker.ts'
@@ -205,6 +206,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = layTrolley(level, stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events))
     // R402: what lives in the area's own way down.
     b = stepWayIn(level, b, before, events)
+    // R418: what there is to see from under a lid.
+    b = stepUnderLid(level, b)
     player = b.player
   }
 

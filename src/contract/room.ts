@@ -13,6 +13,7 @@ import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
+import type { LidSight } from '../core/data/lids.ts'
 import type { SirenOwn, SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
@@ -296,6 +297,9 @@ export interface WayNight {
 }
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
+/** R418: one thing seen from under a lid (data/lids.ts): since when, from which lid, the way it was set (a yaw), how far off, and to which hand it goes. */
+export interface LidNow { readonly what: LidSight; readonly since: Tick; readonly from: Vec2; readonly yaw: number; readonly off: number; readonly hand: 1 | -1 }
+
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
   readonly move?: RoomMove
@@ -307,6 +311,8 @@ export interface RoomsNight {
     /** C was held as you came up and has not been let go: only a fresh press of it takes you down again. */
     readonly low?: true
   }
+  /** R418: what he has had from under a lid tonight where nothing that lives was about (breach/underLid.ts); the peek it was last settled for (its `since`); the one that goes on, or went on last; and the ball, which stays where it has come to. */
+  readonly lids?: { readonly had: readonly LidSight[]; readonly peek?: Tick; readonly now?: LidNow; readonly ball?: LidNow }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */

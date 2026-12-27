@@ -143,6 +143,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood, ...(rooms.below.rode === undefined ? {} : { rode: rooms.below.rode }), ...(rooms.below.pushes === undefined ? {} : { pushes: rooms.below.pushes }) }
+  const lids = rooms?.lids?.had ?? last.journey!.lids
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
   // Who is with him is with him, and nobody waits anywhere further on. (Till 2026-12-26 all five waited at the first hut of the next area, the dead too: day-4,
@@ -161,12 +162,12 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const b: BreachState = {
     ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: (was.map?.raisedSeconds ?? 0) > 0 ? TICK_SECONDS : 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { ...met, things: [] } }), ...(lids === undefined ? {} : { lids: { had: lids } }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
   const { through: _t, ...gone } = remembering(last)
-  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(met === undefined ? {} : { below: met }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
+  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(met === undefined ? {} : { below: met }), ...(lids === undefined ? {} : { lids }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
 }
 

@@ -9,6 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { HeartId } from '../core/data/areas.ts'
+import type { LidSight } from '../core/data/lids.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
@@ -67,6 +68,8 @@ export interface Journey {
   readonly told?: readonly FirstTime[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
   readonly below?: MetBelow
+  /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
+  readonly lids?: readonly LidSight[]
   /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.

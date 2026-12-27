@@ -1,0 +1,39 @@
+/**
+ * R418 (playtest far-10, 2026-12-27: the first lid "giant feet pass between me and the letters THE ROAD: among the best three"; the third "empty pen, nothing happens: a set-up without a pay-off, MINDED"): whoever
+ * lifts a hatch's lid a hand's breadth and looks out sees one thing worth it within ten seconds, on the side he looks to. What lives there is that thing, where it is about; where nothing is, one of these, each
+ * once in a night (src/core/breach/underLid.ts, src/core/view/lidView.ts). Nobody in them knows of him but the small one, and none does anything to him. Metres and seconds; every number a [guess].
+ */
+export type LidSight =
+  /** A small one trots up, and is heard for two seconds before it is there: a guest. It stops, comes on, puts its nose in at the gap, sneezes, and is gone. */
+  | 'nose'
+  /** A play ball rolls out of the dark up to the lid and touches it. Nobody comes; whose it is is not said. */
+  | 'ball'
+  /** A large one goes by far off against the sky with its young one behind it. It stops till the small one is by it, and they go on. */
+  | 'crest'
+  /** A man's lamp, far off, goes along at a walk, stops, turns this way, and goes out. */
+  | 'lamp'
+
+export const LID_SIGHTS: readonly LidSight[] = ['nose', 'ball', 'crest', 'lamp']
+
+export const LIDS = {
+  /** It begins so long after his eye is at the gap; where nothing fits the side he looks to, that is asked again every so often, for so long. */
+  begins: 1, again: 0.5, tries: 7,
+  /** What lives there is enough by itself: alive in plain sight, so near on whatever side, or so near within so many degrees of where he looks. */
+  alive: { near: 8, ahead: 15, degrees: 42 },
+  /** Tried so far to either side of his look, radians, in this order. */
+  aside: [0, 0.18, -0.18, 0.36, -0.36, 0.54, -0.54],
+  /** After so long of nothing that fits there, farther round too. */
+  round: { after: 2, aside: Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? 1 : -1) * (0.72 + 0.26 * Math.floor(i / 2))) },
+  /** No longer than this, any of them. */
+  most: 14,
+  /** Those in which something lives: none of them after the night's last siren. */
+  lives: ['nose', 'crest'] as readonly LidSight[],
+  nose: {
+    /** Heard from there while it is not seen yet, and then comes on so fast; stands so far off, and so long; comes up to the lid; its nose is in the gap; and off it goes. */
+    from: 10.5, heard: 2, runs: 4.4, stands: 2.7, looks: 1.1, comes: 1.5, close: 0.78, sniffs: 1.7, pace: 6.2, gone: 13, /** A sound of its feet every so often. */ feet: 0.36, /** The way it goes off, from the way it came. */ aside: 0.5,
+  },
+  ball: { from: 7.5, seconds: 6.2, close: 0.86, radius: 0.36, /** It bends so far off the straight way as it comes. */ bends: 0.9, /** The ground no more than so much higher or lower along its way. */ flat: 0.4 },
+  /** So far off, the farthest that can be seen from down there: most pens lie sunk, and what goes by shows over their rim. */
+  crest: { off: [27, 24, 21, 19], half: 7.5, pace: 2.1, /** The young one so far behind; the large one stops at so much of its way till that is so near. */ behind: 5.5, stops: 0.42, near: 2.4, scale: 0.34, high: 2.3, smallHigh: 1, level: [-0.8, 5], /** How far the air opens for them, as for the great one that crosses (felt.ts). */ opens: 0.75 },
+  lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 1.6, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
+} as const

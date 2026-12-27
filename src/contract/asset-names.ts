@@ -299,6 +299,7 @@ export const ASSETS = [
   { name: 'prop.half-mast', size: [19, 37, 3], pivot: 'base', clips: [], what: 'One still black ribbon flag at half staff for a door with losses, on the morning plan only.' },
   { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
   { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
+  { name: 'prop.ball', size: [0.72, 0.72, 0.72], pivot: 'base', clips: [], what: "R418: an animal's play ball, its middle the origin: canvas in six gores, two of them red, scuffed, with teeth marks." },
   { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
