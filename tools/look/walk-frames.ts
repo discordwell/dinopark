@@ -78,7 +78,7 @@ await driveBuild(3600, async (page, url) => {
       const said = await page.evaluate(([h, n, f]) => {
         window.__dino!.act({ hold: h as object })
         for (let k = 0; k < (n as number); k++) window.__dino!.step(1 / 30)
-        if (f !== null) { (window as unknown as { __paperLook(c: unknown): void }).__paperLook({ x: (f as number[])[0], y: (f as number[])[1], lean: 1 }); for (let k = 0; k < 8; k++) window.__dino!.step(1 / 30) }
+        if (f !== null) { (window as unknown as { __paperLook(c: unknown): void }).__paperLook({ x: (f as readonly number[])[0], y: (f as readonly number[])[1], lean: 1 }); for (let k = 0; k < 8; k++) window.__dino!.step(1 / 30) }
         window.__dino!.step(0)
         const g = window.__dino!.state().game
         return g.act === 'breach' ? `at ${g.breach.player.at.x.toFixed(2)}, ${g.breach.player.at.z.toFixed(2)}, feet ${(g.breach.player.feet ?? 0).toFixed(2)}, ${g.breach.player.stance}, stopped ${(g.breach.player.stoppedMetres ?? 0).toFixed(2)}` : g.act
