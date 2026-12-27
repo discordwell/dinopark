@@ -289,6 +289,23 @@ it('C held as you come up to the lid leaves you there; let go and pressed again 
   expect(p.act.breach.player.underground).toBe(h.pen)
 })
 
+// Playtest day-6, 2026-12-27 (565): "after the hatch my way was blocked by the open lid itself and I walked into it in the dark", an animal charging: he had turned from her, to the lid, and climbed out.
+it('out of a hatch he can run on the way he looks: whoever looks back over its lid comes out beside it on that side, his face off it', () => {
+  const { h } = find(compact, 'out')
+  for (const look of [0, 1.4, -1.4, 2.2, -2.2, 3, -3]) {
+    let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+    p = hold(tick(p, using(p)), ROOM_MOVES.peek + 0.2)
+    p = tick(p, { ...IDLE_INPUT, yawDelta: h.facing + look - p.act.breach.player.yaw })
+    p = hold(tick(p, { ...IDLE_INPUT, use: true }), ROOM_MOVES.up + 0.2)
+    expect(p.act.breach.player.underground).toBeNull()
+    const from = p.act.breach.player.at
+    for (let t = 0; t < 0.8 * TICK_HZ; t++) p = tick(p, { ...IDLE_INPUT, moveZ: 1, sprint: true })
+    expect(distance(p.act.breach.player.at, from), `${look}`).toBeGreaterThan(2.5)
+    // To the side he looked to, and no farther round than off the lid.
+    if (look !== 0) expect(Math.sign(Math.sin(p.act.breach.player.yaw - h.facing)), `${look}`).toBe(Math.sign(look))
+  }
+})
+
 // Found playing it (2026-12-22): the hand lay on the rungs whichever way you looked, and you came off the ladder with your nose to a wall.
 it('off a ladder you face along its tunnel; its rungs are behind you, and under your hand once you turn to them', () => {
   const { h } = find(compact, 'out')

@@ -32,13 +32,14 @@ import { pointAt } from '../../core/frontback/coaster.ts'
 import type { Body } from '../builder/lived.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { mid } from './areaEntities.ts'
+import { housesOf, isBehind, type House } from './behind.ts'
 
 /** Heads drawn of a herd at most: past it the range's sign carries the count. */
 const MOST = 26
 
 interface Mover { readonly asset: AssetInstance; readonly batch: string; x: number; z: number; facing: number; tx: number; tz: number; rest: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep'; /** Null for a jeep. */ readonly species: SpeciesId | null; /** Who it is, where it has a name (R425). */ readonly who?: Roamer }
 
-interface Flock { readonly key: string; readonly range: number; readonly hunts: boolean; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; /** Who goes along with the train that is by, the nearest first, and which train. */ called: { readonly key: string; readonly order: ReadonlyMap<Mover, number> } | null; focus: number; until: number; /** Until when the pack is after one of the herd, which, and when it next is. */ chase: number; next: number; quarry: Mover | null }
+interface Flock { readonly key: string; readonly range: number; readonly hunts: boolean; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; /** Who goes along with the train that is by, the nearest first, and which train. */ called: { readonly key: string; readonly order: ReadonlyMap<Mover, number> } | null; focus: number; until: number; /** Until when the pack is after one of the herd, which, and when it next is. */ chase: number; next: number; quarry: Mover | null; /** What stands between it and the view (behind.ts). */ houses: readonly House[] }
 
 /**
  * A chase: how long it goes on, seconds, how long to the next one, and how many times its walk each of them runs. The pack comes after one of the
@@ -122,6 +123,17 @@ export function createHerds(parent: Object3D): Herds {
   let clock = LAP_SECONDS * 0.3
   const cellOfPoint = (x: number, z: number): number => Math.floor(z / M) * W + Math.floor(x / M)
   const place = (f: Flock, m: Mover): void => {
+    // Whoever has a name goes where it is seen, as far as there is such a place.
+    if (m.who) {
+      const tall = assetSpec(SPECIES[m.who.species].asset).size[1]
+      for (let i = 0; i < 24; i++) {
+        const c = f.cells[f.rng.int(f.cells.length)]!, near = i > 11 || Math.hypot(xOf(c) - xOf(f.focus), yOf(c) - yOf(f.focus)) < 3.6
+        m.tx = (xOf(c) + 0.15 + 0.7 * f.rng.next()) * M
+        m.tz = (yOf(c) + 0.15 + 0.7 * f.rng.next()) * M
+        if (near && !isBehind(f.houses, m.tx, m.tz, tall)) return
+      }
+      return
+    }
     // A new place to walk to: near where the herd is making for, anywhere on the range for a jeep.
     const from = m.kind === 'jeep' ? f.cells[f.rng.int(f.cells.length)]! : f.cells.reduce((a, c, i) => (i % 3 === f.rng.int(3) && Math.hypot(xOf(c) - xOf(f.focus), yOf(c) - yOf(f.focus)) < 3.6 ? c : a), f.focus)
     m.tx = (xOf(from) + 0.15 + 0.7 * f.rng.next()) * M
@@ -134,35 +146,41 @@ export function createHerds(parent: Object3D): Herds {
     for (const r of a.ranges) {
       const look = herdLook(r.range.founders), wears = look ? `${lookKey(look)}/${bornCoat(look) ?? ''}` : ''
       // Whoever has a name is drawn as itself, whatever the herd wears; the others beside it.
-      const his = r.range.named ?? [], n = Math.min(MOST, namelessIn(r.range, 'prey')), h = Math.min(MOST >> 1, namelessIn(r.range, 'pack')), jeeps = r.jeeps && r.wanted > 2 ? 1 + Math.min(2, Math.floor(r.wanted / 14)) : 0
-      const key = `${r.range.id}:${r.range.prey?.kind}:${n}:${r.range.pack?.kind}:${h}:${jeeps}:${r.ground.cells.length}:${r.ground.cells[0]}:${wears}:${his.map(wornBy).join()}`
+      // So are the young of theirs that have no name yet.
+      const his = r.range.named ?? [], small = r.range.young ?? [], smalls = (k: SpeciesId | undefined): number => small.filter((c) => c.species === k).length
+      const n = Math.min(MOST, namelessIn(r.range, 'prey') - smalls(r.range.prey?.kind)), h = Math.min(MOST >> 1, namelessIn(r.range, 'pack') - smalls(r.range.pack?.kind)), jeeps = r.jeeps && r.wanted > 2 ? 1 + Math.min(2, Math.floor(r.wanted / 14)) : 0
+      const key = `${r.range.id}:${r.range.prey?.kind}:${n}:${r.range.pack?.kind}:${h}:${jeeps}:${r.ground.cells.length}:${r.ground.cells[0]}:${wears}:${his.map(wornBy).join()}:${small.map((c) => c.key).join()}`
       const was = flocks.find((f) => f.key.split(':')[0] === String(r.range.id))
+      const houses = housesOf(a.area)
+      if (was) was.houses = houses
       if (was?.key === key) { next.push(was); continue }
       changed = true
       const cells = r.ground.cells.filter((c) => a.area.site.terrain[c] !== 'water')
-      const f: Flock = { key, range: r.range.id, hunts: [r.range.pack?.kind, ...his.map((w) => w.species)].some((k) => k !== undefined && huntsIn(k, r.range.prey)), chase: was?.chase ?? 0, next: was?.next ?? clock + 6, quarry: null, called: null, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
+      const f: Flock = { key, range: r.range.id, hunts: [r.range.pack?.kind, ...his.map((w) => w.species)].some((k) => k !== undefined && huntsIn(k, r.range.prey)), chase: was?.chase ?? 0, next: was?.next ?? clock + 6, quarry: null, houses, called: null, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
       const want: [Mover['kind'], SpeciesId | null, string, number, () => AssetInstance, number, Roamer?][] = [
         ['prey', r.range.prey?.kind ?? null, `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
         ['hunter', r.range.pack?.kind ?? null, `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],
         ['jeep', null, 'jeep', jeeps, () => areaPiece('jeep'), 7],
+        ...small.map((c): [Mover['kind'], SpeciesId, string, number, () => AssetInstance, number] => [isHunterKind(c.species) ? 'hunter' : 'prey', c.species, `c:${c.key}`, 1, () => animal(c.species, c.genes), 2]),
         ...his.map((w): [Mover['kind'], SpeciesId, string, number, () => AssetInstance, number, Roamer] => [isHunterKind(w.species) ? 'hunter' : 'prey', w.species, `n:${wornBy(w)}`, 1, () => animal(w.species, w.genes, w.coat ?? bornCoat(w.genes)), isHunterKind(w.species) ? 2.4 : 1.6, w]),
       ]
       for (const [kind, species, id, count, make, speed, who] of want) {
         const had = was?.movers.filter((m) => m.kind === kind && m.batch === id) ?? []
         // Painted, it is another picture of the same one, and stands where it stood.
-        const stood = who && !had.length ? was?.movers.find((m) => m.who?.id === who.id) : undefined
+        const stood = who && !had.length ? was?.movers.find((m) => m.who?.id === who.id || m.batch === `c:${who.id}`) : undefined
         for (let i = 0; i < count; i++) {
           const old = had.shift()
           if (old && cells.includes(cellOfPoint(old.x, old.z))) { f.movers.push(old); continue }
           old?.asset.dispose()
           const c = cells[f.rng.int(cells.length)]!
           const m: Mover = { asset: make(), batch: id, x: stood?.x ?? mid(c).x, z: stood?.z ?? mid(c).z, facing: stood?.facing ?? f.rng.next() * 6, tx: 0, tz: 0, rest: f.rng.next() * 6, speed: speed * (0.8 + 0.4 * f.rng.next()), phase: f.rng.next() * 5, kind, species, ...(who ? { who } : {}) }
+          if (who && !stood) { place(f, m); m.x = m.tx; m.z = m.tz }
           place(f, m)
           f.movers.push(m)
         }
         for (const m of had) m.asset.dispose()
       }
-      for (const m of was?.movers ?? []) if (m.who && !f.movers.includes(m) && !want.some((w) => w[2] === m.batch)) m.asset.dispose()
+      for (const m of was?.movers ?? []) if ((m.who || m.batch.startsWith('c:')) && !f.movers.includes(m) && !want.some((w) => w[2] === m.batch)) m.asset.dispose()
       next.push(f)
     }
     for (const f of flocks) if (!next.includes(f) && !next.some((g) => g.key.split(':')[0] === f.key.split(':')[0])) { changed = true; for (const m of f.movers) m.asset.dispose() }

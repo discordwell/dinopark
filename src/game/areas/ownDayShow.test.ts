@@ -29,6 +29,18 @@ describe('the evening of his day', () => {
     expect(walkWay(site)).toBe(way)
   })
 
+  it('has one that runs loose in the line as well, which is not on its range meanwhile (R425)', () => {
+    const at = ISLE.areas.find((a) => a.id === view.asked.area)!, range = { id: 777, prey: { kind: 'gallimimus' as const, n: 1 }, pack: null, keep: null, named: [{ id: 778, species: 'gallimimus' as const, name: 'Robin', genes: {}, coat: 'violet', care: { named: 3, painted: 0, moved: 0, looked: 0, tower: 0 } }], hunted: false }
+    const isle: Isle = { ...ISLE, areas: ISLE.areas.map((a) => (a === at ? { ...a, ranges: [...a.ranges, range], site: { ...a.site, grounds: [...a.site.grounds, { id: 777, use: 'safari' as const, species: 'gallimimus' as const, head: 0, name: 'range', cells: [31, 32, 61, 62], fence: 'electric' as const, front: -1, back: -1 }] } } : a)) }, mine = ownDayView(isle, isle.day * DAY_TICKS, null)!
+    expect([...mine.walk, ...mine.rest].map((b) => b.name)).toContain('Robin')
+    const asked = mine.walk.some((w) => w.pen === 778) ? mine.asked : ownDayPicks(mine, 'who', `${at.id}:778`), held = heldAs(isle, { ...asked, on: isle.day, hung: isle.day, rideName: null, paidM: 0 })!
+    expect(lineUp(held.park, held.lastDay).map((w) => w.name)).toContain('Robin')
+    const { pen } = held.lastDay.walk.find((w) => w.name === 'Robin')!
+    expect(held.guests.map((e) => e.key)).toContain(`pen:${pen}:animal`)
+    expect(held.coats.get(`pen:${pen}:animal`)).toBe('violet')
+    expect(held.loose).toEqual([778])
+  })
+
   it('goes on over the water where lanterns lie, as it does under rockets', () => {
     const { park } = heldAs(ISLE, { ...view.asked, on: ISLE.day, hung: ISLE.day, rideName: null, paidM: 0 })!
     expect(finaleOf(park, { sky: [], ride: null }).sky).toBeNull()
