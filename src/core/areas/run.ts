@@ -121,6 +121,7 @@ export function tickIsle(r: IsleRun): void {
   r.tick++
   const t = ofDay(r.tick)
   if (t === 0) dawn(r)
+  unrestOn(r)
   if (PLANES.has(t)) plane(r)
   if (t === WRITES && r.isle.lost && !r.cut) take(r, lostHour(r.isle))
   if (t === GUNS) {
@@ -257,7 +258,7 @@ export type IsleEntry = { readonly tick: number } & (
   /** An animal got out (escapes.ts: when is asked in the player's own seconds, so it is kept here), and what became of it. */
   | { readonly kind: 'out'; readonly area: HeartId; readonly case: Case }
   | { readonly kind: 'result'; readonly result: EscapeResult }
-  /** One tried its electric fence, and it held. */
+  /** In a game from before 2026-12-27: one tried its electric fence, and it held. Nothing comes of it any more. */
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number; readonly case: CaseKind }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
@@ -285,7 +286,7 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
   switch (e.kind) {
     case 'act': return actOn(r, e.act).ok
     case 'out': return isOut(r, e.area, e.case)
-    case 'held': return heldOn(r, e.area, e.pen, e.case)
+    case 'held': return true
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
     case 'morning': return morningAfterBig(r, e.report, e.others, e.deeds, e.crew, e.litter)

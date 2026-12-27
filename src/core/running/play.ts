@@ -169,7 +169,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       const result = playedBy(run, run.escape, answers as CommanderName)
       escapes.push({ at: run.tick / S, result })
       enterNow({ tick: run.tick, kind: 'result', result })
-      quietFrom = run.tick
       continue
     }
     if (run.sealed && options.post !== 'waits') enterNow({ tick: run.tick, kind: 'open' })
@@ -204,8 +203,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     }
     if (!runs(run)) continue
     tickRun(run)
-    const out = answers === 'closed' ? null : dueEscape(run, (run.tick - quietFrom) / S)
-    if (out && out.held !== null) { enterNow({ tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quietFrom = run.tick } else if (out) enterNow({ tick: run.tick, kind: 'out', case: out.case })
+    const out = answers === 'closed' ? null : dueEscape(run)
+    if (out) enterNow({ tick: run.tick, kind: 'out', case: out })
     onTick?.(run)
   }
   return { run, entries, clicks, escapes }

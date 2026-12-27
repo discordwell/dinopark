@@ -8,7 +8,7 @@ import { FOR_SALE } from '../data/journey.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
-import { RUN_ESCAPE } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { buildingsOf, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { scatter } from '../running/guests.ts'
@@ -63,12 +63,12 @@ export const chairIn = (isle: Isle): HeartId => HEARTS.find((h) => { const a = a
 /** Whether it may come before the next dawn: its day is here, or has gone by with no calm evening. */
 export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big !== undefined && big !== null && big.came === null && day + 1 >= big.on
 
-/** The seconds of play that must have gone by since a small escape. */
+/** The seconds of play that must have gone by since a small break. */
 const CALM = 60
-/** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. */
-export function bigNow(r: IsleRun, quiet: number): boolean {
+/** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. Never before he has met a small one on the island (escapes.ts owesOne). */
+export function bigNow(r: IsleRun): boolean {
   const { seed } = r.isle
-  if (!bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || quiet < CALM) return false
+  if (!bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || r.tick - r.isle.lastOver < CALM * RUN_CLOCK.ticksASecond || owesOne(r.isle, r.tick)) return false
   const [from, to] = BIG_ONE.hour
   return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
 }
