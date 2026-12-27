@@ -41,6 +41,7 @@ import { whoWalks } from './hisHunters.ts'
 import { withRoamers } from './roamers.ts'
 import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
+import type { ZoneHatch } from '../../contract/room.ts'
 import { GATE_NAMES } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
@@ -62,6 +63,11 @@ const standing = (asset: 'keeper.bed', at: Vec2, facing: number): EntityView => 
 /** How many times a night is opened further. */
 const OPENS = 6
 
+/** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
+const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying): BreachAct =>
+  withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
+    { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, siren: how.siren }) })
+
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
   // R341: his statues lie where he comes late.
@@ -71,8 +77,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   let park = act.park
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
-    const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
-    const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, siren: how.siren }) })
+    const all = roomsLaid(act, heart, cleared, how)
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
     const lit = how === undefined ? all : { ...all, level: darkened(how.chair === true ? all.level : byRoad(all.level, act.park), how.late) }
     // R402: the high land's own way to its hall, hung from there to near its gate.
@@ -132,6 +137,11 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
 
 /** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
 export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act, heartOf(act.level, act.park)).tall.land
+/** The hatches of a night on a cut and nothing else of it, for the day to show (areas/hatches.ts): they are chosen before any ground is dug. `stalled` false: a night in which none of his is brought to a stall. */
+export function hatchesUnder(act: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
+  const heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
+  return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.hatches)
+}
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park), how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
