@@ -3,7 +3,11 @@ import type { ParkPaper } from '../../src/contract/paper.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { layLeg } from '../../src/core/journey/legs.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
@@ -26,6 +30,12 @@ export function paperNamed(name: string): ParkPaper {
   if (coaster) return paperOf(playRunning(Number(coaster[1]), 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park, Number(coaster[1]))
   const player = /^(optimiser|careful)-(\d+)$/.exec(name)
   if (player) return paperOf(parkAtTheCut(Number(player[2]), player[1] as 'optimiser' | 'careful'), Number(player[2]))
+  // `leg-4-stables`: that area as he comes to it second on the island's night, with its one hall and its own way down (R402).
+  const leg = /^leg-(\d+)-([a-z]+)$/.exec(name)
+  if (leg) {
+    const seed = Number(leg[1]), id = leg[2] as HeartId, played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle, isle = areaOf(played, id) === undefined ? { ...played, areas: [...played.areas, newArea(seed, id, 0)] } : played, j = startJourney(isle), first = j.areas[0]!
+    return layLeg(isle, { ...j, areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } }).level.paper!
+  }
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
   if (isle) {
     const seed = Number(isle[1]), cut = cutArea(playIsle(seed, landingZoo(seed), 'sensible', 27, { breeds: 'goal' }).isle, isle[2] as HeartId)

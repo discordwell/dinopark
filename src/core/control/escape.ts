@@ -36,7 +36,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
       mood: 'wake', until: ticks(wild.nature === 'runner' ? SENSES.bolts : SENSES.wakes) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
       heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9, homeFor: null,
-      darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0, mark: g.out, marked: false,
+      darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0, mark: g.out, marked: false, tookBy: -1, fetchedBy: -1,
     }
   })
   const from = mean(beasts.map((b) => b.at))
@@ -94,7 +94,7 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { rain, road }: Case
     const post = beside ? footing(ground, 'truck', { x: door.x + 11, y: door.y - 11 }) : door
     units.push({
       id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : kind === 'keepers' ? KEEPERS.men : 1, down: 0,
-      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, comesAt: 0, noiseAt: 0, moved: 0, used: false,
+      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, comesAt: 0, noiseAt: 0, moved: 0, used: false, fired: 0, hits: 0,
     })
   }
   const byDist = (kind: 'yard' | 'lab' | 'station' | 'shelter' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)

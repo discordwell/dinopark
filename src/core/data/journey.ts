@@ -30,13 +30,15 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 export const LEG_GATE = {
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
+  /** Whoever does not go on along the road stands so long outside the shut leaves before it begins by itself. */
+  stays: 6,
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
   /** What was close behind him is at them so long after he is through. */
   hitSeconds: 3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
-  /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
+  /** Between them it goes dark before his eyes from and to these seconds after that, and clears from and to these of the next leg. */
   darkens: [0, 1.2],
   clears: [0.5, 2.2],
   /**
@@ -109,7 +111,7 @@ export const ROAD_LIES = {
    * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
    * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).
    */
-  turns: { dot: 0.17, foot: 2.5, past: [12, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
+  turns: { dot: 0.17, foot: 2.5, past: [12, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */

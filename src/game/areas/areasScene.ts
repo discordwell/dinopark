@@ -95,6 +95,8 @@ export interface AreasScene {
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): { x: number; z: number } | null
+  /** Metres the ground is drawn over the lawn at a place of the area in view, in its own metres. */
+  up(x: number, z: number): number
   /** The active area's stage: where its animals stand. */
   stageOf(id: HeartId): AreaStage | undefined
   /** An area's signs, in the island's metres and where each is drawn on the page. */
@@ -420,6 +422,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     },
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
+    up: (x, z) => (shownNow ? stages.get(shownNow)?.up(x, z) ?? 0 : 0),
     stageOf: (id) => stages.get(id),
     boards: (id) => boardsOnPage(stages.get(id)?.boards() ?? [], stage, camera).map((b) => ({ ...b, x: b.x + base.x, z: b.z + base.z })),
     parts() {

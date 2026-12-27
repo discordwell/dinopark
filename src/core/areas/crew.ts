@@ -6,8 +6,12 @@
  */
 import type { EndingCard } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { Went } from '../control/result.ts'
+import type { Fate } from '../control/state.ts'
 import { CREW, type HeartId } from '../data/areas.ts'
 import { ROSTER } from '../data/risk.ts'
+import { hourAt } from '../running/clock.ts'
 import { doorOf, type FbBuilding } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -28,9 +32,42 @@ export interface Crew {
   readonly owes?: true
   /** An animal one of the lost had looked after, and who does from this morning on (R410). */
   readonly passed?: Passed
+  /** The last time something got out by day, and what they did about it (hunt.ts, R412). */
+  readonly hunt?: Hunt
 }
 export interface Passed { readonly animal: string; readonly was: string; readonly now: string }
-/** What the night says of them. */
+
+/** A truck or a cart with some of the four in it. */
+export interface Truck {
+  readonly kind: Went['kind']
+  /** Those of the four who went: the first had the wheel, the second the darts, or in a keepers' cart the feed. */
+  readonly men: readonly string[]
+  /** Those of them it hurt. */
+  readonly hurt: readonly string[]
+  readonly fired: number
+  readonly hits: number
+  /** Whom their last dart or round settled, and whom they brought home, by their place among `animals`. */
+  readonly took: readonly number[]
+  readonly brought: readonly number[]
+}
+/** `by`: who roped it, loaded it or walked it home; null where nobody did, and it went by itself. */
+export interface Hunted { readonly name: string; readonly species: SpeciesId; readonly fate: Fate; readonly by: Went['kind'] | null }
+export interface Hunt {
+  /** isle.day of it, and the tick from which they are back before their door. */
+  readonly day: number
+  readonly back: number
+  readonly trucks: readonly Truck[]
+  readonly animals: readonly Hunted[]
+  /** People it hurt, guests and the park's own. */
+  readonly hurt: number
+  /** Those who have told him of it. */
+  readonly told: readonly string[]
+}
+/** The hunt of this day, till the next dawn. */
+export const huntToday = (isle: Pick<Isle, 'crew' | 'day'>): Hunt | null => (isle.crew?.hunt?.day === isle.day ? isle.crew.hunt : null)
+/** Whether he is still out with the truck; and all who are. */
+export const isOut = (hunt: Hunt | null, name: string, tick: number): boolean => hunt !== null && tick < hunt.back && hunt.trucks.some((t) => t.men.includes(name))
+export const menOut = (isle: Isle, tick: number): readonly string[] => { const hunt = huntToday(isle); return hunt && tick < hunt.back ? hunt.trucks.flatMap((t) => t.men) : [] }/** What the night says of them. */
 export type CameHome = Pick<Crew, 'lost'> & { readonly men: readonly string[] }
 
 /** Who came home and who did not, off the night's card: whoever stood in the town under its lamp lives, whatever the cut's books make of him (morning.ts). */
@@ -93,12 +130,18 @@ export function memorials(isle: Isle): readonly Memorial[] {
   return stones.length ? stones : isle.areas.flatMap((a) => a.site.buildings.flatMap((b): Memorial[] => { const names = a.site.fallen.filter((f) => f.building === b.id && lost.has(f.name)).map((f) => f.name); return names.length ? [{ area: a.id, kind: 'wreath', at: mid(doorOf(b)), names }] : [] }))
 }
 
-/** Where one of them is at an hour of the day: at his post, or some of the afternoon at a memorial: each day another man, for the first week every day and after that every third. Null: he has no post. */
+/**
+ * Where one of them is at a tick of the island's clock: at his post, or some of the afternoon at a memorial: each day another man, for the first week every day and after that every third.
+ * By day there is always somebody before a door they work at (R412): one who works alone goes to it as the lamps are lit, and on a day something got out nobody goes. Null: he has no post,
+ * or is out with the truck.
+ */
 export type Whereabouts = { readonly kind: 'post'; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number } } | (Memorial & { readonly kind: 'stone' | 'wreath' })
-export function whereIs(isle: Isle, man: number, hour: number): Whereabouts | null {
+export function whereIs(isle: Isle, man: number, tick: number): Whereabouts | null {
   const { crew } = isle, m = crew?.men[man]
   if (!crew || !m?.post) return null
-  const since = isle.day - crew.day, goes = hour >= CREW.visits.from && hour < CREW.visits.to && (since <= CREW.daily || since % CREW.every === 0), all = goes ? memorials(isle) : []
+  const hunt = huntToday(isle), hour = hourAt(tick), hours = menAt(isle, m.post.area, m.post.building).length > 1 ? CREW.visits : CREW.alone
+  if (isOut(hunt, m.name, tick)) return null
+  const since = isle.day - crew.day, goes = !hunt && hour >= hours.from && hour < hours.to && (since <= CREW.daily || since % CREW.every === 0), all = goes ? memorials(isle) : []
   if (all.length && since % crew.men.length === man) return all[Math.floor(since / crew.men.length) % all.length]!
   const b = stands(isle, m.post)
   return b ? { kind: 'post', area: m.post.area, at: mid(doorOf(b)) } : null

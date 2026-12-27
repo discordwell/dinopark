@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { EndingCard } from '../../contract/game.ts'
 import { CREW } from '../data/areas.ts'
 import type { FbPiece } from '../frontback/park.ts'
+import { tickAt } from '../running/clock.ts'
 import { crewSays, goodMorning, worksHere } from '../view/crewWords.ts'
 import { TALK_OF } from '../view/runWords.ts'
 import { bigComes, morningAfterBig } from './bigOne.ts'
@@ -71,7 +72,7 @@ describe('where they are', () => {
     expect(menAt(crewPosted({ ...more, areas: houses(['yard']).areas }), 'landing', 700)).toHaveLength(4)
   })
   it('is, some of an afternoon, the stone of one who did not come back, or his wreath till it stands: another of them each day', () => {
-    const isle = withCrew(houses(['station']), came), hour = CREW.visits.from + 1, stone = { id: 5, kind: 'stone', spot: 900, turn: 'south', look: 0, ink: 0, day: 0, names: ['Okafor'] } as unknown as FbPiece
+    const isle = withCrew(houses(['station']), came), hour = tickAt(CREW.visits.from + 1), stone = { id: 5, kind: 'stone', spot: 900, turn: 'south', look: 0, ink: 0, day: 0, names: ['Okafor'] } as unknown as FbPiece
     expect(memorials(isle)).toEqual([])
     const wreath = withArea(isle, { ...isle.areas[0]!, site: { ...isle.areas[0]!.site, fallen: [{ name: 'Okafor', building: 700 }] } })
     expect(memorials(wreath).map((m) => m.kind)).toEqual(['wreath'])
@@ -79,7 +80,7 @@ describe('where they are', () => {
     expect(memorials(stands).map((m) => m.kind)).toEqual(['stone'])
     const who = (day: number, at: number): number[] => [0, 1, 2, 3].filter((i) => whereIs({ ...stands, day: isle.crew!.day + day }, i, at)!.kind === 'stone')
     expect([1, 2, 3, 4].map((d) => who(d, hour))).toEqual([[1], [2], [3], [0]])
-    expect(who(1, CREW.visits.from - 1)).toEqual([])
+    expect(who(1, tickAt(CREW.visits.from - 1))).toEqual([])
     expect(crewSays('Dana', 1, 0, [], ['Okafor'], true)).toContain('Okafor')
   })
 })

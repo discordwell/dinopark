@@ -536,8 +536,11 @@ export const DEEDS = {
 } as const
 /** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */
 export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3, wordDays: 4, kept: 6 } as const
-/** R408: the hours of an afternoon in which one of them stands at a stone or a wreath; for so many days every day, after that every so many. */
-export const CREW = { visits: { from: 13, to: 18 }, daily: 7, every: 3 } as const
+/**
+ * R408: the hours of an afternoon in which one of them stands at a stone or a wreath, and those of the evening for one who works alone; for so many days every day, after that every so many.
+ * R412, `hunt`: ticks after an escape is over till the truck is back at their door, and with a road between.
+ */
+export const CREW = { visits: { from: 13, to: 18 }, alone: { from: 19, to: 21 }, daily: 7, every: 3, hunt: { near: 24, road: 60 } } as const
 /**
  * R409: for how many days after the first morning each lies there; on its last a lorry comes from this hour on, one after another so many hours apart, stands by it so long (hours) and so
  * many metres ahead, and tows it so many metres an hour of the day; so many a day, and then two at a time.

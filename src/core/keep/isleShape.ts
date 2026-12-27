@@ -1,5 +1,5 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
-import type { Crew, CrewMan, LostMan, Passed, Post } from '../areas/crew.ts'
+import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Home } from '../areas/homes.ts'
 import type { Litter } from '../areas/litter.ts'
@@ -67,7 +67,11 @@ const bred = thing<Bred>({
   orders: list(order), filled: num, lastOrder: num, wrote: maybe(list(str)), jars: list(jar), breeds: list(breed), bought: recordOf(species, num),
 })
 
-const crew = thing<Crew>({ day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag, passed: maybe(thing<Passed>({ animal: str, was: str, now: str })) })
+const hunt = thing<Hunt>({
+  day: num, back: num, hurt: num, told: list(str), animals: list(thing<Hunted>({ name: str, species, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), by: orNull(oneOf('team', 'keepers')) })),
+  trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, hits: num, took: list(num), brought: list(num) })),
+})
+const crew = thing<Crew>({ hunt: maybe(hunt), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag, passed: maybe(thing<Passed>({ animal: str, was: str, now: str })) })
 type Did<K extends DeedKind> = Extract<Deed, { readonly what: K }>
 const deed: Shape<Deed> = either<'what', Deed>('what', {
   lamp: thing<Did<'lamp'>>({ what: oneOf('lamp'), area: heart, day: num, young: species }), held: thing<Did<'held'>>({ what: oneOf('held'), area: heart, day: num, who: num, by: str }),

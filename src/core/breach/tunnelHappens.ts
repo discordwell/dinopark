@@ -6,7 +6,7 @@
 import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { MetBelow, RoomsNight, TunnelThing, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { MetBelow, RoomHatch, RoomsNight, TunnelThing, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappens.ts'
@@ -16,10 +16,10 @@ import { createRng } from '../rng.ts'
 import { fromDoor } from './roomDoors.ts'
 import { hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
-export const tunnelMetres = (h: ZoneHatch): number => tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)
+export const tunnelMetres = (h: RoomHatch): number => tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)
 
 /** The place `metres` along a tunnel from its door, and the way toward its ladder there. */
-export function alongTunnel(h: ZoneHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } {
+export function alongTunnel(h: RoomHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } {
   let left = Math.max(0, metres)
   const legs = tunnelLegs(h)
   for (const [k, [a, b]] of legs.entries()) {
@@ -71,6 +71,8 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   // He went by its door and no farther: what was laid there is still to come, there or elsewhere.
   if (was.looks === true && hatch !== was.at) below = { ...rest, things: was.things.filter((t) => t.hatch !== was.at || t.since !== undefined) }
   if (hatch === null) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
+  // R402: an area's own way has what lives in it (wayIn.ts), and none of the keepers' tunnels' things.
+  if (room.hatches[hatch]!.own !== undefined) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
   if (was.at !== hatch) {
     const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], cards = decks(level, room, below, things)
     // R377: with the last siren wound it is quiet down there, but for one thing.

@@ -21,7 +21,7 @@ export default define('gate.wicket', (press, variant) => {
     m.box(paper, 1.016 * s, 1.54, 0, 0.33, 3.08, 0.52)
     m.box(rubber, 1.016 * s, 0.33, 0, 0.38, 0.66, 0.54)
     for (const y of [2.06, 2.36]) m.box(sea, 1.016 * s, y, 0, 0.35, 0.13, 0.54)
-    m.at([0, 2.94, 0.31 * s], s === 1 ? 0 : PI, () => numberPlate(m, variant, 0.93, 0.93))
+    m.at([0, 2.94, 0.31 * s], s === 1 ? 0 : PI, () => numberPlate(m, variant % 1000, 0.93, 0.93))
     m.surface = tile.armour
   }
   m.surface = tile.wicket
@@ -30,7 +30,8 @@ export default define('gate.wicket', (press, variant) => {
   m.shadowShape((c) => c.panel(ink, 0, 2.57, 0, 8, 0.47))
   // R369: from outside, the keepers' lantern on its post: behind this gate is a way down, and behind the animals' great one is none.
   m.surface = tile.enamel
-  m.at([-1.02, 1.42, 0.27], 0, () => keepersLantern(m), 0.8)
+  // R402: from 1000 on it is out, and off its post.
+  if (variant < 1000) m.at([-1.02, 1.42, 0.27], 0, () => keepersLantern(m), 0.8)
   const root = m.finish()
   const leaf = new Cut(press)
   leaf.surface = tile.wicket

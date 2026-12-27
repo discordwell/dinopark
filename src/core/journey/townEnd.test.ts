@@ -7,6 +7,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { callOf, darkFor } from '../breach/townRoad.ts'
+import { MORNING } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { distance } from '../geom/vec2.ts'
@@ -16,6 +17,7 @@ import { cardView } from '../view/cardView.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { startJourney } from './areas.ts'
 import { layLeg, onToLeg } from './legs.ts'
+import { offLine } from './roadLine.ts'
 import { pastGate } from './townEnd.ts'
 
 const isle = playIsle(3, landingZoo(3), 'sensible', 14, { desk: 'good' }).isle
@@ -80,6 +82,35 @@ describe("down from the town's gate (R355)", () => {
     expect(w.at.townWindow![0]).toBeLessThan(42)
   }, 120_000)
 
+  // far-8, 2026-12-27: "I walked up to them and it went black ... I had come an hour for these four, and I got four steps and no word more."
+  it('he has them for as long as he stands there (R403): whoever was heard says it again to his face, who knocked knocks, one takes his gun; it ends as he goes on between them', () => {
+    const from = atTheGate([]), heard = all.slice(1, 3), knocked = all[0]!, night: BreachAct = { ...from, breach: { ...from.breach, men: { since: 0 as Tick, calm: 0 as Tick, heard: [...heard] }, pipe: { at: 0 as Tick, by: knocked, away: true } } }
+    let stood = 0, armed: boolean | undefined
+    const stays = 70
+    const w = walked(night, (a) => {
+      const l = a.breach.leaving, on = walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }
+      if (l?.calls === undefined || distance(a.breach.player.at, pastGate(town.gate, 92.2, -3.2)) > 1.2) return on
+      stood++
+      if (stood === (stays - 1) * TICK_HZ) armed = a.breach.armed
+      return stood < stays * TICK_HZ ? IDLE_INPUT : on
+    })
+    const owed = w.events.flatMap((e) => (e.kind === 'townOwes' ? [`${e.member} ${e.how}`] : []))
+    expect(owed).toEqual([`${Math.max(...all)} lamp`, `${knocked} knocks`, ...heard.map((m) => `${m} says`), `${Math.min(...all)} gun`])
+    expect(armed).toBe(false)
+    expect(stood / TICK_HZ).toBeGreaterThanOrEqual(stays)
+    expect(w.seconds).toBeGreaterThan(w.at.townName!.at(-1)! + stays)
+    expect(w.at.townOwes![0]).toBeGreaterThan(w.at.townName!.at(-1)!)
+  }, 120_000)
+
+  it('they make room and nobody of them stands in another, nor in the way he goes on by', () => {
+    const at = town.among, line = town.way.at.map(([x, z]) => ({ x, z }))
+    for (const [i, p] of at.entries()) {
+      for (const q of at.slice(i + 1)) expect(distance(p, q)).toBeGreaterThan(1)
+      expect(offLine(line, p).d).toBeGreaterThan(0.9)
+      expect(offLine(line, p).d).toBeLessThan(3.4)
+    }
+  })
+
   // far-4, 2026-12-24: "The card says Okafor is alive. I had seen him gone in the first seconds ... It also names a Lindqvist. I had never heard of a Lindqvist."
   it('names on the card whom the claw took as dead, and nobody he has not heard of', () => {
     const { detail } = road.level, w = walked(atTheGate([])), card = cardView(w.ended), name = (m: MemberId): string => road.park.detail.find((d) => d.id === m)!.name
@@ -90,6 +121,15 @@ describe("down from the town's gate (R355)", () => {
     expect(card.living).not.toContain(name(detail.inRoom!))
     for (const m of [...detail.culled, ...detail.injured]) if (m !== detail.inRoom) expect(said).not.toContain(name(m))
     for (const m of all) expect(card.living).toContain(name(m))
+  }, 120_000)
+
+  // far-8, 2026-12-27: "Nobody told me what became of the 26 guests."
+  it('says on the card how many guests were on the island, how many had got out, and how many nobody has found: those the morning still has', () => {
+    const card = cardView(walked(atTheGate([])).ended), on = Math.round(isle.guests)
+    if (card.card !== 'ending') throw new Error(card.card)
+    expect(on).toBeGreaterThan(20)
+    const said = card.lines.join(' ').match(/(\d+) guests were on the island\. (\d+) got out by the town road.*the other (\d+)\./)!.slice(1).map(Number)
+    expect(said).toEqual([on, on - Math.round(on * MORNING.guests), Math.round(on * MORNING.guests)])
   }, 120_000)
 
   it('shows nothing of the town before the dark is over, and nothing but his own steps is heard in it', () => {

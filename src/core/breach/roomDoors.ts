@@ -28,6 +28,8 @@ export function fromDoor(h: RoomHatch, p: Vec2): number {
  * journey alone. A pen its own tyrannosaurus is up and about in is not counted as a way.
  */
 export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel, came: PenId): PenId | undefined {
+  // R402: what hangs in an area's own way has no bolt.
+  if (room.hatches.find((h) => h.pen === came)?.own !== undefined) return undefined
   const others = room.hatches.filter((h) => h.pen !== came && !(h.hold === 'held' && level.animals.find((a) => a.pen === h.pen)?.species === 'tyrannosaurus'))
   return room.hall !== undefined && others.length >= ROOM_ART.door.waysLeft ? came : undefined
 }

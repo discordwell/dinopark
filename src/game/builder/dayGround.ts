@@ -6,7 +6,7 @@
 import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { onRelief } from '../../core/view/dayRelief.ts'
+import { onRelief, reliefAt } from '../../core/view/dayRelief.ts'
 import { reliefMesh } from './dayRelief.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -18,6 +18,8 @@ export interface DayGround {
   readonly group: Object3D
   /** The day's scenery on it. The same views give the same answer. */
   on(views: readonly EntityView[]): readonly EntityView[]
+  /** Metres it stands over the lawn at a place: whoever is there stands so much higher (D287). */
+  up(x: number, z: number): number
 }
 
 export interface DayGrounds {
@@ -47,6 +49,7 @@ export function createDayGrounds(): DayGrounds {
         if (out === undefined) laid.set(views, (out = onRelief(relief, views)))
         return out
       },
+      up: (x, z) => reliefAt(relief, x, z),
       dispose() {
         group.removeFromParent()
         group.geometry.dispose()

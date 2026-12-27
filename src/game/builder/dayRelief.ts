@@ -6,7 +6,7 @@
 import type { Mesh } from 'three'
 import { Cut, lookStock, tile, type V } from '../../assets/looks/brochure/index.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { LEAST, type Relief } from '../../core/view/dayRelief.ts'
+import { squareOf, type Relief } from '../../core/view/dayRelief.ts'
 
 const degrees = (d: number): number => (d * Math.PI) / 180
 /** Metres along the ground, toward the eye, that a metre of wall covers of what lies before it. */
@@ -48,10 +48,10 @@ export function reliefMesh(r: Relief): Mesh {
     }
   }
   for (let j = 0; j + 1 < r.rows; j++) for (let i = 0; i + 1 < r.cols; i++) {
+    const q = squareOf(r, i, j)
+    if (!q) continue
     const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
-    if (Math.max(a[1], b[1], c[1], d[1]) < LEAST) continue
-    // Split along the shorter way over, so that a crest is a line and not a saw.
-    if (Math.abs(a[1] - c[1]) < Math.abs(b[1] - d[1])) { tri(a, b, c); tri(a, c, d) } else { tri(a, b, d); tri(b, c, d) }
+    if (q.folds === 'ac') { tri(a, b, c); tri(a, c, d) } else { tri(a, b, d); tri(b, c, d) }
   }
   for (const w of r.drops) {
     const [dx, dz] = [TO_EYE.x * COVERS * w.deep, TO_EYE.z * COVERS * w.deep]

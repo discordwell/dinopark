@@ -8,6 +8,7 @@
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { BreachSnapshot } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { PackSpecies } from './park.ts'
 import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
@@ -15,6 +16,7 @@ import type { HallWork } from '../core/data/halls.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
+import type { WayIn } from '../core/data/waysIn.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
 
@@ -48,6 +50,8 @@ export interface RoomHatch {
   readonly mouth: Vec2
   /** home/rooms: the tunnel turns a right angle here on its way from the mouth to the ladder. Absent: it runs straight. */
   readonly bend?: Vec2
+  /** R402: it is no hatch but the area's own way down to its hall, and this is which (src/core/data/waysIn.ts). Absent: a hatch, its ladder and its tunnel. */
+  readonly own?: WayIn
   /**
    * The keeper's gate in the pen's fence, on the side nearest the hatch: its middle on the fence line, the yaw its face
    * looks out of the pen (as PlayerState.yaw), and the two points E puts you at, a step inside and a step outside.
@@ -272,6 +276,23 @@ export interface TrolleyNight {
   readonly happens?: { readonly what: RideHappens; readonly metres: number; readonly since?: Tick; readonly over?: Tick }
 }
 
+/** R402: an area's own way down as this night has it (src/core/breach/wayIn.ts), from when he first set foot in it. */
+export interface WayNight {
+  /** Who sleeps along it, by its places (wayPlaces.ts waySpots): how far from sleep, 0 to 1; and since when it is up. */
+  readonly stirs: readonly number[]
+  readonly woke: readonly (Tick | null)[]
+  /** Where along it he was a tick ago, metres from the hall's door, and which way he last went: 1 outward. */
+  readonly was: number
+  readonly goes: 1 | -1
+  /** feed: who walks on the boards over him. `knows` 0 to 1; `does` since `since`; `spot` the hole it runs to or has its head in; `still` the seconds he has given it nothing; `here` the seconds it has been there. */
+  readonly over?: { readonly actor: ActorId; readonly kind: PackSpecies; readonly metres: number; readonly goes: 1 | -1; readonly knows: number; readonly does: 'walks' | 'runs' | 'head' | 'gone'; readonly since: Tick; readonly spot?: number; readonly still: number; readonly here: number }
+  /** When he was last bitten or thrown down in it. */
+  readonly struck?: Tick
+  /** nest: when she last stamped over him; and when one of the small ones set out after him, none having been woken. */
+  readonly mother?: Tick
+  readonly after?: Tick
+}
+
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
@@ -293,6 +314,8 @@ export interface RoomsNight {
   /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */
   readonly trolleys?: readonly TrolleyNight[]
   readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number }
+  /** R402: the area's own way down. Absent: it has none, or he has not been in it. */
+  readonly way?: WayNight
   /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
   readonly turns?: { readonly since: Tick; readonly goes?: true }
   /** E, down still, has done something already: held on it opens no gate as well. */
@@ -332,6 +355,11 @@ export type RoomsEvent =
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** R384: the trolley: he takes its bar, or swings it over to him; steps off, or jumps; it is braked, bites in the corner, runs against its stop or what lies on the rails, or pushes that aside; and what happens on a ride begins. `hard`: 0 to 1. */
   | { readonly kind: 'trolley'; readonly what: 'takes' | 'swings' | 'leaves' | 'jumps' | 'brakes' | 'corner' | 'bangs' | 'strikes' | 'aside' | 'happens'; readonly of?: RideHappens; readonly at: Vec2; readonly hard: number }
+  /**
+   * R402, in an area's own way down: one that sleeps lifts its head, wakes, throws him down with its wing, or goes over his back; the heap's mother stamps over him; a hunter comes on the boards, has its head in at a hole,
+   * has his arm, or lets it be; a small one goes after him.
+   */
+  | { readonly kind: 'way'; readonly way: WayIn; readonly what: 'lifts' | 'wakes' | 'wing' | 'passes' | 'mother' | 'comes' | 'head' | 'bites' | 'lets' | 'after'; readonly at: Vec2; readonly by?: PackSpecies }
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
   /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */

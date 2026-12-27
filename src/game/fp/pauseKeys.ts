@@ -11,6 +11,8 @@ const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
   [['night.run'], 'run'],
   [['night.low'], 'get down, and again, up; held, down while you hold it'],
   [['night.use'], 'use what your hand goes to'],
+  // R404 (playtest far-8: a bandage carried for three hours, and its key "found by guessing"): it is the same key, held.
+  [['night.use'], 'held, where nothing is after you: bind a wound, with a bandage'],
   [['night.map'], 'the map'],
   [['night.fire'], 'fire'],
   [['night.aim'], 'raise the gun'],

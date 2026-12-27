@@ -876,6 +876,13 @@ the roads, the jeep he left where it stopped, and the trees across a road, each 
 helicopters have a day more. What stood below ground nobody sees by day. By the town's gate its lamp stands, and the street behind it has its walls. Undo: `LITTER.lies` 0 and no `litter` in the morning's entry. `src/core/areas/litter.ts`,
 `src/core/journey/leavesLying.ts`.
 
+**R412. They were the ones in the truck.** The coordinating session's (2026-12-27, `home/after`), reversible; a playtester set the station on an animal that was out, the second dart hit, and it went to the four "to thank them: nobody on the
+grass ... Not a line about the hunt from any of them. A little let down." So the report of an escape says who brought it home, by name, where men of the four work at the house that went ("Reyes and Marsh brought Sprout home."), and only what
+they did: put to sleep by them and fetched by the keepers is said so. When they are back all of them stand before their door till the next morning, and each pointed at tells his part of it once: who had the wheel, who the darts, what it did.
+Where people were hurt or it died none of them makes light of it; nothing is a reproach, and nothing is advice. By day there is always somebody before a door they work at, in sight and not behind their house; one who works alone goes to the
+stone or the wreath in the evening. While the truck is out the house's card says "Out with the truck." Nothing of it is pointed to. Whoever stands on a slope stands on it, and so does what the player sets there. Undo: `huntOf` null.
+`src/core/areas/hunt.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`, `src/game/areas/standing.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
@@ -926,6 +933,23 @@ twice like a driving test", then fifty seconds of it with a raptor at the door a
 had been a rail with a wheel on it. So: from standing or at a walk it comes round within the road and its banks in one go; a turning taken a little late is still taken; the arrow blinks early enough for the pace he goes at;
 backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
 heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
+
+**R402. Never the same way twice.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; a playtester who had gone through the whole night and loved it (far-8): "the same job four times over makes it longer than its story is";
+three others before him said the same in their words. The wheel wound by hand in every keepers' room is the owner's and stays, and so does the first park's way: the hatch in a pen, which teaches it. In every other area the way TO the wheel is
+another: its own house has a way down that is no hatch, made of what stands there, with somebody living in it, something one can do wrong in it, and one thing it gives that no other does. He is to see and hear at the gate that this area is
+another one: a board with a picture of its way, one after another to the house, lit, with no word and no arrow; and one sound that carries. On the paper the house has that picture and the way is drawn under the ground as a gallery is on a
+plan. The pens' hatches are all there, and lead down as ever, for whoever looks for them on the map: only the lanterns of their gates are out. The keepers' rooms are never broken into (R179), and nothing comes into these ways either: a head
+through a hole in the boards, a wing past the net, her weight on the roof; each warns first, whoever is hurt is no worse for a second one, and nobody dies there. He says nothing at a later gate: no recorded line is true there. Built so far:
+under the barn at the stables, through the nest at the hatchery, along the nets at the cliffs. Undo: `WAY_OF` empty (src/core/data/waysIn.ts).
+
+**R403. Under the lamp he has them for as long as he stands there.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; it goes on from R355. The same player: "I had come an hour for these four, and I got four steps and no word
+more." Come among them, their names said, he has them turn to him and make room, half a ring round him; where one is dead there is a gap in it. Then each who has something of this night to say or do does it: one takes the lamp up off the ground;
+who knocked in the tunnels knocks on the lamp's post as he did on the pipe; whoever was heard on the radio says it again to his face, in the recorded words; one takes the gun out of his hand. Nobody says what he did not say that night, and no
+word is new. It grows dark when he goes on down the street between them, and they with him, and not before. Stood long enough, one of them goes some steps on and looks back. Their voices come from where they stand. The card says of the guests
+what is known that night: how many there were, how many had got out by the town road before its gate was shut, and how many nobody has found. Undo: `TOWN_END.among.metres` and `one` to 0 leaves them standing; `Journey.guests` left out.
+
+**R404. The key that binds a wound is named once.** The coordinating session's (2026-12-27, `home/ways-in`), reversible. The same player carried a bandage for three hours and found its key "by guessing", on the last road. The first time he is hurt
+and has one, and his hand would go to his arm, one line names the key, as one names the map's and one the lamp's, and never again; and it stands on the sign every night opens with and every pause shows. Undo: `BIND_ASKS` 0.
 
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one

@@ -105,8 +105,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   the road once a hall has sounded, the next area once he is a little way down one arm. A save has the journey and the night on it, and lays the
   same ground again. Between two legs lies a gate, and he
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
-  them. Out there it stays light for as long as he stands, looks about or turns back. It grows dark once he goes on along the road (a playtester of 2026-12-24 went out by both of
-  its gates "by accident"). The town's gate shuts in the same way, and what comes after it is below.
+  them. Once they are shut it grows dark as he goes on along the road, and not for looking about (a playtester of 2026-12-24 went out by both of its gates "by accident");
+  or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work. The town's gate shuts in the same way, and what comes after it is below.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
@@ -118,6 +118,12 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods' is
   dug round the trunk of their oldest tree, with a stove whose smoke goes up by every hatch and sends off what stands there; the town road's is where those who worked here changed and waited, and its shift bell calls the
   hunters to the ground over it (R370). Only the damper has to be found.
+- **An area's own way down** (R402; `src/core/data/waysIn.ts` has every number, `src/core/breach/wayPlaces.ts` where its pieces lie, `src/core/breach/wayIn.ts` who lives in it, `src/core/view/wayInView.ts` shows it, `src/core/journey/waySigns.ts`
+  lays its boards; art `src/assets/looks/brochure/ways`): the hatch of the area's house is none (`RoomHatch.own`), and the hall is laid 66 to 82 m from it (44 to 50 at the hatchery). *Stables*, `feed`: the trap in the manger, and under the barn's
+  boards; a hunter walks on them over him, hears a walk and not a creep, runs to the next hole on his way, has its head in at it and growls; still, it goes; under it, it has his arm. *Hatchery*, `nest`: under the quilt in the mother's straw, on his
+  knees; heaps of small ones asleep: one lifts its head, and he is still till it lies down; two heaps up, and she stamps over him, the lamps go, and hunters are called; none woken, one of them comes after him into the hall. *Cliffs*, `nets`: planks
+  along the face of the gorge; those that hang asleep hear a step but in a gust; one that wakes screams and beats by him, and has whoever stands upright down. The mother's nest house is the one nearest the gate. `tools/look/way-frames.ts` photographs
+  each, `tools/play/ways.ts --in=own|pens` plays nights by it or without it, `tools/play/waysIn.ts` says what lies between gate and hall on many islands. Counted on 24: hatchery 23 nights, stables 19, high land 10, cliffs 9, woods 4, range 3, town road 1.
 - **The tunnels** (`src/core/data/tunnelHappens.ts`): the lamps go out toward him and come back; knocks on a pipe; steam; a loudspeaker; a barrow; a telephone; feet that keep his pace overhead on the
   landing, small ones in the duct at the hatchery, elsewhere what gathers over that hall. Each once in a night, and so are the keepers' things that stand along the way, dealt out over the areas.
 - **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
