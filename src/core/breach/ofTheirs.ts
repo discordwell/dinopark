@@ -128,7 +128,7 @@ export function stepOfTheirs(level: BreachLevel, b: BreachState, events: GameEve
   const calls = calling(level, b, events, near), who = [REYES, LINDQVIST].find((m) => fresh(`own.${m}`) && lives(m) && calls.some((l) => l.carer === m && (m === REYES || hunts(l))))
   if (who !== undefined) t = { ...t, heard: { by: who, at } }
   if (t.heard !== undefined && (seconds(b, t.heard.at) > T.answers || t.heard.at > at)) { const { heard: _h, ...rest } = t; t = rest }
-  if (t.heard !== undefined && free && lives(t.heard.by)) { const { heard, ...rest } = t; t = rest; return says(`own.${heard.by}`, heard.by, { call: true }) }
+  if (t.heard !== undefined && free && lives(t.heard.by)) { const { heard, ...rest } = t; t = rest; return says(`own.${heard.by}`, heard.by, seconds(b, heard.at) < 1 ? { call: true } : {}) }
 
   const stays = t === was ? b : { ...b, theirs: t }
   if (!free) return stays
