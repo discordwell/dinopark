@@ -48,8 +48,8 @@ export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
 /** Whether what stands at `p`, `high` over the ground, could be seen by him, or heard. */
 function near(level: BreachLevel, b: BreachState, p: Spot, metres: number): boolean {
   const you = b.player, d = distance(p, you.at)
-  // Below the ground he hears what treads over him, and in a hut he sees nothing.
-  if (you.underground !== null || you.inside !== null) return d <= A.below
+  // Below the ground he hears what treads over him, and sees nothing. A hut has a door and a window.
+  if (you.underground !== null) return d <= A.below
   return d <= metres || (d <= A.sees && clear(level, yourEye(level, you), p))
 }
 

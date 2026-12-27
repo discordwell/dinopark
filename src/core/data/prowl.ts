@@ -306,7 +306,7 @@ export const PROWL_VOICES = {
  * R431 (animals/again.ts, journey/cameAlong.ts): where he owns fewer hunters than the night has places for, those he has are met again. Undo: `HIS_HUNTERS.again` false (data/journey.ts).
  */
 export const AGAIN = {
-  /** Every so many ticks it is asked whether one is about him: so near that he could hear it, or so near that he could see it, with nothing between. `below`: from under the ground, or from a hut. */
+  /** Every so many ticks it is asked whether one is about him: so near that he could hear it, or so near that he could see it, with nothing between. `below`: from under the ground. */
   looks: 15, hears: 46, sees: 110, below: 20,
   /** Out of that for so many seconds it is left behind. */
   behind: 20,

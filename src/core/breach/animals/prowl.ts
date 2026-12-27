@@ -15,7 +15,7 @@ import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { FODDER } from '../../data/animals.ts'
-import { BANG, GRAZE, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
+import { AGAIN, BANG, GRAZE, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
@@ -703,9 +703,10 @@ export function goesAlong(level: BreachLevel, b: BreachState, at: Vec2, metres: 
   return sent === null ? null : b.prowl!.map((m) => (m.pack === of.pack ? { ...sent, visits: { ...sent.visits!, under: true, hurries: after(b.tick, 30) } } : m))
 }
 
-/** R384: a pair that is about nothing and near `at`: the nearest within `metres`; where none is, the nearest of them all, set down `brought` metres from there, for he is under the ground and sees nothing of it. */
+/** R384: a pair that is about nothing and near `at`: the nearest within `metres`; where none is, the nearest of them all, set down `brought` metres from there, for he is under the ground and sees nothing of it. R431: only one that has had the time to come there since it was last about him. */
 export function bringsNear(level: BreachLevel, b: BreachState, at: Spot, metres: number, brought: number): { readonly state: BreachState; readonly pack: PackId } | null {
-  const near = calmPairs(level, b, at, Infinity)[0]
+  const intime = ({ m, d }: { readonly m: PairMind; readonly d: number }): boolean => d <= metres || (d * AGAIN.winds) / PASSES.hurryPace <= ((b.tick as number) - ((m.about ?? 0) as number)) / TICK_HZ
+  const near = calmPairs(level, b, at, Infinity).find(intime)
   if (near === undefined) return null
   if (near.d <= metres) return { state: b, pack: near.m.pack }
   for (let k = 0; k < 12; k++) {

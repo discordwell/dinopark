@@ -88,7 +88,7 @@ export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean
       if (!dead && fell.has(key)) say(`${now} ${b.tick}: ${h.name} is there again and had fallen`)
       if (dead) fell.add(key)
       const last = was.get(key), metres = last === undefined || fresh ? 0 : Math.hypot(a.at.x - last.at.x, a.at.z - last.at.z), first = last === undefined || !legsOf.has(`${now}:${key}`)
-      if (last !== undefined && !first && !last.dead && b.tide === undefined && metres > 8) say(`${now} ${b.tick}: ${h.name} went ${metres.toFixed(1)} m in ${night - last.tick} ticks`)
+      if (last !== undefined && !first && !last.dead && b.tide === undefined && metres > 8 && metres > (9 * (night - last.about)) / TICK_HZ) say(`${now} ${b.tick}: ${h.name} went ${metres.toFixed(1)} m in ${night - last.tick} ticks, last by him ${((night - last.about) / TICK_HZ).toFixed(0)} s ago; ${a.mode} ${a.prowl?.does ?? ''}, he ${b.player.jeep ? 'in the jeep' : b.rooms?.ride ? 'on the trolley' : b.player.underground !== null ? 'below' : 'above'}, ${distance(a.at, b.player.at).toFixed(0)} m off`)
       if (first) {
         legsOf.add(`${now}:${key}`)
         const from = level.road?.ends[0]!.at ?? level.way!.town.gate.at, in_ = Math.hypot(a.at.x - from.x, a.at.z - from.z), had = last === undefined ? Infinity : (night - last.about) / TICK_HZ
@@ -127,7 +127,7 @@ function play(way: string, seed: number, days: number): Played {
       near.set(key, tick)
     }
   }
-  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, () => {}, undefined, undefined, undefined, watch) as unknown as Omit<Played, 'met' | 'kinds' | 'down'> & { readonly downAll: number; readonly legs: readonly Omit<Leg1, 'meets'>[] }
+  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, TRACE ? (text) => console.error(text) : () => {}, undefined, undefined, undefined, watch) as unknown as Omit<Played, 'met' | 'kinds' | 'down'> & { readonly downAll: number; readonly legs: readonly Omit<Leg1, 'meets'>[] }
   return { way, seed, ended: r.ended, minutes: r.minutes, hurts: r.hurts, again: r.again, fired: r.fired, found: r.found, down: r.downAll, met: met.size, kinds: KINDS.map((_, i) => [...met.values()].filter((k) => k === i).length), by: r.legs.map(({ leg, minutes, hurts, again }, i) => ({ leg, minutes, hurts, again, meets: [...meets.values()][i] ?? 0 })), wrong: same.wrong, went: same.went, came: same.came }
 }
 
