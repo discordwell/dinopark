@@ -1,4 +1,4 @@
-/** R417: the one tear in the cloud of a night (data/moon.ts): when it comes, and who stands in its light. */
+/** R424: the one tear in the cloud of a night (data/moon.ts): when it comes, and who stands in its light. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { LandLevel } from '../../contract/land.ts'
@@ -7,7 +7,7 @@ import { MOON as M } from '../data/moon.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { forward, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { groundOf, surfaceAt } from '../land/ground.ts'
+import { groundOf, onCrossing, surfaceAt } from '../land/ground.ts'
 import { quiet } from './menHeard.ts'
 
 const smooth = (k: number): number => k * k * (3 - 2 * k)
@@ -77,6 +77,18 @@ export function worthAMoon(land: LandLevel, at: Vec2, yaw: number, road: number)
   }
   return open >= all * 0.6 && (water >= W.water || (road >= W.road && open >= all * W.open))
 }
+/** Whether there is something near him to go behind from its light (MOON.cover); on a bridge there is not. */
+export function coverBy(land: LandLevel, at: Vec2, yaw: number): boolean {
+  const g = groundOf(land), C = M.cover
+  if (land.crossings.some((c) => c.kind === 'deck' && onCrossing(c, at.x, at.z) !== null)) return false
+  let n = 0
+  for (let i = 0; i < C.bearings; i++) for (const r of C.at) {
+    const to = forward((i * 2 * Math.PI) / C.bearings), p = { x: at.x + to.x * r, z: at.z + to.z * r }
+    // Where a thing itself stands he does not.
+    if (topAt(land, p.x, p.z) === 0 && shaded(land, { ...p, y: surfaceAt(g, p.x, p.z) + C.high }, yaw)) n++
+  }
+  return n >= C.least
+}
 const nearLine = (line: readonly (readonly [number, number, number])[], half: number, p: Vec2): boolean => line.some((b, i) => {
   if (i === 0) return false
   const a = line[i - 1]!, [ux, uz] = [b[0] - a[0], b[1] - a[1]], l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((p.x - a[0]) * ux + (p.z - a[1]) * uz) / l2))
@@ -89,7 +101,7 @@ export function stepMoon(level: BreachLevel, b: BreachState, journey: Journey | 
   if (!M.on || b.moon !== undefined || journey === undefined || level.road === undefined || level.land === undefined || b.hands === undefined || b.leaving !== undefined || b.tick % EVERY !== 0) return b
   if (b.tick < M.after * TICK_HZ || !quiet(b) || (b.men !== undefined && b.tick - b.men.calm < M.calm * TICK_HZ)) return b
   const { at, yaw } = b.player
-  if (!worthAMoon(level.land, at, yaw, journey.seen.length)) return b
+  if (!worthAMoon(level.land, at, yaw, journey.seen.length) || !coverBy(level.land, at, yaw)) return b
   const to = forward(yaw)
   return { ...b, moon: { from: b.tick, at: { x: at.x + to.x * M.ahead, z: at.z + to.z * M.ahead }, yaw } }
 }

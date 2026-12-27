@@ -5,7 +5,7 @@ import { signFragment, signVertex } from './wayout.ts'
 import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
-import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
+import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS } from './illumination.ts'
 import { FAR_FRONT as front, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
@@ -289,7 +289,7 @@ function printShop(night: boolean) {
         return .23*(1.-4.6*d.x*d.x)>abs(d.y) ? abs(d.y) : -1.;
       }
       void outputInk(vec3 colour, float edge, float gradient) {
-        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1.);
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1./gl_FragCoord.w>dp.fog.far+8.2 ? ${SAYS.far} : 1.);
         else {
           gl_FragColor=sRGBTransferEOTF(vec4(colour,1.));
           #include <colorspace_fragment>

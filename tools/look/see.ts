@@ -3,7 +3,7 @@
 // Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
 // for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
 //   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter so many metres on the way there
-//   --moon   with the night's one tear in the cloud before him at each place (R417), half way through its twenty seconds
+//   --moon   with the night's one tear in the cloud before him at each place (R424), half way through its twenty seconds
 //   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
 //            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'

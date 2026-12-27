@@ -15,8 +15,8 @@ import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 interface Shadows {
   readonly ground: Earth
   clear(): void
-  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning throws from it, metres, and which way (as an entity's facing). */
-  shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number }): void
+  /** Its shadow under it, half so wide and so long; `thrown`: half the length of one that lightning or the moon throws from it, metres, which way (as an entity's facing), and how wide to each side it is at the least. */
+  shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number; readonly wide: number }): void
 }
 
 /** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
@@ -54,7 +54,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
   const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }, lane = { value: new T.Vector2() }
-  /** R417: the night's one tear in the cloud (FirstPersonView.moon). */
+  /** R424: the night's one tear in the cloud (FirstPersonView.moon). */
   const moonAt = { value: new T.Vector3() }, moonTo = { value: new T.Vector3() }
   let drawn = false
   const { drops, feet, thins, shelter } = squall(ground)
@@ -93,7 +93,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         z += Math.cos(thrown.way) * thrown.half
         length = thrown.half + length * 0.5
         // From fifty metres off anything narrower is less than a row of the picture.
-        width = Math.max(width, BOLT.wide)
+        width = Math.max(width, thrown.wide)
         angle = thrown.way
       }
       shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)

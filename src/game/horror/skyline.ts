@@ -8,6 +8,7 @@ import type { Skyline } from '../../contract/journey.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { SKYLINE as K } from '../../core/data/skyline.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
@@ -75,7 +76,7 @@ export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.
         vec3 eye=normalize(world-cameraPosition), air=stripAt(eye);
         // Blacker than the sky it stands on, and the farther the more of the night's air before it.
         float haze=.24*smoothstep(120.,${K.far.toFixed(1)},away);
-        gl_FragColor=vec4(screen(mix(vec3(.004,.006,.008),air,haze),.5),1.);
+        gl_FragColor=vec4(screen(mix(vec3(.004,.006,.008),air,haze),.5),${SAYS.far});
       }`,
   })
   const object = new T.Mesh(geometry, material)

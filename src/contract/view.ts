@@ -590,7 +590,7 @@ export interface FirstPersonView {
   readonly over?: number
   /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */
   readonly sky?: number
-  /** R417: a tear in the cloud: how far it is open, 0 to 1, where the middle of its light lies on the land, and which way the moon stands (a yaw). Absent: it is shut. */
+  /** R424: a tear in the cloud: how far it is open, 0 to 1, where the middle of its light lies on the land, and which way the moon stands (a yaw). Absent: it is shut. */
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView

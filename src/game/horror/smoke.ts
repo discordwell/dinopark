@@ -9,6 +9,7 @@ import { Cut, random, type V } from '../../assets/looks/brochure/ink.ts'
 import { journeyHand } from '../../assets/looks/brochure/journey/index.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { wetGLSL, wetSkin } from './wetSkin.ts'
 
 /** It is drawn at this distance from the eye, inside the clip planes, scaled to match. */
@@ -49,7 +50,7 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
         float hot=max(0.,ink.r-max(ink.g,ink.b)), flicker=.86+.09*sin(clock*7.3+world.x*3.)+.05*sin(clock*13.7+world.y*5.);
         vec3 c=ink*(.34+.9*hot*flicker);
         float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.8*smoothstep(.12,.5,hot));
-        gl_FragColor=vec4(screen(mix(c,air,haze),.6),1.);
+        gl_FragColor=vec4(screen(mix(c,air,haze),.6),${SAYS.far});
       }`,
   })
   const each = all.map(({ at, strength }, i) => {

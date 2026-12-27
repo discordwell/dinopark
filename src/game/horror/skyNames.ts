@@ -9,7 +9,8 @@ import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
-import { SAYS, stripGLSL } from './dark.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
+import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
