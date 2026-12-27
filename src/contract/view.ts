@@ -586,6 +586,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
+  /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */
+  readonly sky?: number
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */

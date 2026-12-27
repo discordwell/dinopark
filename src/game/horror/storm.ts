@@ -25,6 +25,8 @@ export function underLid(lid: number, x: number, y: number): boolean {
 const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 } as const
 /** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
+/** R402, lightning over the high land at its brightest: what it adds to the light that lies on everything and to the light from above that gives the ground its shape, and to the air far off. The ground is to be pale under it and whoever walks there dark. */
+const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095] } as const
 /** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
 function carried(own: { readonly power: number; readonly spread: number; readonly by: number }, flash: number, k: number) {
   const B = LAMP.beam, mix = (a: number, b: number): number => a + (b - a) * k
@@ -52,6 +54,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const rainClock = { value: 0 }
   /** How far the eye is over the mist (FirstPersonView.over). */
   const over = { value: 0 }
+  /** How bright lightning stands over the land (FirstPersonView.sky). */
+  const bolt = { value: 0 }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
@@ -99,12 +103,12 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...(lantern.value > 0 ? { eye: carried({ power: EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value) } : typeof base.eye === 'object' ? { eye: { ...base.eye, from: EYE.from, widens: EYE.widens } } : {}),
     } : ({
       ...base,
-      fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
+      fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003 + BOLT.air[0] * (view.sky ?? 0), 0.006 + BOLT.air[1] * (view.sky ?? 0), 0.009 + BOLT.air[2] * (view.sky ?? 0)] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
       // R326: from the head of his coaster's climb, higher than any tower, the land lies in the sky's own light under him.
-      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : (landed ? 0.027 : 0.013) + 0.026 * Math.max(0, (view.over ?? 0) - 1),
+      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : (landed ? 0.027 : 0.013) + (view.sky === undefined ? 0.026 * Math.max(0, (view.over ?? 0) - 1) : BOLT.ambient * view.sky),
       // The sky's own light is what gives a bank its shape where no lamp is.
-      lambert: (landed ? 0.085 : 0.029) + 0.07 * Math.max(0, (view.over ?? 0) - 1),
+      lambert: (landed ? 0.085 : 0.029) + (view.sky === undefined ? 0.07 * Math.max(0, (view.over ?? 0) - 1) : BOLT.lambert * view.sky),
       // The mist lies at your feet and, over the land, in every cut below them.
       mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
@@ -126,6 +130,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
+      bolt.value = below ? 0 : view.sky ?? 0
       thins.value = Math.min(1, Math.max(0, (over.value - 0.9) / 0.8))
       rainClock.value = seconds % 60
       shelter(roofBy(view.entities, stage.camera.position))
@@ -152,6 +157,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         lid,
         well,
         over,
+        bolt,
         rainClock,
         earthMap: ground.map,
         earthFrame: ground.frame,
@@ -176,7 +182,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform mat3 basis;
       uniform vec3 origin;
       uniform vec3 well;
-      uniform float span, lid, over, rainClock, lantern;
+      uniform float span, lid, over, rainClock, lantern, bolt;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -213,7 +219,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         } else {
           c *= 1.-.19*edge;
           // From over the mist the dark closes in farther off.
-          float range = smoothstep(19.+15.*over,32.+26.*over,r);
+          // But not while lightning stands over it (R402): then the land lies there as far as he sees.
+          float range = smoothstep(19.+15.*over,32.+26.*over,r)*(1.-bolt);
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
           vec3 pos=origin+metres*ray;
           vec3 here=lie(pos.xz);
