@@ -3,7 +3,7 @@ import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { GRIP, ROUND_SIZE, type Grip } from './grip.ts'
-import { blend, createHand, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
+import { blend, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
 import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
@@ -231,7 +231,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   haze.mesh.name = 'smoke'
   root.add(haze.mesh)
 
-  const right = createHand(press, 1), left = loads.createHand(press, -1)
+  const right = loads.createHand(press, 1), left = loads.createHand(press, -1)
   right.mesh.name = 'right hand'
   left.mesh.name = 'left hand'
   // 537: his right arm is bare to the elbow while it is dressed, and stays so: the coat's sleeve is pushed up over it.

@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { Press } from '../ink.ts'
 import type { HandMesh, HandPose } from './hand.ts'
-import { own } from './gripOwn.ts'
+import { nearHand } from './nearHand.ts'
 
 /**
  * The coordinating session, 2026-12-27, of the loading: "Nobody holds the round ... there is air between brass and skin in every one of the six. Thumb and forefinger have to be on it, one at each side below the rim;
@@ -33,7 +33,7 @@ export interface Grip {
 }
 
 /** The hand he loads with. */
-export const GRIP: Grip = own
+export const GRIP: Grip = nearHand
 
 /** The hand's turn in the gun's frame when `way` of it looks along the chambers to the muzzle and its fingers come from `comes`. */
 export function turnedTo(way: Vector3, comes: number): Quaternion {

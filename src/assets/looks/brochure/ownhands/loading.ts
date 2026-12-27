@@ -139,7 +139,7 @@ export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | '
   const pressing = (middle: Vector3): Wrist => inEye(wristOf(middle.clone().add(v(0, 0, RIM_TO_MIDDLE)), grip.ball, grip.pushes, grip.comesToPress), grip.press)
   if (h.shuts === true) {
     // With rounds left in it his hand is shut, and it is the backs of its bent fingers that press.
-    const w = onDrum(gun, gunTurn, swung, h.palm > 0 ? 0.058 : 0.0065), gone = 1 - between(h.open, 0, 0.14)
+    const w = onDrum(gun, gunTurn, swung, h.palm > 0 ? 0.058 : 0.0085), gone = 1 - between(h.open, 0, 0.14)
     return { ...none, wrist: mixed({ ...w, pose: h.palm > 0 ? grip.keeps : w.pose }, DOWN, 0.4 * gone), at: 'presses', shut: 1 }
   }
   if (h.loading?.of === 'cases') {
