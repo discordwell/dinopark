@@ -6,7 +6,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CableNight, ChairNight } from '../../contract/ownPark.ts'
 import type { EntityView, Glint, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
-import { intoCabin, outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
+import { intoCabin, outOfCabin, type Pose } from '../breach/cabin.ts'
 import { deckGate } from '../breach/deckGate.ts'
 import { cabinNow } from '../breach/cableways.ts'
 import { isLift, type LiftLine } from '../breach/chair.ts'
@@ -20,6 +20,7 @@ import { OWN_SOUND } from '../data/ownSound.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
+import { swayOf } from '../geom/sway.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { COMFORT } from './comfort.ts'
@@ -66,8 +67,8 @@ export function liftClock(n: CableNight, tick: number): number {
 }
 /** What a knock from below does to his look, radians up and down: it goes through his feet, and is over in half a second. */
 export function liftJolt(level: BreachLevel, b: BreachState): number {
-  const by = b.player.up?.on !== 'cabin' ? null : pushed(liftNow(level, b)?.n.chair ?? ({} as ChairNight), b.tick), t = by === null ? 1 : (b.tick - by.tick) / TICK_HZ
-  return t >= JOLT.seconds ? 0 : COMFORT.shake * by!.hard * JOLT.much * (1 - t / JOLT.seconds) ** 2 * exact.cos(t * JOLT.often)
+  const by = b.player.up?.on !== 'cabin' ? null : pushed(liftNow(level, b)?.n.chair ?? ({} as ChairNight), b.tick), t = by === null ? 1 : (b.tick - by.tick) / TICK_HZ, left = Math.max(0, 1 - t / JOLT.seconds)
+  return left === 0 ? 0 : COMFORT.shake * by!.hard * JOLT.much * left * left * exact.cos(t * JOLT.often)
 }
 const JOLT = { much: 0.075, seconds: 0.55, often: 34 } as const
 

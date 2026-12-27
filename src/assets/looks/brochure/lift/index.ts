@@ -1,6 +1,6 @@
 /** R402: the pieces of the high land's lift as the frame has them (core/view/liftView.ts), and whose hand they are drawn by. */
 import { Group } from 'three'
-import { swayOf } from '../../../../core/breach/cabin.ts'
+import { swayOf } from '../../../../core/geom/sway.ts'
 import { CABLE } from '../../../../core/data/ownNight.ts'
 import { define } from '../definition.ts'
 import { shaftSky } from '../halls/a-common.ts'

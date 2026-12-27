@@ -6,7 +6,7 @@
 import { Group } from 'three'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { CableStation } from '../../../../contract/ownPark.ts'
-import { swayOf } from '../../../../core/breach/cabin.ts'
+import { swayOf } from '../../../../core/geom/sway.ts'
 import { CABIN, CABLE } from '../../../../core/data/ownNight.ts'
 import { CABIN_KINDS, LINE_INKS } from '../../../../core/data/gondola.ts'
 import { define } from '../definition.ts'
