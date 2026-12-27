@@ -215,8 +215,8 @@ export default define(
       16,
       false,
     )
-    for (let i = 0; i < 3; i++)
-      wheel.at([0, 0, 0], (i * 2 * PI) / 3, () => wheel.box('#efae31', 0, 0, 0.19, 0.066, 0.052, 0.32))
+    for (let i = 0; i < 5; i++)
+      wheel.at([0, 0, 0], (i * 2 * PI) / 5, () => wheel.box('#efae31', 0, 0, 0.19, 0.066, 0.052, 0.32))
     wheel.post(iron, 0, 0.01, 0, 0.11, 0.09, 0.09, 8)
     wheel.post(lip, 0, 0.069, 0, 0.055, 0.036, 0.055, 6)
     wheel.post(ink, 0, 0.087, 0.354, 0.048, 0.12)
