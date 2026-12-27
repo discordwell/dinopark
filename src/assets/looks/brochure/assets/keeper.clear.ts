@@ -1,6 +1,6 @@
 import { Cut, PI, clamp, define, ease, instance, tile } from '../kit.ts'
 import { K, stencil, streak } from '../keeper.ts'
-import { BOLT_AREAS, GATE_NAMES } from '../../../../core/data/journey.ts'
+import { BOLT } from '../../../../core/data/journey.ts'
 import { ALL_CLEAR } from '../../../../core/data/room.ts'
 
 // The all-clear. A hand-cranked siren in a cast cabinet: the crank turns a flywheel, the flywheel a rotor, and the note
@@ -12,7 +12,7 @@ import { ALL_CLEAR } from '../../../../core/data/room.ts'
 // The gate has a bolt for each keeper room of the park, so the machine in any of them says how many still hold it: variant
 // `rooms + 10 x this room + 100 x the rooms already signalled, a bit each` (0: one room, this one). The bolt that moves
 // under your hands is your own; the little gate opens when the last is drawn. On the island's night each stands for an area and has its
-// name on it, a digit each past the hundred thousands (BOLT_AREAS), the first the first bolt's.
+// name on it, two digits each past the hundred thousands (BOLT), the first the first bolt's.
 const WORDS = 'ALL CLEAR'
 const TURNS = 3.5
 /** The model's own middle: the foot of its leaves, their height, half its opening. */
@@ -24,7 +24,7 @@ const LIT = '#d6ffe6'
 
 export default define('keeper.clear', (press, shown) => {
   const variant = shown % 100_000, names = Math.floor(shown / 100_000)
-  const nameOf = (i: number): string => { const area = BOLT_AREAS[(Math.floor(names / 10 ** i) % 10) - 1]; return area === undefined ? '' : GATE_NAMES[area].toUpperCase() }
+  const nameOf = (i: number): string => BOLT.name(Math.floor(names / 100 ** i) % 100).toUpperCase()
   const rooms = Math.max(1, variant % 10)
   const own = Math.floor(variant / 10) % 10
   const drawn = Math.floor(variant / 100) | (1 << own)

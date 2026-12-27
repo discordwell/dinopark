@@ -25,7 +25,7 @@ import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
-import { BOLT_AREAS } from '../data/journey.ts'
+import { BOLT } from '../data/journey.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -161,7 +161,7 @@ describe('the night across the island', () => {
   }, 60_000)
 
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
-    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT_AREAS.indexOf(a) + 1
+    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT.of(a)
     const first = areasBolts({ areas, done: [], seen: ['landing'] }), last = areasBolts({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
     expect(first % 100_000, 'three, the first under his hands').toBe(3)
     expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)

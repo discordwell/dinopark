@@ -5,10 +5,10 @@
  * game/areas/camps.ts). On a road of the night it stands beside what they left (journey/roadThings.ts). Functions of the island alone.
  */
 import type { Goal, RoadKind, RoadThing } from '../../contract/journey.ts'
-import { areaSpec, OURS } from '../data/areas.ts'
+import { areaSpec, OURS, isZone } from '../data/areas.ts'
 import { turnNow } from '../data/camps.ts'
-import { ISLE_ROADS } from '../data/isleRoads.ts'
-import { LANDMARKS, SITS } from '../data/landmarks.ts'
+import { isleRoads } from '../data/isleRoads.ts'
+import { LANDMARKS, sitsAt } from '../data/landmarks.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -26,17 +26,16 @@ const ROAD = 8.5, FOOT = 6.5, THEIRS = 5.6
 /** From how near the middle of a place what is in his hand is for them. */
 export const ROAD_REACH = 24
 
-const LINES: readonly (readonly Vec2[])[] = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
 const found = new Map<Goal, Readonly<Record<RoadKind, Vec2>>>()
 /** Where each thing has its spot by a place of theirs. */
 export function roadSpots(by: Goal): Readonly<Record<RoadKind, Vec2>> {
   const had = found.get(by)
   if (had) return had
-  const mid = { x: SITS[by][0], z: SITS[by][1] }, out: Partial<Record<RoadKind, Vec2>> = { roof: mid }
-  const grounds = OURS.map((a) => areaSpec(a)), taken: { readonly at: Vec2; readonly half: number }[] = []
+  const mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }, out: Partial<Record<RoadKind, Vec2>> = { roof: mid }
+  const lines = isleRoads([by]).map((l) => l.map(([x, z]) => ({ x, z }))), grounds = [...new Set([...OURS, ...(by === 'town' ? [] : [by])])].map((a) => areaSpec(a)), taken: { readonly at: Vec2; readonly half: number }[] = []
   for (const kind of ['bench', 'flowers', 'lamp'] as const) {
     const { half, off } = ROAD_DRAWN[kind]
-    const fits = (p: Vec2): boolean => LINES.every((l) => offLine(l, p).d > ROAD + half) && LANDMARKS.every((l) => distance(l, p) > (l.what === 'bridge' || l.what === 'gate' ? 16 : FOOT) + half) && distance(p, mid) > THEIRS + half
+    const fits = (p: Vec2): boolean => lines.every((l) => offLine(l, p).d > ROAD + half) && LANDMARKS.every((l) => distance(l, p) > (l.what === 'bridge' || l.what === 'gate' ? 16 : FOOT) + half) && distance(p, mid) > THEIRS + half
       && taken.every((t) => distance(t.at, p) > t.half + half + 0.5) && grounds.every((s) => p.x < s.x - half || p.x > s.x + 720 + half || p.z < s.z - half || p.z > s.z + 480 + half)
     // Nearest to where it would be first, and to the left on the page before the right.
     // The lamp is as high as the roof and stands beside them or behind: before them on the page it stood in their faces (looked at, 2026-12-27).
@@ -61,7 +60,7 @@ export interface RoadAct { readonly do: 'byRoad'; readonly by: Goal; readonly ki
 /** The island after it and what it costs, $M; null where nothing would change. */
 export function roadAfter(isle: Isle, { by, kind, ink }: RoadAct): { readonly isle: Isle; readonly priceM: number } | null {
   const was = thingAt(isle, by, kind), rest = (isle.byRoad ?? []).filter((t) => t !== was), backM = was ? roadWorthM(isle, was) : 0
-  if (ink === null ? !was : !(by in SITS) || was?.ink === ink || !(ink >= 0 && ink < SCENERY[kind].inks)) return null
+  if (ink === null ? !was : !(by === 'town' || isZone(by)) || was?.ink === ink || !(ink >= 0 && ink < SCENERY[kind].inks)) return null
   const all = ink === null ? rest : [...rest, { by, kind, ink, day: turnNow(isle) }], { byRoad: _, ...bare } = isle
   return { isle: all.length ? { ...bare, byRoad: all } : bare, priceM: (ink === null ? 0 : SCENERY[kind].priceM) - backM }
 }
