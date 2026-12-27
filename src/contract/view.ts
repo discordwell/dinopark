@@ -75,6 +75,8 @@ export interface OverView {
   /** Where the eye it looks with is: its left (1) or its right (-1), or the middle between both (0). */
   readonly eye: Vec3
   readonly side: -1 | 0 | 1
+  /** R433: `eye` is where its mouth is: at the teat of a bottle. */
+  readonly mouth?: true
   readonly nose: Vec3
   readonly crown: Vec3
   readonly gape: number
@@ -224,6 +226,8 @@ export type SoundName =
   // R418: what a hall has of its own while he winds: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
   // tree leaned on; a card struck in the time clock.
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
+  // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
+  | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
   // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
   | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
   // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).

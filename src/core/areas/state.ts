@@ -93,7 +93,7 @@ export interface Clutch {
   readonly needs: number
 }
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true }
+export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true; /** R433: he gave it a bottle in the night, and it knows him since, here and in whatever pen it comes to (FbPen.knows). */ readonly knows?: true }
 /** What lies and grows in a hatchery or a nursery, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]
@@ -206,6 +206,8 @@ export interface Crate {
   readonly at?: HeartId
   /** The hatchery raised it. */
   readonly raised?: true
+  /** It knows him since the night (FbPen.knows). */
+  readonly knows?: true
   /** In the zoo an electric fence stood round it, and stayed there: it is said, and another offered, as it is set down (day-2, 2026-12-25: he thought it had come along). */
   readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */

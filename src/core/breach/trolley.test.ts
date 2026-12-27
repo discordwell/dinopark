@@ -15,6 +15,7 @@ import { railPieces } from '../view/trolleyView.ts'
 import { railAt, railEnds, rideInput, ridden, trolleyAt, trolleyOf } from './rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from './trolley.ts'
 import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
+import { usableOf } from './usable.ts'
 
 /** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */
 const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): ZoneHatch => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as ZoneHatch
@@ -88,6 +89,48 @@ describe('R384: where the trolley stands', () => {
     const again = go({ b: { ...n.b, player: { ...n.b.player, at: alongTunnel(LONG, tunnelMetres(LONG) - 1).at }, rooms: { ...n.b.rooms!, below: { met: [], stood: [], things: [] } } }, events: [] }, {}, 5)
     expect(car(again, LONG).metres).toBe(left.metres)
     expect(again.b.rooms!.trolleys).toHaveLength(1)
+  })
+})
+
+/** 619 (playtest far-11, 2026-12-27: "22 s and four tries to get hold: only from behind or beside with the hand up on the bar; a second E took me off again"). */
+describe('619: he gets hold of it from wherever he stands by it and looks at it', () => {
+  const t = car(night(LONG, 1.9), LONG).metres, { long } = TROLLEY_BODY, at = (n: Night): Vec2 => n.b.player.at
+  /** Him `metres` along the tunnel, `side` off its middle, looking at the trolley's middle, or `off` radians from that. */
+  const by = (metres: number, side = 0, off = 0): Night => {
+    const n = night(LONG, metres), { at: mid, dir } = alongTunnel(LONG, metres), here = { x: mid.x - dir.z * side, z: mid.z + dir.x * side }
+    return { ...n, b: { ...n.b, holding: null, relaysOn: [], hands: { taken: [], open: 0 } as never, player: { ...n.b.player, at: here, yaw: toward(here, railAt(LONG, t).at) + off } } }
+  }
+  const whole = { ...level, opening: { door: { x: 900, z: 900 }, outward: 0 }, stations: [], relays: [], geometry: { colliders: [] } } as unknown as BreachLevel
+  const hand = (n: Night): string | undefined => usableOf(whole, n.b as BreachState)?.kind
+  it('from behind it two metres off, from beside it, from in front of it: his hand goes out to it, and not with his back to it', () => {
+    for (const [metres, side] of [[t - long / 2 - 2.1, 0], [t - 0.4, 0.9], [t, 0.9], [t + 0.5, 0.9], [t + long / 2 + 2, 0]] as const) {
+      expect(hand(by(metres, side)), `${metres - t} along, ${side} aside`).toBe('trolley')
+      expect(hand(by(metres, side, Math.PI))).not.toBe('trolley')
+    }
+    expect(hand(by(t - long / 2 - 3))).not.toBe('trolley')
+  })
+  it('and E has him go round it to its board by himself, never through it, and on from there it is ridden', () => {
+    for (const [metres, side] of [[t - long / 2 - 2.1, 0], [t, 0.9], [t + long / 2 + 2, 0]] as const) {
+      let through = false, far = 0, was = at(by(metres, side))
+      const n = go(by(metres, side), {}, secs(2.4), true, (b) => {
+        const d = { x: b.player.at.x - railAt(LONG, t).at.x, z: b.player.at.z - railAt(LONG, t).at.z }
+        if (Math.abs(d.z) < long / 2 - 0.1 && Math.abs(d.x) < TROLLEY_BODY.wide / 2) through = true
+        far = Math.max(far, distance(b.player.at, was)); was = b.player.at
+      })
+      expect(through, `from ${metres - t}`).toBe(false)
+      expect(far / TICK_SECONDS).toBeLessThan(8)
+      expect(ridden(n.b)?.way).toBe(1)
+      expect(distance(at(n), railAt(LONG, t + TROLLEY_BODY.board.x).at)).toBeLessThan(0.05)
+      expect(car(go(n, { moveZ: 1 }, secs(2)), LONG).pace).toBeGreaterThan(2)
+    }
+  })
+  it('a second press in the first two seconds does not have him off again; a later one does', () => {
+    const on = go(go(by(t - long / 2 - 1), {}, secs(0.9), true), {}, 1, true)
+    expect(ridden(on.b)).toBeDefined()
+    expect(said(on)).not.toContain('leaves')
+    const off = go(go(on, {}, secs(T.holds + 1)), {}, 1, true)
+    expect(ridden(off.b)).toBeUndefined()
+    expect(said(off)).toContain('leaves')
   })
 })
 

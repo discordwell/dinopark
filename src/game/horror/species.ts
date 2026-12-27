@@ -90,6 +90,7 @@ export const FRILL: Build = {
 export const RUNNER: Build = {
   ...FRAMES.gallimimus,
   eye: [0.09, 0.05, 0.1, 0.02],
+  mouth: [-0.08, 0.5],
   arm: { at: [0.23, -0.17, 0.46], upper: 0.3, fore: 0.32, thick: 0.05, claw: 0.1 },
   coat: { back: [0.13, 0.14, 0.14], flank: [0.26, 0.27, 0.25], belly: [0.33, 0.32, 0.27] },
   mark: {
