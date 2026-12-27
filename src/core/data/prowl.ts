@@ -332,8 +332,11 @@ export const GRAZE = {
   back: { seconds: [240, 330], metres: 32 },
   /** From then on it does not come first where its other can, keeps so much farther off meanwhile, and alone takes so much longer to be sure of him; and then it goes about him out of his sight, as after a death. */
   keeps: 5, sure: 0.6,
-  /** A drop of it lies every so many metres of its way, farther apart after the first so many; for so long, seconds; so many are kept. */
-  drops: { every: [1.2, 2.4], first: 16, seconds: 100, most: 70 },
+  /**
+   * A drop of it lies every so many metres of its way, farther apart after the first so many; for so long, seconds; so many are kept. They are so many times as `large` as his own, the first and the later: of his own
+   * size, by the lamp, there was one dot to see at his feet and no track (seen on the page, 2026-12-27).
+   */
+  drops: { every: [0.9, 1.9], first: 20, seconds: 100, most: 70, large: [2.4, 1.7] },
 } as const
 
 export const KNOWS_HIM = { on: true as boolean, asideMetres: 1.6, backsMetres: 0.09, byMetres: 14, offMetres: 24, times: 2, comesMetres: 2.7, besideMetres: 5, tries: 3, looksSeconds: 3.2, sniffsSeconds: 2.2 } as const

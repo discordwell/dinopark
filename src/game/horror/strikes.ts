@@ -16,8 +16,9 @@ const THROWS: Readonly<Record<Kind, Throw>> = {
   stone: { count: 22, size: 0.09, up: 2.6, out: 2.6, tones: [[0.5, 0.51, 0.52], [1, 1, 0.97]], hangs: 0.6, falls: 9.8 },
   wood: { count: 20, size: 0.1, up: 2.2, out: 2, tones: [[0.5, 0.38, 0.25], [0.95, 0.8, 0.58]], hangs: 0.7, falls: 9.8 },
   metal: { count: 16, size: 0.05, up: 2, out: 2.8, tones: [[0.6, 0.5, 0.3], [0.95, 0.85, 0.6]], hangs: 0.35, falls: 6 },
-  // R423: off an animal, a puff of the day's dust out of its hide and dark in it, no wider than the place: seen, and gone before one can wonder at it.
-  hide: { count: 20, size: 0.055, up: 0.9, out: 0.9, tones: [[0.1, 0.014, 0.012], [0.6, 0.55, 0.47]], hangs: 0.55, falls: 3 },
+  // R423: off an animal, a puff of the day's dust out of its hide and dark in it: seen, and gone before one can wonder at it. At six metres a dot of the print is three centimetres: of crumbs of five, half of
+  // them dark, nothing was to be seen on a dark leg, and little by a tail (seen on the page, 2026-12-27). So the dust is as pale as a stone's.
+  hide: { count: 30, size: 0.08, up: 1.5, out: 1.7, tones: [[0.1, 0.014, 0.012], [1, 0.94, 0.82]], hangs: 0.5, falls: 5 },
   leaves: { count: 20, size: 0.14, up: 1.8, out: 1.4, tones: [[0.2, 0.32, 0.19], [0.55, 0.72, 0.46]], hangs: 1.1, falls: 4 },
   rain: { count: 0, size: 0.016, up: 0, out: 0, tones: [[0.8, 0.86, 0.9], [1, 1, 1]], hangs: 0.14, falls: 1.5 },
 }
