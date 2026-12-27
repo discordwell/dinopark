@@ -20,7 +20,7 @@ export const TERMINAL = {
    * When his head goes round by itself, of the seconds above: from, and till when it is behind him; between them it is on the glass. `turn`: how far round, radians, over the shoulder of his free side.
    * `quick` a second it closes on where it goes, and never faster than `most` radians a second. He has moved the mouse: it is his for `his` seconds.
    */
-  looks: { back: [[0.8, 2.9], [4.7, 7]] as readonly (readonly [from: number, till: number])[], turn: 2.75, quick: 3.6, most: 2.6, his: 2.2, /** On the glass, and the gap beside it: this far round to its left, and down. */ aside: 0.1, down: -0.21 },
+  looks: { back: [[0.8, 2.9], [4.7, 7]] as readonly (readonly [from: number, till: number])[], turn: 2.75, quick: 3.6, most: 2.6, his: 2.2, /** On the glass, and the gap beside it: this far round to its left, and down. */ aside: 0.1, down: -0.21, /** The wires out, on the little gate to its right, where a slat falls: so far round, and from when till when after it, unless he does anything at all. */ gate: { aside: -0.52, down: -0.02, from: 0.5, till: 2.7 } },
   /** Where he stands to it, off its wall and along it (to its right); from so near that place his hand is behind it; and no longer on his way there than so many seconds. */
   stands: { offWall: 1.62, aside: 0, near: 0.3, within: 2.5, pace: 0.7 },
   /** A step to one side lets go of it as well, once his hand has been out so long: he may have come up aslant. */

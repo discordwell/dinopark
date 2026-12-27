@@ -65,7 +65,7 @@ const at = <T>(list: readonly T[], i: number, to: T): readonly T[] => list.map((
 /** Whether use held this tick works something of a room, or a move is on: the hands are busy and the gun does not fire. */
 export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): boolean {
   if (b.rooms === undefined) return false
-  if (b.rooms.move !== undefined || b.rooms.peek !== undefined || b.rooms.arm !== undefined) return true
+  if (b.rooms.move !== undefined || b.rooms.peek !== undefined || (b.rooms.arm !== undefined && b.rooms.zones[b.rooms.arm.zone]!.thrownAt === undefined)) return true
   const works = use ? usableOf(level, b)?.kind : undefined
   return b.rooms.ride !== undefined || works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'terminal' || works === 'own' || works === 'trolley' || works === 'unasked' || works === 'palm'
 }

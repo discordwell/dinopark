@@ -318,11 +318,11 @@ export function createHands(press: Press): OwnHandsRig {
     mesh.quaternion.copy(w.turn)
   }
   /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
-  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0): void => {
+  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0, from: Vector3 | null = null): void => {
     const back = v(0, -1, 0).applyQuaternion(w.turn)
     // Gone out to something (`out`), the arm comes up from lower and farther to its side, so that it leaves the frame by its foot soon and does not lie
     // across the picture like a pipe (two-3, 1028, 1144, 1380).
-    const shoulder = v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out).sub(w.at)
+    const shoulder = (from ?? v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out)).clone().sub(w.at)
     const metres = shoulder.length()
     const elbow = shoulder.normalize()
     // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes). Reached out past a bent arm's length
@@ -594,7 +594,8 @@ export function createHands(press: Press): OwnHandsRig {
       if (seen) {
         left.write(now.pose)
         place(left.mesh, now)
-        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share))
+        // R447: in behind a terminal it goes from his shoulder, near his eye, straight on past the lamp of whatever stands there.
+        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share), h.reach?.grip === 'behind' && h.reach.done !== null ? v(-0.3, -0.46, 0.06) : null)
       }
 
       // ---- the lamp under his fist, hanging as it is heavy, whichever way the hand is turned

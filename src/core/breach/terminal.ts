@@ -47,7 +47,16 @@ export function atTheWires(level: BreachLevel, b: BreachState, input: FirstPerso
   if (arm === undefined || !roomsOn(level)) return [b, input]
   const T = TERMINAL, room = level.rooms[arm.zone]!, night = b.rooms!.zones[arm.zone]!, { arm: _out, ...rooms } = b.rooms!
   const there = hatchOfPen(level, b.player.underground)?.zone === arm.zone
-  if (!there || night.thrownAt !== undefined) return [{ ...b, rooms }, input]
+  if (!there) return [{ ...b, rooms }, input]
+  const { player } = b, moved = Math.abs(input.yawDelta) > MEANT || Math.abs(input.pitchDelta) > MEANT
+  // They are out: his eyes go to the little gate, where the slat falls, and he is free: whatever he does is his.
+  if (night.thrownAt !== undefined) {
+    const G = T.looks.gate, since = seconds(night.thrownAt, b.tick)
+    if (since > G.till || moved || pressed || input.moveX !== 0 || input.moveZ !== 0 || input.fire || input.aim === true || input.map === true || input.open === true || input.swap === true) return [{ ...b, rooms }, input]
+    if (since < G.from) return [b, input]
+    const [turns, yaw, pitch] = headGoes(player, wrapAngle(room.lever.facing + G.aside), G.down, arm.turns ?? 0)
+    return [{ ...b, rooms: { ...rooms, arm: { zone: arm.zone, since: arm.since, turns } } }, { ...input, yawDelta: yaw, pitchDelta: pitch }]
+  }
   if (pressed || input.moveZ < 0 || input.map === true || (input.moveX !== 0 && seconds(arm.since, b.tick) > T.asideAfter)) {
     const bids = night.lever >= T.pulls[0]! && (night.bidAt === undefined || seconds(night.bidAt, b.tick) >= T.bidEvery)
     events.push({ kind: 'wires', what: 'letsGo', zone: arm.zone, at: casingAt(room), mast: room.mast.at, ...(bids ? { bids: true as const } : {}) })
@@ -55,11 +64,11 @@ export function atTheWires(level: BreachLevel, b: BreachState, input: FirstPerso
     // The same press does nothing else, nor does it begin again.
     return pressed ? [{ ...let_, useDone: true }, { ...input, use: false }] : [let_, input]
   }
-  const { player } = b, his = Math.abs(input.yawDelta) > MEANT || Math.abs(input.pitchDelta) > MEANT ? b.tick : arm.his
+  const L = T.looks, back = L.back.some(([from, till]) => night.lever >= from && night.lever < till), his = moved ? b.tick : arm.his
   const off = sub(standsAt(room), player.at), metres = exact.hypot2(off.x, off.z), [ahead, side] = [forward(player.yaw), right(player.yaw)]
   const pace = metres < T.stands.near / 3 ? 0 : (T.stands.pace * Math.min(1, metres / T.stands.near)) / metres
   const feet = { moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
-  const [turns, yawDelta, pitchDelta] = his !== undefined && seconds(his, b.tick) < T.looks.his ? [0, 0, 0] : headGoes(player, room.lever.facing, night.lever, arm.turns ?? 0)
+  const [turns, yawDelta, pitchDelta] = his !== undefined && seconds(his, b.tick) < T.looks.his ? [0, 0, 0] : headGoes(player, wrapAngle(room.lever.facing + (back ? -L.turn : L.aside)), back ? -0.04 : L.down, arm.turns ?? 0)
   const { his: _h, turns: _t, ...still } = arm
   return [
     { ...b, rooms: { ...rooms, arm: { ...still, ...(his === undefined ? {} : { his }), ...(turns === 0 ? {} : { turns }) } } },
@@ -67,12 +76,11 @@ export function atTheWires(level: BreachLevel, b: BreachState, input: FirstPerso
   ]
 }
 
-/** One tick of his head by itself: how fast it goes round now, and by how much it goes round and up. */
-function headGoes(player: Pick<BreachState['player'], 'yaw' | 'pitch'>, facing: number, at: number, turning: number): readonly [turns: number, yaw: number, pitch: number] {
-  const L = TERMINAL.looks, back = L.back.some(([from, till]) => at >= from && at < till)
-  const to = wrapAngle(facing + (back ? -L.turn : L.aside) - player.yaw), wants = Math.max(-L.most, Math.min(L.most, to * L.quick)), by = GETS_UNDER_WAY * TICK_SECONDS
+/** One tick of his head by itself toward a yaw and a pitch: how fast it goes round now, and by how much it goes round and up. */
+function headGoes(player: Pick<BreachState['player'], 'yaw' | 'pitch'>, yaw: number, pitch: number, turning: number): readonly [turns: number, yaw: number, pitch: number] {
+  const L = TERMINAL.looks, to = wrapAngle(yaw - player.yaw), wants = Math.max(-L.most, Math.min(L.most, to * L.quick)), by = GETS_UNDER_WAY * TICK_SECONDS
   const turns = turning + Math.max(-by, Math.min(by, wants - turning))
-  return [turns, turns * TICK_SECONDS, ((back ? -0.04 : L.down) - player.pitch) * (1 - exact.dies(L.quick * TICK_SECONDS))]
+  return [turns, turns * TICK_SECONDS, (pitch - player.pitch) * (1 - exact.dies(L.quick * TICK_SECONDS))]
 }
 
 /**
@@ -129,7 +137,7 @@ function out(level: BreachLevel, s: BreachState, z: number, events: GameEvent[])
     { kind: 'jobPulled', job: room.job, at: mast, packs, done, needed, zone: z },
   )
   // R402: whoever was let down the shaft came by none of its doors.
-  const bolted = s.rooms!.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted), { arm: _out, ...rooms } = s.rooms!
+  const bolted = s.rooms!.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted)
   if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.hatches[hatch]!.mouth })
-  return { ...s, relaysOn, rooms: withZone(rooms, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
+  return { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
 }

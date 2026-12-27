@@ -26,6 +26,7 @@ import { triedAs } from '../breach/locked.ts'
 import { asksToBind } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
+import { wrapAngle } from '../breach/player.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
 import { tornWires } from './hubView.ts'
 import { FLOOR_Y } from './roomPieces.ts'
@@ -177,7 +178,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null || b.bottles?.held !== undefined ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null || b.bottles?.held !== undefined ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped * gunBy(act.level, b),
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -208,6 +209,13 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   }
 }
 
+/** R447: with his arm in behind a terminal the gun hangs low, out of the way of the glass; and comes up with him as he looks round. */
+function gunBy(level: BreachLevel, b: BreachState): number {
+  const arm = b.rooms?.arm
+  if (arm === undefined || b.rooms!.zones[arm.zone]!.thrownAt !== undefined) return 1
+  const off = Math.abs(wrapAngle(b.player.yaw - level.rooms![arm.zone]!.lever.facing))
+  return 0.3 + 0.7 * Math.max(0, Math.min(1, (off - 0.7) / 0.9))
+}
 /** R447: the wires in his fist, torn out a moment ago. */
 function tornNow(level: BreachLevel, b: BreachState): Pick<OwnHandsView, 'torn'> {
   const room = b.rooms === undefined ? undefined : zoneBelow(level, b.player), torn = room === undefined ? undefined : tornWires(level, b, level.rooms!.indexOf(room), FLOOR_Y - depthUnder(level, room))
