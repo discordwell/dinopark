@@ -15,6 +15,7 @@ import { areaOf, type Area, type Isle } from '../areas/state.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
 import { ratingOf } from '../areas/reading.ts'
+import { campsOn } from './camps.ts'
 import { placeOnIsle } from './place.ts'
 import { roadPairs } from '../breach/hisHunters.ts'
 import { asItBegins, hisHunters, legNumber, onSale } from './hunters.ts'
@@ -115,5 +116,5 @@ export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
   const away = lostOn(isle, j).flatMap(({ from: at, animal: { species, name, coat, genes } }): HuntersOf[] => hunterOf(species).map((s) => ({ area: at.area, home: at.pen, species: s, n: 1, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) })))
   // R418: one of the night's roads has one alone on it, the first he comes by.
   const lone = j.seen.length === 1 + isle.seed % Math.max(1, j.areas.length - 1) && !allDone(j)
-  return { ...(shut.length === 0 ? {} : { shut }), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
+  return { ...(shut.length === 0 ? {} : { shut }), camps: campsOn(j.areas, from, goalsOf(j)), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
 }

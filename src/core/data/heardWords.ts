@@ -32,6 +32,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'sky.rocket': 'a rocket opening, and its sparks crackling',
   'evening.phrase': 'a slow waltz on a music box',
   'evening.camera': 'a camera',
+  'camp.kettle': 'a kettle that begins to sing, not far off',
+  'camp.waltz': 'a waltz on an old gramophone, very low, with a scratch in it',
   // The coaster (R324).
   'coaster.piece': 'boards dropped and a rail struck',
   'coaster.chain': 'a chain clacking',
