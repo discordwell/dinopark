@@ -104,7 +104,6 @@ export const LEAVE = {
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
   /** `early`: what stays of the ground is said with the gate's own words; `also`: something else that stays stands over it. (day-5, D211: "What you made comes with you" and right under it "the garden stays too".) */
   rest: ({ statues, garden, early, also }: { readonly statues: boolean; readonly garden: boolean; readonly early: boolean; readonly also: boolean }): string => [...(statues || garden ? [`Your ${[...(statues ? ['statues'] : []), ...(garden ? ['garden'] : [])].join(' and your ')} ${statues ? 'come' : 'comes'} along.`] : []), ...(early ? [] : [`The houses and the walks stay here${also ? ' too' : ''}.`])].join(' '),
-  notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const
 
@@ -515,6 +514,18 @@ export const GIFT_SAYS: Readonly<Record<'sign' | 'museum', { readonly promised: 
   museum: { promised: (who) => `The statue of ${who} stays here. The museum fetches it as the month goes out.`, fetched: (who, m) => `The statue of ${who} is in the museum’s hall now. They paid ${sum(m)}.` },
 }
 export const GIFT_BACK = 'No, it comes with us'
+/** Whoever asked in a month gone by and waits yet, on a small button under the purse; and who asked for one month and no other, once it is over without a word (D339). */
+export const WAITS_YET: Readonly<Record<'buyer' | 'company' | 'sign' | 'museum', (who: string, nth: number) => string>> = {
+  buyer: (who, nth) => `${nth ? 'The shipping man' : 'The rancher'} still asks for ${who}`,
+  company: (who, nth) => `${nth ? 'The twins still ask' : 'The small zoo still asks'} for ${who}`,
+  sign: (who) => `The two still ask for ${who}’s sign`,
+  museum: (who) => `The museum still asks for the statue of ${who}`,
+}
+export const OFFER_OVER: Readonly<Record<'film' | 'class' | 'camp', (who: string, nth: number) => string>> = {
+  film: (who, nth) => `${nth ? 'The band' : 'The film crew'} waited a month for a yes or a no about ${who}, and has gone home.`,
+  class: (who, nth) => `${nth ? 'The old couple have' : 'Class 3b has'} not heard from us about ${who}. The month they asked for is over.`,
+  camp: (who, nth) => `${nth ? 'The choir' : 'The people with the tents'} never heard from us about ${who}’s fence. They have found another field.`,
+}
 /** "On to next month" with a yes pressed once and not again. */
 export const STILL_ASKS = 'They still wait for a yes or a no.'
 /** The assistant, as the month goes out over an offer he has hardly had before him (day-6, D267: "do not let a cheap offer pass unread"). */

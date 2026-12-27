@@ -112,6 +112,40 @@ export function giftGoes(run: Run): void {
   if (pen && about(run, offer.kind)(pen) && taken(run, true)) tell(run, { kind: 'fetched', offer })
   run.offer = null
 }
+/**
+ * A question about one of his own does not run out unanswered (day-7, 2026-12-27, D339: the museum's, for Basil's statue, "went while I was looking elsewhere and did not come back. I wanted to
+ * give it"): whoever asks for the animal, its sign or its statue waits for a yes or a no for as long as he is here. The others ask for its rail or its fence for this month and no other: with the
+ * month that is over, and it is said.
+ */
+export const isPatient = (kind: Offer['kind']): boolean => kind === 'buyer' || kind === 'company' || isGift(kind)
+/** The month is out: what nobody has answered waits, or is over. */
+export function leftOpen(run: Run): void {
+  const { offer } = run
+  if (offer && offer.taken === undefined) {
+    if (isPatient(offer.kind)) run.waiting = [...(run.waiting ?? []), offer]
+    else tell(run, { kind: 'offerOver', offer })
+    run.offer = null
+  }
+  // Nor does anybody wait for one that is gone, or for a statue that stands no more.
+  const still = run.waiting?.filter((o) => { const pen = penById(run.park, o.pen); return pen !== undefined && about(run, o.kind)(pen) })
+  if (still?.length !== run.waiting?.length) run.waiting = still?.length ? still : undefined
+}
+/** One of those that wait answered, by its month: a yes is done at once. */
+export function answerWaiting(run: Run, month: number, take: boolean): boolean {
+  const waits = run.waiting?.find((o) => o.month === month), pen = waits && penById(run.park, waits.pen), now = run.offer
+  if (!waits) return false
+  if (take) {
+    if (!pen || !about(run, waits.kind)(pen)) return false
+    run.offer = waits
+    const done = taken(run, true)
+    run.offer = now
+    if (!done) return false
+    if (isGift(waits.kind)) tell(run, { kind: 'fetched', offer: { ...waits, taken: pen.name } })
+  }
+  const rest = run.waiting!.filter((o) => o !== waits)
+  run.waiting = rest.length ? rest : undefined
+  return true
+}
 /** The player takes the month's offer, or lets it go; a gift he has promised he keeps after all. */
 export function answerOffer(run: Run, take: boolean): boolean {
   const { offer } = run

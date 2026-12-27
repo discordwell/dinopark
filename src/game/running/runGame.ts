@@ -24,12 +24,12 @@ import { isGift } from '../../core/running/offers.ts'
 import { askOf } from '../../core/running/rounds.ts'
 import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
-import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
+import { cashOf, type Offer, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerUnread, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, OFFER_GOES, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerUnread, offerView, waitsView,pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
+import { FETCHED, OFFER_OVER, NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, OFFER_GOES, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -991,10 +991,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     // Asked once, with what stays behind (D80); the clock stands meanwhile.
     move: () => { if (leaving.isOpen()) return; leaving.open(); goingAt = { paused }; paused = true },
+    waits(month) { askedAgain = askedAgain === month ? null : month; sound?.play('ui.card', 0.7) },
     offer(yes) {
-      const o = run.offer
+      const old = waitsNow(), o = old ?? run.offer
       if (!o) return
-      if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes && !isGift(o.kind) ? 'ui.cash' : 'ui.click')
+      if (old) askedAgain = null
+      if (take({ tick: run.tick, kind: 'offer', take: yes, ...(old ? { waits: old.month } : {}) })) sound?.play(yes && !isGift(o.kind) ? 'ui.cash' : 'ui.click')
       else no.say(NO_NOW)
     },
     lastDay() {
@@ -1044,6 +1046,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       seconds: more ? 18 : 8, slows: more !== null, ...(more ? { holds: () => furtherView(run) !== null } : {}),
     })
   }
+  /** A question of a month gone by whose card he has up again (D339). */
+  let askedAgain: number | null = null
+  const waitsNow = (): Offer | null => run.waiting?.find((o) => o.month === askedAgain) ?? null
   /** Said once, and for no longer than its reason `holds`. */
   const once = (key: string, text: string, seconds: number, holds: () => boolean = () => true): void => {
     if (saidOnce.has(key)) return
@@ -1191,6 +1196,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'offer':
         sound?.play('ui.letter')
         break
+      case 'offerOver': {
+        const { kind, nth, pen } = e.offer, name = penById(run.park, pen)?.name
+        if (name && (kind === 'film' || kind === 'class' || kind === 'camp')) chat.push({ text: OFFER_OVER[kind](name, nth) })
+        break
+      }
       // How one that went away lives there now (R391): it had been waited for a month, and came only on the island (day-5).
       case 'fares': {
         const { gone: g } = e
@@ -1604,9 +1614,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand, of the garden's and the rides' too, or a pen is being dressed: it lay over the ground being built on (play-run-3; day-6, D279). Unseen it does not run out (offerWaits).
-      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !handFull() && !card.isDressing() && !evening.isOpen() && !lastDay.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
+      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !handFull() && !card.isDressing() && !evening.isOpen() && !lastDay.isOpen() ? offerView(run, waitsNow() ?? run.offer) : null, waits: closing ? waitsView(run).map((w) => ({ ...w, on: w.month === askedAgain })) : [], came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
-    if (run.offer) offerUp = { month: run.offer.month, seconds: (offerUp.month === run.offer.month ? offerUp.seconds : 0) + (hud.offers() ? seconds : 0) }
+    if (run.offer && !waitsNow()) offerUp = { month: run.offer.month, seconds: (offerUp.month === run.offer.month ? offerUp.seconds : 0) + (hud.offers() ? seconds : 0) }
     if (offerWaits()) once(`offer:${run.offer!.month}`, OFFER_GOES, FB_VIEW.reactSeconds * 1.6, offerWaits)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
