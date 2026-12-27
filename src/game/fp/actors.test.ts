@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
+import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NIGHT_PRINT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
@@ -337,6 +337,19 @@ describe('the night animals', () => {
     const far = rocking(30)
     expect(far.most - near.most).toBeGreaterThan(0.8 * HURT_GAIT.roll)
     expect(far.deepest - near.deepest).toBeLessThan(-0.8 * HURT_GAIT.drop * assetSpec('animal.stegosaurus').size[1])
+  })
+
+  // R402, 2026-12-27: from the lift every hunter past 33 m hung in the air at 33 m, before the trees between and with no shadow by lightning.
+  it('leaves an animal where it stands as far as he sees from over the mist, and draws it in only past that', () => {
+    const at = (metres: number, over?: number): number => {
+      const actors = createActors(), one = animal('actor:5', 'animal.velociraptor', 0, metres, Math.PI, 'idle')
+      actors.begin({ ...view([]), entities: [one], ...(over === undefined ? {} : { over }) }, 3)
+      const { root } = place(actors, one), eye = view([]).camera.at
+      return Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
+    }
+    expect(at(60)).toBeCloseTo(FAR_SHAPES.depthMetres, 1)
+    expect(at(60, 2)).toBeCloseTo(60, 0)
+    expect(at(105, 2)).toBeCloseTo(FAR_SHAPES.depthMetres + 2 * NIGHT_PRINT.overMetres, 1)
   })
 
   // Round fifteen, step 6 (round fourteen's frames: "past 24 m any coat is gone (far shapes)"): far off, a painted animal is a

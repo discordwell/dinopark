@@ -17,6 +17,7 @@ import { moveShare } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
+import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, planOf, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
@@ -36,7 +37,7 @@ import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
-import { onTheWay, ownWay } from '../breach/wayPlaces.ts'
+import { onTheWay, wayMouth } from '../breach/wayPlaces.ts'
 import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
@@ -95,6 +96,8 @@ export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms 
 export function eyeDrop(level: BreachLevel, b: Rooms): number {
   const under = zoneBelow(level, b.player)
   if (under === undefined) return 0
+  // R402: let down the shaft of the high land's hall he stands on the floor of a cabin; and stepping off it, from that to the hall's.
+  if (b.player.up?.on === 'cabin') return liftFloor(level, b.player)
   const down = downTheLadder(b) + (PLAYER.eyeHeight - eyeHeightOf(b.player)) * upright(b)
   // Below the lid the room's own depth, above it the pen's ground: between the two, where a pen lies higher than its zone's lowest, the shaft is not seen.
   if (belowRoom(level, b)) return down - depthUnder(level, under)
@@ -220,7 +223,7 @@ function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNig
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
   const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: 0 }
   // At the foot of a sunk pen's wall, on the level of the lane that comes to it.
-  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (ownWay(level) === null ? 0 : WICKET_DARK), ...gate })
+  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null ? 0 : WICKET_DARK), ...gate })
 }
 
 /** The all-clear at its wall, wound as far as it has been. */

@@ -4,7 +4,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
-import { nestAt, onTheWay, openSide, ownWay, sleeperAt, wayBays, waySpots } from '../breach/wayPlaces.ts'
+import { nestAt, onTheWay, openSide, sleeperAt, wayBays, wayMouth, waySpots } from '../breach/wayPlaces.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
 import { YOUNG_OF, type Grown } from '../data/halls.ts'
@@ -140,13 +140,13 @@ function alongOf(h: RoomHatch, p: Vec2): number {
 
 /** What of it is heard now, each sound once (OpeningMoment): in it, its own air and who is there; and above ground its sound from the house, as far as the gate, till its siren holds. */
 export function wayMoments(level: BreachLevel, b: BreachState, seconds: number, below: boolean): OpeningMoment[] {
-  const out: OpeningMoment[] = [], own = ownWay(level)
+  const out: OpeningMoment[] = [], own = wayMouth(level)
   if (own === null || b.rooms === undefined) return out
   const every = (name: string, period: number, offset: number, cue: () => SoundCue): void => { const n = Math.floor((seconds + offset) / period); if (seconds + offset - n * period < WARNING.momentWindow) out.push({ key: `way:${name}:${n}`, cue: cue() }) }
   const night: ZoneNight = b.rooms.zones[own.zone]!
   if (!below) {
-    const off = distance(own.h.at, b.player.at)
-    if (night.thrownAt === undefined && off < CARRIES.to) every('calls', CARRIES.every, 2, () => ({ sound: CARRIES.sound[own.way], at: v3(own.h.at.x, groundAt(level, own.h.at) + 2, own.h.at.z), volume: 1 }))
+    const off = distance(own.at, b.player.at)
+    if (night.thrownAt === undefined && off < CARRIES.to) every('calls', CARRIES.every, 2, () => ({ sound: CARRIES.sound[own.way], at: v3(own.at.x, groundAt(level, own.at) + CARRIES.high[own.way], own.at.z), volume: 1 }))
     return out
   }
   const here = onTheWay(level, b.player), n = b.rooms.way
@@ -177,11 +177,11 @@ export function wayMoments(level: BreachLevel, b: BreachState, seconds: number, 
   return out
 }
 /** How far its sound carries over the ground, how often it comes, and what it is. */
-const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.brood', nets: 'way.bells' } as Readonly<Record<WayIn, SoundCue['sound']>> } as const
+const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.brood', nets: 'way.bells', cable: 'lift.wheel' } as Readonly<Record<WayIn, SoundCue['sound']>>, /** So high over the ground it comes from. */ high: { feed: 2, nest: 2, nets: 2, cable: 8 } as Readonly<Record<WayIn, number>> } as const
 
 /** Its boards along the way from the gate, each on its two posts (journey/waySigns.ts lays them). */
 export const waySigns = (level: BreachLevel, near: (p: Vec2) => boolean): EntityView[] => {
-  const { waySigns: signs } = level, own = signs === undefined ? null : ownWay(level)
+  const { waySigns: signs } = level, own = signs === undefined ? null : wayMouth(level)
   return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, scale: WAY_SIGN.scale, variant: variantOf(own.way, 0) }))
 }
 /** Bays a way has; for the tools. */

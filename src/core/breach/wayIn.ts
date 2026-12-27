@@ -50,7 +50,7 @@ export function roundSleepers(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachS
 }
 
 /** Hurt by what is there: as by any bite; hurt already, he is no worse. */
-function bitten(b: BreachState, by: ActorId, at: Vec2, events: GameEvent[]): BreachState {
+export function bitten(b: BreachState, by: ActorId, at: Vec2, events: GameEvent[]): BreachState {
   events.push({ kind: 'hurt', by, at, ...(b.hurtTold === undefined ? { first: true as const } : {}) })
   return { ...b, hurtTold: b.hurtTold ?? b.tick, hurt: b.hurt ?? { at: b.tick, by } }
 }

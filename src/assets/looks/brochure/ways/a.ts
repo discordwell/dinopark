@@ -1,5 +1,5 @@
 import { Group } from 'three'
-import type { WayIn } from '../../../../core/data/waysIn.ts'
+import type { WayBelow } from '../../../../core/data/waysIn.ts'
 import { K } from '../keeper.ts'
 import type { WayHand } from './seam.ts'
 import { lamp, part, shine, sides, type Passage } from './a-common.ts'
@@ -9,7 +9,7 @@ import { nets, beyond } from './a-nets.ts'
 import { nest } from './a-nest.ts'
 import { heap, left, sleeper } from './a-sleepers.ts'
 
-const passages: Record<WayIn, Passage> = { feed, nest, nets }
+const passages: Record<WayBelow, Passage> = { feed, nest, nets }
 
 export const handA: WayHand = {
   heap, left, sleeper, beyond,
