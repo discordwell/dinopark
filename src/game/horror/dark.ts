@@ -200,6 +200,7 @@ export const darkGLSL = `
         float meadow=smoothstep(.79,.98,h.lie.z)*smoothstep(.68,2.18,h.lay.x)*smoothstep(.08,2.,h.lay.y);
         vec3 air=light*(.25*drift+.29*farRain)+pearl*low*sheet*(.006*wet+.036*drift+.050*meadow*smoothstep(19.,24.,r)*(1.-farRain));
         vec3 bounce, base=c;
+        float stands=0.;
         float channel=smoothstep(.36,1.8,h.lay.z);
         float pool=(1.-smoothstep(.45,.75,h.lay.y))*smoothstep(.87,.98,h.face.y)*smoothstep(-.3,.0,h.at.y-h.lie.x)*(1.-smoothstep(1.5,2.,h.at.y-h.lie.x));
         // Under a wall the land's own picture may have a floor: only what lies gives anything back.
@@ -208,7 +209,7 @@ export const darkGLSL = `
           float wetPatch=smoothstep(.42,.64,loam.b), grit=(bumps(3.*h.at.xz)-.5)*(1.-smoothstep(8.,19.,r)), grain=.43*loam.r+.26*grit+.57*bumps(h.at.xz*1.14);
           float verge=h.lay.x+.31*(grain-.5), way=1.-smoothstep(.025,.16,verge), stone=1.-smoothstep(.12,.52,h.lie.z), slope=1.-smoothstep(.90,.965,h.up.y), hard=max(way,stone);
           // The rain stands along a way's two edges, broken where they are not low, and in what is worn down between.
-          float stands=exp(-pow((h.lay.x+.62)/.42,2.))*smoothstep(.38,.58,heaps(h.at.xz/2.2))+.7*smoothstep(-.5,-1.,h.lay.x)*smoothstep(.55,.70,heaps(h.at.xz/3.4+4.));
+          stands=exp(-pow((h.lay.x+.62)/.42,2.))*smoothstep(.38,.58,heaps(h.at.xz/2.2))+.7*smoothstep(-.5,-1.,h.lay.x)*smoothstep(.55,.70,heaps(h.at.xz/3.4+4.));
           float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.95*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
           float paving=(.056+.084*wetPatch)*(1.-.26*slope);
           float grass=mix(.118,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
@@ -217,7 +218,8 @@ export const darkGLSL = `
           base*=mix(.29+.47*exposure,1.,max(way,.9*stone));
           bounce=mix(grass*exposure,mix(wetRoad,paving,stone),hard)*mix(vec3(.78,.91,.81),vec3(.66,.95,1.04),hard);
           if(pool>0.){ bounce=mix(bounce,waterOf(h,bearing,r),pool); air*=1.-.58*pool; }
-          bounce*=smoothstep(3.8,mix(9.,5.45,way*(1.-stone)),r);
+          // The ground about him is no lighter than it was: what hides him hides him. Only a way's gutters come nearer, and show him its edge.
+          bounce*=smoothstep(3.8,mix(9.,mix(6.9,4.9,min(1.,stands)),way*(1.-stone)),r);
         } else {
           // Rain runs in long dark streaks down stone; only what turns up gives a little of the strip back.
           float upright=1.-smoothstep(.02,.17,abs(h.face.y)), run=bumps(vec2(h.at.x*.94+h.at.z*1.31,h.at.y*.38));
