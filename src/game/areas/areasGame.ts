@@ -1279,7 +1279,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       sound('verdict.met')
     },
     find(at) {
-      if (at.kind === 'pen') find(at.area, at.pen)
+      if (at.kind === 'pen' || at.kind === 'range') find(at.area, at.pen)
       else if (at.kind === 'young') { setActive(at.area); glideTo({ ...localOf(at.area, yardOf(areaOf(r.isle, at.area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: at.key } } else { tab = 'animals'; hold({ kind: 'crate', key: at.key }) }
     },
   })

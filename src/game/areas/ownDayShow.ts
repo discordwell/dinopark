@@ -8,6 +8,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { OwnDay } from '../../core/areas/ownDay.ts'
 import { livesAt, ownDayNow } from '../../core/areas/ownDay.ts'
 import { walkOf, type IsleRun } from '../../core/areas/run.ts'
+import { asPen, looseBy } from '../../core/areas/roamers.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { bornCoat } from '../../core/data/genes.ts'
@@ -45,9 +46,11 @@ export function heldAs(isle: Isle, d: Told): Held | null {
   const walk = d.walk.flatMap((w, i): LastDay['walk'][number][] => {
     const p = livesAt(isle, w)
     if (!p) return []
-    if (w.area === d.area) return [{ pen: p.id, name: p.name, species: p.species, float: w.float }]
+    // One that runs loose comes over as those of the other areas do (R425): it has no pen to set out from.
+    const loose = looseBy(areaOf(isle, w.area)!, w.pen)
+    if (w.area === d.area && !loose) return [{ pen: p.id, name: p.name, species: p.species, float: w.float }]
     const id = AWAY + i, coat = p.coat ?? bornCoat(p.genes)
-    pens.push({ ...p, id, corner: NOWHERE })
+    pens.push({ ...(loose ? asPen(loose) : p as FbPen), id, corner: NOWHERE })
     if (coat) coats.set(`pen:${id}:animal`, coat)
     guests.push(...asDrawn(areaOf(isle, w.area)!, p.id, id))
     return [{ pen: id, name: p.name, species: p.species, float: w.float }]
@@ -56,7 +59,7 @@ export function heldAs(isle: Isle, d: Told): Held | null {
 }
 /** An animal of another area and the board with its name, by the number it has here. */
 const asDrawn = (area: Area, pen: number, id: number): EntityView[] =>
-  areaEntities(area, -1).filter((e) => e.key === `pen:${pen}:animal` || e.key === `pen:${pen}:sign`).map((e) => ({ ...e, key: e.key.replace(`pen:${pen}:`, `pen:${id}:`) }))
+  areaEntities(((l) => (l ? { ...area, site: { ...area.site, pens: [asPen(l)] } } : area))(looseBy(area, pen)), -1).filter((e) => e.key === `pen:${pen}:animal` || e.key === `pen:${pen}:sign`).map((e) => ({ ...e, key: e.key.replace(`pen:${pen}:`, `pen:${id}:`) }))
 
 export interface Walking extends Pick<WalkNow, 'moved' | 'more' | 'aside' | 'lit' | 'walkers' | 'focus' | 'part' | 'since' | 'off'> {
   readonly still: WalkShow['still']

@@ -146,7 +146,7 @@ export interface UiModel {
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
   readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
-  readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
+  readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' | 'range' }> }) => string
 }
 
 export interface UiHandlers {
