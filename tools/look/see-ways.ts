@@ -1,8 +1,10 @@
 // Other ways to light the dark between the lamps (R416), tried on frames tools/look/see.ts kept: the night's own last pass with another `dark` in it (src/game/horror/dark.ts), on the same
 // points, with no game running; and how each reads, in numbers. Seconds, on any machine.
-//   node tools/look/see-ways.ts KEPT.json.gz OUT [--ways=now,a,b,c,d] [--only=NAME,NAME] [--scale=2] [--clock=SECONDS] [--rows]
+//   node tools/look/see-ways.ts KEPT.json.gz OUT [--ways=now,a,b,c,d] [--only=NAME,NAME] [--scale=2] [--clock=SECONDS] [--rows] [--watch] [--from=FOLDER]
 // A way is a file tools/look/see-ways/NAME.glsl that holds `vec3 dark(vec3 c, Here h)`; it is given the frame without the night's own air and mist. `now` is the night as it is.
 // Writes OUT/NAME-WAY.png and OUT/NAME.png, all ways of a place on one sheet; --rows: OUT/sheet-WAY.png, all places of a way on one.
+// --watch: stays, and draws a way again whenever its file changes; what it says goes to OUT/told-WAY.txt too, the last line `done` and the hour.
+// --from: the ways' files lie there, and not in tools/look/see-ways.
 // The numbers (lightness is CIE L*, 0 black to 100 white; five apart is plainly seen):
 //   mean     of all points, 0 to 255, and how many of a hundred are under 32
 //   edges    how far what stands within 25 m is from what is behind it, the middle one of all edges; how many of a hundred are five or more; of those, how many are dark before light
@@ -10,7 +12,7 @@
 //   way      to how many metres the way is told from what is beside it
 //   animal   how far its outline is from what is behind it
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
@@ -32,15 +34,15 @@ const between = (s: string, from: string, to: string, put: string): string => {
   if (a < 0 || b < 0) throw new Error(`the kept pass has no ${from}`)
   return s.slice(0, a) + put + s.slice(b + to.length)
 }
-const passOf = (v: View, way: string): { readonly kept: Kept; readonly shader: string } =>
-  way === 'now' ? { kept: v.now, shader: v.now.shader } : { kept: v.bare, shader: between(v.bare.shader, '/*dark:*/', '/*:dark*/', readFileSync(join(import.meta.dirname, 'see-ways', `${way}.glsl`), 'utf8')) }
+const fileOf = (way: string): string => { const own = join(flags.get('from') ?? '', `${way}.glsl`); return flags.has('from') && way !== 'shared' ? own : join(import.meta.dirname, 'see-ways', `${way}.glsl`) }
+const passOf = (v: View, way: string): string => way === 'now' ? v.now.shader : between(v.bare.shader, '/*dark:*/', '/*:dark*/', ['shared', way].map((n) => readFileSync(fileOf(n), 'utf8')).join('\n'))
 
 /** In the page: one frame through one pass; its points, the lowest row first. */
-function drawIt({ kept, shader, maps, clock }: { kept: Kept; shader: string; maps: Record<string, Texture>; clock: number | null }): string {
-  const canvas = document.createElement('canvas')
-  canvas.width = kept.width; canvas.height = kept.height
-  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })!
-  gl.getExtension('OES_texture_float_linear')
+function drawIt({ name, bare, shader, clock }: { name: string; bare: boolean; shader: string; clock: number | null }): string {
+  const held = window as unknown as { maps: Record<string, Texture>; views: Record<string, View>; gl?: WebGL2RenderingContext; laid?: Map<string, WebGLTexture>; made?: { shader: string; program: WebGLProgram } }
+  const { maps, views } = held, kept = bare ? views[name]!.bare : views[name]!.now
+  const gl = held.gl ??= document.createElement('canvas').getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })!, textures = held.laid ??= new Map()
+  gl.canvas.width = kept.width; gl.canvas.height = kept.height
   const bytes = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
   const made = (type: number, code: string): WebGLShader => {
     const s = gl.createShader(type)!
@@ -48,34 +50,43 @@ function drawIt({ kept, shader, maps, clock }: { kept: Kept; shader: string; map
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(`${gl.getShaderInfoLog(s)}`)
     return s
   }
+  const compiled = (): WebGLProgram => {
   const program = gl.createProgram()!
   gl.attachShader(program, made(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position=vec4(vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.))[gl_VertexID],0.,1.); }'))
   gl.attachShader(program, made(gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\nlayout(location=0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#define texture2D texture\n#line 1\n${shader}`))
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${gl.getProgramInfoLog(program)}`)
+  return program
+  }
+  if (held.made?.shader !== shader) { if (held.made) gl.deleteProgram(held.made.program); held.made = { shader, program: compiled() } }
+  const { program } = held.made
   gl.useProgram(program)
   let unit = 0
-  const lay = (name: string, t: Omit<Texture, 'texture'> & { readonly data: ArrayBufferView; readonly one?: boolean }): void => {
+  const lay = (name: string, key: string, of: () => Omit<Texture, 'texture'> & { readonly data: ArrayBufferView; readonly one?: boolean }): void => {
     const at = gl.getUniformLocation(program, name)
     if (at === null) return
     gl.activeTexture(gl.TEXTURE0 + unit)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    gl.uniform1i(at, unit++)
+    const had = textures.get(key), texture = had ?? gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    if (had !== undefined) return
+    textures.set(key, texture)
+    const t = of()
     const [inside, format, type] = t.one ? [gl.R32F, gl.RED, gl.FLOAT] : t.kind === 'half' ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : t.kind === 'float' ? [gl.RGBA32F, gl.RGBA, gl.FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]
     gl.texImage2D(gl.TEXTURE_2D, 0, inside!, t.width, t.height, 0, format!, type!, t.data)
     if (t.mips) gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, t.linear ? gl.LINEAR : gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, t.mips ? gl.LINEAR_MIPMAP_LINEAR : t.linear ? gl.LINEAR : gl.NEAREST)
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, t.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE)
-    gl.uniform1i(at, unit++)
   }
   const sized = { width: kept.width, height: kept.height, repeat: false, mips: false }
-  lay('frame', { ...sized, kind: 'half', linear: true, data: new Uint16Array(bytes(kept.frame).buffer) })
-  lay('depth', { ...sized, kind: 'float', linear: false, one: true, data: new Float32Array(bytes(kept.depth).buffer) })
+  lay('frame', `${name} ${bare} frame`, () => ({ ...sized, kind: 'half', linear: true, data: new Uint16Array(bytes(kept.frame).buffer) }))
+  lay('depth', `${name} ${bare} depth`, () => ({ ...sized, kind: 'float', linear: false, one: true, data: new Float32Array(bytes(kept.depth).buffer) }))
   const uniforms: Record<string, unknown> = { ...kept.uniforms, ...(clock === null ? {} : { clock }) }
   for (const [name, v] of Object.entries(uniforms)) {
-    if (v !== null && typeof v === 'object' && 'map' in v) {
-      const t = maps[(v as { map: string }).map]!, raw = bytes(t.texture)
-      lay(name, { ...t, data: t.kind === 'half' ? new Uint16Array(raw.buffer) : t.kind === 'float' ? new Float32Array(raw.buffer) : raw })
+    if (v !== null && typeof v === 'object' && !Array.isArray(v) && 'map' in v) {
+      const key = (v as { map: string }).map
+      lay(name, key, () => { const t = maps[key]!, raw = bytes(t.texture); return { ...t, data: t.kind === 'half' ? new Uint16Array(raw.buffer) : t.kind === 'float' ? new Float32Array(raw.buffer) : raw } })
     }
   }
   for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
@@ -96,7 +107,6 @@ function drawIt({ kept, shader, maps, clock }: { kept: Kept; shader: string; map
   gl.readPixels(0, 0, kept.width, kept.height, gl.RGBA, gl.UNSIGNED_BYTE, seen)
   const slips = gl.getError()
   if (slips !== 0) throw new Error(`the card says ${slips}`)
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
   let s = ''
   for (let i = 0; i < seen.length; i += 32768) s += String.fromCharCode(...seen.subarray(i, i + 32768))
   return btoa(s)
@@ -140,8 +150,10 @@ function placesOf(v: View): { readonly far: Float32Array; readonly kind: Uint8Ar
   return { far, kind, body }
 }
 
+const placed = new Map<string, ReturnType<typeof placesOf>>()
 function told(v: View, seen: Uint8Array): Record<string, number> {
-  const { width: W, height: H } = v.now, { far, kind, body } = placesOf(v), light = new Float32Array(W * H)
+  if (!placed.has(v.name)) placed.set(v.name, placesOf(v))
+  const { width: W, height: H } = v.now, { far, kind, body } = placed.get(v.name)!, light = new Float32Array(W * H)
   let sum = 0, dark = 0
   for (let i = 0; i < W * H; i++) {
     const [r, g, b] = [seen[i * 4]!, seen[i * 4 + 1]!, seen[i * 4 + 2]!], y = 0.299 * r + 0.587 * g + 0.114 * b
@@ -179,25 +191,49 @@ async function pictureOf(v: View): Promise<Uint8Array> {
   const s = await page.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d')!; g.drawImage(i, 0, 0); return Array.from(g.getImageData(0, 0, i.width, i.height).data) }, v.picture)
   return Uint8Array.from(s)
 }
+await page.evaluate((m) => { Object.assign(window, { maps: m, views: {} }) }, maps)
+for (const v of shown) await page.evaluate((q) => { (window as unknown as { views: Record<string, unknown> }).views[q.name] = q }, { ...v, leg: 0 } as unknown as { name: string })
+const drawn = async (v: View, way: string): Promise<Uint8Array> => new Uint8Array(Buffer.from(await page.evaluate(drawIt, { name: v.name, bare: way !== 'now', shader: passOf(v, way), clock: flags.has('clock') ? Number(flags.get('clock')) : null }), 'base64'))
+const under = new Map<string, { readonly whole: Uint8Array; readonly plain: Uint8Array; readonly over: Uint8Array }>()
 for (const v of shown) {
-  const { width: W, height: H } = v.now, whole = await pictureOf(v), files: string[] = []
-  const drawn = async (way: string): Promise<Uint8Array> => new Uint8Array(Buffer.from(await page.evaluate(drawIt, { ...passOf(v, way), maps, clock: flags.has('clock') ? Number(flags.get('clock')) : null }), 'base64'))
-  const plain = await drawn('now'), over = new Uint8Array(W * H)
+  const { width: W, height: H } = v.now, whole = await pictureOf(v), plain = await drawn(v, 'now'), over = new Uint8Array(W * H)
   for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const [i, k] = [(H - 1 - j) * W + x, j * W + x]; if ([0, 1, 2].some((c) => Math.abs(whole[k * 4 + c]! - plain[i * 4 + c]!) > 10)) over[i] = 1 }
-  for (const way of ways) {
-    const seen = way === 'now' ? plain : await drawn(way), rgb = new Uint8Array(W * H * 3 * scale * scale)
+  under.set(v.name, { whole, plain, over })
+}
+async function draw(way: string): Promise<void> {
+  for (const v of shown) {
+    const { width: W, height: H } = v.now, { whole, plain, over } = under.get(v.name)!, seen = way === 'now' ? plain.slice() : await drawn(v, way), rgb = new Uint8Array(W * H * 3 * scale * scale)
     for (let j = 0; j < H; j++) for (let x = 0; x < W; x++) { const [i, k] = [(H - 1 - j) * W + x, j * W + x]; if (over[i] === 1) for (let c = 0; c < 3; c++) seen[i * 4 + c] = whole[k * 4 + c]! }
     for (let j = 0; j < H * scale; j++) for (let x = 0; x < W * scale; x++) for (let c = 0; c < 3; c++) rgb[(j * W * scale + x) * 3 + c] = seen[((H - 1 - Math.floor(j / scale)) * W + Math.floor(x / scale)) * 4 + c]!
-    const at = join(out, `${v.name}-${way}.png`)
-    writeFileSync(at, png(rgb, W * scale, H * scale))
-    files.push(at)
+    writeFileSync(join(out, `${v.name}-${way}.png`), png(rgb, W * scale, H * scale))
+    const at = rows.findIndex((r) => r.way === way && r.name === v.name)
+    if (at >= 0) rows.splice(at, 1)
     rows.push({ way, name: v.name, told: told(v, seen) })
   }
-  if (way0(ways)) execFileSync('magick', ['montage', ...files, '-tile', '2x', '-geometry', '+4+4', '-background', '#303030', join(out, `${v.name}.png`)], { stdio: 'ignore' })
+  if (flags.has('rows')) execFileSync('magick', ['montage', ...shown.map((v) => join(out, `${v.name}-${way}.png`)), '-tile', '3x', '-filter', 'point', '-geometry', `${shown[0]!.now.width}x${shown[0]!.now.height}+3+3`, '-background', '#303030', join(out, `sheet-${way}.png`)], { stdio: 'ignore' })
+}
+const pad = (s: string, n = 13): string => s.padStart(n)
+function say(of: readonly string[]): string {
+  const names = Object.keys(rows[0]!.told), num = (x: number): string => pad(Number.isNaN(x) ? '-' : x.toFixed(1)), lines = [pad('', 18) + names.map((n) => pad(n)).join('')]
+  for (const v of shown) for (const way of of) { const r = rows.find((q) => q.way === way && q.name === v.name)!; lines.push(`${v.name.padEnd(13)}${way.padEnd(5)}${names.map((n) => num(r.told[n]!)).join('')}`) }
+  // The lamp's place is none of the twelve.
+  for (const way of of) { const all = rows.filter((q) => q.way === way && q.name !== 'lamp'); lines.push(`${'TWELVE'.padEnd(13)}${way.padEnd(5)}${names.map((n) => { const xs = all.map((q) => q.told[n]!).filter((x) => !Number.isNaN(x)); return num(xs.reduce((p, q) => p + q, 0) / xs.length) }).join('')}`) }
+  return lines.join('\n')
+}
+for (const way of ways) if (way === 'now' || existsSync(fileOf(way))) await draw(way)
+console.log(say(ways.filter((w) => rows.some((r) => r.way === w))))
+if (!flags.has('rows')) for (const v of shown) execFileSync('magick', ['montage', ...ways.map((w) => join(out, `${v.name}-${w}.png`)).filter((f) => existsSync(f)), '-tile', '2x', '-geometry', '+4+4', '-background', '#303030', join(out, `${v.name}.png`)], { stdio: 'ignore' })
+if (flags.has('watch')) {
+  const was = new Map(ways.map((w) => [w, existsSync(fileOf(w)) ? statSync(fileOf(w)).mtimeMs : 0]))
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 700))
+    for (const way of ways) {
+      if (way === 'now' || !existsSync(fileOf(way)) || statSync(fileOf(way)).mtimeMs === was.get(way)) continue
+      was.set(way, statSync(fileOf(way)).mtimeMs)
+      let words: string
+      try { await draw(way); words = say(['now', way].filter((w) => rows.some((r) => r.way === w))) } catch (e) { words = `NOT DRAWN: ${e instanceof Error ? e.message : String(e)}` }
+      writeFileSync(join(out, `told-${way}.txt`), `${words}\ndone ${new Date().toISOString()}\n`)
+    }
+  }
 }
 await browser.close()
-function way0(w: readonly string[]): boolean { return w.length > 1 && !flags.has('rows') }
-if (flags.has('rows')) for (const way of ways) execFileSync('magick', ['montage', ...shown.map((v) => join(out, `${v.name}-${way}.png`)), '-tile', '3x', '-geometry', '+3+3', '-background', '#303030', join(out, `sheet-${way}.png`)], { stdio: 'ignore' })
-const names = Object.keys(rows[0]!.told), pad = (s: string, n = 9): string => s.padStart(n)
-for (const v of shown) for (const way of ways) { const r = rows.find((q) => q.way === way && q.name === v.name)!; if (v === shown[0] && way === ways[0]) console.log(pad('', 18) + names.map((n) => pad(n, 13)).join('')); console.log(`${v.name.padEnd(13)}${way.padEnd(5)}${names.map((n) => pad(Number.isNaN(r.told[n]!) ? '-' : r.told[n]!.toFixed(1), 13)).join('')}`) }
-for (const way of ways) { const all = rows.filter((q) => q.way === way); console.log(`${'ALL'.padEnd(13)}${way.padEnd(5)}${names.map((n) => { const xs = all.map((q) => q.told[n]!).filter((x) => !Number.isNaN(x)); return pad((xs.reduce((p, q) => p + q, 0) / xs.length).toFixed(1), 13) }).join('')}`) }
