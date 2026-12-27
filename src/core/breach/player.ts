@@ -96,7 +96,8 @@ function paceAt(level: BreachLevel, player: PlayerState, input: FirstPersonInput
   const feet = feetOf(level, player)
   // 494 (playtest far-10, 2026-12-27: "walked through a stack of boards", "through a fallen trunk on the road"; he had got over both at a run, in half a second and without a sound): on top of what he climbs he goes no faster than he climbs.
   if (sillUnder(worldOf(level), player.at, feet, HEIGHTS.you.stand) !== null) return HEIGHTS.sill.pace
-  if (upOnIt(level, player.at, feet)) return HEIGHTS.past.pace
+  // And until he is down from it: at a run he had sailed two metres on through the air (555).
+  if (upOnIt(level, player.at, feet) || feet - underFoot(worldOf(level), player.at, feet) > HEIGHTS.step) return HEIGHTS.past.pace
   const { dir } = stride(player, input, 0)
   const rise = floorAt(worldOf(level), add(player.at, scale(dir, 0.5)), feet) - feet
   if (rise > HEIGHTS.step && rise <= HEIGHTS.clamber.metres) return HEIGHTS.clamber.pace
