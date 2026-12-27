@@ -433,6 +433,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'takes' ? [cue('trolley.takes', at)] : event.what === 'swings' ? [cue('trolley.swings', at)] : event.what === 'leaves' ? [cue('step.down')] : event.what === 'jumps' ? [cue('step.land')]
         : event.what === 'bangs' ? [cue('trolley.bangs', at, hard)] : event.what === 'strikes' ? [cue('trolley.strikes', at, hard)] : event.what === 'aside' ? [cue('trolley.aside', at)] : []
     }
+    // R435: her dinner, under his hands; what is heard of her at it is dinnerView.ts's.
+    case 'dinner': {
+      const at = ground(event.at)
+      return event.what === 'takes' ? [cue('trolley.takes', at)] : event.what === 'leaves' ? [cue('step.down')] : event.what === 'squeaks' ? [cue('dinner.squeaks', at)] : event.what === 'docks' ? [cue('trolley.aside', at), cue('lift.lands', at, 0.5)]
+        : event.what === 'up' ? [cue('lift.lets', at)] : event.what === 'there' ? [{ ...cue('lift.lands', at, 0.9), over: ROOM.floorDepthMetres }] : []
+    }
     // R402: in an area's own way down; what goes on sounding of it is wayInView.ts's.
     case 'way': {
       const at = ground(event.at), nets = event.way === 'nets'

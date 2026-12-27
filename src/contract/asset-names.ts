@@ -36,7 +36,7 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
-  | 'turn' | 'bent'
+  | 'turn' | 'bent' | 'board'
   | 'dance' | 'paint' | 'fly'
 
 export interface AssetSpec {
@@ -226,6 +226,7 @@ export const ASSETS = [
   { name: 'keeper.happens', size: [4, 3, 3.2], pivot: 'base', clips: ['idle', 'on'], what: 'What happens once in a keeper tunnel: 0 a pipe that bursts, 1 a loudspeaker, 2 a telephone, 3 a barrow with a lit lantern, by its own middle; `on` the seconds since.' },
   { name: 'keeper.rails', size: [4, 0.9, 1.6], drawn: [4, 2.4, 3], pivot: 'base', clips: [], what: 'The rails of a long keeper tunnel about their own middle, local +X along them: 0 four metres, 1 the turn at a corner, 2 the stop at their end, 3 feed sacks across them; 4 to 9 the boards on the wall before a stop.' },
   { name: 'keeper.handcar', size: [2.5, 1.3, 1], pivot: 'base', clips: ['on', 'hold'], what: "The keepers' trolley, going toward local +X: on the metres it has rolled, hold its bar going over from the other end, 0 to 1. Lantern low 0, out 1, bright 2." },
+  { name: 'keeper.dinner', size: [3.2, 3, 1.4], pivot: 'base', clips: ['hold'], what: "R435, the dinner of the large hunter that is out, going toward local +X, its wall at +Z: 0 its trolley with all of it on, 1 half, 2 the bones (the clip the metres it has rolled); 3 the frame of its lift, the hatch over that open by the clip, 4 the lift's platform, 5 its lever, down by the clip; 6 the trap in the pen, open by the clip." },
   { name: 'keeper.chest', size: [1.8, 2, 1], pivot: 'base', clips: ['open'], what: "The cupboard in a keepers' hall that opens to his hand, back on the wall, front +Z: 0 the cupboard, 1 its tall door, 2 and 3 its drawers (open, 0 to 1), from 10 what somebody left in it." },
   { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its siren. `on`: something stands over its shaft, 0 to 1." },
   { name: 'keeper.way.bay', size: [4, 6, 4.4], pivot: 'base', clips: ['idle', 'on'], what: "R402: an area's own way down to its keepers' hall, ten variants a way (feed, nest, nets): 0 to 3 four metres of it, local +X outward, 4 and 5 where it turns (toward +Z, -Z), 6 its outer end, front +Z to the passage, 7 what is seen past the net. `on` lightning over it, 0 to 1." },
@@ -296,10 +297,10 @@ export const ASSETS = [
   { name: 'jeep.door', size: [1.31, 1.34, 0.39], pivot: 'base', clips: [], what: 'R430: the driver’s door of a jeep that does not go, from its hinge along +X, its outside to +Z: variant 0 its glass whole, 1 cracked, 2 gone.' },
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
-  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
+  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours. `board`: its door open, and it swings, for somebody has just got in.' },
   // R402: the high land's lift, whose cabin goes down into the keepers' hall (src/assets/looks/brochure/lift).
-  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
-  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians." },
+  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
+  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians; 2 the straps round the crank's arm as it is folded down, fallen open by the clip, 0 to 1." },
   { name: 'line.gate', size: [2.35, 1.55, 0.2], pivot: 'base', clips: ['hold'], what: "The gate at the head of the stair to the lift's first station, turned about its hinge by the clip, radians: 0 it is shut." },
   { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a large one's horn and beak." },
   { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },

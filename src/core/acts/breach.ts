@@ -67,6 +67,7 @@ import { chairOver, stepUnder } from '../breach/underChair.ts'
 import { animalsAtGate, atDeckGate } from '../breach/deckGate.ts'
 import { rideInput } from '../breach/rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
+import { dinnerInput, dinnerStep, roundDinner, stepDinner } from '../breach/dinner.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
@@ -170,7 +171,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   b = stepLamp(b, input, events)
-  input = rideInput(b, input)
+  const wantsGun = input.fire || input.aim === true
+  input = dinnerInput(b, rideInput(b, input))
   ;[b, input] = withBottle(level, b, input, events)
   ;[b, input] = fillsOn(b, input)
   b = pressedOpen(b, input)
@@ -189,13 +191,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R384: and a trolley under the ground.
   if (b.rooms !== undefined && b.player.underground !== null) b = stepTrolleys(level, b, input, input.use && !b.useHeld && b.rooms.move === undefined && usableOf(level, b)?.kind === 'trolley', events)
   const before = b.player
-  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), barredUnder(level, b), !nothingAfterHim(b))
+  // R435: and her dinner, under his hands and in her pen.
+  if (b.rooms !== undefined) { const u = input.use && b.player.underground !== null && b.rooms.move === undefined ? usableOf(level, b) : null; b = stepDinner(level, b, input, u?.kind === 'dinner' ? u.part : null, !b.useHeld, wantsGun, events) }
+  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? dinnerStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), barredUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   if (b.glass !== undefined) player = asideOfTrain(level, b, player)
-  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundTrolley(level, b, before.at, roundCart(level, b, before.at, roundSleepers(level, b, before.at, roundYoung(level, b, before.at, atDeckGate(level, b, before.at, player)))))
+  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundTrolley(level, b, before.at, roundDinner(level, b, before.at, roundCart(level, b, before.at, roundSleepers(level, b, before.at, roundYoung(level, b, before.at, atDeckGate(level, b, before.at, player))))))
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {

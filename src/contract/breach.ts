@@ -369,6 +369,8 @@ export interface HeadlineState {
   readonly turnedAt?: Tick
   /** R219, R220: what the big one is about on the map's night (src/core/breach/animals/bigOneNight.ts). Absent: today's night, or not yet about. */
   readonly hunt?: BigHunt
+  /** R435: she has been fed tonight (src/core/data/dinner.ts): she is slower to make up her mind about him. Absent: not. */
+  readonly fed?: true
   /** R335, the one night (bigWay.ts): how high its feet are, and the way it walks: where to, the places of it still before it, and when it was found. */
   readonly feet?: number
   readonly way?: { readonly toward: Vec2; readonly left: readonly Spot[]; readonly asked: Tick }
@@ -385,7 +387,7 @@ export interface HeadlineState {
  * - 'home': he waits at its own pen (R389): going to stand across its ground from him, or standing there and looking at him.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | /** R435: to her dinner, which has come up in her pen; `until`: she is at it till then. */ 'dines' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg

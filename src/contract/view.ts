@@ -238,6 +238,8 @@ export type SoundName =
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
+  // R435: her dinner on its trolley, once round of the wheel that is dry; and what she does with it.
+  | 'dinner.squeaks' | 'dinner.eats'
   // R402: an area's own way down: heard as far as its gate, the barn's hoist, the small voices in the nest, the bells on the nets; and in it a claw on the boards, a gust in the net, a scream, wings that beat past, her tread.
   | 'way.hoist' | 'way.brood' | 'way.bells' | 'way.claw' | 'way.gust' | 'way.scream' | 'way.beats' | 'way.treads' | 'way.straw'
   // The high land's, over it by cable: its wheel in the wind, heard as far as the gate; the cabin's own wheels as it runs (count: how fast, 1 to 5), its brake let go and biting, out of its way and hanging, a tooth of its crank, let down the
