@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState } from '../../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../../contract/game.ts'
 import { advanceBreach } from '../../acts/breach.ts'
+import { AMMO } from '../../data/breach.ts'
 import { GRAZE } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -41,7 +42,7 @@ function at(yaw: number, pitch: number, two = false): BreachAct {
   return {
     ...night,
     breach: {
-      ...b, phase: 'crossing', opening: null, armed: true, rounds: 6, tick: TICK, withYou: [], actors: [runs(0), ...others], shotTrail: Array.from({ length: 15 }, (_, k) => [runs(k + 1), ...others]),
+      ...b, phase: 'crossing', opening: null, armed: true, rounds: 6, tick: TICK, withYou: [], actors: [runs(0), ...others], shotTrail: Array.from({ length: Math.round(AMMO.trailSeconds * TICK_HZ) }, (_, k) => [runs(k + 1), ...others]),
       attention: [0, 1].slice(0, 1 + others.length).map(() => ({ state: 'ignoring', seconds: 0, by: null, noticed: 0.001 })), prowl: [{ pack, knows: 'searching', since: TICK - 100, sure: 0, along: 0, sensed: { ...open, y: ground } }],
       player: { ...b.player, at: open, feet: ground, yaw, pitch, stance: 'walk', stoop: 0, underground: null, inside: null, cooldown: 0, sprintLeft: 6 },
       mapNight: { ...b.mapNight!, gun: 'pistol' }, hands: { ...b.hands!, raised: 1, steady: 1, hammer: 1, kick: { yaw: 0, pitch: 0 }, stir: 0, open: 0 },

@@ -8,6 +8,7 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { bodyOf, type Bar } from '../../src/core/breach/nightBody.ts'
+import { AMMO } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, type Spot, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { lineReach, yourEye } from '../../src/core/ground/sight.ts'
@@ -44,7 +45,7 @@ const passes = (ago: number): Actor => {
 const you = (yaw: number, pitch: number): BreachAct => ({
   ...act,
   breach: {
-    ...b, doorSince: null, armed: true, rounds: 6, actors: [passes(0)], shotTrail: Array.from({ length: 15 }, (_, k) => [passes(k + 1)]), attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0.001 }],
+    ...b, doorSince: null, armed: true, rounds: 6, actors: [passes(0)], shotTrail: Array.from({ length: Math.round(AMMO.trailSeconds * TICK_HZ) }, (_, k) => [passes(k + 1)]), attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0.001 }],
     prowl: b.prowl!.map((m) => (m.pack !== pack ? m : { pack, along: m.along, knows: 'searching', since: TICK - 100, sure: 0, sensed: spot(stage.you) })), trail: [],
     player: { ...b.player, at: stage.you, feet: groundAt(level, stage.you), yaw, pitch, stance: 'walk', stoop: 0, underground: null, inside: null, cooldown: 0 },
     mapNight: { ...b.mapNight!, gun: 'pistol' }, hands: { ...b.hands!, raised: 1, steady: 1, hammer: 1, kick: { yaw: 0, pitch: 0 }, stir: 0, open: 0 },
