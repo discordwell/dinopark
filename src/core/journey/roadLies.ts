@@ -36,19 +36,25 @@ export interface Lies {
 
 const across = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 
-/** A straight part between two corners with small bends in it, by turns to either hand: what lies between its ends. */
-function bending(rng: Rng, a: Vec2, b: Vec2): Vec2[] {
-  const long = distance(a, b), u = unit(sub(b, a)), n = Math.floor(long / A.bends.every)
-  let hand = rng.next() < 0.5 ? 1 : -1
-  return Array.from({ length: n }, (_, i) => {
-    const off = (A.bends.off[0] + (A.bends.off[1] - A.bends.off[0]) * rng.next()) * hand
-    hand = -hand
-    return add(add(a, scale(u, (long * (i + 0.5 + 0.24 * (rng.next() - 0.5))) / n)), scale(across(u), off))
+/** To which hand one turns at `b` on the way from `a` to `c`. */
+const handAt = (a: Vec2, b: Vec2, c: Vec2): 1 | -1 => ((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x) >= 0 ? 1 : -1)
+
+/**
+ * A part of a road through its corners, with small bends between them by turns to either hand. Those next to a corner lie to the hand to which it turns: so it is felt as the turn it is, and nothing before it
+ * looks like one. `sets`: to which hand it leans as it sets out.
+ */
+function through(rng: Rng, corners: readonly Vec2[], sets: 1 | -1 | null = null): Vec2[] {
+  return corners.flatMap((b, i) => {
+    if (i === 0) return [b]
+    const a = corners[i - 1]!, long = distance(a, b), u = unit(sub(b, a)), n = Math.floor(long / A.bends.every), any = rng.next() < 0.5 ? 1 as const : -1 as const
+    const first = i > 1 ? handAt(corners[i - 2]!, a, b) : sets, last = i + 1 < corners.length ? handAt(a, b, corners[i + 1]!) : null
+    const mids = Array.from({ length: n }, (_, k): Vec2 => {
+      const hand = k === 0 && i === 1 && sets !== null ? sets : k === n - 1 && last !== null ? last : k === 0 && first !== null ? first : (k % 2 === 0 ? 1 : -1) * (first ?? any), off = (A.bends.off[0] + (A.bends.off[1] - A.bends.off[0]) * rng.next()) * hand
+      return add(add(a, scale(u, (long * (k + 0.5 + 0.24 * (rng.next() - 0.5))) / n)), scale(across(u), off))
+    })
+    return [...mids, b]
   })
 }
-
-/** A part of a road through its corners. */
-const through = (rng: Rng, corners: readonly Vec2[]): Vec2[] => corners.flatMap((c, i) => (i === 0 ? [c] : [...bending(rng, corners[i - 1]!, c), c]))
 
 export function roadLies(spec: RoadSpec): Lies {
   if (spec.byChance === true) return laidByChance(spec)
@@ -61,7 +67,9 @@ export function roadLies(spec: RoadSpec): Lies {
     if (fork === null) return evenly([start.at, ...through(r, [out, ...own]), gate], 4)
     // It leaves the fork by a bend no wider than a jeep needs, so that it goes through the fork and not past it.
     const near = (to: Vec2): Vec2 => add(fork, scale(unit(sub(to, fork)), Math.min(A.fork.bend, distance(fork, to) * 0.45))), last = before.at(-2)!
-    return evenly([...before.slice(0, -1), near(last), fork, near(own[0]!), ...through(r, [near(own[0]!), ...own]).slice(1), gate], 4)
+    // The outermost arms lean away from the others.
+    const others = arms.flatMap((o, k) => (k === i ? [] : [handAt(own[0]!, fork, add(fork, sub(fork, o.corners[0]!.at)))])), away = others.every((h) => h === 1) ? -1 : others.every((h) => h === -1) ? 1 : null
+    return evenly([...before.slice(0, -1), near(last), fork, near(own[0]!), ...through(r, [near(own[0]!), ...own], away).slice(1), gate], 4)
   })
   const prints = lines.map((line, i) => printOf(line, [start, ...trunk, ...arms[i]!.corners]))
   // Before the fork, or in the middle of a road that has none, so that whoever goes along it crosses it once.

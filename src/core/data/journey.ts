@@ -95,15 +95,16 @@ export const AS_PRINTED = {
   /** Turns of the paper's no farther apart than `oneCorner` of its metres are one corner, but for two that are each as sharp as `square`; together less than `least` they are none. */
   oneCorner: 130, square: 60, least: 45,
   /** How sharply the ground can turn where the paper has a right angle. */
-  turns: [48, 58, 68, 80], turnsBest: 62,
+  turns: [48, 56, 66, 80], turnsBest: 64,
   /**
-   * The shortest its straight parts are: out of the gate, between two corners, into a gate; how far from square an arm comes in; how long it is at the most; how far apart two arms go off; and how what is left
+   * The shortest its straight parts are: out of the gate, between two corners, into a gate; how far from square an arm comes in, and how far where that bends it back from its last corner; how long it is at the most; how far apart two arms go off; and how what is left
    * of its length is shared out among its parts: by the paper's lengths to this power, or most of it to one. A road that cannot be laid so is laid by the next.
    */
   rooms: [
-    { first: 52, least: 50, last: 50, askew: 32, most: 660, fork: 48, offs: [-36, -28, -24, -14, 0, 14, 24, 28, 36], shares: [0, 0.5, 1] },
-    { first: 48, least: 42, last: 46, askew: 42, most: 690, fork: 44, offs: [-48, -36, -24, -12, 0, 12, 24, 36, 48], shares: [0, 0.5, 1, 'last', 'first'] },
-    { first: 44, least: 36, last: 40, askew: 60, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 52, least: 50, last: 50, askew: 32, undoes: 10, most: 660, fork: 48, offs: [-36, -28, -24, -14, 0, 14, 24, 28, 36], shares: [0, 0.5, 1] },
+    { first: 48, least: 42, last: 46, askew: 42, undoes: 14, most: 690, fork: 44, offs: [-48, -36, -24, -12, 0, 12, 24, 36, 48], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 44, least: 36, last: 40, askew: 60, undoes: 20, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 40, least: 32, last: 38, askew: 60, undoes: 60, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   ],
   /** Where most of it goes to one, each of the others has so much of that. */
   little: 0.12,
@@ -115,8 +116,8 @@ export const AS_PRINTED = {
   long: { least: 470, want: 550 },
   /** How long it is before the arms part, by how long the paper's is: nothing of it, and 800 metres of it and more. */
   trunk: [120, 145, 170, 195, 220], trunkOf: [120, 215],
-  /** An arm goes off by so much of the paper's angle, give or take one of a room's `offs`; the road bends there over so many metres to either side. */
-  fork: { eases: 0.62, bend: 22 },
+  /** An arm goes off by so much of the paper's angle, give or take one of a room's `offs`, and where the paper turns off by no less than `least`; the road bends there over so many metres to either side. */
+  fork: { eases: 0.62, least: 24, bend: 22 },
   /** Its gate stands on an edge at one of these shares of half the edge, no nearer a corner of the ground than that; its own corners lie so far inside the gates' line. */
   offsets: [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], offCorner: 44, inside: 26,
   /** Two parts of it keep so far apart, two gates so far; looked at every so many metres. */
@@ -134,10 +135,10 @@ export const AS_PRINTED = {
   /**
    * The roads that leave it and are shut (roadStubs.ts): so many at the most; how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
    * behind. What it is clear of, from so far out to so far past its end: the ground's edge, every road, the river, the gates, another; and how far from a gate, along the road, and from the fork it leaves.
-   * Water wants so much room past that. `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre; so far round its end the land ends by what
+   * Water wants so much room past that. `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land; so far round its end the land ends by what
    * shuts it; the ground kept along it; how far before its end the mast and the lorry lie, and its lamp stands.
    */
-  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, road: 24, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
+  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.74, road: 27, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, leaves: 22, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
 } as const
 
 /** A road between two areas: how it lies. */

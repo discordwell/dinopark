@@ -136,8 +136,9 @@ function waysOn(room: Room, trunk: readonly Laid[], sets: number, corners: reado
       steps.forEach((step, i) => { end = add(end, scale(step, least[i]!)); on = add(on, scale(step, by[i]!)) })
       if (within(end) <= 0) continue
       for (const e of EDGES) { const speed = -(on.x * e.x + on.z * e.z); if (speed > 1e-6 && inFrom(e, end) / speed < k) { k = inFrom(e, end) / speed; inward = e } }
-      const askew = Math.abs(wrapped(way - heading(inward, NOWHERE))) / DEG
-      if (askew > room.askew) continue
+      // Into the gate it bends by what it is off square: on round the way of its last corner, or, by a little, back.
+      const bend = wrapped(heading(inward, NOWHERE) - way) / DEG, askew = Math.abs(bend), undoes = corners.length > 0 && bend * corners.at(-1)!.turn < 0
+      if (askew > (undoes ? room.undoes : room.askew)) continue
       let at = from.at, m = walked, strays = 0, stands = 0
       const parts = legs.map((_, i) => least[i]! + by[i]! * k), metres = walked + parts.reduce((n, p) => n + p, 0)
       if (metres > room.most || metres < A.long.least) continue
@@ -145,7 +146,7 @@ function waysOn(room: Room, trunk: readonly Laid[], sets: number, corners: reado
       if (offCorner(inward, at) < A.offCorner || line.slice(1, -1).some((p) => within(p) < A.inside)) continue
       // How far each corner is from its share of the way; and a few steps of the paper's that are a long walk on the ground: his ring would stand still while he goes.
       parts.forEach((p, i) => { m += p; strays += Math.abs(m / metres - (corners[i]?.m ?? long) / long); stands += exact.square(Math.max(0, p - Math.max(A.slow.least, legs[i]! * A.slow.times)) / A.slow.metres) })
-      const known = bends + exact.square((metres - A.long.want) / 45) + exact.square(askew / 25) + exact.square(strays / legs.length / 0.12) + stands
+      const known = bends + exact.square((metres - A.long.want) / 45) + exact.square(askew / (undoes ? 10 : 25)) + exact.square(strays / legs.length / 0.12) + stands
       if (known >= under || crossesItself([...came, ...line.slice(1)])) continue
       const spots = spotsOn(line), cost = known + backOnItself([...before, ...spots])
       if (cost < under) out.push({ points: line.slice(1).map((p, i) => ({ at: p, m: corners[i]?.m ?? long })), line, spots, inward, out: sets + off * DEG, cost })
@@ -196,6 +197,8 @@ function alone(way: readonly Vec2[], room: Room, than: Found | null): Found | nu
   return best
 }
 
+/** What an arm may give or take as it goes off: one that turns off on the paper turns off to that hand here too, though another goes there as well. */
+const offsOf = (turn: number, room: Room): readonly number[] => (Math.abs(turn) < A.least * DEG ? room.offs : room.offs.filter((off) => ((turn * A.fork.eases) / DEG + off) * Math.sign(turn) >= A.fork.least))
 /** One whose arms part. */
 function parting(ways: readonly (readonly Vec2[])[], room: Room, than: Found | null): Found | null {
   const shared = together(ways), trunk = cornersOf(ways[0]!, 0, shared), order = handsOf(ways)
@@ -218,7 +221,7 @@ function parting(ways: readonly (readonly Vec2[])[], room: Room, than: Found | n
     const each: Way[][] = []
     let left = (best?.cost ?? Infinity) - own
     for (const arm of arms) {
-      const n = new Map<number, number>(), can = waysOn(room, [start, ...points], way + arm.turn * A.fork.eases, arm.corners, arm.long, room.offs, left).filter((w) => { const k = n.get(w.out) ?? 0; n.set(w.out, k + 1); return k < A.keeps })
+      const n = new Map<number, number>(), can = waysOn(room, [start, ...points], way + arm.turn * A.fork.eases, arm.corners, arm.long, offsOf(arm.turn, room), left).filter((w) => { const k = n.get(w.out) ?? 0; n.set(w.out, k + 1); return k < A.keeps })
       if (can.length === 0) break
       each.push(can)
       left -= can[0]!.cost

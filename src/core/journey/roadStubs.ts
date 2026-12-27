@@ -50,7 +50,7 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
   const fits = (at: Vec2, u: Vec2, far: number): boolean => {
     for (let t = S.clear.from; t <= far + S.clear.past; t += 4) {
       const p = add(at, scale(u, t)), wide = Math.min(p.x - min.x, max.x - p.x, p.z - min.z, max.z - p.z)
-      if (wide < S.clear.edge || offRoads(p) < Math.min(t * 0.62, S.clear.road) || offWalls(p) < S.clear.wall || offLine(lies.river, p).d < S.clear.river || lies.ends.some((e) => distance(e.at, p) < S.clear.gates) || out.some((o) => distance(add(o.at, scale(o.out, o.far)), p) < S.clear.each)) return false
+      if (wide < S.clear.edge || offRoads(p) < Math.min(t * S.clear.slants, S.clear.road) || offWalls(p) < S.clear.wall || offLine(lies.river, p).d < S.clear.river || lies.ends.some((e) => distance(e.at, p) < S.clear.gates) || out.some((o) => distance(add(o.at, scale(o.out, o.far)), p) < S.clear.each)) return false
     }
     return true
   }
