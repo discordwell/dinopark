@@ -22,6 +22,7 @@ import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
+import { hostTold, withPlanes, withSeats } from './host.ts'
 import { toldHunt } from './hunt.ts'
 import { carriedOver, hears, type Told } from '../running/keeperTalk.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
@@ -55,6 +56,8 @@ export type AreaAct =
   | { readonly do: 'crate'; readonly area: HeartId; readonly pen: number }
   | { readonly do: 'resort'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
   | { readonly do: 'pullDown'; readonly area: HeartId; readonly resort: number }
+  /** A house beside the runway let to people who love planes, at half the price, or as any other again (D352). */
+  | { readonly do: 'spotters'; readonly area: HeartId; readonly resort: number; readonly on: boolean }
   /** Open range: the rectangle from cell `from` to `to` fenced in (or given back), to a range or as a new one. */
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
@@ -111,6 +114,8 @@ export type AreaAct =
   /** The animal he wants, drawn and named (R292); null: none. */
   | { readonly do: 'want'; readonly want: Want | null }
   | { readonly do: 'planes' }
+  /** The hotel manager's question, which the page puts, and what he is told (host.ts, R422). */
+  | { readonly do: 'host'; readonly says: Parameters<typeof hostTold>[1] }
   /** The town bought out. */
   | { readonly do: 'town' }
   | TownAct
@@ -267,8 +272,9 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
-    return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
+    return next ? pay(withPlanes(isle), next.priceM) : no({ code: 'most' })
   }
+  if (a.do === 'host') { const next = hostTold(isle, a.says); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'send') return send(isle, a, pay)
   if (a.do === 'noOrder') return isle.bred.orders.some((o) => o.key === a.order) ? pay({ ...isle, bred: { ...isle.bred, orders: isle.bred.orders.filter((o) => o.key !== a.order) } }, 0) : no({ code: 'unknown', id: a.order })
   if (a.do === 'ask') {
@@ -516,7 +522,20 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const c = { key: brood.next, species: p.species, parents: [p.name, p.name] as const, of: [p.who ?? 0, p.who ?? 0] as const, eggs: [{ genes: p.genes ?? {} }], keep: 1, kept: [0], settled: true, days: 0, needs: LAB.twinDays }
       return done({ ...area, brood: { ...brood, clutches: [...brood.clutches, c], next: brood.next + 1 } }, twinM(p.species))
     }
-    case 'resort': return resort(area, a, resortPriceM(isle), done)
+    case 'resort': {
+      const out = resort(area, a, resortPriceM(isle), done)
+      if (!out.ok || a.moving !== undefined) return out
+      // With the seats it needs in the same click, where the hotel manager sees to them (R422).
+      const seated = withSeats(out.isle)
+      return seated.priceM ? pay(seated.isle, out.priceM + seated.priceM, out.laid) : out
+    }
+    case 'spotters': {
+      const was = area.resorts.find((r) => r.id === a.resort)
+      if (!was) return no({ code: 'unknown', id: a.resort })
+      if ((was.spotters === true) === a.on) return no({ code: 'same' })
+      const { spotters: _, ...plain } = was
+      return done({ ...area, resorts: area.resorts.map((r) => (r === was ? (a.on ? { ...plain, spotters: true as const } : plain) : r)) }, 0)
+    }
     case 'mast': return mast(area, a, done)
     case 'lookout': return lookout(area, a, done)
     case 'flyer': {
@@ -718,7 +737,7 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: numbe
   if (was?.given) return no({ code: 'fixed' })
   const s = standHouse(area, 'resort', RESORT.side, a, was?.id ?? null)
   if ('code' in s) return no(s)
-  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false }
+  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false, ...(was?.spotters ? { spotters: true as const } : {}) }
   return done({ ...area, site: s.site, resorts: was ? area.resorts.map((x) => (x.id === r.id ? r : x)) : [...area.resorts, r] }, (was ? 1 : buildM) + s.priceM, s.laid)
 }
 

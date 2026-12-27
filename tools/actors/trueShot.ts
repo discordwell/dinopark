@@ -50,6 +50,7 @@ const PAIR: Readonly<Record<string, Pose>> = {
   growls: { mode: 'crouch', timer: 0.6, knows: 'coming' },
   coils: { mode: 'crouch', timer: 0.15, knows: 'coming' },
   leaps: { mode: 'leap', timer: 0.3, knows: 'coming', pace: FODDER.leapSpeed },
+  screams: { mode: 'prowl', does: 'screams' },
 }
 const LARGE: Readonly<Record<string, Pose>> = {
   stands: { mode: 'rest', penned: 'listens' },
@@ -152,7 +153,7 @@ export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL
     for (let i = 0; i < o.wide; i++) {
       const w = o.way(i, j), l = Math.hypot(w.x, w.y, w.z)
       const s = roundMeets(seen, eye, { x: w.x / l, y: w.y / l, z: w.z / l }, 60)
-      if (s !== null) [hit[j * o.wide + i], met[j * o.wide + i]] = [1, (s * o.metres) / l]
+      if (s !== null) [hit[j * o.wide + i], met[j * o.wide + i]] = [1, (s.metres * o.metres) / l]
     }
   const [toHit, toDrawn] = [farFrom(hit, o.wide, o.high), farFrom(o.drawn, o.wide, o.high)]
   let [drawn, missed, air, far] = [0, 0, 0, 0]

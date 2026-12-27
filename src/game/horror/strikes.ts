@@ -7,7 +7,7 @@
 import * as T from 'three'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 
-type Kind = RoundIn | 'leaves' | 'rain'
+type Kind = RoundIn | 'hide' | 'leaves' | 'rain'
 /** What each throws: how many, how large (metres), how fast up and out (metres a second), its two tones, dark and pale, how long it hangs, seconds, and what pulls it down. */
 interface Throw { readonly count: number; readonly size: number; readonly up: number; readonly out: number; readonly tones: readonly [readonly [number, number, number], readonly [number, number, number]]; readonly hangs: number; readonly falls: number }
 const THROWS: Readonly<Record<Kind, Throw>> = {
@@ -16,6 +16,9 @@ const THROWS: Readonly<Record<Kind, Throw>> = {
   stone: { count: 22, size: 0.09, up: 2.6, out: 2.6, tones: [[0.5, 0.51, 0.52], [1, 1, 0.97]], hangs: 0.6, falls: 9.8 },
   wood: { count: 20, size: 0.1, up: 2.2, out: 2, tones: [[0.5, 0.38, 0.25], [0.95, 0.8, 0.58]], hangs: 0.7, falls: 9.8 },
   metal: { count: 16, size: 0.05, up: 2, out: 2.8, tones: [[0.6, 0.5, 0.3], [0.95, 0.85, 0.6]], hangs: 0.35, falls: 6 },
+  // R423: off an animal, a puff of the day's dust out of its hide and dark in it: seen, and gone before one can wonder at it. At six metres a dot of the print is three centimetres: of crumbs of five, half of
+  // them dark, nothing was to be seen on a dark leg, and little by a tail (seen on the page, 2026-12-27). So the dust is as pale as a stone's.
+  hide: { count: 30, size: 0.08, up: 1.5, out: 1.7, tones: [[0.1, 0.014, 0.012], [1, 0.94, 0.82]], hangs: 0.5, falls: 5 },
   leaves: { count: 20, size: 0.14, up: 1.8, out: 1.4, tones: [[0.2, 0.32, 0.19], [0.55, 0.72, 0.46]], hangs: 1.1, falls: 4 },
   rain: { count: 0, size: 0.016, up: 0, out: 0, tones: [[0.8, 0.86, 0.9], [1, 1, 1]], hangs: 0.14, falls: 1.5 },
 }
@@ -32,7 +35,7 @@ const NEAR = 0.035
 
 interface Bit { readonly at: T.Vector3; readonly v: T.Vector3; readonly born: number; readonly size: T.Vector3; readonly turn: T.Quaternion; readonly axis: T.Vector3; readonly spin: number; readonly floor: number }
 
-export interface Strikes { readonly object: T.Object3D; flown(ends: RoundEnds, seed: number, now: number, raining: boolean, raised: number): void; frame(now: number): void; dispose(): void }
+export interface Strikes { readonly object: T.Object3D; flown(ends: RoundEnds, seed: number, now: number, raining: boolean, raised: number): void; /** R423: off the hide of an animal, at `at`, by a round that came along `way`. */ off(at: T.Vector3, eye: T.Vector3, way: T.Vector3, seed: number, now: number): void; frame(now: number): void; dispose(): void }
 
 export function createStrikes(material: T.ShaderMaterial): Strikes {
   const object = new T.Group()
@@ -79,6 +82,10 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
   }
   return {
     object,
+    off(at, eye, way, seed, now) {
+      const back = way.clone().multiplyScalar(-1)
+      thrown('hide', at.clone().addScaledVector(back, 0.03), eye, back, seed, now)
+    },
     flown(ends, seed, now, raining, raised) {
       const from = new T.Vector3(ends.from.x, ends.from.y, ends.from.z)
       const at = new T.Vector3(ends.at.x, ends.at.y, ends.at.z)

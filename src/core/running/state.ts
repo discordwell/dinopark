@@ -337,6 +337,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** Nobody answered, and the month it was for is over. */
+  | { readonly kind: 'offerOver'; readonly offer: Offer }
   /** Word of one that went away: how it lives there. */
   | { readonly kind: 'fares'; readonly gone: Gone }
   /** What was promised of one of his has been fetched, and paid for (offers.ts giftGoes). */
@@ -399,6 +401,8 @@ export interface Run {
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
+  /** Those of months gone by that wait for a yes or a no yet (offers.ts isPatient), the oldest first; absent while there is none. */
+  waiting?: readonly Offer[] | undefined
   /** Those he made something of that are gone, the oldest first; absent until one is. */
   gone?: readonly Gone[] | undefined
   /** The animals DinoTopia has had for sale, oldest first. */

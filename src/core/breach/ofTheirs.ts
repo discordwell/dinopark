@@ -19,6 +19,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
 import { tickOf } from '../ids.ts'
 import { pensOfPacks } from './animals/alongside.ts'
+import { packOf } from './animals/spawn.ts'
 import { whereIs } from './atHome.ts'
 import { manNear } from './hits.ts'
 import { nothingAfterHim } from './mapNight.ts'
@@ -57,7 +58,7 @@ function seen(level: BreachLevel, b: BreachState, l: LovedPen, metres: number, d
   if (w.is === 'away' || w.is === 'dead') return null
   // One that hunts nobody and is out is there only as it comes over its own ground for him (atHome.ts).
   if (w.is === 'out') return home?.at !== undefined && home.does !== 'quiet' && home.does !== 'gone' && before(level, b, { at: home.at }, metres, degrees) ? { out: true, far: distance(home.at, b.player.at), frightened: true } : null
-  const pens = pensOfPacks(level), bodies = w.is === 'big' ? [b.headline] : b.actors.filter((a) => a.mode !== 'dead' && (a.pack === null ? a.pen === l.pen : pens.get(a.pack) === l.pen))
+  const pens = pensOfPacks(level), bodies = w.is === 'big' ? [b.headline] : b.actors.filter((a) => a.mode !== 'dead' && ((pack) => (pack === null ? a.pen === l.pen : pens.get(pack) === l.pen))(packOf(a)))
   const it = bodies.find((a) => before(level, b, a, metres, degrees))
   if (it === undefined) return null
   const awake = 'penned' in it ? it.penned === 'listens' || it.penned === 'guards' || it.penned === 'runs' : true
