@@ -150,6 +150,7 @@ export const ASSETS = [
   { name: 'gate.keeper', size: [20, 10, 14], pivot: 'base', clips: ['closed', 'open'], what: 'The lifting back gate, feed hopper and wash station at a pen’s keeper lane.' },
   // 0 public barrier, 1 dividing rail, 2 running rail.
   { name: 'fence.service', size: [8, 2.5, 1], pivot: 'span', clips: [], what: 'Staff barrier facing a public crossing, or a side rail beside the walk.' },
+  { name: 'gate.beacon', size: [0.46, 0.7, 0.5], pivot: 'centre', clips: ['on'], what: "The amber lamp and the bell on a great gate's pier, its back at the origin, front +Z; variant 1 burning; on: its mirror once round." },
   { name: 'gate.containment', size: [24, 8, 4], drawn: [24.05, 8, 4], pivot: 'base', clips: ['closed', 'open'], what: 'Armoured sliding barrier across the two-lane town road. The park sees the +Z face.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 

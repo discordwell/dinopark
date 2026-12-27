@@ -79,12 +79,12 @@ describe('R333: the huts of the one night', () => {
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
 
-  // far-10, 2026-12-27 (486): "Needed a second go: I let go of E half a second early, the winding starts again from nothing."
-  it('let go of when it is nearly round, it stays so for a moment and is gone on with; left longer, it is begun again', () => {
+  // far-10, 2026-12-27 (486): "Needed a second go: I let go of E half a second early, the winding starts again from nothing." And far-11 (624), 45 s later: "the second full scene too much".
+  it('let go of before its last pull, that pull is what is left to do, however much later; let go of sooner, it is begun again', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, whole = Math.round(BINDING.own.seconds * BINDING.tightAt * TICK_HZ)
     const night: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...b.hands!, roll: true, taken: begun.level.loose!.map((r) => r.id) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const })) } }
-    /** Ticks of E it takes from where he let go, `away` seconds after it. */
-    const again = (away: number): number => {
+    /** Ticks of E it takes when he has let go `short` seconds before its end, `away` seconds after that; and whether it was seen round his arm meanwhile. */
+    const again = (short: number, away: number): readonly [ticks: number, round: boolean] => {
       let act = night, held = 0
       const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
         const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
@@ -92,14 +92,23 @@ describe('R333: the huts of the one night', () => {
         act = r.state
       } }
       for (let s = 0; s < 40 && breachView(act, []).hands!.reach?.grip !== 'arm'; s++) step({}, TICK_HZ)
-      step({ use: true }, whole - TICK_HZ / 2)
+      step({ use: true }, whole - Math.round(short * TICK_HZ))
       step({}, away * TICK_HZ)
       expect(act.breach.hurt).toBeDefined()
+      const round = breachView(act, []).hands!.nearly === true
       while (act.breach.hurt !== undefined && held < 10 * TICK_HZ) { step({ use: true }); held++ }
-      return held
+      expect([act.breach.hands!.nearly, act.breach.hands!.roll], 'and nothing of it is left over').toEqual([undefined, undefined])
+      return [held, round]
     }
-    expect(again(1)).toBeLessThan(TICK_HZ)
-    expect(again(BINDING.own.stays.seconds + 1)).toBeGreaterThanOrEqual(whole - 1)
+    const pull = Math.round(BINDING.own.pullSeconds * TICK_HZ)
+    for (const away of [1, 45]) {
+      const [ticks, round] = again(0.5, away)
+      expect(Math.abs(ticks - pull), `${away} s later`).toBeLessThanOrEqual(1)
+      expect(round).toBe(true)
+    }
+    const [ticks, round] = again(BINDING.own.pullSeconds + 0.5, 1)
+    expect(ticks).toBeGreaterThanOrEqual(whole - 1)
+    expect(round).toBe(false)
   }, 60_000)
 
   // far-8, 2026-12-27: "I took the first at 10:36 and did not know what it was. I learned to use one on the very last road, by trying keys."

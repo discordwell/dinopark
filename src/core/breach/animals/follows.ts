@@ -57,7 +57,7 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const { tick, player } = input, hums = input.hums ?? []
   if (hums.length === 0 && !minds.some((m) => m.follows !== undefined)) return minds
   const say = (m: PairMind, a: Actor | undefined, what: Extract<BreachEvent, { kind: 'prowl' }>['what']): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const free = (m: PairMind): boolean => roundOf(level, m.pack)!.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
+  const free = (m: PairMind): boolean => roundOf(level, m)!.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   /** Over anything it could come up to: a bound's height over its feet. */
   const outOfReach = (m: PairMind): boolean => hums.some((h) => h.his && h.lift === true) || player.up !== undefined && pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   const next = minds.map((m): PairMind => {

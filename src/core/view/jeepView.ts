@@ -99,7 +99,10 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
     return v3(p.x, y + WHEEL_AT.y + u * exact.cos(lean), p.z)
   }
   const key = !n.runs && (n.over === true || n.asks === true), at = onJeep(n, KEY_AT)
-  return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : on(1 + turn * 0.6), share: seatedShare(b, sits), key }
+  // 568: to the gun at his side, and back.
+  const wheel = on(1 + turn * 0.6), felt = sits.feels === undefined ? 0 : exact.sin(Math.PI * Math.min(1, (b.tick - sits.feels) / TICK_HZ / JEEP.feels)), gun = onJeep(n, { ahead: WHEEL_AT.z - 0.42, right: -WHEEL_AT.x + 0.3 })
+  const right = { x: wheel.x + (gun.x - wheel.x) * felt, y: wheel.y - 0.34 * felt, z: wheel.z + (gun.z - wheel.z) * felt }
+  return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : right, share: seatedShare(b, sits), key }
 }
 
 /** The jeep he is driven in, once he sits and it rolls. */

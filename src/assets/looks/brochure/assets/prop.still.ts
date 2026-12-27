@@ -14,8 +14,8 @@ export default define('prop.still', (press, variant) => {
   const body = m.finish(), moves = part.finish()
   moves.position.set(...motion.pivot)
   body.add(moves)
-  // A kettle that has boiled dry keeps its lid; a tap that is shut has no water under it.
-  if (kind === 'tap') moves.visible = !over
+  // A kettle that has boiled dry keeps its lid; a tap that is shut has no water under it, and a telephone that is hung up has its piece on the hook.
+  if (kind === 'tap' || kind === 'telephone') moves.visible = !over
   return instance(body, { on: 60, dead: 4 }, (clip, seconds) => {
     const beat = motion.beat ?? 1
     // Stopping, a wheel runs down and a swing hangs out: `dead` is what is left of it over its first seconds.

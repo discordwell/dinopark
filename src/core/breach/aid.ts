@@ -9,7 +9,6 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
 import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
-import type { Tick } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -69,20 +68,19 @@ export function knowsOfOne(b: BreachState): boolean {
 export const heartUp = (b: BreachState): boolean =>
   knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
 
-const OWN = Math.round(BINDING.own.seconds * TICK_HZ)
-/** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go; without one he only presses on it. */
+const OWN = Math.round(BINDING.own.seconds * TICK_HZ), OWN_TIGHT = Math.round(BINDING.tightAt * OWN)
+/** 624: so far round, ticks, nothing but its last pull is left. */
+const LAST_PULL = OWN_TIGHT - Math.round(BINDING.own.pullSeconds * TICK_HZ)
+/** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go before only its last pull is left; without one he only presses on it. */
 export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {
   const h = b.hands
   if (h === undefined) return b
-  const { arm, nearly, ...hands } = h, S = BINDING.own.stays, stays = nearly !== undefined && b.tick <= nearly.till && h.roll === true && b.hurt !== undefined ? nearly : undefined
-  if (!held || b.hurt === undefined) {
-    const left = arm !== undefined && h.roll === true && b.hurt !== undefined && arm >= S.from * OWN ? { arm, till: (b.tick + S.seconds * TICK_HZ) as Tick } : stays
-    return arm === undefined && nearly === left ? b : { ...b, hands: { ...hands, ...(left === undefined ? {} : { nearly: left }) } }
-  }
-  const now = (arm ?? stays?.arm ?? 0) + 1
+  const { arm, nearly, ...hands } = h, stays = h.roll === true && b.hurt !== undefined && (nearly !== undefined || (arm ?? 0) >= LAST_PULL)
+  if (!held || b.hurt === undefined) return arm === undefined && (nearly !== undefined) === stays ? b : { ...b, hands: { ...hands, ...(stays ? { nearly: true as const } : {}) } }
+  const now = (arm ?? (stays ? LAST_PULL : 0)) + 1
   if (h.roll !== true) return { ...b, hands: { ...hands, arm: now } }
   if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
-  if (now < Math.round(BINDING.tightAt * OWN)) return { ...b, hands: { ...hands, arm: now } }
+  if (now < OWN_TIGHT) return { ...b, hands: { ...hands, arm: now } }
   events.push({ kind: 'binds', did: 'tight' }, { kind: 'mended', why: 'quiet' })
   const { hurt: _hurt, ...well } = b, { roll: _roll, ...rest } = hands
   // The end of it, as from a box: its last turns and the hand away.
