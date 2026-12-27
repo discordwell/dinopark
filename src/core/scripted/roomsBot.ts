@@ -13,6 +13,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
@@ -146,6 +147,11 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   const rooms = b.rooms!
   const tick = b.tick as number
   if (rooms.move !== undefined) return { mind, input: IDLE_INPUT }
+  // ---- to the high land's hall by its cable, and in it, whatever pen it hangs over (R402)
+  if (b.player.up?.on === 'cabin' || (way === 'own' && aim !== null && rooms.zones[aim]!.thrownAt === undefined)) {
+    const by = liftStep(level, b, threatened)
+    if (by !== null) return { mind, ...by }
+  }
   const below = hatchOfPen(level, b.player.underground)
   // ---- below ground
   if (below !== null) {

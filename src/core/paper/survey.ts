@@ -16,7 +16,8 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
 import { isLane, isPath } from '../frontback/park.ts'
 import { SITE } from '../data/scale.ts'
-import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { isLift } from '../breach/chair.ts'
+import { add, distance, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { pavedLayout } from '../view/dressing.ts'
@@ -112,7 +113,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     places: placesOf(level),
     lines: [...linesOf(m, level), ...(land?.lines ?? [])],
     ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [], courts: [] },
-    ...(level.own?.lines === undefined ? {} : { rides: level.own.lines.map(({ line }) => ({ name: line.name, posts: line.posts.map((p) => ({ at: { x: p.x, z: p.z }, station: p.what === 'station' })), ring: line.ring, ink: line.ink })) }),
+    ...(level.own?.lines === undefined ? {} : { rides: level.own.lines.map((c) => ({ c, line: c.line, from: isLift(c) ? c.stations[c.lift.station]!.at : undefined })).map(({ line, from }) => ({ name: line.name, posts: line.posts.map((p) => ({ at: { x: p.x, z: p.z }, station: p.what === 'station', ...(from !== undefined && distance(from, p) < 1 ? { way: true as const } : {}) })), ring: line.ring, ink: line.ink })) }),
     ...(level.own?.glass === undefined ? {} : { glass: level.own.glass.map((g) => ({ at: g.ribs.map((r) => r.at), ink: g.of.ink })) }),
     ...(level.own?.coasters === undefined ? {} : { tracks: level.own.coasters.map((c) => ({ name: c.of.name, at: c.path.filter((_, i) => i % 2 === 0).map(({ x, z }) => ({ x, z })), station: { at: c.station.at, out: c.station.out }, ink: c.of.ink })) }),
   }

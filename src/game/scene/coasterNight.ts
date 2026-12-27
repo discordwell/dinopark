@@ -30,7 +30,8 @@ function spotOn(c: CoasterWay, m: number): TrackSpot {
 
 /** The head each of his coasters' front cars wears, on the frame's entity for it (trainView.ts): whose it is, its coat, and how it was born. */
 export function headsOf(own: OwnLevel | undefined): (e: EntityView) => EntityView {
-  const worn = (own?.coasters ?? []).map(({ of: { head } }) => (head === undefined ? {} : { variant: statueVariant(0, { pen: -1, ...head }), ...(head.genes === undefined ? {} : { traits: lookOf(head.species, head.genes) }) }))
+  // R402: after them the one the high land's cabin wears (core/view/liftView.ts).
+  const worn = [...(own?.coasters ?? []).map((c) => c.of.head), own?.lines?.find((c) => c.lift !== undefined)?.lift?.head].map((head) => (head === undefined ? {} : { variant: statueVariant(0, { pen: -1, ...head }), ...(head.genes === undefined ? {} : { traits: lookOf(head.species, head.genes) }) }))
   return (e) => ({ ...e, ...worn[e.variant ?? 0] })
 }
 

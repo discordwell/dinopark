@@ -338,7 +338,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   const brief = createBriefLights()
   // Look round eighteen (MUZZLE_FLASH): the shot lights the scene ahead for its instant.
   const flash = createMuzzleFlash()
-  publishCost(printer?.cost ?? renderer.info.render, root)
+  publishCost(printer?.cost ?? renderer.info.render, root, camera)
   // What the view asked to be heard since the last read, for the look tools (tools/look/walk.ts), as frames show what was seen.
   const heard: (SoundCue & { time: number })[] = []
   const keyed = new Set<string>()
@@ -457,7 +457,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         if (without.includes('coasters')) for (const piece of coasters.pieces) piece.visible = false
         if (without.includes('tunnels')) for (const piece of tunnels.pieces) piece.visible = false
       }
-      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
+      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch') && !DOWN_THE_SHAFT.test(object.name)) {
         object.visible = false
         overhead.add(object)
       }
@@ -604,6 +604,8 @@ function bySquare(runs: readonly RailCap[]): RailCap[][] {
 
 /** Branch home/room-art: what stands lower than this is under the ground. */
 const UNDER_METRES = -1
+/** R402: what is over that all the same: the shaft of the high land's hall and the cabin that comes down it, which are in the frame under the ground for nobody else (core/view/liftView.ts). */
+const DOWN_THE_SHAFT = /^(line\.|coaster\.head$)/
 
 /**
  * home/paper-map (R240): the frame while the printed map is the hands' own (src/game/paper/held.ts): the night draws no map
@@ -631,8 +633,9 @@ function hideFarMoving(group: T.Object3D, eye: T.Vector3): void {
 }
 
 /** The last frame's cost as renderer.info counted it (the shell renders after the screen draws), read by tools/look/frames.ts. */
-function publishCost(counted: { readonly calls: number; readonly triangles: number }, world: T.Object3D): void {
+function publishCost(counted: { readonly calls: number; readonly triangles: number }, world: T.Object3D, camera?: T.PerspectiveCamera): void {
   ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => {
+    const whole = world.getObjectByName('patch:wholeland')
     // Shown meshes by the asset that owns them, so a frame's draws can be traced to what made them.
     const meshes: Record<string, number> = {}, each: Record<string, number> = {}
     world.traverseVisible((o) => {
@@ -644,7 +647,7 @@ function publishCost(counted: { readonly calls: number; readonly triangles: numb
       const { geometry } = o as T.Mesh, many = (o as T.InstancedMesh).isInstancedMesh ? (o as T.InstancedMesh).count : 1
       each[name] = (each[name] ?? 0) + (many * Math.min(geometry.drawRange.count, geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0)) / 3
     })
-    return { calls: counted.calls, triangles: counted.triangles, meshes, /** Triangles by the same names, those out of the picture too. */ each }
+    return { calls: counted.calls, triangles: counted.triangles, meshes, /** Triangles by the same names, those out of the picture too. */ each, /** How far the camera draws, metres, and whether the whole of the land is up (scene/land.ts). */ far: camera?.far, wholeLand: whole?.visible === true }
   }
 }
 
