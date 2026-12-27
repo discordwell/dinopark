@@ -1,7 +1,7 @@
 #!/bin/bash
 # again.sh STEPS QUERY LAST LINES   (on the worker, in the checkout) builds, opens the page in step mode and plays STEPS again
 set -u
-P=47990
+P=48710
 flock ~/homejobs/build.lock sh -c '[ -f dist/index.html ] || pnpm -s exec vite build > /dev/null 2>&1'
 (pnpm exec vite preview --host 127.0.0.1 --port $((P + 1)) --strictPort --bypass-lock > "$OUT/preview.log" 2>&1 &)
 sleep 2
