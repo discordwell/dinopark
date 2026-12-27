@@ -683,6 +683,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const enterNow = (e: IsleEntry): boolean => {
     const was = r.isle, clicks = done?.tick === r.tick && done.isle === was ? done.clicks : []
     if (!enterIsle(r, e)) return false
+    // What he has heard of a keeper is no click of his: the last he has built is still the last, and Z takes that back (R417).
+    if (e.kind === 'act' && e.act.do === 'heard') { if (done?.isle === was) done = { ...done, isle: r.isle }; keep(); return true }
     didAt = clock
     done = e.kind === 'act' ? { tick: r.tick, clicks: [...clicks, { act: e.act, before: was }], isle: r.isle } : null
     const stood = e.kind === 'act' ? setBy({ act: e.act, before: was }) : null
