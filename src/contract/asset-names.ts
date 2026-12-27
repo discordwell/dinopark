@@ -37,6 +37,7 @@ export type ClipName =
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent'
+  | 'dance' | 'paint' | 'fly'
 
 export interface AssetSpec {
   readonly name: string
@@ -89,6 +90,8 @@ export const ASSETS = [
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
+  { name: 'person.camp', size: [0.68, 1.85, 0.5], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'dance', 'paint', 'fly'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
+  { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.

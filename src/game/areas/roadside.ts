@@ -5,6 +5,7 @@
 import { Group, type Object3D } from 'three'
 import { Cut, instance, type V } from '../../assets/looks/brochure/ink.ts'
 import { lookStock, wreathOf } from '../../assets/looks/brochure/index.ts'
+import { roadside as areaThings } from '../../assets/looks/brochure/roadside/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -64,8 +65,10 @@ function atTheEdge(p: Vec2): Vec2 {
 export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; /** What the night left lying, and the lorries that take it (R409), as it is now. */ lies(all: readonly LitterNow[]): void; dispose(): void }
 export function createRoadside(): Roadside {
   const m = new Cut(lookStock('builder')), root = new Group()
-  LANDMARKS.forEach(({ what, x, z, turn }, i) => {
+  LANDMARKS.forEach(({ what, of, x, z, turn }, i) => {
     if (what === 'bridge') m.at([x, 0, z], turn, () => bridge(m))
+    // R432: the very thing that stands before that area's gate at night (R370); till 2026-12-27 a dead tree stood here for the weather mast.
+    else if (of) m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark)
     else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
   })
   m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })

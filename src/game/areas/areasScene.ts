@@ -21,6 +21,8 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
 import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { createEntityLayer } from '../render/entities.ts'
 import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
@@ -73,6 +75,8 @@ export interface AreasScene {
     readonly fell?: Isle['fell']
     /** What the big night left lying, as it is now. */
     readonly lies?: readonly LitterNow[]
+    /** Whoever sits by the roads this evening, and what they have with them (camps.ts), in the island's metres. */
+    readonly camps?: readonly EntityView[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
     /** The hour on the clock, 0 to 24. */
@@ -171,6 +175,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   // What stands by its roads, the bridges, and the wreaths of those who fell out there (R394); and the town (R398).
   const roadside = createRoadside(), theTown = createTown(island)
   island.add(roadside.root)
+  const camping = createEntityLayer(island, { instanced: new Set() })
   const layIsland = (drawn: ReadonlySet<AreaId>): void => {
     const key = [...drawn].sort().join()
     if (made?.key === key) return
@@ -366,12 +371,13 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
       roadside.lies(lies ?? [])
+      camping.sync(camps, seconds)
       shut = roadsShut(lies ?? [])
       theTown.set(town ?? null)
       theTown.live(hour, view.half, lived)
@@ -474,6 +480,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       made?.dispose()
       plane.dispose()
       roadside.dispose()
+      camping.dispose()
       theTown.dispose()
       for (const j of jeeps) j.dispose()
       for (const v of vans) v.dispose()

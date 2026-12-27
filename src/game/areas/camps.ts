@@ -1,0 +1,110 @@
+/**
+ * The people who sit by the island's roads of an evening, as they are seen (R432; core/areas/campsOut.ts says who is out). Small, life size grown with the view as every guest is, each with what the night will find there: the kettle and
+ * its two mugs, the two dancers in the lid, the picture on the easel, the kite. A press on one of them and he says a line of his own. No mark, no tip, nothing at the foot of the page. Metres of the island. No page in it.
+ */
+import { CAMP_DAY } from '../../assets/looks/brochure/assets/camp.day.ts'
+import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.camp.ts'
+import { EASEL_STAGES } from '../../assets/looks/brochure/still/a-easel.ts'
+import type { AssetName, ClipName } from '../../contract/asset-names.ts'
+import { STILL_KINDS, type CampKind } from '../../contract/journey.ts'
+import type { EntityView } from '../../contract/view.ts'
+import type { CampOut } from '../../core/areas/campsOut.ts'
+import { campSays } from '../../core/view/campWords.ts'
+import type { Light } from '../running/dusk.ts'
+
+/** They face whoever looks at them, as what is on the page does. */
+const TO_VIEW = Math.PI / 4
+/** From higher up they would be a point or two. */
+const SEEN_TO = 420
+/** Pixels round one that are him at the most, how high he has to be on the page to be pressed, seconds his line stands, metres of ground their lamp lights. */
+const PICK = 24, TALL = 9, SAYS = 9, LIT = 13
+
+/** A place in a camp's own frame: metres to the right on the page, and toward whoever looks. */
+interface Spot { readonly x: number; readonly z: number; readonly turn?: number; readonly up?: number }
+interface Person extends Spot { readonly who: Camper; readonly clip: ClipName; readonly after?: number }
+interface Thing extends Spot { readonly key: string; readonly asset: AssetName; readonly variant: number }
+interface Scene { readonly people: readonly Person[]; readonly things: readonly Thing[] }
+
+const still = (kind: CampKind, x = 0, z = 0): Thing => ({ key: 'still', asset: 'prop.still', variant: 2 * STILL_KINDS.indexOf(kind), x, z })
+const day = (key: string, variant: number, at: Spot): Thing => ({ key, asset: 'camp.day', variant, ...at })
+/** Where whoever left it leaves the battery lamp, as at night (core/view/findsView.ts). */
+const LAMP: Thing = { key: 'lamp', asset: 'prop.handlamp', variant: 0, x: 1.15, z: 0.75, turn: -2.4 }
+
+/** One turn of the two who dance round each other, seconds; how far each is from the middle. */
+const ROUND = 13, APART = 0.33
+function sceneOf({ kind, nth }: Pick<CampOut, 'kind' | 'nth'>, time: number): Scene {
+  switch (kind) {
+    case 'kettle': return {
+      people: [{ who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, { who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }],
+      things: [still('kettle'), day('stool:0', CAMP_DAY.stool, { x: -1.02, z: -0.14, turn: 0.95 }), day('stool:1', CAMP_DAY.stool, { x: 1.06, z: -0.18, turn: -0.95 })],
+    }
+    case 'gramophone': {
+      const a = (time / ROUND) * 2 * Math.PI, x = 0.85, z = 0.1, [dx, dz] = [Math.sin(a) * APART, Math.cos(a) * APART]
+      return { people: [{ who: 'leads', clip: 'dance', x: x - dx, z: z - dz, turn: a }, { who: 'follows', clip: 'dance', x: x + dx, z: z + dz, turn: a + Math.PI }], things: [still('gramophone', -0.75, -0.1)] }
+    }
+    case 'easel': {
+      // He steps back now and then, and looks.
+      const t = time % 17, back = t > 12
+      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + Math.min(EASEL_STAGES - 3, Math.floor(nth / 2)), { x: 0.1, z: 0 })] }
+    }
+    case 'kite': return { people: [{ who: 'child', clip: 'fly', x: 0, z: 0, turn: 1.1 }, { who: 'coat', clip: 'hold', x: -1.05, z: -0.2, turn: 0.9 }], things: [day('still', CAMP_DAY.kite, { x: 0.2, z: 0.1, up: 0.78 })] }
+  }
+}
+
+export interface Camps {
+  /** Those who are out, the seconds of the player's since the last frame and how many of them the island lived, and half the view's height. `gone`: they have run, and what they had stands there. */
+  frame(out: readonly CampOut[], seconds: number, moves: number, half: number, gone: boolean): void
+  views(): readonly EntityView[]
+  /** Who is under a point of the page: `press` has him say his line. */
+  press(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): boolean
+  says(): { readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
+  /** Their lamps, for the evening's light. */
+  lights(): readonly Light[]
+  /** Where each is, for whoever plays the page by script. */
+  where(): readonly { readonly who: Camper; readonly x: number; readonly z: number }[]
+}
+
+/** `sizeAt`: how many times life size people are drawn in a view so many metres half-high. */
+export function createCamps(sizeAt: (half: number) => number): Camps {
+  let time = 0, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string; for: number } | null = null
+  const [cos, sin] = [Math.cos(TO_VIEW), Math.sin(TO_VIEW)]
+  const placed = (c: CampOut, s: Spot): { readonly x: number; readonly z: number } => ({ x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
+  const entity = (key: string, asset: AssetName, c: CampOut, s: Spot, variant: number, clip: ClipName | null, clipTime: number): EntityView => {
+    const p = placed(c, s)
+    return { key, asset, variant, at: { x: p.x, y: 0.12 + (s.up ?? 0) * size, z: p.z }, facing: TO_VIEW + (s.turn ?? 0), clip, clipTime, scale: size, length: null, tint: 'none' }
+  }
+  const people = (): { readonly key: string; readonly camp: CampOut; readonly nth: number; readonly p: Person; readonly x: number; readonly z: number }[] =>
+    empty ? [] : shown.flatMap((camp) => sceneOf(camp, time).people.map((p, nth) => ({ key: `camp:${camp.kind}:${p.who}`, camp, nth, p, ...placed(camp, p) })))
+  const tall = (): number => 1.75 * size
+  return {
+    frame(out, seconds, moves, half, gone) {
+      time += moves
+      size = sizeAt(half)
+      shown = half <= SEEN_TO ? out : []
+      empty = gone
+      if (talk && ((talk.for += seconds) >= SAYS || !people().some((p) => p.key === talk!.key))) talk = null
+    },
+    views: () => [
+      ...people().map(({ key, camp, p }) => entity(key, 'person.camp', camp, p, CAMPERS.indexOf(p.who), p.clip, time + (p.after ?? 0))),
+      ...shown.flatMap((c) => [...sceneOf(c, time).things, LAMP].map((t) => entity(`camp:${c.kind}:${t.key}`, t.asset, c, t, t.variant, t.asset === 'prop.handlamp' || t.variant === CAMP_DAY.stool && t.asset === 'camp.day' ? null : 'on', time))),
+    ],
+    press(p, page) {
+      talk = null
+      let best: ReturnType<typeof people>[number] | null = null, near = PICK
+      for (const one of people()) {
+        const foot = page(one.x, one.z, 0), head = page(one.x, one.z, tall())
+        if (!foot || !head) continue
+        const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
+        if (high >= TALL && d < Math.min(near, Math.max(TALL, high * 0.7))) { near = d; best = one }
+      }
+      if (best) talk = { key: best.key, text: `“${campSays(best.camp.kind, best.nth, best.camp.nth)}”`, for: 0 }
+      return best !== null
+    },
+    says() {
+      const one = talk && people().find((p) => p.key === talk!.key)
+      return one && talk ? { text: talk.text, at: { x: one.x, z: one.z, y: tall() + 0.4 } } : null
+    },
+    lights: () => shown.flatMap((c) => { const p = placed(c, LAMP); return [{ ...p, r: LIT }, { ...p, r: LIT / 2 }] }),
+    where: () => people().map(({ p, x, z }) => ({ who: p.who, x, z })),
+  }
+}

@@ -137,10 +137,10 @@ export function gramophone(m: Cut) {
   rail(m, end, [.474, .337, .065], [.589, .337, .065], .058)
 }
 
-export function record(m: Cut) {
+export function record(m: Cut, label = scarlet) {
   m.lathe((i, j) => !j || (i + 2) % 9 > 1 ? '#0c1520' : '#4a6976',
     [[-.004, .252, .252], [.019, .254, .254], [.022, .063, .063]], 18, false)
-  m.disc(scarlet, 0, .024, 0, .095, .095, 12)
+  m.disc(label,0, .024, 0, .095, .095, 12)
   m.tri(bone, [-.081, .027, 0], [-.032, .027, .069], [.011, .027, 0])
   m.post(tin, 0, .041, 0, .021, .044, .021, 6)
 }

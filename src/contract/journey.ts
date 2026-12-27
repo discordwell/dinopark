@@ -156,6 +156,10 @@ export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'bro
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
 export type StillKind = (typeof STILL_KINDS)[number]
+/** R432: those of them that belong to somebody who is there on ordinary evenings (core/journey/camps.ts). */
+export type CampKind = Extract<StillKind, 'kettle' | 'gramophone' | 'easel' | 'kite'>
+/** Where theirs lies: at the tall thing by the road before the gate of `by`, by day and by night. */
+export interface Camp { readonly kind: CampKind; readonly by: Goal }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -233,6 +237,8 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
+  readonly camps?: readonly Camp[]
 }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */

@@ -4,7 +4,7 @@
  * each that burns, on the side he comes from: what somebody left a minute ago, still going, and some of it stops as he comes up to it (`StillKind`: five a road, none again on the next); a round; or small ones
  * asleep in its warmth. Where nothing lies the lamp is dead. None of it is explained. From the road's spec and its ground alone. Pure.
  */
-import type { Find, FindKind, RoadLabel, RoadSpec, StillKind } from '../../contract/journey.ts'
+import type { CampKind, Find, FindKind, RoadLabel, RoadSpec, StillKind } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
 import type { LandLevel, LandStand } from '../../contract/land.ts'
 import { AT_LIGHTS as L, MARK_BOARD, MARK_NAMES, ROAD_LIES, type LampedMark } from '../data/journey.ts'
@@ -23,10 +23,12 @@ export interface AtLights { readonly land: LandLevel; readonly finds: readonly F
 
 const shuffled = <T>(of: readonly T[], rng: Rng): T[] => { const out = [...of]; for (let i = out.length - 1; i > 0; i--) { const j = rng.int(i + 1); [out[i], out[j]] = [out[j]!, out[i]!] } return out }
 
-/** What is still going on a road of the night: dealt out over it, so that none of a road's is on the next. */
-export function stillsFor(spec: Pick<RoadSpec, 'seed'>): readonly StillKind[] {
-  const deck = shuffled(STILL_KINDS, createRng(Math.floor(spec.seed / 16)).fork('still')), nth = Math.max(0, (spec.seed % 16) - 1)
-  return Array.from({ length: L.stills }, (_, i) => deck[(nth * L.stills + i) % deck.length]!)
+const SOMEBODYS: Readonly<Record<CampKind, true>> = { kettle: true, gramophone: true, easel: true, kite: true }
+/** What is still going on a road of the night and is nobody's in particular: dealt out over it, so that none of a road's is on the next. Without `camps` of its own a road is from before R432, and all ten are in the deal. */
+export function stillsFor(spec: Pick<RoadSpec, 'seed' | 'camps'>): readonly StillKind[] {
+  const all = shuffled(STILL_KINDS, createRng(Math.floor(spec.seed / 16)).fork('still')), nth = Math.max(0, (spec.seed % 16) - 1)
+  const [deck, n] = spec.camps === undefined ? [all, L.stills] : [all.filter((k) => !(k in SOMEBODYS)), L.nobodys]
+  return Array.from({ length: n }, (_, i) => deck[(nth * n + i) % deck.length]!)
 }
 
 /** `taken`: what stands on the road already that is no part of its land: its huts, posts, jeeps and gates. */
@@ -52,16 +54,24 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
     return null
   }
   // One can climb to the stair's lamp, and there are rounds under it (looseRounds.ts).
-  const places = lit.flatMap((s) => { if (isStair(s)) return []; const spot = spotBy(s); return spot === null ? [] : [{ s, ...spot, ...((n) => ({ arm: n.arm, along: n.along }))(nearest(s.at)) }] })
+  const all = lit.flatMap((s) => { const spot = spotBy(s); return spot === null ? [] : [{ s, ...spot, ...((n) => ({ arm: n.arm, along: n.along }))(nearest(s.at)) }] }), places = all.filter((p) => !isStair(p.s))
+  // R432: at the last tall thing before its gate, the stair too, lies what somebody had there in the evening; where there is no room by that, at the light nearest the gate.
+  const theirs = new Map<(typeof places)[number], CampKind>()
+  for (const { kind, by } of spec.camps ?? []) {
+    const arm = spec.to.indexOf(by), gate = arm < 0 ? undefined : lies.ends[arm + 1]!.at
+    if (gate === undefined) continue
+    const near = all.filter((p) => p.arm === arm && !theirs.has(p)).sort((a, b) => Number(a.s.kind !== 'mark') - Number(b.s.kind !== 'mark') || distance(a.s.at, gate) - distance(b.s.at, gate))[0]
+    if (near !== undefined) theirs.set(near, kind)
+  }
   // As many as there is something for, each as far from the others as it can be, the first where he comes to it soonest.
-  const most = Math.min(places.length, L.stills + L.others.length), kept: typeof places = []
+  const nobodys = [...stillsFor(spec), ...L.others], most = theirs.size + Math.min(places.filter((p) => !theirs.has(p)).length, nobodys.length), kept: typeof places = [...theirs.keys()]
   while (kept.length < most) {
     const gap = (p: (typeof places)[number]): number => (kept.length === 0 ? -p.along : Math.min(...kept.map((k) => distance(k.at, p.at))))
     kept.push(places.filter((p) => !kept.includes(p)).reduce((a, b) => (gap(b) > gap(a) ? b : a)))
   }
-  const deck: (FindKind | 'rounds')[] = [...stillsFor(spec), ...L.others].slice(0, most), finds: Find[] = [], rounds: Vec2[] = []
+  const deck: (FindKind | 'rounds')[] = nobodys.slice(0, most - theirs.size), finds: Find[] = [], rounds: Vec2[] = []
   const order = shuffled(deck, rng)
-  kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach(({ at, facing }, i) => { const what = order[i]!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing }) })
+  kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach((p) => { const { at, facing } = p, what = theirs.get(p) ?? order.shift()!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing }) })
   const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter(isStair).map((s) => s.id)])
   return { finds, rounds, land: { ...land, stands: land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
 }
