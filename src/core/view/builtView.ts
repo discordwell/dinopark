@@ -48,7 +48,7 @@ const LIGHT = {
   tube: { power: 7.5 },
   bulb: { power: 7, pool: 'hall' },
   lantern: { power: 11, pool: 'street' },
-  nail: { power: 2.2, pool: 'hall' },
+  /** Its pool is what the picture goes by, and no power: five metres round it (lights.ts poolShape). */ nail: { power: 1.9, pool: 'ember' },
   red: { power: -3 },
   glow: { power: 2.6 },
   ember: { power: 7.5, pool: 'hall' },
