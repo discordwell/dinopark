@@ -7,7 +7,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { GARDEN_ICON } from '../running/gardenIcons.ts'
 
 /** The six signs to build with, in their order. */
@@ -54,7 +54,7 @@ const one = (art: string, box = 24): string => `<svg viewBox="0 0 ${box} ${box}"
 const fill = (d: string): string => `<path fill="currentColor" d="${d}"/>`
 /** The pictures of the signs to build with: until a look brings a set of its own, those the game has for such things. */
 export const SIGN_ART: Readonly<Record<Sign, string>> = {
-  land: buildIcon('field'), animals: glyph({ tool: 'pen', species: 'diplodocus' }) ?? '', houses: buildIcon('resort'), rides: buildIcon('station'), garden: GARDEN_ICON.flowers, evenings: GARDEN_ICON.lamp,
+  land: buildIcon('field'), animals: animalHead('triceratops'), houses: buildIcon('resort'), rides: buildIcon('station'), garden: GARDEN_ICON.trees, evenings: one(fill('M14 2.5A9.8 9.8 0 1 0 21.8 14.8 8 8 0 0 1 14 2.5Z')),
 }
 /** The rest of the set. The shield says by its shape, too, how it stands: empty, half, full with a mark. */
 export const ART = {

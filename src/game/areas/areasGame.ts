@@ -101,7 +101,7 @@ import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { givenComes, givenRail } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote, type HudHandlers, type HudView } from '../running/hud.ts'
-import { barOf, type BarHandlers } from '../bar/seam.ts'
+import { NEAR_HALF, barOf, type BarHandlers } from '../bar/seam.ts'
 import { isleLetters, islePages } from './isleBar.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
@@ -2771,6 +2771,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
     const wishes: Ask[] = HEARTS.flatMap((h) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     page?.learns(alone)
+    page?.far(view.half > NEAR_HALF)
     page?.card(inspect !== null || breed.isOpen() || ownDay.isOpen())
     hud.frame({
       ...(page ? { letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer), rating: ratingOf([...r.walks.values()].map((w) => w.run)), alarm: goesNow() } : {}),

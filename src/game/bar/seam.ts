@@ -66,8 +66,12 @@ export interface BarPage {
   says(n: News | null): void
   /** He is new to this: the one thing to do next stands in the news until it is done. Later it is said and goes. */
   learns(yes: boolean): void
+  /** So far off that nothing is read over the ground: boards by the houses, thoughts and voices are for whoever is near. */
+  far(yes: boolean): void
   /** A card of the game's is open: the bar's own window goes. */
   card(open: boolean): void
 }
+/** Half the height of the view, metres, up to which one is near (docs/design/13-the-park-builder.md). */
+export const NEAR_HALF = 130
 export const BAR: { of: ((overlay: HTMLElement) => BarPage) | null } = { of: null }
 export const barOf = (overlay: HTMLElement): BarPage | null => BAR.of?.(overlay) ?? null

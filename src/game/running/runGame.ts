@@ -134,7 +134,7 @@ import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { beenNote, createHud, furtherNote, letterNote, newsNote, partySends, stampNote, type HudHandlers, type HudView } from './hud.ts'
 import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages } from './zooBar.ts'
-import { barOf, type BarHandlers } from '../bar/seam.ts'
+import { NEAR_HALF, barOf, type BarHandlers } from '../bar/seam.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { FURTHER_WORDS, furtherRow, furtherSaid, furtherStill, furtherView } from '../../core/view/furtherWords.ts'
@@ -1740,6 +1740,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const yesterday = run.past.at(-1), comes = furtherRow(run)
     given = { evening: closing && eveningLine(), lastDay: closing && lastDayLine(run) }
     page?.learns(run.park.record.length === 0)
+    page?.far(screen.half() > NEAR_HALF)
     page?.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden)
     hud.frame({
       ...(page ? { letters: zooLetters(run), rating: ratingOf([run]), alarm: goesNow() } : {}),

@@ -67,8 +67,9 @@ export const BAR_CSS = `
 .b-letter>.b-key{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px 8px 14px!important;text-align:left}
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
 .b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
-.b-letter .pays{color:var(--b-dim);white-space:nowrap}
+.b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
 .b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.b-letter.open .says{display:block}
+.b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
 .b-letter .acts{padding-left:56px}
@@ -95,11 +96,16 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on .pr,.with-bar .ar .tools .on .pr{color:inherit}
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
+.with-bar .fb-pal .no-room,.with-bar .ar .tools .tile small,.with-bar .ar .tools .tile br{display:none!important}
+.with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
+.with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
 .with-bar .ar .tools .sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
 .with-bar .ar .tools .sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
 .with-bar .run-threatens{top:auto!important;right:8px!important;bottom:${BAR_HIGH + 8}px}
+/* Near and far. */
+.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 

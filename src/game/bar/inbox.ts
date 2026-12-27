@@ -1,7 +1,7 @@
 /**
  * What lies in the inbox (R442): letters, offers, stamps, what the people who run a place would like. Two sorts. What stands is so in the park as long as it is given
  * here, each frame anew, and is gone when it is done or answered. What was posted is told once: it stays until he has opened it, however long that takes, and
- * a month after that. Nothing here opens by itself, slows the clock or runs out unseen.
+ * two months after that. Nothing here opens by itself, slows the clock or runs out unseen.
  */
 export interface Answer {
   /** Handed back by a press. */
@@ -37,7 +37,7 @@ export interface Lying extends Letter {
 }
 
 /** Months a posted letter lies there after it was read. */
-export const KEPT_MONTHS = 1
+export const KEPT_MONTHS = 2
 
 export interface Inbox {
   /** What stands now, the first first; and the month it is. */

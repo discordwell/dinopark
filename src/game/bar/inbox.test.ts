@@ -22,7 +22,7 @@ describe('the inbox', () => {
     expect(keys(box)).toEqual(['stamp'])
   })
 
-  it('keeps it a month after it was read, and then it is gone', () => {
+  it('keeps it for a while after it was read, and then it is gone', () => {
     const box = createInbox()
     box.stands([], 5)
     box.post(letter('stamp'))

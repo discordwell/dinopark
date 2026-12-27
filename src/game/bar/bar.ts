@@ -36,6 +36,21 @@ const el = (cls: string, tag = 'div'): HTMLElement => Object.assign(document.cre
 const ic = (art: string): string => `<span class="ic">${art}</span>`
 const way = (w: Reads['moneyWay']): string => (w ? `<span class="way ${w}">${ART[w]}</span>` : '')
 
+/** Letters of a line that stand on the bar at once; a longer one is cut between its sentences, or between its words. */
+const ON_ONE = 100
+export function pagesOf(says: string): readonly string[] {
+  const out: string[] = []
+  for (const s of says.match(/[^.!?]+[.!?]+[’”"]*\s*|[^.!?]+$/g) ?? [says]) {
+    const last = out.at(-1)
+    if (last !== undefined && last.length + s.trimEnd().length <= ON_ONE) { out[out.length - 1] = last + s; continue }
+    let rest = s
+    while (rest.trimEnd().length > ON_ONE) { const cut = rest.lastIndexOf(' ', ON_ONE); if (cut < 1) break; out.push(rest.slice(0, cut)); rest = rest.slice(cut + 1) }
+    out.push(rest)
+  }
+  return out.map((p) => p.trim()).filter(Boolean)
+}
+const readFor = (text: string): number => Math.max(3.5, text.length / FB_VIEW.readCharsPerSecond)
+
 function createPage(overlay: HTMLElement): BarPage {
   const { body } = document
   body.classList.add('with-bar')
@@ -83,10 +98,19 @@ function createPage(overlay: HTMLElement): BarPage {
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
   let learns = true, alarmed: string | null = null
   const newsNow = (): News | null => (voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
+  /** The line that is up, and since when: a long one is read a page at a time. */
+  let paged = { of: '', since: 0 }
   const drawNews = (): void => {
     const n = newsNow(), says = alarmed ?? n?.text ?? ''
     news.classList.toggle('alarm', alarmed !== null)
-    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}" title="${esc(says)}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${n?.who && !alarmed ? `<b>${esc(n.who)}:</b> ` : ''}${esc(says)}</p></button>`)
+    const parts = pagesOf(says)
+    if (paged.of !== says) paged = { of: says, since: time }
+    // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
+    let at = 0
+    for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
+    const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!} …` : says)
+    news.dataset.tip = parts.length > 1 ? says : ''
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${n?.who && !alarmed ? `<b>${esc(n.who)}:</b> ` : ''}${esc(shown)}</p></button>`)
   }
 
   // ---------------------------------------------------------------- the tray and the window
@@ -135,7 +159,7 @@ function createPage(overlay: HTMLElement): BarPage {
   }
 
   const letterHtml = (l: Lying): string =>
-    `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? ART.letter}</span><h3>${esc(l.from)}</h3><span class="pays">${esc(l.pays ?? '')}</span><span class="says">${esc(l.says)}</span></button>` +
+    `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? ART.letter}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
     `${l.open && l.whole ? `<div class="whole">${l.whole}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}</button>` }).join('')}</div>` : ''}</div>`
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
@@ -202,16 +226,17 @@ function createPage(overlay: HTMLElement): BarPage {
   })
   // What a sign or a reading is called stands over it while it is pointed at, or has the keyboard.
   const tips = (e: Event): void => {
-    const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip]') : null
-    tip.hidden = !b || b.classList.contains('on') || (e.type === 'focusin' && !b.matches(':focus-visible'))
+    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
+    // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
+    const says = b?.dataset.tip ?? [...(b?.querySelectorAll('.no-room,.bad,small') ?? [])].map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
+    tip.hidden = !b || says === '' || b.classList.contains('on') || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
-    tip.textContent = b.dataset.tip!
+    tip.textContent = says
     const at = b.getBoundingClientRect(), k = words()
     tip.style.left = `${Math.max(4, Math.min(innerWidth / k - tip.offsetWidth - 4, (at.left + at.width / 2) / k - tip.offsetWidth / 2))}px`
     tip.style.top = `${at.top / k - tip.offsetHeight - 5}px`
   }
-  for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) root.addEventListener(kind, tips)
-  root.addEventListener('pointerleave', () => { tip.hidden = true })
+  for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.addEventListener(kind, tips)
   // A wheel turned over a tray moves it along; over the bar and its windows it is not the view's.
   const alongList = (e: WheelEvent): void => {
     const list = e.target instanceof Element ? e.target.closest<HTMLElement>('.b-tray,.fb-pal,.ar .tools') : null
@@ -307,7 +332,8 @@ function createPage(overlay: HTMLElement): BarPage {
       overlay.removeEventListener('wheel', alongList, { capture: true })
       for (const e of [style, root, top, right]) e.remove()
       body.classList.remove('with-bar')
-      for (const k of ['tray', 'sign', 'page']) delete body.dataset[k]
+      for (const k of ['tray', 'sign', 'page', 'far']) delete body.dataset[k]
+      for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.removeEventListener(kind, tips)
       made.delete(overlay)
     },
   }
@@ -343,6 +369,7 @@ function createPage(overlay: HTMLElement): BarPage {
     advisor: () => news_,
     says(n) { voice = n },
     learns(yes) { learns = yes },
+    far(yes) { if (yes !== body.hasAttribute('data-far')) body.toggleAttribute('data-far', yes) },
     card(open) { if (open && book) openBook(null) },
   }
 }
