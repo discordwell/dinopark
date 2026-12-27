@@ -857,6 +857,17 @@ On the nurse's wall, a page beside the family's, hang the animals he drew; and o
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
 game and into its file. Undo: `hasWall` false in `breedGame.ts`. `src/game/areas/hisWall.ts`, `src/game/app/gameSave.ts` (`Hung`).
 
+**R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
+or word. That is the worst thing about the morning". So one of those who came home says good morning, with his own face, before a letter comes and before anybody speaks of money: who is with him, and who is not ("Okafor was in the room with
+you as it began"). From then on, for as long as the island stands, each works at a guard station (a keepers' yard where there is none), whose card has his name and face; he can be seen before its door and pointed at; and of an afternoon one of
+them goes to the stone or the wreath of somebody who did not come back. Who died is spoken of by them and by nobody else: with none of them alive nobody says good morning. An animal's card tells for eight days that it was out in that night, and
+what it was to him; and the strip says how many were hurt, or that it was the night. Undo: `Isle.crew` never set. `src/core/areas/crew.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`.
+
+**R409. What the night left lies there.** The coordinating session's (2026-12-27, `home/late`), reversible; the same playtester: "I saw no wreck and no siren." The wrecked helicopters lie on the airfield in the morning, the smashed jeeps by
+the roads, the jeep he left where it stopped, and the trees across a road, each where it lay. The day after the first a lorry comes for each jeep and tree, one after another, stands by it, and tows it along the island's roads to the landing; the
+helicopters have a day more. What stood below ground nobody sees by day. By the town's gate its lamp stands, and the street behind it has its walls. Undo: `LITTER.lies` 0 and no `litter` in the morning's entry. `src/core/areas/litter.ts`,
+`src/core/journey/leavesLying.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
