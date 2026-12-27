@@ -17,9 +17,9 @@ export const SCOPE = {
   low: 0.07,
   /**
    * One of those that hunt, in plain sight from it: from so near to so far, metres; it is seen as from so many metres before it; it stands with its nose down so many seconds, then its head comes up, and it turns to the glass in so
-   * many; and farther than this from there, metres, it is there no more, though it has let him be.
+   * many; where it comes for him meanwhile it stands so many more and is gone; and farther than this from there, metres, it is there no more, though it has let him be.
    */
-  hunter: { from: 20, to: 130, before: 8.5, lifts: 2.1, turns: 0.55, gone: 25, over: 1.35 },
+  hunter: { from: 20, to: 130, before: 8.5, lifts: 2.1, turns: 0.55, stays: 1.5, gone: 25, over: 1.35 },
   /** His hand is not still: how far the picture goes, as a share of what it shows, and how often a second. */
   shakes: { by: 0.022, hz: [1.7, 2.9, 0.41] },
 } as const

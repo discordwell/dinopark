@@ -30,7 +30,7 @@ const HUNTS: ReadonlySet<Actor['kind']> = new Set<Actor['kind']>(['velociraptor'
 const EASY: ReadonlySet<Actor['mode']> = new Set<Actor['mode']>(['wander', 'rest', 'home', 'search', 'feeding'])
 type Knows = NonNullable<BreachState['prowl']>[number]['knows']
 const AWAY: ReadonlySet<Knows> = new Set<Knows>(['unaware', 'curious', 'guarding', 'givingUp', 'ending'])
-export const letsHimBe = (b: Pick<BreachState, 'prowl'>, a: Actor): boolean => EASY.has(a.mode) || (a.mode === 'prowl' && AWAY.has(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? 'coming'))
+const letsHimBe =(b: Pick<BreachState, 'prowl'>, a: Actor): boolean => EASY.has(a.mode) || (a.mode === 'prowl' && AWAY.has(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? 'coming'))
 /**
  * The one that stands best for it: in plain sight, not after him, and of those the nearest to half way. Of the night's own, where it is: on four roads of day-6's island one stood so for 128 seconds of 720 before twelve of the
  * things left there, he waiting by them (2026-12-27).
@@ -54,7 +54,10 @@ export function withScope(b: BreachState, input: FirstPersonInput): readonly [Br
   const s = b.scope
   if (s?.since === undefined) return [b, input]
   const again = input.use && !b.useHeld, gun = input.fire || input.aim === true || input.open === true || input.swap === true || input.flare === true
-  if (!again && !gun && input.map !== true && input.lamp !== true && input.moveX === 0 && input.moveZ === 0 && b.hits.length === s.hits) return [b, { ...input, yawDelta: 0, pitchDelta: 0, use: input.use && b.useHeld }]
+  if (!again && !gun && input.map !== true && input.lamp !== true && input.moveX === 0 && input.moveZ === 0 && b.hits.length === s.hits) {
+    const h = s.hunter, a = h === undefined || h.comes !== undefined ? undefined : b.actors[h.actor], comes = a !== undefined && a.mode !== 'dead' && !letsHimBe(b, a)
+    return [comes ? { ...b, scope: { ...s, hunter: { ...h!, comes: b.tick } } } : b, { ...input, yawDelta: 0, pitchDelta: 0, use: input.use && b.useHeld }]
+  }
   const { since: _eye, hunter: _seen, ...left } = s
   // The press that takes his eye from it does nothing else, and fires nothing.
   return [{ ...b, scope: left, ...(again ? { useDone: true as const } : {}) }, { ...input, fire: false, ...(again ? { use: false } : {}) }]

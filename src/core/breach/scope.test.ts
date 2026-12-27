@@ -78,9 +78,13 @@ describe('a telescope by a road', () => {
     const later = breachView(still(goes(act, SCOPE.hunter.lifts + SCOPE.hunter.turns + 0.4)), []).entities.find((e) => e.key === key)!
     expect(later.clip).toBe('listen')
     expect(Math.cos(later.facing - Math.atan2(eye.x - p.x, eye.z - p.z))).toBeGreaterThan(0.999)
-    // Once it comes for him the place is empty.
-    const gone = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((x) => (x.id === id ? { ...x, mode: 'stalk' as const } : x)) } }
-    expect(breachView(gone, []).entities.some((e) => e.key === key)).toBe(false)
+    // Where it comes for him its head is up at once, and then the place is empty, wherever it is by now.
+    const coming = (a: BreachAct, comes: number): BreachAct => ({ ...a, breach: { ...a.breach, scope: { ...a.breach.scope!, hunter: { ...a.breach.scope!.hunter!, comes: comes as Tick } } } }), { tick } = act.breach
+    expect(breachView(coming(still(act), tick), []).entities.find((e) => e.key === key)?.clip).toBe('listen')
+    const on = goes(act, SCOPE.hunter.stays + 0.3)
+    expect(breachView(coming(still(on), tick), []).entities.some((e) => e.key === key)).toBe(false)
+    const stalks = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((x) => (x.id === id ? { ...x, mode: 'stalk' as const } : x)) } }
+    expect(goes(stalks, 0.1).breach.scope!.hunter!.comes).toBeDefined()
     const next = looks(goes(still(goes(act, 0.2, { use: true })), 0.2))
     expect(breachView(next, []).scope?.shows).toBe('fire')
   })

@@ -8,7 +8,6 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, ScopeView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { moonNow, topsOf } from '../breach/moon.ts'
-import { letsHimBe } from '../breach/scope.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
 import { MOON } from '../data/moon.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -18,7 +17,7 @@ import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { smokeOver } from './roadView.ts'
 
-type Night = Pick<BreachState, 'tick' | 'moon' | 'actors' | 'prowl' | 'scope'>
+type Night = Pick<BreachState, 'tick' | 'moon' | 'actors' | 'scope'>
 const DEGREES = 180 / Math.PI
 /** The look from one place to another, as the eye's yaw and pitch. */
 const toward = (from: Vec3, to: Vec3): { readonly yaw: number; readonly pitch: number } => { const [x, y, z] = [to.x - from.x, to.y - from.y, to.z - from.z]; return { yaw: exact.atan2(-x, -z), pitch: exact.atan2(y, exact.hypot2(x, z)) } }
@@ -67,14 +66,17 @@ export function scopeOf(level: BreachLevel, b: Night): ScopeView | undefined {
   return { shows: 'cloud', seconds, at: past(level, eye, yaw), yaw, pitch, degrees: S.sees.cloud }
 }
 
-/** The hunter in it, as it stood when he put his eye to it: its nose down, then its head up, then turned to him. Once it comes for him, or is far from there, the place is empty. */
+/**
+ * The hunter in it, as it stood when he put his eye to it: its nose down, then its head up, then turned to him. Where it comes for him meanwhile (his lamp burns) its head is up at that moment, it looks at him a little, and the
+ * place is empty: it is on its way.
+ */
 function stands(level: BreachLevel, b: Night, e: EntityView): EntityView | null {
-  const { hunter: h, since, eye } = b.scope!, H = S.hunter, seconds = (b.tick - since!) / TICK_HZ - H.lifts
+  const { hunter: h, since, eye } = b.scope!, H = S.hunter, all = (b.tick - since!) / TICK_HZ, comes = h!.comes === undefined ? Infinity : (h!.comes - since!) / TICK_HZ, lifts = Math.min(H.lifts, comes), seconds = all - lifts
   const now = b.actors[h!.actor]
-  if (now === undefined || !letsHimBe(b, now) || distance(now.at, h!.at) > H.gone) return null
+  if (now === undefined || now.mode === 'dead' || all > comes + H.stays || (comes === Infinity && distance(now.at, h!.at) > H.gone)) return null
   const to = exact.atan2(eye.x - h!.at.x, eye.z - h!.at.z), round = exact.atan2(exact.sin(to - h!.facing), exact.cos(to - h!.facing)), t = Math.min(1, Math.max(0, seconds / H.turns)), { clips } = assetSpec(e.asset)
   const clip = seconds < 0 ? 'sniff' : 'listen'
-  return { ...e, at: { x: h!.at.x, y: groundAt(level, h!.at), z: h!.at.z }, facing: h!.facing + round * t * t * (3 - 2 * t), clip: clips.includes(clip) ? clip : 'idle', clipTime: seconds < 0 ? seconds + H.lifts : seconds }
+  return { ...e, at: { x: h!.at.x, y: groundAt(level, h!.at), z: h!.at.z }, facing: h!.facing + round * t * t * (3 - 2 * t), clip: clips.includes(clip) ? clip : 'idle', clipTime: seconds < 0 ? all : seconds }
 }
 
 /** The view with his eye at the glass. */
