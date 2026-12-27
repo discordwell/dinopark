@@ -167,7 +167,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'hands':
       return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
     case 'binds':
-      return [cue(event.did === 'wind' ? 'aid.wind' : 'aid.tight')]
+      return [cue(event.did === 'none' ? 'aid.none' : event.did === 'wind' ? 'aid.wind' : 'aid.tight')]
     case 'lamp':
       return [cue(event.on ? 'lamp.on' : 'lamp.out')]
     case 'roundsTaken':

@@ -27,6 +27,7 @@ import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
 import { doorShare, goesNoMore, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
 import { SHUT_CAR } from '../data/shutCar.ts'
+import { tookFor } from '../data/ownHands.ts'
 export { signals } from './jeepDrive.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
@@ -190,7 +191,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     events.push({ kind: 'roundsTaken', what: 'rounds', rounds: J.shells.rounds, at: onJeep(n, J.shells) })
     return fillsWith({ ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }, 'rounds')
   }
-  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > 1.1)) {
+  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > tookFor(b.hands.took.what))) {
     const at = onJeep(n, J.roll)
     events.push({ kind: 'tried', what: 'aid', at: { x: at.x, y: topAt(level, at) + J.roll.high, z: at.z } })
     set(s.id, { ...n, took: true })

@@ -1,0 +1,124 @@
+/**
+ * R430 (playtest day-6, 2026-12-27, in a jeep whose battery was flat, two heads in at its door: "I took my hands off everything and sat still. It pulled me out ... I had no way to know what to do in a dead car"):
+ * in a car that does not go he can pull the door to, and who sits still behind it is looked for and not found, by whatever lives there; who does what gives him away is.
+ */
+import { describe, expect, it } from 'vitest'
+import type { FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { JeepEvent } from '../../contract/journey.ts'
+import { SHUT_CAR as S } from '../data/shutCar.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { distance } from '../geom/vec2.ts'
+import { usableOf } from '../breach/usable.ts'
+import { deadCarOf, inDeadCar, sitting, type DeadCar } from '../testing/deadCar.ts'
+
+const heard = (events: readonly GameEvent[]): readonly JeepEvent['what'][] => events.flatMap((e) => (e.kind === 'jeep' ? [e.what] : []))
+const bitten = (events: readonly GameEvent[]): number => events.filter((e) => e.kind === 'hurt' || e.kind === 'hit').length
+/** He draws the door to from the first third of a second on. */
+const draws = (t: number): Partial<FirstPersonInput> => (t > 9 && t < 60 ? { use: true } : {})
+const atGlass = (a: BreachAct): number => deadCarOf(a).looks?.gone ?? -1
+/** Plays till `ok`, or for so many seconds. */
+function till(act: BreachAct, seconds: number, does: (t: number, a: BreachAct) => Partial<FirstPersonInput>, ok: (a: BreachAct) => boolean): ReturnType<typeof sitting> {
+  const events: GameEvent[] = []
+  for (let t = 0; t < seconds * TICK_HZ; t++) {
+    const r = sitting(act, 1, () => does(t, act))
+    events.push(...r.events)
+    act = r.act
+    if (r.ended || ok(act)) return { act, events, ended: r.ended }
+  }
+  return { act, events, ended: false }
+}
+/** Up to the moment one of them is at his window with its nose on it. */
+const looked = (of: DeadCar, seconds = 5): BreachAct => { const r = till(inDeadCar(of), 40, draws, (a) => atGlass(a) >= seconds); expect(atGlass(r.act), 'one is at the glass').toBeGreaterThanOrEqual(seconds); return r.act }
+const two = { seed: 1, pair: { knows: 'coming', metres: 18 } } as const satisfies DeadCar
+
+describe('behind the shut door of a car that does not go (R430)', () => {
+  // Both kinds, a flat battery and one that has stopped for good, one of them or two, after him already or only looking about; and the large one of that road close by.
+  it.each(Array.from({ length: 20 }, (_, i) => i + 1))('who sits still is looked for and not found: night %i', (seed) => {
+    // Twenty nights on four roads: the night's own chance goes by the tick. (On twenty roads of their own as well, 2026-12-27.)
+    const of: DeadCar = {
+      seed: 1 + (seed >> 1) % 4, tick: 6000 + 37 * seed, hunters: seed % 2 === 0 ? 'dilophosaurus' : 'velociraptor', how: seed % 4 < 2 ? 'flat' : 'stopped', large: seed % 3 === 0 ? 9 : undefined,
+      pair: { knows: seed % 5 === 0 ? 'searching' : 'coming', metres: seed % 5 === 0 ? 11 : 16 + (seed % 4) * 4, n: seed % 6 === 0 ? 1 : 2 },
+    }
+    let came = false
+    const r = till(inDeadCar(of), 60, draws, (a) => { came ||= atGlass(a) >= 0; return came && deadCarOf(a).looks === undefined })
+    expect(came, 'they came up to it').toBe(true)
+    expect(deadCarOf(r.act).looks, 'and have had enough').toBeUndefined()
+    expect([bitten(r.events), r.ended, r.act.breach.hurt]).toEqual([0, false, undefined])
+    expect(heard(r.events)).toEqual(expect.arrayContaining(['clicks', 'fogs', 'claws', ...(of.pair!.n === 1 ? [] : ['mounts', 'dismounts'] as const)]))
+    expect(heard(r.events)).not.toContain('cracks')
+  }, 120_000)
+
+  it('the key held on gives him away; a tap at it has them stop and look, and no more', () => {
+    const act = looked(two)
+    const tap = sitting(act, 6 * TICK_HZ, (t) => (t < 4 ? { moveZ: 1 } : {}))
+    expect(heard(tap.events)).toContain('dead')
+    expect([deadCarOf(tap.act).looks?.found, bitten(tap.events)]).toEqual([undefined, 0])
+    const held = sitting(act, 6 * TICK_HZ, (t) => (t < 30 ? { moveZ: 1 } : {}))
+    expect(heard(held.events)).toEqual(expect.arrayContaining(['dead', 'groans', 'cracks', 'breaks']))
+    expect([bitten(held.events), held.ended], 'a bite, and not the end of a man who was whole').toEqual([1, false])
+  }, 60_000)
+
+  it('his head may go round slowly; turned at once it gives him away, as his gun does', () => {
+    const act = looked(two), after = (does: (t: number) => Partial<FirstPersonInput>): readonly unknown[] => { const r = sitting(act, 5 * TICK_HZ, does); return [heard(r.events).includes('cracks'), bitten(r.events)] }
+    expect(after((t) => (t < 60 ? { yawDelta: 0.8 * S.stir.free / TICK_HZ } : {}))).toEqual([false, 0])
+    expect(after((t) => (t === 3 ? { yawDelta: 0.45 } : {})), 'they look, and he does nothing more').toEqual([false, 0])
+    expect(after((t) => (t === 3 || t === 30 ? { yawDelta: 0.45 } : {})), 'and again while they look').toEqual([true, 1])
+    expect(after((t) => (t === 3 ? { yawDelta: 1.4 } : {}))).toEqual([true, 1])
+    expect(after(() => ({ aim: true }))[0]).toBe(true)
+  }, 60_000)
+
+  it('shut before a nose three metres off it hides nobody, and there is still the other door', () => {
+    const act = till(inDeadCar({ ...two, pair: { knows: 'coming', metres: 14 } }), 10, () => ({}), (a) => a.breach.actors.some((x) => x.pack !== null && x.mode !== 'dead' && distance(x.at, a.breach.player.at) < 3.4)).act
+    const shuts = (does: (t: number, a: BreachAct) => Partial<FirstPersonInput>) => sitting(act, 5 * TICK_HZ, does)
+    // Let go of at once it swings to by itself: a bang.
+    const stays = shuts((t) => (t < 4 ? { use: true } : {}))
+    expect(heard(stays.events)).toEqual(expect.arrayContaining(['shuts', 'cracks', 'breaks']))
+    expect(bitten(stays.events)).toBe(1)
+    const goes = shuts((t, a) => (t < 4 || deadCarOf(a).broken !== undefined ? { use: true } : {}))
+    expect([goes.act.breach.player.jeep, bitten(goes.events)], 'he is out of it before the head is in').toEqual([undefined, 0])
+  }, 60_000)
+
+  it('the same pair does not fall for it twice', () => {
+    const { act } = till(inDeadCar(two), 60, draws, (a) => a.breach.prowl!.some((m) => m.looked !== undefined))
+    const m = act.breach.prowl!.find((x) => x.looked !== undefined)!, { player } = act.breach
+    const again: BreachAct = { ...act, breach: { ...act.breach, prowl: act.breach.prowl!.map((x) => (x.pack !== m.pack ? x : { pack: x.pack, along: x.along, looked: x.looked!, knows: 'coming', since: act.breach.tick, sure: 1, sensed: { ...player.at, y: player.feet ?? 0 }, hadYou: act.breach.tick })) } }
+    expect(heard(sitting(again, 25 * TICK_HZ, () => ({})).events)).toEqual(expect.arrayContaining(['cracks', 'breaks']))
+  }, 60_000)
+
+  it('left open it hides nobody: a bite, and time to be out by the other side, with four of them about', () => {
+    const r = till(inDeadCar({ ...two, pairs: 2 }), 30, () => ({}), (a) => a.breach.hurt !== undefined)
+    expect([bitten(r.events), r.ended]).toEqual([1, false])
+    const stays = sitting(r.act, 5 * TICK_HZ, () => ({}))
+    expect([bitten(stays.events), stays.ended], 'five seconds in which nothing has him again').toEqual([0, false])
+  }, 60_000)
+
+  it('his hand goes to the door as something comes, and there E is the door; with nobody about it gets him down', () => {
+    const does = (a: BreachAct): string | undefined => { const u = usableOf(a.level, a.breach); return u?.kind === 'jeep' ? u.use.does : undefined }
+    expect(does(sitting(inDeadCar({ seed: 1 }), 3, () => ({})).act)).toBe('out')
+    expect(does(sitting(inDeadCar({ seed: 1 }), 3, () => ({ crouch: true })).act), 'down in the seat he hides').toBe('shut')
+    const comes = sitting(inDeadCar(two), 3, () => ({})).act
+    expect(does(comes)).toBe('shut')
+    expect(does(sitting(comes, 50, () => ({ use: true })).act)).toBe('out')
+  }, 30_000)
+
+  it('with one at the glass a tap of E is his hand on the handle; held, it opens', () => {
+    const act = looked(two)
+    const tap = sitting(act, 3 * TICK_HZ, (t) => (t > 2 && t < 7 ? { use: true } : {}))
+    expect([tap.act.breach.player.jeep !== undefined, heard(tap.events).includes('grips'), bitten(tap.events)]).toEqual([true, true, 0])
+    expect(sitting(act, 2 * TICK_HZ, (t) => (t > 2 ? { use: true } : {})).act.breach.player.jeep).toBeUndefined()
+  }, 30_000)
+
+  it('who lives near comes to look at it, once, some fifteen seconds after its lamps have gone out', () => {
+    let flat = -1, near = -1
+    const r = till(inDeadCar({ seed: 1, turns: true }), 40, (t) => (t > 3 && t < 14 ? { moveZ: 1 } : {}), (a) => {
+      const n = deadCarOf(a), t = a.breach.tick as number
+      if (flat < 0 && n.flat !== undefined) flat = t
+      if (near < 0 && a.breach.actors.some((x) => x.pack !== null && x.mode !== 'dead' && distance(x.at, n.at) < 24)) near = t
+      return near >= 0
+    })
+    expect(deadCarOf(r.act).called).toBe(true)
+    expect((near - flat) / TICK_HZ).toBeGreaterThan(11)
+    expect((near - flat) / TICK_HZ).toBeLessThan(22)
+  }, 60_000)
+})

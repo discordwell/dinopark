@@ -8,7 +8,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
-import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
+import { BIND_ASKS, BINDING, tookFor } from '../data/ownHands.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -69,7 +69,7 @@ export function knowsOfOne(b: BreachState): boolean {
 export const heartUp = (b: BreachState): boolean =>
   knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching', 'atGlass'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
 
-const OWN = Math.round(BINDING.own.seconds * TICK_HZ)
+const OWN = Math.round(BINDING.own.seconds * TICK_HZ), FEELS = Math.round(0.35 * TICK_HZ)
 /** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go; without one he only presses on it. */
 export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {
   const h = b.hands
@@ -80,7 +80,12 @@ export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): Bre
     return arm === undefined && nearly === left ? b : { ...b, hands: { ...hands, ...(left === undefined ? {} : { nearly: left }) } }
   }
   const now = (arm ?? stays?.arm ?? 0) + 1
-  if (h.roll !== true) return { ...b, hands: { ...hands, arm: now } }
+  if (h.roll !== true) {
+    // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing; I had no bandage, or it was not allowed; nobody says which"): his hand goes into his coat for one, and comes out empty.
+    const feels = now === FEELS && (h.took === undefined || b.tick - h.took.tick >= tookFor(h.took.what, h.took.own) * TICK_HZ)
+    if (feels) events.push({ kind: 'binds', did: 'none' })
+    return { ...b, hands: { ...hands, arm: now, ...(feels ? { took: { tick: b.tick, what: 'nothing', rounds: 0, own: true } } : {}) } }
+  }
   if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
   if (now < Math.round(BINDING.tightAt * OWN)) return { ...b, hands: { ...hands, arm: now } }
   events.push({ kind: 'binds', did: 'tight' }, { kind: 'mended', why: 'quiet' })

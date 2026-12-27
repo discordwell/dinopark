@@ -123,6 +123,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'lamp.on': 'the click of a lamp in your hand',
   'lamp.out': 'the click of a lamp in your hand, and it is out',
   'aid.wind': 'cloth wound round an arm',
+  'aid.none': 'your hand feeling about in your coat, and coming out with nothing',
   'aid.tight': 'cloth pulled tight, and a breath through your teeth',
   'rounds.box': 'a small box of cartridges picked up',
   'lever.stick': 'iron groaning: the bar stops',

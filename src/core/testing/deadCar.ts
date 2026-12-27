@@ -1,7 +1,7 @@
 /** R430, for tests and tools: he sits in a car that does not go, and whoever hunts by that road is put about it as one asks. */
 import { IDLE_INPUT, type Actor, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { RoadSpec } from '../../contract/journey.ts'
+import type { JeepNight, RoadSpec } from '../../contract/journey.ts'
 import type { PackSpecies } from '../../contract/park.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -14,11 +14,16 @@ import { oneNight } from './oneNight.ts'
 
 export interface DeadCar {
   readonly seed: number
+  /** The tick he sits there at: the night's own chance goes by it. */
+  readonly tick?: number
   readonly hunters?: PackSpecies
   /** Its battery flat under his hand, or stopped for good at the end of its road. */
   readonly how?: 'flat' | 'stopped'
   /** How the first pair stands to him, and how far from the car, by how many of them; the others of the road are far off and calm. */
   readonly pair?: { readonly knows: 'coming' | 'searching' | 'unaware'; readonly metres: number; readonly n?: 1 | 2 } | null
+  /** So many pairs of them, one behind the other (one); and the large one of that road on its feet so far from him. */
+  readonly pairs?: 1 | 2
+  readonly large?: number | undefined
   /** Hurt already; and with no man of his near. */
   readonly hurt?: true
   /** Its door as he sits there: open, as he found it, or pulled to. */
@@ -26,22 +31,31 @@ export interface DeadCar {
   /** He has not turned the key yet, and everybody is where the night has them. */
   readonly turns?: true
 }
-const TICK = 6000 as Tick
+/** A road takes seconds to lay: each once. */
+const roads = new Map<string, BreachAct>()
+function roadOf(seed: number, hunters: PackSpecies): BreachAct {
+  const spec: RoadSpec = { seed: seed * 16 + 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: [hunters], wild: 'triceratops', strays: [], cars: { drove: 1 } }, key = `${seed} ${hunters}`, had = roads.get(key) ?? roadNight(spec, oneNight('compact'))
+  roads.set(key, had)
+  return had
+}
+/** The car he sits in, or sat in. */
+export const deadCarOf = (act: BreachAct): JeepNight => act.breach.jeeps![0]!
 
 /** The second road of a night, its car's battery just gone. */
-export function inDeadCar({ seed, hunters = 'velociraptor', how = 'flat', pair = null, hurt, door = 'open', turns }: DeadCar): BreachAct {
-  const spec: RoadSpec = { seed: seed * 16 + 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: [hunters], wild: 'triceratops', strays: [], cars: { drove: 1 } }
-  const act = roadNight(spec, oneNight('compact')), { level } = act, b = act.breach, id = 0, n = b.jeeps![id]!, seat = onJeep(n, JEEP.seat), first = b.prowl!.find((m) => b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead'))!.pack
+export function inDeadCar({ seed, tick = 6000, hunters = 'velociraptor', how = 'flat', pair = null, pairs = 1, large, hurt, door = 'open', turns }: DeadCar): BreachAct {
+  const TICK = tick as Tick, act = roadOf(seed, hunters), { level } = act, b = act.breach, id = 0, n = b.jeeps![id]!, seat = onJeep(n, JEEP.seat), packs = b.prowl!.filter((m) => b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead')).slice(0, pairs).map((m) => m.pack)
   const spot = (metres: number, i: number): { readonly x: number; readonly z: number } => {
     // Up the road from it, or back along it, wherever a body can stand.
     for (const k of [0, 0.4, -0.4, Math.PI, 0.9, -0.9]) { const p = { x: n.at.x - Math.sin(n.yaw + k) * (metres + i * 1.8), z: n.at.z - Math.cos(n.yaw + k) * (metres + i * 1.8) }, at = openNear(level, fitOf(hunters), { ...p, y: groundAt(level, p) }, 5); if (at !== null) return at }
     return { x: n.at.x, z: n.at.z - metres }
   }
-  let i = 0
+  const count = new Map<number, number>(), beast = large === undefined ? undefined : b.actors.find((a) => a.pack === null && a.mode !== 'dead')
   const actors = b.actors.map((a): Actor => {
     if (turns === true) return a
-    if (a.pack !== first || pair === null) return a.pack === null || Math.hypot(a.at.x - n.at.x, a.at.z - n.at.z) > 90 ? a : { ...a, mode: 'dead' }
-    const k = i++, at = spot(pair.metres, k)
+    if (a.id === beast?.id) { const at = spot(large!, 0); return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: Math.atan2(at.x - n.at.x, at.z - n.at.z), mode: 'wander', timer: 0 } }
+    if (a.pack === null || !packs.includes(a.pack) || pair === null) return a.pack === null || Math.hypot(a.at.x - n.at.x, a.at.z - n.at.z) > 90 ? a : { ...a, mode: 'dead' }
+    const k = count.get(a.pack) ?? 0, at = spot(pair.metres + 5 * packs.indexOf(a.pack), k)
+    count.set(a.pack, k + 1)
     if (k >= (pair.n ?? 2)) return { ...a, mode: 'dead' }
     return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: Math.atan2(at.x - n.at.x, at.z - n.at.z), mode: pair.knows === 'coming' ? 'stalk' : 'prowl', timer: 0 }
   })
@@ -50,7 +64,7 @@ export function inDeadCar({ seed, hunters = 'velociraptor', how = 'flat', pair =
     ...act,
     breach: {
       ...b, tick: TICK, opening: null, armed: true, phase: 'crossing', actors,
-      prowl: b.prowl!.map((m) => (m.pack !== first || pair === null || pair.knows === 'unaware' ? m : { ...m, knows: pair.knows, since: (TICK - 60) as Tick, sure: pair.knows === 'coming' ? 1 : 0.5, sensed: you, hadYou: TICK, ...(pair.knows === 'searching' ? { until: (TICK + 1200) as Tick } : {}) })),
+      prowl: b.prowl!.map((m) => (!packs.includes(m.pack) || pair === null || pair.knows === 'unaware' ? m : { ...m, knows: pair.knows, since: (TICK - 60) as Tick, sure: pair.knows === 'coming' ? 1 : 0.5, sensed: you, hadYou: TICK, ...(pair.knows === 'searching' ? { until: (TICK + 1200) as Tick } : {}) })),
       jeeps: [{ ...n, took: true as const, shells: true as const, ...(turns === true ? {} : how === 'flat' ? { called: true as const, flat: (TICK - 90) as Tick } : { has: true as const, dead: (TICK - 2400) as Tick, struck: 6 }), ...(door === 'shut' ? { door: { shut: 1 } } : {}) }],
       ...(hurt === true ? { hurt: { at: (TICK - 900) as Tick, by: 'headline' as const } } : {}),
       player: { ...b.player, at: seat, feet: groundAt(level, seat), yaw: n.yaw, pitch: 0, underground: null, inside: null, stance: 'walk', stoop: 0, jeep: { id, since: (TICK - 120) as Tick, door: onJeep(n, JEEP.door) } },

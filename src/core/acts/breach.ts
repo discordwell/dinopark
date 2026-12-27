@@ -480,7 +480,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = mended.state
   events.push(...mended.events)
   const bled = b.hurt !== undefined
-  b = stepArm(stepBinding(b, events), input.use && (onArm || usableOf(level, b)?.kind === 'arm'), events)
+  // Hurt, with nothing in his reach and no dressing on him, E held is asked of his coat all the same, whatever is about (608).
+  b = stepArm(stepBinding(b, events), input.use && (onArm || (reach === null && b.hurt !== undefined && b.hands !== undefined && b.hands.roll !== true && b.player.underground === null && b.rooms?.move === undefined) || usableOf(level, b)?.kind === 'arm'), events)
   b = stepAsked(b, b.hurt !== undefined && armWants(b))
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
