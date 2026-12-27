@@ -41,7 +41,7 @@ export function crewSays(name: string, days: number, nth: number, with_: readonl
   const later = [
     'Quiet. I have come to like quiet.',
     mate ? `${mate} wants to teach me cards. I think I am being robbed.` : 'I water the flowers by the door now. Nobody asked me to.',
-    'The children ask whether I am afraid of them. I say yes. They like that.',
+    'Children ask me whether I am afraid of the animals. I say yes. They like that.',
     'If you ever go down there again, call me first.',
   ]
   const all = days <= 3 ? fresh : later
