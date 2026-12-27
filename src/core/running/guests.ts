@@ -20,6 +20,7 @@ import { readingOf, rideById } from '../frontback/rides.ts'
 import { boardsIn, joinHop, joinTour, putOff } from './ride.ts'
 import { eveningFame, eveningLit, eveningPull } from './evening.ts'
 import { lastDayPull } from './lastDay.ts'
+import { childrenOf, playFor } from './playground.ts'
 import { strollFor, type Stroll } from './stroll.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -161,6 +162,7 @@ function answer(run: Run, p: Party, saw: boolean): void {
 function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
   p.doing = 'walk'
   p.stroll = undefined
+  p.play = undefined
   p.pen = -1
   think(run, p, thought)
 }
@@ -402,6 +404,22 @@ function passes(run: Run, p: Party): boolean {
   return true
 }
 
+/** Past something to play on with a child, once a visit: they stay an hour longer for it, and whoever sat by has rested his legs (R439). True: they have stopped here. */
+function plays(run: Run, p: Party): boolean {
+  if (p.played || p.thought === 'scared' || childrenOf(p.size) === 0 || ofDay(run.tick) >= CLOSES) return false
+  const hour = playFor(run, p, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null))
+  if (!hour) return false
+  p.doing = 'rest'
+  p.seat = hour.piece
+  p.play = hour.play
+  p.until = hour.until
+  p.since = 0
+  p.legs += SCENERY_DOES.restLegs
+  p.used.push(hour.piece)
+  run.used.set(hour.piece, (run.used.get(hour.piece) ?? 0) + hour.play.places.length)
+  return true
+}
+
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
   // Whoever is still about at the darkest hour is seen home by the keepers, unseen.
@@ -448,10 +466,11 @@ export function walkTick(run: Run): void {
       p.since++
       // Once at each cell, not again on its way back (play-run-3: "157 this way" of 90 in the zoo).
       if (!p.trod.includes(p.at)) { p.trod.push(p.at); run.passed[p.at]! += p.size }
-      if (passes(run, p)) continue
+      if (passes(run, p) || plays(run, p)) continue
     } else if (p.doing === 'rest') {
       if (run.tick < p.until) continue
       p.doing = 'walk'
+      if (p.play) { p.play = undefined; p.played = true }
       // What they say of it as they go on.
       const last = p.stroll?.pieces.at(-1), kind = run.park.decor?.find((d) => d.id === last)?.kind, what = kind === 'flowers' ? 'garden' : (SCENERY_DOES.worth as readonly string[]).includes(kind ?? '') ? (kind as Worth) : null
       if (what && last !== undefined && p.thought === 'rode') {

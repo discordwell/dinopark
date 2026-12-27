@@ -36,6 +36,10 @@ export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>,
     { at: [-2.35, -0.3], half: [0.55, 0.6], from: 0, to: 1.7 }, { at: [2.35, -0.3], half: [0.55, 0.6], from: 0, to: 1.7 },
   ],
   lamp: [{ at: [0, 0], radius: 0.3, from: 0, to: 6, open: true }],
+  // R439: one walks between its legs, and under its bar; its seats give way.
+  swing: ([[-2.55, -0.65], [-2.55, 0.65], [2.55, -0.65], [2.55, 0.65]] as const).map((at): OwnSolid => ({ at, half: [0.16, 0.5], from: 0, to: 3.3, open: true })),
+  seesaw: [{ at: [0, 0], half: [2.4, 0.32], from: 0, to: 1, open: true }],
+  sandpit: [{ at: [-0.05, -0.55], half: [1.25, 0.5], from: 0, to: 1.62 }, { at: [1.5, -0.55], half: [0.45, 0.2], from: 1.1, to: 2.9, open: true }],
   // One goes in at either end, behind the counter.
   stall: [
     { at: [0, 1.15], half: [2.3, 0.65], from: 0, to: 1.75 }, { at: [0, -1.5], half: [2.25, 0.2], from: 0, to: 3.6 },

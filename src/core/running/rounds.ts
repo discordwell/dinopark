@@ -29,7 +29,7 @@ import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
 import { giftGoes, leftOpen, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
-import { shedBrings, shedNow } from './shed.ts'
+import { comesWith, shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
@@ -193,7 +193,7 @@ function dawn(run: Run): void {
   const lines = park.lines?.map((l) => { const { view } = readLines(park).get(l.id)!; return l.open && view > l.best ? { ...l, best: view } : l })
   const coasters = park.coasters?.map((c) => { const { thrill } = readCoasters(park).get(c.id)!; return c.open !== undefined && thrill > c.best ? { ...c, best: thrill } : c })
   const piece = shedBrings(park)
-  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}), ...(piece ? { shed: [...park.shed!, piece] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
+  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}), ...(piece ? { shed: [...park.shed!, piece, ...comesWith(piece)] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
   setPark(run, landed ? land(next, day) : next)
   const over = eveningDawn(run, run.today.guests), said = lastDayDawn(run, run.today.guests)
   run.past.push(run.today)

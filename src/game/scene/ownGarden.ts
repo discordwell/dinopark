@@ -9,7 +9,8 @@ import type { EntityView, SceneryView } from '../../contract/view.ts'
 import { PIECE_WEARS } from '../../core/data/corners.ts'
 import { wornOn } from '../../core/view/landView.ts'
 import { lookOf } from '../../core/data/genes.ts'
-import { SCENERY, takesCorner } from '../../core/data/scenery.ts'
+import { SCENERY, isPlay, takesCorner } from '../../core/data/scenery.ts'
+import { partsOf, swayKey } from '../builder/playParts.ts'
 
 /** What is left of it: an end each side of a gap, or a heap as wide as it stood. */
 const LEFT: Readonly<Partial<Record<NightPiece['kind'], AssetName>>> = { hedge: 'garden.hedgeTorn', wall: 'garden.wallTorn' }
@@ -32,4 +33,18 @@ function wears(p: NightPiece, corners: SceneryView['corners']): number {
   return w === undefined ? 0 : p.kind === 'lamp' ? w.lamps : w.stands
 }
 
-export const ownStills = (own: OwnLevel | undefined, corners?: SceneryView['corners']): EntityView[] => (own?.pieces ?? []).map((p) => drawn(p, corners))
+/** R439: how his swing goes at night, with the wind and by itself: radians to each side at the most, seconds to and fro, and metres off within which it is drawn. */
+const WIND = { most: 0.3, beat: 3.1, seen: 60 } as const
+/** How hard it blows, 0 to 1: nothing for a while, and then a gust that comes up and goes. */
+const gust = (seconds: number): number => Math.max(0, 0.62 * Math.sin(seconds * 0.23) + 0.38 * Math.sin(seconds * 0.097 + 1.3))
+/** What hangs on what children play on: the seats of his swings in the wind, the plank of a see-saw on one end. */
+export function ownParts(own: OwnLevel | undefined, corners: SceneryView['corners'], eye: { readonly x: number; readonly z: number }, seconds: number): EntityView[] {
+  return (own?.pieces ?? []).flatMap((p) => {
+    if (!isPlay(p.kind) || p.broken === true || Math.hypot(p.x - eye.x, p.z - eye.z) > WIND.seen) return []
+    // Each has the gust a moment after the last, and its two seats do not keep step.
+    const t = seconds - p.id * 0.7, far = WIND.most * gust(t), go = (k: number): number => far * (1 - 0.25 * k) * Math.sin((2 * Math.PI * t) / WIND.beat + k * 0.9)
+    return partsOf(drawn(p, corners), p.kind === 'swing' ? new Map([[swayKey(p), [go(0), go(1)]]]) : undefined)
+  })
+}
+
+export const ownStills =(own: OwnLevel | undefined, corners?: SceneryView['corners']): EntityView[] => (own?.pieces ?? []).map((p) => drawn(p, corners))

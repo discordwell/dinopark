@@ -5,7 +5,7 @@ import type { Brought } from '../frontback/park.ts'
 import { INK_NAME, LOOK_NAME, PIECE_NAME } from './gardenWords.ts'
 
 const and = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
-const MANY: Readonly<Partial<Record<SceneryKind, string>>> = { bench: 'Benches', lamp: 'Lamps', wall: 'Walls', stall: 'Stalls', fountain: 'Fountains', arch: 'Arches', roof: 'Roofs' }
+const MANY: Readonly<Partial<Record<SceneryKind, string>>> = { bench: 'Benches', lamp: 'Lamps', swing: 'Swings', seesaw: 'See-saws', sandpit: 'Sandpits', wall: 'Walls', stall: 'Stalls', fountain: 'Fountains', arch: 'Arches', roof: 'Roofs' }
 
 /** What tells one of a kind from another: its shape, its colour, both or neither. */
 function sortOf({ kind, look, ink }: Pick<Brought, 'kind' | 'look' | 'ink'>): string {

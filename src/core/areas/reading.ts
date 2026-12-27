@@ -7,7 +7,8 @@
 import {
   AREAS, BREED, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
-import { FURNITURE, SCENERY } from '../data/scenery.ts'
+import { FURNITURE, SCENERY, isPlay } from '../data/scenery.ts'
+import { playedFrom } from '../running/playground.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
@@ -222,9 +223,11 @@ function ridesOver(area: Area): ReadonlyMap<number, ReadonlySet<string>> {
 
 /** What a pen's animal is at, where something of its own stands before a window: `at:`, its pen, and what it is. */
 export const windowSees = (view: string): { readonly pen: number; readonly kind: (typeof FURNITURE)[number] } | null => { const [at, pen, kind] = view.split(':'); return at === 'at' ? { pen: Number(pen), kind: kind as (typeof FURNITURE)[number] } : null }
+/** What a window has before it where children play in sight of it (R439). */
+export const CHILDREN_PLAY = 'play'
 /**
  * What a window counts, square by square of the area: water, a herd, an animal by its kind and its pen, those that fly, a ride by its name. Of what he lays in the Garden what
- * stands in a pen counts, and only that: the animal at its pool is a second thing to look at besides the animal, once a pen (D101, D88: a fountain does not).
+ * stands in a pen counts, and what children play on (R439), and only that: the animal at its pool is a second thing to look at besides the animal, once a pen (D101, D88: a fountain does not).
  */
 export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = ridesOver(area)): (cell: number) => readonly { readonly view: string; readonly pen: number | null }[] {
   const animals = new Map<number, { view: string; pen: number | null }>()
@@ -239,10 +242,12 @@ export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = rides
     const m = middleOf(p), cell = cellOf(Math.floor(m.x / CELL_WORLD_METRES), Math.floor(m.z / CELL_WORLD_METRES)), pen = animals.get(area.site.owner[cell]!)?.pen ?? null
     if (pen !== null && !own.has(cell)) own.set(cell, `at:${pen}:${kind}`)
   }
+  // R439: a swing with children on it, wherever they come by it: one more thing to look at, however many there are.
+  const children = new Set((area.site.decor ?? []).flatMap((p) => { if (!isPlay(p.kind) || !playedFrom(area.site, p.id).length) return []; const m = middleOf(p); return [cellOf(Math.floor(m.x / CELL_WORLD_METRES), Math.floor(m.z / CELL_WORLD_METRES))] }))
   const shade = area.sky?.flyers.length ? shadeOf(area) : null
   return (n) => {
     const a = animals.get(area.site.owner[n]!)
-    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(his.get(area.site.owner[n]!) ?? []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
+    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(his.get(area.site.owner[n]!) ?? []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...(children.has(n) ? [{ view: CHILDREN_PLAY, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
   }
 }
 

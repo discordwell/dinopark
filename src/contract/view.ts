@@ -201,6 +201,8 @@ export type SoundName =
   // R382: a rocket goes up over the zoo on the town's last evening, and opens; that evening's waltz, a phrase at a time (count: which and how full,
   // core/data/eveningTune.ts; beat: how fast); and the camera that takes its photograph.
   | 'sky.rises' | 'sky.rocket' | 'evening.phrase' | 'evening.camera'
+  // R439: by day, from close by: the rope of a swing with a child on it, and the child.
+  | 'play.rope' | 'play.laugh'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).
@@ -1235,8 +1237,8 @@ export interface GuestView {
   readonly z: number
   readonly facing: number
   readonly variant: number
-  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
-  readonly clip?: 'idle' | 'wave'
+  /** Standing at a fence looking in (idle), or waving at what is in there; seated (`sit`), or on a swing with both hands on its ropes (`hold`, R439); walking when absent. */
+  readonly clip?: 'idle' | 'wave' | 'sit' | 'hold'
 }
 
 export interface ConsoleView {
