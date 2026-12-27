@@ -210,7 +210,9 @@ describe("an area's own way down (R402)", () => {
     const round = (far: number, thrown = false) => Array.from({ length: 4 * 2 * HOIST.strokes * HOIST.every }, (_, i) => {
       const tick = (6000 + Math.round((i * TICK_HZ) / 4)) as Tick, b = { ...act.breach, tick, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z, k) => (k === zone && thrown ? { ...z, thrownAt: 3000 as Tick } : z)) }, player: { ...act.breach.player, at: { x: at.x - (step.x / Math.hypot(step.x, step.z)) * far, z: at.z - (step.z / Math.hypot(step.x, step.z)) * far }, underground: null, inside: null } }
       const view = breachView({ ...act, breach: b }, []), e = view.entities.find((x) => x.asset === 'barn.hoist')
-      return { t: e?.clipTime, heard: (view.moments ?? []).filter((m) => m.cue.sound === 'way.hoist').map((m) => m.cue.at!) }
+      // In the dark under the roof it has a lamp of its own (on the page the first time it was a thread of chain).
+      if (far < 60) expect(view.lamps.filter((l) => l.key === 'way:hoist:lamp').map((l) => l.on)).toEqual([true])
+      return { t: e?.clipTime, heard:(view.moments ?? []).filter((m) => m.cue.sound === 'way.hoist').map((m) => m.cue.at!) }
     })
     const near = round(20), times = near.map((x) => x.t!)
     expect(times.every((t) => t !== undefined)).toBe(true)

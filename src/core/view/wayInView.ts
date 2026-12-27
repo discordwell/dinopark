@@ -2,7 +2,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
-import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
 import { nestAt, onTheWay, openSide, ownWay, sleeperAt, wayBays, wayMouth, waySpots } from '../breach/wayPlaces.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
@@ -191,6 +191,13 @@ export function hoistAt(level: BreachLevel): { readonly at: Vec3; readonly facin
   const { at, inside } = own.h.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
   const p = { x: at.x + into.x * HOIST.inward, z: at.z + into.z * HOIST.inward }
   return { at: v3(p.x, groundAt(level, p), p.z), facing: exact.atan2(-into.x, -into.z) }
+}
+/** The bulb that hangs before it. */
+export function hoistLamp(level: BreachLevel): LampView[] {
+  const h = hoistAt(level), { x, y, z, power } = HOIST.lamp
+  if (h === null) return []
+  const [c, s] = [exact.cos(h.facing), exact.sin(h.facing)]
+  return [{ key: 'way:hoist:lamp', at: v3(h.at.x + x * c + z * s, 0, h.at.z - x * s + z * c), lightY: h.at.y + y, colour: 0xffffff, on: true, light: { power, pool: 'hall' } }]
 }
 /** It as it is this tick; once the siren of the hall under it holds, it has come to rest where it was. */
 export function hoistNow(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, near: (p: Vec2) => boolean): EntityView[] {

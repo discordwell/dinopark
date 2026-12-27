@@ -80,9 +80,9 @@ export const NEST = { /** So far on from them, and they crying, she comes over h
  * feed: 647 (playtest far-11, 2026-12-27, a lift man: "the hoist that drew me here: heard all the time, close, and NEVER SEEN: I looked for it: minded that"): what is heard over the feed's way hangs over it, in the second barn's great
  * stall, `inward` metres in from its half door, right under the ridge, so that it is seen down the whole of the aisle: a wheel, an endless chain, a belt that slaps, and a sack that goes up empty and comes down empty. Nobody is at it. It
  * goes in strokes, one `every` so many seconds, each as long as its sound, `strokes` of them up and as many down; from within `near` metres every one is heard, from farther off every other. The heights of its wheel, of the chain's
- * loose foot, and of the sack's hook at its lowest and highest, over the barn's floor.
+ * loose foot, and of the sack's hook at its lowest and highest, over the barn's floor. `lamp`: the bulb on a cord before it, in its own frame (+Z up the aisle): it lights the wheel from below and the sack as it goes by, and hardly the floor.
  */
-export const HOIST = { inward: 17.4, every: 4.5, runs: HALL_SOUND.ways.hoist.seconds, slaps: HALL_SOUND.ways.hoist.slapAt, strokes: 4, near: 60, wheel: 11, foot: 2.6, low: 3.4, high: 9.6 } as const
+export const HOIST = { inward: 17.4, every: 4.5, runs: HALL_SOUND.ways.hoist.seconds, slaps: HALL_SOUND.ways.hoist.slapAt, strokes: 4, near: 60, wheel: 11, foot: 2.6, low: 3.4, high: 9.6, lamp: { x: -1.3, y: 8.4, z: 1.7, power: 13 } } as const
 
 /**
  * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it

@@ -109,6 +109,7 @@ import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
 import { stationLampAt } from '../breach/wayLamps.ts'
 import { hutFacing, onHut } from '../../level/hutTurn.ts'
+import { hoistLamp } from './wayInView.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
@@ -2349,7 +2350,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
   if (level.houses !== undefined && !belowRoom(level, b)) {
-    lamps.push(...houseLamps(level, b.tick))
+    lamps.push(...houseLamps(level, b.tick), ...hoistLamp(level))
     entities.push(...houseOutlines(level, b), ...houseMovers(level, b))
   }
   // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.

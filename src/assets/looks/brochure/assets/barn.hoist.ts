@@ -5,7 +5,7 @@ import { K } from '../keeper.ts'
 
 // 647: the hoist over the feed's way down in the stables' second barn (data/waysIn.ts HOIST), its foot on the barn's floor under the ridge, front +Z to the aisle: the wheel under the ridge, an endless chain over it that hangs
 // free at its foot, one sack hooked into it, which goes up empty and comes down empty, and the belt to the drum that drives it. Clip `on`: seconds into its round; it goes in strokes, and between them it hangs still.
-const LINK = 0.17, R = 0.5, DRUM = { x: 3.7, y: H.wheel - 1.55, r: 0.3 }, BACK = -0.34
+const LINK = 0.17, R = 0.5, DRUM = { x: 3.7, y: H.wheel - 1.55, r: 0.3 }, BACK = -0.34, L = H.lamp
 const smooth = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
 /** How far it has gone, strokes, at `t` seconds of its round; and whether it goes. */
 const gone = (t: number): { readonly strokes: number; readonly goes: boolean } => { const n = Math.floor(t / H.every), s = t - n * H.every; return { strokes: n + smooth(s / H.runs), goes: s < H.runs } }
@@ -19,11 +19,11 @@ export default define('barn.hoist', (press) => {
   for (const x of [-0.3, 0.42]) still.beam(K.iron, [DRUM.x + x, DRUM.y + 0.3, BACK - 0.1], [DRUM.x + x, 10.8 - 0.34 * x, BACK - 0.1], 0.07)
   still.box(K.moss, DRUM.x + 0.1, DRUM.y + 0.02, BACK - 0.36, 0.95, 0.72, 0.42)
   still.box(ink, DRUM.x + 0.1, DRUM.y + 0.4, BACK - 0.36, 1, 0.06, 0.48)
-  // A bulb in a cage beside the wheel.
-  still.beam(K.iron, [0, H.wheel + 0.5, 0.2], [-1.15, H.wheel + 0.1, 0.35], 0.04)
-  for (let k = 0; k < 4; k++) { const a = (k * PI) / 2; still.beam(K.soot, [-1.15 + 0.1 * Math.cos(a), H.wheel + 0.05, 0.35 + 0.1 * Math.sin(a)], [-1.15 + 0.1 * Math.cos(a), H.wheel - 0.24, 0.35 + 0.1 * Math.sin(a)], 0.016) }
+  // A bulb on a cord before it, bare (its light is the picture's own lamp: view/wayInView.ts hoistLamp).
+  still.beam(K.soot, [L.x, L.y + 0.2, L.z], [L.x, 11.5, L.z], 0.03)
+  still.post(K.soot, L.x, L.y + 0.17, L.z, 0.07, 0.14)
   still.surface = tile.lit
-  still.post(K.amber, -1.15, H.wheel - 0.1, 0.35, 0.062, 0.2)
+  still.post(K.glow, L.x, L.y, L.z, 0.12, 0.22, 0.07)
   still.box('#c8402c', DRUM.x + 0.45, DRUM.y + 0.2, BACK - 0.13, 0.07, 0.07, 0.03)
   still.surface = tile.enamel
   root.add(still.finish(false))
@@ -93,4 +93,4 @@ export default define('barn.hoist', (press) => {
     lay(slack[0], low[0], mid)
     lay(slack[1], mid, low[1])
   })
-}, () => [[-1.15, H.wheel - 0.12, 0.5, 2.6, undefined, 'sodium']])
+})
