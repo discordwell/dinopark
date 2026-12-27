@@ -298,6 +298,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // An early press counts: E pressed a step before a thing is in reach takes it as it comes to hand, while it is held (day-4, 2026-12-26, a rifle on its
   // rack: "Holding E down did nothing, letting go and pressing again did; four seconds lost with raptors coming"). Only what is taken with one press.
   const reach = input.use ? (usableOf(level, b)?.kind ?? null) : null
+  // What E was pressed for it stays with: a lid left ajar over the foot of its ladder took it from his arm on the very next tick, and who had come down bitten held E there for
+  // five seconds with a dressing in his pocket and believed he had none (far-9, 2026-12-27).
+  const onArm = reach === 'arm'
   const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
   if (input.use && (!b.useHeld || early)) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
@@ -440,7 +443,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = mended.state
   events.push(...mended.events)
   const bled = b.hurt !== undefined
-  b = stepArm(stepBinding(b, events), input.use && usableOf(level, b)?.kind === 'arm', events)
+  b = stepArm(stepBinding(b, events), input.use && (onArm || usableOf(level, b)?.kind === 'arm'), events)
   if (bled && b.hurt === undefined && input.use) b = { ...b, useDone: true }
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
