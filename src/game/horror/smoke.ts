@@ -59,7 +59,7 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
           if (n<up*.78-.06) discard;
           float heat=clamp(1.12-up*1.05+(n-.5)*.95,0.,1.);
           vec3 fire=mix(vec3(.3,.03,.006),vec3(.92,.27,.03),smoothstep(.12,.7,heat));
-          fire=mix(fire,vec3(1.,.55,.12),smoothstep(.82,1.,heat));
+          fire=mix(fire,vec3(1.,.43,.07),smoothstep(.82,1.,heat));
           // A light, and no painted thing with the night's air before it (storm.ts lets it through as one, by its red).
           gl_FragColor=vec4(screen(fire*flicker,.6),1.);
           return;
