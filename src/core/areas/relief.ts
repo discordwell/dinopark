@@ -1,5 +1,6 @@
 /** The ground a night would have, for the day to show (game/builder/dayGround.ts): cut as the night is cut, its land laid, read as banks and drops. */
 import { landUnder } from '../breach/oneNight.ts'
+import { buildingsOf, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { reliefOf, type Relief } from '../view/dayRelief.ts'
 import { NO_BRED } from './bred.ts'
 import { areaNight, cutArea, type Cuttable } from './night.ts'
@@ -13,5 +14,8 @@ export function reliefUnder({ seed, area }: GroundOf): Relief | null {
   // The rest of the island has no part in this area's ground, nor what has been bred.
   const isle: Cuttable = { seed, areas: [area], bred: NO_BRED }
   const cut = cutArea(isle, area.id), land = cut ? landUnder(cut.act) : undefined
-  return land ? reliefOf(land, area.site, [...(areaNight(isle, area.id)!.state.stands?.flatMap((s) => s.cells) ?? []), ...(area.ride ?? [])]) : null
+  return land ? reliefOf(land, area.site, [...(areaNight(isle, area.id)!.state.stands?.flatMap((s) => s.cells) ?? []), ...(area.ride ?? []), ...roundTheDome(area)]) : null
 }
+/** The squares about the command center: a band of light lies on them, and the banks had cut pieces out of it (D291, "a purple band with square holes", named three times). */
+export const roundTheDome = ({ site }: Pick<Area, 'site'>): readonly number[] =>
+  buildingsOf(site, 'control').flatMap(({ corner }) => [-1, 0, 1, 2].flatMap((dy) => [-1, 0, 1, 2].map((dx) => cellOf(xOf(corner) + dx, yOf(corner) + dy)))).filter((c) => c >= 0)
