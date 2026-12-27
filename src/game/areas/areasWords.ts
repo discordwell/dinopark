@@ -364,6 +364,8 @@ export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 's
   const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? [])
   return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
 })
+/** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
+export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over it would have ${names} before its windows as well` : `One square over it would look out on ${names}`)
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
 export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd, a ride, or an animal at its own pool, rack, tree or post.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */

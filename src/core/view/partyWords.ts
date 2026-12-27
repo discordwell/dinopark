@@ -216,6 +216,11 @@ export const PARTY_HAND = {
 /** With one of the things somebody asks for in the hand: how many there would be with it; and where it does not count, where it would. */
 export const PARTY_COUNTS = (p: Party, has: number): string => (p.sets!.n === 1 ? `${PARTY_FROM(p)} would have it so: +${sum(p.paysM)}` : `For ${low(PARTY_FROM(p))}: ${Math.min(has, p.sets!.n)} of ${p.sets!.n}`)
 export const PARTY_VIOLET = (p: Party): string => `Not for ${low(PARTY_FROM(p))} there: on the violet it counts`
+/** With one in the hand that would not count anywhere he looks now: it is asked for in another part of the island (`where`: "the landing"), or it is of somebody else (D317). */
+export const PARTY_ELSEWHERE = (p: Party, a: string, where: string): string => `For ${low(PARTY_FROM(p))} it has to stand ${p.sets!.at === 'landing' ? 'near the arrivals hall' : `by ${a}’s pen`}, at ${where}`
+export const PARTY_OF_OTHER = (p: Party, a: string): string => `${PARTY_FROM(p)} asked for one of ${a}`
+/** While a loop or a ride is drawn that does not go by yet. */
+export const PARTY_PAST = (from: string, a: string): string => `${from} would have it go past ${a}`
 /** In its row: what is still missing (day-4, D151: "the two stand side by side and nothing happens, do not know what is missing"). `name`: by its number among the kin; `area`: the heart's name. */
 export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (id: HeartId) => string): string {
   switch (m.what) {
