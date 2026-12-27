@@ -24,7 +24,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../.
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
 import { rangeNight, starvesIn } from '../../core/areas/range.ts'
-import { guestsIn, livingIn, looseBy, namelessIn, type Living } from '../../core/areas/roamers.ts'
+import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { areaOf, areaPriceM, type Isle, type Range } from '../../core/areas/state.ts'
@@ -256,7 +256,7 @@ const CSS = `
 .ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .ar .card>*{flex-shrink:0}
 .ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
-.ar .card .crates{grid-template-columns:repeat(3,1fr)}.ar .card .crates .tile{min-height:30px;padding:2px}.ar .card .crates .tile .ic{width:22px;height:22px}
+.ar .card .crates{display:flex;flex-wrap:wrap}.ar .card .crates .tile{width:auto;min-height:30px;padding:2px 7px 2px 3px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
@@ -512,6 +512,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
       if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${areaSpec(o.area).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      // Of those that never were in the zoo a pen has a board to be found by; one that runs loose has this (R425).
+      const free = m.isle.areas.flatMap((q) => looseIn(q)).filter((l) => !l.who.zoo)
+      if (free.length) body += `<div class="sub">${esc(SAY.runFree)}</div><div class="crates">${free.map((l) => `<button class="tile" data-a="find" data-area="${l.area.id}" data-id="${l.who.id}" title="${esc(`${names(l.who.species)}${l.area.id === m.active ? '' : `, at ${areaSpec(l.area.id).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(l.who.species, l.who.coat, l.who.genes)}</div><span>${esc(l.who.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]

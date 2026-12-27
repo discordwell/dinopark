@@ -92,6 +92,8 @@ export const LOOSE_SAYS = {
   where: (jeeps: boolean, others: number): string => `Runs free on the ${jeeps ? 'jeep range' : 'range'}${others > 1 ? `, with ${others} others` : others === 1 ? ', with one other' : ''}.`,
   seen: (guests: number, jeeps: boolean): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest' : 'guests'} a day ${jeeps ? (guests === 1 ? 'drives by it in a jeep' : 'drive by it in the jeeps') : guests === 1 ? 'looks over that fence' : 'look over that fence'}.` : jeeps ? 'No jeep has driven by it yet.' : 'Nobody comes by that range yet.'),
   led: 'The herd takes after it.',
+  /** Whose young it is, where anybody knows. */
+  of: (parents: readonly string[]): string => `The young of ${inARow(parents)}.`,
 } as const
 
 /** What would hold an animal that is about to try its fence. */
@@ -520,6 +522,8 @@ export const SAY = {
   foundsHome: 'You can fetch it home from its card.',
   /** Under one in the hand for which no pen has ground (D371): a range would take it; `area`: of another area, by its name, or null for one here. */
   runsOn: (area: string | null): string => (area === null ? 'It can run free on the range here.' : `It can run free on the range in ${area}.`),
+  /** Over those in the list that hatched or were bought here and run on a range. */
+  runFree: 'Running free',
   /** Whose the young one on a range is, and where its name goes (D373); and by its parent's keeper, the first time. */
   calfOf: (parents: readonly string[]): string => `Of ${inARow(parents)}`,
   calfName: 'Name it',
