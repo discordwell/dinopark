@@ -56,7 +56,7 @@ const also = (flags.get('also') ?? '').split(';').filter(Boolean).map((t, i): Pl
 })
 /** Along the walks and roads of a leg, evenly by their number: from the middle of one length of a way to where it goes on. */
 const round = Array.from({ length: flags.has('round') ? LEGS.length : 0 }, (_, leg) => {
-  const lengths = legOf(LEGS[leg]!).level.land!.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive' || w.kind === 'track').flatMap((w) => w.at.slice(1).map((b, i) => [w.at[i]!, b] as const)).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 5), n = Number(flags.get('round'))
+  const lengths = legOf(LEGS[leg]!).level.land!.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive' || w.kind === 'track').flatMap((w) => w.at.slice(1).map((b, i) => [w.at[i]!, b] as const)).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 1.5), n = Number(flags.get('round'))
   return Array.from({ length: n }, (_, k): Place => {
     const [a, b] = lengths[Math.floor(((k + 0.5) / n) * lengths.length)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), from: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     return { name: `round-${leg}-${String(k).padStart(2, '0')}`, leg, from, to: [from[0] + ((b[0] - a[0]) / l) * 30, from[1] + ((b[1] - a[1]) / l) * 30], high: 1.6 }
