@@ -44,11 +44,11 @@ export const HALL_SOUND = {
    * that goes up through the milk; `butts`, a small skull against a hand, and the slap of the milk; `empty`, air through the teat, and the smack as it lets go.
    */
   bottle: {
-    taken: { level: 0.75, scrapeHz: 1900, scrape: 0.3, glassHz: [2380, 3140, 1870], at: [0.1, 0.17, 0.33], rings: 0.42 },
-    down: { level: 0.8, thudHz: 150, glassHz: 1720, rings: 0.24 },
-    sucks: { level: 0.85, at: [0, 0.27, 0.53], clickHz: 1500, gulpHz: [210, 118], gulps: 0.13, bubbleHz: [420, 760], bubble: 0.22 },
-    butts: { level: 0.9, thudHz: 96, slapHz: 640, seconds: 0.26 },
-    empty: { level: 0.8, airHz: 1250, seconds: 0.95, gurgleHz: [330, 520], gurgles: 6, smackHz: 1900 },
+    taken: { level: 0.5, scrapeHz: 1900, scrape: 0.3, glassHz: [2380, 3140, 1870], at: [0.1, 0.17, 0.33], rings: 0.42 },
+    down: { level: 0.6, thudHz: 150, glassHz: 1720, rings: 0.24 },
+    sucks: { level: 0.55, at: [0, 0.27, 0.53], clickHz: 1500, gulpHz: [210, 118], gulps: 0.13, bubbleHz: [420, 760], bubble: 0.22 },
+    butts: { level: 0.55, thudHz: 96, slapHz: 640, seconds: 0.26 },
+    empty: { level: 0.55, airHz: 1250, seconds: 0.95, gurgleHz: [330, 520], gurgles: 6, smackHz: 1900 },
   },
   /**
    * R402: the areas' own ways down (data/waysIn.ts). `hoist`, `brood` and `bells` carry over the ground to the gate, by `law`: a chain over a wheel and a belt that slaps; three or four small voices one after another and one low
