@@ -11,7 +11,7 @@ import { groundAt } from '../ground/world.ts'
 import { crosses } from '../paper/onIsle.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 import { roadNight } from './road.ts'
-import { wayBetween } from './shutGates.ts'
+import { wayBetween } from './place.ts'
 import { madeFor } from './wildPlaces.ts'
 import { oneNight } from '../testing/oneNight.ts'
 
@@ -58,7 +58,7 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
   })
 
   it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
-    const ways = of.to.map((to) => wayBetween(of.from, to))
+    const ways = of.to.map((to) => wayBetween(of, to))
     of.to.forEach((_, i) => of.to.forEach((__, k) => {
       if (k <= i) return
       // From where the two lie well apart, and some way on: over the wall it would be the straight line, a few steps about.

@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadKind, RoadSpec, RoadThing } from '../../contract/journey.ts'
 import { areaSpec, OURS, type HeartId } from '../data/areas.ts'
-import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARKS, SITS, sitsAt } from '../data/landmarks.ts'
+import { landmarksOn } from '../squares/marks.ts'
+import { waysOf } from '../squares/ways.ts'
+import { wholeZone } from '../squares/zones.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -22,20 +23,20 @@ import { ROAD_DRAWN, ROAD_KINDS, ROAD_REACH, roadSpots, roadWorthM } from './roa
 import type { Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-const BY = Object.keys(SITS) as Goal[]
+const ways = waysOf(OURS.map(wholeZone)), marks = landmarksOn(ways), BY: readonly Goal[] = [...OURS, 'town']
 const played = playIsle(5, landingZoo(5), 'sensible', 14, { breeds: 'none' }).isle, isle: Isle = { ...played, day: 4, big: null, cashM: 50 }
 const done = (i: Isle, by: Goal, kind: RoadKind, ink: number | null): Isle => { const out = tryAct(i, { do: 'byRoad', by, kind, ink }); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.isle }
 
 describe('by day', () => {
   it('has a spot for each thing at each place: off the road, off what stands there, off every area, within reach of the hand, and none on another', () => {
     for (const by of BY) {
-      const spots = roadSpots(by), mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }
+      const spots = roadSpots(ways, by), mid = ways.sits(by)
       for (const kind of ROAD_KINDS) {
         const p = spots[kind], { half } = ROAD_DRAWN[kind], what = `${kind} before ${by}`
         expect(distance(p, mid), `${what}: metres from the middle`).toBeLessThan(ROAD_REACH)
         if (kind === 'roof') continue
-        expect(Math.min(...ISLE_ROADS.map((l) => offLine(l.map(([x, z]) => ({ x, z })), p).d)), `${what}: metres off the road`).toBeGreaterThan(8 + half)
-        for (const l of LANDMARKS) expect(distance(l, p), `${what}: metres off ${l.what}`).toBeGreaterThan(6 + half)
+        expect(Math.min(...ways.roads.map((l) => offLine(l.line, p).d)), `${what}: metres off the road`).toBeGreaterThan(8 + half)
+        for (const l of marks) expect(distance(l, p), `${what}: metres off ${l.what}`).toBeGreaterThan(6 + half)
         for (const a of OURS) { const s = areaSpec(a); expect(p.x > s.x - half && p.x < s.x + 720 + half && p.z > s.z - half && p.z < s.z + 480 + half, `${what} on ${a}`).toBe(false) }
         if (kind === 'lamp') expect((p.x - mid.x + p.z - mid.z) / Math.SQRT2, `${what}: metres before them on the page`).toBeLessThan(3)
         for (const other of ROAD_KINDS) if (other !== kind) expect(distance(spots[other], p), `${what}: metres to the ${other}`).toBeGreaterThan(half + 1)

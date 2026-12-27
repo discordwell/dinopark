@@ -5,7 +5,7 @@
  */
 import type { Terrain } from '../../contract/park.ts'
 import type { HeartPiece, HeartSpec, Kind } from '../data/areas.ts'
-import { HEART_PLANS, type HeartPlan } from '../data/heartPlans.ts'
+import { HEART_PLANS } from '../data/heartPlans.ts'
 import { BLOCK, SQUARE_CELLS } from '../data/squares.ts'
 import { H, N, TURNS, W, cellOf, endsOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
 import { squareOfCell } from './zones.ts'
@@ -45,7 +45,7 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
   const [bx, by] = at ?? [0, 0], shift = ([x, y]: Cell): Cell => [bx + x, by + y]
   const moved = (p: HeartPiece): HeartPiece => ({ ...p, x: bx + p.x, y: by + p.y })
   const pieces = plan?.pieces.map(moved) ?? [], walks = plan?.paths.map((run) => run.map(shift)) ?? []
-  const gates = plan === undefined ? [] : gatesOf(plan).map(shift), rocks = plan?.net?.rocks.map(shift) ?? []
+  const gates = plan?.front == null ? [] : box(bx + plan.front[0], by + plan.front[1], plan.front[2], plan.front[3]), rocks = plan?.net?.rocks.map(shift) ?? []
   for (const p of pieces) for (const [x, y] of box(p.x, p.y, p.w, p.d)) taken.add(cellOf(x, y))
   for (const [x, y] of [...gates, ...rocks]) taken.add(cellOf(x, y))
   const walked = new Set(walks.flat().map(([x, y]) => cellOf(x, y)))
@@ -70,17 +70,7 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
   const cornered = ({ x, y, turn }: House): number => { const k = (turn === 'south' || turn === 'north' ? x : y) % SQUARE_CELLS; return k < 2 || k > 6 ? CORNER : 0 }
   const least = <T>(all: readonly T[], of: (t: T) => number): T | null => all.reduce<{ readonly t: T; readonly n: number } | null>((m, t) => { const n = of(t); return m === null || n < m.n - 1e-9 ? { t, n } : m }, null)?.t ?? null
   const root = walks[0]?.[0], middle = cellOf(west + 5, north + 5)
-  const halt = least(sides(), (s) => far(s.door, root === undefined ? middle : cellOf(root[0], root[1])) + (s.open ? 0 : SHUT_IN) + cornered(s.at) + bad([...box(s.at.x, s.at.y, 2, 2), [xOf(s.door), yOf(s.door)]]))
-  if (halt === null) return null
-  for (const [x, y] of box(halt.at.x, halt.at.y, 2, 2)) taken.add(cellOf(x, y))
-  walked.add(halt.door)
-  // The keepers come in by a side of their own, neither on the guests' heels nor at the other end of the zone.
-  const lane = plan?.lane == null ? null : shift(plan.lane), keepers = least(sides(), (s) => {
-    const off = far(s.door, halt.door)
-    return (lane === null ? Math.abs(off - 9) : far(s.door, cellOf(lane[0], lane[1]))) + (off < 5 ? 20 : 0) + bad([...box(s.at.x, s.at.y, 2, 2), [xOf(s.door), yOf(s.door)]])
-  })
-  if (keepers === null) return null
-  for (const [x, y] of box(keepers.at.x, keepers.at.y, 2, 2)) taken.add(cellOf(x, y))
+  const doorway = (s: { readonly at: House; readonly door: number }): number => bad([...box(s.at.x, s.at.y, 2, 2), [xOf(s.door), yOf(s.door)]])
   /** The cheapest way over the zone from one cell to the other, round whatever stands; null where there is none. */
   const way = (from: number, to: number, not: ReadonlySet<number>): Cell[] | null => {
     const cost = new Map([[from, 0]]), back = new Map<number, number>(), open = new Set([from])
@@ -98,14 +88,30 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
     }
     return null
   }
-  const none = new Set<number>()
-  const paths: (readonly Cell[])[] = [...walks]
-  if (root !== undefined) {
-    const line = way(halt.door, cellOf(root[0], root[1]), none)
-    if (line === null) return null
-    paths.unshift(line)
-    for (const [x, y] of line) walked.add(cellOf(x, y))
+  // The best halt from which one gets to the house at all, and the way there.
+  const none = new Set<number>(), paths: (readonly Cell[])[] = [...walks], to = root === undefined ? middle : cellOf(root[0], root[1])
+  const worth = new Map(sides().map((s) => [s, far(s.door, to) + (s.open ? 0 : SHUT_IN) + cornered(s.at) + doorway(s)] as const))
+  let halt: { readonly at: House; readonly door: number } | null = null
+  for (const [s] of [...worth].sort((a, b) => a[1] - b[1])) {
+    const stands = box(s.at.x, s.at.y, 2, 2).map(([x, y]) => cellOf(x, y))
+    for (const c of stands) taken.add(c)
+    const line = root === undefined ? [] : way(s.door, to, none)
+    if (line !== null) {
+      halt = s
+      if (line.length > 0) paths.unshift(line)
+      for (const c of [s.door, ...line.map(([x, y]) => cellOf(x, y))]) walked.add(c)
+      break
+    }
+    for (const c of stands) taken.delete(c)
   }
+  if (halt === null) return null
+  // The keepers come in by a side of their own, neither on the guests' heels nor at the other end of the zone.
+  const guests = halt.door, lane = plan?.lane == null ? null : shift(plan.lane), keepers = least(sides().filter((s) => !walked.has(s.door)), (s) => {
+    const off = far(s.door, guests)
+    return (lane === null ? Math.abs(off - 9) : far(s.door, cellOf(lane[0], lane[1]))) + (off < 5 ? 20 : 0) + doorway(s)
+  })
+  if (keepers === null) return null
+  for (const [x, y] of box(keepers.at.x, keepers.at.y, 2, 2)) taken.add(cellOf(x, y))
   const lanes: (readonly Cell[])[] = []
   if (lane !== null) {
     const line = way(keepers.door, cellOf(lane[0], lane[1]), walked)
@@ -130,9 +136,6 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
   return { heart, terrain: cleared(heart, terrain, gates) }
 }
 
-/** The ground right before a gate, which has to stay open: its own cells, the ones below them, and room to turn. */
-const gatesOf = ({ ride, jeepGate }: HeartPlan): readonly Cell[] => [...(ride === null ? [] : [ride.out, ride.in]), ...(jeepGate ?? [])].flatMap(([x, y]): Cell[] => [[x, y], [x, y + 1]])
-
 /** A house with its own ground and a cell free all round it, either way round. */
 function houseNear(piece: HeartPiece, place: (w: number, d: number) => Cell | null): HeartPiece | null {
   for (const across of [piece.w > piece.d, piece.w <= piece.d]) {
@@ -149,7 +152,7 @@ function cleared(h: HeartSpec, terrain: readonly Terrain[], gates: readonly Cell
   for (const p of h.pieces) round(p.x, p.y, p.w, p.d)
   for (const s of [h.halt, h.keepers]) for (const c of [...squareCells(cellOf(s.x, s.y), 2)!, endsOf(cellOf(s.x, s.y), 2, s.turn).front]) if (c >= 0) out[c] = 'open'
   for (const run of [...h.paths, ...h.lanes]) for (const [x, y] of run) { const c = cellOf(x, y); if (out[c] !== 'water') open(x, y) }
-  for (const [x, y] of gates) for (let j = 0; j <= 1; j++) for (let i = -1; i <= 1; i++) open(x + i, y + j)
+  for (const [x, y] of gates) for (let i = -1; i <= 1; i++) open(x + i, y)
   for (const [x, y] of h.net?.rocks ?? []) out[cellOf(x, y)] = 'ridge'
   return out.slice(0, N)
 }

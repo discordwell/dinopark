@@ -11,7 +11,7 @@ import { inItsPeace, metOnRoad, offFence } from '../breach/dear.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { DEAR } from '../data/dear.ts'
-import { haltAt } from '../data/isleRoads.ts'
+import { wayBetween, waysFor } from './place.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -21,7 +21,7 @@ import { oneNight } from '../testing/oneNight.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { roadFrom, startJourney } from './areas.ts'
 import { roadNight } from './road.ts'
-import { behindGate, byGate, wayBetween } from './shutGates.ts'
+import { behindGate, byGate } from './shutGates.ts'
 
 const from = oneNight('compact')
 const BRAMBLE = { species: 'triceratops', name: 'Bramble', coat: 'plum', genes: { size: ['big', 'big'], marking: ['stripes', 'stripes'] } } as const
@@ -32,13 +32,13 @@ describe('the entrances of his areas that are shut tonight', () => {
   it.each([1, 2, 3, 4])('%i: each stands where his map has it, shut, with nobody behind its fence, and there is no way in', (seed) => {
     for (const [of, to, areas] of ROADS) {
       const act = roadNight(specOf(seed, of, to, areas.map((area) => ({ area, dear: BRAMBLE }))), from), { level } = act, road = level.road!, gates = road.shut!
-      const arms = armsOnIsle(road.lines, road.fork, to.map((t) => wayBetween(of, t))), keys = breachScenery(level, act.park).entities.map((e) => e.key)
+      const isle = waysFor(road.spec), arms = armsOnIsle(road.lines, road.fork, to.map((t) => wayBetween(road.spec, t))), keys = breachScenery(level, act.park).entities.map((e) => e.key)
       expect(new Set(gates.map((g) => g.area)), `${of} to ${to.join()}`).toEqual(new Set(areas))
       const you = reached(level, PERSON, openNear(level, 'person', { ...road.ends[0]!.at, y: groundAt(level, road.ends[0]!.at) }, 5)!)
       gates.forEach((g, i) => {
-        const by = add(g.at, scale(forward(g.yaw), g.off - 2)), halt = haltAt(g.area)
+        const by = add(g.at, scale(forward(g.yaw), g.off - 2)), halt = isle.halt(g.area)
         // On the printed sheet a road is some five times as long as out here: this is under forty metres of his walk.
-        expect(distance(placeOnIsle(arms, by).at, { x: halt[0], z: halt[1] }), `${g.area}: metres of the map from its halt`).toBeLessThan(330)
+        expect(distance(placeOnIsle(arms, by).at, halt), `${g.area}: metres of the map from its halt`).toBeLessThan(330)
         expect(isReached(level, you, { ...by, y: groundAt(level, by) }, 2), 'one walks up to it').toBe(true)
         for (const [x, z] of [[0, -8], [-15, -8], [15, -12], [0, -16]] as const) { const p = byGate(g, x, z); expect(isReached(level, you, { ...p, y: groundAt(level, p) }, 1.5), 'and not in').toBe(false) }
         expect([...act.breach.actors.filter((a) => a.mode !== 'dead').map((a) => a.at), act.breach.headline.at, ...level.prowl!.rounds.flatMap((r) => r.ring)].filter((p) => behindGate(g, p, -2.5))).toEqual([])

@@ -14,7 +14,7 @@ import { areaOf, waysOn, type Isle } from './state.ts'
 /** The third at the kettle, once: one of the men who came home; `of`: whose mug it was, of those who fell. */
 export interface ThirdMug { readonly man: string; readonly of: string | null }
 /** One of them now: before whose gate, and how many times it has been out before, since the night where that has been. */
-export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; /** Where their bench stands, or would. */ readonly bench: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number;
+export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; /** Where their bench stands, or would. */ readonly bench?: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number;
   /** What he has set for them there. */
   readonly has?: readonly RoadKind[] }
 

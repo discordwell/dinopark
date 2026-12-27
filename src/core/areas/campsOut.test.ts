@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CampKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
-import { sitsAt } from '../data/landmarks.ts'
 import { startJourney } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
 import { wokenAfter } from '../testing/wokenAfter.ts'
@@ -10,7 +9,7 @@ import { CAMP_SAYS, campSays, PICTURE_SAYS, thirdSays } from '../view/campWords.
 import { spoilersIn } from '../view/spoilers.ts'
 import { campsAt, campsNow, campsThis, pictureHangs, withCamps } from './campsOut.ts'
 import { playIsle } from './play.ts'
-import type { Isle } from './state.ts'
+import { waysOn, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
 const island = playIsle(5, landingZoo(5), 'sensible', 16, { breeds: 'none' }).isle, night = startJourney(island).areas
@@ -29,7 +28,7 @@ describe('before the night', () => {
   it('is always where the night begun that evening would have it', () => {
     for (const day of DAYS) for (const c of campsThis(on(day))) {
       expect(campsOf(night)).toContainEqual({ kind: c.kind, by: c.by })
-      expect([c.at.x, c.at.z]).toEqual(sitsAt(c.by))
+      expect(c.at).toEqual(waysOn(on(day)).sits(c.by))
     }
   })
   it('has the painter further on from week to week, and never quite done', () => {

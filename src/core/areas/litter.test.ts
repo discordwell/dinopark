@@ -1,19 +1,21 @@
 /** What the night left lies there in the morning (R409). far-8: "all of last night's metal is gone ... I saw no wreck". */
 import { describe, expect, it } from 'vitest'
 import { LITTER } from '../data/areas.ts'
-import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
-import { offLine } from '../journey/roadLine.ts'
+import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
+import { newArea } from './site.ts'
 import { areaSpec } from '../data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { playIsle } from './play.ts'
 import { landingZoo } from './zoo.ts'
 import { apart, litterDawn, litterNow, roadsShut, withLitter } from './litter.ts'
-import type { Isle } from './state.ts'
+import { waysOn, type Isle } from './state.ts'
 
-const ROADS = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))), DAY = 14
-const lying = [{ what: 'jeep' as const, x: 640, z: 510, turn: 2 }, { what: 'tree' as const, x: 1200, z: 560, turn: 0 }, { what: 'helicopter' as const, x: 420, z: 60, turn: 1 }]
-const on = (days: number): Isle => ({ ...withLitter({ day: DAY } as Isle, lying, DAY), day: DAY + days })
+// Beside the road from the landing to the high land, on it farther along, and out on the wild ground.
+const areas = [newArea(1, 'landing', 0), newArea(1, 'high', 0)], ways = waysOn({ areas }), ROADS = ways.roads.map((r) => r.line), DAY = 14, far = ways.between('landing', 'high')
+const by = pointAlong(far, metresOf(far) * 0.6).at, across = pointAlong(far, metresOf(far) * 0.85).at
+const lying = [{ what: 'jeep' as const, x: by.x + 5, z: by.z, turn: 2 }, { what: 'tree' as const, x: across.x, z: across.z, turn: 0 }, { what: 'helicopter' as const, x: 1900, z: 1500, turn: 1 }]
+const on = (days: number): Isle => ({ ...withLitter({ day: DAY, areas } as unknown as Isle, lying, DAY), day: DAY + days })
 
 describe('what lay on his way', () => {
   it('lies where it lay the whole of the first day, with nobody at it', () => {
@@ -22,7 +24,7 @@ describe('what lay on his way', () => {
   it('is towed away in sight on its last: a lorry comes, stands by it, and takes it along the island\'s own roads to the landing', () => {
     const last = on(LITTER.lies.jeep), at = (hour: number) => litterNow(last, hour).find((l) => l.what === 'jeep')
     expect(at(LITTER.from - 0.1)!.lorry).toBeUndefined()
-    expect(at(LITTER.from + 0.1)).toMatchObject({ at: { x: 640, z: 510 }, lorry: { drives: false } })
+    expect(at(LITTER.from + 0.1)).toMatchObject({ at: { x: lying[0]!.x, z: lying[0]!.z }, lorry: { drives: false } })
     let before = at(LITTER.from + LITTER.loads + 0.02)!.at, moved = 0
     for (let h = LITTER.from + LITTER.loads + 0.05; h < 22; h += 0.05) {
       const now = at(h)
@@ -34,10 +36,11 @@ describe('what lay on his way', () => {
       expect(apart(now.at, now.lorry!.at)).toBeLessThan(LITTER.stands + 1)
     }
     expect(moved).toBeGreaterThan(200)
-    expect(apart(before, { x: ISLE_HALTS.landing[0], z: ISLE_HALTS.landing[1] })).toBeLessThan(60)
+    expect(apart(before, ways.halt('landing'))).toBeLessThan(60)
     expect(at(22)).toBeUndefined()
     // Nobody drives through a tree: the roads are shut till the last of it is on its way.
-    expect([roadsShut(litterNow(on(0), 12)), roadsShut(litterNow(last, LITTER.from)), roadsShut(litterNow(last, LITTER.from + LITTER.apart + LITTER.loads + 0.1)), roadsShut(litterNow(on(2), 12))]).toEqual([true, true, false, false])
+    const shut = (isle: Isle, hour: number): boolean => roadsShut(litterNow(isle, hour), { areas })
+    expect([shut(on(0), 12), shut(last, LITTER.from), shut(last, LITTER.from + LITTER.apart + LITTER.loads + 0.1), shut(on(2), 12)]).toEqual([true, true, false, false])
     // The helicopter has a day more, and its lorry then.
     expect(litterNow(last, 12).find((l) => l.what === 'helicopter')!.lorry).toBeUndefined()
   })

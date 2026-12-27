@@ -5,16 +5,15 @@ import type { CampOut } from '../../core/areas/campsOut.ts'
 import { campsAt } from '../../core/areas/campsOut.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { ROAD_DRAWN, ROAD_KINDS, roadAfter, roadSpots } from '../../core/areas/roadThings.ts'
-import type { Isle } from '../../core/areas/state.ts'
+import { waysOn, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { areaSpec } from '../../core/data/areas.ts'
-import { sitsAt } from '../../core/data/landmarks.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 import { ROAD_SAYS } from '../../core/view/campWords.ts'
 import { createCamps } from './camps.ts'
 import { cardAct, placeUnder, roadCard, roadHand, roadThingLights, roadThingView, seatOn } from './roadHand.ts'
 
-const isle: Isle = playIsle(5, landingZoo(5), 'sensible', 10, { breeds: 'none' }).isle, { by } = campsAt(isle)[0]!, mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }
+const isle: Isle = playIsle(5, landingZoo(5), 'sensible', 10, { breeds: 'none' }).isle, { by } = campsAt(isle)[0]!, ways = waysOn(isle), mid = ways.sits(by), spots = roadSpots(ways, by)
 
 describe('the hand by the road', () => {
   it('is for them over the people and over the ground beside them, and the garden’s own elsewhere', () => {
@@ -29,11 +28,11 @@ describe('the hand by the road', () => {
   })
   it('shows the thing where it would stand, and says of any other that there is no room for it', () => {
     const [ghost] = roadHand(isle, 'lamp', 1, mid)!.ghost
-    expect(ghost).toMatchObject({ asset: 'garden.lamp', tint: 'ghostOk', at: { x: roadSpots(by).lamp.x, z: roadSpots(by).lamp.z } })
+    expect(ghost).toMatchObject({ asset: 'garden.lamp', tint: 'ghostOk', at: { x: spots.lamp.x, z: spots.lamp.z } })
     for (const kind of ['fountain', 'statue', 'hedge'] as const) expect(roadHand(isle, kind, 0, mid)).toMatchObject({ act: null, bad: true, text: ROAD_SAYS.only })
   })
   it('says when they have it already, changes its colour, and takes up what is under it for what it brings', () => {
-    const has = roadAfter(isle, { do: 'byRoad', by, kind: 'flowers', ink: 2 })!.isle, spot = roadSpots(by).flowers
+    const has = roadAfter(isle, { do: 'byRoad', by, kind: 'flowers', ink: 2 })!.isle, spot = spots.flowers
     expect(roadHand(has, 'flowers', 2, mid)).toMatchObject({ act: null, bad: true, text: ROAD_SAYS.has })
     expect(roadHand(has, 'flowers', 3, mid)).toMatchObject({ text: ROAD_SAYS.other, bad: false })
     expect(roadHand(has, 'take', 0, spot)).toMatchObject({ act: { kind: 'flowers', ink: null }, text: ROAD_SAYS.up.flowers, priceM: -SCENERY.flowers.priceM })
@@ -41,12 +40,12 @@ describe('the hand by the road', () => {
   })
   it('draws each in an asset there is, and his lamp lights its ground', () => {
     for (const kind of ROAD_KINDS) {
-      const v = roadThingView({ by, kind, ink: 1 })
+      const v = roadThingView(ways, { by, kind, ink: 1 })
       expect(assetSpec(v.asset).name).toBe(kind === 'roof' ? 'camp.roof' : `garden.${kind}`)
       expect(v.scale).toBe(ROAD_DRAWN[kind].scale)
     }
-    expect(roadThingLights([{ by, kind: 'lamp', ink: 1, day: 0 }]).map((l) => [l.x, l.z])).toEqual([[roadSpots(by).lamp.x, roadSpots(by).lamp.z], [roadSpots(by).lamp.x, roadSpots(by).lamp.z]])
-    expect(roadThingLights([{ by, kind: 'bench', ink: 1, day: 0 }])).toEqual([])
+    expect(roadThingLights(ways, [{ by, kind: 'lamp', ink: 1, day: 0 }]).map((l) => [l.x, l.z])).toEqual([[spots.lamp.x, spots.lamp.z], [spots.lamp.x, spots.lamp.z]])
+    expect(roadThingLights(ways, [{ by, kind: 'bench', ink: 1, day: 0 }])).toEqual([])
   })
 })
 function areaOver(p: { readonly x: number; readonly z: number }): boolean { return isle.areas.some((a) => { const s = areaSpec(a.id); return p.x >= s.x && p.x < s.x + 720 && p.z >= s.z && p.z < s.z + 480 }) }
@@ -66,12 +65,12 @@ describe('their card', () => {
 })
 
 describe('the bench he sets for them', () => {
-  const near = (p: { readonly x: number; readonly z: number }): boolean => Math.hypot(p.x - seatOn(by, 0).x, p.z - seatOn(by, 0).z) < ROAD_DRAWN.bench.half
+  const near = (p: { readonly x: number; readonly z: number }): boolean => Math.hypot(p.x - spots.bench.x, p.z - spots.bench.z) < ROAD_DRAWN.bench.half
   /** One of the camps for so many seconds, and who sits on the bench after them; the bench is there from the first second on, or from `set`. */
   const play = (kind: CampOut['kind'], seconds: number, set = 0) => {
     const c = createCamps(() => 2), on: string[][] = [], paths = new Map<string, { x: number; z: number }[]>()
     for (let s = 0; s < seconds; s += 0.1) {
-      c.frame([{ kind, by, at: mid, nth: 1, after: false, ...(s >= set ? { has: ['bench'] as const } : {}) }], 0.1, 0.1, 60, false)
+      c.frame([{ kind, by, at: mid, bench: spots.bench, nth: 1, after: false, ...(s >= set ? { has: ['bench'] as const } : {}) }], 0.1, 0.1, 60, false)
       on.push(c.where().filter(near).map((w) => w.who))
       for (const w of c.where()) paths.set(w.who, [...(paths.get(w.who) ?? []), w])
     }

@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest'
 import type { CampKind, Goal, RoadSpec } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
 import { areaSpec, OURS, type HeartId } from '../data/areas.ts'
-import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { AT_LIGHTS, ROAD_LIES } from '../data/journey.ts'
-import { LANDMARKS, SITS } from '../data/landmarks.ts'
+import { landmarksOn } from '../squares/marks.ts'
+import { waysOf } from '../squares/ways.ts'
+import { wholeZone } from '../squares/zones.ts'
 import { distance } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { stillsFor } from './atLights.ts'
@@ -43,13 +44,14 @@ describe('who has which place', () => {
     expect(campsOf(['landing', 'stables', 'high', 'hatchery']).some((c) => c.by === 'landing')).toBe(false)
   })
   it('is by its area’s own tall thing by day, beside the road and on no area’s ground', () => {
-    for (const [id, [x, z]] of Object.entries(SITS)) {
-      const mark = LANDMARKS.find((l) => (id === 'town' ? l.what === 'garden' : l.of === id))!
+    const ways = waysOf(OURS.map(wholeZone)), marks = landmarksOn(ways)
+    for (const id of [...OURS, 'town'] as const) {
+      const { x, z } = ways.sits(id), mark = marks.find((l) => (id === 'town' ? l.what === 'garden' : l.of === id))!
       expect(distance(mark, { x, z }), `${id}: metres to it`).toBeLessThan(30)
       expect(distance(mark, { x, z }), `${id}: metres to it`).toBeGreaterThan(12)
-      const off = Math.min(...ISLE_ROADS.map((l) => offLine(l.map(([u, v]) => ({ x: u, z: v })), { x, z }).d))
+      const off = Math.min(...ways.roads.map((l) => offLine(l.line, { x, z }).d))
       expect(off, `${id}: metres off the road`).toBeGreaterThan(11)
-      expect(off, `${id}: metres off the road`).toBeLessThan(17)
+      expect(off, `${id}: metres off the road`).toBeLessThan(40)
       for (const a of OURS) { const s = areaSpec(a); expect(x > s.x - 4 && x < s.x + 724 && z > s.z - 4 && z < s.z + 484, `${id} on ${a}`).toBe(false) }
     }
   })

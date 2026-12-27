@@ -17,6 +17,8 @@ export interface HeartPlan {
   readonly lane: Cell | null
   readonly ride: { readonly out: Cell; readonly in: Cell } | null
   readonly jeepGate: readonly Cell[] | null
+  /** The ground before its gates, where nothing that comes with it stands: a corner, wide and deep. */
+  readonly front: readonly [x: number, y: number, w: number, d: number] | null
   readonly net: { readonly rocks: readonly Cell[]; readonly flyers: number } | null
   /** Houses more, each on its own ground near the block: from so many squares on. */
   readonly more: readonly { readonly from: number; readonly piece: HeartPiece }[]
@@ -28,7 +30,7 @@ const nests = (key: string, x: number, y: number, across: boolean): HeartPiece =
 })
 const row = (y: number, from: number, to: number): Cell[] => Array.from({ length: Math.abs(to - from) + 1 }, (_, i): Cell => [from + (to >= from ? i : -i), y])
 const col = (x: number, from: number, to: number): Cell[] => Array.from({ length: Math.abs(to - from) + 1 }, (_, i): Cell => [x, from + (to >= from ? i : -i)])
-const NONE = { lane: null, ride: null, jeepGate: null, net: null, more: [] } as const
+const NONE = { lane: null, ride: null, jeepGate: null, front: null, net: null, more: [] } as const
 
 export const HEART_PLANS: Readonly<Partial<Record<Kind, HeartPlan>>> = {
   /** Barns round a yard, a treat store, and two gates the riders leave and come home by. */
@@ -42,6 +44,7 @@ export const HEART_PLANS: Readonly<Partial<Record<Kind, HeartPlan>>> = {
     ],
     paths: [[...col(0, 5, 0), ...row(0, 1, 8)]],
     ride: { out: [2, 6], in: [5, 6] },
+    front: [1, 6, 6, 3],
   },
   /** The lodge, the jeep yard, the gun room, and a gate onto open range. */
   safari: {
@@ -53,6 +56,7 @@ export const HEART_PLANS: Readonly<Partial<Record<Kind, HeartPlan>>> = {
     ],
     paths: [[[4, 0], [4, 1], [4, 2], [4, 3], [3, 3]], row(0, 4, 11)],
     jeepGate: [[7, 4], [8, 4]],
+    front: [6, 4, 4, 3],
   },
   /** The gorge with its ledges and its hatch, four rocks at its corners with a mast on each, and the net between them (R275). */
   aviary: {
