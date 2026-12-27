@@ -27,6 +27,7 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
+import { townKeeps } from '../../core/view/broughtWords.ts'
 import { WHERE_ISLE } from './areasWords.ts'
 import { playIsleDay, type IsleKeeper } from './isleDay.ts'
 
@@ -96,10 +97,11 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   }
   // `&morning=Reyes,Dana`: the morning after its big night, with these come home (`&morning=nobody`).
   const men = params.get('morning')
-  // `&photo=1`: with a photograph of the zoo's last evening, a drawn one, to look at where it hangs (D295).
-  if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, ...(params.get('photo') === '1' ? { keepsake: drawnPhoto() } : {}), left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
+  // `&photo=1`: with a photograph of the zoo's last evening, a drawn one, to look at where it hangs (D295). `&town=1`: the same comes with the post, as the town's picture of the zoo he left (R420).
+  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2, ink: 0 }, null) } } : {}
+  if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, ...fromTown, ...(params.get('photo') === '1' ? { keepsake: drawnPhoto() } : {}), left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null
   const goOn = found && (await offerRun(WHERE_ISLE(found.run), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
-  playIsleDay(stage, { seed: goOn ? found.run.isle.seed : seed, headless: page.headless, zoo, ...(goOn ? { left: found } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
+  playIsleDay(stage, { seed: goOn ? found.run.isle.seed : seed, headless: page.headless, zoo, ...fromTown, ...(goOn ? { left: found } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
 }

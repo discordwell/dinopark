@@ -40,6 +40,7 @@ import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
+import { withBrought } from './brought.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Courting, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
@@ -209,7 +210,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   })
   return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
-    areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])],
+    areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
     crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
@@ -355,9 +356,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
         const { drawings, ...site } = out.area.site
         return pay({ ...withArea(isle, { ...out.area, site }), ...(drawings ? { drawings } : {}) }, out.priceM, out.laid)
       }
-      if (a.action.type === 'decor' && a.action.put.some((p) => p.crate === STONE_BOX)) {
-        const out = onSite({ ...area, site: withStone(isle, area.site) }, a.action, isle.day)
+      if (a.action.type === 'decor') {
+        // The zoo's garden is the whole island's, and so is the stone while it waits (R420, R390).
+        const stone = a.action.put.some((p) => p.crate === STONE_BOX), site = withBrought(isle, area.site)
+        const out = onSite({ ...area, site: stone ? withStone(isle, site) : site }, a.action, isle.day)
         if (!out.ok) return no(out.refusal)
+        if (!stone) return done(out.area, out.priceM, out.laid)
         const set = stoneStands(isle, out.area.site)
         return pay(withArea(set.isle, { ...out.area, site: set.site }), out.priceM, out.laid)
       }

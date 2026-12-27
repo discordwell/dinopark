@@ -67,7 +67,7 @@ const listed = (all: readonly string[]): string => all.join(', ').replace(/, ([^
 const besides = (gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string[] => [...(gondola ? [`the cabins of ${gondola}`] : []), ...(shipped.length ? [`all of ${listed(shipped)}`] : []), ...(drawings.length ? [`the drawing of ${listed(drawings)}`] : [])]
 /** Why the closing year is worth playing: on its notice, and the advisor's line through its first month. */
 export const CLOSING_LINE = (gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string =>
-  `The animals and the money go with us, and what you made for them: how their pens look, what stands in them, and their statues.${besides(gondola, drawings, shipped).length ? ` ${listed(besides(gondola, drawings, shipped)).replace(/^[a-z]/, (c) => c.toUpperCase())} too.` : ''} The houses, the walks and the rest of the garden stay.`
+  `The animals and the money go with us, and all you made: the look of their pens, their statues, the garden.${besides(gondola, drawings, shipped).length ? ` ${listed(besides(gondola, drawings, shipped)).replace(/^[a-z]/, (c) => c.toUpperCase())} too.` : ''} Only the houses and the walks stay, and the town keeps them.`
 /** The closing year after that, when nothing presses: something that can still be made for the crossing, and then that all is ready. */
 export const PACK_SAYS = {
   plain: (name: string): string => `${name}’s pen is as it came. What you choose for it now goes up again on the island, and costs nothing.`,
@@ -91,7 +91,9 @@ export const PACK_WORDS = {
   shipDoes: 'Its drawing comes with us anyway. Taken apart, all of it comes, and stands again for nothing.',
   ship: (m: string): string => `All of it ${m}`,
   shipped: 'all of it comes',
-  rest: (gondola: string | null): string => `${gondola ? `The cabins of ${gondola} come too. ` : ''}A pen looks as it does here, with what stands in it, as soon as its animal has its first pen on the island. From then on its statue waits in the Garden there.`,
+  rest: (gondola: string | null, garden: boolean): string => `${gondola ? `The cabins of ${gondola} come too. ` : ''}A pen looks as it does here, with what stands in it, as soon as its animal has its first pen on the island. From then on its statue waits in the Garden there${garden ? ', and all of your garden with it' : ''}.`,
+  /** One with his own words on it. */
+  crated: 'in a crate',
 } as const
 
 /** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */
@@ -101,7 +103,7 @@ export const LEAVE = {
   comes: 'All of it comes, and stands again for nothing.',
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
   /** `early`: what stays of the ground is said with the gate's own words; `also`: something else that stays stands over it. (day-5, D211: "What you made comes with you" and right under it "the garden stays too".) */
-  rest: (statues: boolean, early: boolean, also: boolean): string => [...(statues ? ['Your statues come along.'] : []), ...(early ? [] : [`The houses, the walks and the garden stay here${also ? ' too' : ''}.`])].join(' '),
+  rest: ({ statues, garden, early, also }: { readonly statues: boolean; readonly garden: boolean; readonly early: boolean; readonly also: boolean }): string => [...(statues || garden ? [`Your ${[...(statues ? ['statues'] : []), ...(garden ? ['garden'] : [])].join(' and your ')} ${statues ? 'come' : 'comes'} along.`] : []), ...(early ? [] : [`The houses and the walks stay here${also ? ' too' : ''}.`])].join(' '),
   notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const
