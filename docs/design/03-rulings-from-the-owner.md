@@ -941,6 +941,12 @@ another one: a board with a picture of its way, one after another to the house, 
 plan. The pens' hatches are all there, and lead down as ever, for whoever looks for them on the map: only the lanterns of their gates are out. The keepers' rooms are never broken into (R179), and nothing comes into these ways either: a head
 through a hole in the boards, a wing past the net, her weight on the roof; each warns first, whoever is hurt is no worse for a second one, and nobody dies there. He says nothing at a later gate: no recorded line is true there. Built so far:
 under the barn at the stables, through the nest at the hatchery, along the nets at the cliffs. Undo: `WAY_OF` empty (src/core/data/waysIn.ts).
+The high land has no house, only a gate, its pens and a hall under a shaft open to the sky, so its way is no hatch (the coordinating session's too, 2026-12-27, `home/cable`, reversible): its cable, in a cabin that goes by its own weight. It is
+the line he hung there himself by day, with its name, its inks, its cabins and the head of an animal of his own on the front; where he hung none, the keepers' old lift. He lets the brake go by hand. What it alone gives is the sight of the
+whole area from its towers: the haze goes back with his height, and lightning stands a full second over all of it, with whoever walks there and their shadows, to be counted. Half way it hangs in its dip, and one of a pair, or the large one of
+the pen it hangs over, comes under it and looks up. It goes by his lamp, by the noise of the crank and by a man on his feet; dark, low and still for half a minute he is nothing to it. Its eyes and its breath say how much it knows, and no line
+does. It growls three seconds before every blow, nobody is pulled out, and whoever is hurt is no worse for a second one. Then the cabin is let down through the shaft to the wheel. At the head of its stair is a gate he can shut behind him.
+Undo: `high` out of `WAY_OF`.
 
 **R403. Under the lamp he has them for as long as he stands there.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; it goes on from R355. The same player: "I had come an hour for these four, and I got four steps and no word
 more." Come among them, their names said, he has them turn to him and make room, half a ring round him; where one is dead there is a gap in it. Then each who has something of this night to say or do does it: one takes the lamp up off the ground;

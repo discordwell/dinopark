@@ -296,6 +296,18 @@ const cueRows: readonly Row[] = [
   { id: 'cable.rung', sound: 'cable.rung', cue: ahead('cable.rung', 0.6, 0.6), tells: 'A hand on a rung', event: 'cable rung', reach: 'at your hand', deserves: 5 },
   { id: 'cable.rain', sound: 'cable.rain', cue: ahead('cable.rain', 1, 1), seconds: 2, tells: 'A roof over your head', event: 'every 0.7 s in a cabin and on a deck', reach: 'you', deserves: 5 },
   { id: 'fountain.falls', sound: 'fountain.falls', cue: ahead('fountain.falls', 1, 4), seconds: 2, tells: 'Water that covers your steps', event: 'every 0.8 s within 26 m of one that runs', reach: 'near it', deserves: 5 },
+  // R402, the high land's cable to its hall (src/core/view/liftView.ts).
+  { id: 'lift.wheel', sound: 'lift.wheel', cue: ahead('lift.wheel', 1, 60), seconds: 4, tells: 'A cable hangs over there', event: 'every 9 s on the high land', reach: 'from its gate on', deserves: 3 },
+  { id: 'lift.lets', sound: 'lift.lets', cue: ahead('lift.lets', 1, 1), seconds: 2, tells: 'The brake is off', event: 'the brake let go by hand', reach: 'at your hand', deserves: 3 },
+  { id: 'lift.runs', sound: 'lift.runs', cue: ahead('lift.runs', 0.8, 3), seconds: 1, tells: 'It goes, and how fast', event: 'every 0.5 s as it runs', reach: 'over you', deserves: 4 },
+  { id: 'lift.bites', sound: 'lift.bites', cue: ahead('lift.bites', 1, 1), seconds: 2, tells: 'It stops', event: 'he stands on the brake, and at the shaft', reach: 'far', deserves: 2 },
+  { id: 'lift.hangs', sound: 'lift.hangs', cue: ahead('lift.hangs', 1, 3), seconds: 4, tells: 'It has run out, and hangs', event: 'in the dip', reach: 'far', deserves: 2 },
+  { id: 'lift.leans', sound: 'lift.leans', cue: ahead('lift.leans', 1, 1), seconds: 3, tells: 'It is right under his feet', event: 'twice while it stands under him', reach: 'under you', deserves: 3 },
+  { id: 'lift.knock', sound: 'lift.knock', cue: ahead('lift.knock', 1, 1), seconds: 2, tells: 'It has struck', event: 'three seconds and more after it growled', reach: 'under you', deserves: 1 },
+  { id: 'lift.tooth', sound: 'lift.tooth', cue: ahead('lift.tooth', 1, 1), seconds: 1, tells: 'The crank has a tooth more, and all below heard it', event: 'as he winds', reach: '45 m, to a pair', deserves: 3 },
+  { id: 'lift.lowers', sound: 'lift.lowers', cue: ahead('lift.lowers', 0.8, 3), seconds: 1, tells: 'He is let down', event: 'every 0.62 s in the shaft', reach: 'over you', deserves: 4 },
+  { id: 'lift.lands', sound: 'lift.lands', cue: ahead('lift.lands', 1, 1), seconds: 2, tells: 'He is down', event: 'on the hall\'s floor', reach: 'the hall', deserves: 3 },
+  { id: 'lift.thunder', sound: 'lift.thunder', cue: ahead('lift.thunder', 1, 40), seconds: 7, tells: 'That was lightning', event: 'half a second after it', reach: 'all of the area', deserves: 1 },
   // R326, his coaster at night (docs/design/round-13/coaster-night.md).
   { id: 'train.off', sound: 'train.off', cue: ahead('train.off', 1, 3), seconds: 3, tells: 'The brake has let go', event: 'coaster off', reach: 'far', deserves: 2 },
   { id: 'train.bell', sound: 'train.bell', cue: ahead('train.bell', 1, 5), seconds: 3, tells: 'The train leaves, as by day', event: 'coaster goes', reach: 'far', deserves: 2 },
