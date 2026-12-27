@@ -40,7 +40,7 @@ export function solidsInHisWay(level: BreachLevel, c: CoasterWay): InHisWay[] {
     }
     for (const f of level.own?.floors ?? []) if (f.strip === undefined && mid.x > f.box.min.x && mid.x < f.box.max.x && mid.z > f.box.min.z && mid.z < f.box.max.z && Math.max(f.y0, f.y1) > low.y && Math.min(f.y0, f.y1) < high.y) tell('floor', 0)
     // A hut's roof stands over its walls.
-    for (const s of level.stations) { const at = cellCentreWorld(s.cell, level.cellWorldMetres), [w, h, d] = assetSpec('station.security').size, off = distance(at, mid) - Math.max(w, d) / 2 - R.wide; if (off < 0 && low.y < groundAt(level, at) + h + 0.3) tell(`hut:${s.cell}`, off) }
+    for (const s of level.stations) { const at = cellCentreWorld(s.cell, level.cellWorldMetres), [w, h, d] = assetSpec('station.security').size, off = distance(at, mid) - Math.max(w, d) / 2 - R.wide; if (off < 0 && low.y < groundAt(level, at) + h - 0.2) tell(`hut:${s.cell}`, off) }
     const eye = inCar(car, 0, SEAT_NIGHT.eye.up, 0)
     for (const g of own) {
       const { m: at, off } = alongGlass(g, rail)
