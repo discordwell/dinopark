@@ -263,7 +263,9 @@ plain sight, that is it. Where nothing does, one of these, each once in a night,
 
 | What he sees | Where |
 |---|---|
+| lightning over the fence it went through, thunder, and then its call, from where it is by now | a pen whose own has broken out |
 | steam from the straw it lay in, under its lamp; it stops | a whole pen whose animal is away |
+| lightning over the keepers' gate, drawn open, and nobody | any pen, once the night's last siren has sounded |
 | a large one goes by against the sky with its young one behind it, and stops till that is by it | over the rim |
 | a man's lamp, far off, goes along, stops, turns this way, and goes out | over the rim |
 | a ball rolls out of the dark up to the lid and touches it. Nobody comes, and whose it is is not said; it lies there from then on | level ground |
