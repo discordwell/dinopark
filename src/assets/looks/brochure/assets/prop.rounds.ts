@@ -26,10 +26,10 @@ export default define('prop.rounds', (press, variant) => {
   const dice = random(41 + variant * 17)
   if (variant === 11) {
     // 600: the same lamp on an arm out of a wall (at -X), before a pale board, burning low: its glass to whoever comes off the ladder (+Z).
-    m.box('#d9d2ba', -0.19, 0.15, 0, 0.02, 0.5, 0.36)
-    m.box('#8f2f26', -0.178, 0.38, 0, 0.006, 0.03, 0.36)
+    m.box('#d9d2ba', -0.44, 0.15, 0, 0.02, 0.5, 0.36)
+    m.box('#8f2f26', -0.428, 0.38, 0, 0.006, 0.03, 0.36)
     m.surface = tile.enamel
-    m.box('#7f8a88', -0.09, 0.3, 0, 0.2, 0.022, 0.022)
+    m.box('#7f8a88', -0.21, 0.3, 0, 0.45, 0.024, 0.024)
     m.box('#7f8a88', 0.012, 0.315, 0, 0.02, 0.05, 0.022)
     m.at([0, 0, 0], PI, () => cutLamp(m, true), 1.6)
     m.surface = tile.lit
