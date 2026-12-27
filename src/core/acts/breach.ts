@@ -46,7 +46,7 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes, tellsRoll } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
-import { pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { inMoon, stepMoon } from '../breach/moon.ts'
 import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
@@ -429,7 +429,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'pipe') b = knocks(b, manNear(level, b), events)
   if (input.use && usableOf(level, b)?.kind === 'left') b = stepLeft(level, b, true, !act.breach.useHeld, events)
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, events)
-  b = pipeAnswers(b, events)
+  b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
   b = stepYoung(level, b, before.at)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)

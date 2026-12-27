@@ -318,8 +318,8 @@ export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWha
 
 /** R389, 407: the young one of the hatchery's hall as he is with it (core/breach/youngOne.ts): where it stands, and the way it looks (an entity's facing); how long he has been down by it, seconds; whether it goes a step; he has been by it (`met`); since when it lies asleep beside him. */
 export interface YoungNight { readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick }
-/** R389, 625: a telephone he has taken off its hook: when, where it is, and its number among a road's finds (-1: on a tunnel's wall). Nights kept before 2026-12-27 have who had rung here as well; nobody asks for it. */
-export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number }
+/** R389, 625: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); and which of his men has rung, by roster place, null: none whom he has not heard of, and there is only a breath. */
+export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {

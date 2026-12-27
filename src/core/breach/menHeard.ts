@@ -9,7 +9,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { RoomsEvent } from '../../contract/room.ts'
 import { MEN_HEARD as M } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { KNOCKER } from '../data/unasked.ts'
+import { CALL, KNOCKER } from '../data/unasked.ts'
 import { distance } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { heartUp } from './aid.ts'
@@ -32,7 +32,7 @@ export function stepMenHeard(b: BreachState, seed: number, events: GameEvent[]):
   // Taken back to an earlier tick by a lost night, it has waited since then.
   const since = tickOf(Math.min(b.men?.since ?? b.tick, b.tick)), calm = !quiet(b) || spoke ? b.tick : tickOf(Math.min(b.men?.calm ?? b.tick, b.tick))
   if (b.tick - since < wait * TICK_HZ || b.tick - calm < M.calm * TICK_HZ) return b.men !== undefined && calm === b.men.calm && since === b.men.since ? b : { ...b, men: { since, calm, heard } }
-  // Another each time; the one who is near him last (hits.ts `manNear`): it is he who has more to say, down a pipe.
+  // Another each time; the one who is near him last (hits.ts `manNear`): it is he who has more to say, down a pipe or a telephone.
   const others = left.filter((m) => m !== b.withYou[0]), of = others.length > 0 ? others : left, by = of[seed % of.length]! as number
   events.push({ kind: 'manHeard', by } satisfies RoomsEvent)
   return hasSpoken(b, by)
@@ -44,6 +44,13 @@ export function pipeAnswers(b: BreachState, events: GameEvent[]): BreachState {
   if (k === undefined || k.by === null || k.away === true || b.tick - k.at !== Math.round(KNOCKER.says * TICK_HZ) || !b.withYou.some((m) => (m as number) === k.by)) return b
   events.push({ kind: 'manHeard', by: k.by, there: true })
   return hasSpoken(b, k.by)
+}
+/** And whoever has rung (phone.ts), while he has the piece at his ear. */
+export function phoneSpeaks(b: BreachState, events: GameEvent[]): BreachState {
+  const c = b.call
+  if (c === undefined || c.who === null || b.tick - c.at !== Math.round(CALL.says * TICK_HZ) || distance(c.place, b.player.at) > CALL.away || !b.withYou.some((m) => (m as number) === c.who)) return b
+  events.push({ kind: 'manHeard', by: c.who })
+  return hasSpoken(b, c.who)
 }
 
 /** One of them has been heard of: he is not again, and the time to the next is counted from here. */
