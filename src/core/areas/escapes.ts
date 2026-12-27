@@ -4,16 +4,15 @@
  * stand there. An area with none is helped by the nearest that has, over the road, and that takes its time: so where a
  * station stands matters by day. The first on the island is harder than the last of the zoo.
  */
-import { isleDay } from '../frontback/moments.ts'
 import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
-import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
 import { ORDER, caseOf, nextCase, type Weigh } from '../control/cases.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { ofDay, tickAt } from '../running/clock.ts'
-import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, throwsOf, triedOf, untried, type Likely } from '../running/escapes.ts'
+import { isStep } from '../running/clock.ts'
+import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, stepChance, throwsOf, triedOf, untried, type Likely } from '../running/escapes.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
@@ -24,7 +23,7 @@ import { parted } from './names.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
-import { withArea, areaOf, type Area, type Isle } from './state.ts'
+import { withArea, areaOf, isleDate, type Area, type Isle } from './state.ts'
 
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
 export const talkOf = (isle: Isle, tick: number): number => (isle.talk ? 1 + isle.talk.share * Math.max(0, 1 - (tick - isle.talk.from) / isle.talk.ticks) : 1)
@@ -45,13 +44,13 @@ export const hasHeldIn = (isle: Isle, area: HeartId) => (pen: number): boolean =
 /** Seconds of play from the last one, or the landing, to when the next can come: a fence that held before the first is out puts it off by a moment only. */
 export const restOn = (isle: Isle): number => (isle.outs > 0 ? (isle.holds?.at(-1)?.tick === isle.lastOver ? RUN_ESCAPE.heldSeconds : RUN_ESCAPE.restSeconds) : isle.holds?.length ? RUN_ESCAPE.nextSeconds : ISLE_ESCAPE.firstSeconds)
 
-/** Whether an animal goes for its fence at this tick, and what comes of it (running/escapes.ts), `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
+/** Whether an animal goes for its fence at this tick, and what comes of it (running/escapes.ts), `quiet` seconds of play after the last was over; asked at every tick, answered at each step of the month. */
 export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; readonly case: Case; readonly held: number | null } | null {
-  const { isle } = r, t = ofDay(r.tick)
-  // On a day of his own none of them tries.
-  if (r.escape || r.cut || ownDayNow(isle) || t % (RUN_CLOCK.hourTicks / 2) !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
+  const { isle } = r
+  // In the month of a day of his own none of them tries.
+  if (r.escape || r.cut || !isStep(r.tick) || ownDayNow(isle)) return null
   if (quiet < restOn(isle)) return null
-  const chance = isle.outs === 0 ? 1 : (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * needleOf(isle, quiet, (p) => p.tries)) / 2
+  const chance = isle.outs === 0 ? 1 : stepChance(needleOf(isle, quiet, (p) => p.tries))
   if (createRng(isle.seed).fork(`out:${r.tick}`).next() >= chance) return null
   const next = nextOut(isle, r.tick)
   if (!next) return null
@@ -156,7 +155,7 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   const { escape } = r, run = escape && walkOf(r, escape.area)
   // Asked of the island as it stood: one that died has left its pen after it.
   const hunt = escape && huntOf(r.isle, escape.area, result, r.tick)
-  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDay(r.isle.day + 1) })) return false
+  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDate(r.isle, r.isle.day) })) return false
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)

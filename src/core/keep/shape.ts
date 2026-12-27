@@ -101,8 +101,6 @@ export function whole<T>(of: Shape<T>): Shape<T[]> {
   const is = `[${of.is}] whole`
   return { is, read: (raw, on) => array(raw, is).map((r) => of.read(r, on)), write: (v) => v.map((x) => of.write(x)) }
 }
-/** Numbers by their places, some of which nobody has written to yet: they count as nothing. */
-export const counts: Shape<number[]> = { is: '[number or nothing] whole', read: (raw, on) => array(raw, 'counts').map((n) => (n === null ? 0 : num.read(n, on))), write: (v) => Array.from(v, (n) => n ?? 0) }
 export const pair = <A, B>(a: Shape<A>, b: Shape<B>): Shape<readonly [A, B]> => ({
   is: `(${a.is}, ${b.is})`,
   read: (raw, on) => { const r = array(raw, 'pair'); return [a.read(r[0], on), b.read(r[1], on)] },

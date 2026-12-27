@@ -4,8 +4,6 @@
  */
 import type { SeenWhy } from '../areas/deeds.ts'
 
-const HOUR: Readonly<Record<number, string>> = { 8: 'eight in the morning', 11: 'eleven in the morning', 14: 'two in the afternoon', 17: 'five in the afternoon' }
-
 /** Who says it, for his name before the words; a man of the night by his own. */
 export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'man'; readonly name: string } =>
   s.deed.what === 'lamp' || s.deed.what === 'hatched' ? { as: 'nurse', name: 'The head nurse' } : s.deed.what === 'home' ? { as: 'keeper', name: 'A keeper' } : { as: 'man', name: s.deed.by }
@@ -29,6 +27,6 @@ export function remembers(s: SeenWhy): string {
     case 'fell': return `This is where ${d.name} fell. None of us was as quick.`
     // The farthest it came from its gate, and a grazer goes after the feed (control/crew.ts).
     case 'home': return 'It got as far as this. Then it smelled my bucket, and it walked home behind me.'
-    case 'hatched': return `${s.name!} came out at ${HOUR[d.hour] ?? 'daybreak'}, and the first thing it saw was my lamp.`
+    case 'hatched': return `The first thing ${s.name!} saw was my lamp.`
   }
 }

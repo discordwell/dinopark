@@ -66,28 +66,27 @@ function roundOf(park: FbPark, from: number, home: number, pens: readonly number
 /** What a month costs the zoo by the clock alone, $M (R327): the keepers' and the houses' feed and wages with the vet for whom no round reaches, the strong fences, and the rides. */
 export interface Bills { readonly keepersM: number; readonly fencesM: number; readonly ridesM: number }
 const bills = new WeakMap<FbPark, Bills>()
-/** As it stands. The clock takes these and nothing else. (An area of the island has an account of its own, but for its rides: areas/run.ts.) */
-export function billsOf(run: Pick<Run, 'park' | 'offers'>): Bills {
-  const { park } = run
+/** As the zoo stands. The clock takes these and nothing else. (An area of the island has an account of its own, its rides in it: areas/run.ts.) */
+export function billsOf(park: FbPark): Bills {
   let out = bills.get(park)
   if (!out) {
     let keepersM = 0
-    if (park.round >= STAR_ROUND.kept && !run.offers) {
+    if (park.round >= STAR_ROUND.kept) {
       for (const b of park.buildings) keepersM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
       for (const p of reading(park).pens) if (p.lack === 'bowl') keepersM += RUN_KEEPERS.vetM
     }
     bills.set(park, (out = {
-      keepersM, fencesM: run.offers ? 0 : park.pens.reduce((n, p) => n + FB_FENCE[p.fence].dayM, 0), ridesM: ridesOf(park).reduce((n, r) => n + (r.open ? r.upkeepM : 0), 0),
+      keepersM, fencesM: park.pens.reduce((n, p) => n + FB_FENCE[p.fence].dayM, 0), ridesM: ridesOf(park).reduce((n, r) => n + (r.open ? r.upkeepM : 0), 0),
     }))
   }
   return out
 }
 /** All of it, $M a month. */
-export const billsM = (run: Pick<Run, 'park' | 'offers'>): number => { const b = billsOf(run); return b.keepersM + b.fencesM + b.ridesM }
+export const billsM = (park: FbPark): number => { const b = billsOf(park); return b.keepersM + b.fencesM + b.ridesM }
 
 export function keepersTick(run: Run): void {
   const { park } = run
-  spend(run, billsM(run) / MONTH_TICKS)
+  if (!run.offers) spend(run, billsM(park) / MONTH_TICKS)
   if (park.round >= STAR_ROUND.kept && RUN_KEEPERS.rounds.some((share) => isAt(run.tick, share))) {
     const fed = feeds(park)
     for (const y of yardsOf(park)) {

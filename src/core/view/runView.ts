@@ -28,13 +28,13 @@ import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
-import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, OPEN_TICKS, calledDay, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
+import { MONTH_TICKS, dateOf, months, monthsAt, ofMonth } from '../running/clock.ts'
 import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { caseNow, hasHeld, heldFirst, restless, restlessAll, thenNow, threatNow, untried } from '../running/escapes.ts'
-import { nextBill } from '../running/keepers.ts'
+import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, lineById, readLines, ropeOf } from '../frontback/line.ts'
@@ -47,7 +47,6 @@ import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
-import { lineClock } from '../running/clock.ts'
 import { acrossLane } from './laneWay.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
@@ -77,26 +76,14 @@ export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?
 /** The same of whatever a run's guests come for: the island's ranges and rides have no name of their own. */
 const nameIn = (run: Pick<Run, 'park' | 'offers'>, pen: number): string => run.offers?.sights.find((s) => s.pen === pen)?.name ?? nameOf(run.park, pen)
 
-// ---------------------------------------------------------------- the ask, and the day against it
+// ---------------------------------------------------------------- the ask, and the month against it
 
-/** Guests in today by the time it is, had the day before gone the same way: that day's count at this hour. */
-export function byNow(day: DayTally, tick: number): number {
-  const t = (ofDay(tick) * 2) / RUN_CLOCK.hourTicks
-  let n = 0
-  day.byHalf.forEach((guests, half) => { n += (guests ?? 0) * Math.min(1, Math.max(0, t - half)) })
-  return n
-}
-
-/** The day's count if the park goes on drawing as it does now: what is in and what the gate still sells. */
-export function expected(run: Run): number {
-  const t = ofDay(run.tick)
-  if (t >= GATE_TO) return run.today.guests
-  let left = 0
-  for (let i = Math.max(t, GATE_FROM); i <= GATE_TO; i++) left += ARRIVAL_SHARE[i]!
-  // The draw is still climbing to what the stars promise: count it halfway there.
-  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1) * fameOf(run, s.pen), 0) * pull(run)
-  return Math.round(run.today.guests + run.owed + left * (drawNow(run) + promise) * 0.5)
-}
+/** Guests a month the stars promise once word has got round, with what people say of the zoo just now. */
+const promised = (run: Run): number => sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1) * fameOf(run, s.pen), 0) * pull(run)
+/** How many a month will come if the park goes on drawing as it does now: while the draw still climbs to what the stars promise it is counted halfway there. */
+export const expected = (run: Run): number => Math.round((drawNow(run) + promised(run)) * 0.5)
+/** The draw has climbed to it, or fallen to it. */
+const settledDraw = (run: Run): boolean => Math.abs(drawNow(run) - promised(run)) <= promised(run) * 0.05
 
 export interface AskView {
   readonly party: PartyId
@@ -113,44 +100,47 @@ export function askView(run: Run): AskView | null {
   const ask = askOf(run)
   if (ask === null) return null
   const shut = reading(run.park).breaches.length > 0
-  return { party: ROUNDS[run.park.round]!.partyId, counted: run.today.counted, ask, expected: shut ? run.today.counted : expected(run), byDay: run.park.deadline, late: run.park.late, bridged: run.park.bridged }
+  return { party: ROUNDS[run.park.round]!.partyId, counted: run.came, ask, expected: shut ? run.came : expected(run), byDay: run.park.deadline, late: run.park.late, bridged: run.park.bridged }
 }
 
-/** One sum the clock will take by itself, before it does (R327): what for, and $M. */
+/** One sum the clock takes by itself (R327): what for, and $M; those of the bills by the month. */
 export interface BillRow { readonly what: string; readonly why: string | null; readonly m: number }
-/** Every sum the clock may still take without a click, the next to come first: the day's bills, what was lent for an ask, the fee of a day late. */
+/** Every sum the clock takes without a click: what a month costs, what was lent for an ask, the fee of a month late. */
 export function billRows(run: Run): BillRow[] {
-  const next = nextBill(run), out: BillRow[] = next && next.m > next.fencesM ? [{ what: BILL_NEXT.is(next.hour, next.rides), why: BILL_NEXT.why, m: next.m - next.fencesM }] : []
-  if (next && next.fencesM > 0) out.push({ what: BILL_NEXT.fences(next.hour), why: BILL_NEXT.fencesWhy, m: next.fencesM })
+  const { keepersM, fencesM, ridesM } = billsOf(run.park), out: BillRow[] = []
+  if (keepersM + ridesM > 0) out.push({ what: BILL_NEXT.is(keepersM > 0, ridesM > 0), why: BILL_NEXT.why, m: keepersM + ridesM })
+  if (fencesM > 0) out.push({ what: BILL_NEXT.fences, why: BILL_NEXT.fencesWhy, m: fencesM })
   if (askOf(run) === null) return out
   if (run.park.bridged) out.push({ what: BILL_NEXT.loan(run.park.deadline), why: null, m: BRIDGE.loanM })
   if (run.park.late) out.push({ what: BILL_NEXT.late, why: null, m: NEAR_MISS.feeM })
   return out
 }
 
-/** What lies between two asks (R308): a letter not opened yet and the day it opens itself, or no letter this morning and the zoo's best day so far. Null while a party asks, and on the evening one was met. */
+/** What lies between two asks (R308): a letter not opened yet and the month it opens itself in, or no letter at all and the zoo's best month so far. Null while a party asks, and for the while after one was met. */
 export type Between = { readonly kind: 'sealed'; readonly party: PartyId; readonly opensOn: number } | { readonly kind: 'none'; readonly best: number } | { readonly kind: 'news' }
 export function betweenAsks(run: Run): Between | null {
   // The Ministry's letter, opened, till its notice has been read (runGame.ts closingShown).
   if (run.stage === 'closing') return { kind: 'news' }
   if (run.stage !== 'rounds' || run.park.over) return null
-  if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: run.sealed.opensOn }
-  // The stamp's own day is the party's still.
-  return run.letterAt !== null && (run.park.record.at(-1)?.day ?? run.park.day + 1) <= run.park.day && ofDay(run.tick) >= RUN_LETTERS.postTicks ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
+  if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: opensIn(run.sealed) }
+  return run.letterAt !== null && (run.quiet ?? 0) > 0 ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
 }
+/** The month a letter opens itself in, from 1. */
+const opensIn = ({ opensAt }: { readonly opensAt: number }): number => monthsAt(opensAt) + 1
 
-/** One day on the calendar: gone, today, or to come. */
+/** One month on the calendar: gone, this one, or to come. */
 export interface CalendarDay {
+  /** Which month, from 1. */
   readonly day: number
-  /** Its guests: counted for a day gone, so far for today, null for one to come. */
+  /** Its guests: counted for a month gone, of the last 1,080 ticks for this one, null for one to come. */
   readonly guests: number | null
-  /** Today's count if the park goes on as it is. */
+  /** How many a month will come if the park goes on as it is. */
   readonly expected: number | null
   /** The party stamped on it, and how. */
   readonly stamp: { readonly party: string; readonly met: boolean } | null
-  /** The ask falls due at this day's end. */
+  /** The ask falls due at this month's end. */
   readonly due: string | null
-  /** The letter that lies there opens itself this morning. */
+  /** The letter that lies there opens itself in it. */
   readonly opens: PartyId | null
   /** A night by lamplight is on, or was: whose. */
   readonly lamps?: string | undefined
@@ -158,13 +148,13 @@ export interface CalendarDay {
   readonly asked?: { readonly says: string; readonly given: boolean } | undefined
 }
 
-/** The days the calendar shows: a few behind, today, and on to the date asked for. */
+/** The months the calendar shows: a few behind, this one, and on to the date asked for. */
 export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
   const today = run.park.day + 1
   const ask = askOf(run)
-  const days = behind + ahead + 1
-  // The date asked for, or the morning a letter opens itself, is always on it, with yesterday: the days behind give way.
-  const till = ask !== null ? run.park.deadline : run.sealed?.opensOn ?? today
+  const days = behind + ahead + 1, opens = run.sealed && opensIn(run.sealed)
+  // The date asked for, or the month a letter opens itself in, is always on it, with the last one: the months behind give way.
+  const till = ask !== null ? run.park.deadline : opens ?? today
   const from = Math.max(1, till > today + ahead ? Math.min(today - 1, till - days + 1) : today - behind)
   const out: CalendarDay[] = []
   for (let day = from; day < from + days; day++) {
@@ -172,11 +162,11 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
     const r = run.park.record.find((x) => x.day === day)
     out.push({
       day,
-      guests: day === today ? run.today.guests : past ? past.guests : null,
+      guests: day === today ? run.came : past ? past.guests : null,
       expected: day === today ? expected(run) : null,
       stamp: r ? { party: ROUNDS[r.round]!.partyId, met: r.met } : null,
       due: ask !== null && day === run.park.deadline ? ROUNDS[run.park.round]!.partyId : null,
-      opens: run.sealed && day === run.sealed.opensOn ? ROUNDS[run.sealed.round]!.partyId : null,
+      opens: run.sealed && day === opens ? ROUNDS[run.sealed.round]!.partyId : null,
       lamps: run.lastDay && run.lastDay.walk.length && run.lastDay.on + 1 === day ? LAST_DAY_WORDS.walks : run.evenings?.find((e) => e.on + 1 === day)?.name,
     })
   }
@@ -188,7 +178,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 export type WhyKind = 'cabins' | 'trains' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'goodbye' | 'lamps' | GaveUp
 
 export interface Why {
-  /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
+  /** Guests of the last 1,080 ticks less those of the month before this one; null in the first month. */
   readonly ahead: number | null
   /** The one pen that did most of it, and how. */
   readonly pen: number | null
@@ -196,14 +186,14 @@ export interface Why {
   readonly text: string
 }
 
-/** Whether today is better than yesterday by now, and the one thing that did most of it. */
+/** Whether more come than in the last month, and the one thing that did most of it. */
 export function whyToday(run: Run): Why {
   const was = run.past.at(-1)
   const { park, today } = run
-  const t = ofDay(run.tick) + 1
+  const t = ofMonth(run.tick) + 1
   let top: { pen: number; kind: WhyKind; by: number } | null = null
   const put = (pen: number, kind: WhyKind, by: number): void => { if (Math.abs(by) >= 5 && (!top || Math.abs(by) > Math.abs(top.by))) top = { pen, kind, by } }
-  const by = was && ofDay(run.tick) > GATE_FROM + 2 * RUN_CLOCK.hourTicks ? Math.round(today.guests - byNow(was, run.tick)) : 0
+  const by = was ? run.came - was.counted : 0
   const ahead = Math.abs(by) >= 5 ? by : null
   if (was) {
     for (const [pen, now] of today.pens) {
@@ -211,13 +201,13 @@ export function whyToday(run: Run): Why {
       const mean = now.promised / t
       // One that was shut for a day is not new (zoo-1, day 7: "Bramble is new", of the first animal he had).
       if (!before || before.promised === 0) { put(pen, run.past.some((d) => (d.pens.get(pen)?.promised ?? 0) > 0) ? 'again' : 'new', mean); continue }
-      const more = mean - before.promised / DAY_TICKS
+      const more = mean - before.promised / MONTH_TICKS
       const kind: WhyKind | null = more > 0
-        ? (now.tower ?? 0) > (before.tower ?? 0) ? 'tower' : now.stars === 3 && before.stars < 3 ? 'clear' : now.stars > before.stars ? 'fed' : before.promised < DAY_TICKS * mean * 0.9 ? 'new' : null
+        ? (now.tower ?? 0) > (before.tower ?? 0) ? 'tower' : now.stars === 3 && before.stars < 3 ? 'clear' : now.stars > before.stars ? 'fed' : before.promised < MONTH_TICKS * mean * 0.9 ? 'new' : null
         : now.lack === 'bowl' && before.lack !== 'bowl' ? 'hungry' : now.lack === 'eye' && before.lack !== 'eye' ? 'works' : null
       if (kind) put(pen, kind, more)
     }
-    for (const [pen, before] of was.pens) if (!today.pens.has(pen) && before.promised > 0) put(pen, 'gone', -before.promised / DAY_TICKS)
+    for (const [pen, before] of was.pens) if (!today.pens.has(pen) && before.promised > 0) put(pen, 'gone', -before.promised / MONTH_TICKS)
   }
   for (const s of sightsOf(park)) {
     const d = run.draw.get(s.pen)
@@ -248,9 +238,9 @@ export function shortOf(run: Run, more: More | null): string | null {
   if (draws >= ask) {
     // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
     const by = expected(run), why = whyToday(run)
-    // While they talk of the hurt it is known in the morning already: "That should do", and 719 of 1040 came (played by hand, 2026-12-23).
-    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_TODAY(by, ask, TALK_OF(run.talk), ofDay(run.tick) >= GATE_TO)
-    return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '', ofDay(run.tick) >= GATE_TO) : null
+    // While they talk of the hurt it is known at once: "That should do", and 719 of 1040 came (played by hand, 2026-12-23).
+    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_COMES(by, ask, TALK_OF(run.talk))
+    return settledDraw(run) && by < ask ? SHORT_COMES(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '') : null
   }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
@@ -284,7 +274,7 @@ export function guestSays(run: Run, p: Party): Says {
     const r = readCoasters(park).get(coaster.id)!, W = COASTER_RIDER
     if (p.doing === 'wait') return { icon: 'ride', text: W.waits(coaster.name) }
     if (p.doing === 'ride') {
-      const at = trainAt(r.run, coaster.trains, p.ride!.cabin, lineClock(run.tick)), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
+      const at = trainAt(r.run, coaster.trains, p.ride!.cabin, run.tick), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
       return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(by.name) : W.up[p.id % W.up.length]! }
     }
     if (coaster.zoo && p.id % 4 === 1) return { icon: 'ride', text: RIDER_SAYS.known(coaster.name) }
@@ -343,7 +333,7 @@ export function guestSays(run: Run, p: Party): Says {
 
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
 function overNow(run: Run, line: FbLine, p: Party): string {
-  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
+  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, run.tick), r = readLines(run.park).get(line.id)
   const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && (m.thing.pen !== null || m.thing.heads !== undefined) && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
   return near ? sightName(run.park, near) : ''
 }
@@ -382,7 +372,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const s = sightsIn(run).find((x) => x.pen === pen)
   const now = today.pens.get(pen)
   const was = run.past.at(-1)?.pens.get(pen)
-  const coming = ofDay(run.tick) >= GATE_FROM && ofDay(run.tick) < CLOSES ? run.parties.reduce((n, q) => n + (q.pen === pen && q.doing !== 'look' ? q.size : 0), 0) : null
+  const coming = run.parties.reduce((n, q) => n + (q.pen === pen && q.doing !== 'look' ? q.size : 0), 0)
   const count = PEN_SAYS.looked(now?.looked ?? 0, coming, was?.looked ?? null)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
   const star = run.fame.get(pen)
@@ -423,7 +413,7 @@ export function gateSays(run: Run): Says {
     for (const p of run.today.pens.values()) n += p.gaveUp[why]
     if (n > (worst?.n ?? 0)) worst = { why, n }
   }
-  return worst && worst.n * 20 > run.today.guests ? { icon: worst.why, text: HELD_BY[worst.why](worst.n) } : { icon: 'walk', text: ofDay(run.tick) >= CLOSES ? PATH_SAYS.closed : PATH_SAYS.gate(run.today.guests, inside) }
+  return worst && worst.n * 20 > run.today.guests ? { icon: worst.why, text: HELD_BY[worst.why](worst.n) } : { icon: 'walk', text: PATH_SAYS.gate(run.came, inside) }
 }
 
 // ---------------------------------------------------------------- the closing year
@@ -462,7 +452,7 @@ export function offerView(run: Pick<Run, 'park' | 'offer'>, o: Offer | null = ru
 const OFFER_READ = 6
 /** (Of those that end with the month, D339: the others wait.) The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
 export const offerUnread = (run: Pick<Run, 'offer' | 'tick'>, seconds: number): boolean =>
-  run.offer !== null && run.offer.taken === undefined && !isPatient(run.offer.kind) && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
+  run.offer !== null && run.offer.taken === undefined && !isPatient(run.offer.kind) && seconds < OFFER_READ && run.offer.until - run.tick < months(0.3)
 
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */
@@ -523,14 +513,16 @@ export interface ThreatView {
 }
 /** Ticks one that goes for its fence takes to get there: what comes of it is not said before it is seen. */
 const SEEN_TICKS = 40
+/** Months for which THREAT speaks of a fence that held, and a keeper of one of his that tried. */
+export const TOLD_OF = 0.7
 /** Which animal the needle means, `quiet` seconds of play after the last escape: the very one that would go (escapes.ts caseNow). Null before the first pen. */
 export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = caseNow(run)
   if (!next) return { pen: null, pens: [], then: [], says: THREAT_SAYS.none([]), well: null, soon: false, warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1), then = thenNow(run)
-  // The one whose fence held today, while nothing else is due: that is what he paid for.
-  const kept = held && run.tick - held.tick >= SEEN_TICKS && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
+  // The one whose fence held a while ago, while nothing else is due: that is what he paid for.
+  const kept = held && run.tick - held.tick >= SEEN_TICKS && run.tick - held.tick < months(TOLD_OF) && penById(run.park, held.pen)
   // A fence that held before the first is out gives no rest: who is next is said at once.
   const soon = heldFirst(run), rest = !soon && threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, whole = restlessAll(run.park, next.pens)
   const why = whole === 'strong' && untried(run.park, next.pens, hasHeld(run)) !== null ? 'untried' : whole
@@ -541,10 +533,10 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const says = line + (then.length ? THREAT_THEN(then.map((id) => nameOf(run.park, id))) : '')
   if (kept && rest) {
     const after = next.pens.filter((id) => id !== kept.id)
-    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id], 'wanted'), soon: false, warns: null }
+    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id], 'wanted'), soon: false, warns: null }
   }
   return {
-    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens, 'wants'), soon: !rest,
+    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD(kept.name)} ${says}` : says, well: wellOf(run.park, next.pens, 'wants'), soon: !rest,
     warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? line + (why === 'hungry' ? '' : THREAT_SAYS.there) : null,
   }
 }
@@ -560,15 +552,15 @@ export function wellOf(park: FbPark, pens: readonly number[], how: keyof typeof 
 }
 /**
  * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
- * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
- * `last`: the last try's tick, the pen whose fence held it, and its day as the calendar says it.
+ * wanted to, for a while after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
+ * `last`: the last try's tick, the pen whose fence held it, and its month as the calendar says it.
  */
 export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): keyof typeof WELL | null =>
-  (last && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
+  (last && tick - last.tick < months(TOLD_OF) && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
 /** The same in the zoo. */
 export function keeperIn(run: Run, quiet: number, pen: number): string | null {
   const p = penById(run.park, pen), t = p && threatView(run, quiet), held = run.holds?.at(-1)
-  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
+  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: dateOf(monthsAt(run.lastOver)) } : null) : null
   return how && wellOf(run.park, [pen], how)
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */

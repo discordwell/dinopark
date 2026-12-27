@@ -9,7 +9,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, LAND, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { COASTER, COASTER_ENJOYED_DAYS } from '../data/coaster.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_ESCAPE, RUN_LETTERS, RUN_MENDS, RUN_MISSED, RUN_ROUNDS, RUN_WHEN } from '../data/running.ts'
+import { RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS, RUN_WHEN } from '../data/running.ts'
 import { act, layLanesForStandingPens, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
@@ -18,7 +18,7 @@ import { readCoasters } from '../frontback/coasterRead.ts'
 import { readLines } from '../frontback/line.ts'
 import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
-import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
 import { MONTH_TICKS, isAt, isLast, isStep, months, monthsAt, ofMonth } from './clock.ts'
 import { didNow } from './back.ts'
 import { carersMorning, carersSettle } from './carers.ts'
@@ -28,14 +28,13 @@ import { pageMorning, pagePrinted } from './firstPage.ts'
 import { furtherFor, furtherPays, theyLook } from './further.ts'
 import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
+import { mendTick } from './mends.ts'
 import { giftGoes, leftOpen, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
-/** Ticks the men of a yard are at one broken pen. */
-const MEND_TICKS = months(RUN_MENDS.months)
 
 /** The round's ask: the guests its party counts in a month; in a month late, what will do. Null when no party asks. */
 export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt' | 'sealed'>): number | null {
@@ -192,16 +191,9 @@ function judge(run: Run): void {
   stamp(run, nearly ? 'late' : 'bridge', counted, demand)
 }
 
-/** The men are at the pens that were broken, one of each yard's at a time; each stands again once they have been at it long enough. */
 function mends(run: Run): void {
-  const { park } = run
-  if (!park.broken.length) { if (run.mending) run.mending = undefined; return }
-  const at = new Map(run.mending)
-  for (const m of mendTurns(park, reading(park))) if (m.days === 1) at.set(m.pen, (at.get(m.pen) ?? 0) + 1)
-  run.mending = at
-  if (![...at.values()].some((t) => t >= MEND_TICKS)) return
-  setPark(run, settled(run, { broken: park.broken.filter((id) => (at.get(id) ?? 0) < MEND_TICKS) }))
-  run.mending = new Map([...at].filter(([, t]) => t < MEND_TICKS))
+  const up = mendTick(run, run.park)
+  if (up.length) setPark(run, settled(run, { broken: run.park.broken.filter((id) => !up.includes(id)) }))
 }
 
 /** A month is over: it goes into the books, and what a day's end did to the park (frontback/day.ts) is done to it. Nobody is told anything but by an evening of his that is over. */

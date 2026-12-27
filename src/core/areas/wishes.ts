@@ -66,9 +66,9 @@ function progress(a: AreaReading, id: WishId, resorts: AreaReading['resorts']): 
 
 /** A heart's wishes in the order it asks them. */
 export const orderOf = (isle: Pick<Isle, 'order'>, heart: HeartId): readonly WishId[] => isle.order?.[heart] ?? WISHES[heart].map((w) => w.id)
-/** The heart's open wish; null when all of them are done, the heart is not ours, or its last was met today and the next comes with the morning. */
+/** The heart's open wish; null when all of them are done, the heart is not ours, or its last was met just now and the next comes in a while. */
 export function wishNow(isle: Isle, heart: HeartId): Wish | null {
-  if ((isle.asks[heart] ?? 0) > isle.day) return null
+  if (isle.asks[heart] !== undefined) return null
   const id = orderOf(isle, heart)[isle.wishes[heart] ?? 0], w = WISHES[heart].find((x) => x.id === id)
   const { areas } = readIsle(isle), a = areas.find((x) => x.area.id === heart)
   return w && a ? { ...w, heart, ...progress(a, w.id, areas.flatMap((x) => x.resorts)) } : null

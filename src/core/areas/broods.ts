@@ -1,4 +1,4 @@
-/** Every hatchery and nursery on the island a step on (HATCHERY.hours): run.ts calls it at each of them. */
+/** Every hatchery and nursery on the island a step on (HATCHERY.steps): run.ts calls it at each of them. */
 import type { Passed } from './day.ts'
 import { broodStep, nurseKeeps, type Tally } from './hatchery.ts'
 import { homesFound } from './homes.ts'

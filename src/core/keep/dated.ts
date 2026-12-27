@@ -23,6 +23,12 @@ export const momentDated = (raw: Raw, from: number): Raw => (from < 2 && typeof 
 /** The letter that lies there opened itself on the morning of a day. */
 export const sealedDated = (raw: Raw, from: number): Raw => (from < 2 && typeof raw.opensOn === 'number' ? { ...raw, opensAt: (raw.opensOn - 1) * MONTH_TICKS } : raw)
 
+/** On an island the next letter came on the morning of a day, and lay in the save as that day's. */
+export function isleDated(raw: Raw, from: number): Raw {
+  const letter = raw.letter as Raw | undefined
+  return from < 2 && typeof letter?.from === 'number' && typeof raw.day === 'number' && letter.from > raw.day && !letter.waits ? { ...raw, letter: { ...letter, at: letter.from * MONTH_TICKS } } : raw
+}
+
 /** So many people still there at seven in the evening are so many at one moment. */
 export const wantDated = (raw: unknown, from: number): unknown => (from < 2 && (raw as Raw | null)?.kind === 'dusk' ? { ...(raw as Raw), kind: 'inside' } : raw)
 
