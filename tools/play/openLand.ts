@@ -54,7 +54,7 @@ export function thingsOf(level: BreachLevel): Thing[] {
   for (const g of road.shut ?? []) out.push({ what: `gate of ${g.area}`, at: g.at, high: 5, own: 'road:shut', reach: 8 })
   for (const c of land.crossings) if (c.kind === 'deck') out.push({ what: c.id.startsWith('road:') ? 'bridge' : 'plank', at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, high: 0.8 })
   for (const t of road.field?.things ?? []) { const m = FIELD_MAKES[t.kind]; out.push({ what: t.kind, at: t.at, high: m.high, own: 'field:', reach: Math.min(2, m.radius), ...(m.sound === undefined ? {} : { heard: m.sound.metres }) }) }
-  for (const h of road.field?.his ?? []) out.push({ what: `his ${h.species}`, at: h.at, high: 2.6, reach: 1.5, own: 'field:' })
+  for (const h of road.field?.his ?? []) out.push({ what: `his ${h.saddled === true ? 'saddled ' : ''}${h.species}`, at: h.at, high: 2.6, reach: 1.5, own: 'field:' })
   const wild = level.animals.find((a) => (a.pen as number) === 990)
   if (wild !== undefined && wild.cells[0] !== undefined) out.push({ what: `wild ${wild.species}`, at: cellCentreWorld(wild.cells[0], level.cellWorldMetres), high: 3, reach: 4 })
   return out
