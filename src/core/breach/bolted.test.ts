@@ -37,7 +37,9 @@ describe('the door he came by, once its siren holds', () => {
     for (const came of room.hatches) {
       const bolted = boltsBehind(level, room, came.pen), left = leads.filter((h) => h.pen !== bolted)
       expect(left.length, `come by ${came.pen}`).toBeGreaterThanOrEqual(bolted === undefined ? 1 : 2)
-      if (room.hatches.length > 3) expect(bolted).toBe(came.pen)
+      // R402: what hangs in an area's own way has no bolt.
+      if (came.own !== undefined) expect(bolted).toBeUndefined()
+      else if (room.hatches.length > 3) expect(bolted).toBe(came.pen)
       if (room.hatches.length <= 2) expect(bolted).toBeUndefined()
       // It holds, and the others do not.
       for (const h of room.hatches) {
