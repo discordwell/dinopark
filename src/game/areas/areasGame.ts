@@ -241,7 +241,7 @@ export interface AreasHooks {
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
-  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R428), and where those of the area in view are. */ lift(pen: number): void; hatches(): readonly PenWays[]; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
+  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R428), and where those of the area in view are. */ lift(pen: number): void; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
   dispose(): void
 }
 
@@ -2484,7 +2484,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cabin = roped?.window()
     hud.clears(cabin?.box ?? null)
     if (cabin) scene.closeUp(cabin.at, cabin.box)
-    const window_ = card.window()
+    // Not while he looks out of the pen its card is of.
+    const window_ = seat.on() ? null : card.window()
     // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.
     const letter = hud.panels[0]!, by = letter.getBoundingClientRect()
     letter.style.visibility = window_ && window_.top < by.bottom && window_.left < by.right && window_.right > by.left ? 'hidden' : ''
@@ -2764,7 +2765,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     chasing: () => scene.stageOf(active)?.chasing() ?? false,
     cost: () => scene.cost(),
     parts: () => scene.parts(),
-    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), hatches: hatchesNow, animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
+    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
     dispose() {
       cancelAnimationFrame(raf)
       over = true
