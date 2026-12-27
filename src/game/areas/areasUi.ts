@@ -24,7 +24,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../.
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
 import { rangeNight, starvesIn } from '../../core/areas/range.ts'
-import { livingIn, looseBy, namelessIn, type Living } from '../../core/areas/roamers.ts'
+import { guestsIn, livingIn, looseBy, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { areaOf, areaPriceM, type Isle, type Range } from '../../core/areas/state.ts'
@@ -517,7 +517,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   /** A lot of one kind for a range, and why it would do badly there. */
   const lotTile = (m: UiModel, r: RangeReading, kind: PreyKind | HunterKind, heads: number): string => {
-    const p = lotPriceM(kind), lives = isHunterKind(kind) ? r.range.pack : r.range.prey, other = lives && lives.kind !== kind
+    const p = lotPriceM(kind), lives = isHunterKind(kind) ? r.range.pack : r.range.prey, other = lives && lives.kind !== kind && namelessIn(r.range, isHunterKind(kind) ? 'pack' : 'prey') > 0
     const gate = kind === 'tyrannosaurus' && !r.jeeps
     const starves = isHunterKind(kind) && (starvesIn({ ...r.range, pack: { kind, n: (r.range.pack?.n ?? 0) + heads } }, r.land) ?? 12) < 2
     const why = other ? `<br><span class="dim">One ${isHunterKind(kind) ? 'pack' : 'herd'} to a range</span>` : gate ? `<br><span class="dim">${SAY.onlyJeeps}</span>` : starves ? `<br><span class="bad">${kind === 'tyrannosaurus' ? SAY.eatsLarge : 'Too little to eat'}</span>` : ''
@@ -692,7 +692,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!r.range.prey && !r.range.pack) return `<div class="ic">${FENCE}</div><span>Empty: feeds ${r.land.feeds}</span>`
     const n = rangeNight(r.range, r.land)
     const one = (k: PreyKind | HunterKind, now: number, next: number): string => `<div class="ic">${head(k)}</div><span class="n">${now}${arrow(next - now)}</span>`
-    return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}`
+    const along = guestsIn(r.range), kinds = [...new Set(along.map((g) => g.species as PreyKind | HunterKind))]
+    return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}${kinds.map((k) => { const m = along.filter((g) => g.species === k).length; return one(k, m, m) }).join('')}`
   }
 
   /** How many of a herd its button would sell, by range and herd: what is over his "keep at most", else one, until he steps it. */

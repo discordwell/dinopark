@@ -8,7 +8,7 @@ import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
 import { withJars } from './laboratory.ts'
 import { rangeLand, rangeNight, suggestedKeep, touching } from './range.ts'
-import { namedIn } from './roamers.ts'
+import { namedIn, settledRange } from './roamers.ts'
 import { staying } from './ownDay.ts'
 import { groundOf } from './site.ts'
 import { areaOf, letterNow, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
@@ -39,7 +39,7 @@ export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) =
     const m = rangeNight(r, rangeLand(area, groundOf(area, r.id)!.cells))
     if (m.born + m.young > 0) happened.push({ kind: 'born', area: area.id, range: r.id, n: m.born + m.young })
     if (m.starved > 0) happened.push({ kind: 'starved', area: area.id, range: r.id, n: m.starved, of: r.pack!.kind })
-    return { ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null }
+    return settledRange({ ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null })
   })
   return [changed ? { ...area, ranges } : area, 0]
 })

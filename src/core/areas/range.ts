@@ -7,10 +7,11 @@
 import { HEART, RANGE, areaSpec, type HeartId } from '../data/areas.ts'
 import { OPEN_GROUND } from '../data/frontBack.ts'
 import { TRAITS, copiesOf, shown, type Copy, type Genes, type Trait } from '../data/genes.ts'
-import { HUNTER, PREY, type HunterKind, type PreyKind } from '../data/island.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import { H, KIND, N, W, cellOf, ringOf, sideOf, xOf, yOf, type FbGround } from '../frontback/park.ts'
 import { shadeOf } from './net.ts'
-import { NOBODY_NAMED, namedIn, type Named } from './roamers.ts'
+import { NOBODY_NAMED, guestsIn, namedIn, type Named } from './roamers.ts'
 import { groundOf, gateCells } from './site.ts'
 import type { Area, Head, Range } from './state.ts'
 
@@ -135,20 +136,31 @@ export function herdNight(prey: Head<PreyKind> | null, pack: Head<HunterKind> | 
   return { prey: Math.max(named.prey, P + born - hungry - eaten), hunters: R - starved + young, born, eaten, young, starved, hungry }
 }
 
-/** The same of a range as it stands. */
-export const rangeNight = (r: Pick<Range, 'prey' | 'pack' | 'named'>, land: RangeLand): HerdNight => herdNight(r.prey, r.pack, land, namedIn(r))
+/** What its ground feeds of the herd, once those of another kind that run along have eaten (R425). */
+export const landLeft = (r: Pick<Range, 'prey' | 'pack' | 'named'>, land: RangeLand): RangeLand => {
+  const eaten = guestsIn(r).reduce((n, g) => n + (g.species in PREY ? PREY[g.species as PreyKind].weight : 0), 0)
+  return eaten ? { ...land, feeds: Math.max(0, land.feeds - eaten) } : land
+}
+/** Whether a hunter takes from this herd. */
+export const huntsIn = (hunter: SpeciesId, prey: Head<PreyKind> | null): boolean => isHunterKind(hunter) && prey !== null && (HUNTER[hunter].eats === 'large') === PREY[prey.kind].large
+/** The same of a range as it stands, with whoever has a name on it: a hunter of another kind than the pack takes its own besides. */
+export function rangeNight(r: Pick<Range, 'prey' | 'pack' | 'named'>, land: RangeLand): HerdNight {
+  const named = namedIn(r), m = herdNight(r.prey, r.pack, landLeft(r, land), named), hunt = guestsIn(r).filter((g) => huntsIn(g.species, r.prey))
+  const more = hunt.length ? Math.min(Math.ceil(hunt.reduce((n, g) => n + HUNTER[g.species as HunterKind].n, 0)), Math.max(0, m.prey - Math.max(land.cover, named.prey))) : 0
+  return more ? { ...m, prey: m.prey - more, eaten: m.eaten + more } : m
+}
 
 /**
  * How long the hunters would be fed if nobody touched the range but for its keep: the nights until one first starves,
  * within twelve; null when none does (R161's "too soon", which a red head alone cannot say).
  */
 export function starvesIn(range: Pick<Range, 'prey' | 'pack' | 'keep' | 'named'>, land: RangeLand): number | null {
-  const named = namedIn(range)
+  const named = namedIn(range), left = landLeft(range, land)
   let prey = range.prey, pack = range.pack
   if (!pack) return null
   const keep = range.keep ?? suggestedKeep(land, prey?.kind)
   for (let m = 0; m < 12; m++) {
-    const next = herdNight(prey, pack, land, named)
+    const next = herdNight(prey, pack, left, named)
     if (next.starved > 0) return m
     prey = prey && next.prey > 0 ? { kind: prey.kind, n: next.prey } : null
     pack = { kind: pack.kind, n: Math.max(named.pack, Math.min(keep, next.hunters)) }

@@ -6,7 +6,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { bornCoat, type Genes } from '../../core/data/genes.ts'
-import { livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
+import { headsOn, livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
 import { looseSays } from '../../core/view/carerWords.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
@@ -206,7 +206,7 @@ const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p
 export function looseOf(r: IsleRun, area: HeartId, id: number, does: keyof typeof LOOSE_SAYS.does | null): AnimalView | null {
   const at = areaOf(r.isle, area), l = at && looseBy(at, id), read = l && readIsle(r.isle).areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === l.range.id)
   if (!l || !read) return null
-  const { who, range } = l, heads = (range.prey?.n ?? 0) + (range.pack?.n ?? 0), said = looseSays(who), here = carersHere(r.isle), led = range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
+  const { who, range } = l, heads = headsOn(range), said = looseSays(who), here = carersHere(r.isle), led = range.prey?.kind === who.species && range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
     does: does ? LOOSE_SAYS.does[does] : '', stars: 0, count: LOOSE_SAYS.where(read.jeeps, heads - 1), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted)) }, quote: null,

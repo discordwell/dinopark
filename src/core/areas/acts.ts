@@ -30,12 +30,12 @@ import { givenHere, goneBefore, goneFrom } from './given.ts'
 import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
 import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
-import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
+import { RANGE_FENCE, atJeepGate, fenceSides, huntsIn, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
-import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, namelessIn, offRange } from './roamers.ts'
+import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
 import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
@@ -155,6 +155,8 @@ export type AreaRefusal =
   | { readonly code: 'bank' }
   /** Hunting only where the jeeps go. */
   | { readonly code: 'no-jeeps' }
+  /** Nothing on that range that this hunter takes (R425). */
+  | { readonly code: 'nothing-to-eat' }
   /** Still too small to leave the yard. */
   | { readonly code: 'young' }
   /** The nursery has eggs or young ones in it; or there is one here already. */
@@ -573,19 +575,21 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     case 'lot': {
       const r = area.ranges.find((x) => x.id === a.range)
       if (!r) return no({ code: 'unknown', id: a.range })
-      const lot = LOTS.find((l) => l.kind === a.kind), lives = isHunterKind(a.kind) ? r.pack : r.prey
+      const what = isHunterKind(a.kind) ? 'pack' : 'prey', was = r[what]?.kind === a.kind ? r : makesRoom(r, what), lot = LOTS.find((l) => l.kind === a.kind), lives = was[what]
       if (!lot || (lot.led && lives?.kind !== a.kind)) return no({ code: 'unknown', id: a.range })
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
       if (a.kind === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
-      const n = (lives?.n ?? 0) + lot.heads
-      const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
-      return done(withRange(area, next), lotPriceM(a.kind))
+      // Of those with a name that ran along with the others some may be of this kind.
+      const n = (lives?.n ?? (r.named ?? []).filter((q) => q.species === a.kind).length) + lot.heads
+      return done(withRange(area, settledRange({ ...was, [what]: { kind: a.kind, n } })), lotPriceM(a.kind))
     }
     case 'found': {
       const r = area.ranges.find((x) => x.id === a.range), c = isle.crates.find((x) => x.key === a.crate)
       if (!r) return no({ code: 'unknown', id: a.range })
-      if (!c || !grazes(c.species)) return no({ code: 'unknown', id: a.crate })
-      if (r.prey && r.prey.kind !== c.species) return no({ code: 'other', kind: r.prey.kind })
+      if (!c || !(grazes(c.species) || isHunterKind(c.species))) return no({ code: 'unknown', id: a.crate })
+      // A hunter wants something of its size to hunt there that nobody knows by name.
+      if (isHunterKind(c.species) && !(huntsIn(c.species, r.prey) && namelessIn(r, 'prey') > 0)) return no({ code: 'nothing-to-eat' })
+      if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
       return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c)), crates: isle.crates.filter((x) => x !== c) }, 0)
     }
     case 'fetchHome': { const next = fetchedHome(isle, area, a.id); return next ? pay(next, 0) : no({ code: 'unknown', id: a.id }) }
@@ -595,13 +599,13 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const most = r ? namelessIn(r, a.what) : 0
       if (!r || !lives || !most) return no({ code: 'unknown', id: a.range })
       const n = Math.min(most, Math.max(1, Math.floor(a.n ?? most))), left = lives.n - n
-      return done(withRange(area, { ...(a.what === 'prey' && !left ? leaderless(r) : r), [a.what]: left ? { ...lives, n: left } : null }), -(n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
+      return done(withRange(area, settledRange({ ...r, [a.what]: left ? { ...lives, n: left } : null })), -(n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
     }
     case 'herdBack': {
       const r = area.ranges.find((x) => x.id === a.range), what = isHunterKind(a.kind) ? 'pack' : 'prey', lives = r?.[what], n = Math.floor(a.n)
       if (!r || n < 1) return no({ code: 'unknown', id: a.range })
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
-      return done(withRange(area, { ...r, [what]: { kind: a.kind, n: (lives?.n ?? 0) + n } }), (n * (isHunterKind(a.kind) ? HUNTER[a.kind] : PREY[a.kind]).eggM) / 2)
+      return done(withRange(area, settledRange({ ...r, [what]: { kind: a.kind, n: (lives?.n ?? 0) + n } })), (n * (isHunterKind(a.kind) ? HUNTER[a.kind] : PREY[a.kind]).eggM) / 2)
     }
     case 'keep': {
       const r = area.ranges.find((x) => x.id === a.range)
@@ -677,8 +681,6 @@ function dressed(isle: Isle, area: Area, action: Action, pay: Pay): AreaOutcome 
   return pay({ ...withArea(isle, next), ...(action.type === 'rename' ? { bred: renamed(isle.bred, l.who.who, now.name) } : {}) }, 0)
 }
 
-/** A range whose herd is gone has nobody left to take after. */
-const leaderless = ({ founders: _gone, ...r }: Range): Range => r
 const withRange = (area: Area, r: Range): Area => ({ ...area, ranges: area.ranges.map((x) => (x.id === r.id ? r : x)) })
 
 interface Stood { readonly id: number; readonly site: Area['site']; readonly priceM: number; readonly laid: Laid }

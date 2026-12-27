@@ -18,13 +18,13 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { herdLook } from '../../core/areas/range.ts'
+import { herdLook, huntsIn } from '../../core/areas/range.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { W, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { AnswerKind } from '../../core/data/coaster.ts'
-import { HUNTER, PREY, isHunterKind } from '../../core/data/island.ts'
+import { isHunterKind } from '../../core/data/island.ts'
 import { namelessIn } from '../../core/areas/roamers.ts'
 import type { Roamer } from '../../core/areas/state.ts'
 import { herdKey } from '../../core/frontback/answers.ts'
@@ -140,7 +140,7 @@ export function createHerds(parent: Object3D): Herds {
       if (was?.key === key) { next.push(was); continue }
       changed = true
       const cells = r.ground.cells.filter((c) => a.area.site.terrain[c] !== 'water')
-      const f: Flock = { key, range: r.range.id, hunts: !!r.range.prey && !!r.range.pack && (HUNTER[r.range.pack.kind].eats === 'large') === PREY[r.range.prey.kind].large, chase: was?.chase ?? 0, next: was?.next ?? clock + 6, quarry: null, called: null, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
+      const f: Flock = { key, range: r.range.id, hunts: [r.range.pack?.kind, ...his.map((w) => w.species)].some((k) => k !== undefined && huntsIn(k, r.range.prey)), chase: was?.chase ?? 0, next: was?.next ?? clock + 6, quarry: null, called: null, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
       const want: [Mover['kind'], SpeciesId | null, string, number, () => AssetInstance, number, Roamer?][] = [
         ['prey', r.range.prey?.kind ?? null, `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
         ['hunter', r.range.pack?.kind ?? null, `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],

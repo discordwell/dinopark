@@ -303,6 +303,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'
+    case 'nothing-to-eat': return 'Nothing here for it to eat'
     case 'net': return 'Under the net'
     case 'rock': return 'A mast stands on rock'
     case 'rope': return r.squares > NET.reach ? `Rope for ${NET.reach} squares. This is ${r.squares}` : 'Another mast hangs from it'
@@ -491,9 +492,10 @@ export const SAY = {
   founds: (name: string, second: boolean): string => `Let ${name} run free here. It stays ${name}, and the herd takes after ${second ? 'them both' : 'it'}.`,
   /** Under it: nothing is done that cannot be undone. */
   foundsHome: 'You can fetch it home from its card.',
-  /** Said while the range is empty: what comes first keeps it. */
-  oneHerd: 'No other kind can join it there',
-  noHerd: 'No herd takes after one of these',
+  /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a night. */
+  foundsAmong: (name: string, herd: string): string => `Let ${name} run free here. It stays ${name}, among the ${herd}.`,
+  foundsHunter: (name: string): string => `Let ${name} run free here. It stays ${name}.`,
+  huntsThere: (name: string, herd: string, n: number): string => `${name} will hunt the ${herd}, ${n === 1 ? 'one' : `${n} of them`} a night. Whoever has a name is safe.`,
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',

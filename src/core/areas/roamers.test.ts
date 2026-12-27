@@ -6,15 +6,16 @@ import { done, flat } from '../testing/nursery.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
 import { ownedOf } from './bred.ts'
 import { carersMet } from './carers.ts'
-import { night } from './day.ts'
+import { guns, night } from './day.ts'
 import { namesWorn } from './names.ts'
 import { livesAt } from './ownDay.ts'
 import { missingOf, seenSo } from './parties.ts'
 import { rangeLand, rangeNight } from './range.ts'
-import { looseIn, namelessIn } from './roamers.ts'
+import { readIsle } from './reading.ts'
+import { guestsIn, headsOn, looseIn, namelessIn } from './roamers.ts'
 import { startIsle } from './run.ts'
 import { groundOf } from './site.ts'
-import { areaOf, type Isle, type Range } from './state.ts'
+import { areaOf, type Crate, type Isle, type Range } from './state.ts'
 
 /** An island on open ground with a range fenced on the landing, and these three off the plane. */
 function landed(to = cellOf(17, 13)): Isle {
@@ -109,6 +110,42 @@ describe('one let loose on a range', () => {
       if (o.ok && seenSo(o.isle, two)) { seen = true; expect(missingOf(o.isle, two)).toBeNull() }
     }
     expect(seen).toBe(true)
+  })
+
+  it('may be of another kind than the herd: somebody among them, who eats and is looked at, and nobody\'s kin', () => {
+    const with_ = (i: Isle, name: string, species: Crate['species']): Isle => ({ ...i, crates: [...i.crates, { key: 90, species, name, genes: {}, who: 90 }] })
+    const herd = done(free, { do: 'lot', area: 'landing', range: range(free).id, kind: 'gallimimus' }), both = out(with_(herd, 'Nettle', 'triceratops'), 'Nettle'), read = (i: Isle) => readIsle(i).areas[0]!.ranges[0]!
+    expect(range(both).prey).toEqual(range(herd).prey)
+    expect(range(both).founders).toEqual(range(herd).founders)
+    expect(guestsIn(range(both)).map((g) => g.name)).toEqual(['Nettle'])
+    expect(headsOn(range(both))).toBe(headsOn(range(herd)) + 1)
+    expect(read(both).holds).toBe(read(herd).holds - 3)
+    expect(read(both).wanted).toBeGreaterThan(read(herd).wanted)
+    // The others gone, the range is hers and the two who have names; and a lot of any kind may come to those.
+    const alone = act(both, { do: 'clear', area: 'landing', range: range(both).id, what: 'prey' }).isle, more = done(alone, { do: 'lot', area: 'landing', range: range(alone).id, kind: 'triceratops' })
+    expect(looseIn(areaOf(more, 'landing')!).map((l) => l.who.name)).toEqual(['Robin', 'Basil', 'Nettle'])
+    expect(range(more).prey!.kind).toBe('triceratops')
+    expect(namelessIn(range(more), 'prey')).toBe(range(more).prey!.n - 1)
+    expect(guestsIn(range(more)).map((g) => g.name)).toEqual(['Robin', 'Basil'])
+    // Everybody of the herd's kind fetched home, whoever is left there is the herd.
+    const left = ['Robin', 'Basil'].reduce((i, n) => act(i, { do: 'fetchHome', area: 'landing', id: loose(i, n).id }).isle, alone)
+    expect(range(left).prey).toEqual({ kind: 'triceratops', n: 1 })
+  })
+
+  it('may be a hunter, where there is something for it that nobody knows by name; and it hunts only that', () => {
+    const hazel = (i: Isle): Isle => ({ ...i, crates: [...i.crates, { key: 91, species: 'velociraptor' as const, name: 'Hazel', genes: {}, who: 91 }] })
+    const refused = areaAct(hazel(free), { do: 'found', area: 'landing', range: range(free).id, crate: 91 })
+    expect(!refused.ok && refused.refusal.code).toBe('nothing-to-eat')
+    const herd = hazel(done(free, { do: 'lot', area: 'landing', range: range(free).id, kind: 'gallimimus' })), land = (i: Isle) => rangeLand(areaOf(i, 'landing')!, groundOf(areaOf(i, 'landing')!, range(i).id)!.cells)
+    let i = out(herd, 'Hazel')
+    expect(range(i).pack).toEqual({ kind: 'velociraptor', n: 1 })
+    expect(rangeNight(range(i), land(i)).eaten).toBe(1)
+    i = { ...i, areas: i.areas.map((a) => ({ ...a, ranges: a.ranges.map((r) => ({ ...r, keep: 0, prey: { ...r.prey!, n: 3 } })) })) }
+    for (let n = 0; n < 5; n++) i = guns(night(i).isle).isle
+    // The herd is eaten down to those with names; she is there yet, neither starved nor sold for being over his keep.
+    expect(looseIn(areaOf(i, 'landing')!).map((l) => l.who.name)).toEqual(['Robin', 'Basil', 'Hazel'])
+    expect(range(i).prey!.n).toBeGreaterThanOrEqual(2)
+    expect(range(i).pack!.n).toBeGreaterThanOrEqual(1)
   })
 
   it('outlives the game being closed', () => {
