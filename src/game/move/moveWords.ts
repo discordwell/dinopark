@@ -30,7 +30,7 @@ export const MOVE_WORDS = {
   move: 'Move to the island',
   /** The same before the island is named (R329); what it does stands under it. */
   leave: 'Shut the gate and pack',
-  leaveDoes: (cashM: number, councilM: number, startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. The houses, the walks and the garden stay behind. Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from whoever takes us in: $${startM.toFixed(1)}M to start with.`,
+  leaveDoes: (cashM: number, councilM: number, startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. Only the houses and the walks stay behind. Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from whoever takes us in: $${startM.toFixed(1)}M to start with.`,
   /** Before the assistant's news, for one who did not stay for it. */
   waited: (months: number): string => `The gate is shut and everything is in crates. ${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
@@ -43,8 +43,8 @@ export const MOVE_WORDS = {
   endDays: (open: number, guests: number, best: number): string => `${open} days. ${guests.toLocaleString('en-US')} people came, ${best.toLocaleString('en-US')} of them on the best one.`,
   endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
   /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
-  endThings: (looks: number, statues: number, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {
-    const all = [...(looks ? [looks === 1 ? 'the look of one pen' : `the looks of ${looks} pens`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(gondola ? [`the cabins of ${gondola}`] : []), ...shipped.map((d) => `all of ${d}`), ...drawings.map((d) => `the drawing of ${d}`)]
+  endThings: (looks: number, statues: number, garden: boolean, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {
+    const all = [...(looks ? [looks === 1 ? 'the look of one pen' : `the looks of ${looks} pens`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(garden ? ['the garden'] : []), ...(gondola ? [`the cabins of ${gondola}`] : []), ...shipped.map((d) => `all of ${d}`), ...drawings.map((d) => `the drawing of ${d}`)]
     return all.length ? `With them: ${all.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''
   },
   /**
