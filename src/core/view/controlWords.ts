@@ -15,19 +15,17 @@ export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
 /** The key that changes from the one to the other: the owner's, 2026-12-27, of darts and live rounds ("you'd better switch to lethal fast"). */
 export const ARMS_KEY = 'Space'
-export const CLEAR = { says: 'Clear', key: 'C', small: 'a part of the park', which: 'which part?' } as const
+export const CLEAR = { says: 'Clear', key: 'C', small: 'a part of the park', which: 'where?' } as const
 /** The first time anybody sits here, over each team's card until one has been sent. `it`: what is out. */
 export const CALLS = {
-  lab: (it: string): string => `Lab here, with darts. Click us, then ${it}.`,
-  guards: (it: string): string => `Guards here, with darts. Click us, then ${it}.`,
-  station: (it: string): string => `Station here, with darts. Click us, then ${it}.`,
+  lab: (it: string): string => `Lab here, with darts. Click ${it}, and we come.`,
+  guards: (it: string): string => `Guards here, with darts. Click ${it}, and we come.`,
+  station: (it: string): string => `Station here, with darts. Click ${it}, and we come.`,
   /** One that only eats leaves: over the button that clears. */
   quiet: (it: string): string => `${it} only wants to eat. Get the people away from it, and the keepers walk it home.`,
-  /** The animal clicked with no team chosen. */
-  whom: 'Click a team first.',
 } as const
 /** On a team's card while it is on the road, or at it. */
-export const TEAM_IS = { hurt: 'hurt', nobody: 'nobody left', noWay: 'no way there' } as const
+export const TEAM_IS = { nobody: 'nobody left', noWay: 'no way there' } as const
 /** Over an animal: behind the keepers, asleep, or walking home by itself, and why. */
 export const BEAST_IS = { follow: 'Follows the keepers home', asleep: 'Asleep', nobody: 'Nobody in reach: it goes home', enough: 'It has had enough: it goes home' } as const
 /** By a gate the pointer is on. */

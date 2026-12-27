@@ -1,4 +1,4 @@
-// 530 (playtest far-11, 2026-12-27: "Pressed EVACUATE at once: first press refused, it did not say why"): whether the first press on EVACUATE is taken, whenever it comes from the moment the wire map can be seen.
+// 530 (playtest far-11, 2026-12-27: "Pressed EVACUATE at once: first press refused, it did not say why"): whether the first press on the button that clears (CLEAR, in EVACUATE's place since 2026-12-28) is taken, whenever it comes from the moment the wire map can be seen.
 // The chair turns, the glass comes up, and at so many ticks after the bar is there he presses once where the button stands on the map that fills the window. One zoo a press, a play-test's clock.
 //
 //   pnpm build && node tools/proof/firstPress.check.ts [port=4173] [--at=0,4,8,...]     a line a press; exit 1 where one was swallowed that fell on the button as it was seen
@@ -22,7 +22,7 @@ try {
     const run = (n: number): Promise<void> => page.evaluate((k) => (window as unknown as { __handClock: { run(n: number, unseen: number): Promise<void> } }).__handClock.run(k, 0), n)
     /** Where the button is on the page now, and what it says; null before it is there. */
     const button = () => page.evaluate(() => {
-      const el = document.querySelector<HTMLElement>('.ctl-evac')
+      const el = document.querySelector<HTMLElement>('.ctl-clear')
       if (!el) return null
       const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
       return { x, y, wide: b.width, says: (el.querySelector('b')?.textContent ?? '').trim(), under: document.elementFromPoint(x, y)?.className ?? '' }
@@ -34,7 +34,7 @@ try {
     const seen = (await button())!, inWindow = seen.x > 0 && seen.x < 1280 && seen.y > 0 && seen.y < 800
     if (inWindow) await page.mouse.click(seen.x, seen.y)
     await run(20)
-    const after = (await button())!, taken = after.says !== seen.says && /still|here|out|gone/i.test(after.says)
+    const after = (await button())!, taken = after.says !== seen.says
     // While his chair turns the glass goes by him and out of the window, and a press is answered with a no: what counts is every one after that.
     if (!inWindow) round = true
     else if (round && !taken) bad++

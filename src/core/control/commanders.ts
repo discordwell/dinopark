@@ -1,15 +1,14 @@
 /**
  * Scripted hands at the control screen. Nobody: the desk is empty. The first-timer sends whoever is nearest straight at the animal, and
- * learns from the first death: then he clears that part and changes to live rounds. The good one reads the three numbers: darts, and live
- * rounds once the red number is under the blue one; he clears the part it makes for, shuts a gate before it, and leaves a quiet one to the
+ * learns from the first death: then he clears that place and changes to live rounds. The good one reads the three numbers: darts, and live
+ * rounds once the red number is under the blue one; he clears the place it makes for, shuts a gate before it, and leaves a quiet one to the
  * keepers. Each reads only what the screen shows.
  */
 import { GATES, ticks } from '../data/control.ts'
 import { armed, hunts, loose, type Arms, type Beast, type Escape, type Order, type Unit } from './state.ts'
-import { along, far, footing, squareAt, toward, wayTo, type Spot } from './ground.ts'
-import type { Commander } from './escape.ts'
+import { along, far, squareAt, toward, wayTo, type Spot } from './ground.ts'
+import { takes, type Commander } from './escape.ts'
 import { dangerOf, stopOf } from './forecast.ts'
-import { partsOf } from './gates.ts'
 import { isShut } from './gateWork.ts'
 
 export type CommanderName = 'idle' | 'first-timer' | 'good'
@@ -21,8 +20,6 @@ export interface Bent {
   readonly gates?: boolean
   readonly clears?: boolean
 }
-
-const partOf = (e: Escape, s: Spot): number => partsOf(e.park).of[squareAt(footing(e.ground, 'foot', s))]!
 
 export function commander(name: CommanderName, bent: Bent = {}): Commander {
   if (name === 'idle') return () => []
@@ -38,7 +35,7 @@ export function commander(name: CommanderName, bent: Bent = {}): Commander {
     const give = (u: Unit, aim: Extract<Order, { kind: 'send' }>['aim']): void => { sent.set(u.id, e.tick); out.push({ kind: 'send', unit: u.id, aim }) }
     const on = (u: Unit, b: Beast): boolean => u.aim !== null && 'beast' in u.aim && u.aim.beast === b.id
     if (!good) {
-      if (clears || e.killed > 0) { const dead = e.guests.find((g) => g.mood === 'dead'), at = dead?.at ?? e.crowd; if (e.tick >= e.callsAt) out.push({ kind: 'clear', part: partOf(e, at) }) }
+      if (clears || e.killed > 0) { const dead = e.guests.find((g) => g.mood === 'dead'), at = dead?.at ?? e.crowd; if (takes(e, { kind: 'clear', at })) out.push({ kind: 'clear', at }) }
       if (e.tick - Math.max(-1e9, ...sent.values()) < ticks(5)) return out
       const b = out_.find((x) => !teams.some((u) => on(u, x))) ?? out_[0]
       const u = b && teams.filter((x) => !on(x, b) && idleFor(x) > ticks(12)).sort((p, q) => far(p.at, b.at) - far(q.at, b.at))[0]
@@ -51,8 +48,8 @@ export function commander(name: CommanderName, bent: Bent = {}): Commander {
     for (const { b, d } of threats) {
       const quiet = b.wild.nature === 'grazer', { nature } = b.wild
       if (!called && (nature !== 'runner')) {
-        const who = d?.guests[0], at = quiet ? b.at : who !== undefined ? e.guests[who]!.at : null, part = at ? partOf(e, at) : -1
-        if (part >= 0 && e.clearedAt[part]! < 0) { out.push({ kind: 'clear', part }); called = true }
+        const who = d?.guests[0], at = quiet ? b.at : who !== undefined ? e.guests[who]!.at : null
+        if (at && takes(e, { kind: 'clear', at })) { out.push({ kind: 'clear', at }); called = true }
       }
       // A quiet one is left to the keepers, unless it has bolted into people already.
       if (quiet && b.had === 0) continue

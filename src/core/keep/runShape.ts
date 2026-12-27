@@ -27,7 +27,7 @@ const order: Shape<Order> = either<'kind', Order>('kind', {
   send: thing<Extract<Order, { kind: 'send' }>>({ kind: oneOf('send'), unit: num, aim }),
   arms: thing<Extract<Order, { kind: 'arms' }>>({ kind: oneOf('arms'), arms: oneOf('stun', 'lethal'), unit: maybe(num) }),
   gate: thing<Extract<Order, { kind: 'gate' }>>({ kind: oneOf('gate'), gate: num, shut: bool }),
-  clear: thing<Extract<Order, { kind: 'clear' }>>({ kind: oneOf('clear'), part: num }),
+  clear: thing<Extract<Order, { kind: 'clear' }>>({ kind: oneOf('clear'), at: spot }),
 })
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({

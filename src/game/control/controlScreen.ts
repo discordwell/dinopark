@@ -9,10 +9,9 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { secondsTo } from '../../core/control/crew.ts'
+import { arrives } from '../../core/control/forecast.ts'
 import { CALLS } from '../../core/view/controlWords.ts'
-import { giveOrder, resumeEscape, startEscape, stepEscape, takes, type Fight } from '../../core/control/escape.ts'
-import { partAt } from '../../core/control/gates.ts'
+import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
@@ -233,7 +232,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** With one team it is always the one. */
   const only = mine.length === 1 ? mine[0]!.id : null
   const chosen = (): number | null => choice.now() ?? (only !== null && usable(only) ? only : null)
-  /** He has pressed the button that clears, and is to say which part. */
+  /** He has pressed the button that clears, and is to say where. */
   let clears = false
   /** What each animal is about to do, once a tick: for the picture, the sound and the bar. */
   let threats: readonly Threat[] = threatsOf(e)
@@ -241,6 +240,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let pressed: { readonly x: number; readonly y: number } | null = null, page = { x: 0, y: 0 }
   let point: { x: number; y: number } | null = null
   let overBar = false
+  /** Where his last order was given: what the next one would do is drawn once the pointer has left it. */
+  let ordered_: { readonly x: number; readonly y: number } | null = null
   let over: number | null = null
   const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && x.kind === 'team' && armed(x) }
   const beastNear = (p: { x: number; y: number }): number | null => {
@@ -258,7 +259,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Who goes to an animal that is clicked with no team chosen: whoever can fire at it soonest and is not after it already. */
   const soonest = (b: Beast): number | null => {
     const free = mine.filter((x) => usable(x.id)), fresh = free.filter((x) => !(x.aim && 'beast' in x.aim && x.aim.beast === b.id))
-    return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: secondsTo(e, x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
+    return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: arrives(e, x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
   }
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
   const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
@@ -292,11 +293,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** The one key: the chosen team changes over, or all of them. */
   const changes = (): void => { const id = held ?? choice.now(), arms = armsNow() === 'stun' ? 'lethal' : 'stun'; give({ kind: 'arms', arms, ...(id === null ? {} : { unit: id }) }) }
   const callsPart = (): void => { clears = !clears; held = null; sound.play('ui.pick', 0.6) }
-  /** He has said which. */
-  const clearsAt = (p: { x: number; y: number }): void => {
-    const part = partAt(park, onGround(lens, p))
-    if (takes(e, { kind: 'clear', part })) { give({ kind: 'clear', part }); clears = false } else sound.play('ui.refuse', 0.6)
-  }
+  /** He has said where. */
+  const clearsAt = (p: { x: number; y: number }): void => { if (give({ kind: 'clear', at: onGround(lens, p) })) clears = false }
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
   /** Whether a point of this screen's own picture is on a thing of its bar. */
   const isOn = (el: HTMLElement, p: { x: number; y: number }): boolean => {
@@ -338,6 +336,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       return
     }
     if (inBar(ev.target)) return
+    ordered_ = here
     if (clears) return ev.button === 2 ? void (clears = false) : clearsAt(p)
     const unit = unitNear(p), beast = beastNear(p), gate = gateNear(p), id = choice.now()
     if (ev.button === 2) { if (id !== null) { sendTo(id, p); choice.sent() } return }
@@ -404,14 +403,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   window.addEventListener('resize', onResize)
 
   const hand = (): Hand => {
-    const moved = held === null || !pressed || Math.hypot(page.x - pressed.x, page.y - pressed.y) >= 8 * u, p = point && !overBar && moved && beat === 'fight' ? point : null
+    const moved = held === null || !pressed || Math.hypot(page.x - pressed.x, page.y - pressed.y) >= 8 * u, again = ordered_ === null || Math.hypot(page.x - ordered_.x, page.y - ordered_.y) > 14 * u
+    if (again) ordered_ = null
+    const p = point && !overBar && moved && beat === 'fight' && again ? point : null
     const beast = p && !clears ? beastNear(p) : null, gate = p && !clears && held === null && beast === null ? gateNear(p) : null, id = held ?? choice.now()
     return {
-      unit: id ?? (beast !== null ? soonest(e.beasts[beast]!) : null), at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, gate,
-      clears, part: p && clears ? partAt(park, onGround(lens, p)) : null, over,
+      unit: id ?? (beast !== null ? soonest(e.beasts[beast]!) : null), at: p && gate === null && (clears || id !== null || beast !== null) ? onGround(lens, p) : null, beast, gate, clears, over,
     }
   }
-  /** On a park's first break, until he has done it: what a hand does here (his, 2026-12-19: tutorials only as they are needed; no words). For one that hunts the click on it; for a quiet one the button that clears, and the part it stands in. */
+  /** On a park's first break, until he has done it: what a hand does here (his, 2026-12-19: tutorials only as they are needed; no words). For one that hunts the click on it; for a quiet one the button that clears, and the place it stands in. */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'
   const quietOne = (): Beast | undefined => e.beasts.find((b) => loose(b) && b.wild.nature === 'grazer')
   const shown = (): Shown | null => {

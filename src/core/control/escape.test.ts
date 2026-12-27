@@ -1,19 +1,19 @@
 /**
  * The rules of a small break (R450): the same every time from the same orders, over by itself in its time; the three numbers are true; what one
- * does matters; and clearing a part empties it, however large the ground is. The balance itself is tools/play/control.ts's to measure: the bounds here are wide.
+ * does matters; and clearing a place empties it, however large the ground is. The balance itself is tools/play/control.ts's to measure: the bounds here are wide.
  */
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { act } from '../frontback/actions.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
-import { GATES, GUNS, KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
+import { CLEAR, GATES, GUNS, KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
-import { inPart } from './crowd.ts'
+import { inRing } from './crowd.ts'
 import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { dangerOf, stopOf } from './forecast.ts'
-import { gatesOf, partAt } from './gates.ts'
+import { gatesOf } from './gates.ts'
 import { isShut } from './gateWork.ts'
 import { GROUND, far, lengthOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
@@ -206,37 +206,34 @@ describe('gates', () => {
   })
 })
 
-/** The part most people are in. */
-const fullest = (e: Escape): number => { const n = e.parts.map((_, i) => inPart(e, i)); return n.indexOf(Math.max(...n)) }
-
-describe('clearing a part', () => {
+describe('clearing a part of the park', () => {
   // D402, 2026-12-27 (day-7, step 5740): after Evacuate all 26 guests were "still here" to the end. They had obeyed; but only the area's way in counted, two minutes off.
-  it('empties it, by the nearest house or over its edge, in twenty-five seconds', () => {
+  it('empties the place he points at, by the nearest house or over its edge, in twenty seconds, and keeps it empty', () => {
     let far_ = 0
     for (const { park, c } of each(['hunter', 'first', 'rain'], PARKS, [1, 2])) {
-      const e = startEscape(park, c), part = fullest(e), before = inPart(e, part)
-      expect(before).toBeGreaterThan(5)
-      expect(giveOrder(e, { kind: 'clear', part })).toBe(true)
-      const goes = e.guests.filter((g) => partAt(park, g.at) === part)
-      // Nothing stops them: the animal is held at its gate.
+      const e = startEscape(park, c), at = e.crowd, before = inRing(e, at)
+      expect(before).toBeGreaterThan(8)
+      expect(giveOrder(e, { kind: 'clear', at })).toBe(true)
+      const goes = e.guests.filter((g) => far(g.at, at) < CLEAR.metres)
+      // Nothing stops them: the animal is held where it is.
       for (const b of e.beasts) { b.mood = 'wake'; b.until = 1e9 }
-      for (let i = 0; i < ticks(25); i++) stepEscape(e)
-      expect(inPart(e, part), `${c.kind} of ${before}`).toBeLessThanOrEqual(before * 0.15)
-      far_ = Math.max(far_, ...goes.map((g) => lengthOf(g.at, wayTo(e.ground, 'foot', g.at, e.exit))))
-      // And nobody comes back into it.
       for (let i = 0; i < ticks(20); i++) stepEscape(e)
-      expect(inPart(e, part)).toBe(0)
+      expect(inRing(e, at), `${c.kind} of ${before}`).toBeLessThanOrEqual(before * 0.2)
+      far_ = Math.max(far_, ...goes.map((g) => lengthOf(g.at, wayTo(e.ground, 'foot', g.at, e.exit))))
+      for (let i = 0; i < ticks(20); i++) stepEscape(e)
+      expect(inRing(e, at)).toBeLessThanOrEqual(1)
     }
     // Some of them were as far from the way in as day-7's.
     expect(far_).toBeGreaterThan(350)
   })
-  it('is one part at a time, and none twice', () => {
-    const { park, c } = each(['hunter'], LATE, [1])[0]!, e = startEscape(park, c), part = fullest(e)
-    expect(giveOrder(e, { kind: 'clear', part })).toBe(true)
-    const other = e.parts.findIndex((_, n) => n !== part && inPart(e, n) > 0)
-    if (other >= 0) expect(takes(e, { kind: 'clear', part: other })).toBe(false)
+  it('is one place at a time, and none twice', () => {
+    const { park, c } = each(['hunter'], LATE, [1])[0]!, e = startEscape(park, c)
+    expect(giveOrder(e, { kind: 'clear', at: e.crowd })).toBe(true)
+    const other = e.guests.find((g) => far(g.at, e.crowd) > CLEAR.metres)!
+    expect(takes(e, { kind: 'clear', at: other.at })).toBe(false)
     until(e, () => e.tick >= e.callsAt)
-    expect(takes(e, { kind: 'clear', part })).toBe(false)
+    expect(takes(e, { kind: 'clear', at: other.at })).toBe(true)
+    expect(takes(e, { kind: 'clear', at: e.crowd })).toBe(false)
   })
 })
 
@@ -246,7 +243,7 @@ describe('a quiet one', () => {
     expect(mean(idle, killed)).toBeGreaterThan(0.4)
     let led = 0, n = 0
     for (const { park, c } of each(['first'], PARKS, [1, 2, 3])) {
-      const r = resultOf(playEscape(park, c, (e) => (e.tick >= ticks(4) && e.tick % 10 === 0 && loose(e.beasts[0]!) ? [{ kind: 'clear', part: partAt(park, e.beasts[0]!.at) }] : [])))
+      const r = resultOf(playEscape(park, c, (e) => (e.tick >= ticks(4) && e.tick % 10 === 0 && loose(e.beasts[0]!) ? [{ kind: 'clear', at: e.beasts[0]!.at }] : [])))
       n++
       if (r.killed === 0 && r.animals[0]!.led) led++
       expect(r.team).toBe(-1)

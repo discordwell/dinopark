@@ -1,20 +1,17 @@
 /**
- * The control screen's picture while a break runs: over the still map the gates and the parts, whom each animal is after, where the teams
+ * The control screen's picture while a break runs: over the still map the gates and what is cleared, whom each animal is after, where the teams
  * drive, the figures, and the three numbers (core/control/forecast.ts), each in seconds and in the colour of whose it is. The red one is
  * the largest thing on the screen and lies over everything else.
  */
-import { CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
-import { secondsTo } from '../../core/control/crew.ts'
-import { inPart, isCleared } from '../../core/control/crowd.ts'
-import { dangerOf, stopOf, type Danger } from '../../core/control/forecast.ts'
-import { partsOf } from '../../core/control/gates.ts'
+import { CLEAR, CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
+import { inRing } from '../../core/control/crowd.ts'
+import { arrives, dangerOf, stopOf, type Danger } from '../../core/control/forecast.ts'
 import { shutBy } from '../../core/control/gateWork.ts'
-import { FH, FINE, FW, far, footing, groundOf, lengthOf, wayTo, type Spot } from '../../core/control/ground.ts'
+import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import { BEAST_IS, GATE_IS } from '../../core/view/controlWords.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
 import { GONE_PATH, LARGER, LOOK, saidIn, type Tint } from './look.ts'
@@ -39,9 +36,8 @@ export interface Hand {
   readonly at: Spot | null
   readonly beast: number | null
   readonly gate: number | null
-  /** He is about to clear a part, and the one under the pointer. */
+  /** He is about to clear the place at the pointer. */
   readonly clears: boolean
-  readonly part: number | null
   /** The team whose card, or whose figure, the pointer is over. */
   readonly over: number | null
 }
@@ -70,27 +66,6 @@ export interface Picture {
 /** Seconds a dart is seen to fly, a live round's line stands, and the rest of the picture is dim round somebody who has died. */
 const SHOT = { dart: 0.34, round: 0.16, lands: 0.4 } as const
 const DIES = 1.15
-
-/** Each part's paths as one shape on the screen, for a lens. */
-const shapes = new WeakMap<Lens, readonly Path2D[]>()
-function partShapes(park: FbPark, v: Lens): readonly Path2D[] {
-  let out = shapes.get(v)
-  if (out) return out
-  const { parts, of } = partsOf(park), g = groundOf(park)
-  out = parts.map(() => new Path2D())
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
-    const n = g.path[y * FW + x] ? of[y * FW + x]! : -1
-    if (n < 0) continue
-    let end = x
-    while (end + 1 < FW && g.path[y * FW + end + 1] && of[y * FW + end + 1] === n) end++
-    const s = [{ x: x * FINE, y: y * FINE }, { x: (end + 1) * FINE, y: y * FINE }, { x: (end + 1) * FINE, y: (y + 1) * FINE }, { x: x * FINE, y: (y + 1) * FINE }]
-    s.forEach((q, i) => { const p = onScreen(v, q); if (i) out![n]!.lineTo(p.x, p.y); else out![n]!.moveTo(p.x, p.y) })
-    out[n]!.closePath()
-    x = end
-  }
-  shapes.set(v, out)
-  return out
-}
 
 /** `numbers`: a numeral for a team that has one like it, the same on its card and beside it on the map. */
 export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => Lens, base: () => { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] }, figures: Figures, size: () => { w: number; h: number; u: number }): Picture {
@@ -130,7 +105,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     beastAt: (_e, b, k) => onScreen(lens(), lerp(`b${b.id}`, b.at, k)),
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
     draw(c, e, k, now, hand, threats, shown) {
-      const v = lens(), { w, h, u: ui } = size(), map = base(), shapesNow = partShapes(e.park, v)
+      const v = lens(), { w, h, u: ui } = size(), map = base()
       const atOf = (b: Beast): Spot => lerp(`b${b.id}`, b.at, k), unitSpot = (u: Unit): Spot => lerp(`u${u.id}`, u.at, k)
       /** What is written last, over everything. */
       const last: (() => void)[] = []
@@ -139,25 +114,29 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       c.drawImage(map.canvas, 0, 0, w, h)
       flashes = flashes.filter((f) => now - f.born < 2)
 
-      // ---- the parts: all of them while he is to choose one; those that are called, with how many are still in them.
-      e.parts.forEach((part, n) => {
-        const called = isCleared(e, n), on = hand.clears && hand.part === n
-        if (!called && !hand.clears) return
-        const left = inPart(e, n)
-        c.fillStyle = rgba(LOOK.gate, on ? 0.42 : called ? (left ? 0.2 + 0.08 * Math.sin(now * 5) : 0.09) : 0.12)
-        c.fill(shapesNow[n]!)
-        if (hand.clears) { c.strokeStyle = rgba(LOOK.gate, on ? 0.9 : 0.35); c.lineWidth = 1 * ui; c.stroke(shapesNow[n]!) }
-        const p = onScreen(v, part.at)
-        last.push(() => numeral(c, String(left), { x: p.x, y: p.y + 16 * ui }, (called ? 24 : 17) * ui, LOOK.gate, { solid: on, alpha: called && !left ? 0.45 : 1 }))
-      })
+      // ---- the places that are cleared, each with how many are still in it; and the one he would clear.
+      const clearing = (at: Spot, on: boolean, since: number): void => {
+        const left = inRing(e, at), p = onScreen(v, at), done = !on && left === 0
+        ring(c, v, at, CLEAR.metres * (on ? 1 : Math.min(1, 0.2 + since * 1.6)))
+        c.fillStyle = rgba(LOOK.gate, on ? 0.2 : done ? 0.05 : 0.15 + 0.06 * Math.sin(now * 5))
+        c.fill()
+        c.strokeStyle = rgba(LOOK.gate, done ? 0.4 : 0.95)
+        c.lineWidth = (on ? 3 : 2.2) * ui
+        if (done) c.setLineDash([5 * ui, 7 * ui])
+        c.stroke()
+        c.setLineDash([])
+        last.push(() => numeral(c, String(left), { x: p.x, y: p.y + CLEAR.metres * v.k * 0.5 }, (done ? 18 : 27) * ui, LOOK.gate, { solid: on, alpha: done ? 0.6 : 1 }))
+      }
+      for (const p of e.cleared) clearing(p.at, false, (e.tick - p.tick) / CONTROL_TICKS)
+      if (hand.clears && hand.at) clearing(hand.at, true, 0)
 
       // ---- the gates.
       e.gates.forEach((g, n) => {
         const is = e.gatesNow[n]!, shut = shutBy(is, e.tick + k), on = hand.gate === n, colour = is.broken ? LOOK.dim : LOOK.gate
         const [a, b] = g.posts, end = { x: a.x + (b.x - a.x) * shut, y: a.y + (b.y - a.y) * shut }
-        c.strokeStyle = rgba(colour, on ? 1 : shut ? 0.95 : 0.7)
+        c.strokeStyle = rgba(colour, on || shut ? 1 : 0.85)
         c.lineCap = 'round'
-        for (const s of [a, b]) { const p = onScreen(v, s), q = onScreen(v, s, is.broken ? 4 : 9); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x + (is.broken ? 4 * ui : 0), q.y); c.lineWidth = (on ? 5 : 3.6) * ui; c.stroke() }
+        for (const s of [a, b]) { const p = onScreen(v, s), q = onScreen(v, s, is.broken ? 4 : 9); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x + (is.broken ? 4 * ui : 0), q.y); c.lineWidth = (on ? 6 : 4.4) * ui; c.stroke() }
         if (shut > 0) for (const up of [2, 4.6, 7.2]) { const p = onScreen(v, a, up), q = onScreen(v, end, up); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.lineWidth = 2.6 * ui; c.stroke() }
         else if (!is.broken) { c.setLineDash([2 * ui, 6 * ui]); line(c, v, [a, b]); c.lineWidth = 1.4 * ui; c.strokeStyle = rgba(colour, on ? 0.9 : 0.4); c.stroke(); c.setLineDash([]) }
         c.lineCap = 'butt'
@@ -231,7 +210,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- the hand: which team would go, by which road, and when it could fire.
       if (hand.unit !== null && hand.at && !hand.clears) {
         const u = e.units[hand.unit]!, beast = hand.beast === null ? null : e.beasts[hand.beast]!, from = unitSpot(u)
-        const to = beast ? atOf(beast) : footing(e.ground, 'truck', hand.at), way = wayTo(e.ground, 'truck', from, to), seconds = beast ? secondsTo(e, u, beast) : lengthOf(from, way) / TEAM.truck + TEAM.down
+        const to = beast ? atOf(beast) : footing(e.ground, 'truck', hand.at), way = wayTo(e.ground, 'truck', from, to), seconds = beast ? arrives(e, u, beast) : lengthOf(from, way) / TEAM.truck + TEAM.down
         line(c, v, [from, ...way])
         c.strokeStyle = LOOK.crew
         c.lineWidth = 2.6 * ui
@@ -342,7 +321,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- the numbers. Amber by each team on its way.
       for (const u of e.units) {
         if (u.kind !== 'team' || !u.aim || !('beast' in u.aim) || u.mode === 'stand' || u.mode === 'post' || !armed(u)) continue
-        const seconds = secondsTo(e, u, e.beasts[u.aim.beast]!), p = onScreen(v, unitSpot(u))
+        const seconds = arrives(e, u, e.beasts[u.aim.beast]!), p = onScreen(v, unitSpot(u))
         numeral(c, saidIn(seconds), { x: p.x, y: p.y - 34 * ui }, 19 * ui, LOOK.crew, {})
       }
       // And by each animal: its name, the red one, and beside it when it is stopped, with what is in it and what it takes.
@@ -351,7 +330,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, name = b.name.toUpperCase()
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
         if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); const is = b.mood === 'follow' ? BEAST_IS.follow : b.mood === 'asleep' ? BEAST_IS.asleep : b.homeFor ? BEAST_IS[b.homeFor] : ''; if (is) plate(c, is, { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
-        const red = d && d.seconds < 60 ? saidIn(d.seconds) : null, big = (late && d!.seconds < 12 ? 46 + 5 * Math.sin(now * 9) * COMFORT.shake : 38) * ui
+        const red = d && d.seconds < 60 ? saidIn(d.seconds) : null, big = (late && d!.seconds < 15 ? 50 + 5 * Math.sin(now * 9) * COMFORT.shake : late || (d?.seconds ?? 99) < 15 ? 38 : 26) * ui
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)
         const wide = red ? numeral(c, red, { x: p.x, y: y - 17 * ui - big * 0.62 }, big, LOOK.out, { solid: late }) : 0
         const pips = stop ? { of: stop.arms === 'stun' ? b.wild.darts : b.wild.rounds, n: stop.arms === 'stun' ? b.darts : b.rounds } : b.darts ? { of: b.wild.darts, n: b.darts } : null

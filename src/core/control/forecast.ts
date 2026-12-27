@@ -63,6 +63,16 @@ export function dangerOf(e: Escape, b: Beast): Danger | null {
 /** Whether a shut gate stands in its way now. */
 export const isHeld = (e: Escape, b: Beast): boolean => b.mood === 'held' || gateBefore(e, b.at, b.way) >= 0
 
+const said = new WeakMap<Escape, { tick: number; readonly of: Map<string, number> }>()
+/** The amber number (crew.ts `secondsTo`), worked out once a tick however often it is asked for: a road is looked for in it. */
+export function arrives(e: Escape, u: Unit, b: Beast): number {
+  let now = said.get(e)
+  if (now?.tick !== e.tick) said.set(e, (now = { tick: e.tick, of: new Map() }))
+  const key = `${u.id}|${b.id}|${u.mode}|${u.arms}`
+  let seconds = now.of.get(key)
+  if (seconds === undefined) now.of.set(key, (seconds = secondsTo(e, u, b)))
+  return seconds
+}
 /** Those who are after an animal: sent at it, or with it before them. */
 export const after = (e: Escape, b: Beast): Unit[] =>
   e.units.filter((u) => u.kind === 'team' && armed(u) && u.used && ((u.aim && 'beast' in u.aim && u.aim.beast === b.id) || ((u.mode === 'stand' || u.mode === 'walk') && hasIt(e, u, b, u.arms))))
@@ -70,7 +80,7 @@ export const after = (e: Escape, b: Beast): Unit[] =>
 /** When it is stopped if everybody goes on as he does, and by what; null while nobody is after it. `arms`: as it would be with all of them firing these. */
 export function stopOf(e: Escape, b: Beast, arms?: Arms): { readonly seconds: number; readonly arms: Arms } | null {
   if (!loose(b)) return null
-  const teams = after(e, b).map((u) => ({ arms: arms ?? u.arms, first: secondsTo(e, u, b) + (arms && arms !== u.arms ? GUNS.changes : 0) })).filter((t) => Number.isFinite(t.first))
+  const teams = after(e, b).map((u) => ({ arms: arms ?? u.arms, first: arrives(e, u, b) + (arms && arms !== u.arms ? GUNS.changes : 0) })).filter((t) => Number.isFinite(t.first))
   let best: { seconds: number; arms: Arms } | null = b.downAt >= 0 ? { seconds: since(e, b.downAt), arms: 'stun' } : null
   for (const a of ['stun', 'lethal'] as const) {
     const of = teams.filter((t) => t.arms === a), need = a === 'stun' ? b.wild.darts - b.darts : b.wild.rounds - b.rounds

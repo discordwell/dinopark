@@ -1,12 +1,10 @@
 /**
- * What a park's ground gives whoever sits at the screen: its gates and its parts. Nobody builds them. A gate stands wherever a path runs
- * between two solid things and the way round is long; a part is the ground that is nearer to one rail (or to the way in, or to a place on a
- * path far from both) than to any other.
- * Both are functions of the park alone, made once and kept, so that a player finds them where they were.
+ * The gates a park has by itself: nobody builds them. One stands wherever a path runs between two solid things and the way round is long. A
+ * function of the park alone, made once and kept, so that a player finds them where they were.
  */
-import { GATES, PARTS } from '../data/control.ts'
-import { buildingsOf, doorOf, penEnds, type FbPark } from '../frontback/park.ts'
-import { FH, FINE, FW, GROUND, cellMiddle, far, footing, goes, groundOf, lengthOf, middleOf, squareAt, wayTo, type Ground, type Spot } from './ground.ts'
+import { GATES } from '../data/control.ts'
+import { penEnds, type FbPark } from '../frontback/park.ts'
+import { FH, FINE, FW, GROUND, cellMiddle, far, goes, groundOf, lengthOf, middleOf, squareAt, wayTo, type Ground, type Spot } from './ground.ts'
 
 export interface Gate {
   readonly at: Spot
@@ -73,76 +71,3 @@ function foundGates(park: FbPark): Gate[] {
 /** Metres within which narrow lines are one stretch. */
 const PER = 24
 
-export interface Part {
-  /** Whose rail it is at; empty by the way in, and between. */
-  readonly pens: readonly number[]
-  /** Where its number stands. */
-  readonly at: Spot
-  /** Path squares just over its edge. */
-  readonly edges: readonly Spot[]
-}
-export interface Parts {
-  readonly parts: readonly Part[]
-  /** The part of every square, -1 where nobody walks. */
-  readonly of: Int8Array
-}
-
-const keptParts = new WeakMap<FbPark, Parts>()
-export function partsOf(park: FbPark): Parts {
-  let out = keptParts.get(park)
-  if (!out) keptParts.set(park, (out = foundParts(park)))
-  return out
-}
-function foundParts(park: FbPark): Parts {
-  const g = groundOf(park), of = new Int8Array(FW * FH).fill(-1), steps = new Int32Array(FW * FH).fill(1e9)
-  const seeds: { readonly pens: number[]; readonly at: Spot[] }[] = [{ pens: [], at: buildingsOf(park, 'visitorCenter').map((b) => cellMiddle(doorOf(b))) }]
-  for (const p of park.pens) {
-    const { front } = penEnds(p)
-    if (front < 0) continue
-    const at = cellMiddle(front), with_ = seeds.find((s) => s.pens.length > 0 && s.at.some((o) => far(o, at) < PARTS.joinsM))
-    if (with_) { with_.pens.push(p.id); with_.at.push(at) } else seeds.push({ pens: [p.id], at: [at] })
-  }
-  /** Every square that is nearer to these than to any before them is part `n`. */
-  const spreads = (n: number, at: readonly Spot[]): void => {
-    let queue = at.map((s) => squareAt(footing(g, 'foot', s)))
-    for (const i of queue) { of[i] = n; steps[i] = 0 }
-    while (queue.length) {
-      const next: number[] = []
-      for (const i of queue) {
-        const x = i % FW, y = Math.floor(i / FW)
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-          const nx = x + dx, ny = y + dy, n_ = ny * FW + nx
-          if (nx < 0 || ny < 0 || nx >= FW || ny >= FH || steps[n_]! <= steps[i]! + 1 || !goes(g, 'foot', n_)) continue
-          of[n_] = n
-          steps[n_] = steps[i]! + 1
-          next.push(n_)
-        }
-      }
-      queue = next
-    }
-  }
-  seeds.forEach((s, n) => spreads(n, s.at))
-  // No part is so large that one is long in getting out of it: where a path is far from every rail there is another.
-  for (;;) {
-    let most = -1
-    for (let i = 0; i < FW * FH; i++) if (g.path[i] && of[i] !== -1 && (most < 0 || steps[i]! > steps[most]!)) most = i
-    if (most < 0 || steps[most]! * FINE <= PARTS.mostM || seeds.length >= 40) break
-    seeds.push({ pens: [], at: [middleOf(most)] })
-    spreads(seeds.length - 1, [middleOf(most)])
-  }
-  const parts = seeds.map((s, n): Part => {
-    const edges: Spot[] = []
-    for (let i = 0; i < FW * FH; i++) {
-      if (!g.path[i] || of[i] === n || of[i] === -1) continue
-      const x = i % FW, y = Math.floor(i / FW)
-      // Two squares over the edge, so that whoever stops there is out of it.
-      if (![[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return nx >= 0 && ny >= 0 && nx < FW && ny < FH && of[ny * FW + nx] === n })) continue
-      const at = middleOf(i)
-      if (edges.every((o) => far(o, at) > 20)) edges.push(at)
-    }
-    return { pens: s.pens, at: s.at[0] ?? { x: 0, y: 0 }, edges }
-  })
-  return { parts, of }
-}
-/** The part a place is in, or -1. */
-export const partAt = (park: FbPark, s: Spot): number => { const { of } = partsOf(park), g = groundOf(park); return of[squareAt(footing(g, 'foot', s))]! }

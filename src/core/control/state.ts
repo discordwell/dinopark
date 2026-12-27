@@ -7,7 +7,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS, GUNS, HUNT, type Wild } from '../data/control.ts'
 import type { FbPark } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
-import type { Gate, Part } from './gates.ts'
+import type { Gate } from './gates.ts'
 import { along, clear, far, paceOn, wayTo, type Ground, type Shun, type Spot, type Walker } from './ground.ts'
 
 export type { Spot } from './ground.ts'
@@ -34,7 +34,7 @@ export type Order =
   /** `unit`: one team; absent, all of them. */
   | { readonly kind: 'arms'; readonly arms: Arms; readonly unit?: number }
   | { readonly kind: 'gate'; readonly gate: number; readonly shut: boolean }
-  | { readonly kind: 'clear'; readonly part: number }
+  | { readonly kind: 'clear'; readonly at: Spot }
 export interface TimedOrder {
   readonly tick: number
   readonly order: Order
@@ -136,7 +136,7 @@ export interface Unit {
   fired: number
 }
 
-/** `go`: walking out of a part that is cleared. `clear`: getting away by himself. `safe`: indoors, or out of the park. */
+/** `go`: walking out of a place that is cleared. `clear`: getting away by himself. `safe`: indoors, or out of the park. */
 export type GuestMood = 'stroll' | 'go' | 'run' | 'clear' | 'hide' | 'freeze' | 'dead' | 'safe'
 export interface Guest {
   readonly id: number
@@ -162,7 +162,7 @@ export type Happening =
   | { readonly kind: 'done'; readonly beast: number; readonly fate: Fate; readonly at: Spot }
   | { readonly kind: 'arrive'; readonly unit: number; readonly at: Spot }
   | { readonly kind: 'gate'; readonly gate: number; readonly to: 'shut' | 'open' | 'broken' }
-  | { readonly kind: 'cleared'; readonly part: number }
+  | { readonly kind: 'cleared'; readonly at: Spot }
 
 /** A gate as it stands. `moves`: the tick it is there; `broken`: something went through it, and it shuts no more. */
 export interface GateNow { shut: boolean; moves: number; broken: boolean }
@@ -180,9 +180,8 @@ export interface Escape {
   readonly guests: Guest[]
   readonly gates: readonly Gate[]
   readonly gatesNow: readonly GateNow[]
-  readonly parts: readonly Part[]
-  /** The tick each part was called to be cleared, or -1; and from when the next can be. */
-  readonly clearedAt: number[]
+  /** The places that have been cleared, each a ring of ground that is to be empty, with the tick it was called at; and from when the next can be. */
+  readonly cleared: { readonly at: Spot; readonly tick: number }[]
   callsAt: number
   /** Where people are safe: the way in, and every house. */
   readonly doors: readonly Spot[]

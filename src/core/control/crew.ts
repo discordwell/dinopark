@@ -5,7 +5,7 @@
  */
 import { BILL, CONTROL_TICKS, GUNS, KEEPERS, QUIET, TEAM, ticks } from '../data/control.ts'
 import { scare } from './crowd.ts'
-import { along, clear, far, footing, lengthOf, paceOn, toward, wayTo, type Spot } from './ground.ts'
+import { along, clear, far, footing, goes, lengthOf, paceOn, squareAt, toward, wayTo, type Spot } from './ground.ts'
 import { frightened, pressing, struck } from './minds.ts'
 import { armed, drugged, loose, onFoot, reachOf, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
@@ -76,8 +76,10 @@ export function crew(e: Escape, u: Unit): void {
       return
     }
     case 'down':
-      if (e.tick >= u.until) go(u, 'walk')
-      return
+      if (e.tick < u.until) return
+      // They stand a few steps before their truck, toward what they came for.
+      if (aim) { const s = toward(u.at, aimAt(e, aim), Math.min(5, far(u.at, aimAt(e, aim)))); if (goes(e.ground, 'foot', squareAt(s))) u.at = s }
+      return go(u, 'walk')
     case 'walk':
       if (!aim) return go(u, 'stand')
       if (!b) { if (moveOn(e, u, footing(e.ground, 'foot', aimAt(e, aim)), 'foot', TEAM.foot, 1)) go(u, 'stand'); return }

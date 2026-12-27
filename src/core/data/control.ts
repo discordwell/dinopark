@@ -182,16 +182,15 @@ export const GATES = {
   holds: 10,
 } as const
 
-export const PARTS = {
-  /** Rails nearer to each other than this are one part, and no path in a part is farther from its middle than that. */
-  joinsM: 50,
-  mostM: 64,
-  /** Those who are sent out of one go so much farther for a house than for its edge. */
-  houseM: 35,
+/** Clearing a part of the park: a ring of ground about the place he points at. */
+export const CLEAR = {
+  metres: 40,
   /** Seconds from one call to the next. */
   every: 6,
   /** Metres round what hunts that nobody is sent through. */
   shunM: 45,
+  /** They go so much farther for a house than for its edge. */
+  houseM: 35,
 } as const
 
 /** $M. */
