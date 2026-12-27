@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { deserialize, serialize } from 'node:v8'
-import type { BreachInput } from '../../src/contract/breach.ts'
+import type { FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -76,7 +76,7 @@ export function isleOf(seed: number, days: number, keep: string | undefined): Is
 }
 
 /** `hear`: told of every tick, as it was before it and with what happened in it; `hand`: what else his hands do in it. */
-export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}, hear?: (act: BreachAct, events: readonly GameEvent[]) => void, hand?: (act: BreachAct) => Partial<BreachInput>): JourneyRow {
+export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}, hear?: (act: BreachAct, events: readonly GameEvent[]) => void, hand?: (act: BreachAct) => Partial<FirstPersonInput>): JourneyRow {
   const cut = cutJourney(isle)
   if (cut === null) return { seed, days, policy, areas: [], legs: [], minutes: 0, hurts: 0, again: 0, slowest: 0, ended: 'no night' }
   let t0 = Date.now()

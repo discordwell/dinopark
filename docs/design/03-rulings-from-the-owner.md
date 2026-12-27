@@ -1033,6 +1033,16 @@ map, and may write a line under it (44 letters, as a plate takes). It costs noth
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
 
+**R413. What they say of theirs by night.** The coordinating session's (2026-12-27, `home/own-way`), reversible; the other half of R410. By day each of the six looks after some of the animals and has something to say of them; by night he meets them
+again, and what he says then is the other half of a sentence the player has heard from him: Reyes, who by day "talks to them all day. One day one of them is going to answer", says "There. It answered."; Lindqvist, "I am not afraid of Fennel. I am a
+little afraid of Fennel", says "I am not afraid of it." None of the ten explains itself, for whoever has heard the first half needs none and whoever has not is to notice nothing; no animal is named, for each has the name the player gave it and the
+lines are recordings. Okafor: "I know what hungry looks like." Reyes: "There. It answered." Dana: "It is frightened too." Marsh: "I was against it." Abara: "It only wanted to see the other side." Lindqvist: "I am not afraid of it." Any of them, as
+the gun comes to the player's eye on one of his: "That one is mine."; after it came down again without a shot: "I saw that."; after it has fallen to the player: "Give me a minute."; and another before the animal of one who has fallen: "That one was
+Dana's." Each once a night at the most, only of his own, only by a man who lives and is the one near (R372), but for Reyes and Lindqvist, who may have heard their own call as the player has; never while something is after the player, never within half
+a minute of another, never over another line. "That one is mine." comes in that moment or not at all. Nothing is counted and nothing follows. On a night on which nobody looks after an animal, or that began before this, nobody says anything. Whoever
+lies dead on the roads and in the areas wears a driver's jacket and no longer a keeper's clothes: by day there are six keepers, each with a face (`core/breach/ofTheirs.ts`, `core/data/ofTheirs.ts`, `core/data/speech.ts`,
+`tools/play/theirs.ts` listens for them over whole nights). Undo: `OF_THEIRS.on` false.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look
