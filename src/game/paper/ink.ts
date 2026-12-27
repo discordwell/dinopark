@@ -48,6 +48,8 @@ export const INKED = {
   band: 14,
   /** The pointer out of the band's middle: how far past it, and half its foot. */
   pointer: { long: 15, half: 7 },
+  /** And on a slanted sheet, where it lies back with the ground and among more than a plan has. */
+  pointerSlanted: { long: 34, half: 12 },
 } as const
 
 /** A ring's reach where the rules give none, cells. */
@@ -312,8 +314,9 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   }
 }
 
+const pointerOf = (g: Guess): { readonly long: number; readonly half: number } => (g.lay === undefined ? INKED.pointer : INKED.pointerSlanted)
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, g.lay === undefined ? 0 : INKED.pin.high + 2 * INKED.pin.head + 3, g.says === undefined ? 0 : SAYS.halfWide)
+export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + pointerOf(g).long + 9, g.lay === undefined ? 0 : INKED.pin.high + 2 * INKED.pin.head + 3, g.says === undefined ? 0 : SAYS.halfWide)
 /** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
 const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
@@ -375,7 +378,8 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.fillStyle = 'rgba(36,86,255,.42)'
   ctx.fill()
   const point = (out: number, aside: number): Point => lay(Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside)
-  round([point(near - 1, -INKED.pointer.half), point(far + INKED.pointer.long, 0), point(near - 1, INKED.pointer.half)])
+  const { long, half } = pointerOf(g)
+  round([point(near - 1, -half), point(far + long, 0), point(near - 1, half)])
   ctx.fillStyle = 'rgba(24,62,230,.95)'
   ctx.fill()
   pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5)
@@ -396,7 +400,7 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
   const size = 15
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
   const ground: Ground[] = [...printed.words.map((w) => ({ box: grown(w.box, 1), cost: 6 })), ...printed.things.map((t) => ({ box: t.box, cost: 0.5 })), ...(printed.busy ?? []).map((box) => ({ box, cost: 0.12 })), { box: { x: g.x - g.r - 4, y: g.y - g.r - 4, w: 2 * g.r + 8, h: 2 * g.r + 8 }, cost: Infinity }]
-  const reach = g.r + INKED.band + INKED.pointer.long + 5
+  const reach = g.r + INKED.band + pointerOf(g).long + 5
   const wish = (id: string, text: string, toward: number, from: number): Wish => {
     const [w, h] = [ctx.measureText(text).width + 2, size]
     const spots = []
