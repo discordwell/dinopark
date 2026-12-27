@@ -3,6 +3,7 @@ import { Group } from 'three'
 import { swayOf } from '../../../../core/breach/cabin.ts'
 import { CABLE } from '../../../../core/data/ownNight.ts'
 import { define } from '../definition.ts'
+import { shaftSky } from '../halls/a-common.ts'
 import { Cut, instance } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
 import { handA } from './a.ts'
@@ -38,6 +39,7 @@ const liftHandle: LitDef = define('line.handle', (press, variant) => {
 const liftWell: LitDef = define('line.well', (press, variant) => {
   const m = new Cut(press)
   hand.well(m, variant / 100)
+  shaftSky(m, -0.03)
   return instance(m.finish(false))
 })
 
