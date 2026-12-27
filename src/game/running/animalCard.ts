@@ -67,6 +67,7 @@ export const CARD_CSS = `
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
+.run-animal button.coat.own{font:700 16px/18px system-ui,sans-serif;background:#fffaea}
 .run-animal button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .run-animal .look{gap:5px;margin:1px 0}
 .run-animal .look i{width:52px;font:600 12px system-ui,sans-serif;color:#45616a}
@@ -201,7 +202,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
-    else if (action === 'paint' && data.coat) on.paint(pen, data.coat)
+    else if (action === 'paint' && data.coat !== undefined) on.paint(pen, data.coat)
     else if (action === 'move') on.move(pen)
     else if (action === 'turnSet') on.turnSet?.(pen)
     else if (action === 'takeBack') on.takeBack?.(pen)
@@ -302,7 +303,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const fenceSays = v.stopped ? CARD_WORDS.fenceHeld(v.stopped) : CARD_WORDS.fenceDoes
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
-      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
+      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
       const leaf = (of: string, text: string, on: boolean): string => `<button data-action="leaf" data-of="${of}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(text)}</button>`
       set(leaves, leaf('animal', CARD_WORDS.itself, !opened) + leaf('pen', PEN_WORDS.open, opened))

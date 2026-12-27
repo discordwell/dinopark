@@ -41,6 +41,11 @@ export function enrolled(bred: Bred, k: Omit<Kin, 'who'>): { readonly bred: Bred
   return { bred: { ...bred, kin: [...bred.kin, { who, ...k }] }, who }
 }
 export const kinOf = (bred: Bred, who: number | undefined): Kin | undefined => (who === undefined ? undefined : bred.kin.find((k) => k.who === who))
+/** Whether two are of one family: one hatched from the other's egg, or both from the same parent. Nobody calls those two a pair (D290: "Truffle and Elder are a pair", brother and sister). */
+export function isFamily(bred: Bred, a: number | undefined, b: number | undefined): boolean {
+  const p = kinOf(bred, a), q = kinOf(bred, b)
+  return p !== undefined && q !== undefined && p.who !== q.who && ((p.of?.includes(q.who) ?? false) || (q.of?.includes(p.who) ?? false) || (p.of?.some((w) => q.of?.includes(w)) ?? false))
+}
 /** The same with a name the player gave it. */
 export const renamed = (bred: Bred, who: number | undefined, name: string): Bred => (who === undefined ? bred : { ...bred, kin: bred.kin.map((k) => (k.who === who ? { ...k, name } : k)) })
 /** How many generations it stands from animals nobody bred: 1 for one of theirs. */

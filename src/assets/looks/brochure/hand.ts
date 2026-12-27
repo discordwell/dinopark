@@ -8,6 +8,7 @@ import { round, starRow, type Stars } from './signs.ts'
 // either end. The routing rule supplies the price and clear ticket seat.
 type Point = { x: number; z: number; y?: number }
 type Route = { cells: readonly Point[]; price: string; ticket?: Point }
+export type Ways = { path?: Route; lane?: Route }
 export type Placement = { spot: Point; quoteSide?: -1 | 0 | 1 } & (
   | { reason: string }
   | {
@@ -141,23 +142,35 @@ const gauge = (metresPerPixel: number) => Math.min(0.48, Math.max(0.06, metresPe
 
 /** One disposable instance in world space. Recut on placement or zoom
  * change, never for a pointer motion within the same cell. */
+/** Draws on the plan, upright to the eye. */
+const upright = (m: Cut) => (p: Point, draw: () => void, scale = 1): void => {
+  const centre: V = [p.x, p.y ?? 0, p.z]
+  m.at(centre, PI / 4, draw, [scale, scale, 1], 0, -PI / 6)
+}
+/** The walk and the keepers' lane a click would lay, each with its price. */
+function ways(m: Cut, { lane, path }: Ways, unit: number): void {
+  for (const r of [lane, path]) {
+    if (!r?.cells.length) continue
+    const back = r === lane
+    route(m, r.cells, back)
+    upright(m)(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
+  }
+}
+/** Those alone, for a house in the hand (D294: a yard's lane took the ground a pen was to have, and nothing had shown it). */
+export function waysPreview(hand: Ways, metresPerPixel: number) {
+  const m = new Cut(lookStock('builder'))
+  m.surface = tile.lit
+  ways(m, hand, gauge(metresPerPixel))
+  return instance(m.finish(false))
+}
 export function handPreview(hand: Placement, metresPerPixel: number) {
   const m = new Cut(lookStock('builder'))
   m.surface = tile.lit
-  const unit = gauge(metresPerPixel)
-  const at = (p: Point, draw: () => void, scale = 1) => {
-    const centre: V = [p.x, p.y ?? 0, p.z]
-    m.at(centre, PI / 4, draw, [scale, scale, 1], 0, -PI / 6)
-  }
+  const unit = gauge(metresPerPixel), at = upright(m)
   if ('reason' in hand) at(hand.spot, () => ticket(m, hand.reason, red, undefined, hand.quoteSide), unit)
   else {
     const { spot, seen, spoils, guests, stars } = hand
-    for (const r of [hand.lane, hand.path]) {
-      if (!r?.cells.length) continue
-      const back = r === hand.lane
-      route(m, r.cells, back)
-      at(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
-    }
+    ways(m, hand, unit)
     at(spot, () => {
       for (const b of seen) ribbon(m, spot, b, false, unit)
       for (const b of spoils) ribbon(m, spot, b, true, unit)

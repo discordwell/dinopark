@@ -23,6 +23,26 @@ describe('a mouse at the window\'s edge', () => {
   })
 })
 
+// day-6, 2026-12-26 (D297): three presses of the wheel on Nettle's evening, and only a leg of it was left to be seen.
+describe('the wheel', () => {
+  afterEach(() => void vi.unstubAllGlobals())
+  it('goes in no nearer than it is told to, out as far as ever, and leaves a view that is nearer already where it is', () => {
+    const on = { addEventListener: () => {}, removeEventListener: () => {} }, heard = new Map<string, (e: unknown) => void>()
+    vi.stubGlobal('window', { ...on, innerWidth: 1280, innerHeight: 720 })
+    vi.stubGlobal('document', on)
+    const canvas = { addEventListener: (type: string, f: (e: unknown) => void) => heard.set(type, f), removeEventListener: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), style: {} } as never
+    const p = createIsoPointer({ canvas, camera: createIsoCamera(), scene: new Scene(), grid: { cellSize: 24, origin: { x: 0, z: 0 } }, bounds: { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }, view: { target: { x: 360, z: 240 }, step: 6 } } as never)
+    const wheel = (deltaY: number): number => { vi.stubGlobal('WheelEvent', { DOM_DELTA_LINE: 1 }); heard.get('wheel')!({ preventDefault: () => {}, deltaMode: 0, deltaY, clientX: 640, clientY: 360 }); return p.view().step }
+    p.nearest(2)
+    expect([wheel(-300), wheel(-300), wheel(-300)]).toEqual([3, 2, 2])
+    expect(wheel(300)).toBe(5)
+    p.nearest(0)
+    expect([wheel(-300), wheel(-300)]).toEqual([2, 0])
+    p.nearest(2)
+    expect(wheel(-300)).toBe(0)
+  })
+})
+
 // day-6, 2026-12-26 (D263): the map moved by itself as it was about to click, and an animal was not set down.
 describe('a click', () => {
   afterEach(() => void vi.unstubAllGlobals())

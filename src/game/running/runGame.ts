@@ -55,6 +55,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { Group } from 'three'
@@ -1456,6 +1457,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // On the town's last day some of them are not in their pens.
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
+    screen.nearest(eveningShines(run) ? PLAN_LOOK.eveningNearest : 0)
     stoodAt = poses
     // Under the calendar nobody sees him, and what he has to say but once would be over.
     const inSight = (x: number, z: number): boolean => { const p = screen.screenOf(x, z); return p !== null && !screen.covered(p.x, p.y) }

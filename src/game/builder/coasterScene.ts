@@ -17,7 +17,7 @@ import { lookOf } from '../../core/data/genes.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { WAY, endsOfStation, pointAt, restOf, runFor, sameEnd, trainAt, type TrackPoint, type TrackRun } from '../../core/frontback/coaster.ts'
+import { WAY, endsOfStation, pointAt, restOf, runFor, sameEnd, stretchesOf, trainAt, type TrackPoint, type TrackRun } from '../../core/frontback/coaster.ts'
 import { stationCells } from '../../core/frontback/coasterAct.ts'
 import { KIND, cellOf, penById, xOf, yOf, type CoasterHead, type CoasterStation, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../../core/frontback/park.ts'
 import { blindsDown } from '../../core/frontback/tunnel.ts'
@@ -275,15 +275,16 @@ export function createCoasterScene(): CoasterScene {
         }), 0, d.bad))
         // The rest of it, that the hand has still to come to: the station's own mouth, or the far half.
         const goal = d.after[0] ?? endsOfStation(d.station).home, closed = d.add.length ? sameEnd(d.add.at(-1)!, goal) : false
-        const paper = d.paper && d.paper.wrong.length ? runFor({ station: d.station, track: d.paper.track }) : null
-        if (paper) put('rest', `${id}${JSON.stringify(d.paper!.track)}${d.paper!.wrong.join()}`, () => cut((q) => {
-          // All of a drawing from where it stops fitting: what does not is red.
-          const spots = spotsFor(paper)
-          for (const [i, p] of paper.pieces.entries()) {
+        const paper = d.paper?.wrong.length ? d.paper : null
+        if (paper) put('rest', `${id}${JSON.stringify(paper.track)}${paper.wrong.join()}`, () => cut((q) => {
+          // All of a drawing from where it stops fitting: what does not is red. One that runs off the land is no run, and is drawn as far as it lies on it: nothing of it was (D294).
+          const run = runFor({ station: d.station, track: paper.track }), parts = run ? [{ points: run.points, spots: spotsFor(run), pieces: run.pieces.map((p, i) => ({ i, a: p.a, b: p.b })) }]
+            : stretchesOf({ station: d.station, track: paper.track }).map((s) => ({ points: s.points, spots: spotsOf(s.points, false), pieces: s.pieces }))
+          for (const { points, spots, pieces } of parts) for (const { i, a, b } of pieces) {
             if (i < d.add.length) continue
-            const of = spots.slice(p.a, p.b + 1), wrong = d.paper!.wrong.includes(i)
+            const of = spots.slice(a, b + 1), wrong = paper.wrong.includes(i)
             coaster.track(q, d.look, of, { ...ink, rails: wrong ? '#ed4034' : '#fff8e0' })
-            layFrames(q, d.park, glassWays(paper.points.slice(p.a, p.b + 1)), wrong ? { frame: '#ed4034', trim: '#ed4034' } : framesOf(ink))
+            layFrames(q, d.park, glassWays(points.slice(a, b + 1)), wrong ? { frame: '#ed4034', trim: '#ed4034' } : framesOf(ink))
             if (wrong) coaster.band(q, of, '#ed4034', half * 1.4)
           }
         }))
