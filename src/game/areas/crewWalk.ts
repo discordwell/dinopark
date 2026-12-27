@@ -11,6 +11,8 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { wayOnFoot } from '../../core/areas/onFoot.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { afterHunt, crewSays, huntSays } from '../../core/view/crewWords.ts'
+import type { Sentence } from '../../core/view/keeperTalk.ts'
+import { quoted } from '../running/sixByDay.ts'
 import { beforeDoor, besideIt, type At, type Post } from './standing.ts'
 
 /** Metres a second on an errand, and on his beat before the door, and seconds he rests at each end of it. */
@@ -30,14 +32,14 @@ export interface CrewWalk {
   /** Whoever is under the pointer, what he says, and where he stands; `seconds` since it was last asked. */
   under(pointer: { readonly x: number; readonly y: number } | null, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null, isle: Isle, seconds: number): { readonly text: string; readonly at: At } | null
 }
-/** `told`: one of them has told him of the hunt. */
-export function createCrewWalk(told: (man: string) => void = () => {}): CrewWalk {
+/** `told`: one of them has told him of the hunt. `talk`: what one of them has to say today that he has not said before (R417), by his place in ROSTER, and that it has been heard. */
+export function createCrewWalk(told: (man: string) => void = () => {}, talk: { readonly says: (who: number) => Sentence | null; readonly heard: (says: Sentence) => void } = { says: () => null, heard: () => {} }): CrewWalk {
   const men = new Map<string, Walker>()
   /** Those who are out with the truck. */
   const out = new Set<string>()
   let shown: HeartId | null = null
   /** What the one under the pointer says, for as long as it is on him: what he has told once would be another sentence in the next moment. */
-  let says: { readonly name: string; readonly text: string; readonly hunt: boolean; since: number } | null = null
+  let says: { readonly name: string; readonly text: string; readonly hunt: boolean; readonly new: Sentence | null; since: number } | null = null
   /** Where he stands there: by the stone and not on it, before his door, and not on another's toes. */
   const spotOf = (site: FbPark, w: Whereabouts, nth: number, of: number): Post => (w.kind === 'post' ? beforeDoor(site, w.at, of)[nth] : null) ?? { ...(besideIt(site, w.at) ?? w.at), beat: null }
   return {
@@ -103,12 +105,14 @@ export function createCrewWalk(told: (man: string) => void = () => {}): CrewWalk
       if (!best || !isle.crew) { says = null; return null }
       if (says?.name !== best.name) {
         const names = isle.crew.men.map((m) => m.name), nth = names.indexOf(best.name), post = isle.crew.men[nth]?.post, { at } = best, hunt = huntToday(isle), tells = hunt !== null && !hunt.told.includes(best.name)
-        const text = tells ? huntSays(hunt, best.name, names) : hunt ? afterHunt(nth) : crewSays(best.name, isle.day - isle.crew.day, nth, post ? menAt(isle, post.area, post.building) : [], at.kind === 'post' || best.way.length ? null : at.names, at.kind === 'stone')
-        says = { name: best.name, text: `${best.name}: “${text}”`, hunt: tells, since: 0 }
+        // By a stone he speaks of whoever's it is, and on the day of a hunt of that.
+        const stands = at.kind === 'post' || best.way.length > 0, fresh = stands && !hunt ? talk.says(ROSTER.indexOf(best.name)) : null
+        const text = tells ? huntSays(hunt, best.name, names) : hunt ? afterHunt(nth) : fresh?.text ?? crewSays(best.name, isle.day - isle.crew.day, nth, post ? menAt(isle, post.area, post.building) : [], stands ? null : at.names, at.kind === 'stone')
+        says = { name: best.name, text: `${best.name}: ${quoted(text)}`, hunt: tells, new: fresh, since: 0 }
       }
       const was = says.since
       says.since += seconds
-      if (says.hunt && was < HEARD && says.since >= HEARD) told(best.name)
+      if (was < HEARD && says.since >= HEARD) { if (says.hunt) told(best.name); if (says.new?.told) talk.heard(says.new) }
       return { text: says.text, at: { x: best.x, z: best.z } }
     },
   }

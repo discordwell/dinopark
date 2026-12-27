@@ -34,7 +34,7 @@ export type ClipName =
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
   | 'earn' | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
-  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
+  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent'
 
@@ -87,7 +87,8 @@ export const ASSETS = [
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'struggleApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
-  { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
+  { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
+  { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.

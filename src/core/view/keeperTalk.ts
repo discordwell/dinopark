@@ -27,6 +27,8 @@ export interface Talk {
 }
 /** `told`: what is kept of it once it has been heard; null where it has been already. */
 export interface Sentence { readonly who: string; readonly text: string; readonly told: Told | null }
+/** An animal's card with what its keeper has to say today in place of what is always true. Where he is quiet, for his word on its fence stands in the notes, he stays so. */
+export const withTalk = <C extends { readonly text: string }, V extends { readonly carer?: C }>(v: V, says: Sentence | null): V => (v.carer?.text && says ? { ...v, carer: { ...v.carer, text: says.text } } : v)
 
 /** In which order what is so of an animal is spoken of. */
 const FIRST: readonly (Deed | About)[] = ['plate', 'home', 'out', 'held', 'lamps', 'page', 'egg', 'dress', 'painted', 'walk', 'moved', 'statue', 'film', 'class', 'calls']

@@ -100,7 +100,7 @@ describe('after the night', () => {
     expect(goes(REYES, 5, () => [stands(1, 'Moss')], night([MARSH]), [{ who: REYES, line: 'none', day: 0 }]).said).toEqual([null, null, null, null, null])
   })
   it('is said by those who live, of each who does not once, and nothing of the day before goes on', () => {
-    let heard = all.filter((h) => h.line !== '9')
+    let heard: readonly Heard[] = all.filter((h) => h.line !== '9')
     const lost = [MARSH, DANA], said: string[] = []
     for (let day = 5; day < 15; day++) for (const who of [OKAFOR, REYES, ABARA, LINDQVIST]) {
       const says = saysToday({ heard, day, hour: 9, of: (w) => [stands(w, `N${w}`)], ...night(lost) }, who, null)

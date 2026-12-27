@@ -1,4 +1,5 @@
 import { roster } from '../detail.ts'
+import type { Press } from '../ink.ts'
 import { define, cream, gold, ink, paper, red, sea, sides, staff, type Cut } from '../kit.ts'
 
 /** Variants 0 and 1 are nobody in particular; from this one on, by day, the six by name (R410), in the order of core/data/risk's ROSTER. */
@@ -42,8 +43,25 @@ const HEADS: readonly ((m: Cut, hair: string, own: string) => void)[] = [
   },
 ]
 
+/** After the six: Lindqvist's daughter, by day, for one forenoon (R417): waist high, in a yellow coat with its hood up, his ginger hair under it. */
+export const SMALL_ONE = KEEPER_SIX + HEADS.length
+const coat = '#f2b632'
+const smallOne = (press: Press) => staff(press, {
+  size: [0.62, 0.6, 0.6], hair: roster[5]![1], skin: roster[5]![0], trousers: '#3f6fa8', shirt: coat, accent: cream,
+  hat(m) {
+    m.post(coat, 0, 0.09, -0.05, 0.2, 0.3, 0.2, 9)
+    m.post(coat, 0, 0.25, -0.07, 0.12, 0.08, 0.13, 8)
+    for (const s of sides) m.box(roster[5]![1], s * 0.1, 0.02, 0.12, 0.05, 0.16, 0.05)
+  },
+  gear(m) {
+    m.lathe(coat, [[-0.2, 0.27, 0.21], [0.1, 0.22, 0.16], [0.42, 0.2, 0.14]], 9)
+    for (const y of [0.05, 0.17, 0.29]) m.box(cream, 0, y, 0.19 - y * 0.12, 0.03, 0.03, 0.02)
+  },
+})
+
 /** `variant` 1, by night: there is a dressing in the pack, red with the white cross on it; the others carry a canvas satchel with nothing in it (far-4: "it looks like the very thing I need"). */
 export default define('person.keeper', (press, variant) => {
+  if (!press.night && variant === SMALL_ONE) return smallOne(press)
   const v = press.night ? -1 : variant - KEEPER_SIX, own = roster[v]
   return staff(press, {
     size: own ? [own[3], own[4], 0.82] : [0.939, 0.97, 0.762],

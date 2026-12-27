@@ -35,7 +35,7 @@ export interface CarerStands {
 }
 
 /** By its back gate, to one side of it, with his face to the pen. */
-function gateOfPen(pen: FbPen): Place {
+export function gateOfPen(pen: FbPen): Place {
   const c = penEnds(pen).back >= 0 ? penEnds(pen).back : penEnds(pen).front, half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
   const x = (xOf(c) + 0.5) * M, z = (yOf(c) + 0.5) * M, d = Math.hypot(mid.x - x, mid.z - z) || 1, to = { x: (mid.x - x) / d, z: (mid.z - z) / d }
   return { x: x + to.x * 4 + to.z * 5, z: z + to.z * 4 - to.x * 5, facing: Math.atan2(to.x, to.z) }

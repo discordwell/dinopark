@@ -7,7 +7,7 @@ import { deedsOf, type Stands, type Talk } from './keeperTalk.ts'
 import { aboutOf } from './carerWords.ts'
 
 export function isleTalk(isle: Isle, tick: number, out: readonly { readonly area: string; readonly pen: number }[] = []): Talk {
-  const heard = isle.heard ?? [], { crew } = isle, names = new Set(isle.areas.flatMap((a) => a.site.pens.map((p) => p.name)))
+  const heard = isle.heard ?? [], { crew } = isle, here = (name: string): boolean => isle.areas.some((a) => a.site.pens.some((p) => p.name === name))
   return {
     heard, day: isle.day, hour: hourAt(tick),
     of: (who) => isle.areas.flatMap((a) => a.site.pens.filter((p) => p.carer === who && !out.some((o) => o.area === a.id && o.pen === p.id)).map((pen): Stands => ({
@@ -16,7 +16,7 @@ export function isleTalk(isle: Isle, tick: number, out: readonly { readonly area
     }))),
     ...(crew ? { after: {
       speaks: isle.day - crew.day >= CREW.speaks, lost: crew.lost.map((l) => ROSTER.indexOf(l.name)).filter((i) => i >= 0),
-      theirs: (who: number) => crew.theirs?.find((t) => t.was === ROSTER[who] && names.has(t.animal))?.animal ?? null,
+      theirs: (who: number) => crew.theirs?.find((t) => t.was === ROSTER[who] && here(t.animal))?.animal ?? null,
     } } : {}),
   }
 }

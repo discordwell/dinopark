@@ -26,6 +26,11 @@ export const CHEST = {
   rounds: { each: 2, plenty: 7, then: 1 },
   /** How many things there are that somebody left (keeper.chest from 10 on), no two alike in a night's hall. */
   left: 6,
+  /**
+   * R417: whose each is, by his place in ROSTER, and nobody by night ever says so: Okafor's lunch tin, Reyes' mouth organ, the toy Dana keeps for whoever lost it, Marsh's glasses on his book, Abara's cards, and the
+   * drawing of Lindqvist's daughter. By day they are seen with them (game/running/sixByDay.ts).
+   */
+  whose: [2, 3, 1, 4, 5, 0],
   /** How far from it his hand reaches, metres. */
   reach: 1.7,
 } as const

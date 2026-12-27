@@ -1,0 +1,277 @@
+/**
+ * The six keepers through a day, with their things and with each other (R417). Between the rounds each is by his animal's back gate, off and on, and what is his lies by him: a lunch tin, a mouth organ, a toy
+ * with one horn gone, a book with a pair of glasses on it, a patience, a drawing. They are the things that lie in the cupboards of the island's night (data/keeperChest.ts `whose`). In the forenoon Okafor takes
+ * the tin to where Abara sits, sets it down and goes; at noon two of them sit on a bench with a kettle and two mugs, on each day another two; some afternoons Dana and Lindqvist carry one bucket.
+ * All of it is seen and nobody speaks of it: no mark, no tip, no line at the foot of the page.
+ *
+ * Each is one figure and never two: on his round he is the keeper of the lane (core/running/keepers.ts), and from there he goes where he sits on foot. Where nobody looks he is there at once.
+ * For the zoo and an area of the island alike. What he says when he is pressed is core/view/keeperTalk.ts's. No page in it.
+ */
+import { KEEPER_SIX, SMALL_ONE } from '../../assets/looks/brochure/assets/person.keeper.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { STILL_KINDS } from '../../contract/journey.ts'
+import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import { CHEST } from '../../core/data/keeperChest.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { ROSTER } from '../../core/data/risk.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { doorOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { yardOf } from '../../core/running/carers.ts'
+import type { Run } from '../../core/running/state.ts'
+import type { Sentence } from '../../core/view/keeperTalk.ts'
+import { gateOfPen } from './carerStands.ts'
+import { laneKeeper } from './people.ts'
+
+const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
+/** Hours: by his animal, from when he has fed it till the evening; two of them at noon on the bench; when the tin goes to Abara, and till when it stands there; and when the two carry the bucket. A round takes a keeper hours of the zoo's short day, and so does a walk to somebody else. */
+export const HOURS = { by: [8.2, 19], noon: [10, 15.2], tin: [8.2, 15.5], bucket: [15.6, 19] } as const
+/** Metres a second he goes on foot, as the keeper on his lane; metres from him at which he and the keeper of the lane are one. */
+const GOES = 17, ONE = 4
+/** Pixels round him that are him, at the most, and how high he has to be on the page to be pressed at all: from farther off a press is for the pen beside him. */
+const PICK = 26, TALL = 13
+/** Seconds what he says stands over him, and seconds of it that are to have heard it. */
+const SAYS = 9, HEARD = 2
+/** How much larger than he is his thing is drawn: life size it is a dot. */
+const THING = 2.1
+
+export interface At { readonly x: number; readonly z: number }
+interface Place extends At { readonly facing: number }
+/** What stands somewhere: `of`: the piece (keeper.day's, or the kettle on its crate), metres of the figure's own size to his left and before him, and how much larger than life. */
+interface Prop { readonly key: string; readonly asset: 'keeper.day' | 'prop.still'; readonly variant: number; readonly left: number; readonly fore: number; readonly up?: number; readonly turn?: number; readonly large?: number }
+type Pose = 'idle' | 'sit' | 'hold'
+/** Where he is to be, how he is there, and what is about him. `bench`: he has a seat on one, to which side of its middle, in his own size. `stays`: he lets the round begin without him. */
+interface Scene extends Place { readonly pose: Pose; readonly props: readonly Prop[]; readonly carries?: Prop; readonly bench?: number; readonly stays?: boolean }
+
+/** What there is of a ground in the frame. */
+export interface Ground {
+  /** The zoo or an area. */
+  readonly on: string
+  readonly site: FbPark
+  readonly seed: number
+  readonly day: number
+  readonly hour: number
+  /** Keepers on their lanes who are one of the six, where they are drawn. */
+  readonly lanes: readonly { readonly who: number; readonly x: number; readonly z: number; readonly facing: number; readonly idle: boolean; /** He is on his way home from the last of his own. */ readonly homeward: boolean }[]
+  /** The day goes its usual way: nothing is out, no evening of its own, and the six are not standing at the yard. */
+  readonly usual: boolean
+  /** Pens whose animal is not there. */
+  readonly out: ReadonlySet<number>
+  /** Lindqvist's daughter is there. */
+  readonly visit: boolean
+  /** One of them stands somewhere else just now, by his name (carerStands.ts). */
+  readonly away: string | null
+}
+
+/** The fifteen pairs, in an order in which nobody sits there two days running for long. */
+const PAIRS: readonly (readonly [number, number])[] = Array.from({ length: 15 }, (_, i) => i).map((i) => {
+  const all = ROSTER.flatMap((_, a) => ROSTER.flatMap((_n, b) => (a < b ? [[a, b] as const] : [])))
+  return all[(i * 4) % all.length]!
+})
+/** Who sit on the bench that day. */
+export const pairOn = (day: number, seed: number): readonly [number, number] => PAIRS[(((day + seed) % 15) + 15) % 15]!
+/** The two carry the bucket on every third day. */
+export const bucketOn = (day: number, seed: number): boolean => (day + seed) % 3 === 1
+const within = (hour: number, [from, to]: readonly [number, number]): boolean => hour >= from && hour < to
+/** What is his he has out before noon or after it, and some days both: but for Abara, who always has the cards. */
+const HALF = 13
+const hasOut = (who: number, { day, seed, hour }: Pick<Ground, 'day' | 'seed' | 'hour'>): boolean => who === ABARA || (day * 2 + who + seed + (hour >= HALF ? 1 : 0)) % 3 !== 0
+
+/** The one of his animals there that he is with today. */
+export function ownPen(g: Pick<Ground, 'site' | 'out' | 'day'>, who: number): FbPen | undefined {
+  const his = g.site.pens.filter((p) => p.carer === who && !g.out.has(p.id))
+  return his[g.day % Math.max(1, his.length)]
+}
+const box = (key: string, fore = 1.15, left = 0.95): Prop => ({ key: `${key}:box`, asset: 'keeper.day', variant: 1, left, fore })
+const thing = (who: number, left = 0.95, fore = 1.15, up = 0.345): Prop => ({ key: `thing:${who}`, asset: 'keeper.day', variant: 10 + CHEST.whose[who]!, left, fore, up, turn: 0.3, large: THING })
+const stool = (who: number): Prop => ({ key: `stool:${who}`, asset: 'keeper.day', variant: 0, left: 0, fore: -0.06 })
+const BUCKET: Prop = { key: 'bucket', asset: 'keeper.day', variant: 2, left: 0.62, fore: 0.2 }
+const KETTLE = STILL_KINDS.indexOf('kettle') * 2
+
+/** By his own gate, with what is his. `tin`: the tin is there, and not on its way or by Abara's stool. */
+function atGate(g: Ground, who: number, pen: FbPen, tin: boolean): Scene {
+  const at = gateOfPen(pen)
+  if (who === ABARA) return { ...at, pose: 'sit', props: [stool(who), box(`${who}`, 1.05, 0), thing(who, 0, 1.05)] }
+  const his = hasOut(who, g) && (who !== OKAFOR || tin) ? [box(`${who}`), thing(who)] : []
+  return { ...at, pose: 'idle', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.1, fore: 0.85, large: 1.25 }, ...his] : his }
+}
+/** Two seats on one bench by a gate, looking the same way as whoever stands there would not: at the player. */
+function onBench(host: Place, first: boolean, stays: boolean): Scene {
+  const side = first ? 0.42 : -0.42
+  return { x: host.x, z: host.z, facing: Math.PI / 4, pose: 'sit', bench: side, stays, props: first ? [
+    { key: 'noon:bench', asset: 'keeper.day', variant: 3, left: -side, fore: -0.02 }, { key: 'noon:kettle', asset: 'prop.still', variant: KETTLE, left: -side, fore: 1.25, turn: 0 },
+  ] : [] }
+}
+
+/** Where somebody of the six is to be now, on that ground; null: on no page, in his yard. `set`: the tin has been set down by Abara today. */
+export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
+  if (!g.usual) return null
+  const own = ownPen(g, who), { day, seed, hour } = g
+  if (g.visit && who === LINDQVIST && own) return { ...gateOfPen(own), pose: 'hold', props: [], stays: true }
+  if (within(hour, HOURS.noon)) {
+    // Whose place it is waits there with the kettle and both mugs; the other comes over once he has fed his own.
+    const two = pairOn(day, seed), host = two.find((w) => ownPen(g, w))
+    if (two.includes(who) && host !== undefined) return onBench(gateOfPen(ownPen(g, host)!), who === host, hour >= RUN_KEEPERS.rounds[1])
+  }
+  const abara = ownPen(g, ABARA)
+  if (who === OKAFOR && own && abara && !set && within(hour, HOURS.tin)) {
+    const at = gateOfPen(abara), [fx, fz] = [Math.sin(at.facing), Math.cos(at.facing)]
+    // He comes up from behind, and Abara does not look round.
+    return { x: at.x - fx * 4.4 + fz * 2.2, z: at.z - fz * 4.4 - fx * 2.2, facing: at.facing, pose: 'idle', props: [], carries: { ...thing(OKAFOR, 0.05, 0.42, 0.72), large: 1.5 } }
+  }
+  if (bucketOn(day, seed) && (who === DANA || who === LINDQVIST) && within(hour, HOURS.bucket)) {
+    const from = ownPen(g, LINDQVIST)
+    if (from) {
+      const at = gateOfPen(from), left = who === DANA ? 1 : -1, facing = at.facing
+      return { x: at.x + Math.cos(facing) * 1.35 * left, z: at.z - Math.sin(facing) * 1.35 * left, facing, pose: 'hold', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.8, fore: 0.3, up: 0.12, large: 1.25 }] : [] }
+    }
+  }
+  return own && within(hour, HOURS.by) ? atGate(g, who, own, !abara || hour >= HOURS.tin[1]) : null
+}
+
+interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean }
+export interface SixByDay {
+  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
+  frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean): void
+  views(half: number, time: number): readonly EntityView[]
+  /** Which of them is under a point of the page, by his place in ROSTER. */
+  at(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): number | null
+  /** The pen he stands by, if it is his animal's. */
+  by(who: number): number | null
+  /** He is pressed, and says that; or no longer. */
+  speaks(who: number, says: Sentence | null): void
+  says(): { readonly who: string; readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
+  /** Where each is, for whoever plays the page by script. */
+  where(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean }[]
+}
+
+const sizeAt = (half: number): number => Math.min(PLAN_LOOK.guestScale, Math.max(1.7, half / PLAN_LOOK.guestLifeSizeBelow))
+const cellMid = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M })
+
+/** `heard`: what he said has stood there long enough to have been heard. */
+export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
+  const men = new Map<number, Man>()
+  let ground: Ground | null = null, scenes = new Map<number, Scene>(), tall = 1.75, key = '', set = false
+  let talk: { readonly who: number; readonly says: Sentence; for: number } | null = null
+  const clear = (): void => { men.clear(); scenes.clear(); talk = null }
+  return {
+    frame(g, life, seconds, half, on) {
+      ground = g
+      tall = 1.75 * sizeAt(half)
+      if (!g) return clear()
+      if (`${g.on}:${g.day}` !== key) { key = `${g.on}:${g.day}`; if (men.size && g.on !== key.split(':')[0]) clear(); set = false }
+      scenes = new Map()
+      for (const who of ROSTER.keys()) {
+        if (ROSTER[who] === g.away) { men.delete(who); continue }
+        const k = g.lanes.find((l) => l.who === who), scene = sceneOf(g, who, set), house = yardOf(g.site)
+        // On his round he is on his round. Home from it he stays by his animal, if that is where he is to be.
+        const round = k && (!k.homeward || !scene) && !scene?.stays ? k : undefined
+        if (scene && !round) scenes.set(who, scene)
+        const goal: Place | null = round ?? scene, to = round ? 'lane' : scene ? `${Math.round(scene.x)}:${Math.round(scene.z)}` : 'home'
+        let m = men.get(who)
+        if (!m) {
+          if (!goal) continue
+          // Before the player's eyes he comes from the lane he is on, or out of the yard.
+          const door = house && cellMid(doorOf(house)), from: At = k ?? (on(goal.x, goal.z) && door ? door : goal)
+          men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, idle: true }))
+        }
+        if (round) {
+          const d = Math.hypot(round.x - m.x, round.z - m.z)
+          if (m.lane || d < ONE || (!on(m.x, m.z) && !on(round.x, round.z))) { Object.assign(m, { x: round.x, z: round.z, facing: round.facing, way: [], to, lane: true, moves: !round.idle, idle: round.idle }); continue }
+        }
+        m.lane = false
+        const goalAt = goal ?? (house ? cellMid(doorOf(house)) : m)
+        if (m.to !== to || (round && !m.way.length)) {
+          m.to = to
+          m.way = [...(wayOnFoot(g.site, m, goalAt) ?? [goalAt])].map(({ x, z }) => ({ x, z }))
+        }
+        // The last step to a keeper who goes on himself is to where he is now.
+        if (round && m.way.length) m.way[m.way.length - 1] = { x: round.x, z: round.z }
+        if (!on(m.x, m.z) && !on(goalAt.x, goalAt.z)) { m.x = goalAt.x; m.z = goalAt.z; m.way = [] }
+        let left = GOES * life
+        m.moves = m.way.length > 0
+        while (m.way.length && left > 0) {
+          const next = m.way[0]!, d = Math.hypot(next.x - m.x, next.z - m.z)
+          if (d > 0.05) m.facing = Math.atan2(next.x - m.x, next.z - m.z)
+          if (d <= left) { m.x = next.x; m.z = next.z; m.way.shift(); left -= d } else { m.x += ((next.x - m.x) / d) * left; m.z += ((next.z - m.z) / d) * left; left = 0 }
+        }
+        if (m.way.length) continue
+        m.moves = false
+        if (!goal) { men.delete(who); continue }
+        m.facing = goal.facing
+        if (who === OKAFOR && scene?.carries) set = true
+      }
+      if (talk) {
+        const was = talk.for
+        talk.for += seconds
+        if (was < HEARD && talk.for >= HEARD) heard(talk.says)
+        if (talk.for >= SAYS || !men.has(talk.who)) talk = null
+      }
+    },
+    views(half, time) {
+      const g = ground, size = sizeAt(half), out: EntityView[] = []
+      if (!g) return out
+      const prop = (p: Prop, at: Place): void => {
+        const s = Math.sin(at.facing), c = Math.cos(at.facing), l = p.left * size, f = p.fore * size
+        out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: at.facing + (p.turn ?? 0), clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none' })
+      }
+      for (const [who, m] of men) {
+        const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane
+        const aside = there ? (scene.bench ?? 0) * size : 0, at: Place ={ x: m.x + Math.cos(m.facing) * aside, z: m.z - Math.sin(m.facing) * aside, facing: m.facing }
+        out.push({
+          key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: at.x, y: 0.12, z: at.z }, facing: at.facing,
+          clip: there ? scene.pose : m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3, scale: size, length: null, tint: 'none',
+        })
+        if (there) for (const p of scene.props) prop(p, at)
+        if (scene?.carries && !there) prop(scene.carries, at)
+      }
+      const l = men.get(LINDQVIST), a = men.get(ABARA), abara = ownPen(g, ABARA)
+      // She stands before him with the bucket, and he has her by the hood.
+      if (g.visit && g.usual && l && !l.moves && !l.lane) {
+        const she: Place = { x: l.x + Math.sin(l.facing) * 0.62 * size + Math.cos(l.facing) * 0.1 * size, z: l.z + Math.cos(l.facing) * 0.62 * size - Math.sin(l.facing) * 0.1 * size, facing: l.facing }
+        out.push({ key: 'six:small', asset: 'person.keeper', variant: SMALL_ONE, at: { x: she.x, y: 0.12, z: she.z }, facing: she.facing, clip: 'hold', clipTime: time * 1.4, scale: size, length: null, tint: 'none' })
+        prop({ ...BUCKET, left: 0, fore: 0.34, up: 0.1, large: 0.9 }, she)
+      }
+      // The tin, where it was set down: by the stool, whether Abara has seen it or not.
+      if (set && g.usual && abara && within(g.hour, HOURS.tin)) {
+        const at = a && !a.moves && !a.lane && scenes.get(ABARA)?.pose === 'sit' ? { ...a } : gateOfPen(abara)
+        prop({ ...thing(OKAFOR, -0.85, 0.1, 0), key: 'tin' }, at)
+      }
+      return out
+    },
+    at(p, page) {
+      let best: number | null = null, near = PICK
+      for (const [who, m] of men) {
+        const foot = page(m.x, m.z, 0), head = page(m.x, m.z, tall)
+        if (!foot || !head) continue
+        const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
+        if (high >= TALL && d < Math.min(near, high * 0.7)) { near = d; best = who }
+      }
+      return best
+    },
+    by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = gateOfPen(pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
+    speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0 } : null },
+    says() {
+      const m = talk && men.get(talk.who)
+      return m && talk ? { who: talk.says.who, text: `${talk.says.who}: ${quoted(talk.says.text)}`, at: { x: m.x, z: m.z, y: tall + 0.4 } } : null
+    },
+    where: () => [...men].map(([who, m]) => ({ who: ROSTER[who]!, x: m.x, z: m.z, moves: m.moves })),
+  }
+}
+
+/** In quotation marks, but for one that begins with somebody else's words in them. */
+export const quoted = (text: string): string => (text.startsWith('“') ? text : `“${text}”`)
+
+/** What stands on a card as his sentence is heard once it has stood there long enough: told each frame what stands there. */
+export function createReads(heard: (says: Sentence) => void): (says: Sentence | null, seconds: number) => void {
+  let line: string | null = null, stood = 0
+  return (says, seconds) => {
+    if (says?.told?.line !== line) { line = says?.told?.line ?? null; stood = 0 }
+    if (says?.told && (stood += seconds) >= HEARD) { stood = 0; heard(says) }
+  }
+}
+
+/** The keepers of the zoo's lanes, or an area's, who are one of the six, `frac` of a tick past the run's own. */
+export const lanesOf = (run: Run, frac: number): Ground['lanes'] => run.keepers.flatMap((k) => (k.who === undefined ? [] : [{
+  who: k.who, ...laneKeeper(run, k, frac), idle: run.tick < k.feedUntil, homeward: run.tick >= k.feedUntil && !k.route.some((r, i) => i > k.i && r.feeds >= 0),
+}]))
