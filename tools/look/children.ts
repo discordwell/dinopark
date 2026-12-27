@@ -107,15 +107,23 @@ await driveBuild(3000, async (page, url) => {
     await look(halves[0]!)
     await step(1)
     let most = await playing()
-    for (let i = 0; i < 400 && most.on < 3; i++) { await step(0.3); most = await playing() }
+    for (let i = 0; i < 600 && most.on < 5; i++) { await step(0.3); most = await playing() }
     console.log('children on them', most.on, 'families waiting', most.waits)
     for (const half of halves) { await look(half); await step(0.4); await shot(`day-${half}`) }
     for (let i = 0; i < frames; i++) { await step(0.3); await shot(`day-near-${i}`) }
-    await page.evaluate(() => window.__areas!.step(0.05))
+    const click = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 6, y - 3); await page.mouse.move(x, y); await step(0.25); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.35) }
+    const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.replace(/\s*\n\s*/g, ' / ')).join(' | ').slice(0, 700), q)
     const on = await page.evaluate((p) => window.__areas!.pageOf(p.x, p.z), { x: spec.x + place.at.x, z: spec.z + place.at.z })
-    await page.mouse.move(on.x - 6, on.y - 3); await page.mouse.move(on.x, on.y); await step(0.1); await page.mouse.down(); await page.mouse.up(); await step(0.4)
+    await click(on.x, on.y - 20)
     await shot('day-card')
-    console.log('its card:', await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.gd-card, .panel, .run-said')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.replace(/\s*\n\s*/g, ' / ')).join(' | ').slice(0, 600)))
+    console.log('its card:', await words('.run-piece'))
+    await page.keyboard.press('Escape'); await step(0.3)
+    // Out of the shelf into the hand, over the ground beside it.
+    for (const name of ['Garden', 'Swing']) { const b = page.getByRole('button', { name, exact: name === 'Garden' }).first(), box = await b.boundingBox(); if (box) await click(box.x + box.width / 2, box.y + box.height / 2); else console.log('no button', name) }
+    await page.mouse.move(on.x + 150, on.y + 90); await page.mouse.move(on.x + 160, on.y + 60); await step(0.4)
+    await shot('day-hand')
+    console.log('on the shelf:', await words('.palette'), '| by the hand:', await words('.hand, .run-hand, .tip'))
+    await page.keyboard.press('Escape')
   }
   if (flag('no-night') !== undefined) return
   const isle = place.acts.reduce((i, a) => { const o = areaAct(i, a); return o.ok ? o.isle : i }, kept), night = legsOf(isle).find((a) => a.journey!.leg.kind === 'area' && a.journey!.leg.area === place.area)

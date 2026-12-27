@@ -91,8 +91,9 @@ export const PLAY = {
   reachM: 34,
   /** Ticks of a turn: long enough to see a child go higher, seven seconds at the first speed. */
   ticks: 70,
-  /** The longest a child waits for its turn. */
+  /** The longest a child waits for its turn; and so long it would rather wait for a swing than go to something else that is free. */
   waits: 70,
+  swingFirst: 12,
   /** Metres from it within which whoever came with the child sits down on a bench. */
   benchM: 20,
 } as const

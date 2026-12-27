@@ -34,9 +34,9 @@ function wears(p: NightPiece, corners: SceneryView['corners']): number {
 }
 
 /** R439: how his swing goes at night, with the wind and by itself: radians to each side at the most, seconds to and fro, and metres off within which it is drawn. */
-const WIND = { most: 0.3, beat: 3.1, seen: 60 } as const
-/** How hard it blows, 0 to 1: nothing for a while, and then a gust that comes up and goes. */
-const gust = (seconds: number): number => Math.max(0, 0.62 * Math.sin(seconds * 0.23) + 0.38 * Math.sin(seconds * 0.097 + 1.3))
+const WIND = { most: 0.42, beat: 3.1, seen: 60 } as const
+/** How hard it blows, 0 to 1: next to nothing for a while, and then a gust that comes up and goes. */
+const gust = (seconds: number): number => 0.08 + 0.92 * Math.max(0, 0.62 * Math.sin(seconds * 0.23) + 0.38 * Math.sin(seconds * 0.097 + 1.3))
 /** What hangs on what children play on: the seats of his swings in the wind, the plank of a see-saw on one end. */
 export function ownParts(own: OwnLevel | undefined, corners: SceneryView['corners'], eye: { readonly x: number; readonly z: number }, seconds: number): EntityView[] {
   return (own?.pieces ?? []).flatMap((p) => {

@@ -73,7 +73,7 @@ export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Par
     const from = Math.max(there, ...places.map((k) => free[k]!)), to = from + PLAY.ticks, until = to + walks
     if (from - there > PLAY.waits || until - run.tick > spare) continue
     // One child by itself goes to a see-saw where another sits alone before anything else, and to an empty one last.
-    const cost = from - there + (piece.kind === 'seesaw' && n === 1 ? (alone(run, piece.id) ? -1 : PLAY.waits) : 0)
+    const cost = from - there + (piece.kind === 'seesaw' && n === 1 ? (alone(run, piece.id) ? -1 : PLAY.waits) : piece.kind === 'swing' ? 0 : PLAY.swingFirst)
     if (!best || cost < best.cost) best = { piece: piece.id, play: { out: run.tick, from, to, places }, until, cost }
   }
   return best && { piece: best.piece, play: best.play, until: best.until }
