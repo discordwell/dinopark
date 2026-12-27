@@ -203,6 +203,8 @@ export interface LooseRounds {
   /** They lie on the counter of this kiosk (`LandLevel.things`), and one stands `before` it to take them. */
   readonly kiosk?: string
   readonly before?: Vec2
+  /** 500: a man who died for him left them: his hand goes to him and to his gun as well, wherever that came to lie by him. */
+  readonly his?: readonly Vec2[]
   /** Which way they lie, radians about up. */
   readonly facing: number
   /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. 'lamp' (R381): a hand lamp (handLamp.ts). */

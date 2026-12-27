@@ -380,7 +380,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   for (const r of looseNow(level, b)) {
     if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
     if (r.what === 'roll' && b.hands.roll === true) { if (has) locked(secondRoll(r.id, { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z })); continue }
-    add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
+    for (const p of [r.at, ...(r.his ?? [])]) add({ kind: 'rounds', rounds: r, at: { x: p.x, y: liesAt(level, r) + (p === r.at ? 0.05 : 0.14), z: p.z } }, ARM.metres.rounds)
   }
   return best()
 }
