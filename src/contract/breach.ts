@@ -1193,6 +1193,8 @@ export interface AnimalTickInput {
   readonly trains?: readonly Rumble[]
   /** R389: those at home that go to their fence for him, who stands there quietly (breach/atHome.ts). Absent: none does. */
   readonly homes?: readonly HomePlace[]
+  /** R402: the large animal of a pen that comes under the cabin that hangs over its ground, and where that hangs (breach/underChair.ts). Absent: none does. */
+  readonly chair?: { readonly actor: number; readonly at: Vec2 }
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
   /** R381: his hand lamp burns, and this is the way he points it (as PlayerState.yaw): to whom it shines on he stands in light. Absent: none burns. */

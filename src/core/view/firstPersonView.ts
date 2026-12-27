@@ -98,7 +98,7 @@ import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
-import { liftBelow, liftEntities, liftLamp, liftMoments } from './liftView.ts'
+import { liftBelow, liftEntities, liftLamp, liftMoments, liftSees } from './liftView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2389,14 +2389,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
-    lamps: b.coasters === undefined ? lamps : lampsFromHigh(level, b, lamps),
+    lamps: b.coasters === undefined && b.cables === undefined ? lamps : lampsFromHigh(level, b, lamps),
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...liftMoments(level, b, seconds),...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
-    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(seesOver(level, b), airOf(level, b)) }),
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints,

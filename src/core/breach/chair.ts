@@ -61,7 +61,8 @@ export interface ChairStep { readonly n: CableNight; readonly events: readonly G
 /** One tick of it. `inIt`: he is in it; `works`: what of it his hand is at, held; `pressed`: only now; `low`: he winds on his knees. */
 export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, line: number, tick: Tick, his: { readonly inIt: boolean; readonly works: ChairPart | null; readonly pressed: boolean; readonly low: boolean }): ChairStep {
   const { lift } = c, events: GameEvent[] = [], since = ((tick as number) - (given.chair!.since as number)) / TICK_HZ
-  let n = given, x = given.chair!
+  const { winds: _wound, ...was_ } = given.chair!
+  let n = given, x: ChairNight = was_
   const say = (what: CableEvent['what']): void => { const p = cabinNow(c, n, n.cabin); events.push({ kind: 'cable', line, at: { x: p.x, z: p.z, y: p.y }, what }) }
   const does = (to: ChairNight['does'], more: Partial<ChairNight> = {}): void => { x = { ...x, ...more, does: to, since: tick } }
   const press = (part: ChairPart): boolean => his.pressed && his.works === part
@@ -102,7 +103,7 @@ export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, li
     case 'hangs': {
       const was = x.wound ?? 0, now = his.works === 'crank' ? was + (DT / C.winds) * (his.low ? C.quietly : 1) : was
       if (Math.floor(now * TEETH) > Math.floor(was * TEETH)) say('tooth')
-      x = { ...x, wound: Math.min(1, now) }
+      x = { ...x, wound: Math.min(1, now), ...(his.works === 'crank' ? { winds: true as const } : {}) }
       if (now >= 1 || since >= C.waits) { does('goes', { wound: 1 }); say('lets') }
       break
     }

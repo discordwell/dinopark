@@ -41,7 +41,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const cloth = bunting(stage.root)
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
-  const { drops, feet, shelter } = squall(ground)
+  const { drops, feet, thins, shelter } = squall(ground)
   stage.root.add(drops)
   const indoors = { value: false }
   const buried = { value: false }
@@ -126,6 +126,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
+      thins.value = Math.min(1, Math.max(0, (over.value - 0.9) / 0.8))
       rainClock.value = seconds % 60
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'

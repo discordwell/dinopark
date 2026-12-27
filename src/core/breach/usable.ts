@@ -193,6 +193,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
 /** What use works of his gondola from where he is, with how far off his look it is. */
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
 const ROPE_PITCH = -0.3
+/** R402: he looks at the lamp of the high land's cabin when it is no farther off his look than this, across, and he looks no farther down, radians. */
+const LAMP_LOOK = { across: 0.21, down: -0.22 } as const
 function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; readonly off: number }[] {
   if (b.cables === undefined && b.coasters === undefined) return []
   const lines = b.cables === undefined ? [] : (level.own?.lines ?? [])
@@ -225,7 +227,12 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
       if (up.line !== line) return
       // What is worked in it is within an arm of him wherever he stands; what he has hold of stays in his hand, wherever he looks.
       const held = b.useHeld && (n.chair.does === 'hangs' || (n.chair.does === 'stands' && (n.chair.pull ?? 0) > 0)) ? (n.chair.does === 'hangs' ? 'crank' : 'brake') : null
-      for (const part of chairParts(n.chair)) { const p = handAt({ ...up.at, facing: up.facing }, part); add({ kind: 'chair', line, part, at: p }, part === held && offLook(at, yaw, p) < 1.9 ? -1 : offLook(at, yaw, p)) }
+      for (const part of chairParts(n.chair)) {
+        const p = handAt({ ...up.at, facing: up.facing }, part), off = offLook(at, yaw, p)
+        // The hand is for the brake and the crank; to the lamp it goes when he looks at the lamp and not only that way (by hand, 2026-12-27: with a pair on the stair he put the lamp out in place of letting go).
+        if (part === 'lamp' && (off > LAMP_LOOK.across || player.pitch < LAMP_LOOK.down)) continue
+        add({ kind: 'chair', line, part, at: p }, part === held && off < 1.9 ? -1 : off)
+      }
       return
     }
     if (up?.on === 'cabin') {

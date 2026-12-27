@@ -11,7 +11,7 @@ import type { SceneryKind } from '../core/data/scenery.ts'
 import type { Moment } from '../core/frontback/park.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, PenId, SiteCell, Tick } from './ids.ts'
-import type { SpeciesId } from './park.ts'
+import type { PackSpecies, SpeciesId } from './park.ts'
 
 /** The side a piece's front faces (src/core/frontback/park.ts Turn). */
 export type OwnTurn = 'north' | 'east' | 'south' | 'west'
@@ -310,6 +310,26 @@ export interface ChairNight {
   /** Seconds its brake has been pulled at the first station; how far it has been wound out of the dip, 0 to 1 (1: it is past it). */
   readonly pull?: number
   readonly wound?: number
+  /** The crank goes round this tick. */
+  readonly winds?: true
+  /** Who has come under it and looks up. Absent: nobody has. */
+  readonly under?: UnderChair
+  /** The sky lit up last. */
+  readonly sky?: Tick
+}
+/** One that has come under the cabin in the dip (src/core/breach/underChair.ts). `looks` up; `warns`; `strikes`: it has drawn back, and is up at it in a moment; `gone`: it has let it be. */
+export interface UnderChair {
+  readonly actor: ActorId
+  readonly kind: SpeciesId | PackSpecies
+  /** A large one of a pen, which comes no farther than its fence: whose ground that is. Absent: one of a pair. */
+  readonly pen?: PenId
+  readonly does: 'comes' | 'looks' | 'warns' | 'strikes' | 'gone'
+  readonly since: Tick
+  readonly knows: number
+  /** Seconds it has known nothing of him; blows it has struck, and the last. */
+  readonly calm: number
+  readonly blows: number
+  readonly struck?: Tick
 }
 /** What of it his hands work. */
 export type ChairPart = 'brake' | 'lamp' | 'crank'
@@ -329,8 +349,11 @@ export interface CableEvent {
   readonly line: number
   readonly at: Spot
   /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`).
-   * R402, the high land's: its brake `lets` go and `bites`; it `hangs` in the dip; a tooth of the crank (`tooth`); its `lamp` out or lit; it is let down the shaft (`lowers`) and `lands` in the hall. */
-  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands'
+   * R402, the high land's: its brake `lets` go and `bites`; it `hangs` in the dip; a tooth of the crank (`tooth`); its `lamp` out or lit; it is let down the shaft (`lowers`) and `lands` in the hall; what is under it `looks` up, `warns`, draws back (`draws`),
+   * has struck it (`knock`) and lets it be (`leaves`); and the `sky` lights up. */
+  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands' | 'looks' | 'warns' | 'draws' | 'knock' | 'leaves' | 'sky'
+  /** Whose doing it is. */
+  readonly by?: SpeciesId | PackSpecies
 }
 
 /**

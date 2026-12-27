@@ -10,7 +10,8 @@ import { outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
 import { cabinNow } from '../breach/cableways.ts'
 import { isLift, type LiftLine } from '../breach/chair.ts'
 import { depthUnder } from '../breach/roomPlace.ts'
-import { CHAIR, CHAIR_HANDS as HANDS, LIFT } from '../data/chair.ts'
+import { overTheGround } from '../breach/aloft.ts'
+import { CHAIR, CHAIR_HANDS as HANDS, LIFT, SKY } from '../data/chair.ts'
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
 import { WARNING } from '../data/look.ts'
 import { CABIN, CABLE } from '../data/ownNight.ts'
@@ -20,6 +21,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { COMFORT } from './comfort.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** From here on a cabin's variant is that of the one that goes to the hall: its lamp hangs before him (looks/brochure/gondola/night.ts). */
@@ -90,6 +92,23 @@ export function liftMoments(level: BreachLevel, b: BreachState, seconds: number)
 }
 /** So far off it is heard, metres. */
 const HEARD = 60
+
+/** How bright the sky stands over the high land now, 0 to 1: a flicker, and then a full second of it (SKY.beats). */
+export function skyLit(level: BreachLevel, b: BreachState): number {
+  const sky = liftNow(level, b)?.n.chair!.sky
+  if (sky === undefined || b.player.underground !== null) return 0
+  const t = (b.tick - sky) / TICK_HZ
+  return COMFORT.flash * SKY.beats.reduce((most, [at, how, holds, gone]) => Math.max(most, t < at || t >= at + gone ? 0 : t <= at + holds ? how : how * (1 - (t - at - holds) / (gone - holds))), 0)
+}
+/** How far he sees from the cabin (FirstPersonView.over): the haze goes back with his height, and by lightning the whole of the area is there. Null: he is not in it. */
+export function liftSees(level: BreachLevel, b: BreachState): number | null {
+  const now = liftNow(level, b), { up } = b.player
+  if (now === null || up?.on !== 'cabin' || up.line !== now.line || b.player.underground !== null) return null
+  const S = SKY.up, high = Math.max(0, Math.min(1, (up.at.y - groundAt(level, up.at) - S.from) / (S.to - S.from))), hazy = Math.min(1, Math.max(0, (overTheGround(level, b.player) - 2.4) / 4.6)), over = hazy + (S.over - 1) * high
+  return over + (SKY.over - over) * skyLit(level, b)
+}
+/** Whether he is up so high in it that every lamp of the area that burns is a point of light to him. */
+export const liftHigh = (level: BreachLevel, b: BreachState): boolean => (liftSees(level, b) ?? 0) > 1.25
 
 /** The one lamp on the house over the shaft, which burns all night. */
 export function shaftLamp(level: BreachLevel, b: BreachState): LampView | null {

@@ -24,6 +24,7 @@ import { hash } from '../land/ground.ts'
 import { besideCabin, intoCabin, isInCabin, outOfCabin, type Pose } from './cabin.ts'
 import { cabinNow, cabinSpot } from './cableways.ts'
 import { isLift, letDown, startChair, stepChair } from './chair.ts'
+import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
@@ -269,6 +270,14 @@ export function fallen(before: PlayerState, b: BreachState, events: GameEvent[])
 export function humsOf(level: BreachLevel, b: Pick<BreachState, 'cables' | 'player'>): readonly Hum[] | undefined {
   if (b.cables === undefined) return undefined
   return b.cables.flatMap((n, line): Hum[] => {
+    const own = linesOf(level)[line]!
+    // R402: the high land's has no motor: it is heard by its wheels and by the crank, and what goes along below waits for him by the house over the shaft.
+    if (n.chair !== undefined && isLift(own)) {
+      const up = b.player.up, his = up?.on === 'cabin' && up.line === line
+      if (!his || !['goes', 'held', 'hangs'].includes(n.chair.does)) return []
+      const at = cabinNow(own, n, n.cabin), { metres, moves, lets } = chairHeard(own, n, b.player.stance === 'crouch')
+      return [{ line, at: { x: at.x, z: at.z, y: at.y }, side: { x: exact.cos(at.facing), z: -exact.sin(at.facing) }, moves, metres, stair: own.lift.shaft.at, his, lift: true, ...(lets ? { lets: true as const } : {}) }]
+    }
     if (!motorRuns(n) && n.phase !== 'stuck') return []
     const c = linesOf(level)[line]!, at = cabinSpot(c, n.run, n.cabin), up = b.player.up
     return [{ line, at: { x: at.x, z: at.z, y: at.y }, side: { x: exact.cos(at.facing), z: -exact.sin(at.facing) }, moves: n.phase === 'comes' || n.phase === 'carries', metres: n.phase === 'stuck' ? 0 : n.phase === 'waits' ? CABLE_HEARD.waits : CABLE_HEARD.hum, stair: c.stations[n.station]!.stair.foot, his: up?.on === 'cabin' && up.line === line && up.cabin === n.cabin }]

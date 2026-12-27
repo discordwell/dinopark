@@ -54,6 +54,7 @@ import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
 import { roundSleepers, stepWayIn, wayInput } from '../breach/wayIn.ts'
+import { chairOver, stepUnder } from '../breach/underChair.ts'
 import { rideInput } from '../breach/rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
 import { stepPens } from '../breach/animals/holders.ts'
@@ -197,7 +198,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (b.rooms !== undefined) {
     b = layTrolley(level, stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events))
     // R402: what lives in the area's own way down.
-    b = stepWayIn(level, b, before, events)
+    b = stepUnder(level, stepWayIn(level, b, before, events), before, events)
     player = b.player
   }
 
@@ -351,6 +352,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
+    ...((chair) => (chair === undefined ? {} : { chair }))(chairOver(level, b)),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),

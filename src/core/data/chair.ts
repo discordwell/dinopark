@@ -53,6 +53,32 @@ export const CHAIR = {
   steps: 0.8,
 } as const
 
+/**
+ * What comes under it while it hangs in the dip, and looks up (breach/underChair.ts): a large animal whose own ground it hangs over or beside, else a pair that has gone along by the sound of its wheels. It `knows` of him, 0 to 1, by what
+ * he does, a share a second: that the lamp burns, that he winds (or winds low and slowly), that he stands, that he goes about in it. Dark, low and still it `settles`, and so slowly that he has it standing there and breathing for about half a
+ * minute, which is the best of the way; at nothing for `lets` seconds it drops its head and goes, and minds nothing of it for `leaves`, but the crank wound loud. From `warns` on it growls, and `warned` seconds later at the soonest, knowing, it
+ * rears up at the side (`draws`: seen and heard) and has its claws or its nose on the edge of the cabin: whoever stands there is raked, and hurt if he was whole; whoever is low has it over him. Nobody is pulled out and nobody dies. The
+ * cabin is knocked `shoves` of its way out of the dip by it, so that nobody hangs there for ever. No line and no sign says any of it. (The coordinating session, 2026-12-27: "one that looks up and then stands, breathing, is worth more than one that jumps".)
+ */
+export const UNDER = {
+  /** So near it a pair is under it; and a pen's own ground is near enough for what lives there to come to its fence for it. */
+  near: 10, penMetres: 7,
+  /** So long it hangs before anything under it looks up. */
+  still: 2.2,
+  begins: 0.45, back: 0.62,
+  lit: 0.13, winds: 0.27, quietly: 0.05, stands: 0.07, moves: 0.1, settles: 0.02,
+  warns: 0.6, eases: 0.5, warned: 3, draws: 0.9, after: 0.5, shoves: 0.3, lets: 5, leaves: 45,
+  /** How far off its wheels are heard as it goes, and as it runs down into the dip; the crank, loud and low; it hangs, and is not. */
+  heard: { goes: 45, down: 130, winds: 45, quietly: 12 },
+} as const
+
+/**
+ * What this way gives and no other does: he sees the whole area (the coordinating session, 2026-12-27: "he should be able to say afterwards there are two by the pond"). The haze goes back with his height (`up`: metres of his floor over the
+ * ground, and what FirstPersonView.over is up there). And lightning, as he comes over the tower before the dip and the one after it, a little (`after`) after something has come under it, and now and then as he goes (`every` seconds at the
+ * least): it stands for a full second (`beats`: when, how bright, till when it holds, and gone by), and shows the land as far as `over`, with whoever walks there where he truly is.
+ */
+export const SKY = { every: 14, after: 1.4, over: 4.6, up: { from: 4, to: 12, over: 1.9 }, beats: [[0, 0.55, 0.05, 0.12], [0.16, 1, 0.95, 1.55]] as readonly (readonly [at: number, how: number, holds: number, gone: number])[] } as const
+
 /** Where his hands find what is worked in it, in the cabin's frame: x toward its door, z the way it goes, over its floor. */
 export const CHAIR_HANDS = {
   brake: { x: 0.42, y: 1.02, z: 1.18 },

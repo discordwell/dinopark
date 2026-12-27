@@ -2,6 +2,7 @@
 //   node tools/look/lift-frames.ts OUT [--at=gate,board,deck,cabin,brake,crest,down,hangs,under,crank,over,house,sinks,well,hall,off] [--seed=4] [--days=16] [--size=800x450] [--his] [--island=FILE.v8] [--states]
 //   gate  as he comes in by it, looking to the first board; board: ten metres before it; stair: at the foot of the station's; deck: at the head of it; cabin: before its door; brake: in it, looking to the brake
 //   crest over the first high tower; down: into the dip; hangs: at the bottom of it, looking on; under: over its side, down; crank: his hand at it; over: past the second tower; house: coming in over the shaft
+//   sky, sky-left, sky-right: half a second into the first lightning, on ahead and out over each side (with --hunters those that walk there); looks, looks2: over either side in the dip, by lightning, whoever has come under it
 //   sinks: let down through the house; well: in the shaft; hall: coming out of the shaft's end; there: over the basin; off: set down, the siren before him
 //   --his hangs a gondola of the player's own on the high land first; --states only writes dist/look-states/lift-AT.json, to be played from (tools/proof/hand.ts)
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -57,6 +58,8 @@ function ridden(): Map<string, BreachAct> {
   for (let i = 0; i < 200 * TICK_HZ; i++) {
     const b = state.breach, p = b.player, x: ChairNight = b.cables![line]!.chair!, run = b.cables![line]!.run, pose = cabinNow(c, b.cables![line]!, 0), t = ((b.tick as number) - (x.since as number)) / TICK_HZ, ahead = yawTo({ x: 0, z: 0 }, { x: Math.sin(pose.facing), z: Math.cos(pose.facing) })
     const look = (to: number): number => Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw))
+    // Half a second into the first lightning, on ahead and out over each side; and what is under him in the dip by its own.
+    if (x.sky !== undefined && b.tick - x.sky === Math.round(0.5 * TICK_HZ)) { if (x.does === 'hangs') { keep('looks', -Math.PI / 2, -0.75); keep('looks2', Math.PI / 2, -0.75) } else { keep('sky', 0, -0.16); keep('sky-left', Math.PI / 2, -0.2); keep('sky-right', -Math.PI / 2, -0.2) } }
     let input: FirstPersonInput = IDLE_INPUT
     if (p.up === undefined && p.underground === null) input = { ...IDLE_INPUT, yawDelta: look(yawTo(p.at, pose)), moveZ: 1 }
     else if (x.does === 'stands') { const at = look(yawTo(p.at, handAt(pose, 'brake'))); if (t > 0 && Math.abs(at) < 0.02) keep('brake', 0, -0.35); const u = usableOf(level, b); input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, at)), use: Math.abs(at) < 0.1 && u?.kind === 'chair' && u.part === 'brake' && kept.has('brake') } }
