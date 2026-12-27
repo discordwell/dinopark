@@ -125,7 +125,7 @@ const TRAIN_LAMPS = { metres: 46, wide: 0.35 } as const
 export const bigWatches = (b: BreachState): boolean => ridesIt(b) && b.headline.hunt?.leg === 'train' && distance(b.headline.at, b.player.at) < BIG_EYES
 const BIG_EYES = 55
 /** Seconds it is off the ground; at its highest so far beside the middle of the car and its feet so far under the rails, metres; and how far before the car it is as it leaves the ground. */
-const SPRINGS = { seconds: 0.95, aside: 1.75, under: 1.15, ahead: 5 } as const
+const SPRINGS = { seconds: 0.95, aside: 1.95, under: 0.5, ahead: 5 } as const
 
 /** Seconds of his ride until its front car is so far along the rails. */
 const secondsTo = (c: CoasterWay, m: number): number => (c.ride.find((p) => p.m >= m) ?? c.ride.at(-1)!).t
