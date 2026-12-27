@@ -338,6 +338,8 @@ export interface Isle {
   readonly lastOver: number
   /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
   readonly big: { readonly on: number; readonly came: number | null } | null
+  /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
+  readonly sat?: number
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
   /** The names of animals sold or dead, the latest last: no newcomer is given one for a long while (names.ts). */

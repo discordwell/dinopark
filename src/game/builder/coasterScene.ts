@@ -57,6 +57,8 @@ export interface CoasterModel {
   readonly clock: number
   /** A train going round by itself, on a standing coaster or on the drawn one: squares along it. */
   readonly test: { readonly coaster: number | null; readonly s: number } | null
+  /** The train he sits in himself (R405): its front car is drawn as from in it, and his guests sit behind him. */
+  readonly mine?: { readonly coaster: number; readonly train: number; /** Where it is, squares along, when it goes out for him alone. */ readonly s?: number } | null
   /** A piece of a standing one that is picked, to be changed. */
   readonly picked?: { readonly coaster: number; readonly piece: number } | null
   /** Half the view's height in metres. */
@@ -122,6 +124,8 @@ export interface CoasterScene {
   frame(m: CoasterModel, seconds: number): { readonly still: string; readonly moving: string }
   /** Where a person in a train sits, `k` of its seats; null when that coaster is not drawn. */
   seat(coaster: number, train: number, k: number): Placed | null
+  /** The front car of a train; null when it is not drawn. */
+  front(coaster: number, train: number): Object3D | null
   /** The front car of the train that goes round by itself. */
   testAt(): Placed | null
   dispose(): void
@@ -174,7 +178,7 @@ export function createCoasterScene(): CoasterScene {
     if (parts[part]) moving.add(parts[part]!.asset.root)
   }
 
-  interface Dress { readonly ink: CoasterInks; readonly head: CoasterHead | null }
+  interface Dress { readonly ink: CoasterInks; readonly head: CoasterHead | null; /** Seen from its front seat. */ readonly seated?: boolean }
   /** The front car's head: whose, as it is painted and was born, or as it was when it stood here last. */
   const headFor = (park: FbPark, h: CoasterHead | undefined): CoasterHead | null => {
     const p = h && penById(park, h.pen)
@@ -183,15 +187,15 @@ export function createCoasterScene(): CoasterScene {
   const headKey = (h: CoasterHead | null): string => (h ? `${h.species}:${h.coat ?? ''}:${JSON.stringify(h.genes ?? '')}` : '')
   const heads = new Map<string, BufferGeometry | null>()
   const carsFor = (key: string, trains: readonly Dress[]): Cars => {
-    const copies = trains.flatMap(({ ink, head }) => Array.from({ length: COASTER_RUN.cars }, (_, i) => {
-      const asset = coaster.car(stock, i === 0, ink), hk = i ? '' : headKey(head)
+    const copies = trains.flatMap(({ ink, head, seated = false }) => Array.from({ length: COASTER_RUN.cars }, (_, i) => {
+      const own = seated && i === 0, asset = own ? coaster.seat(stock, ink) : coaster.car(stock, i === 0, ink), hk = i ? '' : headKey(head)
       if (hk) {
         if (!heads.has(hk)) { const { asset: name } = SPECIES[head!.species]; heads.set(hk, headPiece(getAsset(name, assetSpec(name).size, 0, 'builder', head!.genes ? lookOf(head!.species, head!.genes) : undefined), head!.coat ?? null)) }
         const geometry = heads.get(hk)
         // Its own copy: a car that goes takes what it wears with it.
-        if (geometry) { const worn = new Mesh(geometry.clone(), stock.stock); worn.position.set(...coaster.nose); asset.root.add(worn) }
+        if (geometry) { const worn = new Mesh(geometry.clone(), stock.stock); if (own) lowBefore(worn); else worn.position.set(...coaster.nose); asset.root.add(worn) }
       }
-      return { key: `${i ? 'car' : `front${hk}`}:${Object.values(ink).join()}`, asset }
+      return { key: `${i ? 'car' : `${own ? 'seat' : 'front'}${hk}`}:${Object.values(ink).join()}`, asset }
     }))
     const batch = batchCopies(copies)
     moving.add(batch.root)
@@ -318,13 +322,13 @@ export function createCoasterScene(): CoasterScene {
       }))
 
       // The trains.
-      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}`).join('|')
-      if (ck !== (cars?.key ?? '')) { dropCars(cars); cars = running.length ? carsFor(ck, running.flatMap((c) => Array.from({ length: c.trains }, () => ({ ink: inksOf(c.ink), head: headFor(park, c.head) })))) : null }
+      const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}:${headKey(headFor(park, c.head))}${m.mine?.coaster === c.id ? `@${m.mine.train}` : ''}`).join('|')
+      if (ck !== (cars?.key ?? '')) { dropCars(cars); cars = running.length ? carsFor(ck, running.flatMap((c) => Array.from({ length: c.trains }, (_, i) => ({ ink: inksOf(c.ink), head: headFor(park, c.head), seated: m.mine?.coaster === c.id && m.mine.train === i })))) : null }
       const size = sizeOf(m.half)
       let k = 0
       for (const c of running) {
         const run = runFor(c)!
-        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.s + STANDS_AHEAD, j, size) }
+        for (let i = 0; i < c.trains; i++) { const s = (m.mine?.coaster === c.id && m.mine.train === i ? m.mine.s : undefined) ?? trainAt(run, c.trains, i, m.clock).s; for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, s + STANDS_AHEAD, j, size) }
       }
       cars?.batch.update()
 
@@ -345,11 +349,24 @@ export function createCoasterScene(): CoasterScene {
       for (const c of model.coasters) {
         if (model.resting.has(c.id)) continue
         if (c.id === id) {
+          // He has the front bench to himself: whoever sat there sits behind him, and for the last two there is no seat.
+          if (model.mine?.coaster === id && model.mine.train === train) k += 2
+          if (k >= COASTER_RUN.cars * COASTER_RUN.seats) return NOWHERE
           const car = cars?.copies[from + train * COASTER_RUN.cars + Math.floor(k / COASTER_RUN.seats)]?.root, seat = coaster.seats[k % COASTER_RUN.seats]!
           if (!car) return null
           const p = new Vector3(...seat).applyMatrix4(car.matrixWorld), ahead = new Vector3(0, 0, 1).transformDirection(car.matrixWorld)
           return { x: p.x, y: p.y, z: p.z, facing: Math.atan2(ahead.x, ahead.z) }
         }
+        from += c.trains * COASTER_RUN.cars
+      }
+      return null
+    },
+    front(id, train) {
+      if (!model || model.resting.has(id)) return null
+      let from = 0
+      for (const c of model.coasters) {
+        if (model.resting.has(c.id)) continue
+        if (c.id === id) return cars?.copies[from + train * COASTER_RUN.cars]?.root ?? null
         from += c.trains * COASTER_RUN.cars
       }
       return null
@@ -363,6 +380,20 @@ export function createCoasterScene(): CoasterScene {
       still.removeFromParent(); moving.removeFromParent()
     },
   }
+}
+/** Out of every sight, under the ground: for somebody a train has no seat for. */
+const NOWHERE: Placed = { x: 0, y: -60, z: 0, facing: 0 }
+/**
+ * The head on the bow as he sees it who sits behind it: from the back and low, so that no more of it than its crown, its frill or its horns stands over the
+ * lower edge of what he sees. `eye`: metres his eyes are over the rails and before the middle of the car; `under`: how far down, for each metre ahead, it has to stay.
+ */
+const LOW = { scale: 0.62, z: 2.05, eye: { y: 2.45, z: -0.25 }, under: 0.52 } as const
+function lowBefore(worn: Mesh): void {
+  const p = worn.geometry.getAttribute('position')
+  let y = Infinity
+  for (let i = 0; i < p.count; i++) y = Math.min(y, LOW.eye.y - LOW.under * (LOW.z + p.getZ(i) * LOW.scale - LOW.eye.z) - p.getY(i) * LOW.scale)
+  worn.scale.setScalar(LOW.scale)
+  worn.position.set(0, y, LOW.z)
 }
 /** Squares the front of a standing train is ahead of the middle of the station. */
 const STANDS_AHEAD = 0.35

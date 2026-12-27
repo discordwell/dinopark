@@ -110,6 +110,8 @@ function made(park: FbPark): RideRoom {
   }
 }
 
+/** Metres across a flat thing in a pen may be and still be a flower, and not its ground. */
+const FLOWER = 6
 /** The pens' insides as they were first made, by what is drawn of them now. */
 const whole = new WeakMap<Object3D, { readonly of: BufferGeometry; readonly key: string }>()
 /**
@@ -138,7 +140,8 @@ function without(of: BufferGeometry, parts: readonly number[], mesh: Mesh, room:
       const x = p.getX(k), y = p.getY(k), z = p.getZ(k), wx = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!, wy = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!, wz = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!
       x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz); low = Math.min(low, wy); top = Math.max(top, wy)
     }
-    const flat = top - low < 0.25 && low < 0.3, struck = !flat && b > a && room.strikes((x0 + x1) / 2, (z0 + z1) / 2, Math.min(x1 - x0, z1 - z0) / 2, low, top)
+    // What lies flat is let be, but for a flower on the floor of the glass.
+    const wide = Math.min(x1 - x0, z1 - z0), flat = top - low < 0.25 && low < 0.3, struck = b > a && (flat ? wide < FLOWER && room.strikes((x0 + x1) / 2, (z0 + z1) / 2, wide / 2, 0.8, 1.6) : room.strikes((x0 + x1) / 2, (z0 + z1) / 2, wide / 2, low, top))
     if (struck) gone += b - a
     else { const last = keeps.at(-1)!; if (last[1] === a) last[1] = b; else keeps.push([a, b]) }
   })

@@ -23,6 +23,9 @@ import { SAY } from './areasWords.ts'
 import { isleNo } from './isleNo.ts'
 
 export interface AreaLineHost {
+  /** He may sit in his rides himself (R405), and does. */
+  seat(): boolean
+  sits(ride: number): void
   isle(): Isle
   active(): HeartId
   /** An act on this area's site. */
@@ -69,7 +72,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), pageOf: host.pageOf, point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       rode: (ride) => { const run = host.run(id); return run ? rodeIn(run, ride) : null },
-      coasters: () => true, look: host.look,
+      coasters: () => true, look: host.look, seat: host.seat, sits: host.sits,
       riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: host.aside, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {

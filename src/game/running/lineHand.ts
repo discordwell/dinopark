@@ -12,6 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
+import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
@@ -30,7 +31,7 @@ import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { GLASS_ANSWERS } from '../../core/data/tunnel.ts'
-import { cabinAt, roundFor } from '../../core/frontback/cabins.ts'
+import { cabinAt, roundFor, type CabinAt, type Round } from '../../core/frontback/cabins.ts'
 import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
 import type { GlassNow, Passer } from './atGlass.ts'
 import { createLineCard, soFar, type LineCardView } from './lineCard.ts'
@@ -314,6 +315,7 @@ export function createLineHand(host: OneRideHost): LineHand {
           break
         case 'ride': return ride()
         case 'skip': test = null; break
+        case 'seat': if (line) host.sits?.(line.id); break
         case 'open': if (setLine({ open: true })) host.play('line.open'); break
         case 'build': return build()
         case 'mark': {
@@ -381,7 +383,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const at_ = line && picked !== null ? line.posts[picked] : undefined, tower = at_ && at_.what !== 'station' ? at_ : null
     const theme = r.themes[0]
     return {
-      id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
+      id: line ? line.id : 'drawn', name: line ? line.name : null, ...(line && host.seat?.() ? { seat: SEAT_WORDS.cabin } : {}), line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null), here: line?.open ? host.here?.(line.id) ?? null : null,
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, cuts: does(park, s.posts, s.ring).cuts ?? null, takes: does(park, s.posts, s.ring).takes ?? null, says: (does(park, s.posts, s.ring).says ?? []).map((q) => q.text), stuck: stuck()?.says ?? does(park, s.posts, s.ring).no ?? null },
@@ -407,6 +409,12 @@ export function createLineHand(host: OneRideHost): LineHand {
   const BACK_SECONDS = 12
 
   let ridden = 0, diveAt = -9
+  /** The cabin he sits in himself (R405), and which is at an end of its line next, asked anew each tick. */
+  let mine: { readonly ride: number; readonly k: number } | null = null
+  /** From when he waits for a cabin till he is up again its cable runs on, whatever the hour: since which tick, and what the rides' clock was then. */
+  let runsFor: { readonly ride: number; readonly tick: number; readonly ridden: number } | null = null
+  let nextOf: { readonly round: Round; readonly cabins: number; readonly now: number; readonly is: { readonly k: number; readonly at: number; readonly post: number } | null } | null = null
+  const ends = (l: FbLine, c: CabinAt): boolean => (l.ring ? c.stand === 0 : c.turns)
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
   const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
@@ -427,6 +435,30 @@ export function createLineHand(host: OneRideHost): LineHand {
     saysAt: (x, y) => over.saysAt(x, y),
     tunes: () => lines().filter((l) => l.open && l.tune !== 'none').map((l) => { const p = postAt(l.posts[0]!); return { tune: l.tune, at: { x: p.x * M, z: p.y * M } } }),
     seat: scene.seat,
+    car(id, k) {
+      const park = host.park(), l = lineById(park, id), car = scene.cabin(id, k)
+      if (!l || !car) return null
+      const round = roundFor(park, l), c = cabinAt(round, l, k, ridden), here = ropeAt(round.rope, c.s), on = ropeAt(round.rope, c.s + 0.1 * c.way)
+      const dive = divesOf(round.rope, l.posts).find((d) => d.way === c.way && Math.abs(d.at - c.s) < 0.4)
+      // He gets off where the line ends, or where he got on if it goes round: a station it only calls at is on his way.
+      return { car, kind: l.cabin, stands: c.stand !== null && ends(l, c), v: c.stand === null ? CABIN_GOES * M : 0, slope: (on.h - here.h) / (0.1 * M), chain: false, glass: here.h < TUNNEL.floorM + LINE.hangM + 0.6, falls: dive ? 8 + 4 * dive.deep : 0, riders: host.riders?.(id, k) ?? 0 }
+    },
+    next(id) {
+      const park = host.park(), l = lineById(park, id)
+      if (!l?.open) return null
+      const round = roundFor(park, l), now = Math.floor(ridden)
+      if (nextOf?.round !== round || nextOf.cabins !== l.cabins || nextOf.now !== now) {
+        let is: { k: number; at: number; post: number } | null = null
+        // From either end of it, whichever has one first. (After nightfall the cable is started once more for him.)
+        for (let dt = 0; is === null && dt < round.ticks / l.cabins + 40; dt++) for (let k = 0; k < l.cabins && is === null; k++) { const c = cabinAt(round, l, k, now + dt); if (c.stand !== null && ends(l, c) && c.into < LINE_CABINS.standTicks - 6) is = { k, at: now + dt, post: c.stand } }
+        nextOf = { round, cabins: l.cabins, now, is }
+      }
+      if (!nextOf.is) return null
+      const p = postAt(l.posts[nextOf.is.post]!)
+      return { k: nextOf.is.k, ticks: nextOf.is.at - now, at: { x: p.x * M, z: p.y * M } }
+    },
+    mine(at) { mine = at; if (!at) runsFor = null },
+    waits(at) { runsFor = at === null ? null : { ride: at, tick: tickWas, ridden } },
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {
@@ -556,7 +588,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds
-      ridden = lineClock(tick)
+      ridden = runsFor ? runsFor.ridden + Math.max(0, tick - runsFor.tick) : lineClock(tick)
       halfNow = half
       const park = host.park()
       if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }
@@ -597,7 +629,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       }
       const shown = lines().filter((l) => l.id !== dragged && l.id !== draft.of?.id)
       if (half < HEARD_WITHIN) for (const l of shown) if (l.open) hearDives(park, l, half)
-      const keys = scene.frame({ park, face: host.face?.() ?? null, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
+      const keys = scene.frame({ park, face: host.face?.() ?? null, lines: shown, drawn, clock: ridden, mine: mine && { line: mine.ride, cabin: mine.k }, test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
       return { still: scene.still, moving: scene.moving, keys }
     },
     card(topRoom) {

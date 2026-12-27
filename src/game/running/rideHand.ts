@@ -58,6 +58,28 @@ export interface RideHost {
   does?(action: Action): LineDoes
   /** On the island: how many come to ride one that stands, and what else it is to the place, in words for its card. */
   here?(ride: number): { readonly guests: number; readonly says: string } | null
+  /** He may sit in a ride of his himself (R405). Absent, or false: there is no such thing, and nothing says a word of it. */
+  seat?(): boolean
+  /** And he sits down in this one. */
+  sits?(ride: number): void
+}
+/** A train or a cabin as it is now. */
+export interface CarNow {
+  /** Its front car, or the cabin, in its own metres: +Z ahead. */
+  readonly car: Object3D
+  readonly kind: 'train' | 'closed' | 'chair' | 'glass'
+  /** It stands, and people get on and off. */
+  readonly stands: boolean
+  /** Metres a second it goes by its own measure, and how it climbs: metres a metre. */
+  readonly v: number
+  readonly slope: number
+  /** A chain takes it up; it runs in glass. */
+  readonly chain: boolean
+  readonly glass: boolean
+  /** Metres it falls from here to where it stops falling. */
+  readonly falls: number
+  /** People in it. */
+  readonly riders: number
 }
 /** What a hand of one kind of ride is lent beside that. */
 export interface OneRideHost extends RideHost {
@@ -97,6 +119,17 @@ export interface RideHand {
   /** Where the `k`th person of a cabin or a train sits. */
   seat(ride: number, car: number, k: number): Placed | null
   readonly els: readonly HTMLElement[]
+  /** A train or a cabin of a ride as it is now, for whoever sits in it (R405). */
+  car(ride: number, k: number): CarNow | null
+  /**
+   * Which of them is in the station next and takes people on, in how many ticks, and where, in the site's metres; null for a ride that is not open. When the last of them is
+   * home one goes out once more for him, and he has it to himself.
+   */
+  next(ride: number): { readonly k: number; readonly ticks: number; readonly at: { readonly x: number; readonly z: number } } | null
+  /** The one he sits in: it is drawn for him, and his guests sit behind him. */
+  mine(at: { readonly ride: number; readonly k: number } | null): void
+  /** He waits for one of this ride's; null: no more. */
+  waits(ride: number | null): void
   /** What a sign over the park says, pointed at (rideMarks.ts). */
   saysAt(x: number, y: number): string | null
   dispose(): void
@@ -137,6 +170,7 @@ export function createRideHand(host: RideHost): AllRides {
   const line = createLineHand({ ...host, park: host.park, playTune, opened() { coaster.putDown(); coaster.close(); host.opened() } })
   const coaster = createCoasterHand({ ...host, park: host.park, playTune, opened() { line.putDown(); line.close(); host.opened() } })
   const both = [line, coaster] as const, still = new Group(), moving = new Group()
+  const of = (ride: number): OneRideHand => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line)
   /** The one in use. */
   const now = (): OneRideHand => both.find((h) => h.holding()) ?? both.find((h) => h.showing()) ?? line
 
@@ -184,7 +218,11 @@ export function createRideHand(host: RideHost): AllRides {
     },
     card(top) { for (const h of both) h.card(top) },
     window: () => line.window() ?? coaster.window(),
-    seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
+    seat: (ride, car, k) => of(ride).seat(ride, car, k),
+    car: (ride, k) => of(ride).car(ride, k),
+    next: (ride) => of(ride).next(ride),
+    waits(ride) { for (const h of both) h.waits(ride !== null && of(ride) === h ? ride : null) },
+    mine(at) { for (const h of both) h.mine(at && of(at.ride) === h ? at : null) },
     testing: () => clock < readTo,
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],

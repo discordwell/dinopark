@@ -44,6 +44,8 @@ export interface GondolaModel {
   readonly resting?: ReadonlySet<number>
   /** Ticks the cables have run. */
   readonly clock: number
+  /** The cabin he sits in himself (R405): his guests stand behind him, and the cables are as thick as they are. */
+  readonly mine?: { readonly line: number; readonly cabin: number } | null
   /** A cabin going round by itself, on a standing line or the drawn one: squares along the cable, and which way. */
   readonly test: { readonly line: number | null; readonly s: number; readonly way: 1 | -1 } | null
   /** Half the view's height in metres, and how many metres a CSS pixel spans. */
@@ -53,6 +55,8 @@ export interface GondolaModel {
 export type { Placed } from './rideWays.ts'
 
 const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+/** Metres a cable is thick as it is: from above it is drawn as thick as one sees. */
+const THIN = 0.09
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
@@ -92,6 +96,8 @@ export interface GondolaScene {
   frame(m: GondolaModel, seconds: number): { readonly still: string; readonly moving: string }
   /** Where a person in a cabin sits, `k` of its seats; null when that line is not drawn. */
   seat(line: number, cabin: number, k: number): Placed | null
+  /** A cabin of a line; null when it is not drawn. */
+  cabin(line: number, k: number): Object3D | null
   /** The cabin that goes round by itself. */
   testAt(): Placed | null
   dispose(): void
@@ -155,7 +161,7 @@ export function createGondolaScene(): GondolaScene {
         })
         for (const a of stood) still.add(a.root)
       }
-      const wide = Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
+      const wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
       const rk = `${key}#${band}`
       if (rk !== ropeKey) {
         ropeKey = rk
@@ -236,8 +242,18 @@ export function createGondolaScene(): GondolaScene {
     seat(line, cabin, k) {
       const l = places.get(line), at = l?.at[cabin]
       if (!l || !at || !model) return null
+      if (model.mine?.line === line && model.mine.cabin === cabin) {
+        // Behind him, two and two, looking the way it goes.
+        const across = (k % 2 ? 1 : -1) * (0.55 + 0.35 * ((k >> 1) % 2)), back = -0.95 - 0.55 * (k >> 1), c = Math.cos(at.facing), s = Math.sin(at.facing), y = l.look === 'chair' ? -60 : 0.1 - GONDOLA.hangM
+        return { x: at.x + across * c + back * s, y: at.y + y, z: at.z - across * s + back * c, facing: at.facing }
+      }
       const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half))
       return { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z, facing: p.facing }
+    },
+    cabin(line, k) {
+      let from = 0
+      for (const l of model?.lines ?? []) { if (l.id === line) return cars?.copies[from + k]?.root ?? null; from += l.cabins }
+      return null
     },
     testAt: () => tested,
     dispose() {

@@ -7,7 +7,7 @@
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
-  type Light, type Object3D, type OrthographicCamera,
+  type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
@@ -26,6 +26,8 @@ import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../
 import type { Stage } from '../../gfx/stage.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
+import { createAround } from './around.ts'
+import type { Light as Light_ } from '../running/dusk.ts'
 import { cratesAt } from './areaEntities.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
 
@@ -78,6 +80,11 @@ export interface AreasScene {
     readonly about: About | null
     /** The gondolas over the area in view (areaLine.ts). */
     readonly also: Also | null
+    /** Seen from a ride of his, through this lens in the metres of the area in view (R405); 'soon': he waits for it; null: from above. */
+    readonly lens?: PerspectiveCamera | 'soon' | null
+    /** How dark it is for him there, 0 to 1, and what gives light on the ground, from the corner of the area in view. */
+    readonly dark?: number
+    readonly lamps?: readonly Light_[]
   }): void
   /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
   closeUp(of: number | InAir, box: DOMRect): void
@@ -333,6 +340,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     })
   }
 
+  const around = createAround(root)
   let last = { calls: 0, triangles: 0 }
   let shownNow: HeartId | null = null
   return {
@@ -349,7 +357,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, town, open, life, crates, about, also, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, town, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+      const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
@@ -369,7 +378,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         photograph(a, full, crates)
         break
       }
-      for (const [id, p] of pictures) p.mesh.visible = id !== active && shown.some((a) => a.area.id === id)
+      for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && shown.some((a) => a.area.id === id)
+      around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, here: shown.find((a) => a.area.id === active)!.area })
       for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
       if (island.position.x !== -base.x || island.position.z !== -base.z) {
         island.position.set(-base.x, 0, -base.z)
@@ -383,7 +393,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       haul(life)
       st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds })
       place()
+      if (seated) stage.useCamera(seated)
       stage.render()
+      if (seated) stage.useCamera(camera)
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
     whole(aspect, wide = 0) {
@@ -442,6 +454,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     dispose() {
       for (const s of stages.values()) s.dispose()
       grounds.dispose()
+      around.dispose()
       for (const p of pictures.values()) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as ShaderMaterial).dispose(); p.target.dispose() }
       negative.geometry.dispose()
       ;(negative.material as ShaderMaterial).dispose()
