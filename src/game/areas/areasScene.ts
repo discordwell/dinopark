@@ -20,7 +20,7 @@ import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
-import type { LitterNow } from '../../core/areas/litter.ts'
+import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
 import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
@@ -249,6 +249,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     island.add(plane.root)
     tailed = is
   }
+  let shut = false
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
@@ -319,7 +320,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const drive = (areas: readonly AreaReading[], open: boolean): void => {
     const goes = areas.filter((a) => open && a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
     const total = goes.reduce((n, g) => n + g.n, 0)
-    const want = Math.min(jeeps.length, Math.ceil(total / 9))
+    // What the night left on the roads is not driven through (looked at, 2026-12-27).
+    const want = shut ? 0 : Math.min(jeeps.length, Math.ceil(total / 9))
     jeeps.forEach((j, i) => {
       j.root.visible = i < want
       if (i >= want) return
@@ -357,6 +359,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       paintTail(tail ?? null)
       roadside.fell(fell)
       roadside.lies(lies ?? [])
+      shut = roadsShut(lies ?? [])
       theTown.set(town ?? null)
       lived += life
       shownNow = active

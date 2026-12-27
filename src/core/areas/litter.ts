@@ -52,6 +52,14 @@ function byRoad(l: Vec2, before: readonly Vec2[]): readonly Vec2[] {
 }
 const turnAt = (way: readonly Vec2[], s: number): number => { const a = pointAlong(way, s).along; return atan2(a.x, a.z) }
 
+const onRoad = new Map<string, boolean>()
+/** Whether something lies on a road yet, that is not being towed: nothing drives on the island's roads till the last of it is cleared. */
+export const roadsShut = (all: readonly LitterNow[]): boolean => all.some((l) => {
+  if (l.lorry?.drives || l.what === 'helicopter') return false
+  const key = `${l.at.x}:${l.at.z}`, known = onRoad.get(key) ?? ROADS.some((r) => offLine(r, l.at).d < LITTER.onRoad)
+  onRoad.set(key, known)
+  return known
+})
 /** Where each of them is at an hour of the day. The lorries come one after another, so that one man can see them all. */
 export function litterNow(isle: Isle, hour: number): readonly LitterNow[] {
   const goes = new Map<number, number>()

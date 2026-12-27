@@ -8,7 +8,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { playIsle } from './play.ts'
 import { landingZoo } from './zoo.ts'
-import { apart, litterDawn, litterNow, withLitter } from './litter.ts'
+import { apart, litterDawn, litterNow, roadsShut, withLitter } from './litter.ts'
 import type { Isle } from './state.ts'
 
 const ROADS = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))), DAY = 14
@@ -36,6 +36,8 @@ describe('what lay on his way', () => {
     expect(moved).toBeGreaterThan(200)
     expect(apart(before, { x: ISLE_HALTS.landing[0], z: ISLE_HALTS.landing[1] })).toBeLessThan(60)
     expect(at(22)).toBeUndefined()
+    // Nobody drives through a tree: the roads are shut till the last of it is on its way.
+    expect([roadsShut(litterNow(on(0), 12)), roadsShut(litterNow(last, LITTER.from)), roadsShut(litterNow(last, LITTER.from + LITTER.apart + LITTER.loads + 0.1)), roadsShut(litterNow(on(2), 12))]).toEqual([true, true, false, false])
     // The helicopter has a day more, and its lorry then.
     expect(litterNow(last, 12).find((l) => l.what === 'helicopter')!.lorry).toBeUndefined()
   })

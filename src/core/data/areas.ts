@@ -542,7 +542,7 @@ export const CREW = { visits: { from: 13, to: 18 }, daily: 7, every: 3 } as cons
  * R409: for how many days after the first morning each lies there; on its last a lorry comes from this hour on, one after another so many hours apart, stands by it so long (hours) and so
  * many metres ahead, and tows it so many metres an hour of the day; so many a day, and then two at a time.
  */
-export const LITTER = { lies: { helicopter: 2, jeep: 1, tree: 1 }, from: 8.5, apart: 1.1, aDay: 7, loads: 1.2, stands: 13, anHour: 190 } as const
+export const LITTER = { lies: { helicopter: 2, jeep: 1, tree: 1 }, from: 8.5, apart: 1.1, aDay: 7, loads: 1.2, stands: 13, anHour: 190, /** So near to a road's middle it lies on it. */ onRoad: 11 } as const
 export const SETS = {
   /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
   byPenM: 36, byHallM: 130,

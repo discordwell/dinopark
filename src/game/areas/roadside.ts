@@ -39,8 +39,8 @@ function bridge(m: Cut): void {
 
 /** How many times life size each is drawn: as the van that fetches an animal (builder/fetched.ts), and the helicopter less, which is long. */
 const LITTER_TIMES = { jeep: 2.7, helicopter: 2, tree: 2.7 } as const
-function posed(name: 'vehicle.box' | 'vehicle.helicopter-wreck' | 'prop.jeep', clip: string, t: number): AssetInstance {
-  const a = getAsset(name, assetSpec(name).size, 0, 'builder')
+function posed(name: 'vehicle.box' | 'vehicle.helicopter-wreck' | 'prop.jeep', clip: string, t: number, variant = 0): AssetInstance {
+  const a = getAsset(name, assetSpec(name).size, variant, 'builder')
   a.setPose(clip, t)
   return a
 }
@@ -49,10 +49,10 @@ function fallenTree(): AssetInstance {
   const m = new Cut(lookStock('builder'))
   m.beam('#8a7159', [-4.3, 0.6, 0], [4.3, 0.55, 0], 1.15)
   for (const [y, z] of [[0.2, 0.9], [1.5, 0.5], [1.1, -0.9], [0.1, -0.7]] as const) m.beam('#7b644e', [-4.2, 0.6, 0], [-5.2, y, z], 0.3)
-  for (const [x, y, z, r] of [[4.9, 0.9, 0.4, 1.5], [5.9, 1, -0.7, 1.3], [5.4, 1.6, -0.1, 1.1]] as const) m.box(r > 1.2 ? '#4f8f4a' : '#63a457', x, y, z, r * 1.5, r, r * 1.5)
+  for (const [x, z, r, ink] of [[4.7, 0.9, 1.5, '#3f9a55'], [6, -0.6, 1.7, '#57b05c'], [4.9, -1.1, 1.2, '#4aa556']] as const) m.lathe(() => ink, [[0, r * 0.8, r * 0.7, x, z], [r * 0.7, r * 1.1, r, x, z], [r * 1.3, r * 0.75, r * 0.7, x, z], [r * 1.55, 0.05, 0.05, x, z]], 7)
   return instance(m.finish())
 }
-const THING: Readonly<Record<LitterNow['what'], () => AssetInstance>> = { helicopter: () => posed('vehicle.helicopter-wreck', 'idle', 0), jeep: () => posed('prop.jeep', 'wreck', 0), tree: fallenTree }
+const THING: Readonly<Record<LitterNow['what'], () => AssetInstance>> = { helicopter: () => posed('vehicle.helicopter-wreck', 'idle', 0, 2), jeep: () => posed('prop.jeep', 'wreck', 0, 1), tree: fallenTree }
 /** At the road's edge, on the side he fell: among the trees that begin a little further off a wreath lay half under a crown. */
 const EDGE = 13
 function atTheEdge(p: Vec2): Vec2 {
