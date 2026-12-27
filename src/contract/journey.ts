@@ -100,8 +100,8 @@ export interface Journey {
 
 /** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
 export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
-/** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
-export type Deed = 'lamp' | UnaskedWhat
+/** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), a bottle there (R433, core/data/bottles.ts), and an area's own (`UnaskedWhat`). */
+export type Deed = 'lamp' | 'bottle' | UnaskedWhat
 
 /** R409: something that lay about on his way, at its place on the island's map, metres; `turn`: its front, radians from +Z toward +X (a tree lies along its own X). */
 export interface LitterThing { readonly what: 'helicopter' | 'jeep' | 'tree'; readonly x: number; readonly z: number; readonly turn: number }
@@ -122,6 +122,8 @@ export interface LeftArea {
   readonly struck?: readonly number[]
   readonly lamp?: SpeciesId
   readonly led?: LedInto
+  /** R433: whom he gave a bottle in the hatchery's hall; `who`: his number, where it is one of the player's own yard. */
+  readonly fed?: { readonly young: SpeciesId; readonly who?: number }
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
@@ -313,7 +315,26 @@ export interface UnaskedNight {
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
 /** R389, 407: the young one of the hatchery's hall as he is with it (core/breach/youngOne.ts): where it stands, and the way it looks (an entity's facing); how long he has been down by it, seconds; whether it goes a step; he has been by it (`met`); since when it lies asleep beside him. */
-export interface YoungNight { readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick }
+export interface YoungNight {
+  readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick
+  /** R433: it has gone after a bottle: it is where its own feet have it, and the lamp's warmth no longer draws it in. Absent: it has not. */
+  readonly out?: true
+  /** R433: since when it is fed. Absent: it is hungry. */
+  readonly fed?: Tick
+}
+/** R433: the young one of the player's own yard that stands there by night (core/journey/yard.ts). */
+export interface YardYoung extends Dear { readonly who: number }
+/**
+ * R433: the feeding bottles of the hatchery's hall (core/breach/bottles.ts): the places on the shelves he has emptied; the one in his free hand, since when, how much is in it, 0 to 1, since when it is drunk from (absent:
+ * nobody does now) and since when it is empty; and those he has put down.
+ */
+export interface BottlesNight {
+  readonly gone: readonly number[]
+  readonly held?: { readonly since: Tick; readonly milk: number; readonly sucks?: Tick; readonly empty?: Tick }
+  readonly stands: readonly { readonly at: Vec2; readonly milk: number }[]
+}
+/** He has one off the shelf; has put it down; it has been drunk empty. */
+export interface BottleEvent { readonly kind: 'bottle'; readonly what: 'taken' | 'down' | 'empty'; readonly at: Vec2; readonly high: number }
 /**
  * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
  * lives; and the area it is rung from, null: the town.
