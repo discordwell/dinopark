@@ -10,6 +10,7 @@ import { turnNow } from '../data/camps.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { LANDMARKS, SITS } from '../data/landmarks.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
+import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { offLine } from '../journey/roadLine.ts'
 import type { Isle } from './state.ts'
@@ -40,7 +41,7 @@ export function roadSpots(by: Goal): Readonly<Record<RoadKind, Vec2>> {
     // Nearest to where it would be first, and to the left on the page before the right.
     // The lamp is as high as the roof and stands beside them or behind: before them on the page it stood in their faces (looked at, 2026-12-27).
     const clear = (p: Vec2): boolean => kind !== 'lamp' || p.x - mid.x + (p.z - mid.z) < 0.4 * distance(p, mid)
-    const at = Array.from({ length: 24 * 14 }, (_, i) => { const a = ((i % 24) * Math.PI) / 12, d = off + Math.floor(i / 24); return { x: mid.x - d * Math.cos(a), z: mid.z + d * Math.sin(a) } }).find((p) => fits(p) && clear(p))
+    const at = Array.from({ length: 24 * 14 }, (_, i) => { const a = ((i % 24) * Math.PI) / 12, d = off + Math.floor(i / 24); return { x: mid.x - d * exact.cos(a), z: mid.z + d * exact.sin(a) } }).find((p) => fits(p) && clear(p))
     if (at === undefined) throw new Error(`no spot for ${kind} before ${by}`)
     out[kind] = at
     taken.push({ at, half })
