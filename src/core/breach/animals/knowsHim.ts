@@ -53,7 +53,7 @@ export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], playe
   if (loud?.kind === 'shot' && off <= loud.metres) return put({ times: 0, ...bang, ...(his.hurt === true || hits || pair.some((a) => goesBy(player, a)) ? { hurt: true as const } : {}) })
   if (his.hurt === true) return now
   if (now.knows === 'ending' && now.ends?.how === 'greets' && his.met === undefined) return put({ ...without(his), met: tick })
-  // After him, and it has given him up. R431: that is nothing it comes to know him by any more, but by which it learns (prowl.ts `learnt`), where he has a gun that has spoken or none.
+  // After him, and it has given him up. R431: that is nothing it comes to know him by any more, but by which it learns (prowl.ts `learnt`): with the same few again and again all of them knew him by the second area.
   if (now.knows === 'givingUp' && was.knows !== 'givingUp' && (was.knows === 'searching' || was.knows === 'coming' || (was.knows === 'ending' && was.ends?.how !== 'greets'))) return put({ ...without(his), times: his.times + (learns ? 0 : 1) })
   if (now.knows === 'coming' || now.knows === 'searching') return his.by === true ? put(without(his)) : now
   const near = player.underground !== null || player.inside !== null ? Infinity : Math.min(...pair.map((a) => distance(a.at, player.at)))

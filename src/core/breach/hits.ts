@@ -38,6 +38,7 @@ import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { knowTheGun } from './animals/learned.ts'
+import { AGAIN } from '../data/prowl.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
 import { freshHands, knowsStill } from './ownHands.ts'
@@ -68,7 +69,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
     // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
     const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
-    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : 1)) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : level.prowl?.open !== undefined ? AGAIN.letsBe : 1)) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined

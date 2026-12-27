@@ -30,7 +30,7 @@ import { isleOf, playNight } from './ways.ts'
 const KINDS = ['velociraptor', 'dilophosaurus'] as const
 interface Leg { readonly leg: string; readonly pairs: number; readonly heads: number; readonly kinds: readonly number[]; readonly over: number; readonly nobody: number; readonly open: number; readonly who: readonly string[] }
 interface Row { readonly isle: string; readonly day: number; readonly can: number; readonly named: readonly number[]; readonly range: readonly number[]; readonly legs: readonly Leg[] }
-interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number; readonly gap: number; readonly gapAll: number; readonly rings: number; readonly rung: number; readonly twos: number; readonly learnt: number; /** Who hurt him, and on which leg. */ readonly hurtBy: readonly string[] }
+interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number; readonly gap: number; readonly gapAll: number; readonly rings: number; readonly rung: number; readonly twos: number; readonly learnt: number; readonly greets: number; /** Who hurt him, and on which leg. */ readonly hurtBy: readonly string[] }
 interface Leg1 { readonly leg: string; readonly minutes: number; readonly hurts: number; readonly again: number; readonly meets: number }
 const TRACE = process.argv.includes('--trace')
 /** So long out of it, a pair that is about him again has come again. */
@@ -111,7 +111,7 @@ export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean
 
 function play(way: string, seed: number, days: number): Played {
   const met = new Map<string, number>(), near = new Map<string, number>(), meets = new Map<number, number>()
-  const same = sameOnes(), n = { gap: 0, gapAll: 0, rings: 0, rung: 0, twos: 0, learnt: 0 }, last = { pack: 0, any: 0 }
+  const same = sameOnes(), n = { gap: 0, gapAll: 0, rings: 0, rung: 0, twos: 0, learnt: 0, greets: 0 }, last = { pack: 0, any: 0 }
   const hurtBy: string[] = []
   let was: BreachAct['breach'] | null = null
   const watch = (act: BreachAct, events: readonly { readonly kind: string }[], tick: number): void => {
@@ -123,6 +123,7 @@ function play(way: string, seed: number, days: number): Played {
       const w = was!.prowl![k]!, ringing = (x: typeof m): boolean => x.knows === 'ending' && x.ends!.how === 'rings'
       if (w.pack !== m.pack) return
       if (ringing(m) && !ringing(w)) n.rings++
+      if (m.ends?.how === 'greets' && w.ends?.how !== 'greets') n.greets++
       if (ringing(w) && m.knows === 'coming') n.rung++
       if (m.knows === 'coming' && w.knows !== 'coming' && (m.had ?? 0) > 0) n.learnt++
     })

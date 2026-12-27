@@ -214,7 +214,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    const known = kept(m, now, pair, player, loud, input.tick, hits, input.same !== undefined && input.quiet !== true), mind_ = input.same === undefined ? known : learnt(m, known)
+    const known = kept(m, now, pair, player, loud, input.tick, hits, input.same !== undefined), mind_ = input.same === undefined ? known : learnt(m, known)
     return isLone(level, m.pack) ? lonely(level, input.tick, m, mind_, pair[0]!, { at: player.at, out: player.underground === null && player.inside === null }, events) : mind_
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.

@@ -335,13 +335,15 @@ export const AGAIN = {
    * than `turns` degrees, it goes round again, at `flits` where he has it in his picture (`picture` degrees to each side). It comes as he has his hands full, runs, or is as near as `upon`; and after so many steps in
    * which he has not looked round. Out of its nose and eyes for `loses` seconds, it looks for him.
    */
-  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: 4, turns: 50, picture: 55, flits: 6.5, nose: 24, loses: 5 },
+  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: 3, turns: 50, picture: 55, flits: 6.5, nose: 24, loses: 5 },
   /** Two of a kind that are alone, he having left both behind, find each other: from no farther than this; within `together` they are two. */
   twos: { on: true as boolean, from: 230, together: 14 },
   /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
   fewUp: 0.5,
   /** And one that falls to his gun there counts for so many: of five, one is a fifth (PROWLERS.learns.after). */
   fewTeach: 4,
+  /** Where he owns too few for a ground one that has bitten him lets him be for so much of its time (YOU_HURT.packLetsBeSeconds): elsewhere the next is on him by then. */
+  letsBe: 0.5,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,
 }
