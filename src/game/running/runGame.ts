@@ -37,6 +37,7 @@ import { goodSpot, judged } from '../../core/view/goodSpot.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
 import { createOwnWay } from './ownWay.ts'
 import { createYardMorning } from './yardMorning.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { createCarerStands } from './carerStands.ts'
 import { PAGE_PRINT, createFrontPage } from './frontPage.ts'
 import { createPageBoard } from './pageBoard.ts'
@@ -180,6 +181,9 @@ export interface RunHooks {
   watchWalker(i: number, step: number): void
   /** Where one of the six is on the page, on the morning they stand at the yard. */
   keeperAt(who: number): { x: number; y: number } | null
+  /** An escape ends as it is told; and who of the six stands where his animal is or was, on the page (R410). */
+  back(result: EscapeResult): void
+  standsNow(): readonly { readonly who: number; readonly on: { x: number; y: number } | null }[]
   /** The view to the first page at the gate, and where that hangs, metres (R411). */
   toBoard(step: number): { readonly x: number; readonly z: number } | null
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
@@ -1828,6 +1832,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
+    back: finish,
+    standsNow: () => keeperStands.views(screen.half(), 0).map((e) => ({ who: e.variant - KEEPER_SIX, on: screen.screenOf(e.at.x, e.at.z, 1) })),
     toBoard(step) { const at = pageAt.at(); if (at) screen.look(at.x, at.z, step); return at },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
