@@ -1,9 +1,10 @@
 // What he sees between the lamps (R416), from twelve places of far-10's night (see-places.ts), each at the same second, on the built page.
-//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME] [--moon]
+//   node tools/look/see.ts OUT [--only=NAME,NAME] [--size=800x500] [--also='LEG:X,Z>X,Z[,Y][@METRES][#NAME]'] [--no-keep] [--strip=NAME,NAME] [--moon[=DEGREES]] [--round=N]
 // Writes OUT/NAME.png, the picture as the canvas has it, and, unless --no-keep, OUT/kept.json.gz: each frame as the night's last pass reads it (src/game/scene/keepFrame.ts),
 // for tools/look/see-ways.ts, which tries other ways to light the dark on them with no game, and measures. Kept in two checkouts, before a change and after it, they are laid side by side there.
 //   --also  more places: the leg's number in LEGS, from where to where he looks, that many metres over the ground there; `@`: a hunter so many metres on the way there
-//   --moon   with the night's one tear in the cloud before him at each place (R424), half way through its twenty seconds
+//   --moon   with the night's one tear in the cloud before him at each place (R424), half way through; so many degrees to the right of where he looks
+//   --round  and N places more on each leg, along its walks and roads, wherever they lie: for tools/look/see-ways.ts --hangs
 //   --strip  at these places three seconds of it too, OUT/strip-NAME-0.png to -9: he walks on and turns his head to the right and back. And how much of the picture changes from one frame to
 //            the next, points of a hundred by more than one of the print's steps: as he stands still, as he turns half a degree a frame, as he walks
 import { createHash } from 'node:crypto'
@@ -53,7 +54,15 @@ const also = (flags.get('also') ?? '').split(';').filter(Boolean).map((t, i): Pl
   const [leg, rest] = t.split(':') as [string, string], [line, called] = rest.split('#') as [string, string?], [run, metres] = line.split('@') as [string, string?], [a, b] = run.split('>').map((q) => q.split(',').map(Number)) as [number[], number[]]
   return { name: called ?? `also-${String(i).padStart(2, '0')}`, leg: Number(leg), from: [a[0]!, a[1]!], to: [b[0]!, b[1]!], ...(b[2] === undefined ? {} : { high: b[2] }), ...(metres === undefined ? {} : { met: Number(metres) }) }
 })
-const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also]
+/** Along the walks and roads of a leg, evenly by their number: from the middle of one length of a way to where it goes on. */
+const round = Array.from({ length: flags.has('round') ? LEGS.length : 0 }, (_, leg) => {
+  const lengths = legOf(LEGS[leg]!).level.land!.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive' || w.kind === 'track').flatMap((w) => w.at.slice(1).map((b, i) => [w.at[i]!, b] as const)).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 5), n = Number(flags.get('round'))
+  return Array.from({ length: n }, (_, k): Place => {
+    const [a, b] = lengths[Math.floor(((k + 0.5) / n) * lengths.length)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), from: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    return { name: `round-${leg}-${String(k).padStart(2, '0')}`, leg, from, to: [from[0] + ((b[0] - a[0]) / l) * 30, from[1] + ((b[1] - a[1]) / l) * 30], high: 1.6 }
+  })
+}).flat()
+const places = [...PLACES.filter((p) => only === undefined || only.includes(p.name)), ...also, ...round]
 
 function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { readonly act: BreachAct; readonly eye: { x: number; y: number; z: number; yaw: number; pitch: number }; readonly at: P | null } {
   const act = legOf(LEGS[leg]!), { level, breach: b } = act, land = level.land!, g = groundOf(land), feet = groundAt(level, { x, z }), y = feet + 1.62, l = Math.hypot(tx - x, tz - z)
@@ -64,7 +73,7 @@ function stood({ leg, from: [x, z], to: [tx, tz], high = 1.2, met }: Place): { r
   if (met !== undefined && one < 0) throw new Error(`no hunter on ${LEGS[leg]}: ${[...new Set(b.actors.map((a) => a.kind))].join(', ')}`)
   const actors = b.actors.map((a, i) => (at !== null && i === one ? { ...a, at: { x: at[0], z: at[1] }, facing: eye.yaw + Math.PI / 2 } : { ...a, mode: 'dead' as const, at: { x: 2, z: 2 } }))
   const tick = Math.max(b.tick, SECOND * TICK_HZ) as Tick
-  const moon = flags.has('moon') ? { moon: { from: tick - (MOON.seconds / 2) * TICK_HZ, at: { x: x + ((tx - x) / l) * MOON.ahead, z: z + ((tz - z) / l) * MOON.ahead }, yaw: eye.yaw } } : {}
+  const moon = flags.has('moon') ? { moon: { from: tick - (MOON.seconds / 2) * TICK_HZ, at: { x: x + ((tx - x) / l) * MOON.ahead, z: z + ((tz - z) / l) * MOON.ahead }, yaw: eye.yaw - (Number(flags.get('moon') || 0) * Math.PI) / 180 } } : {}
   return { eye, at, act: { ...act, breach: { ...b, ...moon, tick, opening: null, actors, player: { ...b.player, at: { x, z }, feet, yaw: eye.yaw, pitch: eye.pitch, inside: null, underground: null, stance: 'walk' } } } }
 }
 

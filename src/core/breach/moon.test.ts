@@ -11,7 +11,7 @@ import { roadNight } from '../journey/road.ts'
 import { pointAlong } from '../journey/roadLine.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { inMoon, moonNow, stepMoon, topsOf, worthAMoon } from './moon.ts'
+import { coverBy, inMoon, moonNow, stepMoon, topsOf, worthAMoon } from './moon.ts'
 
 const spec: RoadSpec = { seed: 17, from: 'landing', to: ['hatchery', 'stables'], late: 0, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] }
 const act = roadNight(spec, oneNight('compact')), { level } = act, land = level.land!, line = level.road!.lines[0]!
@@ -42,13 +42,18 @@ describe('the tear in the cloud', () => {
     expect(near).toBeGreaterThanOrEqual(0)
     expect(stepMoon(level, { ...b, actors: b.actors.map((a, i) => (i === near ? { ...a, mode: 'prowl' as unknown as typeof a.mode, at: { x: watered.at.x + 8, z: watered.at.z } } : a)) }, journey).moon).toBeUndefined()
   })
-  it('opens and shuts, and is gone in twenty seconds', () => {
+  it('opens and shuts slowly enough to stop or to run, and is gone within half a minute', () => {
     const b = stepMoon(level, him(watered), journey), open = (t: number): number => moonNow({ ...b, tick: (b.tick + t * TICK_HZ) as Tick })?.open ?? 0
-    expect(open(0)).toBe(0)
-    expect(open(1)).toBeLessThan(0.5)
-    expect(open(10)).toBe(1)
-    expect(open(19)).toBeLessThan(0.5)
-    expect(open(20)).toBe(0)
+    for (const t of [0, 1, 2, 3, MOON.seconds - 3, MOON.seconds - 1]) expect(open(t), `${t} s`).toBeLessThan(0.5)
+    expect(open(MOON.seconds / 2)).toBe(1)
+    expect(MOON.seconds).toBeLessThanOrEqual(30)
+    expect(open(MOON.seconds)).toBe(0)
+  })
+  it('does not come where there is nothing to go behind', () => {
+    const bare = { ...land, stands: [], runs: [] }, flat = { ...level, land: bare }
+    const open = places.filter((p) => worthAMoon(bare, p.at, p.yaw, 1) && !coverBy(bare, p.at, p.yaw))
+    expect(open.length).toBeGreaterThan(0)
+    for (const p of open) expect(stepMoon(flat, him(p), journey).moon).toBeUndefined()
   })
 })
 

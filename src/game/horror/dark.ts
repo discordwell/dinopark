@@ -218,7 +218,7 @@ export const darkGLSL = `
       // The moon itself, and the edges of the cloud about it.
       vec3 moonSky(vec3 ray, float clock){
         float to=max(0.,dot(ray,moonTo)), thin=smoothstep(.62,.38,heaps(ray.xz/(.18+max(0.,ray.y))*1.9+vec2(clock*.03,clock*.013)));
-        return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.72,.77,.78)*smoothstep(.9988,.9993,to)*(.35+.65*thin));
+        return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*smoothstep(.99940,.99972,to)*(.25+.75*thin));
       }
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;
@@ -263,7 +263,7 @@ export const darkGLSL = `
           stands=exp(-pow((h.lay.x+.62)/.42,2.))*smoothstep(.38,.58,heaps(h.at.xz/2.2))+.7*smoothstep(-.5,-1.,h.lay.x)*smoothstep(.55,.70,heaps(h.at.xz/3.4+4.));
           // And where it turns: he sees from afar that it goes on, and which way.
           stands=max(stands,clamp(-standsAt(h.at.xz)*1.3,0.,1.)*smoothstep(.30,.52,heaps(h.at.xz/2.8+1.7)));
-          float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.74*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
+          float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.70*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
           float paving=(.056+.084*wetPatch)*(1.-.26*slope);
           float grass=mix(.118,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
           // The dark soil at the foot of a bank.
@@ -272,7 +272,7 @@ export const darkGLSL = `
           bounce=mix(grass*exposure,mix(wetRoad,paving,stone),hard)*mix(vec3(.78,.91,.81),vec3(.66,.95,1.04),hard);
           if(pool>0.){ bounce=mix(bounce,waterOf(h,bearing,r),pool); air*=1.-.58*pool; }
           // The ground about him is no lighter than it was: what hides him hides him. Only a way's gutters come nearer, and show him its edge.
-          bounce*=smoothstep(3.8,mix(9.,mix(7.2,4.7,min(1.,stands)),way*(1.-stone)),r);
+          bounce*=smoothstep(3.8,mix(9.,mix(7.2,5.2,min(1.,stands)),way*(1.-stone)),r);
         } else {
           // Rain runs in long dark streaks down stone; only what turns up gives a little of the strip back.
           float upright=1.-smoothstep(.02,.17,abs(h.face.y)), run=bumps(vec2(h.at.x*.94+h.at.z*1.31,h.at.y*.38));
