@@ -27,13 +27,10 @@ export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, /** 502 (playtest fa
 } as const
 
 /**
- * R389, 392: a telephone that rings, answered (breach/phone.ts). Seconds after he has it off its hook: the hum of the line, whoever has rung, or the place it is rung from and who is there; and it is put down. Farther than
- * `away` from it he hears no more of it. What each area sounds like down a line.
+ * R389, 625: a telephone that rings, answered (breach/phone.ts). Seconds after he has it off its hook: one breath, at his ear; the click of its being put down; and the purr of the line, over and over, as long as he stands
+ * by it. Farther than `away` from it he hears no more of it.
  */
-export const CALL = {
-  reach: 1.9, away: 2.8, hum: 0.5, place: 1.7, says: 2.6, goes: 3.9, ends: 6.4,
-  from: { landing: 'room.monitor', hatchery: 'hall.warm', stables: 'hall.grain', high: 'hall.wind', safari: 'hall.cold', aviary: 'hall.sea', woods: 'hall.smoke', townroad: 'hall.bell', town: 'room.drip' },
-} as const
+export const CALL = { reach: 1.9, away: 2.8, breathes: 0.7, clicks: 3.1, purrs: 3.6, every: 2 } as const
 
 /**
  * R389 (playtest day-4, of the lamp over the crying young one: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and

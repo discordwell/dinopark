@@ -461,4 +461,16 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
       ring(s, at + long, 'triangle', v.hz[0], v.hz[0] * 0.995, 0.2, 0.5)
     }
   },
+  'way.breath': (given) => {
+    const v = V.way.breath, s = into(given, v.level), piece = filter(s.ctx, 'bandpass', v.lineHz, 0.6)
+    piece.connect(s.out)
+    const line: Strike = { ...s, out: piece }
+    air(line, 0, v.seconds, 'highpass', 1800, 0.7, v.hiss, 0.1, 0.15)
+    for (const [k, [at, seconds, level, from, to]] of [v.in, v.out].entries()) {
+      // In through the mouth, quicker toward its end; out, let go at once and long in dying away.
+      const f = air(line, at, seconds, 'bandpass', from, 1.1, level, k === 0 ? seconds * 0.7 : 0.09, k === 0 ? seconds * 0.2 : seconds * 0.8)
+      f.frequency.setValueAtTime(from, s.t + at)
+      f.frequency.linearRampToValueAtTime(to, s.t + at + seconds)
+    }
+  },
 }

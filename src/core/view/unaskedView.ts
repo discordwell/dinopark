@@ -70,21 +70,17 @@ export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
   return out
 }
 
-/** R389, 392: what he hears with the piece of a telephone at his ear (breach/phone.ts); the man's own line is the rules' (`manHeard`). */
+/** R389, 625: what he hears with the piece of a telephone at his ear (breach/phone.ts): the breath is in his ear, and nowhere in the tunnel. */
 export function callMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const c = b.call
   if (c === undefined || distance(c.place, b.player.at) > C.away) return []
   const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
-  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at, volume, ...more } }) }
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, from: SoundCue['at'] = at): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at: from, volume } }) }
   once('lifted', 0, 'lamp.on', 0.8)
-  once('hum', C.hum, 'still.telephone', 0.4)
-  if (c.who === null) {
-    once('place', C.place, C.from[c.from ?? 'town'], 0.7)
-    // Somebody stands there and goes away from it; and where none of them is left, it is not somebody.
-    if (c.left) once('goes', C.goes, 'way.paces', 0.5)
-    else once('breathes', C.goes, 'animal.breath', 0.7, { by: 'velociraptor' })
-  }
-  once('down', C.ends, 'station.dead', 0.5)
+  once('breathes', C.breathes, 'way.breath', 1, null)
+  once('clicks', C.clicks, 'station.dead', 0.5)
+  const purrs = Math.max(0, Math.floor((t - C.purrs) / C.every))
+  once(`purrs:${purrs}`, C.purrs + purrs * C.every, 'still.telephone', 0.4)
   return out
 }
 

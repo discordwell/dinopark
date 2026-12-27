@@ -1,4 +1,4 @@
-/** 392 (playtest far-8: "it rang once more and stopped as I came ... I wanted so much that somebody be there"): a telephone of the night rings till he answers it, and somebody, or something, is at the other end. */
+/** 392 (playtest far-8: "it rang once more and stopped as I came ... I wanted so much that somebody be there"): a telephone of the night rings till he answers it, and somebody has been at the other end. */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -24,18 +24,22 @@ function rings(from: number, seconds: number, more: Partial<BreachState> = {}): 
   const p = phoneAt(at.level, at.breach)
   return p === null ? at : { ...at, breach: { ...at.breach, player: { ...at.breach.player, yaw: Math.atan2(-(p.at.x - on.at.x), -(p.at.z - on.at.z)) } } }
 }
-/** So many seconds of it, E pressed at the first: what was said by whom, and every sound of the frames. */
-function goes(act: BreachAct, seconds: number, use = false): { readonly act: BreachAct; readonly said: readonly number[]; readonly heard: ReadonlySet<string> } {
+/** So many seconds of it, E pressed at the first: what was said by whom, every sound of the frames, and in order what came out of the piece at his ear, each with whether it was in his ear and not on the wall. */
+function goes(act: BreachAct, seconds: number, use = false): { readonly act: BreachAct; readonly said: readonly number[]; readonly heard: ReadonlySet<string>; readonly line: readonly (readonly [sound: string, atHisEar: boolean])[] } {
   let a = act
-  const said: number[] = [], heard = new Set<string>()
+  const said: number[] = [], heard = new Set<string>(), keys = new Set<string>(), line: [string, boolean][] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const r = stepNight(a, { ...IDLE_INPUT, use: use && t < 5 })
     a = r.act
     for (const e of r.events) if (e.kind === 'manHeard') said.push(e.by)
-    for (const m of breachView(a, r.events).moments ?? []) heard.add(m.cue.sound)
+    for (const m of breachView(a, r.events).moments ?? []) {
+      heard.add(m.cue.sound)
+      if (m.key.startsWith('unasked:call:') && !keys.has(m.key)) { keys.add(m.key); line.push([m.cue.sound, m.cue.at === null]) }
+    }
   }
-  return { act: a, said, heard }
+  return { act: a, said, heard, line }
 }
+const purr = ['still.telephone', false] as const
 
 describe('a telephone in a tunnel', () => {
   it('rings on while he stands before it, and is answered with his hand', () => {
@@ -46,27 +50,20 @@ describe('a telephone in a tunnel', () => {
     expect(phoneAt(laid.level, goes(rings(0.4, 70, {}), 1).act.breach)).not.toBeNull()
     expect(goes(rings(12, 70), 4).heard.has('way.phone')).toBe(false)
   })
-  it('one of his men who has not been heard of has rung, and says so once', () => {
-    const { act, said, heard } = goes(rings(0.4, 5), 8, true)
-    expect(said).toEqual([3])
-    expect(heard.has('still.telephone')).toBe(true)
-    expect(heard.has('station.dead')).toBe(true)
+  // 625 (far-11, 2026-12-27): "whoever rang has hung up. Believed. Wished for one breath on the line."
+  it.each([['who have men left', {}], ['who have none', { withYou: [] }]] as const)('lifted, there is one breath at his ear, the click, and the purr; to those %s nobody says anything', (_who, more) => {
+    const { act, said, line } = goes(rings(0.4, 5, more), CALL.purrs + CALL.every + 0.5, true)
+    expect(line).toEqual([['lamp.on', false], ['way.breath', true], ['station.dead', false], purr, purr])
+    expect(said).toEqual([])
+    expect(act.breach.men?.heard ?? [], 'nobody is counted as heard of by it').toEqual([])
+    // It rings no more, and is not lifted again; the purr goes on, and nothing else comes.
     expect(phoneAt(act.level, act.breach)).toBeNull()
-    expect(goes(act, 6).heard.has('way.phone')).toBe(false)
-    expect(act.breach.men!.heard).toEqual([3])
+    const on = goes(act, 6, true)
+    expect(on.heard.has('way.phone')).toBe(false)
+    expect(on.line).toEqual([purr, purr, purr])
   })
-  it('gone from it before he has spoken, he hears nobody, and nobody is counted as heard', () => {
-    const lifted = goes(rings(0.4, 5), CALL.says - 1, true).act, away = { ...lifted, breach: { ...lifted.breach, player: { ...lifted.breach.player, at: alongTunnel(h, METRES + 8).at } } }
-    const r = goes(away, 6)
-    expect(r.said).toEqual([])
-    expect(r.act.breach.men?.heard ?? []).toEqual([])
-  })
-  it('where all of them have been heard, it is the place it is rung from and somebody who goes; where none is left, something', () => {
-    const men = { since: laid.breach.tick, calm: laid.breach.tick, heard: [3, 1] }, others = goes(rings(0.4, 5, { men }), 8, true), none = goes(rings(0.4, 5, { withYou: [] }), 8, true)
-    expect(others.said).toEqual([])
-    expect(others.heard.has('way.paces')).toBe(true)
-    expect(none.said).toEqual([])
-    expect(none.heard.has('animal.breath')).toBe(true)
-    expect(none.heard.has('way.paces')).toBe(false)
+  it('gone from it, he hears no more of it', () => {
+    const lifted = goes(rings(0.4, 5), CALL.breathes - 0.3, true).act, away = { ...lifted, breach: { ...lifted.breach, player: { ...lifted.breach.player, at: alongTunnel(h, METRES + 8).at } } }
+    expect(goes(away, 6).line).toEqual([])
   })
 })
