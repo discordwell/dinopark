@@ -38,7 +38,7 @@ export interface PairReading {
   readonly species: SpeciesId
   readonly lays: boolean
   /** A hunter sees one of them; one of them is not fed; every nest is taken; or no lamp is free for an egg. */
-  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | /** The lamp left is kept for the animal he wants. */ 'saved' | null
+  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | /** The lamp left is kept for the animal he wants. */ 'saved' | /** He lets them rest. */ 'rests' | null
   /** Days until its next clutch, while it lays. */
   readonly inDays: number
   /** Eggs in it, and how many of them may be kept. */
@@ -155,7 +155,7 @@ export function readBrood(area: Area, site: ParkReading, drawn: SpeciesId | null
     const [a, b] = ids, p = at.get(a)!, q = at.get(b)!
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
     // They wait for a lamp only once they are ready to lay.
-    const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
+    const why = brood.courting.some((c) => c.a === a && c.b === b && c.rests) ? 'rests' as const : parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
       : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : days + STEP >= HATCHERY.seasonDays && brood.clutches.length >= holds.lamps ? 'lamps' as const
         : first && p.pen.species !== first && days + STEP >= HATCHERY.seasonDays && others >= holds.lamps - EGGS.saves.lamps ? 'saved' as const : null
     if (why === null) taken++
@@ -236,8 +236,8 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   const courting = read.pairs.map((p) => {
     const [a, b] = p.pens, first = tally.bred.clutches === 0 ? HATCHERY.seasonDays - HATCHERY.soonDays - EGGS.firstDays : 0
     const days = HATCHERY.seasonDays - p.inDays + (p.lays ? STEP : 0)
-    const paid = was.courting.find((c) => c.a === a && c.b === b)?.nudge
-    if (days + first < HATCHERY.seasonDays) return { a, b, days, ...(paid ? { nudge: paid } : {}) }
+    const before = was.courting.find((c) => c.a === a && c.b === b), paid = before?.nudge
+    if (before?.rests || days + first < HATCHERY.seasonDays) return { a, b, days, ...(paid ? { nudge: paid } : {}), ...(before?.rests ? { rests: true as const } : {}) }
     const key = next++, one = pen(a), other = pen(b)
     // The island's first is three to choose one from, whatever its parents' throats.
     const usual = tally.bred.clutches === 0 ? CLUTCH : p

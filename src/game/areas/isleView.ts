@@ -25,7 +25,7 @@ import { isleDay } from '../../core/frontback/moments.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { restlessAll, untried } from '../../core/running/escapes.ts'
 import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
-import { HELD_AT, HELD_TODAY, THREAT_SAYS, THREAT_THEN, WHY_LINE, clockText } from '../../core/view/runWords.ts'
+import { HELD_AT, HELD_TODAY, PEN_SAYS, THREAT_SAYS, THREAT_THEN, WHY_LINE, clockText } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
@@ -207,7 +207,9 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const breed = breedOf(r.isle.bred, own.species, own.genes ?? {})
   return {
     ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null }, quote: v.quote && breed ? BREED_QUOTE[(pen + Math.floor(r.isle.day)) % BREED_QUOTE.length]!(breed.name) : v.quote,
-    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
+    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
+      // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
+      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? { icon: 'heart', text: PEN_SAYS.nothing } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [

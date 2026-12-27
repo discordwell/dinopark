@@ -22,6 +22,7 @@ import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { PLATE } from '../../core/view/gardenWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { ONE_OF } from './breedWords.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -69,7 +70,7 @@ export const ANIMAL_NOTE = {
   look: 'No other of its kind here looks like this: it draws as a first.',
   pair: 'They come to see the two of them.',
   drawn: 'You drew it, and nobody else has one: half as many more come for it.',
-  breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
+  breed: (name: string): string => `They come to see ${ONE_OF(name)}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
