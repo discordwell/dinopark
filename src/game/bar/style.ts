@@ -99,6 +99,9 @@ export const BAR_CSS = `
 .with-bar .ar .tools .sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
+.with-bar .run-threatens{top:auto!important;right:8px!important;bottom:${BAR_HIGH + 8}px}
+/* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
+.with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
 @container page (max-width:${NARROW}px){
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:460px;height:42px;padding:0 12px 0 8px;background:var(--b-paper);box-shadow:var(--b-shade)}
