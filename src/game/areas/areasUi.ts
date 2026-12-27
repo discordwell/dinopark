@@ -10,6 +10,9 @@ import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { LOOKOUT_ICON, MAST_ICON, NET_ICON, flyerHead } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
+import { detail } from '../../assets/looks/brochure/ui/detail.ts'
+import { menAt } from '../../core/areas/crew.ts'
+import { worksHere } from '../../core/view/crewWords.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
@@ -277,6 +280,7 @@ const CSS = `
 .ar .acct{right:8px;bottom:56px;width:300px;padding:8px 10px}
 .ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
 .ar .acct small{display:block;font-size:11.5px;line-height:1.25}
+.ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
 .ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
@@ -562,7 +566,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${(m.line.as !== undefined && detail[m.line.as]?.day) || faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
     // Beside an open card, not over its lower buttons (isle-4b; day-3, D95, D163).
     speaker(m.line.text)
   }
@@ -750,7 +754,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place((b.corner % 30) + 2, Math.floor(b.corner / 30))
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

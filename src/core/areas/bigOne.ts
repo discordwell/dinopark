@@ -17,6 +17,7 @@ import { roadTo } from './escapes.ts'
 import { happenedTo, isleDay } from '../frontback/moments.ts'
 import { ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
+import { withCrew, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
 import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
@@ -94,7 +95,7 @@ export function bigComes(r: IsleRun): boolean {
  * The morning after: the next dawn on the same island. The pens the night broke stand open until the keepers mend them, the
  * dead are named where they fell, most guests have gone home, and the letter waits.
  */
-export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = [], deeds: readonly Deed[] = []): boolean {
+export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = [], deeds: readonly Deed[] = [], crew?: CameHome): boolean {
   if (!r.cut) return false
   // They talk of the one the siren named, not of the first pen that broke (day-3, D166: "Juniper and the hurt", when it was Basil who got out).
   const chair = chairIn(r.isle), out = (r.escape?.case ?? bigCase(r.isle))?.pens[0], leader = ((site) => [out, report.broken[0]].map((id) => site.pens.find((p) => p.id === id)).find((p) => p) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
@@ -110,7 +111,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   }
   // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
   r.isle = stoneFor(r.isle, [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.map((f) => f.name)), r.isle.day + 1)
-  r.isle = withDeeds(r.isle, deeds)
+  r.isle = withDeeds(crew ? withCrew(r.isle, crew) : r.isle, deeds)
   r.cut = false
   r.escape = null
   // The night the player had was this day's.

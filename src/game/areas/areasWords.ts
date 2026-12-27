@@ -412,7 +412,9 @@ export const SAY = {
   mended: (name: string): string => `${name}’s fence stands again.`,
   gate: 'They leave their beds when it is light, and pay as they arrive.',
   night: 'They sleep where there are rooms. The planes bring more in the morning.',
-  /** The first words after the night: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
+  /** The morning after, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */
+  mending: 'The keepers are out mending the fences.',
+  /** The first words after a night from before the men were kept: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
   morning: (fallen: NightReport['fallen']): string => {
     const [died, before] = [fallen.filter((f) => !f.cut), fallen.filter((f) => f.cut)].map((of) => inARow(of.map((f) => f.name)))
     const lost = died && before ? ` We lost ${died} in the night, and ${before} as it began.` : died ? ` We lost ${died}.` : before ? ` We lost ${before} as the night began.` : ''

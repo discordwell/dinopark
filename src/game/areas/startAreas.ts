@@ -21,6 +21,8 @@ import { newArea } from '../../core/areas/site.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
+import { wokenAfter } from '../../core/testing/wokenAfter.ts'
+import { ROSTER } from '../../core/data/risk.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
@@ -84,6 +86,9 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
       return whileItIsLaid(layOneNight(params.get('attack') === 'door' ? atTheDoor(night.act) : night.act, night.park), (laid, due) => playNight(stage, laid, { headless: page.headless, byClick: false, due }).settled, true, page.headless ? 0 : undefined)
     }
   }
+  // `&morning=Reyes,Dana`: the morning after its big night, with these come home (`&morning=nobody`).
+  const men = params.get('morning')
+  if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null
   const goOn = found && (await offerRun(WHERE_ISLE(found.run), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))

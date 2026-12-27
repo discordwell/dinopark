@@ -132,7 +132,9 @@ import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
+import { createCrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
+import { goodMorning } from '../../core/view/crewWords.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
@@ -299,7 +301,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The pteranodon the view follows (R275). */
   let watch: number | null = null
   let line$: { who: HeartId | null; text: string; since: number; until: number; by?: WishId; as?: string } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
-    : night ? { who: null, text: SAY.morning(night.fallen), since: 0, until: 12 } : null
+    : night ? r.isle.crew ? { who: null, text: SAY.mending, since: 0, until: 9 } : { who: null, text: SAY.morning(night.fallen), since: 0, until: 12 } : null
+  // Before anybody speaks of anything one of those who came home with him says good morning (R408): who died is told of by them, and by nobody else.
+  const morn = night && r.isle.crew ? goodMorning(r.isle.crew, r.isle.seed) : null
+  if (morn) line$ = { who: null, as: morn.by, text: morn.text, since: 0, until: 16 }
   /** What somebody means to say: its words, or, as a function, its words for as long as it is so (R328). */
   type Line = string | (() => string | null)
   interface Said { readonly who: HeartId | null; readonly line: Line; readonly seconds: number; readonly wish?: WishId; readonly by?: WishId; readonly as?: string }
@@ -1111,6 +1116,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
+  const crewWalk = createCrewWalk()
+  if (morn) say(null, SAY.mending, 8)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
   /** The pen whose animal was last heard as its card opened. */
@@ -2060,7 +2067,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
       also: going,
-      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock)], walking } : null,
+      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).
@@ -2182,7 +2189,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    const saidHere = why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
+    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, paused ? 0 : seconds, wasThere.man())
+    const man = near_ && !builds && view.half <= 330 ? crewWalk.under(pointer, (x, z, y) => toPage(x, z, y), isle) : null
+    const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
     over_.say(saidHere?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
