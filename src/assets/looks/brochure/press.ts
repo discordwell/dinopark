@@ -469,7 +469,8 @@ function printShop(night: boolean) {
             float sunward=.68+.32*max(0.,dot(n,normalize(dp.toward)));
             float sky=gate?.87:mix(.66,.47,smoothstep(15.,100.,distanceToEye));
             vec3 coat=kind==${tile.beaconWhite}?base:base*sunward*sky;
-            inAir=fade;
+            // The bars of a tall mark hung in the sky where its posts were thinner than a point of the picture (R416): they go sooner.
+            inAir=gate?max(fade,.8*smoothstep(33.,50.,distanceToEye)):fade;
             outputInk(mix(coat,haze,fade),1.,fade);
             return;
           }
