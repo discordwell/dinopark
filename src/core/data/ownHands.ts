@@ -99,7 +99,7 @@ export const FILLS = { on: true as boolean, againSeconds: 1.5 } as const
  * that it holds six and that it can be raised, and nothing is written. Quicker than you load it afterwards (LOOK_IN.roundSeconds): there
  * is nothing near yet. Undo: `on` false (the scene's hands take it up shut and loaded, and the scene is as long as it was).
  */
-export const TAKING_UP = { on: true as boolean, liftSeconds: 0.5, roundSeconds: 0.42, shutSeconds: 0.35, raiseSeconds: 0.45, heldSeconds: 0.55, lowerSeconds: 0.45 } as const
+export const TAKING_UP = { on: true as boolean, liftSeconds: 0.5, roundSeconds: 0.42, /** Of that, a round is home at this share, and the cylinder is turned on by one in the rest. */ home: 0.76, shutSeconds: 0.35, raiseSeconds: 0.45, heldSeconds: 0.55, lowerSeconds: 0.45 } as const
 /** From the hand's closing on it to its being free again. */
 export const takingUpSeconds: number = TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + TAKING_UP.shutSeconds + TAKING_UP.raiseSeconds + TAKING_UP.heldSeconds + TAKING_UP.lowerSeconds
 
