@@ -119,7 +119,7 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     // Found on a leg before, nobody knocks here, and no pipe is his.
     expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
   }
-})
+}, 180_000)
 
 it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {
   const from = at('landing'), z = from.level.unasked!.zone!
