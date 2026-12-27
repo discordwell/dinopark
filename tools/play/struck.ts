@@ -1,14 +1,22 @@
 // What a train or a cabin goes through on its way, over the rides of scripted zoos and islands (R405; struckOf.ts says how they are laid).
 //
 //   node tools/play/struck.ts [--zoos=1-20] [--islands=1-20] [--jobs=4] [--dir=DIR]      DIR keeps the parks made, and takes them from there the next time
+//   node tools/play/struck.ts --keep=DIR      puts those of a folder where struck.test.ts has them
 //
 // One line for each thing in the way of a ride: where along it, in squares, and where in the area, in metres; then by what they are.
 import { spawn } from 'node:child_process'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { createServer } from 'vite'
 import type { Rides } from './struckOf.ts'
 
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
-const one = arg('one', '')
+const one = arg('one', ''), keep = arg('keep', '')
+if (keep) {
+  writeFileSync(join(import.meta.dirname, 'struck.parks.json.gz'), gzipSync(`{${readdirSync(keep).filter((f) => f.endsWith('.json')).sort().map((f) => `${JSON.stringify(f.slice(0, -5))}:${readFileSync(join(keep, f), 'utf8')}`).join()}}`, { level: 9 }))
+  process.exit(0)
+}
 if (one) {
   const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, ws: false, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } })
   const { struckIn } = (await server.ssrLoadModule('/tools/play/struckOf.ts')) as typeof import('./struckOf.ts')

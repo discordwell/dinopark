@@ -23,6 +23,11 @@ const DECK = { top: 8, rail: 4.6, long: 6.6, deep: 2.6, least: 0.45 } as const
 /** The least of its size a tree or a lamp is still set at under a ride: lower than that there is none. */
 const PRUNED = 0.5, OWN_LEAST = 0.3, HOUSE_LEAST = 0.55
 
+/** The `u` for which `u * k` is within `half` of `c`. */
+const within = (k: number, c: number, half: number): readonly [number, number] => {
+  if (Math.abs(k) < 1e-6) return Math.abs(c) <= half ? [-Infinity, Infinity] : [Infinity, -Infinity]
+  return k > 0 ? [(c - half) / k, (c + half) / k] : [(c + half) / k, (c - half) / k]
+}
 const high = (s: Slot): number => s.half.y * Math.abs(s.y.y) + s.half.x * Math.abs(s.x.y) + s.half.z * Math.abs(s.z.y)
 
 const kept = new WeakMap<object, { readonly lines: FbPark['lines']; readonly terrain: FbPark['terrain']; readonly room: RideRoom }>(), NO_COASTERS = {}
@@ -64,14 +69,11 @@ function made(park: FbPark): RideRoom {
     const ax = Math.cos(facing), az = -Math.sin(facing), gaps: [number, number][] = []
     for (const s of near(x, z, long / 2 + IN_GLASS + 2)) {
       if (s.at.y - high(s) > top + SPARE) continue
-      const dx = s.at.x - x, dz = s.at.z - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, l = Math.hypot(s.z.x, s.z.z) || 1, zx = s.z.x / l, zz = s.z.z / l
-      // The box as the fence sees it: how far it reaches along it and across it.
-      const alongZ = Math.abs(zx * ax + zz * az), alongX = Math.abs(zz * ax - zx * az), side = wide(s)
-      if (Math.abs(v) > s.half.z * alongX + side * alongZ + 0.6) continue
-      const reach = alongX > 0.05 ? Math.min(side / alongX, side * alongX + s.half.z * alongZ + side) : s.half.z
-      // On the fence's own line, where the ride's middle crosses it.
-      const cross = alongX > 0.2 ? u - v * ((zx * ax + zz * az) / (zx * -az + zz * ax)) : u
-      gaps.push([cross - reach - END, cross + reach + END])
+      const dx = s.at.x - x, dz = s.at.z - z, l = Math.hypot(s.z.x, s.z.z) || 1, zx = s.z.x / l, zz = s.z.z / l
+      // From where to where along its line the fence is within the box, by its length and by its width. One box follows the other a little way off.
+      const ahead = within(zx * ax + zz * az, dx * zx + dz * zz, s.half.z + 0.4), across = within(zz * ax - zx * az, dx * zz - dz * zx, wide(s))
+      const a = Math.max(ahead[0], across[0]) - END, b = Math.min(ahead[1], across[1]) + END
+      if (b - a > 2 * END && b > -long / 2 && a < long / 2) gaps.push([a, b])
     }
     if (!gaps.length) return null
     gaps.sort((a, b) => a[0] - b[0])

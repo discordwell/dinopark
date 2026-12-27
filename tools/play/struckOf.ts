@@ -53,7 +53,13 @@ function kept<T>(dir: string, name: string, make: () => T): T {
   if (dir) writeFileSync(file, writePark(made))
   return made
 }
+/** What is in the way of the rides of one that is made, by its name: `zoo-3`, `island-7`. */
+export function struckOf(name: string, made: unknown): Rides[] {
+  const where = name.replace('-', ' ')
+  if (name.startsWith('zoo')) { const park = made as FbPark; return [told(where, park, struckBy(park, standingInZoo(park)))] }
+  return (made as Isle).areas.filter((a) => a.site.coasters?.length || a.site.lines?.length).map((a) => told(`${where} ${a.id}`, a.site, struckBy(a.site, standingInArea(a))))
+}
 export function struckIn(kind: 'zoo' | 'island', seed: number, dir = ''): Rides[] {
-  if (kind === 'zoo') { const park = kept(dir, `zoo-${seed}`, () => zooWithRides(seed)); return [told(`zoo ${seed}`, park, struckBy(park, standingInZoo(park)))] }
-  return kept(dir, `island-${seed}`, () => isleWithRides(seed)).areas.filter((a) => a.site.coasters?.length || a.site.lines?.length).map((a) => told(`island ${seed} ${a.id}`, a.site, struckBy(a.site, standingInArea(a))))
+  const name = `${kind}-${seed}`
+  return struckOf(name, kept<unknown>(dir, name, () => (kind === 'zoo' ? zooWithRides(seed) : isleWithRides(seed))))
 }
