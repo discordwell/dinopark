@@ -14,7 +14,7 @@ const CEILING = 18_000
 /** The owner's own lines, which stay as he wrote them, however long. */
 const HIS = new Set<string>([...Object.values(OWNER_LINES), ...Object.values(MOVE_LINES).map((l) => l.text), ...Object.values(WISH_SAYS)])
 /** Files another lane was writing as this rule came (2026-12-27), and how many lines of each are still too long. Each number only goes down; at nought its row goes. */
-const STILL: Readonly<Record<string, number>> = { 'src/core/view/coasterWords.ts': 29, 'src/core/view/controlWords.ts': 16 }
+const STILL: Readonly<Record<string, number>> = { 'src/core/view/coasterWords.ts': 25, 'src/core/view/controlWords.ts': 16 }
 
 const lines = dayLines(join(import.meta.dirname, '..'))
 

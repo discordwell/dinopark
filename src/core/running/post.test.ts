@@ -96,6 +96,8 @@ describe('the garden', () => {
     const island = { ...park, shed: undefined } as unknown as FbPark
     expect(SCENERY_KINDS.filter((k) => !hasCome(island, k))).toEqual([...GIVEN])
     expect(shedBrings(island)).toBeNull()
+    // R439: what a zoo has from its beginning one kept from before that has as well.
+    expect(['swing', 'seesaw', 'sandpit', 'lamp'].map((k) => hasCome({ shed: ['flowers', 'bench'] }, k as 'swing'))).toEqual([true, true, true, false])
   })
 })
 

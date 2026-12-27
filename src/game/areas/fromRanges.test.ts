@@ -1,11 +1,11 @@
 /**
- * What the ranges say of a morning. day-7, 2026-12-27 (D396), with 35 on its range, eleven more a day and grass for 96: "I ask myself what I do when it is full." "The naming may become a round I do each morning."
+ * What is said of the ranges. day-7, 2026-12-27 (D396), with 35 on its range, eleven more a day and grass for 96: "I ask myself what I do when it is full." "The naming may become a round I do each morning."
  * And D395: the button "Hunting" stood under the names of Basil's children.
  */
 import { expect, it } from 'vitest'
 import { landIsle } from '../../core/areas/acts.ts'
 import { night } from '../../core/areas/day.ts'
-import { fillsIn, rangeLand } from '../../core/areas/range.ts'
+import { fillsTo, rangeLand } from '../../core/areas/range.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import { areaOf, type Happened, type Isle, type Range } from '../../core/areas/state.ts'
 import { whereOf } from '../../core/areas/where.ts'
@@ -27,19 +27,10 @@ const herdOn = (seed: number): Isle => {
 const herd = herdOn(4)
 const next = (i: Isle): { readonly isle: Isle; readonly fresh: readonly Happened[] } => { const out = night(i); return { isle: { ...out.isle, day: i.day + 1 }, fresh: out.happened } }
 
-it('says some days before a herd is full what comes then, once; and so it comes', () => {
-  const heads = fillsIn(range(herd), land(herd))!.heads, said = new Set<string>()
-  let i = herd, told: { readonly n: number; readonly text: string } | null = null, days = 0
-  for (let d = 0; d < 40; d++) {
-    i = next(i).isle
-    const w = wordOfRanges(i, (key) => said.has(key))
-    if (w) said.add(w.key)
-    if (w?.key.startsWith('full:')) { expect(told).toBeNull(); told = { n: range(i).prey!.n, text: w.text } }
-    if (told && range(i).prey!.n < heads * 0.9) days++
-  }
-  expect(told!.text).toBe(`There is grass here for ${heads}: then they stop having young.`)
-  expect(days).toBeGreaterThanOrEqual(3)
-  expect(told!.n).toBeLessThan(heads * 0.75)
+it('fills up to the number its card gives, and then stops having young, as it says there', () => {
+  const heads = fillsTo(range(herd), land(herd))!
+  let i = herd
+  for (let d = 0; d < 40; d++) i = next(i).isle
   // Never more than its ground feeds, nobody hungry on the way there, and then nobody is born.
   const m = night(i)
   expect(range(i).prey!.n).toBeLessThanOrEqual(heads)
@@ -48,9 +39,9 @@ it('says some days before a herd is full what comes then, once; and so it comes'
   expect(range(m.isle).prey).toEqual(range(i).prey)
 })
 
-it('has nothing to say of a herd that is hunted', () => {
+it('gives no such number of a herd that is hunted', () => {
   const hunted = done(herd, { do: 'lot', area: 'landing', range: range(herd).id, kind: 'velociraptor' })
-  expect(fillsIn(range(hunted), land(hunted))).toBeNull()
+  expect(fillsTo(range(hunted), land(hunted))).toBeNull()
 })
 
 it('asks for one name a morning and for each pair once, and on a morning when somebody else has asked for him not at all', () => {

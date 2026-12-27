@@ -3,11 +3,10 @@
  * what is missing, and the ground that would do it lit while it is said. Three fresh players were told of the tower many times;
  * none could make one, and one paid $1.5M for a turn that no longer made it (zoo-1, step 644).
  */
-import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, SCENE_SPECIES, TOWER, type Tag } from '../data/frontBack.ts'
 import type { Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
-import { TURNS, cheb, penById, penEnds, sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, penById, penEnds, sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
 import type { Need } from '../frontback/players.ts'
 import { palette } from '../frontback/view.ts'
 import { sceneCount } from '../frontback/rules.ts'
@@ -15,16 +14,6 @@ import { fenceShown, towerAsksOwn, towerGain, towerSpots, towerWay, towersOpened
 import { animalName } from './fbWords.ts'
 import { TOWER_WORDS } from './runWords.ts'
 
-/** The pens of a kind a platform's front looks out on, one of each species, but for `but`. */
-function seenFrom(park: FbPark, front: number, tag: Tag, but = -1): readonly { readonly id: number; readonly name: string }[] {
-  const kinds = new Set<SpeciesId>()
-  return park.pens.filter((p) => {
-    const at = penEnds(p).front
-    if (p.id === but || at < 0 || cheb(at, front) > TOWER.view[0] || !FB_SPECIES[p.species].tags.includes(tag) || kinds.has(p.species)) return false
-    kinds.add(p.species)
-    return true
-  })
-}
 /** The kind a platform sees three of, or null. */
 const madeOf = (park: FbPark, front: number): Tag | null => (['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal'] as const).find((t) => sceneCount(park, front, t) >= SCENE_SPECIES) ?? null
 

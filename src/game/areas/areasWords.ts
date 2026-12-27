@@ -125,9 +125,6 @@ export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly k
 /** What it costs besides. */
 const HUNT_NOISE = 'Fewer come to look, and beds and pens near mind the guns.'
 
-/** Some days before a herd is as many as its ground feeds, what comes then (D396). It is so (range.ts herdNight): they breed toward that number, reach it, and nobody has to go. */
-export const HERD_FULL = (n: number): string => `There is grass here for ${n}: then they stop having young.`
-
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */

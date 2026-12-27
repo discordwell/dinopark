@@ -6,7 +6,9 @@ export default define('fence.broken', (press, variant) => {
   const loose = press.night
   const m = new Cut(press)
   // One post still stands at its full height. Keep the middle clear even when the bay stands alone.
-  for (const x of [-3.62, 3.62]) m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
+  // (Under the post that broke at night only what is in the ground shows: as high as the other it was taken for a crate.)
+  const low = loose && variant < 100
+  for (const x of [-3.62, 3.62]) if (low && x < 0) m.box(sea, x, 0.1, -0.43, 0.66, 0.2, 0.8); else m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
   if (loose) m.surface = tile.leaflet
   m.beam(cream, [3.62, 0.54, -0.43], [3.72, 4.28, -0.25], 0.42)
   m.surface = tile.enamel
@@ -18,10 +20,25 @@ export default define('fence.broken', (press, variant) => {
   m.post(loose ? ink : red, 3.72, 4.51, -0.25, 0.27, 0.42, 0.2, 6)
   m.surface = tile.enamel
   if (loose) m.surface = tile.leaflet
-  m.box(paper, -3.62, loose ? .74 : 1, -.46, .45, loose ? .82 : 1.25, .45)
   const numbered = loose && variant >= 100
-  const [hinge, tip] = numbered ? [1.76, .65] : loose ? [1.03, .38] : [1.53, 2.31]
+  if (loose && !numbered) {
+    // 632 (playtest day-6, 2026-12-27: "the stand with a box and a beam on a crate in Dimple's pen": it could not tell what that was): a post of this fence broken off at the knee, as thick as the one that stands, leaning the way she
+    // went; its splinters; and all the rest of it, its gold cap and its dead lamp on it, lying where it fell.
+    const lean = (y: number, x = 0, z = 0): V => [-3.62 + x + .1 * (y - .7), y, -.43 + z + .34 * (y - .7)]
+    m.beam(cream, lean(.28), lean(1.36), .42)
+    for (const [x, z, h] of [[-.16, -.14, .5], [.14, -.12, .24], [-.13, .13, .32], [.15, .12, .62], [0, 0, .4]] as const)
+      m.tri(paper, lean(1.3, x - .09, z), lean(1.3, x + .09, z + .03), lean(1.36 + h, x + .02, z + .02))
+    const foot: V = [-3.5, .31, .3], head: V = [-1.95, .31, 1.5]
+    m.beam(cream, foot, head, .42)
+    for (const [x, y] of [[-.13, .1], [.12, .14], [.02, -.08]] as const) m.tri(paper, [foot[0] + x - .08, foot[1] + y, foot[2] + .05], [foot[0] + x + .08, foot[1] + y, foot[2] + .05], [foot[0] + x - .16, foot[1] + y + .05, foot[2] - .42])
+    m.surface = tile.enamel
+    m.beam(gold, [-1.98, .36, 1.48], [-1.85, .36, 1.58], .5)
+    m.beam(ink, [-1.84, .33, 1.59], [-1.56, .33, 1.79], .24)
+  } else {
+  m.box(paper, -3.62, loose ? .74 : 1, -.46, .45, loose ? .82 : 1.25, .45)
+  const [hinge, tip] = numbered ? [1.76, .65] : [1.53, 2.31]
   m.beam(paper, [-3.62, hinge, -.46], [-2.6, tip, 1.45], .42)
+  }
   if (!loose) m.box(red, -2.6, 2.31, 1.45, .54, .34, .54)
 
   // Fold the rails out toward the walk on local +Z. The breaks

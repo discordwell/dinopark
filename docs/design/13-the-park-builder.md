@@ -1,0 +1,94 @@
+# 13. The park builder, 2026-12-27
+
+What was decided after the owner's direction of 2026-12-27 (`../owner-notes.md`; rulings R440 to R451). **(his)** marks his words. Everything else is the coordinating session's and can be changed; the numbers are to start from. Three designs were made side by side from seven surveys of what is there; this takes what they agree on and settles the rest.
+
+It replaces what 07 (the island), 09 and 11 say about areas, days and the page.
+
+## The one rule
+
+**The night adds nothing he did not build and leaves out nothing he did, except what an animal has done.** So whatever the night needs has an ordinary use by day, and by day nothing says that there is another.
+
+## The page
+
+At rest one bar at the foot, 44 px, about 6 % of the picture (it was 22 to 39 %):
+- left: land, animals, paths and houses, rides, garden, evenings;
+- middle: one line of news, mostly empty; the inbox with its count;
+- right: money and guests with an arrow each, the rating, the shield, `June, year 2`, pause and three speeds, the menu.
+
+A sign opens one tray of tiles. A click on a thing opens one window beside it. Never more than 30 %. Letters and offers wait in the inbox for at least two months. Nothing slows the clock, covers the park or moves the view, but for an animal about to try its fence (its sign over the pen shakes red, first speed) and one that is out (the control screen).
+
+Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
+
+## Time
+
+- One month is what was a day: 1,080 ticks, 108, 36 or 18 seconds. The page says `June, year 2` and nothing smaller (his). The date runs on from the zoo to the island.
+- Guests come and go at one steady rate. Money flows with every tick; the money window shows the months. Goals count the last 1,080 ticks. The first of a month brings nothing.
+- It is always day. An evening is a thing he calls (lamps, rockets, animals that go round, a last ride): the light falls for the last third of that month.
+- Eggs one month, growing up three, requests three to sixteen. Whatever was a chance at each half hour of an open day is scaled to the whole month (14/30).
+
+## The land
+
+- The island is 12 by 8 squares of 240 m (10 by 10 cells); some 69 are for sale, the rest is sea, lake, the town and the landing, which is given. A square shows its ground before he buys it.
+- He drags over squares that touch, sees the price and which kinds they are large enough for, picks a kind, gives a name. Any kind as often as he likes (his). At most six squares inside a block of three by two; three by three later. He can add squares, sell an empty one for half.
+- Price by distance from the town: $3M a square at seven or more, $5M at five, $9M at three, $16M at two, $30M beside it, and 2 % more for each he owns. The town stays $604M. The $14M more for every area bought before is gone.
+
+| Kind | Least | House | What goes in | The room below |
+|---|---|---|---|---|
+| Zoo | 2 | keepers' house, $6M | up to 8 pens, towers | by its land and by the animals over it |
+| Stables | 2 | barn, $14M | a riding loop | tack room |
+| Safari | 3 | lodge, $20M | one open range, to drive or to hunt | gun room, larder |
+| Cliffs | 3, one of rock | net house, $18M | masts, net, lookouts | net loft |
+| Breeding | 2, 4 or 6 | incubator hall, $16M | nest houses | incubators, one beside the terminal (his) |
+| Resort | 1 | hotel, $12M | beds, pools, views | none: no animals, no sensor |
+
+Paths, rides, gardens and guard posts go into any of them.
+
+- **Breeding needs room (his).** Two squares: gallimimus, velociraptor, dilophosaurus. Four: stegosaurus and triceratops as well. Six: diplodocus and tyrannosaur. Nests stand in breeding zones only.
+- **Variety (his).** A kind of animal draws in full in the first zone that shows it, then 0.7, 0.5, 0.35. A breed of his own with a name counts as a kind. The adviser says once: "Visitors want variety." Twenty zoos are allowed, and pay for whoever breeds.
+- **The first zoo** is four squares on the mainland, with two more to buy (his two plots). There the keepers' lanes are the puzzle, as now.
+- **On the island** a zone with animals has one keepers' house. It feeds, below ground, every pen inside its circle (330 m, eight at most), and he sees the circle and the lines when he points at it. No lanes there: the puzzle is which zones, beside which, joined how.
+
+## From zone to zone
+
+A fence runs round each zone by itself. Where his path crosses into the next one stands an arch with its name. Over land he has not bought goes a road with buses. He can lay a gondola over anything, and a railway on the ground (his: "transport between the park areas"). On foot and by bus 85 of 100 guests go on at each step, by gondola or train 95.
+
+## People
+
+"People doing their own things, and an option for each one to build something for them" (his). Ten, at most three about at once, found by looking: painter and easel, boy and kite, small child and swing, star-gazer and telescope, camper and stove, bandmaster and gramophone, reporter and telephone, gardener and tap, walker and shelter, postman and bicycle rack. A click, one line, one button; it costs little, pays little, and nobody gives thanks. These ten things are what the night has always left standing by its roads. From now on they are there because he built them, where he put them, still going.
+
+## The rating
+
+0 to 100: 40 for guests who saw what they came for, 30 for safety that is neither slack nor grim, 30 for variety. Deaths weigh on it as home/contain has them (R450, R451).
+
+## The night made of it
+
+- He starts at the landing. Every zone with animals has a sensor, and all must be cut before the town's gate opens (his: "you have to do that for each zone"). The order is his.
+- The hub lies under the keepers' house he placed, with a tunnel to each pen it feeds. Zones that touch share an arch and need no road; between others he crosses the squares that lie there, as they are by day.
+- One pair hunts free for each pen of hunters, up to 16 in a zone; the same ones come again (R431). Guard posts he built are the huts with rounds; there are no others.
+- The first hub of a kind has its whole scene, 7 to 8 minutes. Later ones take about 4, dressed by the animals above.
+- An island of five or six zones: an hour to an hour and a half. Twenty: two and a half to three and a half hours, saved at every hub.
+- **When it comes**: not before the 12th month on the island, nor without four zones with animals and two kinds of hunter. Then a hidden count runs to 36: 12 a month for a careless park, 6 for an ordinary one, 1 for one kept very safe. So a determined manager can build his twenty.
+- **The map in his hands is the park seen from far**: the same slanted view, inks and names in the same places ("a map that looks a lot like a zoomed out isometric view of your park", his), printed in the month it happens. What an animal has changed since he strikes out or draws in with his pen once he is near enough to see it (his).
+
+## After the night
+
+The bar has one more sign: walk. Any zone, in park hours or at night, calm or hunted (his). He gets on whatever carries people and gets off at any station. Escape rises from where he stands, back to building.
+
+## Words
+
+A line is one sentence of twelve words at most and says who, what and how much. At most 40 words on the page at rest, 90 with the tray; at most a hundred unasked in an hour; about 12,000 in the code by day (31,171). Nobody praises the player, the park or the game.
+
+## The order
+
+Each piece is published when it can be played.
+
+1. The bar, inbox and silence; the tray; the window and the books (home/bar). The cut of the words (home/words).
+2. Months (home/months).
+3. Kind apart from place; then squares; then zones side by side, all alive (home/squares).
+4. The map as the park seen from far, and nothing invented (home/match), first on the areas of today, then on his zones.
+5. Walking after the night: by day first (home/walk).
+6. The keepers' house, breeding by room, variety.
+7. The night over his zones: six, then twenty.
+8. Gondola and railway across zones; the ten people; blocks of three by three.
+
+An island begun before the squares is not carried over; zoos are.

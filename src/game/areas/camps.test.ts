@@ -96,7 +96,7 @@ describe('from close by', () => {
 describe('a press', () => {
   it('has the one under it look up, and one of them say his line for a while; and nobody where there is nobody', () => {
     const camp = out('kettle'), c = shown(camp), to = page(14), him = () => c.views().find((v) => v.key === 'camp:kettle:him')!, was = him()
-    const said = c.where().map((w) => { const p = to(w.x, w.z, 1.7); expect(c.press(p, to)).toBe(true); return c.says()?.text ?? null })
+    const said = c.where().map((w) => { const p = to(w.x, w.z, 1.7); expect(c.press(p, to)).toBe('high'); return c.says()?.text ?? null })
     expect(said).toEqual([`“${CAMP_SAYS.kettle.line}”`, null])
     expect(him().facing).not.toBe(was.facing)
     c.frame([camp], 10, 0, 60, false)
@@ -105,9 +105,9 @@ describe('a press', () => {
     // On most evenings none of them has one.
     const quiet = shown(out('kettle', { nth: 1 }))
     expect(quiet.where().map((w) => { quiet.press(to(w.x, w.z, 1.7), to); return quiet.says() })).toEqual([null, null])
-    expect(c.press({ x: 40, y: 40 }, to)).toBe(false)
+    expect(c.press({ x: 40, y: 40 }, to)).toBeNull()
     // From so far off that they are a few points nobody is hit.
-    expect(c.press(page(1)(c.where()[0]!.x, c.where()[0]!.z, 1), page(1))).toBe(false)
+    expect(c.press(page(1)(c.where()[0]!.x, c.where()[0]!.z, 1), page(1))).toBeNull()
   })
   it('on two who stand one before the other has first the one and then the other answer', () => {
     const c = shown(out('gramophone')), to = page(5), [a, b] = c.where().map((w) => to(w.x, w.z, 1.7)), mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }

@@ -19,7 +19,7 @@ The days run by themselves. A letter says how many guests somebody wants to see 
 | Esc | Puts it down. |
 | Click an animal, a building or a guest | Opens its card: a name, a coat, a better fence, a move, a sale. |
 | Click the sale sign next door | Buys more land. |
-| Garden, Rides | Hedges, benches and trees; the gondola. They come as you go. |
+| Garden, Rides | Hedges, benches, trees and a swing; the gondola. They come as you go. |
 | Drag, W A S D or the arrow keys; the wheel | Moves the view; zooms toward the pointer. |
 
 An animal needs a path to its front, keepers who reach its back, and a view with no lanes or yards in it. Those are its three stars, and the more it has the more people come.

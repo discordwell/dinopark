@@ -27,7 +27,8 @@ export const COASTER_TILES = {
   build: 'Build it',
   set: 'Set it down',
   thrill: (n: number): string => `Thrill ${n.toFixed(1)}`,
-  get keys() { return `Wheel, or ${KEY.trackUp} and ${KEY.trackDown}: higher and lower.` },
+  /** The wheel is the view's here as everywhere (day-7, D381: "The wheel over the map while a track is laid changes its height and not the view"). */
+  get keys() { return `${KEY.trackUp} and ${KEY.trackDown}: higher and lower.` },
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
   get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
@@ -42,7 +43,7 @@ export const COASTER_HAND = {
   /** Over land without a ring. */
   notOurs: { sale: 'This land is not ours. It is for sale: click its sign.', later: 'This land is not ours.' },
   shutIn: 'No train could come home here. It wants more room.',
-  next: 'Point where the next piece should end. The wheel lifts it.',
+  get next() { return `Point where the next piece should end. ${KEY.trackUp}, ${KEY.trackDown}: higher, lower.` },
   high: (m: number, kmh: number): string => `${m} m up, ${kmh} km/h`,
   chain: (m: number): string => `A chain pulls it up: ${sum(m)}`,
   lifted: (over: string): string => `As low as it goes over ${over}`,
@@ -60,13 +61,13 @@ export const COASTER_HAND = {
   leave: 'Leave it drawn',
   /** `glass`: a tunnel of his goes with them (day-4, D124: "I thought it was thrown away"). */
   goes: (n: number, glass: boolean): string => (glass ? `${n} pieces have to go for it, the glass with them. “${COASTER_TILES.go}” has them back.` : n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
-  rough: (worth: number): string => `Too fast for so tight a curve: Thrill ${more(worth)}. Take it wider, or higher up.`,
+  rough: (worth: number, over: number): string => `${over} km/h too fast: Thrill ${more(worth)}. Brakes: ${KEY.brake}`,
   stirs: (name: string): string => `${name} will try the fence sooner for it`,
   tooDear: (m: number, have: number): string => `${sum(m)} for this change. We have ${sum(have)}.`,
   change: (m: number): string => (m > 0 ? `${sum(m)} for this change` : m < 0 ? `${sum(-m)} back` : 'It costs nothing'),
   /** The piece pointed at would be the last that can be laid: why, and what would do. */
   dead: (why: string): string => `Nothing could follow this one: ${why}.`,
-  deadBut: { higher: 'Higher, it could go on. Turn the wheel.', lower: 'Lower, it could go on. Turn the wheel.', ends: 'The rings are where it can go on.' },
+  deadBut: { get higher() { return `Higher, it could go on. Press ${KEY.trackUp}.` }, get lower() { return `Lower, it could go on. Press ${KEY.trackDown}.` }, ends: 'The rings are where it can go on.' },
   stuck: (why: string): string => `Nothing can follow the last piece: ${why}.`,
   wayBack: (n: number): string => (n === 0 ? 'Right click takes a piece back.' : n === 1 ? 'Click a ring: the last piece goes, and one that goes on comes instead.' : `Click a ring: the last ${n} pieces go, and one that goes on comes instead.`),
   instead: (n: number): string => (n === 1 ? 'In place of the last piece.' : `In place of the last ${n} pieces.`),
@@ -180,7 +181,22 @@ export const THRILL_SAYS = {
   speed: (kmh: number, w: number): string => `${kmh} km/h: ${more(w)}`,
   lift: (w: number): string => `Out of their seats: ${more(w)}`,
   press: (w: number): string => `A curve that presses: ${more(w)}`,
-  rough: (w: number): string => `Too fast for this curve: ${more(w)}. Wider or higher.`,
+  rough: (w: number, over: number): string => `${over} km/h too fast: ${more(w)}`,
+} as const
+/** What holds a train that is too fast (day-7, D380: a ride set up anew "wrote 'Too fast' all over"): on the curve itself, on its card for all of them at once, and of one that is there. */
+export const COASTER_BRAKE = {
+  over: (kmh: number): string => `${kmh} km/h too fast`,
+  set: 'Brake',
+  does: 'It costs nothing',
+  all: (n: number): string => (n === 1 ? 'Brake the fast curve' : `Brake the ${n} fast curves`),
+  here: 'Brake here',
+  off: 'Brake off',
+  goes: (kmh: number): string => `${kmh} km/h too fast: braked`,
+} as const
+/** The height of the piece that is picked: two arrows beside it. */
+export const COASTER_HEIGHT = {
+  up: '▲', down: '▼',
+  get higher() { return `Higher (${KEY.trackUp})` }, get lower() { return `Lower (${KEY.trackDown})` },
 } as const
 
 export const COASTER_CARD = {

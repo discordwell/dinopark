@@ -3,7 +3,7 @@
  * itself there were left its genes, if it was one of the last two, and its line among the kin. Here it is itself again on that range. Who it was is not always to be
  * told from one that was sold: then rather one too many than one lost.
  */
-import { MORE_NAMES } from '../data/areas.ts'
+import { LATE_NAMES, MORE_NAMES } from '../data/areas.ts'
 import { ANIMAL_NAMES } from '../data/frontBack.ts'
 import { ISLE_NAMES_BEFORE, ZOO_NAMES_BEFORE } from './oldNames.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
@@ -16,7 +16,7 @@ import { emptyPens } from '../areas/empty.ts'
 import { livingIn, looseIn } from '../areas/roamers.ts'
 import type { Area, Isle, Kin, Range, Roamer } from '../areas/state.ts'
 
-const OURS: ReadonlySet<string> = new Set([...ANIMAL_NAMES, ...MORE_NAMES, ...ZOO_NAMES_BEFORE, ...ISLE_NAMES_BEFORE])
+const OURS: ReadonlySet<string> = new Set([...ANIMAL_NAMES, ...MORE_NAMES, ...LATE_NAMES, ...ZOO_NAMES_BEFORE, ...ISLE_NAMES_BEFORE])
 /** He brought it, bought it or named it himself: not one of the many that hatched here and were sold with the name they came by. */
 const known = (k: Kin): boolean => k.of === null || !OURS.has(k.name)
 

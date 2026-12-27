@@ -16,6 +16,7 @@ import { worksHere } from '../../core/view/crewWords.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
+import type { Goal } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
 import { AREAS, DEARER, HEART, HEARTS, HOLD, ISLE_DAY, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
@@ -23,7 +24,7 @@ import { FB_BUILDING, FB_PLAYERS, FB_SPECIES, MOVE } from '../../core/data/front
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
-import { fillsIn, rangeNight, starvesIn } from '../../core/areas/range.ts'
+import { fillsTo, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
@@ -53,6 +54,7 @@ import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
+import { cardFrom, roadCard } from './roadHand.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, offerRow, roomsHtml } from './hostUi.ts'
@@ -91,7 +93,7 @@ export type Tool =
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'camp'; readonly key: Goal }
 
 export interface UiModel {
   readonly isle: Isle
@@ -618,7 +620,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
    * meant for who lives there sold the other back (day-3, D99). So it lies over nothing that is clicked, and goes with the first press on anything else.
    */
   const drawJust = (m: UiModel): void => {
-    const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
+    const s = m.justSet, own = m.inspect && 'id' in m.inspect && m.inspect.id === s?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
     // The list takes its room back once the hand has left it: its names stood two lines higher under a click that was on its way (day-5, D212).
@@ -767,6 +769,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole && !m.looking) {
       const place = (cx: number, cz: number): void => { at = m.toScreen(s.x + cx * 24, s.z + cz * 24) }
+      if (i.kind === 'camp') { const p = cardFrom(i.key); at = m.toScreen(p.x, p.z); html = roadCard(m.isle, i.key, x) }
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
@@ -793,12 +796,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const c = r.ground.cells
           place(Math.max(...c.map((q) => q % 30)) + 1, Math.min(...c.map((q) => Math.floor(q / 30))))
           const n = rangeNight(r.range, r.land), his = r.range.named ?? []
-          const pack = r.range.pack, prey = r.range.prey, fills = fillsIn(r.range, r.land)
+          const pack = r.range.pack, prey = r.range.prey, fills = fillsTo(r.range, r.land)
           html = `<div class="h"><div class="ic">${FENCE}</div><b>${r.jeeps ? 'Jeep range' : 'Range'}</b>${x}</div><div class="n">${r.land.cells} squares feed ${r.land.feeds} small plant-eaters${r.land.water ? ', more for the water' : '. Water would feed more'}.</div>` +
             (his.length ? `<div class="crates">${his.map((w) => `<button class="tile" data-a="inspect" data-kind="pen" data-id="${w.id}" title="${esc(names(w.species))}"><div class="ic">${head(w.species, w.coat, w.genes)}</div><span>${esc(w.name)}</span></button>`).join('')}</div>` : '') +
             // The young of theirs wait here for a name, or for nothing (D373).
             [...(r.range.young ?? [])].reverse().map((c) => `<div class="r calf"><div class="ic">${head(c.species, bornCoat(c.genes), c.genes)}</div><span>${esc(SAY.calfOf([...new Set(c.of.flatMap((w) => kinOf(m.isle.bred, w)?.name ?? []))]))}</span><input data-calf="${c.key}" data-range="${r.range.id}" maxlength="8" placeholder="${esc(SAY.calfName)}" aria-label="${esc(SAY.calfName)}" spellcheck="false"></div>`).join('') +
-            (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b></div>${fills ? `<div class="dim">${esc(SAY.fills(fills.heads))}</div>` : ''}${herdSale(m, r.range, 'prey')}` : herdSale(m, r.range, 'prey')) +
+            (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b></div>${fills ? `<div class="dim">${esc(SAY.fills(fills))}</div>` : ''}${herdSale(m, r.range, 'prey')}` : herdSale(m, r.range, 'prey')) +
             (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b></div>${herdSale(m, r.range, 'pack')}<div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
             (r.starvesIn !== null ? `<div class="bad">${r.starvesIn < 1 ? 'Some starve tonight.' : `Some starve in ${r.starvesIn} nights.`}</div>` : '') +
             // What it is opened for is chosen on the shelf, away from the names (huntRow); here only that it is hunted.

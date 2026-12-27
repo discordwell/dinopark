@@ -378,14 +378,10 @@ export function namedFrom<T>(names: readonly string[], done: () => T): T {
   given = names
   try { return done() } finally { given = was }
 }
-/** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24). */
+/** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24); and that nobody of his ever had, while there is one (D389). */
 export function defaultName(park: FbPark): string {
-  const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name))
-  for (let i = 0; i < given.length; i++) {
-    const name = given[(park.nextId + i) % given.length]!
-    if (!worn.has(name)) return name
-  }
-  return given[park.nextId % given.length]!
+  const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name)), names = given.map((_, i) => given[(park.nextId + i) % given.length]!).filter((n) => !worn.has(n))
+  return names.find((n) => !park.gone?.includes(n)) ?? names[0] ?? given[park.nextId % given.length]!
 }
 
 /** The park with one pen or building taken up and what only it used pruned: what a move starts from. */
