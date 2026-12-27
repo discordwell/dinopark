@@ -25,7 +25,7 @@ import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
-import { askable, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { askable, billM, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { hostDawn, hostPays } from './host.ts'
@@ -166,7 +166,7 @@ const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
 /** What goes out next today for keepers, the lease and the bank, $M, and at what hour; null once the day is paid for. */
 export function billsNext(r: IsleRun): { readonly hour: number; readonly m: number } | null {
   const i = PAYS.findIndex((at) => at > ofDay(r.tick))
-  return i < 0 ? null : { hour: ISLE_DAY.pays[i]!, m: (heldFor(r.isle) + readIsle(r.isle).areas.reduce((n, a) => n + a.costsM, 0)) / PAYS.length }
+  return i < 0 ? null : { hour: ISLE_DAY.pays[i]!, m: billM(r.isle) }
 }
 
 /** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */

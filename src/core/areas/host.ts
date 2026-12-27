@@ -4,8 +4,8 @@
  * bills from the dawn until it is paid; a resort set down meanwhile comes with the seats it needs; and he offers one more where beds are wanting (hostOffer.ts). He borrows nothing and
  * never takes the last of the money. Functions of the island alone.
  */
-import { HOST, ISLE_DAY, PLANES } from '../data/areas.ts'
-import type { Passed } from './day.ts'
+import { HOST, PLANES } from '../data/areas.ts'
+import { billM, type Passed } from './day.ts'
 import { readIsle } from './reading.ts'
 import type { Isle } from './state.ts'
 
@@ -39,7 +39,7 @@ export function hostTold(isle: Isle, says: Host['says'] | 'leave'): Isle | null 
 }
 
 /** What stays in the purse whatever he buys: the next of the day's bills, and something over. */
-export const hostKeepsM = (isle: Isle): number => readIsle(isle).costsM / ISLE_DAY.pays.length + HOST.keepsM
+export const hostKeepsM = (isle: Isle): number => billM(isle) + HOST.keepsM
 const netM = (isle: Isle): number => { const r = readIsle(isle); return r.takesM - r.costsM }
 
 /** The next larger planes, where the seats hold people back and these would bring their price in again soon; null: ours will do, or there are none larger. */
@@ -66,12 +66,12 @@ export function withSeats(isle: Isle): { readonly isle: Isle; readonly priceM: n
 /** The bill for the planes he has ordered, $M; null with none. */
 export const planesDueM = ({ host, planes }: Pick<Isle, 'host' | 'planes'>): number | null => (host?.planes ? PLANES.bigger[planes]?.priceM ?? null : null)
 
-/** A dawn: a question that had no answer is asked again some other day; and he looks whether larger planes are wanted. */
+/** A dawn: a question that had no answer is asked again some other day; and he looks whether larger planes are wanted, and whether what the morning brings will have made up the money by the hour of the bills. */
 export function hostDawn(isle: Isle): Isle {
   const { host, day } = isle
   if (host?.says === 'asks') return host.on < day ? { ...isle, host: { says: 'later', on: day } } : isle
   if (host?.says !== 'yes') return isle
-  const next = planesWanted(isle), orders = next !== null && affords(isle, next.priceM)
+  const next = planesWanted(isle), orders = next !== null && affords({ ...isle, cashM: isle.cashM + Math.max(0, netM(isle)) / 2 }, next.priceM)
   return orders === (host.planes === true) ? isle : { ...isle, host: orders ? { ...host, planes: true } : unordered(host) }
 }
 

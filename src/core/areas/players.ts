@@ -12,7 +12,7 @@ import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type
 import { breederClick, type Breeds } from './breeders.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { emptyPens, fitsIn } from './empty.ts'
-import { hostKeepsM, hostSees } from './host.ts'
+import { hostKeepsM, hostSees, planesWanted } from './host.ts'
 import { bedsWanting, maySpeakOfBeds, newResort, offerNow } from './hostOffer.ts'
 import { fetchM } from './lost.ts'
 import { partyClick } from './partyPlayers.ts'
@@ -258,7 +258,8 @@ export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none
     const short = readIsle(isle).heldBy === 'beds' && isle.cashM < resortPriceM(isle) + 1 && isle.loanM + LOAN.stepM <= loanMostM(isle)
     return short ? { do: 'loan', take: true } : choose(isle, player)
   }
-  const act = choose({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
+  // Nothing is borrowed while the hotel manager saves for planes: he pays out of what is there.
+  const act = choose(savesForPlanes(isle) ? isle : { ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
   if (!act) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : null
   const out = areaAct(isle, act)
   return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
@@ -268,10 +269,13 @@ const SAVES = 2
 /** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
 const IDLE = 20
 
+/** The seats hold people back, and the hotel manager sees to them. */
+const savesForPlanes = (isle: Isle): boolean => hostSees(isle) && planesWanted(isle) !== null
+
 function choose(purse: Isle, player: IslePlayer): AreaAct | null {
-  const sees = hostSees(purse), r = readIsle(purse), larger = PLANES.bigger[purse.planes]
+  const sees = hostSees(purse), r = readIsle(purse)
   // What the hotel manager is about to spend on planes is not his to spend.
-  const isle = sees && r.heldBy === 'seats' && larger ? { ...purse, cashM: purse.cashM - larger.priceM - hostKeepsM(purse) } : purse
+  const isle = savesForPlanes(purse) ? { ...purse, cashM: purse.cashM - planesWanted(purse)!.priceM - hostKeepsM(purse) } : purse
   const rng = createRng(isle.seed).fork(`${player}:${isle.day}:${Math.round(isle.cashM)}:${isle.areas.map((a) => a.site.nextId).join()}`)
   const tries = TRIES[player]
   const pays = (c: Choice | null): AreaAct | null => (c && c.tried.priceM <= isle.cashM ? c.act : null)

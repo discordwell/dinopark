@@ -51,6 +51,9 @@ import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse 
 import { SAY_BROOD } from './broodWords.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
+import { HOST_CSS, hostBill, hostSwitch, offerRow } from './hostUi.ts'
+import { hostSees } from '../../core/areas/host.ts'
+import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
@@ -139,6 +142,8 @@ export interface UiModel {
   readonly young: YoungUse
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
   readonly party: PartyRow | null
+  /** One more resort, as the hotel manager offers it (hostUi.ts). */
+  readonly offer: ResortOffer | null
   /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
@@ -334,8 +339,8 @@ const guardsOf = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.guar
 export const footOf = (isle: Isle, r: IsleReading, bills: { readonly hour: number; readonly m: number } | null, inM = 0): string => {
   const net = r.takesM - r.costsM, guardsM = guardsOf(r) / ISLE_DAY.pays.length
   const due = (what: string, m: number): string => `<div class="bills${bills!.m > isle.cashM ? ' bad' : ''}"><span>${what}</span><b class="n">${moneyDelta(-m)}</b></div>`
-  const lease = leaseShareOf(isle, inM)
-  return `<div class="isle-foot">${lease >= 0.05 ? `<div class="bills"><span>${SAY.leaseNow}</span><b class="n">${moneyDelta(-lease)}</b></div>` : ''}${bills ? `${due(SAY.billsAt(bills.hour), bills.m - guardsM)}${guardsM >= 0.05 ? due(SAY.guards, guardsM) : ''}` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
+  const lease = leaseShareOf(isle, inM), larger = hostBill(isle)
+  return `<div class="isle-foot">${lease >= 0.05 ? `<div class="bills"><span>${SAY.leaseNow}</span><b class="n">${moneyDelta(-lease)}</b></div>` : ''}${bills ? `${due(SAY.billsAt(bills.hour), bills.m - guardsM)}${guardsM >= 0.05 ? due(SAY.guards, guardsM) : ''}` : ''}${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
     `<div class="loan"><span title="${`${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a day for each $${LOAN.stepM}M`}">Bank loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
@@ -343,7 +348,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS + BROOD_CSS + LOST_CSS
+  style.textContent = CSS + BROOD_CSS + LOST_CSS + HOST_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
@@ -484,8 +489,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${areaSpec(o.area).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
-      const next = PLANES.bigger[m.isle.planes]
+      const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : 'Larger planes'} ${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
+      body += hostSwitch(m.isle)
     } else if (m.tab === 'range') {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m, '', about(SAY.rangeCosts(RANGE.fenceM)))
       for (const r of a.ranges) {
@@ -546,15 +552,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawWishes = (m: UiModel): void => {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
-    const { party } = m
-    hidden(wish, shown.length + lost.length === 0 && !party)
+    const { party, offer } = m
+    hidden(wish, shown.length + lost.length === 0 && !party && !offer)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
     wish.style.top = px(m.under + 10)
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
     const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}${party.missing ? `<small class="bad" style="display:block;font-family:inherit">${esc(party.missing)}</small>` : ''}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em></div>` : ''
-    set(wish, wrote + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
+    set(wish, wrote + (offer ? offerRow(offer) : '') + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {

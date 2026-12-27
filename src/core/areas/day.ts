@@ -3,12 +3,13 @@
  * go out in the afternoon, a letter is met as a plane fills the beds or decided at dusk, a wish is paid as what it asked for
  * stands. Each is a function from an island to the next; run.ts calls them at their hours.
  */
-import { HEARTS, HOLD, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
+import { HEARTS, HOLD, ISLE_DAY, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
 import { withJars } from './laboratory.ts'
 import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
 import { staying } from './ownDay.ts'
+import { readIsle } from './reading.ts'
 import { groundOf } from './site.ts'
 import { areaOf, letterNow, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
 import { whereOf } from './where.ts'
@@ -82,6 +83,8 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
 
 /** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
 export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
+/** Each of the day's bills (ISLE_DAY.pays): the keepers of every area, the lease and the bank, $M. */
+export const billM = (isle: Isle): number => (heldFor(isle) + readIsle(isle).areas.reduce((n, a) => n + a.costsM, 0)) / ISLE_DAY.pays.length
 /** What the lease's share of `inM` of one day comes to, besides what it takes at any rate, $M. */
 export const leaseShareOf = (isle: Isle, inM: number): number => (isle.town ? 0 : HOLD.leaseShare * Math.max(0, Math.min(inM, HOLD.richM) - HOLD.clearM) + HOLD.richShare * Math.max(0, inM - HOLD.richM))
 /** The lease's share of the next money in, `inM` having come in today. */

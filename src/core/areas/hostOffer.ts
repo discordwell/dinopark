@@ -3,6 +3,7 @@
  * most. Where a resort stands is the player's design, so nothing is built by itself: the place is gold ground he can take or leave. It is looked for in small steps, as places.ts does.
  */
 import { HOST, RESORT, type HeartId } from '../data/areas.ts'
+import { chalkGround } from '../frontback/coasterWay.ts'
 import { better } from '../frontback/facing.ts'
 import { resortPriceM } from './acts.ts'
 import { hostKeepsM, hostSees } from './host.ts'
@@ -22,7 +23,7 @@ export interface ResortOffer {
   readonly planes: boolean
 }
 
-/** A new resort in the hand. `drawn`: ground he has drawn a ride on, by area. */
+/** A new resort in the hand. `drawn`: ground he has drawn a ride on. */
 export const newResort = (drawn?: ReadonlySet<number>): InHand => ({ part: { resort: true }, ignore: -1, drawn, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) })
 
 export const bedsWanting = (isle: Isle): number => { const r = readIsle(isle); return Math.max(0, Math.round(r.wanted) - r.rooms) }
@@ -33,12 +34,12 @@ export function maySpeakOfBeds(isle: Isle): boolean {
   return hostSees(isle) && (host!.left === undefined || isle.day >= host!.left + HOST.leftDays) && bedsWanting(isle) >= RESORT.beds * HOST.fills && isle.cashM - resortPriceM(isle) >= hostKeepsM(isle)
 }
 
-/** The offer, looked for over every area of ours; null where he would not speak of it, there is no such ground, or it would not bring its price in soon. */
-export function* findOffer(isle: Isle, drawn: (area: HeartId) => ReadonlySet<number> | undefined = () => undefined): Generator<void, ResortOffer | null> {
+/** The offer, looked for over every area of ours, but not where he has drawn a ride (R360); null where he would not speak of it, there is no such ground, or it would not bring its price in soon. */
+export function* findOffer(isle: Isle): Generator<void, ResortOffer | null> {
   if (!maySpeakOfBeds(isle)) return null
   let top: { readonly area: HeartId; readonly place: Place } | null = null
-  for (const { id } of isle.areas) {
-    const place = yield* bestOf(isle, id, newResort(drawn(id)), HOST.looks)
+  for (const { id, site } of isle.areas) {
+    const place = yield* bestOf(isle, id, newResort(site.chalk && chalkGround(site.chalk)), HOST.looks)
     if (place && (!top || better(place.way, top.place.way) > 0)) top = { area: id, place }
   }
   if (!top) return null

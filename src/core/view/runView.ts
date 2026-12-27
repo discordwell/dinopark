@@ -427,7 +427,7 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind'] | PartyKind | 'stone'
+  readonly kind: Offer['kind'] | PartyKind | 'stone' | 'host'
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
   /** On the island: who asks, over what is said, and what it costs him, under it. */
@@ -439,6 +439,8 @@ export interface OfferView {
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
+  /** A third answer, where he may be asked again (R422). */
+  readonly later?: string
 }
 /** This month's offer as its card says it. */
 export function offerView(run: Run): OfferView | null {
