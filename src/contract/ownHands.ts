@@ -171,6 +171,8 @@ export interface HandsState {
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number; readonly own?: true }
   /** 442: he has had a hand lamp, and its key named to him: found again after a night begun again, it is not named again. Absent: never. */
   readonly lampTold?: true
+  /** 594: he has said what a bandage is, over the first he took. Absent: not. */
+  readonly rollTold?: true
 }
 
 /**

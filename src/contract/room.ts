@@ -244,7 +244,7 @@ export interface ZoneNight extends RoomNight {
  * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). R348, `eye`: a man says
  * how a gun is held, or you have held it so already and nobody need.
  */
-export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
+export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | 'roll'
 
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {

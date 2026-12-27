@@ -150,8 +150,12 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   const c = new Cut(press)
   c.surface = tile.enamel
   // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
-  for (let k = 0; k < 4; k++) c.at([0, 0, 0], (k * PI) / 2, () => { c.box('#d5301f', 0, 0, 0.0212, 0.019, 0.0062, 0.003); c.box('#d5301f', 0, 0, 0.0212, 0.0062, 0.019, 0.003) })
+  // 594 (day-6, 2026-12-27: "a red hole in my palm"): larger, its turns to be seen at its ends, its last length hanging loose, and the cross small on it.
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 9, false)
+  for (const end of [-1, 1]) for (const [r, ink] of [[0.021, '#a79f86'], [0.0165, '#efe9d6'], [0.011, '#a79f86'], [0.0065, '#efe9d6']] as const) c.at([0, end * (0.0243 + 0.0002 * (0.021 - r) * 100), 0], 0, () => c.disc(ink, 0, 0, 0, r, r, 9), 1, 0, end === 1 ? 0 : PI)
+  c.box('#f7f1de', 0.03, 0, -0.0262, 0.066, 0.045, 0.0022)
+  c.at([0.062, 0, -0.0262], 0, () => c.box('#e6dfc8', 0.012, 0, 0.007, 0.0022, 0.045, 0.016))
+  for (let k = 0; k < 2; k++) c.at([0, 0, 0], k * PI, () => { c.box('#d5301f', 0, 0, 0.0262, 0.015, 0.005, 0.003); c.box('#d5301f', 0, 0, 0.0262, 0.005, 0.015, 0.003) })
   const roll = c.finish(false)
   roll.frustumCulled = false
   return { strip, roll }

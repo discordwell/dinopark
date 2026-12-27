@@ -42,7 +42,7 @@ import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { stepFirstTimes, tellsRoll } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
@@ -528,7 +528,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // R266: what you meet for the first time.
-  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, tellsRoll(b, events), events), level.seed, events))
   b = stepMoon(level, b, act.journey)
   // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
   b = stepOfTheirs(level, b, events)
