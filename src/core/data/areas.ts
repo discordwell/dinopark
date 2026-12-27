@@ -238,6 +238,8 @@ export const LOUD = {
   /** Rooms let in a resort that hears it, and the guests a pen that hears it draws. */
   roomsLet: 0.5,
   penDraw: 0.6,
+  /** Beside the runway the other half are let as well, all of them at this share of the price, to people who love planes, where he says so (D352). */
+  spottersPay: 0.5,
 } as const
 
 /** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M). */

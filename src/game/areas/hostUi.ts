@@ -3,10 +3,10 @@
  * resort with its ground, and the search for that ground while the page draws. The rule is core/areas/host.ts and hostOffer.ts.
  */
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { areaAct, type Tried } from '../../core/areas/acts.ts'
+import { areaAct, tryAct, type Tried } from '../../core/areas/acts.ts'
 import { hostSees, planesDueM } from '../../core/areas/host.ts'
 import { findOffer, maySpeakOfBeds, newResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
-import { readIsle } from '../../core/areas/reading.ts'
+import { OUT_OF_HEARING, readIsle, type AreaReading, type ResortReading } from '../../core/areas/reading.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { ISLE_DAY, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { OfferView } from '../../core/view/runView.ts'
@@ -71,6 +71,41 @@ export function seatsToo(isle: Isle, t: Extract<Tried, { ok: true }>): string | 
   if (!next || t.after.heldBy !== 'seats') return null
   const with_ = readIsle({ ...t.isle, planes: t.isle.planes + 1 }), netM = with_.takesM - with_.costsM - (t.before.takesM - t.before.costsM)
   return netM - t.netM < 0.05 ? null : SAY_HOST.withPlanes(next.priceM, netM)
+}
+
+/**
+ * Why rooms of a house stand empty, and what would help, or that nothing would (D352: "Why it cannot be helped, the old hotel's 26 rooms empty since day 1: never clear"): the noise, and the one
+ * with the deep voice, by its name and how far off it is. Beside the runway the rooms can be let to people who love planes, at half the price: what that comes to stands on the button.
+ */
+export const SAY_ROOMS = {
+  strip: (given: boolean, n: number): string => (given ? `The planes keep ${n} rooms empty, and nothing helps against that: it stands beside the runway.` : `The planes keep ${n} rooms empty. Moved out of their noise, off the red ground, it fills.`),
+  guns: (n: number): string => `The guns keep ${n} rooms empty. Moved out of their noise, off the red ground, it fills.`,
+  voice: (name: string, n: number, off: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}, from ${off === 0 ? 'right beside it' : off === 1 ? 'one square off' : `${off} squares off`}. With ${OUT_OF_HEARING} squares between them nobody would hear it.`,
+  goTo: (name: string): string => `Go to ${name}`,
+  spotters: 'Let to people who love planes, at half the price. They write down every one of them at breakfast.',
+  let: 'Let it to people who love planes', back: 'Let it as before',
+  /** Under the button: what it would do. */
+  would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a day`,
+} as const
+const worths = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly m: number } | null>>()
+/** What letting a house the other way would do, worked out once for an island as it stands. */
+function worthOf(isle: Isle, area: HeartId, r: ResortReading): { readonly rooms: number; readonly m: number } | null {
+  const of = worths.get(isle.areas) ?? new Map<string, { readonly rooms: number; readonly m: number } | null>(), key = `${area}:${r.resort.id}:${isle.planes}`
+  worths.set(isle.areas, of)
+  if (!of.has(key)) { const t = tryAct(isle, { do: 'spotters', area, resort: r.resort.id, on: !r.spotters }); of.set(key, t.ok ? { rooms: t.rooms, m: t.netM } : null) }
+  return of.get(key)!
+}
+/** Those lines, for the house's card. */
+export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string {
+  const out: string[] = [], name = a.area.site.pens.find((p) => p.id === r.bellows)?.name
+  if (r.loud) out.push(`<div class="bad">${esc(r.loud === 'strip' ? SAY_ROOMS.strip(r.resort.given, r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise))}</div>`)
+  if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
+  if (r.loud === 'strip' || r.spotters) {
+    const w = worthOf(isle, a.area.id, r)
+    if (w) out.push(`<div class="r"><button data-a="spotters" data-id="${r.resort.id}" data-v="${r.spotters ? '' : '1'}">${esc(r.spotters ? SAY_ROOMS.back : SAY_ROOMS.let)}<small class="dim n" style="display:block;font-weight:600">${esc(SAY_ROOMS.would(w.rooms, w.m))}</small></button></div>`)
+  }
+  if (name && r.emptied.voice > 0) out.push(`<div class="bad">${esc(SAY_ROOMS.voice(name, r.emptied.voice, r.bellowsOff))}</div><div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
+  return out.join('')
 }
 
 /** Milliseconds of a frame the search may take: he can wait for his row. */

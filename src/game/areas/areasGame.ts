@@ -1008,6 +1008,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'takeBack': setAgain('back', id); break
         case 'planes': if (doAct({ do: 'planes' })) sound('build.resort'); break
         case 'host': if (r.isle.host?.says !== d.v) tellHost(d.v as 'yes' | 'no'); break
+        case 'spotters': if (doAct({ do: 'spotters', area, resort: id, on: d.v === '1' })) sound('ui.click'); break
         case 'hostShow': toOffer(); break
         case 'hostLeave': if (doAct({ do: 'host', says: 'leave' })) { sound('ui.click', 0.6); if (offered) putDown() } break
         case 'town': if (doAct({ do: 'town' })) { sound('verdict.last'); say(null, SAY.town, 9) } break

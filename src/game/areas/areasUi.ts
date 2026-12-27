@@ -52,7 +52,7 @@ import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse 
 import { SAY_BROOD } from './broodWords.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
-import { HOST_CSS, hostBill, hostSwitch, offerRow } from './hostUi.ts'
+import { HOST_CSS, hostBill, hostSwitch, offerRow, roomsHtml } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
@@ -734,7 +734,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (r) {
           place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
-            (r.loud ? `<div class="bad">${r.loud === 'strip' ? 'The planes keep half of them away.' : 'The guns keep half of them away.'} ${r.resort.given ? 'It stands where it stands: a resort of our own, out of their noise, fills.' : 'Moved out of their noise, off the red ground, it fills.'}</div>` : '') +
+            roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
         }

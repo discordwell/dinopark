@@ -232,7 +232,14 @@ export const HELD_BY = (r: IsleReading): string => {
     if (r.rooms >= r.beds) return `${want} want to come, for ${r.rooms} rooms`
     // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones.
     const empty = new Map<string, number>(), at = new Map<string, string>()
-    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms); if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`) }
+    for (const a of r.areas) for (const h of a.resorts) {
+      const name = a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'
+      for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
+        if (n <= 0) continue
+        empty.set(why, (empty.get(why) ?? 0) + n)
+        if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
+      }
+    }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
     // Which house it is (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
     return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why} for ${at.get(why)}` : ''}`

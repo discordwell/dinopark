@@ -53,6 +53,8 @@ export type AreaAct =
   | { readonly do: 'crate'; readonly area: HeartId; readonly pen: number }
   | { readonly do: 'resort'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
   | { readonly do: 'pullDown'; readonly area: HeartId; readonly resort: number }
+  /** A house beside the runway let to people who love planes, at half the price, or as any other again (D352). */
+  | { readonly do: 'spotters'; readonly area: HeartId; readonly resort: number; readonly on: boolean }
   /** Open range: the rectangle from cell `from` to `to` fenced in (or given back), to a range or as a new one. */
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
@@ -512,6 +514,13 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       const seated = withSeats(out.isle)
       return seated.priceM ? pay(seated.isle, out.priceM + seated.priceM, out.laid) : out
     }
+    case 'spotters': {
+      const was = area.resorts.find((r) => r.id === a.resort)
+      if (!was) return no({ code: 'unknown', id: a.resort })
+      if ((was.spotters === true) === a.on) return no({ code: 'same' })
+      const { spotters: _, ...plain } = was
+      return done({ ...area, resorts: area.resorts.map((r) => (r === was ? (a.on ? { ...plain, spotters: true as const } : plain) : r)) }, 0)
+    }
     case 'mast': return mast(area, a, done)
     case 'lookout': return lookout(area, a, done)
     case 'flyer': {
@@ -693,7 +702,7 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: numbe
   if (was?.given) return no({ code: 'fixed' })
   const s = standHouse(area, 'resort', RESORT.side, a, was?.id ?? null)
   if ('code' in s) return no(s)
-  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false }
+  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false, ...(was?.spotters ? { spotters: true as const } : {}) }
   return done({ ...area, site: s.site, resorts: was ? area.resorts.map((x) => (x.id === r.id ? r : x)) : [...area.resorts, r] }, (was ? 1 : buildM) + s.priceM, s.laid)
 }
 

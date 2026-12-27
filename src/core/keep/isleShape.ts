@@ -33,7 +33,7 @@ const prey = namesOf<PreyKind>({ gallimimus: 1, stegosaurus: 1, triceratops: 1, 
 const headOf = <K extends string>(kind: Shape<K>): Shape<Head<K> | null> => orNull(thing<Head<K>>({ kind, n: num }))
 const asked: Shape<Asked> = pair(trait, copy)
 
-const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool })
+const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool, spotters: flag })
 const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), hunted: bool })
 const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked), rests: flag })
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })

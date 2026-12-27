@@ -19,6 +19,15 @@ let bad = 0
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   await page.addInitScript(keepPointerInPage)
+  // Frames that nobody looks at are not drawn (tools/areas/after.ts): the calls that draw do nothing while the page is blind.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __blind?: boolean }
+    w.__blind = true
+    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+      const was = WebGL2RenderingContext.prototype[k] as (...a: unknown[]) => void
+      ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[k] = function (this: WebGL2RenderingContext, ...a: unknown[]) { if (!w.__blind) was.apply(this, a) }
+    }
+  })
   page.setDefaultTimeout(600_000)
   page.on('pageerror', (e) => { bad++; console.log(`PAGE ERROR ${e.message}`) })
   await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&seed=${seed}&days=${days}`)
@@ -26,7 +35,13 @@ try {
   const step = (n: number, s = 0.1): Promise<void> => page.evaluate(([k, each]) => { for (let i = 0; i < k!; i++) (window as unknown as Page).__areas.step(each!) }, [n, s])
   const text = (sel: string): Promise<string> => page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].filter((e) => e.offsetParent !== null).map((e) => e.innerText.replace(/\s+/g, ' ')).join(' | '), sel)
   const state = (): Promise<string> => page.evaluate(() => { const i = (window as unknown as Page).__areas.isle(); return JSON.stringify({ day: i.day + 1, cashM: Math.round(i.cashM), planes: i.planes, host: i.host, resorts: i.areas.map((a) => a.resorts.length).join() }) })
-  const shot = async (name: string): Promise<void> => { await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 70 }); console.log(`  [${name}.jpg] ${await state()}`) }
+  const began = Date.now()
+  const shot = async (name: string): Promise<void> => {
+    await page.evaluate(() => { const w = window as unknown as Page & { __blind?: boolean }; w.__blind = false; w.__areas.step(0.02) })
+    await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 70 })
+    await page.evaluate(() => { (window as unknown as { __blind?: boolean }).__blind = true })
+    console.log(`  [${name}.jpg, ${Math.round((Date.now() - began) / 1000)} s] ${await state()}`)
+  }
   const press = async (sel: string): Promise<void> => { const b = await page.locator(sel).first().boundingBox(); if (!b) { bad++; return console.log(`NOTHING TO PRESS: ${sel}`) } await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await step(3) }
   /** Steps on till this stands on the page, at most so many seconds of play. */
   const wait = async (sel: string, seconds: number): Promise<boolean> => { for (let i = 0; i < seconds; i++) { if (await text(sel)) return true; await step(5, 0.2) } bad++; console.log(`NEVER CAME: ${sel}`); return false }
@@ -79,6 +94,29 @@ try {
   }
   await press('.beds [data-v="no"]')
   console.log(`Taken back: ${await state()}; ${await text('.say .t')}; the tiles: ${await text('.tools .tile > span:first-of-type')}`)
+  // The old hotel's card (D352), beside the runway.
+  await page.evaluate(() => { const g = (window as unknown as Page).__areas; g.enter('landing') })
+  await step(20)
+  const hotel = await page.evaluate(() => { const g = (window as unknown as Page).__areas, r = g.isle().areas.find((a) => a.id === 'landing')!.resorts.find((q) => q.given)!; return g.pageOf(((r.corner % 30) + 1.5) * 24, 570 + (Math.floor(r.corner / 30) + 1.5) * 24) })
+  await page.mouse.click(hotel.x, hotel.y)
+  await step(4)
+  console.log(`The hotel: ${await text('.ar .card')}`)
+  await shot('9-hotel')
+  await press('.ar .card [data-a="spotters"]')
+  console.log(`Let to people who love planes: ${await text('.ar .card')}`)
+  // The lands' names over the whole island (D348): over the whole of a name the press is the land's, and with more animals in it the name stands where it stood.
+  await press('.home [data-a="whole"]')
+  await step(30)
+  await page.mouse.move(640, 790)
+  await step(2)
+  await shot('10-names')
+  const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .chips .area.mine')].map((e) => {
+    const b = e.querySelector('.nm')!.getBoundingClientRect(), id = e.dataset.v
+    const at = [0.1, 0.5, 0.9].flatMap((x) => [0.08, 0.35, 0.65, 0.92, 1.03].map((y) => document.elementFromPoint(b.left + b.width * x, b.top + b.height * y)?.closest<HTMLElement>('[data-a]')?.dataset))
+    return { id, bottom: Math.round(b.bottom), rows: Math.round(((e.querySelector('.ours') as HTMLElement | null)?.offsetHeight ?? 0) / 26), miss: at.filter((d) => d?.a !== 'enter' || d.v !== id).length }
+  }))
+  console.log(`Names: ${JSON.stringify(names)}`)
+  if (names.some((n) => n.miss > 0)) { bad++; console.log('A PRESS ON A NAME IS NOT THE LAND\'S') }
 } finally {
   await browser.close()
   server.kill()

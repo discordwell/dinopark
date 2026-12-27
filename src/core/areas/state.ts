@@ -38,6 +38,8 @@ export interface Resort {
   readonly turn: Turn
   /** It came with the heart: it stands where it stands. */
   readonly given: boolean
+  /** Where the planes are heard its rooms are let to people who love them, for less (LOUD.spottersPay, D352). */
+  readonly spotters?: true
 }
 
 export interface Head<K> { readonly kind: K; readonly n: number }
