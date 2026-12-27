@@ -62,6 +62,11 @@ async function stood(spec: string): Promise<BreachAct> {
     const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
     return him(onHut(o.c, o.s.turn, Number(side), Number(far)), o.c, 1.3)
   }
+  // `lane`: outside the FARth keepers' gate of the area, his face SIDE degrees round from the wall over against it (433).
+  if (when === 'lane') {
+    const h = level.rooms![0]!.hatches[Number(far)]!, o = h.gate.outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
+    return him(o, { x: o.x + d.x * Math.cos(a) - d.z * Math.sin(a), z: o.z + d.z * Math.cos(a) + d.x * Math.sin(a) }, 1.5)
+  }
   // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.
   if (when === 'young') {
     const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, at_ = hallPoint(room, TUBS.young.hides), mid = room.room.at
