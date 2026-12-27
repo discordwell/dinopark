@@ -75,10 +75,19 @@ export function createCrewWalk(): CrewWalk {
         const seen = (p: At, a: HeartId): boolean => area === a && on(p.x, p.z)
         if (w.to !== to) {
           const way = w.area === at.area && (seen(w, w.area) || seen(spot, at.area)) ? wayOnFoot(site, w, spot) : null
-          if (way) { w.way = [...way]; w.to = to; w.at = at }
+          if (way) {
+            // From where nobody looks he comes in at the edge of the view: on foot from a yard far off he had not been there by evening (looked at, 2026-12-27).
+            const first = seen(w, w.area) ? 0 : Math.max(0, way.findIndex((p) => seen(p, at.area)))
+            if (first > 0) { w.x = way[first - 1]!.x; w.z = way[first - 1]!.z }
+            w.way = way.slice(first)
+            w.to = to
+            w.at = at
+          }
           else if (!seen(w, w.area) && !seen(spot, at.area)) Object.assign(w, { area: at.area, ...spot, way: [], to, at })
           // With no way there on foot he stays as long as anybody looks.
         }
+        // And once he is out of it, with nobody looking at where he goes, he is there.
+        if (w.way.length && !seen(w, w.area) && !seen(spot, at.area)) Object.assign(w, { ...spot, way: [] })
         w.walks = false
         if (w.way.length) {
           let left = GOES * seconds
