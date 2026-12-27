@@ -19,22 +19,28 @@ export async function plan(h: See): Promise<void> {
     return out
   }) as any[]
   h.log('set', JSON.stringify(set), JSON.stringify(await h.js((run) => ({ day: run.isle().day, deeds: run.isle().deeds.map((d: any) => d.what), statue: run.isle().areas.flatMap((a: any) => (a.site.decor ?? []).filter((q: any) => q.kind === 'statue').map((q: any) => ({ of: q.of, plate: q.plate, day: q.day }))) }))))
+  // Into whose pen he led them, as a night just past would have written it: said at once, by the head keeper.
+  await h.js((run) => { const i = run.run().isle, a = i.areas[0]; run.run().isle = { ...i, deeds: [...i.deeds, { what: 'led', area: a.id, day: i.day, pen: a.site.pens[0].id, slept: true, hatch: true }] } })
+  let led = ''
+  for (let k = 0; k < 60 && !/hatch/.test(led); k++) { await h.js((run) => { if (run.run().escape) run.answer(); run.step(0.5) }); led = await h.says('.ar .say') }
+  h.log('led', led)
+  await h.shot('led')
   for (const s of set) {
     if (!s.at) { h.log(s.name, 'found no ground'); continue }
     let text = ''
     // On a day at a time, looked at from near each noon, till somebody stands there.
-    for (let day = 0; day < 6 && !text; day++) {
+    for (let day = 0; day < 5 && !text; day++) {
       await h.js((run) => { run.look({ x: 1500, z: 850, half: 1000 }); const day = 1080; for (let i = 0; i < 80 && (i < 20 || run.run().tick % day < 360 || run.run().tick % day > 420); i++) { if (run.run().escape) run.answer(); run.skip(18); run.step(0.02) } })
       await h.js(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-card button, .own-moment [data-own=later]')) b.click() })
       await h.js((run, s: any) => { run.enter(s.area); run.step(0.05); const o = run.origin ? run.origin(s.area) : null; return o }, s)
-      await h.step(1.6)
+      await h.js((run) => { for (let i = 0; i < 4; i++) run.step(0.4) })
       const o = AT[s.area]!
       await h.js((run, v: any) => run.look(v), { x: o[0] + s.at.x, z: o[1] + s.at.z, half: 90 })
-      for (let k = 0; k < 24 && !text; k++) { await h.step(1); text = await h.says('.run-said'); if (text && !/“/.test(text)) { text = '' } }
+      for (let k = 0; k < 60 && !text; k++) { await h.js((run) => { if (run.run().escape) run.answer(); run.step(0.5) }); text = await h.says('.run-said'); if (text && !/“/.test(text)) { text = '' } }
       h.log(s.name, 'day', await h.js((run) => run.isle().day + 1), text || 'nobody', '| foot:', await h.says('.ar .say'), JSON.stringify(await h.js((run) => ({ hour: (run.run().tick % 1080) / 70 + 7, escape: !!run.run().escape, deeds: (run.isle().deeds ?? []).length }))))
     }
     await h.shot(s.name)
-    await h.step(10)
+    await h.js((run) => { for (let i = 0; i < 24; i++) { if (run.run().escape) run.answer(); run.step(0.5) } })
     h.log(s.name, 'after', await h.says('.run-said') || 'quiet', JSON.stringify(await h.js((run) => ({ seen: run.isle().seenWhy, left: (run.isle().deeds ?? []).map((d: any) => d.what) }))))
   }
 }
