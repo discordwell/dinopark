@@ -5,13 +5,14 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
-import type { FirstPersonView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
 import { SKY } from '../data/chair.ts'
 import { WARNING } from '../data/look.ts'
 import { SEAT_NIGHT as S } from '../data/seat.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { barAt, barDown, carPose, hisCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
+import { distance } from '../geom/vec2.ts'
+import { barAt, barDown, carPose, inCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
 import { coastersOf, trainFronts } from '../breach/train.ts'
 import { COMFORT } from './comfort.ts'
 import { boltAt } from './liftView.ts'
@@ -84,6 +85,39 @@ export function seatSky(b: BreachState): number {
 }
 /** How far he sees over the mist from up there by it (FirstPersonView.over), from what he does without. */
 export const seatSees = (b: BreachState, over: number): number => over + (SKY.over - over) * seatSky(b)
+
+/** What springs at his car from beneath, as it is seen: up beside the bow on its own side, its jaws shut on nothing, and down again behind him. In place of what `all` has for it. */
+export function springsSeen(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
+  const s = ridesIt(b) ? seated(level, b) : null, by = s?.n.springs
+  if (s === null || by === undefined) return all
+  const t = ((b.tick as number) - (by.at as number)) / TICK_HZ, key = `actor:${by.actor}`
+  if (t >= SPRINGS.seconds) return all
+  return all.map((e) => {
+    if (e.key !== key) return e
+    // Which side of the car it came from, kept from its own place as it runs on below.
+    const { at, way } = s.car, off = (e.at.x - at.x) * -way.z + (e.at.z - at.z) * way.x, side = off >= 0 ? 1 : -1, k = t / SPRINGS.seconds, up = 4 * k * (1 - k), near = Math.min(1, up * 1.15)
+    // It is before the bow as it leaves the ground, beside him at its highest, and behind as it falls.
+    const to = inCar(s.car, side * SPRINGS.aside, 0, SPRINGS.ahead * (1 - 1.6 * k)), y = at.y - SPRINGS.under
+    return { ...e, at: v3(e.at.x + (to.x - e.at.x) * near, e.at.y + (Math.max(e.at.y, y) - e.at.y) * up, e.at.z + (to.z - e.at.z) * near), facing: exact.atan2(at.x + way.x - to.x, at.z + way.z - to.z), clip: 'leap', clipTime: 0.15 + 0.6 * k }
+  })
+}
+/** And the large one at the glass of its pen as his car goes by it: its head comes at the pane beside him, and is drawn back. */
+export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
+  const s = ridesIt(b) ? seated(level, b) : null, by = s?.n.bites, t = by === undefined ? Infinity : ((b.tick as number) - (by.at as number)) / TICK_HZ
+  if (s === null || by === undefined || t >= BITES.seconds) return all
+  const key = by.by === null ? 'headline' : `actor:${by.by}`, k = t / BITES.seconds, out = Math.max(0, Math.min(1, k < 0.25 ? k * 4 : (1 - k) * 1.4))
+  return all.map((e) => {
+    if (e.key !== key) return e
+    const to = { x: s.car.at.x - e.at.x, z: s.car.at.z - e.at.z }, far = Math.max(1e-6, exact.hypot2(to.x, to.z))
+    return { ...e, at: v3(e.at.x + (to.x / far) * BITES.metres * out, e.at.y, e.at.z + (to.z / far) * BITES.metres * out), facing: exact.atan2(to.x, to.z), clip: 'attack', clipTime: 0.25 + t }
+  })
+}
+const BITES = { seconds: 1.3, metres: 1.4 } as const
+/** Its eyes: those of the big one that has come back for his train are on him, and mostly they are all he has of it. */
+export const bigWatches = (b: BreachState): boolean => ridesIt(b) && b.headline.hunt?.leg === 'train' && distance(b.headline.at, b.player.at) < BIG_EYES
+const BIG_EYES = 55
+/** Seconds it is off the ground; at its highest so far beside the middle of the car and its feet so far under the rails, metres; and how far before the car it is as it leaves the ground. */
+const SPRINGS = { seconds: 0.95, aside: 1.75, under: 1.15, ahead: 5 } as const
 
 /** Seconds of his ride until its front car is so far along the rails. */
 const secondsTo = (c: CoasterWay, m: number): number => (c.ride.find((p) => p.m >= m) ?? c.ride.at(-1)!).t

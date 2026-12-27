@@ -1,0 +1,32 @@
+/**
+ * Unit `breach-animals`. The large animal through whose pen the train he rides goes in glass (R438): by day it bit at it, or pushed, or struck it with its tail, as that came by; by night, with him in the front seat, it is there again and does it once, at the
+ * pane beside him. Whether it is still in its pen, where trainPlace (alongside.ts) has sent it to its glass, or out, and has come back for the train (bigOneNight.ts `train`). The glass is starred by it, and holds; he is not touched.
+ */
+import type { BreachState } from '../../../contract/breach.ts'
+import type { GameEvent } from '../../../contract/game.ts'
+import type { ActorId } from '../../../contract/ids.ts'
+import type { BreachLevel } from '../../../contract/level.ts'
+import { ALONGSIDE as F, GLASS_NIGHT as G, GLASS_STANDS } from '../../data/ownNight.ts'
+import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
+import { coastersOf } from '../train.ts'
+import { alongGlass, glassOf, paneAt, strikePane } from '../tunnels.ts'
+import type { Rumble } from './alongside.ts'
+
+/** The tick after the animals have gone: what it does as the front car comes to it. */
+export function bitesAtTrain(level: BreachLevel, b: BreachState, trains: readonly Rumble[] | undefined, events: GameEvent[]): BreachState {
+  const t = trains?.find((x) => x.his === true && x.moves), n = t === undefined ? undefined : b.coasters![t.coaster]!
+  if (t === undefined || b.glass === undefined || n!.bites !== undefined) return b
+  const ride = coastersOf(level)[t.coaster]!.of.id, S = F.his.bites, soon = add(t.at, scale(t.way, S.ahead))
+  for (const [k, g] of glassOf(level).entries()) {
+    if (g.of.ride !== ride || G.blows[g.of.does].hard <= 0) continue
+    const on = alongGlass(g, soon)
+    if (Math.abs(on.off) > GLASS_STANDS.half || on.m <= 0.1 || on.m >= g.long - 0.1) continue
+    const out = level.bigOne?.pen === g.of.pen && b.headline.hunt?.leg === 'train' ? b.headline.at : null
+    const at: Vec2 | undefined = out ?? b.actors.find((a) => a.pen === g.of.pen && a.pack === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest')?.at
+    if (at === undefined || distance(at, soon) > S.reach) continue
+    const side = alongGlass(g, at).off >= 0 ? 1 : -1, by: ActorId | null = out !== null ? null : b.actors.find((a) => a.at === at)!.id
+    const struck = strikePane(level, b, k, paneAt(g, on.m, side), S.hard, by ?? 'headline', events)
+    return { ...struck, coasters: struck.coasters!.map((x, i) => (i === t.coaster ? { ...x, bites: { by, at: b.tick, side } } : x)) }
+  }
+  return b
+}

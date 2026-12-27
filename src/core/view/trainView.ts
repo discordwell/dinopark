@@ -16,7 +16,7 @@ import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { hash } from '../land/ground.ts'
 import { onRails } from '../breach/coasters.ts'
-import { barDown, carPose, facingOfCar, inCar } from '../breach/seat.ts'
+import { barDown, carPose, facingOfCar } from '../breach/seat.ts'
 import { SEAT_NIGHT } from '../data/seat.ts'
 import { brakeDown, coastersOf, hearsFar, onHigh, outOf, trainFronts, trainLit } from '../breach/train.ts'
 import { clear, yourEye } from '../ground/sight.ts'
@@ -26,9 +26,6 @@ import { entity, v3 } from './parkPlan.ts'
 
 /** Cars farther than this are not in the frame, and so much farther from the head of the climb. */
 const DRAWN = { from: 75, high: 40 } as const
-
-/** R438: the head sits low on the nose of the front car, so that who sits behind it looks over it at the rails: so much from where it is modelled, metres (src/game/scene/coasterHead.ts). */
-const HEAD_ON = { up: -0.75, ahead: 0.95 } as const
 
 /** What a car is drawn with: whether it is the front one, and his three colours (assets/looks/brochure/coaster/night.ts). */
 export const carVariant = (front: boolean, look: number, ink: { readonly train: number; readonly rails: number; readonly posts: number }): number => (((front ? 1 : 0) * 2 + look) * 8 + ink.train) * 64 + ink.rails * 8 + ink.posts
@@ -50,8 +47,8 @@ export function coasterEntities(level: BreachLevel, b: BreachState): EntityView[
         const at = v3(p.x, p.y, p.z), car = carPose(c, p.m), pose = { facing: facingOfCar(car), tilt: car.climbs, roll: p.lean, clip: burns ? ('on' as const) : ('dead' as const), clipTime: bar }
         const drawn = entity(`own:car:${i}:${k}:${j}`, 'coaster.car', at, { ...pose, variant: carVariant(j === 0, COASTER_LOOKS.indexOf(look), inks) })
         if (j > 0 || c.of.head === undefined) return [drawn]
-        const nose = inCar(car, 0, HEAD_ON.up, HEAD_ON.ahead)
-        return [drawn, entity(`own:head:${i}:${k}`, 'coaster.head', v3(nose.x, nose.y, nose.z), { ...pose, clip: null, variant: i })]
+        // R438: low on the bow, so that who sits behind it looks over it at the rails.
+        return [drawn, entity(`own:head:${i}:${k}`, 'coaster.head', at, { ...pose, clip: 'lower', variant: i })]
       }),
       entity(`own:brake:${i}`, 'coaster.brake', v3(c.station.brake.at.x, c.station.deck, c.station.brake.at.z), { facing: c.station.brake.facing, clip: 'hold', clipTime: brakeDown(n, b.tick) }),
     ]

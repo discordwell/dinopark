@@ -142,7 +142,7 @@ export interface PairMind {
    * R215 under the prowl: nothing has been near you for a while, and this pair, unaware, walks over to here, a little way off
    * from where you were; it stands there and looks round until `until`, and goes home. `by`: the tick it turns back whether or not it got there.
    */
-  readonly visits?: { /** R384: it goes along with what rolls under the ground. */ readonly under?: true; readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
+  readonly visits?: { /** R384: it goes along with what rolls under the ground. */ readonly under?: true; readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true; /** R438: it ran after the train he rides till that was gone from it, and does not hear it come home. */ readonly far?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
   readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true; /** R377: on its feet, its head up, it looks that way and not at the hatch. */ readonly looks?: Vec2 }
   /**
@@ -155,7 +155,7 @@ export interface PairMind {
    * square to the rails there). `ran`: it ran beside the train by day and runs beside it now; else it only comes to see. `low`: down at the place where it always ran, it waits for the train. How many
    * keep to the train before it (`rank`); once the train is home, where it `waits` by the stair, and until when; `saw`: it has had him in its eyes over it.
    */
-  readonly runs?: { readonly coaster: number; readonly train: Spot; readonly heard: Tick; readonly at: Spot; readonly aside: Vec2; readonly rank: number; readonly ran?: true; readonly low?: true; readonly pace?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true }
+  readonly runs?: { readonly coaster: number; readonly train: Spot; readonly heard: Tick; readonly at: Spot; readonly aside: Vec2; readonly rank: number; readonly ran?: true; readonly low?: true; readonly pace?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; /** R438: where along the rails it is before the one he rides, metres. */ readonly meets?: number; /** R438: it was about the station as that left. */ readonly near?: true }
   /**
    * 'shy': where the gun fired from, as far as they know (`at`), since `asked`, and where each of them goes to be out of its sight (`tries`: places looked at in vain for the next one).
    * `comes`: whether they come at him, both at once from two sides, or lie and wait for him to leave: one alone, no way to him, or two dead there already.

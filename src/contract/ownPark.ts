@@ -188,7 +188,7 @@ export interface GlassEvent {
   readonly at: Spot
   readonly what: 'struck' | 'gives' | 'gone'
   readonly broken: 0 | 1 | 2 | 3
-  readonly by: ActorId | 'you' | 'itself'
+  readonly by: ActorId | 'headline' | 'you' | 'itself'
 }
 
 export interface OwnFloor {
@@ -461,6 +461,8 @@ export interface CoasterNight {
   readonly sky?: Tick
   /** R438: one of a pair that runs beneath has sprung at the car he sits in: who, and when; it falls short. */
   readonly springs?: { readonly actor: ActorId; readonly at: Tick }
+  /** R438: the large animal whose pen it goes through in glass has struck at the pane beside him: who (null: the night's big one, come back for it), when, and on which side of the glass it stands (1 right of its way). */
+  readonly bites?: { readonly by: ActorId | null; readonly at: Tick; readonly side: 1 | -1 }
 }
 
 /**

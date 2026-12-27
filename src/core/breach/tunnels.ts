@@ -190,7 +190,7 @@ export const paneAt = (g: GlassWay, m: number, side: 1 | -1): number => {
 }
 
 /** A blow on a pane, `by` whom and how hard: what it has taken then, and what of it is seen and heard. */
-export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'you' | 'itself', events: GameEvent[]): BreachState {
+export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'headline' | 'you' | 'itself', events: GameEvent[]): BreachState {
   const was = b.glass?.[glass], g = glassOf(level)[glass]
   if (was === undefined || g === undefined || was.hurt[pane] === undefined || was.hurt[pane]! >= G.holds || hard <= 0) return b
   const before = was.hurt[pane]!, now = Math.min(G.holds, before + hard), at: Spot = { ...beforePane(g, pane, S.half), y: g.ribs[pane >> 1]!.y + 1.5 }, say = (what: 'struck' | 'gives' | 'gone'): void => void events.push({ kind: 'pane', glass, pane, at, what, broken: brokenBy(now), by })

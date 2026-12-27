@@ -20,7 +20,7 @@ export const SEAT_NIGHT = {
   /** The rattle of the rails at `v` metres a second: metres, and radians up and down. */
   rattle: { m: 0.009, turn: 0.0028, v: 18 },
   /** The bar over his knees, in the car's own frame: shut, and up; what it turns about; and how far from the middle each hand holds it. */
-  barAt: { y: 0.8, z: 0.42, hand: 0.23, up: { y: 1.05, z: 0.74 }, hinge: { y: 0.45, z: 0.95 }, turns: 0.651 },
+  barAt: { y: 0.91, z: 0.57, hand: 0.2, up: { y: 1.04, z: 0.9 }, hinge: { y: 0.45, z: 0.95 }, turns: 0.6 },
   /** Its brakes take hold of it so long before it stands. */
   brakes: 1.9,
   /** The sky lights up so long before the largest fall begins, where that is one of so many metres. */

@@ -219,6 +219,14 @@ export const ALONGSIDE = {
   penMetres: 34,
   /** The night's big one roars at the train from so near. */
   roars: 42,
+  /**
+   * R438, the train he rides himself, the loudest thing on the island. A free pair that hears it from as far as `heard` gets to the first place ahead of it, no more than `goes` off, where the rails run `low` to `high` over the ground, and
+   * is under them as it comes; one within `after` with no such place goes after it. `clear`: metres of rail before the station and after it where none waits. Those within `station` of its stair as it leaves go no farther with it than its
+   * far end, and stay there for the rest of the ride and `away` seconds longer; of the others one pair comes in with it: `comesIn` seconds before that the rest let it go. `asks`: ticks from one time a pair is asked to the next. `springs`: one that is so far ahead of his car and so far beside it, and it so far up over that, springs at it, once.
+   */
+  his: { most: 5, heard: 170, after: 95, goes: 130, low: 2.3, high: 6.6, step: 7, clear: 34, station: 100, away: 60, comesIn: 14, asks: 15, springs: { ahead: [2, 13], aside: 7.5, up: [1.6, 6.6] },
+    /** The large one at the glass of its pen strikes as the front car is so far from the pane, if it stands so near that; so hard (GLASS_NIGHT.holds: the pane is all cracks, and holds). */
+    bites: { ahead: 5, reach: 11, hard: 3 } },
 } as const
 
 /**

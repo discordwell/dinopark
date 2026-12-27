@@ -100,7 +100,8 @@ import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
-import { ridesSeat, seatCamera, seatMoments, seatSees, seatSky } from './seatView.ts'
+import { ridesIt } from '../breach/seat.ts'
+import { bigWatches, bitesSeen, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2037,6 +2038,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(big)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(big, 'marked', b.player.at))
+    else if (bigWatches(b)) glints.push(...eyesOf(big, 'marked', b.player.at, 100))
   }
 
   // R108: nobody of the detail is drawn following you (the rules' party is empty, rule 139).
@@ -2338,6 +2340,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (b.rooms?.lids !== undefined && !belowRoom(level, b)) { entities.push(...lidEntities(level, b)); lamps.push(...lidLamps(level, b)) }
   if (level.tide !== undefined && !belowRoom(level, b)) entities.push(...tideEntities(level, b))
   if (b.coasters !== undefined && b.player.underground === null) {
+    if (ridesIt(b)) entities.splice(0, entities.length, ...bitesSeen(level, b, springsSeen(level, b, entities)))
     entities.push(...coasterEntities(level, b))
     lamps.push(...coasterLamps(level, b))
   }

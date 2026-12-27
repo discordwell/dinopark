@@ -32,7 +32,8 @@ import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { ridesIt } from '../breach/seat.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
-import { trainWakes } from '../breach/animals/alongside.ts'
+import { springsAtHim, trainWakes } from '../breach/animals/alongside.ts'
+import { bitesAtTrain } from '../breach/animals/atTrain.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { shouldered } from '../breach/shoulder.ts'
 import { stepCrates } from '../breach/crates.ts'
@@ -432,6 +433,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepYoung(level, b, before.at)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
+  if (rides) b = springsAtHim(level, b, trains, events as BreachEvent[])
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
   if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
@@ -521,6 +523,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R377: after the last siren none of it is here any more.
   b = stepTide(level, b, events)
   if (b.tide === undefined) b = stepBigOne(level, b, events as BreachEvent[])
+  // R438: and whoever lives where the train he rides goes through in glass.
+  if (rides) b = bitesAtTrain(level, b, trains, events)
   // R371: once in an area he comes to by road he knows that its largest hunter is near.
   b = stepFelt(level, b, act.journey, events)
 
