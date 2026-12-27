@@ -31,6 +31,8 @@ export interface DrawnLine extends Shape {
   readonly bad: boolean
   /** Nothing of it is paid for yet. */
   readonly chalk: boolean
+  /** The nearest tower that would do where the hand's own does not: drawn in gold, on no cable (D372). */
+  readonly gold?: LinePost
 }
 
 export interface GondolaModel {
@@ -62,6 +64,8 @@ const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
 const CHALK = { ink: [1, 0.985, 0.93], share: 0.5, held: 0.34 }
 
+/** All in the gold that lights the ground that would do. */
+const GOLD: LineInks = { cabins: '#ffb928', towers: '#ffb928', lamps: '#ffe08a' }
 const framesOf = (ink: LineInks): { frame: string; trim: string } => ({ frame: ink.towers, trim: ink.cabins })
 const inksOf = (ink: FbLine['ink']): LineInks => ({ cabins: lineInk[ink.cabins], towers: lineInk[ink.towers], lamps: lineInk[ink.lamps] })
 
@@ -191,6 +195,13 @@ export function createGondolaScene(): GondolaScene {
           o.rotation.y = p.what === 'station' ? 0 : ways[i]!
           o.scale.set(1, Math.max(0.05, grown), 1)
         })
+        if (d.gold) {
+          const id = `gold${JSON.stringify(d.gold)}`, [at] = hungOf(park, { posts: [d.gold], ring: false }), ink = GOLD
+          wanted.add(id)
+          let c = chalk.get(id)
+          if (!c) { chalk.set(id, (c = { key: id, asset: cut((q) => post(q, d.gold!, { x: 0, y: at!.y, z: 0 }, 0, ink, false)), born: time })); moving.add(c.asset.root) }
+          c.asset.root.position.set(at!.x, 0, at!.z)
+        }
         const rkey = `${d.chalk}${d.posts.map((p) => JSON.stringify(p)).join()}${d.ring}${band}${d.bad}`
         if (rkey !== chalkRopeKey) {
           chalkRopeKey = rkey

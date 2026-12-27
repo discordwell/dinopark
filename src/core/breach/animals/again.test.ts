@@ -14,10 +14,14 @@ import { NOWHERE } from '../../journey/byRoad.ts'
 import { hadAfter } from '../../journey/hunters.ts'
 import { cutJourney, layLeg, layingOf, legAfter, onToLeg, stepInto } from '../../journey/legs.ts'
 import { atTheDoor } from '../../testing/cut.ts'
-import { canWalk, isleWith } from '../../testing/isleWith.ts'
+import { isleWith } from '../../testing/isleWith.ts'
 import { withOneNight } from '../oneNight.ts'
 import { roundOf } from './prowlRounds.ts'
 import { whoIs } from './spawn.ts'
+
+const hunts = (s: string | undefined): boolean => s === 'velociraptor' || s === 'dilophosaurus'
+/** How many of an island's hunters can walk by night. */
+const canWalk = (i: Isle): number => i.areas.reduce((n, a) => n + a.site.pens.filter((p) => hunts(p.species) && p.fence !== 'moat').length + a.ranges.reduce((m, r) => m + (hunts(r.pack?.kind) ? r.pack!.n : 0), 0), 0)
 
 let isle: Isle, landing: BreachAct
 beforeAll(() => {

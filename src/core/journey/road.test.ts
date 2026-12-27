@@ -38,6 +38,8 @@ describe('a road of the night', () => {
       const over = (scene.gateNames ?? []).some((n) => distance(n.at, at) < 6)
       expect(sign.beside, `${sign.name}: its lintel bare where letters stand over it`).toBe(over)
     }
+    // 591: read from within, every one of them leads to the road.
+    for (const n of (scene.gateNames ?? []).filter((x) => lintels.some((l) => distance(l.at, x.at) < 6))) expect(n.behind).toBe('The road')
   })
 
   it.each([1, 2, 3, 4, 5, 6])('%i: is walked from its gate to every end, and has something to hide by all along', (seed) => {

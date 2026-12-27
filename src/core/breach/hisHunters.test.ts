@@ -10,7 +10,7 @@ import { cutJourney, layLeg, layingOf, onToLeg } from '../journey/legs.ts'
 import { morningsOf } from '../journey/morning.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { hasPack, isleWith } from '../testing/isleWith.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { whoIs } from './animals/spawn.ts'
@@ -95,7 +95,7 @@ it('makes nobody up where he has too few (R431): those places are open, the pens
 
 /** An island of a scripted player with one crested one of his own on the landing, painted, and ninety raptors on each range that has a pack: enough for a whole night. */
 const owner = (): Isle => {
-  const played = isleWith(hasPack), isle: Isle = { ...played, areas: played.areas.map((x) => ({ ...x, ranges: x.ranges.map((r) => (r.pack ? { ...r, pack: { kind: 'velociraptor' as const, n: 90 } } : r)) })) }, a = areaOf(isle, 'landing')!, i = a.site.pens.findIndex((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus'), at = i < 0 ? 0 : i
+  const played = isleWith((i) => i.areas.some((a) => a.ranges.some((r) => r.pack))), isle: Isle = { ...played, areas: played.areas.map((x) => ({ ...x, ranges: x.ranges.map((r) => (r.pack ? { ...r, pack: { kind: 'velociraptor' as const, n: 90 } } : r)) })) }, a = areaOf(isle, 'landing')!, i = a.site.pens.findIndex((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus'), at = i < 0 ? 0 : i
   return withArea(isle, { ...a, site: { ...a.site, pens: a.site.pens.map((p, k) => (k === at ? { ...p, species: 'dilophosaurus' as const, name: 'Basil', coat: 'violet', fence: 'wire' as const } : p)) } })
 }
 

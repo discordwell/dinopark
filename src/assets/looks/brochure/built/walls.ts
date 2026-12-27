@@ -42,8 +42,19 @@ const SKINS: Readonly<Record<WallSkin, { readonly bands: readonly Band[]; readon
   hull: { bands: [['#9aa8a6', 1.0, 0], ['#8c3529', 1.14, 0.02], ['#b9c4bc', 9, 0]], cap: '#8c9a98', every: 1.4, rib: '#8c9a98' },
 }
 
+/**
+ * 590 (playtest day-6, 2026-12-27, in both barns: "black boards in black", its screen turned up): by night one joint in three of a barn's boards has shrunk open from over a man's knee to the eaves, and the strip of sky that is left
+ * under the cloud (R416) stands in it: which side is out, and that something goes by out there. A board is `thick` then, so that a gap is seen through from aslant too; the rules' wall is as thick as ever, and nothing sees or is seen through it.
+ */
+const GAPS = { joint: 0.6, wide: 0.06, from: 0.55, thick: 0.1 } as const
+const gapsOf = (a: number, b: number): number[] => {
+  const out: number[] = []
+  for (let k = Math.ceil((a + 0.25) / GAPS.joint); k * GAPS.joint < b - 0.25; k++) if ((k * 7 + Math.floor(k / 5)) % 3 === 0) out.push(k * GAPS.joint)
+  return out
+}
+
 /** The hearts' faces, broken up along their height or their length as what they are made of is: papers in stripes, boards and logs in courses, stones in their beds. */
-function grain(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: number, thick: number, foot: number): void {
+function grain(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: number, thick: number, foot: number, gaps: readonly number[] = []): void {
   const [mid, run] = [(a + b) / 2, b - a]
   if (skin === 'papered') {
     const low = Math.max(from, foot + 1.12)
@@ -51,7 +62,7 @@ function grain(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: n
   } else if (skin === 'stall') {
     for (let y = Math.ceil((from + 0.05) / 0.32) * 0.32; y < to - 0.06; y += 0.32) m.box('#2c2016', mid, y, 0, run, 0.035, thick + 0.012)
   } else if (skin === 'barn') {
-    for (let x = Math.ceil((a + 0.05) / 0.6) * 0.6; x < b - 0.05; x += 0.6) m.box('#3c1d18', x, (from + to) / 2, 0, 0.045, to - from, thick + 0.012)
+    for (let x = Math.ceil((a + 0.05) / 0.6) * 0.6; x < b - 0.05; x += 0.6) if (!gaps.some((g) => Math.abs(g - x) < 0.1)) m.box('#3c1d18', x, (from + to) / 2, 0, 0.045, to - from, thick + 0.012)
   } else if (skin === 'log') {
     let i = 0
     for (let y = foot + Math.ceil((from - foot - 1e-6) / 0.42) * 0.42; y < to - 0.05; y += 0.42, i++) {
@@ -69,16 +80,21 @@ function grain(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: n
 /** One stretch of a wall in the wall's own frame (x along it from its start, z across it), from one height to another. */
 function stretch(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: number, thick: number, foot: number, top: number): void {
   if (skin === 'skirt') return slats(m, a, b, from, to)
-  const S = SKINS[skin]
+  const S = SKINS[skin], open = skin === 'barn' && m.night && to > foot + 1.5 ? gapsOf(a, b) : []
   let low = from
   for (const [colour, h, out] of S.bands) {
     const high = Math.min(to, foot + h)
     if (high <= low + 1e-6) continue
-    m.box(colour, (a + b) / 2, (low + high) / 2, 0, b - a, high - low, thick + 2 * out)
+    // Board by board between its gaps, and whole under them.
+    const sill = Math.max(low, Math.min(high, foot + GAPS.from))
+    if (open.length > 0 && out === 0) {
+      if (sill > low + 1e-6) m.box(colour, (a + b) / 2, (low + sill) / 2, 0, b - a, sill - low, thick)
+      for (const [k, x1] of [...open, b + GAPS.wide / 2].entries()) { const x0 = k === 0 ? a : open[k - 1]! + GAPS.wide / 2; m.box(colour, (x0 + x1 - GAPS.wide / 2) / 2, (sill + high) / 2, 0, x1 - GAPS.wide / 2 - x0, high - sill, GAPS.thick) }
+    } else m.box(colour, (a + b) / 2, (low + high) / 2, 0, b - a, high - low, thick + 2 * out)
     low = high
     if (low >= to - 1e-6) break
   }
-  grain(m, skin, a, b, from, to, thick, foot)
+  grain(m, skin, a, b, from, to, open.length > 0 ? GAPS.thick : thick, foot, open)
   // Brick is laid in courses, zone panels are cast: a dark line every so often breaks the face.
   if (skin === 'brick') for (let y = Math.ceil((from - foot - 1.14) / 0.42) * 0.42 + foot + 1.14; y < to - 0.05; y += 0.42) if (y > from + 0.05 && y > foot + 1.2) m.box(mortar, (a + b) / 2, y, 0, b - a, 0.045, thick + 0.012)
   if (to >= top - 1e-6 && to - from > 0.3) m.box(S.cap, (a + b) / 2, to - 0.06, 0, b - a, 0.16, thick + 0.12)
