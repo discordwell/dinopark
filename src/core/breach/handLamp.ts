@@ -14,7 +14,7 @@ import { ROOM } from '../data/room.ts'
 import { add, scale } from '../geom/vec2.ts'
 import { hallWorkOf, workPlace } from './hallAt.ts'
 import { railSide } from './rails.ts'
-import { clearBelow, depthUnder, ladderAt } from './roomPlace.ts'
+import { clearBelow, depthUnder } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 
 /** Its id among what lies loose in a level: over all that is laid there, and under what the fallen leave. */
@@ -51,7 +51,7 @@ function lampsBy(level: BreachLevel, zone: number): readonly LooseRounds[] {
   const on = -ROOM.floorDepthMetres - depthUnder(level, room) + HANGS.high
   const all = room.hatches.flatMap((h, i): LooseRounds[] => {
     const { dir } = alongTunnel(h, tunnelMetres(h)), free = scale(railSide(dir), -1)
-    const spots = HANGS.before.map((m) => { const at = add(ladderAt(h), scale(dir, -m)); return { at: add(at, scale(free, ROOM.tunnelWidthMetres / 2 - HANGS.off)), before: add(at, scale(free, 0.5)) } })
+    const spots = HANGS.before.map((m) => { const at = add(h.at, scale(dir, -m)); return { at: add(at, scale(free, ROOM.tunnelWidthMetres / 2 - HANGS.off)), before: add(at, scale(free, 0.5)) } })
     const s = spots.find((q) => clearBelow(room, q.before))
     return s === undefined ? [] : [{ id: LAMP_ID + 50 + (zone * 12 + i) % 50, at: s.at, zone, on, facing: exact.atan2(-free.x, -free.z), what: 'lamp', rounds: 0 }]
   })

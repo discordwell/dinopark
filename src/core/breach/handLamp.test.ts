@@ -24,8 +24,8 @@ import { breachView } from '../view/firstPersonView.ts'
 import { nameSpots } from '../view/roomPieces.ts'
 import { lampBurns, lampIn } from './handLamp.ts'
 import { looseNow } from './looseRounds.ts'
-import { ladderAt } from './roomPlace.ts'
-import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
+import { add } from '../geom/vec2.ts'
+import { tunnelWay } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 
 const laid = new Map<HeartId, BreachAct>()
@@ -80,7 +80,8 @@ describe('the hand lamp', () => {
     const act = laid.get('landing')!, { level, breach: b } = act, room = level.rooms![0]!
     expect(looseNow(level, b).filter((r) => r.what === 'lamp')).toHaveLength(room.hatches.length)
     for (const h of room.hatches) {
-      const at = ladderAt(h), on = alongTunnel(h, tunnelMetres(h) - 4).at
+      // Where he stands as he is down (rooms.ts), and looks.
+      const at = h.at, on = add(at, tunnelWay(h))
       const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.pen } } }
       expect(usableOf(level, down.breach), `pen ${h.pen}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
       const took = step(down, { use: true })
