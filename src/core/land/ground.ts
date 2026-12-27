@@ -542,7 +542,7 @@ export function trestlesOf(c: Pick<LandCrossing, 'a' | 'b' | 'half'>, ways: read
     return along < -M.before || along > M.in || off > w.half + M.beside
   }))
   return Array.from({ length: n }, (_, i) => (i + 1) / (n + 1)).flatMap((t) => {
-    for (let k = 0; k <= 12; k++) for (const s of k === 0 ? [0] : [1, -1]) { const at = t + (s * k * 0.3) / l; if (at > 0.12 && at < 0.88 && free(at)) return [at] }
+    for (let k = 0; k <= 20; k++) for (const s of k === 0 ? [0] : [1, -1]) { const at = t + (s * k * 0.3) / l; if (at > 0.12 && at < 0.88 && free(at)) return [at] }
     return []
   })
 }
