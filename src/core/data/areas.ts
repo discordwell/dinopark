@@ -542,7 +542,7 @@ export const LETTER_ONCE = {
  * `lamps`: so many round a pen; `bornWithin`: days between the lamp and the shell; `way`: so many squares of a ride in a row, and such a share of it, run where he went, no more than so many of his squares on from one to the next, and so much of its length on in his night; `fellM`, `spotM`: metres.
  */
 export const DEEDS = {
-  days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6, led: 1, rode: 1, bottle: 1, dinner: 1 },
+  days: { lamp: 10, held: 5, way: 5, fell: 5, home: 5, hatched: 6, led: 1, rode: 1, bottle: 1, dinner: 1, train: 1 },
   waits: 2, keeps: 20, lamps: 3, bornWithin: 3, way: { squares: 14, share: 0.5, step: 3, goes: 0.7 }, fellM: 14, spotM: 32,
 } as const
 /** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */

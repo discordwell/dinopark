@@ -3,14 +3,14 @@ import { expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
 import type { EndingCard } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
-import { rodeLastNight, saidWhy, whoWasThere, withDeeds } from '../areas/deeds.ts'
+import { saidWhy, trainLastNight, whoWasThere, withDeeds } from '../areas/deeds.ts'
 import { playIsle } from '../areas/play.ts'
 import { startIsle } from '../areas/run.ts'
 import { areaOf, withArea, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { playRunning } from '../running/play.ts'
-import { RODE } from '../view/deedWords.ts'
+import { HEARD_IT_GO } from '../view/deedWords.ts'
 import { begunAgain, doneBy, leftDone, nightDeeds } from './deeds.ts'
 
 const his = playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park.coasters![0]!
@@ -25,21 +25,24 @@ it('is written down when he is home on it, not while he rides, not for a train t
   expect(tick(start, { phase: 'runs', rode: 1 })).toBe(start)
   expect(tick(start, { phase: 'fills' })).toBe(start)
   const home = tick(start, { phase: 'fills', rode: 1 })
-  expect(leftDone(home, null)).toEqual({ rode: his.id })
+  expect(leftDone(home, null)).toEqual({ train: his.id })
   expect(tick(home, { phase: 'fills', rode: 1 })).toBe(home)
   expect(leftDone(begunAgain(home), null)).toEqual({})
+  // The one that somebody rode away on (R434, 650) is out in the night all the same.
+  const away = { area: 'stables', pen: 4 } as unknown as NonNullable<Journey['rode']>
+  expect(begunAgain({ ...home, rode: away })).toMatchObject({ rode: away })
 })
 
 it('is said once in the morning by one who lives, and by nobody where none does or the coaster is gone; the island is kept with it before and after', () => {
-  const night = { ...start, past: [{ area: 'landing', broken: [], dead: [], fallen: [], rode: his.id }] } as unknown as Journey
+  const night = { ...start, past: [{ area: 'landing', broken: [], dead: [], fallen: [], train: his.id }] } as unknown as Journey
   const now = withDeeds(isle, nightDeeds(isle, night, card(['Ines', 'dead'], ['Tomas', 'survived']), isle.day))
-  expect(RODE).toBe('I heard the coaster go, and there was nobody left to ride it.')
-  expect(rodeLastNight(now)).toMatchObject({ area: 'landing', coaster: his.id, by: 'Tomas' })
+  expect(HEARD_IT_GO).toBe('I heard the coaster go, and there was nobody left to ride it.')
+  expect(trainLastNight(now)).toMatchObject({ area: 'landing', coaster: his.id, by: 'Tomas' })
   expect(whoWasThere(now, areaOf(now, 'landing')!)).toBeNull()
-  const said = saidWhy(now, 'rode')!
-  expect(rodeLastNight(said)).toBeNull()
+  const said = saidWhy(now, 'train')!
+  expect(trainLastNight(said)).toBeNull()
   for (const i of [now, said]) expect(openIsle(encodeIsle({ run: startIsle(i) }, 0))!.run.isle).toMatchObject({ deeds: i.deeds, seenWhy: i.seenWhy })
-  expect(rodeLastNight({ ...now, day: now.day + 2 })).toBeNull()
+  expect(trainLastNight({ ...now, day: now.day + 2 })).toBeNull()
   expect(nightDeeds(isle, night, card(['Ines', 'dead']), isle.day)).toEqual([])
   expect(nightDeeds({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, coasters: [] } })) }, night, card(['Tomas', 'survived']), isle.day)).toEqual([])
 })

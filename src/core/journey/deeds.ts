@@ -23,9 +23,9 @@ export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'a
   const fresh = j.stood === was.stood || !b.armed ? [] : j.stood!.filter((p) => !was.stood?.includes(p)), steps = cell !== null && !j.trod?.includes(cell)
   const hit = events.flatMap((e) => (e.kind === 'shot' && e.hit !== null ? [penOf(level, b, e.hit)] : [])).filter((p): p is number => p !== null && !j.struck?.includes(p))
   // R438: home again on a coaster of his.
-  const on = j.rode === undefined ? (b.coasters ?? []).findIndex((n) => n.rode !== undefined && n.phase === 'fills') : -1, rode = on < 0 ? undefined : level.own?.coasters?.[on]?.of.id
-  if (!shots && !steps && !fresh.length && rode === undefined) return j
-  return { ...j, ...(rode === undefined ? {} : { rode }), ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}), ...(hit.length ? { struck: [...(j.struck ?? []), ...hit] } : {}) }
+  const on = j.train === undefined ? (b.coasters ?? []).findIndex((n) => n.rode !== undefined && n.phase === 'fills') : -1, train = on < 0 ? undefined : level.own?.coasters?.[on]?.of.id
+  if (!shots && !steps && !fresh.length && train === undefined) return j
+  return { ...j, ...(train === undefined ? {} : { train }), ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}), ...(hit.length ? { struck: [...(j.struck ?? []), ...hit] } : {}) }
 }
 
 /** Whose animal an actor is: of the pen it lived in, itself or its pair. */
@@ -36,7 +36,7 @@ export function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<Bre
   return a === undefined ? null : ((a.pen ?? (its === null ? null : (pensOfPacks(level).get(its) ?? null))) as number | null)
 }
 /** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
-export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, rode: _o, ...rest } = j; return rest }
+export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, train: _o, ...rest } = j; return rest }
 
 /** How near one of them is to stand over a hatch, metres. */
 const OVER = 3.5
@@ -74,8 +74,8 @@ export function fedIn(level: BreachLevel, b: Pick<BreachState, 'young'>): Pick<L
 export const dinedIn = (b: Pick<BreachState, 'rooms'>): Pick<LeftArea, 'dined'> => (b.rooms?.dinner?.sent === undefined ? {} : { dined: b.rooms.dinner.pen as number })
 
 /** What of an area he leaves is written with it. */
-export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led' | 'rode'> => ({
-  ...(j.rode === undefined ? {} : { rode: j.rode }),
+export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led' | 'train'> => ({
+  ...(j.train === undefined ? {} : { train: j.train }),
   ...(j.struck?.length ? { struck: j.struck } : {}),
   ...(j.led ? { led: j.led } : {}),
   ...(j.trod?.length ? { trod: j.trod } : {}), ...(j.faced?.length && !j.shots ? { held: j.faced } : {}), ...(young ? { lamp: young } : {}),
@@ -85,7 +85,8 @@ export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 't
 export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pick<EndingCard, 'fates' | 'there'>, day: number): readonly Deed[] {
   const live = card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name), fell = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
   const men = live.filter((n) => !fell.has(n)), by = (i: number): string => men[i % men.length]!
-  return journey.past.flatMap((p, i): Deed[] => {
+  const rode = journey.rode?.met === true && areaOf(isle, journey.rode.area)?.site.pens.some((q) => q.id === journey.rode!.pen) === true ? [{ area: journey.rode.area, day, what: 'rode' as const, pen: journey.rode.pen }] : []
+  return [...rode, ...journey.past.flatMap((p, i): Deed[] => {
     const site = areaOf(isle, p.area)?.site, on = { area: p.area, day }
     if (!site) return []
     return [
@@ -99,9 +100,9 @@ export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pi
         ...(p.held ?? []).flatMap((id): Deed[] => { const who = site.pens.find((q) => q.id === id)?.who; return who === undefined ? [] : [{ ...on, what: 'held', who, by: by(i) }] }),
         ...(p.trod?.length ? [{ ...on, what: 'way' as const, cells: p.trod, by: by(i + 1) }] : []),
         // R438: it stands there in the morning, and whoever says it heard it from where he lay.
-        ...(p.rode !== undefined && site.coasters?.some((c) => c.id === p.rode) ? [{ ...on, what: 'rode' as const, coaster: p.rode, by: by(i + 3) }] : []),
+        ...(p.train !== undefined && site.coasters?.some((c) => c.id === p.train) ? [{ ...on, what: 'train' as const, coaster: p.train, by: by(i + 3) }] : []),
         ...p.fallen.flatMap((f): Deed[] => (f.at && f.name && f.forHim ? [{ ...on, what: 'fell', name: f.name, x: f.at.x, z: f.at.z, by: by(i + 2) }] : [])),
       ]),
     ]
-  })
+  })]
 }
