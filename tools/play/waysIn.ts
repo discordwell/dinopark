@@ -21,7 +21,7 @@ import { layLeg } from '../../src/core/journey/legs.ts'
 import { seedsOf } from './one-night.ts'
 
 const args = process.argv.slice(2), said = (name: string, or: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
-const seeds = seedsOf(said('islands', '1-24')), days = said('days', '18,20,22,24').split(',').map(Number), [part, of] = said('part', '0/1').split('/').map(Number) as [number, number]
+const seeds = seedsOf(said('islands', '1-24')).filter((n) => n !== undefined), days = said('days', '18,20,22,24').split(',').map(Number), [part, of] = said('part', '0/1').split('/').map(Number) as [number, number]
 
 function isleOf(seed: number, day: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${day}.v8`
