@@ -315,6 +315,8 @@ export const AGAIN = {
    * bound for so far along it.
    */
   ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
+  /** Once he has hurt one they do not stand in his way any more: no nearer than this, best so far; from there each comes after him by itself (quiet.ts), and is behind him as soon as its nose has him. */
+  shuns: { least: 90, best: 120 },
   /** By a road he is on it within so many metres. */
   offRoad: 40,
   /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net, no farther than `hop` at a time. */

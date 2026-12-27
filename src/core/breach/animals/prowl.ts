@@ -458,6 +458,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const you = inside(level, pen, here)
   const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
+  // R431: come after him, it has him by the nose.
+  if (lonely_ && m.knows === 'unaware' && m.visits?.casts === true && distance(pair[0]!.at, player.at) <= AGAIN.rings.nose) { const round = round_(calmed(m)); if (round !== null) return round }
   // R431: alone it does not walk up to him. As soon as it is half sure of him, or has heard where he is, it is off round him, and waits for its moment there.
   if (lonely_ && (m.knows === 'curious' || m.knows === 'searching') && !(takesHim(m, player, needs(m, input)) !== null)) {
     const one = pair[0]!, d = distance(one.at, player.at), told = heard !== null && heard.share <= P.ears.knowsShare

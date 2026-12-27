@@ -84,9 +84,9 @@ function boundFor(level: BreachLevel, b: BreachState): readonly Vec2[] {
 }
 
 /** How little a place lies ahead of him: the metres it is out of his way, and how much nearer or farther off it is than is best. */
-function off(place: Vec2, you: Vec2, bound: readonly Vec2[]): number {
+function off(place: Vec2, you: Vec2, bound: readonly Vec2[], best: number): number {
   const d = distance(place, you), out = bound.length === 0 ? 0 : Math.min(...bound.map((to) => d + distance(place, to) - distance(you, to)))
-  return out + Math.abs(d - A.ahead.best) * (d > A.ahead.best ? A.ahead.farther : 0.3)
+  return out + Math.abs(d - best) * (d > best ? A.ahead.farther : 0.3)
 }
 
 /** The rounds one can take up, wide enough for `fit`, that no living pair has. */
@@ -166,7 +166,7 @@ function findEachOther(level: BreachLevel, b: BreachState): BreachState {
 
 /** Which of those he has left behind could set off now, and for which places, the best first. */
 export function couldGo(level: BreachLevel, b: BreachState): { readonly left: readonly { readonly m: PairMind; readonly now: number }[]; readonly goes: readonly { readonly m: PairMind; readonly first: Actor; readonly round: ProwlRound; readonly cost: number }[] } {
-  const you = b.player.at, bound = boundFor(level, b)
+  const you = b.player.at, bound = boundFor(level, b), { least, best } = b.hands?.hurtOne === true ? A.shuns : A.ahead
   const left = b.prowl!.flatMap((m) => {
     const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), first = pair[0]
     // Whom another is on its way to waits for it.
@@ -174,12 +174,12 @@ export function couldGo(level: BreachLevel, b: BreachState): { readonly left: re
     const round = roundOf(level, m)!
     return round.pen !== undefined || isLone(level, m.pack) || pair.some((a) => (a.standoff ?? 0) < 0 || a.busy !== undefined) ? []
       // Whose place lies near him already stays by it.
-      : [{ m, first, now: distance(round.home, you) < A.ahead.least ? 0 : off(round.home, you, bound) }]
+      : [{ m, first, now: distance(round.home, you) < least ? 0 : off(round.home, you, bound, best) }]
   })
   const goes = left.flatMap(({ m, first, now }) => free(level, b, first.kind).flatMap((round) => {
-    const to = off(round.home, you, bound)
+    const to = off(round.home, you, bound, best)
     // In stages: a way across half a ground is not looked for in one picture.
-    return distance(round.home, you) < A.ahead.least || distance(first.at, round.home) > A.hop || to + A.ahead.gain > now ? [] : [{ m, first, round, cost: to + distance(first.at, round.home) * 0.15 + (offWay([first.at, round.home], you) < A.wide ? 50 : 0) }]
+    return distance(round.home, you) < least || distance(first.at, round.home) > A.hop || to + A.ahead.gain > now ? [] : [{ m, first, round, cost: to + distance(first.at, round.home) * 0.15 + (offWay([first.at, round.home], you) < A.wide ? 50 : 0) }]
   })).sort((p, q) => p.cost - q.cost || (p.m.pack as number) - (q.m.pack as number) || (p.round.pack as number) - (q.round.pack as number))
   return { left, goes }
 }
@@ -210,7 +210,7 @@ function come(level: BreachLevel, given: BreachState): BreachState {
     const longer = (r: ProwlRound): number => ticks((Math.max(0, distance(r.home, from) - distance(own.home, from)) * A.winds) / PASSES.hurryPace)
     const bound = own.pen === undefined && !unseen(own) ? boundFor(level, b) : []
     const round = unseen(own) ? own : own.pen !== undefined ? undefined
-      : [...free(level, b, kind)].map((r) => ({ r, to: off(r.home, b.player.at, bound) })).filter(({ r }) => until + longer(r) <= (b.tick as number) && unseen(r)).sort((p, q) => p.to - q.to || (p.r.pack as number) - (q.r.pack as number))[0]?.r
+      : [...free(level, b, kind)].map((r) => ({ r, to: off(r.home, b.player.at, bound, A.ahead.best) })).filter(({ r }) => until + longer(r) <= (b.tick as number) && unseen(r)).sort((p, q) => p.to - q.to || (p.r.pack as number) - (q.r.pack as number))[0]?.r
     if (round === undefined) continue
     b = standsAt(level, b, m.pack, pair, round, own)
   }
