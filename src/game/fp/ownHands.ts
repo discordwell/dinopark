@@ -53,7 +53,7 @@ export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: nu
       const far = Math.hypot(x, z)
       const on = Math.max(0, far - LEAN.arm) / Math.max(far, 1e-6)
       to.set(x * on, -0.05 - LEAN.lever * r.done, z * on)
-    } else if (hands?.took != null && hands.took.seconds < LEAN.groundSeconds) to.y = -LEAN.ground
+    } else if (hands?.took != null && hands.took.own !== true && hands.took.seconds < LEAN.groundSeconds) to.y = -LEAN.ground
     off.lerp(to, 1 - Math.exp(-seconds / LEAN.ease))
     return off.lengthSq() < 1e-6 ? null : off
   }

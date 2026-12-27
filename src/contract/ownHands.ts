@@ -68,7 +68,7 @@ export interface OwnHands {
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
-  readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number } | null
+  readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number; /** 430: not taken: his own, out of his coat, to see that he has one. */ readonly own?: true } | null
   /** R381: the hand lamp at the strap of his coat: whether it burns, and seconds since its key was pressed (his left hand is at it for a moment); `asks`: its key is still to be told. Absent: he has none. */
   readonly lamp?: { readonly on: boolean; readonly seconds: number; readonly asks: boolean }
   /** R404: the key that winds the dressing in his coat round his arm is told him now, for the first time he is hurt with one and quiet enough to use it. Absent: not. */
@@ -158,7 +158,9 @@ export interface HandsState {
   /** R401: how many shots of his that hit nobody have gone off of late, and when the last did (data/prowl.ts `BANG`): all that hunt him have heard them, one by one or from one another. Absent: none. */
   readonly bangs?: { readonly n: number; readonly at: Tick }
   /** The last taking: when, what. Absent: none. */
-  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
+  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number; readonly own?: true }
+  /** 442: he has had a hand lamp, and its key named to him: found again after a night begun again, it is not named again. Absent: never. */
+  readonly lampTold?: true
 }
 
 /**
@@ -180,6 +182,8 @@ export interface LockedThing {
   /** The station it stands in; the zone whose room it stands in. */
   readonly station?: SiteCell
   readonly zone?: number
+  /** 430: a dressing that lies open there while he has one already (locked.ts secondRoll). */
+  readonly lies?: true
 }
 
 /** R238: rounds for the revolver lying in the night (src/core/breach/looseRounds.ts): a few loose, or a small carton. */

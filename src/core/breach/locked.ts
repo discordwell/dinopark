@@ -87,6 +87,9 @@ export function handOn(t: LockedThing, you: Vec2): Vec2 {
   return { x: t.at.x + t.along.x * by, z: t.at.z + t.along.z * by }
 }
 
+/** 430: a dressing that lies open there while he has one in his coat already, by the id it goes by: his hand goes to it, and shows him his own (ownHands.ts tryLocked). */
+export const secondRoll = (id: string | number, at: LockedThing['at'], zone?: number): LockedThing => ({ id: `second:${id}`, what: 'aid', at, lies: true, ...(zone === undefined ? {} : { zone }) })
+
 /** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
 export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
 const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
