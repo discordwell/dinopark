@@ -291,7 +291,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
         }
         // R418: seen from a hand's breadth over the ground lightning stands behind everything: the wet air far off goes pale, and what stands in it is black before that.
-        if (lid>0. && bolt>0. && metres>1.05) c = mix(c*(1.-.35*bolt),vec3(.42,.54,.62),.86*bolt*smoothstep(9.,38.,r));
+        if (lid>0. && bolt>0. && metres>1.05) c = mix(c*(1.-.35*bolt),vec3(.76,.9,.98),.9*bolt*smoothstep(8.,32.,r));
         // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
         // in your own hands is this side of it.
         if (lid>0. && metres>1.05) {
