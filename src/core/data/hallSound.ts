@@ -74,7 +74,7 @@ export const HALL_SOUND = {
   },
   /** R418: what a hall has of its own while he winds. The scale: a tooth of its small face; its plate giving, low, and what lies loose under it; and the foot that leaves it, the plate springing up. */
   behind: {
-    tooth: { level: 0.55, hz: 2450, bodyHz: 690, seconds: 0.03 },
+    tooth: { level: 2.1, hz: 2450, bodyHz: 690, seconds: 0.03 },
     bears: { level: 1.6, hz: [88, 61], bandHz: 420, seconds: 1.9, groans: 0.8, thudHz: 46, rattles: 6, rattleHz: 1500 },
     off: { level: 1.5, springHz: [58, 96], ringHz: 236, padAt: 0.34, padHz: 48, dustHz: 280, seconds: 0.9 },
     /** Rain into the basin under the shaft, a grain that runs into the next; and one drop. The tree: its wood, long and low, and earth. The clock: the lever down on a card, and its bell. */
@@ -89,7 +89,7 @@ export const HALL_SOUND = {
     sniffs: { level: 0.75, hz: 2600, outHz: 1500, at: [0, 0.22, 0.4], long: 0.13 },
     sneezes: { level: 1.1, inHz: 1900, hz: [2700, 950], seconds: 0.16, shakes: 5 },
     rolls: { level: 0.8, hz: 1250, seconds: 5.9, bumps: 13, bumpHz: 92 },
-    touches: { level: 0.95, hz: [152, 118], ringHz: 310, seconds: 0.5 },
+    touches: { level: 0.8, hz: [226, 171], ringHz: 905, seconds: 0.6 },
   },
   /** R377: one of them calling far off over open ground: a raptor, one of the crested ones, a heavy one, the tyrannosaurus. */
   far: { level: 0.3, lowpassHz: 1500, voices: [{ hz: [330, 396, 190], rasp: 0, seconds: 1.5 }, { hz: [205, 262, 128], rasp: 0, seconds: 2.1 }, { hz: [104, 146, 78], rasp: 19, seconds: 2.4 }, { hz: [66, 98, 45], rasp: 14, seconds: 3 }] },
