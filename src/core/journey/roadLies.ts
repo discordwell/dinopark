@@ -2,7 +2,7 @@
  * How a road lies (R340, R437; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses and the roads that leave it and are shut, from its spec alone. It turns as the printed map
  * has it (asPrinted.ts); between two corners it bends a little, by its seed. Pure.
  */
-import type { Goal, RoadEnd, RoadSpec, StubBy } from '../../contract/journey.ts'
+import type { RoadEnd, RoadSpec, RoadStub } from '../../contract/journey.ts'
 import { AS_PRINTED as A, ROAD_LIES } from '../data/journey.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import type { Print } from '../paper/print.ts'
@@ -16,8 +16,8 @@ import { stubsOn } from './roadStubs.ts'
 
 export { ROAD_GROUND } from './asPrinted.ts'
 
-/** A road of the paper's that leaves this one and leads nowhere he can go tonight: on which arm and how far along it, where it leaves its middle, the way it goes, how far to where it is shut; the place its board names; and what shuts it. */
-export interface Stub { readonly arm: number; readonly along: number; readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy }
+/** A road of the paper's that leaves this one and leads nowhere he can go tonight: on which arm, and how far along it. */
+export interface Stub extends RoadStub { readonly arm: number; readonly along: number }
 
 export interface Lies {
   readonly ends: readonly RoadEnd[]

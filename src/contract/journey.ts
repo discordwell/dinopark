@@ -70,6 +70,8 @@ export interface Journey {
   readonly did?: readonly { readonly area: HeartId; readonly what: Deed }[]
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
+  /** R445: the roads of the paper's that he has struck out, for he has seen them shut (journey/struckOut.ts). Absent: none. */
+  readonly shutRoads?: readonly PrintedRoad[]
   /** R394: the men who fell on the roads he has been over, each at its place on the island, metres: a wreath lies there by day. */
   readonly fell?: readonly { readonly name: string; readonly at: Vec2 }[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
@@ -250,11 +252,12 @@ export interface RoadSpec {
   readonly byChance?: true
 }
 
-/** R437: what shuts a road of the paper's that he cannot go tonight: the telephone's mast down across it, a lorry on its side, water over it, rock come down on it. */
-export const STUB_BY = ['mast', 'truck', 'water', 'rock'] as const
-export type StubBy = (typeof STUB_BY)[number]
-/** One as it leaves the road: at which place of its middle, the way it goes, how far to where it is shut, and which place its board names. */
-export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy }
+/** R437, R445: what an animal has done to a road of the paper's that he cannot go tonight, before the reserve's wire that it dragged over it: the telephone's mast torn down, a lorry thrown over, a shuttle on its side with claws gone through its roof; `wire`: that alone. */
+export type StubBy = 'mast' | 'truck' | 'bus' | 'wire'
+/** A piece of a road as the island's sheet has it, metres of the island: from the junction on. */
+export interface PrintedRoad { readonly from: Vec2; readonly to: Vec2 }
+/** One as it leaves the road: at which place of its middle, the way it goes, how far to where it is shut, which place its board names, and how the paper has it. */
+export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy; readonly printed: PrintedRoad }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }

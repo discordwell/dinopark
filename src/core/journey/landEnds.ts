@@ -146,13 +146,14 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
     const kinds = line.slice(0, n).map((p, i) => kindAt(p, i))
     // No length of one kind is so short that it is only a patch in another's.
     for (let i = 0; i < n;) { let j = i; while (j < n && kinds[j] === kinds[i]) j++; if ((j - i) * E.every_ < E.least && i > 0) kinds.fill(kinds[i - 1]!, i, j); i = j }
-    // But what shuts a road is what it is.
-    for (const s of lies.stubs) { const end = add(s.at, scale(s.out, s.far)); line.slice(0, n).forEach((p, i) => { if (distance(p, end) < B.by) kinds[i] = s.by === 'water' ? (roomy(p, i) ? 'deep' : 'crag') : s.by === 'mast' ? 'wire' : 'crag' }) }
+    // R437: but over a road that is shut it is wire, and one sees the road go on behind it.
+    const shut = lies.stubs.map((s) => add(s.at, scale(s.out, s.far))), torn = (a: Vec2, b: Vec2): boolean => shut.some((end) => distance({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, end) < B.torn)
+    line.slice(0, n).forEach((p, i) => { if (shut.some((end) => distance(p, end) < B.wire)) kinds[i] = 'wire' })
     for (let i = 0; i < n;) {
       let j = i
       while (j < n && kinds[j] === kinds[i]) j++
       const kind = kinds[i]!, part = line.slice(i, j + 1), id = `end:${loop}:${i}`
-      if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push(E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7))))
+      if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push({ ...E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7)), ...(torn(part[k]!, b) ? { torn: true as const } : {}) }))
       else {
         // Out from the land's end to where the water is deep, and along it there; a spur of rock closes each end of it.
         const outward = (k: number, by: number): Vec2 => { const [a, b] = [part[Math.max(0, k - 2)]!, part[Math.min(part.length - 1, k + 2)]!], l = Math.max(1e-6, distance(a, b)); return add(part[k]!, scale({ x: (b.z - a.z) / l, z: -(b.x - a.x) / l }, by)) }

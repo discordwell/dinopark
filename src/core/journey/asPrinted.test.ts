@@ -152,7 +152,7 @@ describe('a road that is shut', () => {
     road.stubs!.forEach((s, i) => {
       const on = (m: number, o = 0): Vec2 => ({ x: s.at.x + s.out.x * m - s.out.z * o, z: s.at.z + s.out.z * m + s.out.x * o })
       expect(gets(on(14)), `${s.to}, ${s.by}: fourteen metres up it`).toBe(true)
-      for (const m of s.by === 'water' ? [10, 13] : [6, 9, 12]) for (const o of [-6, 0, 6]) expect(gets(on(s.far + m, o)), `${s.to}, ${s.by}: ${m} m past its end, ${o} aside`).toBe(false)
+      for (const m of [6, 9, 12]) for (const o of [-6, 0, 6]) expect(gets(on(s.far + m, o)), `${s.to}, ${s.by}: ${m} m past its end, ${o} aside`).toBe(false)
       const post = road.posts.find((p) => p.stub === i)!
       expect(distance(post.at, s.at)).toBeLessThan(16)
     })

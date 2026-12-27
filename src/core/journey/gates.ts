@@ -35,6 +35,7 @@ import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, fedIn, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { leavesLying } from './leavesLying.ts'
+import { struckOut } from './struckOut.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './isleWays.ts'
 
@@ -130,7 +131,7 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   const did = didHere(act, b, to)
   const journey: Journey = {
     ...j, ...had, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
-    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
+    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : { ...fellOn({ ...act, breach: b }, leg.road, j.fell), ...((shutRoads) => (shutRoads.length === 0 ? {} : { shutRoads }))(struckOut(j, act.level, b.mapNight)) }),
   }
   const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
   return { ...act, journey: kept, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }

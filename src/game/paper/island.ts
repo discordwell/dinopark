@@ -11,7 +11,7 @@ import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
 import { INK, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { gate, hatch, outline, shapeOf, stand } from './brochure/marks.ts'
 import { boxesOf } from './labels.ts'
-import { cross, line, ring, sketch, type Guess } from './ink.ts'
+import { scribble, cross, line, ring, sketch, type Guess } from './ink.ts'
 import { drawKit, scatter, type Box, type PrintedThing, type PrintedWord, type SheetContext, type SheetDrawing } from './sheet.ts'
 import { landscape, symbol, village } from './islandLand.ts'
 
@@ -540,7 +540,7 @@ function strokesOn(way: readonly Point[]): Point[] {
 }
 const STRIKES = 30
 
-export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
+export function drawIsleMarks(ctx: Ctx, { sheet, done, came, shutRoads = [] }: NonNullable<MapNightView['isle']>): void {
   ctx.save()
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, SHEET_SHAPE.width, SHEET_SHAPE.height)
@@ -572,6 +572,8 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
     }
     ctx.restore()
   }
+  // R445: a road he has seen to be shut, from a step past where it leaves the other.
+  for (const [i, { from, to }] of shutRoads.entries()) { const [a, b] = [at(from), at(to)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = Math.min(7, d * 0.4); scribble(ctx, [a[0] + ((b[0] - a[0]) * off) / d, a[1] + ((b[1] - a[1]) * off) / d], b, 7.5, 61 + 17 * i + from.x) }
   for (const a of halls) {
     const [x, y] = hallAt(a),
       struck = done.includes(a.id)
@@ -583,4 +585,4 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
   ctx.restore()
 }
 /** What those marks hang on: drawn again only when this changes. */
-export const isleMarksKey = ({ done, came }: NonNullable<MapNightView['isle']>): string => `isle:${done.join()}:${came.join()}`
+export const isleMarksKey = ({ done, came, shutRoads = [] }: NonNullable<MapNightView['isle']>): string => `isle:${done.join()}:${came.join()}:${shutRoads.length}`

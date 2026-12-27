@@ -1,9 +1,9 @@
 /** The printed ways of the island between its areas' halts (data/isleRoads.ts), and what leaves them on the way. Pure. */
-import type { Goal } from '../../contract/journey.ts'
+import type { Goal, PrintedRoad } from '../../contract/journey.ts'
 import { TOWN, type HeartId } from '../data/areas.ts'
 import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { metresOf } from './roadLine.ts'
 
@@ -12,12 +12,14 @@ export const haltOf = (g: Goal): Vec2 => (g === 'town' ? { x: TOWN.x - 160, z: T
 /** The way by the island's roads from one area's halt to another's, or to the town. */
 export const wayBetween = (from: Goal, to: Goal): readonly Vec2[] => alongRoads(ROADS, haltOf(from), haltOf(to))
 
+/** So much of a road that leaves is what he strikes out on the paper, metres of the island. */
+const SHOWN = 130
 const GOALS: readonly Goal[] = [...(Object.keys(ISLE_HALTS) as HeartId[]), 'town']
 const headed = (from: Vec2, to: Vec2): number => { const d = sub(to, from); return exact.atan2(d.z, d.x) }
 const apart = (a: number, b: number): number => { const d = a - b; return Math.abs(exact.atan2(exact.sin(d), exact.cos(d))) }
 
-/** A road that leaves a printed way and that none of `ways` takes: where, metres along the way, how it goes off (radians from east to south), and how the way itself comes to that place and goes on; the nearest place it leads to. */
-export interface Branch { readonly m: number; readonly way: number; readonly goes: number; readonly comes: number; readonly on: number; readonly to: Goal }
+/** A road that leaves a printed way and that none of `ways` takes: where, metres along the way, how it goes off (radians from east to south), and how the way itself comes to that place and goes on; the nearest place it leads to; and the first of it as it is printed. */
+export interface Branch { readonly m: number; readonly way: number; readonly goes: number; readonly comes: number; readonly on: number; readonly to: Goal; readonly printed: PrintedRoad }
 
 /** Every road that leaves any of the ways between their ends and that none of them takes, with the nearest gate it leads to. */
 export function branchesOf(ways: readonly (readonly Vec2[])[]): readonly Branch[] {
@@ -34,7 +36,7 @@ export function branchesOf(ways: readonly (readonly Vec2[])[]): readonly Branch[
     })).filter((a, n, all) => !taken(p, a) && all.findIndex((b) => apart(a, b) < 0.1) === n)
     for (const a of goes) {
       const near = GOALS.map((to) => ({ to, by: alongRoads(ROADS, p, haltOf(to)) })).filter(({ by }) => by.length > 1 && distance(by[0]!, p) < 0.5 && apart(headed(by[0]!, by[1]!), a) < 0.1).sort((x, y) => metresOf(x.by) - metresOf(y.by))[0]
-      if (near !== undefined) out.push({ m: metresOf(way.slice(0, i + 1)), way: k, goes: a, comes: headed(way[i - 1]!, p), on: headed(p, way[i + 1]!), to: near.to })
+      if (near !== undefined) out.push({ m: metresOf(way.slice(0, i + 1)), way: k, goes: a, comes: headed(way[i - 1]!, p), on: headed(p, way[i + 1]!), to: near.to, printed: { from: p, to: add(p, scale(sub(near.by[1]!, p), Math.min(1, SHOWN / distance(p, near.by[1]!)))) } })
     }
   }))
   return out

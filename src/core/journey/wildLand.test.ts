@@ -37,7 +37,7 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
   }, 60_000)
 
   it('has its made places where he can come up to them, and into those that stand open', () => {
-    const made = land.stands.filter((s) => s.kind === 'place')
+    const made = land.stands.filter((s) => s.kind === 'place' && !s.id.startsWith('stub:'))
     expect(made.length).toBeGreaterThanOrEqual(3)
     expect(new Set(made.map((s) => s.place)).size).toBe(made.length)
     for (const s of made) {

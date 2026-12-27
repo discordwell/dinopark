@@ -17,8 +17,8 @@ function gash(m: Cut, a: [number, number], b: [number, number], z: number, wide:
     m.surface = held
     m.quad(black, p.at(-1, .012), q.at(-1, .012), q.at(1, .012), p.at(1, .012))
     for (const s of sides) {
-      const lip = .1 + .1 * r()
-      m.quad(s > 0 ? '#dfe6dc' : tin, p.at(s, .014), q.at(s, .014), q.at(s * 1.62, lip), p.at(s * 1.62, .06 + .08 * r()))
+      const lip = .06 + .08 * r()
+      m.quad(s > 0 ? '#dfe6dc' : tin, p.at(s, .014), q.at(s, .014), q.at(s * 1.45, lip), p.at(s * 1.45, .04 + .07 * r()))
     }
   }
 }
@@ -40,7 +40,7 @@ export function bus(m: Cut, r: Rand) {
   m.panel(gold, 0, .31, roof + .055, 8.24, .2)
   m.panel(gold, 0, 2.1, roof + .055, 8.24, .2)
   // The claws: side by side, not quite straight, the third the deepest.
-  for (let i = 0; i < 4; i++) gash(m, [-1.62 + i * .3 + .1 * r(), 2.12 - i * .1], [1.02 + i * .52 + .24 * r(), .5 - i * .06 + .1 * r()], roof + .06, [.075, .1, .13, .085][i]!, r)
+  for (let i = 0; i < 4; i++) gash(m, [-2.02 + i * .17 + .12 * r(), 1.3 + i * .25], [1.3 + i * .2 + .4 * r(), .34 + i * .27 + .08 * r()], roof + .06, [.075, .115, .14, .09][i]!, r)
   // A second blow took the roof's edge off the frame.
   for (let i = 0; i < 3; i++) gash(m, [-3.98 + i * .2, 1.98 - i * .28], [-3.2 + i * .16, 1.42 - i * .3], roof + .06, .055, r)
   // The side that is up now: its windows, most of them out, one hanging by its rubber.

@@ -124,6 +124,8 @@ export interface LandRun {
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
   readonly half: number
   readonly top: number
+  /** R437, a `wire`: something went through it here, and what is left of it lies there as a thing of its own (the `tangle` across a road that is shut). */
+  readonly torn?: true
 }
 
 /** A way of earth out of a pit, from its `foot` inside to its `head` on the wall's line: behind a pen's big gate, or a stretch of wall that fell (`fallen`). */
