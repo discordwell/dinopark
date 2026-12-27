@@ -364,6 +364,8 @@ export interface Isle {
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
   readonly sat?: number
+  /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R428); absent till then. */
+  readonly hatch?: number
   /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
   readonly back?: readonly number[]
   /** What has been bred, and what is wanted (R290 to R293). */

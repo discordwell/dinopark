@@ -11,4 +11,6 @@ export const SEAT_WORDS = {
   /** On a pen's card (R428), and how he goes from there. */
   lid: 'Look out from its hatch',
   shuts: 'Esc shuts the lid.',
+  /** Said once by one of the men who came home with him, with a pen's card open (areas/hatchTold.ts). The words are the coordinating session's, 2026-12-27. */
+  told: 'The hatch is by the fence there. I thought you would want to know, now.',
 } as const

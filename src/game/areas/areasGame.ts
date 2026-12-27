@@ -121,6 +121,7 @@ import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, t
 import { createOwnDayPage } from './ownDayPage.ts'
 import { hasSeat } from '../../core/areas/frontSeat.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
+import { hatchToTell } from '../../core/areas/hatchTold.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { FOV, createFrontSeat } from './frontSeat.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
@@ -2355,6 +2356,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       say(d.area, text, 10, undefined, undefined, 'The head keeper')
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
+    }
+    // Once, while the hatch of the pen whose card is open shows on its ground: one of the men who came home with him (R428).
+    const tells = !line$ && !waiting.length && !hushed && !hud.slows() && !r.escape && !control && !paused && !tool && !floor && inspect?.kind === 'pen' && hatchOf(inspect.id) ? hatchToTell(isle) : null
+    if (tells !== null) {
+      say(null, SEAT_WORDS.told, 10, undefined, undefined, tells)
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldHatch' } })
     }
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
