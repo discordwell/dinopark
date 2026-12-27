@@ -159,4 +159,10 @@ it('the woods: who taps in the tree is let out, taps no more, and goes with him'
   expect(distance(small.at, from.level.unasked!.at)).toBeGreaterThan(1)
   expect(clearBelow(room, small.at)).toBe(true)
   expect(unaskedEntities(a.level, a.breach).some((e) => e.key === 'unasked:chick')).toBe(true)
+  // Playtest far-9, 2026-12-27: round the bend of a tunnel, seventy metres from its tree, it stood a step and a half from him and was neither drawn nor heard: "nothing, no peep. It hurt".
+  const far = (d: number, behind: number): BreachAct => { const p = { x: from.level.unasked!.at.x + d, z: from.level.unasked!.at.z }; return { ...a, breach: { ...a.breach, player: { ...a.breach.player, at: p }, unasked: { ...a.breach.unasked!, small: { ...small, at: { x: p.x - behind, z: p.z } } } } } }
+  const shown = (x: BreachAct): boolean => unaskedEntities(x.level, x.breach).some((e) => e.key === 'unasked:chick')
+  const talks = (x: BreachAct): boolean => { for (let t = 0; t < 10 * TICK_HZ; t++) if (unaskedMoments(x.level, { ...x.breach, tick: (x.breach.tick + t) as typeof x.breach.tick }).some((m) => m.cue.sound === 'hall.peep')) return true; return false }
+  expect([shown(far(75, 1.5)), talks(far(75, 1.5))], 'at his heel it is there, however far its tree').toEqual([true, true])
+  expect(shown(far(150, 80)), 'left behind far off it is not').toBe(false)
 })
