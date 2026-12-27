@@ -20,6 +20,7 @@ import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
+import { asksToBind } from '../breach/aid.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
@@ -157,6 +158,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,
+    ...(asksToBind(b, b.hurt !== undefined && armWants(b)) ? { asks: true as const } : {}),
     ...(h.lamp === undefined ? {} : { lamp: { on: h.lamp.on, seconds: secondsSince(b, h.lamp.at)!, asks: h.lamp.told !== true && ((s) => s >= LAMP.asks.after && s < LAMP.asks.after + LAMP.asks.seconds)(secondsSince(b, h.lamp.at)!) } }),
     ...thrownAside(b),
   }

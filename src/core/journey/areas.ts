@@ -6,7 +6,7 @@
 import type { Dear, Goal, Journey, RoadSpec, ShutArea } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEART, areaSpec, type HeartId } from '../data/areas.ts'
+import { AREAS, HEART, MORNING, areaSpec, type HeartId } from '../data/areas.ts'
 import { JOURNEY, WORSE } from '../data/journey.ts'
 import { attentionOf } from '../frontback/attention.ts'
 import { chairIn } from '../areas/bigOne.ts'
@@ -53,8 +53,8 @@ export function areasOfTheNight(isle: Isle): readonly HeartId[] {
 
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
-  const areas = areasOfTheNight(isle)
-  return { areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]! }, before: 0 as Tick, past: [] }
+  const areas = areasOfTheNight(isle), on = Math.round(isle.guests)
+  return { ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]! }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */

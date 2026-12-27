@@ -372,6 +372,8 @@ export interface GateLeave {
   readonly calls?: Tick
   /** R403: when he came among them, their names said. Absent: he has not, or none is left. */
   readonly among?: Tick
+  /** R403: when he went on between them down the street, and they with him. */
+  readonly on?: Tick
 }
 
 // ---------------------------------------------------------------- events (for sound)

@@ -44,8 +44,11 @@ export function manAt(town: TownEnd, b: Pick<BreachState, 'tick' | 'leaving' | '
   let at = add(from, scale(away, k)), goes = k < 1 ? away : null
   const leads = m === leader(b) ? eased((t - leadsAt(b)) / A.leads.seconds) : 0
   if (leads > 0) { const on = pastGate(town.gate, A.leads.s, A.leads.side), step = { x: on.x - to.x, z: on.z - to.z }; at = add(at, scale(step, leads)); goes = leads < 1 ? step : null }
-  const with_ = since(b, b.leaving!.goes)
-  if (with_ > 0) { const down = pointAlong(town.way.at.map(([x, z]) => ({ x, z })), offLine(town.way.at.map(([x, z]) => ({ x, z })), at).along).along; at = add(at, scale(down, A.pace * with_)); goes = down }
+  const with_ = since(b, b.leaving!.on)
+  if (with_ > 0) {
+    const line = town.way.at.map(([x, z]) => ({ x, z })), down = pointAlong(line, offLine(line, at).along).along, left = Math.max(0, A.to - fromGate(town.gate, at).s), far = Math.min(A.pace * with_, left)
+    at = add(at, scale(down, far)); goes = far < left ? down : null
+  }
   return { at, goes }
 }
 
@@ -145,7 +148,8 @@ export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: G
     if (out.among === undefined && out.calls !== undefined && near && called >= call.at(-1)!.to) out = { ...out, among: b.tick }
     const is = since(b, out.among)
     for (const o of owedOf(b)) if (out.goes === undefined && Math.abs(is - Math.round(o.at * TICK_HZ) / TICK_HZ) < 0.5 / TICK_HZ) events.push({ kind: 'townOwes', member: o.member, how: o.how, at: o.how === 'knocks' ? town.lamp : manAt(town, { ...b, leaving: out }, o.member).at })
-    if (out.goes === undefined && out.among !== undefined && s > A.past) out = { ...out, goes: b.tick }
+    if (out.on === undefined && out.among !== undefined && s > A.on) out = { ...out, on: b.tick }
+    if (out.goes === undefined && out.on !== undefined && s > A.past) out = { ...out, goes: b.tick }
     return out
   }
   if (out.goes === undefined && out.calls !== undefined && ((away <= T.light.metres && offLine(town.way.at.map(([x, z]) => ({ x, z })), b.player.at).d <= T.light.aside) || s > fromGate(town.gate, town.lamp).s) && called >= T.light.sinceDoor) out = { ...out, goes: b.tick }

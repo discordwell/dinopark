@@ -96,16 +96,17 @@ export const TOWN_END = {
   light: { metres: 7.6, aside: 5.5, sinceDoor: 2.6 },
   /**
    * R403 (playtest far-8: "I had come an hour for these four, and I got four steps and no word more"): he has them for as long as he stands there. Come so near the middle of them (`middle`, `metres`), or one of them (`one`), the last name
-   * called, he is among them: they turn to him and make room, each to his own place (`stand`, by roster place, as `stand` above; where one is dead there is the gap), in `turns` seconds, two rows with
-   * the street open between them. Then, `first` seconds after and `every` seconds apart, each who has a thing of this night to say or do does it (breach/townRoad.ts `owedOf`): who knocked on the pipe knocks thrice, who was heard on the radio
-   * says it again to his face; one takes the lamp up off the ground, one takes the gun out of his hand. It grows dark when he goes on down the street between them, past `past`, and not before: they go with him, `pace` metres a second. Stood `waits` seconds with nothing
+   * called, he is among them: they turn to him and make room, each to his own place (`stand`, by roster place, as `stand` above; where one is dead there is the gap), in `turns` seconds, half a ring
+   * round him with the street open through its middle. Then, `first` seconds after and `every` seconds apart, each who has a thing of this night to say or do does it (breach/townRoad.ts `owedOf`): who knocked on the pipe knocks thrice, who was heard on the radio
+   * says it again to his face; one takes the lamp up off the ground, one takes the gun out of his hand. Once he is through them (`on`) they go with him, `pace` metres a second as far as `to`; it grows dark as he is
+   * past `past`, and not before. Stood `waits` seconds with nothing
    * more to come, one of them goes some steps down the street, looks back, and stands there.
    */
   among: {
-    middle: { s: 94.6, side: -3.2 }, metres: 3.6, one: 2.4, turns: 1.9,
-    stand: [[93.6, -0.9], [95.5, -6.1], [95.2, -0.5], [97, -1.5], [93.9, -5.7], [97.1, -6.6]] as readonly (readonly [number, number])[],
+    middle: { s: 92.2, side: -3.2 }, metres: 2.8, one: 2, turns: 1.9,
+    stand: [[93.8, -1.3], [94.6, -4.5], [92.7, -0.7], [94.5, -2.3], [92.5, -5.9], [93.7, -5.4]] as readonly (readonly [number, number])[],
     first: 2.4, every: 2.7,
-    past: 100.4, pace: 1.5,
+    on: 95.6, past: 99.6, pace: 2.3, to: 103.5,
     waits: 16, leads: { s: 101.5, side: -7.4, seconds: 3.6 },
   },
   /** To black over the first, and black for the rest, before the card. */
