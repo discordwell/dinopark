@@ -1842,7 +1842,7 @@ export const CLEAR_SOUND = {
  * radio is the night's wordless one (`radio.chatter`).
  * - `chair`: the chair's move one way (7.4: 0.8 to 1.4 s of the two): a castor's roll and a creak; no breath, step, hand or
  *   voice, so nothing in it says a person is in the room.
- * - `tone`: somebody has died on the second screen: one low tone with its fifth, and nothing after it (home/contain, 2026-12-28).
+ * - `tone`: somebody has died on the second screen: one low tone with its fifth, and nothing after it (home/contain, 2026-12-27).
  * - `tick`: the last seconds before an animal has somebody, one each, dry and small.
  * - `truck`: the station's truck arriving and stopping: its diesel's firing, `rpm` falling, its tyres, a brake's sigh.
  * - `rotor`: the helicopter passing over: the blades' slap at `slapHz`, the turbine's whine, rising and falling over `seconds`.

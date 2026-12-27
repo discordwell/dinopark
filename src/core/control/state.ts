@@ -47,7 +47,7 @@ export interface TimedOrder {
  * `in`: walking home by itself.
  */
 export type Mood = 'wake' | 'hunt' | 'over' | 'quiet' | 'startle' | 'bolt' | 'away' | 'look' | 'held' | 'charge' | 'follow' | 'asleep' | 'in'
-/** How its part ended: in its pen again by itself or behind the keepers, carried home asleep, dead, or out of the park. `shot`, home hurt, is only in results from before 2026-12-28. */
+/** How its part ended: in its pen again by itself or behind the keepers, carried home asleep, dead, or out of the park. `shot`, home hurt, is only in results from before 2026-12-27. */
 export type Fate = 'home' | 'carried' | 'shot' | 'dead' | 'gone'
 
 export interface Beast {

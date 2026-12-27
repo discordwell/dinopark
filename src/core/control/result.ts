@@ -32,7 +32,7 @@ export interface EscapeResult {
   readonly rounds: 'stun' | 'lethal'
   /** The building of the first team sent, or -1 when none was. */
   readonly team: number
-  /** Guests it killed. (Until 2026-12-28 nobody died of a small break, and this was how many were hurt.) */
+  /** Guests it killed. (Until 2026-12-27 nobody died of a small break, and this was how many were hurt.) */
   readonly killed: number
   readonly kind: CaseKind
   readonly rain: boolean

@@ -34,7 +34,7 @@ export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, killed: num, kind: caseKind, rain: bool, seconds: num, menHurt: num,
   animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num) })),
   went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, took: list(num), brought: list(num) }))),
-  // Until 2026-12-28 nobody died of one, and it counted those who were hurt.
+  // Until 2026-12-27 nobody died of one, and it counted those who were hurt.
 }, (raw) => ('killed' in raw ? raw : { ...raw, killed: raw.hurt }))
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })

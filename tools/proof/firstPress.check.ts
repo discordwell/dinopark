@@ -1,4 +1,4 @@
-// 530 (playtest far-11, 2026-12-27: "Pressed EVACUATE at once: first press refused, it did not say why"): whether the first press on the button that clears (CLEAR, in EVACUATE's place since 2026-12-28) is taken, whenever it comes from the moment the wire map can be seen.
+// 530 (playtest far-11, 2026-12-27: "Pressed EVACUATE at once: first press refused, it did not say why"): whether the first press on the button that clears (CLEAR, in EVACUATE's place since 2026-12-27) is taken, whenever it comes from the moment the wire map can be seen.
 // The chair turns, the glass comes up, and at so many ticks after the bar is there he presses once where the button stands on the map that fills the window. One zoo a press, a play-test's clock.
 //
 //   pnpm build && node tools/proof/firstPress.check.ts [port=4173] [--at=0,4,8,...]     a line a press; exit 1 where one was swallowed that fell on the button as it was seen
