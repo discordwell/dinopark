@@ -44,13 +44,14 @@ await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width, height })
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   for (const what of sights) for (const t of ats) {
-    const state = under(what, t), name = `${what}-${t}`
+    const state = under(what, t - 0.5), name = `${what}-${t}`
     if (state === null) { console.log(`${name}: fits nowhere in ${area}`); break }
     await writeFile(join(served, `lid-${name}.json`), JSON.stringify(state))
     await page.goto('about:blank')
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/lid-${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-    await page.evaluate(() => window.__dino!.step(1 / 30))
+    // The game makes no more than so many new models a frame: half a second of them (seen 2026-12-27: a shadow with nobody over it).
+    await page.evaluate(() => { for (let i = 0; i < 15; i++) window.__dino!.step(1 / 30) })
     await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 84, timeout: 300_000 })
     console.log(`${name}: off ${state.breach.rooms!.lids!.now!.off}`)
   }
