@@ -26,7 +26,7 @@ const P = 2.3
  * 590 (playtest day-6, 2026-12-27: both barns "dark as a sack", a minute lost, its screen turned up, "black boards in black", and out by the creak of the hoist): a lantern on a nail inside each door that leads on, low under its lintel, so
  * that from the aisle and over a stall's front there is always one to go to. It lights its door and not the barn (`tools/play/barnLamps.ts` counts the floor that sees none, `tools/look/barns.ts` measures the picture).
  */
-const byDoor = (x: number, z: number): PlanLamp => ({ ...bulb(x, z, 2.7), reach: 2.4 })
+const byDoor = (x: number, z: number): PlanLamp => ({ at: { x, z }, y: 2.6, kind: 'nail', reach: 2.4, on: true })
 
 /** A stall's front on the aisle: boards to a crouching person's cover, a post at each end, and its half door, `shut` or gone. */
 const front = (z: number, x0: number, x1: number, gap: 'shut' | 'gone' = 'shut'): Part[] => [
