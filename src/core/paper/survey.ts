@@ -205,7 +205,8 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     ...(level.byRoad === true ? [] : [{ key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
     { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) }] satisfies PaperBuilding[]),
     ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),
-    ...(park.stands ?? []).map((s): PaperBuilding => ({
+    // What the night has no piece for (the cliffs' net, R275) has no picture on the paper either: printed as the first piece to hand, it was a barn's roof over all the paths.
+    ...(park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
       ...housed(level, park.stands ?? [], s),

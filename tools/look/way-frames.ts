@@ -38,7 +38,8 @@ function laid(id: HeartId): BreachAct {
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
 function stood(act: BreachAct, at: string): BreachAct {
-  const { level, breach: b } = act, own = ownWay(level)!, { h, way } = own, long = tunnelMetres(h), spots = waySpots(h), ago = (s: number): Tick => (b.tick - Math.round(s * TICK_HZ)) as Tick
+  // The map is in his hands by then: a leg takes it over from the one before, and there is none here.
+  const { level } = act, b = { ...act.breach, map: act.breach.map ?? { raisedSeconds: 0, circle: null, notes: [] } }, own = ownWay(level)!, { h, way } = own, long = tunnelMetres(h), spots = waySpots(h), ago = (s: number): Tick => (b.tick - Math.round(s * TICK_HZ)) as Tick
   const calm = at.endsWith('play') ? b.actors : b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const }))
   const looks = (p: Vec2, to: Vec2, pitch = 0) => ({ at: p, yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch, inside: null })
   const above = (p: Vec2, to: Vec2, pitch = 0): BreachAct => ({ ...act, breach: { ...b, actors: calm, player: { ...b.player, ...looks(p, to, pitch), underground: null, feet: groundAt(level, p) } } })
