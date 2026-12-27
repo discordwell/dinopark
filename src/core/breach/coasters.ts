@@ -173,7 +173,9 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
     if (glass.length > 0 && byGlass(r)) return []
     const by = feetApart(of.look, r.y / K.art) * K.art, across = rightOf(r.way)
     const two = by === 0 ? [] : [add(r, scale(across, by)), add(r, scale(across, -by))]
-    return two.length === 2 && two.every(stands) ? two : [{ x: r.x, z: r.z }].filter(stands)
+    // Nor may a train go between its two feet: there are braces from one to the other at every height (day-6's SORRY, DIMPLE went through a cross of them at 1148 m, a man's face first).
+    const astride = two.length === 2 && [0.2, 0.4, 0.6, 0.8].some((t) => inTheWay(park, of, path, m, r.y, add(two[0]!, scale(sub(two[1]!, two[0]!), t))))
+    return two.length === 2 && !astride && two.every(stands) ? two : [{ x: r.x, z: r.z }].filter(stands)
   }
   // Those he set stand where he set them, on whatever that square is.
   const squareOf = (p: Vec2): number | null => cellOfWorld(p, level.cellWorldMetres)
