@@ -9,14 +9,14 @@ import { natural } from '../../assets/looks/brochure/island/portraits.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { bornCoat } from '../../core/data/genes.ts'
-import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/parties.ts'
+import { lastDayOf, missingOf, partyOn, standing, statueShort } from '../../core/areas/parties.ts'
 import { isDone } from '../../core/areas/setBy.ts'
 import { isFriend } from '../../core/areas/given.ts'
 import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { W, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_STATUE, PARTY_THERE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
@@ -53,9 +53,13 @@ export interface PartyRow { readonly from: string; readonly text: string; readon
 export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (!isDone(p) && !p.yes)) return null
-  const at = p.who.length ? standing(isle, p.who[0]!) : null, m = isDone(p) ? missingOf(isle, p) : null
-  const name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
-  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(m ? { missing: PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the ')) } : {}) }
+  const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
+  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}) }
+}
+/** What of a wish is not so yet; of two to be seen together also what a statue lacks that he has set for one of them. Empty where nothing is, or nothing that is not said already. */
+export function partyLacks(isle: Isle, p: Party): string {
+  const m = missingOf(isle, p), s = statueShort(isle, p), name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
+  return [...(m ? [PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the '))] : []), ...(m && s ? [PARTY_STATUE(s, name)] : [])].filter(Boolean).join('. ')
 }
 
 /** The colours of the plane's tail, once the airline has the statue it asked for: that animal's body and its back, wherever it lives now; null: as it came. */
