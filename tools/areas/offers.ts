@@ -9,13 +9,13 @@ import { mayBring, thingsReady, type Brought } from '../../src/core/areas/pace.t
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
-import { DAY_TICKS, hourAt } from '../../src/core/running/clock.ts'
+import { DAY_TICKS, months, ofDay } from '../../src/core/running/clock.ts'
 
 const [, , n = '6', d = '8', f = '1', rich = '127', poor = '40'] = process.argv
 /** Ticks before the next line, as the screen had it: a line read, and five seconds of nothing. */
 const BREATH = 13 * RUN_CLOCK.ticksASecond
-/** Hours till somebody who looks has looked. */
-const LOOKS = 2
+/** The share of a month till somebody who looks has looked. */
+const LOOKS = 0.13
 interface Came { readonly what: string; readonly at: number }
 const ways = ['at once', 'paced, he looks', 'paced, he never looks'] as const
 const day = (t: number): number => Math.floor(t / DAY_TICKS) + 1
@@ -34,7 +34,7 @@ for (const purse of ['rich', 'poor'] as const) for (let seed = Number(f); seed <
         if (isle.letter.open > letters[i]! && (i === 0 || (isle.letter.from ?? 0) <= isle.day)) { letters[i] = isle.letter.open; bring('letter', true) }
         if (tick % 10) return
         const seen = last[i]!
-        if (way === 'paced, he looks' && !seen.looked && tick - seen.at >= LOOKS * RUN_CLOCK.hourTicks) last[i] = { ...seen, at: tick, looked: true }
+        if (way === 'paced, he looks' && !seen.looked && tick - seen.at >= months(LOOKS)) last[i] = { ...seen, at: tick, looked: true }
         if (i === 0 ? tick - seen.at < BREATH : !mayBring(last[i]!, tick)) return
         const next = thingsReady(isle, 'landing').concat(isle.areas.some((a) => a.id === 'hatchery') ? thingsReady(isle, 'hatchery') : []).find((t) => !said[i]!.has(t === 'area' ? `area${isle.areas.length}` : t))
         if (next) { said[i]!.add(next === 'area' ? `area${isle.areas.length}` : next); bring(next) }
@@ -45,6 +45,6 @@ for (const purse of ['rich', 'poor'] as const) for (let seed = Number(f); seed <
 }
 for (const [key, games] of all) {
   const gaps = games.map((g) => Math.min(...g.slice(1).map((c, i) => c.at - g[i]!.at)) / RUN_CLOCK.ticksASecond), quiet = games.map((g) => Math.max(...[...g.map((c) => c.at), Number(d) * DAY_TICKS].map((t, i, ts) => t - (ts[i - 1] ?? 0))) / RUN_CLOCK.ticksASecond)
-  console.log(`\n${key}: new things a day, the middle island: ${Array.from({ length: Number(d) }, (_, i) => mid(games.map((g) => g.filter((c) => day(c.at) === i + 1).length))).join(' ')}; most in one hour ${mid(games.map((g) => Math.max(...g.map((c) => g.filter((x) => x.at >= c.at && x.at < c.at + RUN_CLOCK.hourTicks).length))))}; least between two ${mid(gaps).toFixed(0)} s, longest with none ${mid(quiet).toFixed(0)} s of the first speed`)
-  console.log(`  the first: ${games[0]!.map((c) => `${c.what} D${day(c.at)} ${String(Math.floor(hourAt(c.at))).padStart(2, '0')}:00`).join(', ')}`)
+  console.log(`\n${key}: new things a day, the middle island: ${Array.from({ length: Number(d) }, (_, i) => mid(games.map((g) => g.filter((c) => day(c.at) === i + 1).length))).join(' ')}; most in a fifteenth of a month ${mid(games.map((g) => Math.max(...g.map((c) => g.filter((x) => x.at >= c.at && x.at < c.at + months(1 / 15)).length))))}; least between two ${mid(gaps).toFixed(0)} s, longest with none ${mid(quiet).toFixed(0)} s of the first speed`)
+  console.log(`  the first: ${games[0]!.map((c) => `${c.what} M${day(c.at)} ${Math.round((ofDay(c.at) / DAY_TICKS) * 100)}%`).join(', ')}`)
 }

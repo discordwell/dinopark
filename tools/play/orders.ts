@@ -19,7 +19,7 @@ import { towersToward } from '../../src/core/frontback/lineWay.ts'
 import { cellOf, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from '../../src/core/frontback/park.ts'
 import { glassTo, mouthsTo } from '../../src/core/frontback/tunnelWay.ts'
 import { createRng, type Rng } from '../../src/core/rng.ts'
-import { DAY_TICKS, OPEN_TICKS, ofDay } from '../../src/core/running/clock.ts'
+import { DAY_TICKS, ofDay } from '../../src/core/running/clock.ts'
 import { cashOf } from '../../src/core/running/state.ts'
 import { lifted, liftedTo, trackStuck } from '../../src/core/view/coasterView.ts'
 import { stuckAt, towerTurned, withoutPost } from '../../src/core/view/lineView.ts'
@@ -90,7 +90,7 @@ function orders(park: FbPark, rng: Rng, rides: number, ask: (a: Action) => Outco
 const [, , where = 'zoo', ways = where === 'zoo' ? 'wise' : 'wise', seeds = '3', first = '201', rides = '25', days = '12'] = process.argv
 let hours = 0
 for (const way of ways.split(',')) for (let s = Number(first); s < Number(first) + Number(seeds); s++) {
-  const rng = createRng(s).fork('orders'), at = (tick: number): boolean => ofDay(tick) < OPEN_TICKS && ofDay(tick) % Math.floor(DAY_TICKS / 2) === 40
+  const rng = createRng(s).fork('orders'), at = (tick: number): boolean => ofDay(tick) % Math.floor(DAY_TICKS / 2) === 40
   if (where === 'zoo') playWay(s, way, WAYS[way]!, (run) => { if (!at(run.tick) || run.escape) return; hours++; const park: FbPark = { ...run.park, cashM: cashOf(run) + 1e6 }; orders(park, rng, Number(rides), (a) => act(park, a)) })
   else playWise(s, way, ISLE_WAYS[way]!, Number(days), (r) => {
     if (!at(r.tick) || r.escape || r.cut) return

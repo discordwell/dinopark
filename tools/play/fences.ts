@@ -21,7 +21,7 @@ import { playRunning, type Builder } from '../../src/core/running/play.ts'
 import type { Run } from '../../src/core/running/state.ts'
 
 const [, , n = '24', t = '12', f = '101', plays = '24'] = process.argv
-const DAYS = 30, HALF = RUN_CLOCK.hourTicks / 2
+const DAYS = 30, HALF = RUN_CLOCK.monthTicks / RUN_CLOCK.steps
 /** What the rules say of a try, under these rules and those before. */
 type Said = { readonly case: Case; readonly held?: number | null; readonly area?: string } | Case | null
 const read = (x: Said): { readonly pens: readonly number[]; readonly kind: Case['kind']; readonly held: number | null; readonly area: string } | null =>

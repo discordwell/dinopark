@@ -17,12 +17,12 @@ export function pairOn(species: SpeciesId, a: Genes, b: Genes, seed = 1): Isle {
   return done(isle, { do: 'nursery', area: 'landing', corner: cellOf(13, 13), turn: 'south' })
 }
 export const landing = (isle: Isle) => areaOf(isle, 'landing')!
-/** So many steps of the nursery's day on; `each` hears what happened, with the island after it. */
+/** So many steps of the nursery's month on; `each` hears what happened, with the island after it. */
 export function stepped(isle: Isle, n: number, each: (h: Happened, isle: Isle) => void = () => {}): Isle {
   for (let i = 0; i < n; i++) { const p = broods(isle); isle = { ...p.isle, cashM: 900 }; for (const h of p.happened) each(h, isle) }
   return isle
 }
-export const DAY = HATCHERY.hours.length
+export const DAY = HATCHERY.steps
 export const until = (isle: Isle, want: (i: Isle) => boolean, most = 12 * DAY): Isle => { for (let i = 0; i < most && !want(isle); i++) isle = stepped(isle, 1); if (!want(isle)) throw new Error('it never came'); return isle }
 export const clutches = (isle: Isle) => landing(isle).brood!.clutches
 /** An island past its first clutches, so that none is composed for showing. */

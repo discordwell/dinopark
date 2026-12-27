@@ -47,7 +47,7 @@ export const LINE_HAND = {
   far: (n: number): string => `${n} more ${n === 1 ? 'tower' : 'towers'} on the way: too far for one cable.`,
   ring: 'Back where it began: a ring.',
   soFar: (m: number): string => `${sum(m)} so far`,
-  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsADay(guests)}`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsAMonth(guests)}`,
   short: (m: number, have: number): string => `${sum(m)} in all, and we have ${sum(have)}: it stays drawn.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */
   runs: (m: number): string => `${sum(m)} a month to run`,

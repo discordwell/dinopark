@@ -17,7 +17,6 @@ import type { Action } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
-import { lineClock } from '../../core/running/clock.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { HandRow } from '../../core/view/lineView.ts'
@@ -114,7 +113,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.card(null)
     },
     has,
-    frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),
+    frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs) : null),
     seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,
     dispose() { for (const h of hands.values()) h.dispose() },
   }

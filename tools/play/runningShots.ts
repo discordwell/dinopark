@@ -12,7 +12,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
-import { DAY_TICKS, tickAt } from '../../src/core/running/clock.ts'
+import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import type { PlayerName } from '../../src/core/frontback/players.ts'
 import { driveBuild } from '../drive.ts'
@@ -40,10 +40,10 @@ for (const e of game.run.events) {
   if (e.kind === 'stamp') marks.push({ tick: e.tick + 8, name: `stamp-${e.round}-${e.stamp}` })
 }
 for (let day = 0; day <= game.run.park.day; day++) {
-  for (const [hour, name] of [[8.6, 'morning'], [12, 'noon'], [15.5, 'afternoon'], [19.6, 'evening'], [20.8, 'dusk']] as const) marks.push({ tick: day * DAY_TICKS + tickAt(hour), name: `day${day + 1}-${name}` })
+  for (const share of [0.1, 0.5, 0.9]) marks.push({ tick: day * MONTH_TICKS + months(share), name: `month${day + 1}-${share * 100}` })
 }
 marks.sort((a, b) => a.tick - b.tick)
-marks.splice(0, marks.findIndex((m) => m.tick >= (from - 1) * DAY_TICKS))
+marks.splice(0, marks.findIndex((m) => m.tick >= (from - 1) * MONTH_TICKS))
 
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize(size)
@@ -61,7 +61,7 @@ await driveBuild(3000, async (page, url) => {
     while (i < game.entries.length && game.entries[i]!.tick <= m.tick) {
       const e = game.entries[i++]!
       await to(e.tick)
-      if (e.kind === 'result' && e.tick >= (from - 1) * DAY_TICKS) await shoot('out')
+      if (e.kind === 'result' && e.tick >= (from - 1) * MONTH_TICKS) await shoot('out')
       if (!(await page.evaluate((x) => window.__run!.enter(x), e))) console.log(`refused at ${e.tick}: ${JSON.stringify(e).slice(0, 120)}`)
     }
     await to(m.tick)
@@ -113,7 +113,7 @@ await driveBuild(3000, async (page, url) => {
     }
     await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'lobby' }) })
     for (let month = 1; month <= 5; month++) {
-      await to((Math.floor(game.run.tick / DAY_TICKS) + month) * DAY_TICKS + 40)
+      await to((Math.floor(game.run.tick / MONTH_TICKS) + month) * MONTH_TICKS + 40)
       await page.evaluate(async () => { const r = window.__run!; if (r.run().escape) await r.answer() })
       await shoot(`month-${month}`)
     }

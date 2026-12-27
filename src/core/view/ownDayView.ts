@@ -208,5 +208,5 @@ export const ownDayPrint = (isle: Pick<Isle, 'since'>, d: OwnDay, guests: number
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */
 export function ownDayLine(isle: Isle, tick: number): { readonly can: boolean; readonly says: string | null } | null {
   const d = ownDayAhead(isle)
-  return mayHaveDays(isle) ? { can: !d || ownDayOpen(isle, tick), says: d ? T.named(d, ownDayNow(isle) !== null) : null } : null
+  return mayHaveDays(isle) ? { can: !d || ownDayOpen(isle, tick), says: d ? T.named(d, ownDayNow(isle) !== null, isleDate(isle, d.on)) : null } : null
 }

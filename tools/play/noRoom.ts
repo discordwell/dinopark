@@ -9,7 +9,7 @@
 import { act } from '../../src/core/frontback/actions.ts'
 import { fitsAnywhere } from '../../src/core/frontback/players.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
-import { DAY_TICKS, OPEN_TICKS, ofDay } from '../../src/core/running/clock.ts'
+import { DAY_TICKS, ofDay } from '../../src/core/running/clock.ts'
 import { cashOf } from '../../src/core/running/state.ts'
 import { shownPalette } from '../../src/core/view/fbView.ts'
 import { NO_ROOM_FOR, roomFor } from '../../src/core/view/roomFor.ts'
@@ -22,7 +22,7 @@ for (const way of ways.split(',')) for (let s = Number(first); s < Number(first)
   const by = new Map<string, { hours: number; saving: number; readonly says: Set<string> }>()
   zoos++
   playWay(s, way, WAYS[way]!, (run) => {
-    if (ofDay(run.tick) >= OPEN_TICKS || ofDay(run.tick) % Math.floor(DAY_TICKS / 6) !== 40 || run.stage !== 'rounds') return
+    if (ofDay(run.tick) % Math.floor(DAY_TICKS / 6) !== 40 || run.stage !== 'rounds') return
     const park: FbPark = { ...run.park, cashM: cashOf(run) }
     for (const t of shownPalette(park, { kind: 'open' })) {
       const from = performance.now(), no = roomFor(park, t.part.type === 'pen' ? { pen: t.part.species } : { house: t.part.kind }), ms = performance.now() - from

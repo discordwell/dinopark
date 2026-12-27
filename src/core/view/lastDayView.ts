@@ -84,7 +84,7 @@ export function lastDayPicks({ asked }: LastDayView, action: string, id: string)
 /** What stands for it under the clock: whether it can be named or changed now, and the day that is named. */
 export function lastDayLine(run: Run): { readonly can: boolean; readonly says: string | null } {
   const d = lastDayAhead(run), can = lastDayView(run, {}) !== null
-  return { can, says: d ? (lastDayNow(run) ? T.today(d) : T.named(d)) : can ? T.does(run.move!.said.includes('lease')) : null }
+  return { can, says: d ? (lastDayNow(run) ? T.now(d) : T.named(d)) : can ? T.does(run.move!.said.includes('lease')) : null }
 }
 
 const people = (n: number): string => n.toLocaleString('en-US')

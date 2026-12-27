@@ -21,18 +21,17 @@ import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/r
 import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
 import { partyMark, partyRow } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
-import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
-import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
+import { MONTH_TICKS } from '../../core/running/clock.ts'
+import { areaOf, isleDate, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
-import { isleDay } from '../../core/frontback/moments.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { restlessAll, untried } from '../../core/running/escapes.ts'
 import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
-/** For so many days an animal's card tells of the big night. */
+/** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { HELD_AT, HELD_TODAY, PEN_SAYS, TALK_OF, THREAT_SAYS, THREAT_THEN, WHY_LINE, clockText } from '../../core/view/runWords.ts'
+import { FENCE_HELD, PEN_SAYS, TALK_OF, THREAT_SAYS, THREAT_THEN, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
@@ -45,19 +44,19 @@ export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper
 export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }
 export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAsk | null } {
   const l = letterNow(isle)
-  // With no letter that counts guests it is whoever else has written; and with nobody, that the day is his.
+  // With no letter that counts guests it is whoever else has written; and with nobody, that the time is his.
   const p = l ? undefined : isle.party, row = p && partyRow(isle), house = p?.said?.startsWith('great:') ? (p.said.slice(6) as GreatKey) : null
-  if (row) return { strip: { paper: house ? PAPER[house] : 'tourism', mark: sealOf(house ?? 'council'), from: row.from, says: row.text.replace(/, by day \d+$/, ''), counts: STRIP.counts, byDay: p.by }, ask: null }
+  if (row) return { strip: { paper: house ? PAPER[house] : 'tourism', mark: sealOf(house ?? 'council'), from: row.from, says: row.text.replace(/, by [A-Z][a-z]+$/, ''), counts: STRIP.counts, byDay: p.by }, ask: null }
   if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: '', counts: STRIP.counts, byDay: null }, ask: null }
-  // On a day of his own there are more here than it asks for, and they go home at night: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
+  // In the month of an evening of his own there are more here than it asks for, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
   const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
-  return { strip: { ...senderOf(l.id), ...(guests ? { says: STRIP.homeTonight } : {}), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
+  return { strip: { ...senderOf(l.id), ...(guests ? { says: STRIP.homeAfter } : {}), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
 }
 
 /** The strip before anybody has written: who came (R421). */
 export const cameStrip = (isle: Isle): Strip => ({ paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.cameSays(isle.crates.length), counts: STRIP.counts, byDay: null })
 
-/** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
+/** The months gone by as bars of who stayed at the end of each, this one's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = letterNow(isle) ? isle.letter.by : null
   const from = Math.max(1, due !== null && due > today + ahead ? Math.min(today - 1, due - days + 1) : today - behind)
@@ -70,11 +69,11 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
-/** Guests fewer than wanted to come at dawn, past which it is said why. */
+/** Guests fewer than wanted to come as the month began, past which it is said why. */
 const FEWER = 5
 /** And the share of them. */
 const MANY_FEWER = 0.08
-/** Why fewer want to come than this morning, where one thing is at least half of it; null otherwise. */
+/** Why fewer want to come than as the month began, where one thing is at least half of it; null otherwise. */
 export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   const n = was.wanted - now.wanted
   if (n < FEWER) return null
@@ -94,8 +93,8 @@ export function fewerOf(was: IsleReading, now: IsleReading): string | null {
 }
 
 /**
- * Better or worse than last night, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
- * to 7) is said on the day it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
+ * Better or worse than last month, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
+ * to 7) is said in the month it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
  * over a landing two had been carried from (isle-1, isle-3).
  */
 export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
@@ -160,20 +159,20 @@ function dialOf(r: IsleRun, quiet: number): IsleThreat | null {
   const next = nextOut(isle, r.tick)
   if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]), all: [], soon: [], why: 'none', warns: null }
   const area = areaOf(isle, next.area)!, { site } = area, pens = next.case.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name)
-  const last = isle.holds?.at(-1), kept = last && Math.floor(last.tick / DAY_TICKS) === isle.day ? penById(areaOf(isle, last.area)?.site ?? site, last.pen) : undefined
+  const last = isle.holds?.at(-1), kept = last && r.tick - last.tick < MONTH_TICKS / 2 ? penById(areaOf(isle, last.area)?.site ?? site, last.pen) : undefined
   const from = restOn(isle), rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
-  // The one whose fence held today, until somebody else begins: that is what he paid for.
+  // The one whose fence held just now, until somebody else begins: that is what he paid for.
   const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${areaSpec(g.area).name.replace(/^The /, 'the ')}`
   if (kept && rest) {
     const after = goes.filter((g) => g.area !== last!.area || g.pen !== kept.id)
-    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellAt(isle, last!.area, [kept.id]) ?? ''].join(' ').trim(), why: 'held', warns: null }
+    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [FENCE_HELD(kept.name) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellAt(isle, last!.area, [kept.id]) ?? ''].join(' ').trim(), why: 'held', warns: null }
   }
   const then = thenOut(isle, r.tick)
   const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
   return {
     needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
     // A fence that held before the first is out gives no rest: who is next is said with it.
-    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''} ${wellAt(isle, next.area, next.case.pens) ?? ''}`.trim(),
+    says: `${kept && isle.outs === 0 ? `${FENCE_HELD(kept.name)} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''} ${wellAt(isle, next.area, next.case.pens) ?? ''}`.trim(),
     all: [...goes, ...then], soon: rest ? [] : goes, warns: quiet >= from - BEGINS && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wired.map((p) => p.name)) : null,
   }
 }
@@ -201,7 +200,7 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 /** What the keeper of an animal here has to say on its card (core/view/runView.ts keeperOn). */
 function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): string | null {
   const { isle } = r, p = penById(areaOf(isle, area)!.site, pen), held = isle.holds?.at(-1), here = held?.tick === isle.lastOver
-  const last = !p || (!isle.outs && !held) || isle.lastOut?.area !== area ? null : { tick: isle.lastOver, held: here ? held!.pen : null, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) }
+  const last = !p || (!isle.outs && !held) || isle.lastOut?.area !== area ? null : { tick: isle.lastOver, held: here ? held!.pen : null, day: isleDate(isle, Math.floor(isle.lastOver / MONTH_TICKS)) }
   return p && keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1

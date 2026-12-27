@@ -24,7 +24,7 @@ for (const player of who.split(',') as Builder[]) for (const post of posts.split
     const g = playRunning(seed, player, {
       leaves: true, post, ...(lay === 'good' || lay === 'careless' ? { lines: lay } : {}),
       onTick(run) {
-        if (run.tick % DAY_TICKS === 5 * RUN_CLOCK.hourTicks) (purse[run.park.day] ??= []).push(cashOf(run))
+        if (run.tick % DAY_TICKS === DAY_TICKS / 3) (purse[run.park.day] ??= []).push(cashOf(run))
         const fresh = run.told > told ? run.events.slice(told - run.told) : []
         told = run.told
         for (const e of fresh) {

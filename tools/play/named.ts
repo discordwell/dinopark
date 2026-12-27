@@ -18,7 +18,7 @@ import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { STAR_ROUND } from '../../src/core/frontback/rules.ts'
 import { penById } from '../../src/core/frontback/park.ts'
-import { ofDay, tickAt } from '../../src/core/running/clock.ts'
+import { isAt } from '../../src/core/running/clock.ts'
 import { HURRIED, PERSON, playRunning, type Builder, type Pace } from '../../src/core/running/play.ts'
 import { enter } from '../../src/core/running/step.ts'
 import { cashOf } from '../../src/core/running/state.ts'
@@ -74,7 +74,7 @@ for (const pacing of paces.split(',')) for (const player of players.split(',') a
         return { named: [...(t?.pens ?? []), ...(t?.then ?? [])].map(String), soon: t?.soon ? t.pens.map(String) : [] }
       }
       const now = look()
-      if (ofDay(run.tick) === tickAt(8)) {
+      if (isAt(run.tick, 0.07)) {
         w.morning(now.named)
         if (fences !== 'none' && run.park.round >= STAR_ROUND.kept) for (let i = 0; i < (fences === 'one' ? 1 : 9); i++) {
           const wire = look().named.find((p) => penById(run.park, Number(p))?.fence === 'wire')
@@ -99,13 +99,13 @@ for (const fences of Number(isles) ? (fencing.split(',') as Fences[]) : []) {
       if (r.isle.outs > outs) { outs = r.isle.outs; w.tried(false, r.escape!.case.pens.map((pen) => key({ area: r.escape!.area, pen })), r.tick) }
       if (r.escape) { lastOver = r.tick; return }
       // The island is read anew at each look: often enough to tell seconds.
-      if (r.tick % 10 && ofDay(r.tick) !== tickAt(8)) return
+      if (r.tick % 10 && !isAt(r.tick, 0.07)) return
       const look = (): { readonly named: string[]; readonly soon: string[] } => {
         const t = threatOf(r, (r.tick - lastOver) / S) as { readonly at: Parameters<typeof key>[0] | null; readonly all?: Parameters<typeof key>[0][]; readonly soon?: Parameters<typeof key>[0][] } | null
         return { named: (t?.all ?? (t?.at ? [t.at] : [])).map(key), soon: (t?.soon ?? []).map(key) }
       }
       const now = look(), fence = (k: string): string | undefined => { const [area, pen] = k.split(':'); return penById(areaOf(r.isle, area as never)!.site, Number(pen))?.fence }
-      if (ofDay(r.tick) === tickAt(8)) {
+      if (isAt(r.tick, 0.07)) {
         w.morning(now.named)
         if (fences !== 'none') for (let i = 0; i < (fences === 'one' ? 1 : 9); i++) {
           const wire = look().named.find((k) => fence(k) === 'wire'), [area, pen] = wire?.split(':') ?? []

@@ -30,7 +30,7 @@ function keep(seed: number, style: string, again = ''): Made {
   let soldM = 0, left = purseM
   const brood = () => areaOf(isle, 'hatchery')!, read = () => readIsle(isle).areas.find((x) => x.area.id === 'hatchery')!
   const go = (act: AreaAct): boolean => { const out = areaAct({ ...isle, cashM: 1e4 }, act); if (!out.ok || out.priceM > left) return false; left -= out.priceM; isle = { ...out.isle, cashM: 0 }; return true }
-  for (let d = 0; d < days * HATCHERY.hours.length; d++) {
+  for (let d = 0; d < days * HATCHERY.steps; d++) {
     for (let k = 0; k < 2; k++) {
       const rng = createRng(seed).fork(`${style}${again}:${d}:${k}`)
       const grown = brood().brood!.young.find((y) => y.days >= HATCHERY.growDays)
