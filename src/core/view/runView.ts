@@ -429,7 +429,7 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind'] | PartyKind | 'stone'
+  readonly kind: Offer['kind'] | PartyKind | 'stone' | 'host'
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
   /** On the island: who asks, over what is said, and what it costs him, under it. */
@@ -443,6 +443,8 @@ export interface OfferView {
   readonly no: string
   /** It waits for an answer however long that takes: no time runs out under it (D339). */
   readonly patient?: true
+  /** A third answer, where he may be asked again (R422). */
+  readonly later?: string
 }
 /** Those who wait yet from months gone by, a small button each. */
 export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>

@@ -10,7 +10,7 @@ import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
 import { cutArea } from '../src/core/areas/night.ts'
 import { playIsle } from '../src/core/areas/play.ts'
-import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
+import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
 import { withOneNight } from '../src/core/breach/oneNight.ts'
 import { encodeIsle } from '../src/core/keep/isleKeep.ts'
@@ -31,9 +31,10 @@ const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept 
 }
 const FIGHT = { orders: [{ tick: 20, order: { kind: 'send', unit: 0, aim: { beast: 0 } } }], tick: 50 } as const
 const isleAt = (run: IsleRun, fight?: typeof FIGHT): Kept => ({ save: encodeGame({ at: 'island', isle: encodeIsle({ run, fight }, 0) }, 0), facts: factsOfIsle(run) })
-const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'sensible', days, { breeds: 'goal' }).isle)
+const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'sensible', days, { breeds: 'goal', host: true }).isle)
 
 const noon = islandOn(12)
+actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resorts.find((r) => r.given)!.id, on: true })
 for (let i = 0; i < DAY_TICKS + 500; i++) tickIsle(noon)
 const loose = islandOn(6)
 for (let quiet = 240; !loose.escape; quiet += 1 / 30) { tickIsle(loose); const c = dueOut(loose, quiet); if (c && c.held === null) enterIsle(loose, { tick: loose.tick, kind: 'out', area: c.area, case: c.case }) }

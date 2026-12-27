@@ -9,6 +9,7 @@ import { bigNow } from './bigOne.ts'
 import { dueOut } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import type { Breeds } from './breeders.ts'
+import { hostMayAsk } from './host.ts'
 import type { LooksFor } from './looksFor.ts'
 import { nextClick, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
@@ -34,17 +35,23 @@ export interface PlayOptions {
   readonly breeds?: Breeds
   /** From this day on he has told the nurse what he looks for (looksFor.ts). */
   readonly tells?: { readonly day: number; readonly looks: LooksFor }
+  /** He tells the hotel manager yes as he asks (host.ts, R422). */
+  readonly host?: boolean
   /** Hears the island after every tick. */
   readonly onTick?: (r: IsleRun) => void
 }
 
-export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, onTick }: PlayOptions = {}): IsleGame {
-  const r = startIsle(landIsle(seed, zoo))
+export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
+
+/** The same from an island that stands already, so many days on: a player's own, kept. */
+export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
-  let quiet = 0, told = 0, cutAt: number | null = null
-  let free = 0
-  while (r.tick < days * DAY_TICKS) {
+  let quiet = 0, told = r.told, cutAt: number | null = null
+  let free = r.tick
+  const until = r.tick + days * DAY_TICKS
+  while (r.tick < until) {
     if (tells && r.isle.day >= tells.day && !r.isle.bred.looks) actOn(r, { do: 'looks', looks: tells.looks })
+    if (host && hostMayAsk(r.isle)) { actOn(r, { do: 'host', says: 'asks' }); actOn(r, { do: 'host', says: 'yes' }) }
     if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
       const act = nextClick(r.isle, player, breeds)
       const out = act && actOn(r, act)

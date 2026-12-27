@@ -11,11 +11,12 @@ import { screenWanted } from '../frontback/screen.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { breedToName } from './bred.ts'
 import { mayPair, watcherOf } from './hatchery.ts'
+import { hostMayAsk } from './host.ts'
 import { hasLab } from './laboratory.ts'
 import { areaOf, nextArea, type Isle } from './state.ts'
 
 /** What can come: in the order they are thought of when several are ready. */
-export type Thing = 'want' | 'looks' | 'laboratory' | 'family' | 'nursery' | 'hedge' | 'drawing' | 'gondola' | 'area'
+export type Thing = 'want' | 'looks' | 'host' | 'laboratory' | 'family' | 'nursery' | 'hedge' | 'drawing' | 'gondola' | 'area'
 /** The last that came, a letter among them; the tick it came at, and whether he has been to look at it. */
 export interface Brought { readonly thing: Thing | 'letter' | 'orders'; readonly at: number; readonly looked: boolean }
 
@@ -51,6 +52,8 @@ export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {
   if (firstHatched(isle) && !isle.bred.want) out.push('want')
   // So many clutches that choosing has become a duty, and she has not asked him yet what he looks for (R393).
   if (isle.bred.looks === undefined && isle.bred.clutches >= PACE.looksClutches) out.push('looks')
+  // The beds and the seats have become bookkeeping, and the hotel manager has not asked him yet whether he shall see to them (R422).
+  if (hostMayAsk(isle)) out.push('host')
   if (area && firstHatched(isle) && hasLab(isle) && isle.areas.some((a) => a.brood?.clutches.some((c) => !c.settled))) out.push('laboratory')
   if (area && breedToName(isle, HATCHERY.growDays)) out.push('family')
   if (area && !brood && isle.cashM >= NURSERY.priceM + 1 && (freePair(isle, area.id) || (!isle.crates.length && area.site.pens.length > 3))) out.push('nursery')

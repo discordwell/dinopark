@@ -409,13 +409,14 @@ export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] 
 
 /** Squares without a thing that thrills from which the sentence speaks of it. */
 const LONG_QUIET = 11
-/** The longest stretch of it with nothing that thrills, squares; and whether that is long enough to be named as the worst of it. */
-function quietOf(r: CoasterReading): number {
+/** The longest stretch of it with nothing that thrills, squares along it; and whether that is long enough to be named as the worst of it. */
+export function quietIn(r: CoasterReading): { readonly from: number; readonly to: number } {
   const good = r.thrills.filter((t) => t.worth >= 0.2).map((t) => [t.answer?.from ?? t.at, t.answer?.to ?? t.at] as const)
-  let gap = 0, last = 0
-  for (const [a, b] of [...good, [r.long, r.long] as const]) { gap = Math.max(gap, a - last); last = Math.max(last, b) }
+  let gap = { from: 0, to: 0 }, last = 0
+  for (const [a, b] of [...good, [r.long, r.long] as const]) { if (a - last > gap.to - gap.from) gap = { from: last, to: a }; last = Math.max(last, b) }
   return gap
 }
+const quietOf = (r: CoasterReading): number => { const q = quietIn(r); return q.to - q.from }
 export const lullOf = (r: CoasterReading): boolean => quietOf(r) >= LONG_QUIET
 /** "Best: Karen racing the train for four squares. Worst: a tight curve after the water, taken too fast." */
 export function coasterSentence(park: FbPark, r: CoasterReading): string {

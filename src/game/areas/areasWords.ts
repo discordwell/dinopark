@@ -6,6 +6,7 @@ import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
+import type { Better } from '../../core/view/betterRide.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
@@ -242,7 +243,14 @@ export const HELD_BY = (r: IsleReading): string => {
     if (r.rooms >= r.beds) return `${want} want to come, for ${r.rooms} rooms`
     // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones.
     const empty = new Map<string, number>(), at = new Map<string, string>()
-    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms); if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`) }
+    for (const a of r.areas) for (const h of a.resorts) {
+      const name = a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'
+      for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
+        if (n <= 0) continue
+        empty.set(why, (empty.get(why) ?? 0) + n)
+        if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
+      }
+    }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
     // Which house it is (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
     return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why} for ${at.get(why)}` : ''}`
@@ -357,6 +365,18 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
   return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
 }
 
+/** What he was refused for last, as something the ground he is shown is free of. */
+const FREE_OF = (r: AreaRefusal, area: Area): string => {
+  if (r.code === 'occupied' || r.code === 'touches-pen') {
+    const k = area.site.kind[r.cell]!
+    return isPath(k) ? 'clear of the guests’ path' : k === KIND.lane ? 'clear of the keepers’ lane' : `${r.code === 'touches-pen' ? 'a free square away from' : 'clear of'} ${THING(area, area.site.owner[r.cell]!)}`
+  }
+  if (r.code === 'front-blocked' || r.code === 'back-blocked') return 'with a free square before it for guests and one behind it for keepers'
+  return r.code === 'door-blocked' ? 'with a free square before its door' : 'and nothing is in its way'
+}
+/** To somebody refused again and again with the same thing in the hand (D350): the nearest ground to there that would do, and why it does. `steps`: how far its food is carried there; null: it eats nothing. */
+export const NEAREST_SAYS = (it: string, r: AreaRefusal, area: Area, steps: number | null): string => `Gold is the nearest ground to there for ${it}: ${FREE_OF(r, area)}${steps === null ? '' : `, and keepers bring its food ${steps} squares`}.`
+
 export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
   gallimimus: 'gallimimus', stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', dilophosaurus: 'dilophosaurus', velociraptor: 'velociraptor', tyrannosaurus: 'tyrannosaur',
   herd: 'a herd', hunt: 'hunters loose', water: 'water', woods: 'woods', rocks: 'rocks',
@@ -419,7 +439,8 @@ export const SAY = {
   gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   /** While he saves, one a day at the most: something of his own that costs little. A click on it goes there. */
   small: {
-    ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
+    /** What it says has been tried on the drawing (view/betterRide.ts): the hump he built on its word made his ride worse (day-6, D347). */
+    ride: (name: string, b: Pick<Better, 'kind' | 'was' | 'then'>): string => `While we save: ${name} has a quiet stretch. I drew a ${b.kind} into it, and the Thrill goes from ${b.was.toFixed(1)} to ${b.then.toFixed(1)}.`,
     pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
     coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
     plate: PLATE.offer,
