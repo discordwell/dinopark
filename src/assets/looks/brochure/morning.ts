@@ -1,6 +1,6 @@
 import { drop } from './detail.ts'
 import type { EntityView } from '../../../contract/view.ts'
-import { wreathName } from './signs.ts'
+import { wreathOf } from './signs.ts'
 
 function local(e: EntityView, x: number, y: number, z: number) {
   const s = Math.sin(e.facing),
@@ -78,7 +78,7 @@ export function wreathPieces(building: EntityView, fallen: readonly string[]): E
       asset: 'prop.wreath',
       facing: Math.PI / 4,
       scale,
-      variant: wreathName(name),
+      variant: wreathOf(name),
       at: local(building, x, 0.05, z),
       clip: null,
       clipTime: 0,

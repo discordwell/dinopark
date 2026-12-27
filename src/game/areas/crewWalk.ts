@@ -14,7 +14,7 @@ import { besideIt, stands } from './whoWasThere.ts'
 
 interface At { readonly x: number; readonly z: number }
 /** Metres a second on an errand, and on his beat before the door; how long that is, metres, and how far apart two stand who work in one house. */
-const GOES = 11, BEAT = { pace: 3.2, long: 15, apart: 7, rests: 5 } as const
+const GOES = 16, BEAT = { pace: 3.2, long: 15, apart: 7, rests: 5 } as const
 /** Pixels of the page within which he is pointed at. */
 const PICK = 26
 
@@ -42,6 +42,8 @@ export function wayOnFoot(site: FbPark, from: At, to: At): readonly At[] | null 
 
 interface Walker { readonly name: string; area: HeartId; x: number; z: number; facing: number; way: At[]; to: string; walks: boolean; at: Whereabouts }
 export interface CrewWalk {
+  /** Where each in the area in view stands, for whoever plays the page by script. */
+  where(): readonly { readonly name: string; readonly x: number; readonly z: number; readonly at: string }[]
   /** `on`: whether a place of the area in view is on the page. */
   frame(isle: Isle, area: HeartId | null, hour: number, time: number, on: (x: number, z: number) => boolean, seconds: number, away?: string | null): void
   views(half: number, time: number): readonly EntityView[]
@@ -58,6 +60,7 @@ export function createCrewWalk(): CrewWalk {
     return w.at
   }
   return {
+    where: () => [...men.values()].filter((w) => w.area === shown).map((w) => ({ name: w.name, x: Math.round(w.x), z: Math.round(w.z), at: w.way.length ? `on the way to ${w.at.kind}` : w.at.kind })),
     // `away`: he stands somewhere else just now, as one who was there (R399).
     frame(isle, area, hour, time, on, seconds, away = null) {
       shown = area

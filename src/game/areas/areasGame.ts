@@ -132,7 +132,7 @@ import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
-import { createCrewWalk } from './crewWalk.ts'
+import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { goodMorning } from '../../core/view/crewWords.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
@@ -192,6 +192,8 @@ export interface AreasHooks {
   look(v: IslandView): void
   /** Where a place of the island, metres, is on the page; and whether a pack is after its herd in the area in view. */
   pageOf(x: number, z: number): { x: number; y: number }
+  /** The men who came home with him, those of the area in view: where each stands (R408). */
+  crew(): ReturnType<CrewWalk['where']>
   chasing(): boolean
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
@@ -2190,7 +2192,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, paused ? 0 : seconds, wasThere.man())
+    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, life, wasThere.man())
     const man = near_ && !builds && view.half <= 330 ? crewWalk.under(pointer, (x, z, y) => toPage(x, z, y), isle) : null
     const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
     over_.say(saidHere?.says ?? null)
@@ -2327,6 +2329,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     enter,
     look(v) { opened = true; glide = null; view = v },
     pageOf: (x, z) => scene.toScreen(x, z),
+    crew: () => crewWalk.where(),
     chasing: () => scene.stageOf(active)?.chasing() ?? false,
     cost: () => scene.cost(),
     parts: () => scene.parts(),

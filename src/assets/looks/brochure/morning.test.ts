@@ -11,7 +11,7 @@ import {
   memorialPieces,
   repairPieces,
   wreathPieces,
-  wreathName,
+  wreathOf,
   worldLights,
 } from './index.ts'
 import { readName } from './signs.ts'
@@ -125,7 +125,7 @@ it('keeps the plan additions in the stock in one draw each', () => {
   check('prop.repair', [0, 1, 2, 3, 4, 5], 596)
   check('prop.trample', [0], 140)
   check('prop.half-mast', [0], 128)
-  check('prop.wreath', ['Lee', 'Okafor', '88888888'].map(wreathName), 800)
+  check('prop.wreath', ['Lee', 'Okafor', 'Lindqvist', '88888888'].map(wreathOf), 800)
 })
 
 it('hands off the rifle once and restores the carried gun on a seek', () => {

@@ -7,6 +7,7 @@ import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type V, type 
 import { lettering } from './lettering.ts'
 import { profile, profileOf } from './plaque.ts'
 import { PEN_LOOKS } from './pen-look.ts'
+import { ROSTER } from '../../../core/data/risk.ts'
 
 export type Stars = 0 | 1 | 2 | 3
 // Eight base-42 sorts plus six bits for portrait, sockets and flag fit in
@@ -44,6 +45,9 @@ export function wreathName(name: string) {
   for (const c of signName(name)) type = type * sorts.length + sorts.indexOf(c)
   return type
 }
+/** The wreath for one of the men: his whole name, though it is longer than a sign may be (far-8, D271: "LINDQVI..."); by his place in the roster, below nought. */
+export const wreathOf = (name: string): number => { const i = ROSTER.indexOf(name); return i >= 0 && name.length > 8 ? -1 - i : wreathName(name) }
+export const readWreath = (variant: number): string => (variant < 0 ? ROSTER[-1 - variant]!.toUpperCase() : readName(variant))
 // The unused ninth sort marks a broken board. Its low pair of bits
 // stores the need independently, since all three sockets are empty.
 export function brokenSign(animal: Resident, name: string, lack: 'path' | 'bowl' | 'eye' | null) {
