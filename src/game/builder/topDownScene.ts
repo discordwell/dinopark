@@ -502,11 +502,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
   /** While the view is on its way to frame what has grown: what it framed before, for when that is cut short. */
   let framedBefore: Framed | null = null
+  /** A view was asked for, and nothing has been framed since: what waited to be framed is let go. */
+  let askedView = false
   const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number, still: boolean) => {
     if (!gliding) framedBefore = null
     if (still && framedBefore) { framed = framedBefore; framedBefore = gliding = null }
-    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still), first = framed === null, was = framed
+    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still, askedView), first = framed === null, was = framed
     framed = next.framed
+    if (!still) askedView = false
     if (!next.go) return
     const rect = stage.renderer.domElement.getBoundingClientRect()
     // art/morning2: the park fitted and centred in the room the panels leave, not under them.
@@ -668,6 +671,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     glide(x, z, step, seconds) {
       const from = pointer.view()
       before = from
+      askedView = true
       glideTo({ target: { x, z }, step: Math.min(from.step, step) }, seconds)
     },
     glideBack(seconds) {
