@@ -709,7 +709,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           // Sound fifteen (PROWL): each animal awake to you and near, heard prowling where it is; the bed steps down for it.
           {
-            const heardNow = !scene.solo || scene.solo === 'feeding' ? scene.animals : []
+            // 593 (day-6: "something ground its teeth close at my right all the time" as he wound a siren, and nothing was there): with him under the ground it is over him, and its breath does not come through six metres of earth. Its feet do (below.ts).
+            const heardNow = scene.below === undefined && (!scene.solo || scene.solo === 'feeding') ? scene.animals : []
             const keys = new Set(growling.keys())
             for (const h of started) if (h.who && h.key !== 'animal.prowl') prowl.heard(h.who, h.at ?? now)
             for (const { animal: a, t } of prowl.update(heardNow, scene.player, keys, now, until)) {

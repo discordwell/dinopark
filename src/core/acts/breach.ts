@@ -30,6 +30,7 @@ import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../bre
 import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
+import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
@@ -43,13 +44,14 @@ import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { stepFirstTimes, tellsRoll } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { inMoon, stepMoon } from '../breach/moon.ts'
 import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
+import { stepLeft } from '../journey/byHand.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
@@ -428,7 +430,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   // R389: what nobody asks of him; and whoever of his has its pen where he stands.
   if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'pipe') b = knocks(b, manNear(level, b), events)
-  if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, act.journey, events)
+  if (input.use && usableOf(level, b)?.kind === 'left') b = stepLeft(level, b, true, !act.breach.useHeld, events)
+  if (input.use && !act.breach.useHeld && usableOf(level, b)?.kind === 'phone') b = lifts(level, b, events)
   b = phoneSpeaks(pipeAnswers(b, events), events)
   b = stepPalm(level, stepUnasked(level, b, input.use, shotFrom !== null, events), input.use, events)
   b = stepYoung(level, b, before.at, events)
@@ -539,7 +542,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // R266: what you meet for the first time.
-  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, tellsRoll(b, events), events), level.seed, events))
   b = stepMoon(level, b, act.journey)
   // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
   b = stepOfTheirs(level, b, events)
@@ -622,6 +625,7 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
   const u = usableOf(level, b)
+  if (u?.kind === 'card') return { ...punches(b, u.use, events), useDone: true }
   if (u?.kind === 'chest') return { ...opensChest(level, b, u.use, events), useDone: true }
   const tried = tryLocked(level, b, events)
   if (tried !== null) return tried

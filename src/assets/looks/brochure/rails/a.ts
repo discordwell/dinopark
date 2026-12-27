@@ -4,7 +4,7 @@ import { RAILS, TROLLEY_BODY as T, type RailsHand } from './seam.ts'
 import { axle, bend, rails, stop } from './a-track.ts'
 import { sacks } from './a-sacks.ts'
 
-// No. 17. The whole truck can turn end for end. Only the push frame
+// The whole truck can turn end for end, its number on either (587; it was No. 17 in every hall). Only the push frame
 // (including the keeper's strap) and the lit glass have to move.
 const end = T.long / 2, side = T.wide / 2, deck = T.deck
 const pea = '#7b9864', ash = '#cea469', rubbed = '#eed398', yellow = '#e4aa38'
@@ -95,23 +95,38 @@ function lantern(m: Cut) {
   })
 }
 
-// 17, brushed once on each end, the downstroke of the seven running dry.
-function number(m: Cut) {
-  const previous = m.surface
+/** A figure's strokes, each brushed once from its thick end to where the paint runs dry; in a square of one, its foot on 0. */
+const STROKES: readonly (readonly (readonly [x: number, y: number, x: number, y: number])[])[] = [
+  [[0.5, 1, 0.08, 0.72], [0.1, 0.8, 0.1, 0.2], [0.08, 0.26, 0.5, 0], [0.45, 0, 0.92, 0.28], [0.9, 0.2, 0.9, 0.8], [0.92, 0.72, 0.5, 1]],
+  [[0.2, 0.74, 0.56, 1], [0.54, 1, 0.5, 0]],
+  [[0.1, 0.76, 0.46, 1], [0.42, 1, 0.88, 0.74], [0.88, 0.8, 0.12, 0.04], [0.08, 0.05, 0.94, 0.02]],
+  [[0.1, 0.96, 0.86, 0.96], [0.84, 0.96, 0.44, 0.58], [0.4, 0.58, 0.9, 0.34], [0.9, 0.4, 0.46, 0], [0.5, 0, 0.08, 0.18]],
+  [[0.6, 1, 0.08, 0.34], [0.06, 0.34, 0.96, 0.32], [0.7, 0.62, 0.68, 0]],
+  [[0.88, 0.97, 0.16, 0.97], [0.18, 0.97, 0.14, 0.56], [0.12, 0.56, 0.88, 0.44], [0.9, 0.5, 0.5, 0], [0.54, 0, 0.08, 0.12]],
+  [[0.78, 1, 0.14, 0.4], [0.14, 0.46, 0.2, 0.08], [0.18, 0.08, 0.84, 0.06], [0.86, 0.04, 0.84, 0.46], [0.86, 0.46, 0.16, 0.44]],
+  [[0.06, 0.96, 0.96, 0.92], [0.92, 0.92, 0.36, 0]],
+  [[0.5, 1, 0.14, 0.74], [0.14, 0.76, 0.86, 0.24], [0.86, 0.28, 0.48, 0], [0.52, 0, 0.12, 0.26], [0.14, 0.24, 0.86, 0.76], [0.86, 0.72, 0.5, 1]],
+  [[0.84, 0.56, 0.16, 0.58], [0.14, 0.56, 0.2, 0.96], [0.18, 0.96, 0.84, 0.94], [0.86, 0.96, 0.8, 0]],
+]
+// Its number, on each end, a brush's width.
+function number(m: Cut, n: number) {
+  const previous = m.surface, paint = '#fff1ce', figures = String(n).split('').map(Number), wide = 0.112, high = 0.188, gap = 0.028, left = -(figures.length * wide + (figures.length - 1) * gap) / 2
   m.surface = tile.kerb
-  const paint = '#fff1ce'
-  m.quad(paint, [-0.141, 0.05, 0], [-0.084, 0.096, 0], [-0.049, 0.077, 0], [-0.123, 0.024, 0])
-  m.quad(paint, [-0.099, -0.093, 0], [-0.056, -0.088, 0], [-0.049, 0.095, 0], [-0.087, 0.096, 0])
-  m.quad(paint, [-0.018, 0.095, 0], [0.129, 0.088, 0], [0.113, 0.046, 0], [-0.02, 0.053, 0])
-  m.quad(paint, [0.008, -0.089, 0], [0.043, -0.102, 0], [0.129, 0.076, 0], [0.083, 0.074, 0])
+  figures.forEach((f, i) => {
+    for (const [ax, ay, bx, by] of STROKES[f]!) {
+      const a = [left + i * (wide + gap) + ax * wide, ay * high - high / 2] as const, b = [left + i * (wide + gap) + bx * wide, by * high - high / 2] as const, long = Math.hypot(b[0] - a[0], b[1] - a[1]), [u, v] = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long]
+      const [thick, dry] = [0.019, 0.014], at = (p: readonly [number, number], r: number): V => [p[0] + u * r, p[1] + v * r, 0]
+      m.quad(paint, at(a, -thick), at(b, -dry), at(b, dry), at(a, thick))
+    }
+  })
   m.surface = previous
 }
 
-function head(m: Cut) {
+function head(m: Cut, n: number) {
   const x = end - 0.063
   m.box(K.green, x, 0.55, 0, 0.113, 0.282, T.wide - 0.04)
   m.box(yellow, end - 0.077, 0.701, 0, 0.154, 0.046, T.wide)
-  m.at([x + 0.058, 0.568, -0.184], PI / 2, () => number(m))
+  m.at([x + 0.058, 0.568, -0.184], PI / 2, () => number(m, n))
   // The sloped face tips the number up at the rider.
   const left = -0.39, right = 0.012, length = Math.SQRT2 * 0.151
   m.quad(K.green, [end, 0.724, left], [end, 0.724, right], [end, 0.875, right], [end, 0.875, left])
@@ -120,7 +135,7 @@ function head(m: Cut) {
     m.panel(K.moss, 0, 0, 0, right - left, length)
     m.panel(yellow, 0, 0.093, 0.002, right - left, 0.027)
     m.quad(K.steel, [-0.201, 0.053, 0.004], [-0.109, 0.063, 0.004], [-0.068, 0.106, 0.004], [-0.201, 0.106, 0.004])
-    m.at([0, -0.01, 0.003], 0, () => number(m), 0.907)
+    m.at([0, -0.01, 0.003], 0, () => number(m, n), 0.907)
   }, 1, 0, -PI / 4)
   for (const s of [-1, 1]) {
     m.box(K.iron, x, 0.514, s * (side - 0.04), 0.124, 0.33, 0.079)
@@ -151,7 +166,7 @@ function board(m: Cut) {
   m.quad(K.steel, [x + 0.171, y, -0.29], [x + 0.171, y - 0.04, -0.13], [x + 0.171, y - 0.047, 0.08], [x + 0.171, y, 0.206])
 }
 
-function body(m: Cut) {
+function body(m: Cut, n: number) {
   m.box(K.soot, 0, deck - 0.015, 0, T.long - 0.014, 0.022, 0.78)
   for (const x of T.axles) m.box(K.iron, x, RAILS.top + T.wheel + 0.076, 0, 0.15, 0.185, 0.562)
   for (let i = -2; i <= 2; i++) {
@@ -166,7 +181,7 @@ function body(m: Cut) {
       m.post(K.iron, 0, 0, 0, 0.106, 0.068, 0.106, 6)
       m.disc(yellow, 0, 0.036, 0, 0.055, 0.055, 6)
     }, 1, 0, PI / 2)
-    head(m)
+    head(m, n)
     board(m)
   })
 }

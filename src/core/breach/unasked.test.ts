@@ -95,6 +95,19 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
   expect(usableOf(level, a.breach)?.kind).not.toBe('pipe')
 })
 
+// 584 (playtest far-11, 2026-12-27): "the sleeper SLEPT THROUGH a hand siren at 12 m: that I do not believe."
+it('the one that lies cold under the town road lifts its head as the siren of its hall stands, looks about, and lies down again', () => {
+  const from = at('townroad'), { level } = from, z = level.unasked!.zone!, zones = from.breach.rooms!.zones
+  const after = (seconds: number | null): { readonly clip: string | null; readonly heard: readonly string[] } => {
+    const b: BreachState = seconds === null ? from.breach : { ...from.breach, rooms: { ...from.breach.rooms!, zones: zones.map((n, i) => (i === z ? { ...n, thrownAt: (from.breach.tick - Math.round(seconds * TICK_HZ)) as Tick } : n)) } }
+    return { clip: unaskedEntities(level, b).find((e) => e.key === 'unasked:cold')!.clip, heard: unaskedMoments(level, b).map((m) => m.key) }
+  }
+  expect(after(null).clip).toBe('stunned')
+  expect([0.2, 1.5, 6, 12, 15, 60].map((t) => after(t).clip)).toEqual(['stunned', 'idle', 'idle', 'idle', 'stunned', 'stunned'])
+  expect(after(1).heard).toContain('unasked:wakes')
+  expect(after(6).heard).not.toContain('unasked:wakes')
+})
+
 it.each([['high', 'diplodocus', 'unasked:grate'], ['safari', 'compy', 'unasked:thief'], ['townroad', 'stegosaurus', 'unasked:cold']] as const)('%s: who it was done for answers', (hall, by, key) => {
   const from = at(hall), { level } = from, heard = new Set<string>(), seen = new Set<string>()
   let a = goes(from, UNASKED.seconds[level.unasked!.what] + 0.2, { use: true }).act

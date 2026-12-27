@@ -165,6 +165,10 @@ export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'bro
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
 export type StillKind = (typeof STILL_KINDS)[number]
+/** Those of them his hand can do something for (journey/byHand.ts). */
+export type LeftKind = Extract<StillKind, 'telephone' | 'tap' | 'gramophone'>
+/** One he has had his hand at, by its number among the finds: how far it is wound or shut, 0 to 1; since when it is done. */
+export interface HandledFind { readonly find: number; readonly share: number; readonly done?: Tick }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -342,11 +346,8 @@ export interface BottlesNight {
 }
 /** He has one off the shelf; has put it down; it has been drunk empty. */
 export interface BottleEvent { readonly kind: 'bottle'; readonly what: 'taken' | 'down' | 'empty'; readonly at: Vec2; readonly high: number }
-/**
- * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
- * lives; and the area it is rung from, null: the town.
- */
-export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null; readonly left: boolean; readonly from: HeartId | null }
+/** R389, 625: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); and which of his men has rung, by roster place, null: none whom he has not heard of, and there is only a breath. */
+export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {
@@ -525,10 +526,16 @@ export interface InJeep {
   readonly leaves?: Tick
   /** 450 (far-9: "from the seat I saw only black, because I was still crouched in the car"): he was down as he got in, and sits up in it until he asks to be down again. Absent: he has. */
   readonly sits?: true
+  /** 568: his hand went to the gun as it drove, and comes back. Absent: it did not. */
+  readonly feels?: Tick
 }
 
 /** He has come to one of an area's finds (`BreachLevel.finds`). */
-export type FindEvent = { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+export type FindEvent =
+  | { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+  /** 570, 602, 560: he has hung up the telephone, turned off the tap, wound the gramophone; and its crank goes round under his hand. */
+  | { readonly kind: 'handled'; readonly what: LeftKind; readonly at: Vec2 }
+  | { readonly kind: 'winds'; readonly share: number; readonly at: Vec2 }
 
 /** What is seen and heard of a jeep (sounds, and the tools). */
 export type JeepEvent = {

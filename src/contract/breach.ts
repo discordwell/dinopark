@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { BottleEvent, BottlesNight, CallNight, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -686,6 +686,8 @@ export interface BreachState extends BreachSnapshot {
   readonly jeeps?: readonly JeepNight[]
   /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */
   readonly finds?: readonly (Tick | null)[]
+  /** 570, 602, 560: what he has had his hand at of them (journey/byHand.ts). Absent: nothing. */
+  readonly handled?: readonly HandledFind[]
   /** R377: the crates he has come up to, and which of them somebody had been at by then (breach/crates.ts). Absent: none. */
   readonly racksSeen?: readonly { readonly station: SiteCell; readonly robbed?: true }[]
   /** R377: how `BreachLevel.passing` goes. Absent: not yet, or it has none. */
