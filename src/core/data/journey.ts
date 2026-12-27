@@ -196,7 +196,9 @@ export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stabl
 export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
 /** R427: who walks there by night is his. Off: a night begun from then on has the pairs of each area's own kinds, by turns, as before 2026-12-27. */
-export const HIS_HUNTERS = { on: true } as { readonly on: boolean }
+export const HIS_HUNTERS = { on: true, /** R431: the same ones come again. Off: a night begun from then on has others beside them that he does not know, where he owns too few. */ again: true } as { readonly on: boolean; readonly again: boolean }
+/** R431: the number that the one of a kind that is for sale has for its home at the landing, which is no pen's nor range's (`HomeOf`). */
+export const FOR_SALE = { velociraptor: -1, dilophosaurus: -2 } as const
 
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {

@@ -4,14 +4,15 @@ import type { BreachAct, EndingCard } from '../../contract/game.ts'
 import type { HisHunters, HuntersOf } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { morningAfterBig } from '../areas/bigOne.ts'
-import { playIsle } from '../areas/play.ts'
+import { forSale } from '../areas/bred.ts'
 import { startIsle } from '../areas/run.ts'
 import { areaOf, withArea, type Isle } from '../areas/state.ts'
-import { landingZoo } from '../areas/zoo.ts'
+import { FOR_SALE } from '../data/journey.ts'
 import { cutJourney, layLeg, layingOf, onToLeg } from '../journey/legs.ts'
 import { morningsOf } from '../journey/morning.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { atTheDoor } from '../testing/cut.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { whoIs } from './animals/spawn.ts'
@@ -78,9 +79,25 @@ it('meets two ranges by their numbers, and has who got away by day lead on the r
   expect(told(roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 3, true))).toEqual([['Quill'], [3, 3], [3, 3]])
 })
 
+it('makes nobody up where he has too few (R431): those places are open, the pens are the last to have somebody, and an empty one stands shut', () => {
+  const his: HisHunters = { here: [basil], come: [[saf(1)]], back: [named('Fennel', 9, 'dilophosaurus', 'hatchery')], most: 'velociraptor', again: { rest: [named('Nettle', 4, 'velociraptor', 'stables')] } }
+  const hatch = (pack: number) => ({ hold: 'asleep', keeps: { pack }, holder: { pack } })
+  const night = whoWalks({ ...level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2), pack(4, 3)]), rooms: [{ hatches: [hatch(0)] }] } as unknown as BreachLevel, his, 'landing')
+  // The first is a stall's: with three out and nobody more to come it has none, and Nettle, who waits at the stables, is not called.
+  expect(names(night)).toEqual(['dilop Basil', 'veloc 3', 'dilop Fennel', 'dilop '])
+  expect(night.packs.map((p) => p.count)).toEqual([1, 1, 1, 0])
+  expect(night.rooms![0]!.hatches[0]).toEqual({ hold: 'kept' })
+  // With next to nobody she is.
+  expect(names(whoWalks(level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2)]), { ...his, back: [] }, 'landing'))).toEqual(['veloc 3', 'dilop Basil', 'veloc Nettle', 'dilop '])
+  // Where only raptors are about the open places are theirs, through the houses and all.
+  expect(names(whoWalks(level([pack(0, 5), pack(1, 1)], []), { ...his, here: [], back: [], again: { rest: [] } }, 'landing'))).toEqual(['veloc 3', 'veloc '])
+  // A road's are the same, and none stands for another.
+  expect(roadPairs({ ...his, here: [] }, [], 4).map((p) => p.who.map((h) => h!.name ?? h!.home))).toEqual([[3], ['Fennel'], ['Nettle'], []])
+})
+
 /** An island of a scripted player with one crested one of his own on the landing, painted, and ninety raptors on each range that has a pack: enough for a whole night. */
 const owner = (): Isle => {
-  const played = playIsle(5, landingZoo(5), 'sensible', 14).isle, isle: Isle = { ...played, areas: played.areas.map((x) => ({ ...x, ranges: x.ranges.map((r) => (r.pack ? { ...r, pack: { kind: 'velociraptor' as const, n: 90 } } : r)) })) }, a = areaOf(isle, 'landing')!, i = a.site.pens.findIndex((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus'), at = i < 0 ? 0 : i
+  const played = isleWith((i) => i.areas.some((a) => a.ranges.some((r) => r.pack))), isle: Isle = { ...played, areas: played.areas.map((x) => ({ ...x, ranges: x.ranges.map((r) => (r.pack ? { ...r, pack: { kind: 'velociraptor' as const, n: 90 } } : r)) })) }, a = areaOf(isle, 'landing')!, i = a.site.pens.findIndex((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus'), at = i < 0 ? 0 : i
   return withArea(isle, { ...a, site: { ...a.site, pens: a.site.pens.map((p, k) => (k === at ? { ...p, species: 'dilophosaurus' as const, name: 'Basil', coat: 'violet', fence: 'wire' as const } : p)) } })
 }
 
@@ -126,4 +143,12 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   const [landing, ...others] = morningsOf(isle, journey, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
   morningAfterBig(r, landing!.report, others)
   expect(areaOf(r.isle, range.a.id)!.ranges.find((x) => x.id === range.r.id)!.pack!.n).toBe(range.r.pack!.n - 3)
+
+  // R431: the raptor that was for sale fell: in the morning another stands there to be bought, and the crested one is who it was.
+  const shop = startIsle(isle), [here] = morningsOf(isle, { ...journey, hunters: { came: [], fell: [{ area: 'landing', home: FOR_SALE.velociraptor, n: 1 }] } }, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
+  shop.cut = true
+  morningAfterBig(shop, here!.report)
+  const sold = (i: Isle, s: 'velociraptor' | 'dilophosaurus') => forSale({ ...i, day: isle.day }, s)
+  expect(sold(shop.isle, 'velociraptor')).not.toEqual(sold(isle, 'velociraptor'))
+  expect(sold(shop.isle, 'dilophosaurus')).toEqual(sold(isle, 'dilophosaurus'))
 }, 300_000)

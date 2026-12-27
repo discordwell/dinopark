@@ -274,6 +274,11 @@ export interface Actor {
   readonly prowl?: Prowling
   /** R423: a round went into its tail, or a foot of it, and it lives, hurt for the rest of the night. Absent: whole. */
   readonly grazed?: Grazed
+  /**
+   * R431: it is not here (mode 'dead', and nowhere on this ground: again.ts `GONE`): it fell since this ground was laid; or, with `until`, it was on the last one, and cannot be here before that tick, by the
+   * way it has to come. Absent: here.
+   */
+  readonly gone?: { readonly until?: Tick }
 }
 
 /** R423: what a round has met of an animal: its trunk, neck or head, or a thigh (`trunk`), its tail behind the hips, or a foot below the knee, the one on its own left or right. */

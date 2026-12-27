@@ -76,6 +76,7 @@ the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
 
 - One evening, one save, in every part (R313, R337). The morning after counts all four areas.
 - The hunters are his own, each of them: the area's first, then those of his ranges by their numbers, then the named of the areas he does not come to (R141, R257, R427).
+  Where they are too few the same ones come again: whoever he left behind goes on to an open place ahead of him, on its feet; nobody else is made up for them (R431).
 - No load he notices: the next area's ground is laid while he is on the road to it.
 - Whoever has two areas has a night of two. A zoo's own night, on the test page, stays as it is.
 - Still no arrow, no number, no screen over the world.

@@ -206,6 +206,8 @@ describe("an area's own way down (R402)", () => {
     // In the great stall and straight in from its half door, at the end of the aisle.
     expect(hoist.at.x > h.stall!.min.x && hoist.at.x < h.stall!.max.x && hoist.at.z > h.stall!.min.z && hoist.at.z < h.stall!.max.z).toBe(true)
     expect(Math.abs(step.x * off.z - step.z * off.x)).toBeLessThan(1e-6)
+    // And no deeper than one sees from the aisle through the night's mist.
+    expect(distance(hoist.at, at)).toBeLessThan(8)
     /** What is seen and heard of it by one so far up the aisle, a round long, each quarter of a second. */
     const round = (far: number, thrown = false) => Array.from({ length: 4 * 2 * HOIST.strokes * HOIST.every }, (_, i) => {
       const tick = (6000 + Math.round((i * TICK_HZ) / 4)) as Tick, b = { ...act.breach, tick, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z, k) => (k === zone && thrown ? { ...z, thrownAt: 3000 as Tick } : z)) }, player: { ...act.breach.player, at: { x: at.x - (step.x / Math.hypot(step.x, step.z)) * far, z: at.z - (step.z / Math.hypot(step.x, step.z)) * far }, underground: null, inside: null } }

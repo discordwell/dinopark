@@ -82,7 +82,7 @@ export const NEST = { /** So far on from them, and they crying, she comes over h
  * goes in strokes, one `every` so many seconds, each as long as its sound, `strokes` of them up and as many down; from within `near` metres every one is heard, from farther off every other. The heights of its wheel, of the chain's
  * loose foot, and of the sack's hook at its lowest and highest, over the barn's floor. `lamp`: the bulb on a cord before it, in its own frame (+Z up the aisle): it lights the wheel from below and the sack as it goes by, and hardly the floor.
  */
-export const HOIST = { inward: 17.4, every: 4.5, runs: HALL_SOUND.ways.hoist.seconds, slaps: HALL_SOUND.ways.hoist.slapAt, strokes: 4, near: 60, wheel: 10.9, foot: 3.1, low: 4.2, high: 9.4, lamp: { x: -1.9, y: 8.4, z: 1.7, power: 13 } } as const
+export const HOIST = { /** No deeper: by night nothing is seen past some twenty metres, and at 17 it hung in the mist (looked at on the page). Nobody's head is in its way: at its lowest the sack is 2.3 m over the floor. */ inward: 6, every: 4.5, runs: HALL_SOUND.ways.hoist.seconds, slaps: HALL_SOUND.ways.hoist.slapAt, strokes: 4, near: 60, wheel: 10.9, foot: 3.1, low: 4.2, high: 9.4, lamp: { x: -1.9, y: 8.4, z: 1.7, power: 20 } } as const
 
 /**
  * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it
