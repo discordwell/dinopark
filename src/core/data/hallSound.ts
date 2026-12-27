@@ -106,6 +106,6 @@ export const HALL_SOUND = {
     cart: { level: 1.6, squeakHz: [1150, 1480], everySeconds: 0.62, rollHz: 150, roll: 0.5, seconds: 3.1 },
     phone: { level: 0.7, hz: [1240, 1560], beatHz: 21, rings: [[0, 0.75], [0.95, 0.75]] as readonly (readonly [number, number])[], seconds: 1.9 },
     /** 625: one breath down the line, in and, a moment later, out: each [at, seconds, level, from hertz, to hertz], through the piece's own narrow band; the line's hiss under it. */
-    breath: { level: 1.5, lineHz: 1150, in: [0.05, 0.8, 0.8, 1300, 1900], out: [1.05, 0.95, 1, 1200, 760], hiss: 0.035, seconds: 2.2 },
+    breath: { level: 0.75, lineHz: 1150, in: [0.05, 0.8, 0.8, 1300, 1900], out: [1.05, 0.95, 1, 1200, 760], hiss: 0.035, seconds: 2.2 },
   },
 } as const
