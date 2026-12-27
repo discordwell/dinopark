@@ -39,7 +39,7 @@ look('ahead', { eye: [0, 1.62, -0.3], at: [0, 1.3, 4], lamps: [lamp] }, on)
 look('brake', { eye: [0.1, 1.62, 0.1], at: [B.x, B.y - 0.15, B.z], lamps: [lamp] }, on)
 look('crank', { eye: [0.05, 1.62, 0], at: [C.x, C.y - 0.1, C.z], lamps: [lamp] }, on)
 look('beside', { eye: [9, 0.6, 4], at: [0, 0.8, 0], lamps: [lamp], fov: 40 }, on)
-brake.rotation.x = lift.brakeAngle(0.5)
+brake.rotation.x = 0.13
 look('running', { eye: [0, 1.62, -0.3], at: [0.25, 1.06, 2], lamps: [lamp] }, on)
 brake.rotation.x = -0.42
 

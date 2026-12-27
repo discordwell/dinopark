@@ -23,6 +23,7 @@ import { usableOf } from '../../src/core/breach/usable.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { deckGate } from '../../src/core/breach/deckGate.ts'
 import { clear } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -61,6 +62,13 @@ function ridden(): Map<string, BreachAct> {
     const look = (to: number): number => Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw))
     // Half a second into the first lightning, on ahead and out over each side; and what is under him in the dip by its own.
     if (x.sky !== undefined && b.tick - x.sky === Math.round(0.5 * TICK_HZ)) { if (x.does === 'hangs') { keep('looks', -Math.PI / 2, -0.75); keep('looks2', Math.PI / 2, -0.75) } else { keep('sky', 0, -0.16); keep('sky-left', Math.PI / 2, -0.2); keep('sky-right', -Math.PI / 2, -0.2) } }
+    // Its warning from over it, a second and a half in, and its claws on the edge as it has struck.
+    const u0 = x.under, by = b.actors.find((a) => a.id === u0?.actor)
+    if (u0 !== undefined && by !== undefined) {
+      const to = yawTo(p.at, by.at) - p.yaw
+      if (u0.does === 'warns' && b.tick - u0.since === Math.round(1.5 * TICK_HZ)) keep('warns', to, -Math.atan2((p.feet ?? 0) + 1.62 - groundAt(level, by.at) - 1.2, distance(p.at, by.at)))
+      if (u0.struck !== undefined && b.tick - u0.struck === 2) keep('claws', to, -0.45)
+    }
     let input: FirstPersonInput = IDLE_INPUT
     if (p.up === undefined && p.underground === null) input = { ...IDLE_INPUT, yawDelta: look(yawTo(p.at, pose)), moveZ: 1 }
     else if (x.does === 'stands') { const at = look(yawTo(p.at, handAt(pose, 'brake'))); if (t > 0 && Math.abs(at) < 0.02) keep('brake', 0, -0.35); const u = usableOf(level, b); input = { ...IDLE_INPUT, yawDelta: Math.max(-0.1, Math.min(0.1, at)), use: Math.abs(at) < 0.1 && u?.kind === 'chair' && u.part === 'brake' && kept.has('brake') } }
@@ -76,7 +84,7 @@ function ridden(): Map<string, BreachAct> {
   }
   return kept
 }
-const rides = ridden(), PLACES = ['gate', 'board', 'stair', 'deck', 'play', 'far']
+const rides = ridden(), PLACES = ['gate', 'board', 'stair', 'deck', 'play', 'shut', 'open', 'far']
 // `pair`: the first lightning, out over the side with the most open ground, two of the night's hunters set down in it 45 metres off and four apart: whether he can count them. Where on the picture they are is said.
 {
   const from = rides.get('sky-left') ?? rides.get('sky'), two = from?.breach.actors.filter((a) => a.pack !== null && a.kind !== 'compy' && a.mode !== 'dead').slice(0, 2) ?? []
@@ -95,6 +103,11 @@ function stood(at: string): BreachAct {
     case 'board': { const s = signs[0]; if (s === undefined) return stood('stair'); return on(add(s.at, { x: Math.sin(s.facing) * 9 + 1, z: Math.cos(s.facing) * 9 }), s.at, 0.06) }
     case 'stair': { const d = distance(stair.foot, stair.head), o = { x: (stair.foot.x - stair.head.x) / d, z: (stair.foot.z - stair.head.z) / d }; return on(add(stair.foot, scale(o, 9)), stair.head, 0.18) }
     case 'deck': case 'play': return placed(calm, stair.head, station.at, -0.05, station.deck)
+    // The gate on the deck, shut before him, and open as he comes up.
+    case 'shut': case 'open': {
+      const g = deckGate(level)!, b = calm.breach, shut = at === 'shut', from = add(g.at, scale(g.out, shut ? -1.7 : 1.9)), a = placed(calm, from, g.at, shut ? -0.3 : 0.1, shut ? station.deck : station.deck - 0.9)
+      return { ...a, breach: { ...a.breach, cables: b.cables!.map((m, i) => (i === line ? { ...m, chair: { ...m.chair!, gate: { shut, since: (b.tick - 2 * TICK_HZ) as Tick } } } : m)) } }
+    }
     case 'far': return on(add(lift.shaft.at, { x: 11, z: 13 }), lift.shaft.at, 0.12)
     default: { const kept = rides.get(at); if (kept === undefined) throw new Error(`no such moment: ${at}`); return kept }
   }

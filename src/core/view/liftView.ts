@@ -27,8 +27,8 @@ import { entity, v3 } from './parkPlan.ts'
 
 /** From here on a cabin's variant is that of the one that goes to the hall: its lamp hangs before him (looks/brochure/gondola/night.ts). */
 export const LIFT_CABIN = 256
-/** The brake's lever: how far it leans back while it holds and forward when it is off, radians; its axle under the hand; the crank's turns to the whole of its winding. */
-const BRAKE = { on: -0.42, off: 0.5, axle: 0.6 } as const, CRANK_TURNS = 5
+/** The brake's lever: how far it leans back while it holds and forward when it is off, radians (farther and its grip is in the boards of the front); its axle under the hand; the crank's turns to the whole of its winding. */
+const BRAKE = { on: -0.42, off: 0.13, axle: 0.6 } as const, CRANK_TURNS = 5
 /** The head it wears: before its front, so large, and so low that he looks out over it (seen on the page: a frill stood in the middle of everything). */
 const HEAD = { out: 0.3, low: -0.75, scale: 0.66 } as const
 
