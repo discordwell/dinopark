@@ -218,6 +218,8 @@ export interface PenOnRoad {
   readonly prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]
   readonly at: Vec2
   readonly radius: number
+  /** R434, 616: he stands at something he can name (breach/mapNight.ts `atAPlace`): the ring is drawn in to it, however far off the road it lies. */
+  readonly knows?: true
   readonly share: number
   readonly angle: number
   readonly yaw: number
