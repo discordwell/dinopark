@@ -195,6 +195,9 @@ export type LampedMark = keyof typeof ROAD_LAMPS
 export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stables: 'Mounting steps', hatchery: 'Hatchery flue', high: 'Weather mast', safari: 'Animal blind', aviary: 'Net mast', woods: 'Rope walk', works: 'Feed hopper' }
 export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
+/** R427: who walks there by night is his. Off: a night begun from then on has the pairs of each area's own kinds, by turns, as before 2026-12-27. */
+export const HIS_HUNTERS = { on: true } as { readonly on: boolean }
+
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
   /** Pairs of hunters: one for so many metres of it, and as many more by how late it is; the least and the most. */

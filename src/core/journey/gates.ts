@@ -21,6 +21,7 @@ import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { after, fromGateFrame, goesAway, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
 import { asksPast, atWork, handsPast } from '../breach/handsPast.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { whoIs } from '../breach/animals/spawn.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, GATE_WARNS, TOWN_GATE } from '../data/mapNight.ts'
@@ -31,7 +32,8 @@ import { buildingCells } from '../park/footprint.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
-import { begunAgain, leftDone, litFor } from './deeds.ts'
+import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
+import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
@@ -84,8 +86,9 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
   const moat = new Set(park.pens.filter((p) => p.tier === 3).map((p) => p.id as number))
   const pens = level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number)
   const grounds = (park.grounds ?? []).filter((g) => g.out && g.head > 0).map((g) => g.id)
-  const dead = new Map<number, number>()
-  for (const { cause: c, count } of killedByHome({ level, breach })) {
+  // R427: where they are told apart, each by its own home: its pen, or the range it is one of.
+  const dead = new Map<number, number>(journey?.hunters === undefined ? [] : hadAfter(NONE_YET, level, breach, 0).fell.filter((h) => h.area === area).map((h) => [h.home, h.n]))
+  if (journey?.hunters === undefined) for (const { cause: c, count } of killedByHome({ level, breach })) {
     const home = c.kind === 'ground' ? c.ground : c.kind === 'fence' || c.kind === 'stun' ? (c.pen as number) : null
     if (home !== null) dead.set(home, (dead.get(home) ?? 0) + count)
   }
@@ -99,7 +102,7 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
 export function knowHim(level: BreachLevel, b: BreachState): readonly number[] {
   const met = (b.homes ?? []).filter((n) => n.came !== undefined).map((n) => n.pen as number)
   const pens = level.loved === undefined ? undefined : pensOfPacks(level), alive = (pack: number): boolean => b.actors.some((a) => (a.pack as number | null) === pack && a.mode !== 'dead')
-  const spared = b.hits.filter((h) => h.takenBy === 'player' && h.tick >= 0 && typeof h.by === 'number').flatMap((h) => { const pack = b.actors.find((a) => a.id === h.by)?.pack ?? null, pen = pack === null ? undefined : pens?.get(pack); return pack === null || pen == null || !alive(pack as number) || !level.loved!.some((l) => l.pen === pen) ? [] : [pen as number] })
+  const spared = b.hits.filter((h) => h.takenBy === 'player' && h.tick >= 0 && typeof h.by === 'number').flatMap((h) => { const it = b.actors.find((a) => a.id === h.by), pack = it?.pack ?? null, pen = pack === null || pens === undefined ? null : penOf(level, b, h.by as number); return pack === null || pen === null || !alive(pack as number) || (whoIs(level, it!) != null && it!.mode === 'dead') || !level.loved!.some((l) => l.pen === pen) ? [] : [pen as number] })
   return [...new Set([...met, ...spared])].sort((x, y) => x - y)
 }
 /** R389: what he has done on this leg, and where the morning has it. */
@@ -121,12 +124,12 @@ export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spe
 /** He is through: the journey with what he leaves behind written down. */
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
   const { stood: _, ...j } = begunAgain(act.journey!)
-  const { leg } = j
+  const { leg } = j, had = j.hunters === undefined ? {} : { hunters: hadAfter(j.hunters, act.level, b, legNumber(j)) }
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateWarns', at: gate })
   const did = didHere(act, b, to)
   const journey: Journey = {
-    ...j, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
+    ...j, ...had, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
   const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
@@ -138,7 +141,7 @@ export function closedLeg(act: BreachAct): Journey | undefined {
   const { journey: j } = act
   if (j?.leg.kind !== 'road') return j
   const lies = leavesLying(act)
-  return { ...j, ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
+  return { ...j, ...(j.hunters === undefined ? {} : { hunters: hadAfter(j.hunters, act.level, act.breach, legNumber(j)) }), ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
 }
 
 /** Whether a step of his is heard now, `ticks` into the dark between two legs, though he holds no key (LEG_GATE.steps): his own two feet, and not a jeep's wheels. */
