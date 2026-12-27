@@ -2,11 +2,11 @@
 // on to darts, one who fires from the first, one who reads the numbers, and that one with gates and clearing. No browser and no picture: it
 // says whether what one does matters, never whether the screen reads (tools/proof/hand.ts is for that).
 //
-//   node tools/play/control.ts [--seeds=4] [--kinds=first,hunter,...] [--parks=young,late,isle] [--each]
+//   node tools/play/control.ts [--seeds=4] [--kinds=first,hunter,...] [--parks=young,late,grown,isle] [--each]
 //   node tools/play/control.ts --numbers     how true the red number is: what it said ten, five and three seconds before a death, with nobody at the desk
 //   ISLE=<a kept island's text>              plays the areas of that island too (--parks=isle)
 //
-// young: zoos of a scripted follower, their first keepers just come and a round on; late: the three test parks.
+// young: zoos of a scripted follower, their first keepers just come and a round on; late: the three test parks; grown: twelve whole zoos of a scripted optimiser, most with a tyrannosaur.
 import { readFileSync } from 'node:fs'
 import { REFERENCE_PARK_NAMES, referencePark } from '../../src/core/testing/referenceParks.ts'
 import { ORDER, caseOf } from '../../src/core/control/cases.ts'
@@ -34,6 +34,7 @@ function islands(): Ground[] {
 const GROUNDS: Readonly<Record<string, readonly Ground[]>> = {
   young: groups.includes('young') ? [3, 7, 11, 16, 22].flatMap((s) => [2, 3].map((r) => ({ name: `${s}/${r}`, park: parkAtRound(s, 'follower', r) }))) : [],
   late: groups.includes('late') ? REFERENCE_PARK_NAMES.map((n) => ({ name: n, park: referencePark(n).park })) : [],
+  grown: groups.includes('grown') ? [4, 5, 9, 12, 16, 21, 24, 27, 30, 33, 36, 39].map((s) => ({ name: `g${s}`, park: parkAtRound(s, 'optimiser', 6) })) : [],
   isle: groups.includes('isle') ? islands() : [],
 }
 const HANDS: readonly (readonly [string, CommanderName, Bent])[] = [
