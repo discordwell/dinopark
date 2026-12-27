@@ -112,6 +112,8 @@ const hotel: Plan = {
     // Behind it, where the trucks came.
     box(6, 2, 13, 4.4, 2.6, 'container'), box(24, 5, 30, 7.4, 2.6, 'container'), box(46, 2.4, 49, 4.6, 1.3, 'skip'), box(54, 6, 60, 8.4, 2, 'crates'), prop('cart', 36, 8.6, 0.5), prop('barrier', 40, 4, 0.2), box(64, 1.6, 66.4, 8, 2.6, 'container'), prop('bin', 33.6, 11), prop('bin', 34.6, 11.1),
     dress('leaves', 14, 52), dress('leaves', 60, 50), dress('paper', 44, 63), dress('shards', 60, 36), dress('smear', 38, 41, 0.2), dress('poster', 45.8, 25, -PI / 2, 0.8),
+    // 555 (playtest day-6, 2026-12-27: "a wide open doorway from the kitchen into the dining hall that lets nobody through"): the kitchen's hatch is a counter from both sides, and got over (HEIGHTS.sill).
+    box(55.5, 23.1, 60.5, 23.7, 1.15, 'counter'), dress('crockery', 58, 23.4, 0, 1.15),
   ],
   movers: [
     { what: 'lift', at: { x: 28.5, z: 21 }, turn: PI / 2, beat: { every: 9, lit: 3.6 } },

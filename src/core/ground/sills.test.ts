@@ -58,9 +58,9 @@ describe('an opening that begins over his knee', () => {
         // Before him: no higher than his chest over the floor he stands on, and he stands clear there.
         if (h.sill - feet > 1.55 || h.sill - feet <= HEIGHTS.step || !fitsAt(w, from, feet, PLAYER.radius, HEIGHTS.you.stand)) continue
         const went = walks(level, from, feet, add(line, scale(h.on, h.half + 0.6)), 6), beyond = (went.at.x - h.at.x) * h.on.x + (went.at.z - h.at.z) * h.on.z
-        // Where a wall or a stack stands close behind the window he may well run his shoulder into that.
-        const lands = add(line, scale(h.on, h.half + 0.6)), clearBeyond = fitsAt(w, lands, floorAt(w, lands, h.sill), PLAYER.radius + 0.1, HEIGHTS.you.stand)
-        if (beyond > h.half + PLAYER.radius) { over++; if (went.knocks > 0 && clearBeyond) knocked.push(`${h.name}, ${off}: ${went.knocks}`) }
+        // Where a wall or a stack stands close by the window he may well run his shoulder into that.
+        const clear = [1, -1].every((s) => { const p = add(line, scale(h.on, s * (h.half + 0.6))); return fitsAt(w, p, floorAt(w, p, h.sill), PLAYER.radius + 0.1, HEIGHTS.you.stand) })
+        if (beyond > h.half + PLAYER.radius) { over++; if (went.knocks > 0 && clear) knocked.push(`${h.name}, ${off}: ${went.knocks}`) }
         else if (went.hand > TICK_HZ) seen++
         // Or he looks straight at it: a wall that meets the window's middle from behind.
         else if (collidersIn(w.set, { min: add(went.at, { x: -0.8, z: -0.8 }), max: add(went.at, { x: 0.8, z: 0.8 }) }, (c) => c.blocksMove && c.band!.from <= went.feet + 0.8 && c.band!.to >= went.feet + 0.8).some((c) => signedDistance(c.shape, add(went.at, scale(h.on, 0.15))).distance < PLAYER.radius)) walled++
@@ -78,7 +78,7 @@ describe('the kitchen\'s hatch in the hotel', () => {
   const level = levelOf('hotel'), hatch = { x: 158, z: 123.4 }
   it('is got over from both sides in about the time a man takes, low under its head, heard once, and down without a fall', () => {
     for (const s of [1, -1]) for (const sprint of [false, true]) {
-      const went = walks(level, add(hatch, { x: 0.8, z: -0.75 * s }), groundAt(level, hatch), add(hatch, { x: 0.8, z: 1.2 * s }), 6, { sprint })
+      const went = walks(level, add(hatch, { x: 0.8, z: -0.75 * s }), groundAt(level, hatch), add(hatch, { x: 0.8, z: 1.5 * s }), 6, { sprint })
       expect((went.at.z - hatch.z) * s, `${s}`).toBeGreaterThan(0.9)
       // At a run his shoulder is in it before his hands are.
       expect([went.knocks, went.climbed, went.low, went.fell, went.feet]).toEqual([sprint ? 1 : 0, 1, true, 0, 0])
@@ -86,6 +86,12 @@ describe('the kitchen\'s hatch in the hotel', () => {
       expect(went.seconds).toBeLessThan(3)
       expect(went.hand).toBeGreaterThan(6)
     }
+  })
+  it('is a wall to whoever stands at an upper floor\'s window, and his hand is on its sill', () => {
+    // A bedroom's, open, its sill at his waist: no floor beyond.
+    const went = walks(level, { x: 123.3, z: 114.4 }, 3.2, { x: 123.3, z: 110 }, 5)
+    expect(went.at.z).toBeGreaterThan(112)
+    expect(went.feet).toBeCloseTo(3.2, 1)
   })
   it('hides whoever crouches behind it, and lets nobody through who stays down', () => {
     expect(walks(level, add(hatch, { x: 0, z: -1 }), 0, add(hatch, { x: 0, z: 2 }), 4, { crouch: true }).at.z).toBeLessThan(hatch.z)

@@ -1,5 +1,5 @@
 /**
- * 555 (playtest day-6, 2026-12-27): the sills he gets over (HEIGHTS.sill): the wall under a window that has lost its glass, a half door, a kitchen's hatch (level/built.ts calls each a `sill`), wherever the
+ * 555 (playtest day-6, 2026-12-27): the sills he gets over (HEIGHTS.sill): the wall under a window that has lost its glass, a half door, a kitchen's hatch, and a wall that ends at his chest (level/built.ts calls each a `sill`), wherever the
  * floor on its far side is no farther under his own than he is tall. Out of an upper floor's window nobody goes; there the sill is wall. Only his own feet ask this (breach/pastThings.ts).
  */
 import { HEIGHTS } from '../data/ground.ts'

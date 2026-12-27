@@ -42,7 +42,7 @@ interface Solid {
   readonly to: number
   readonly move: boolean
   readonly sight: boolean
-  /** The wall under an opening he can get over (HEIGHTS.sill). */
+  /** The wall under an opening he can get over, and one that ends at his chest (HEIGHTS.sill). */
   readonly sill?: true
 }
 
@@ -80,7 +80,7 @@ function solidsOf(part: Part): Solid[] {
         const b = add(part.a, scale(u, p.b))
         // Along an axis a piece is a box, square at its ends, so a doorway is as wide as it is drawn.
         const shape: Shape = along ? box({ x: Math.min(a.x, b.x) - (u.x === 0 ? h : 0), z: Math.min(a.z, b.z) - (u.z === 0 ? h : 0) }, { x: Math.max(a.x, b.x) + (u.x === 0 ? h : 0), z: Math.max(a.z, b.z) + (u.z === 0 ? h : 0) }) : { kind: 'wall', a, b, thickness: part.thick }
-        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' || p.fill === 'leaf', ...(p.sill === undefined ? {} : { sill: p.sill }) }]
+        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' || p.fill === 'leaf', ...(p.sill === true || part.to - part.from <= HEIGHTS.past.over ? { sill: true as const } : {}) }]
       })
     }
     case 'slab':
@@ -138,7 +138,7 @@ function placedShape(h: House, s: Shape): Shape {
   }
 }
 
-/** The colliders of the houses, each with its underside and top: ids `built:<house>:<part's kind>:<n>`, the wall under a window without glass a `sill`. */
+/** The colliders of the houses, each with its underside and top: ids `built:<house>:<part's kind>:<n>`, the wall under a window without glass and a wall to one's chest a `sill`. */
 export function builtColliders(houses: readonly House[]): Collider[] {
   return houses.flatMap((h) => planOf(h).parts.flatMap((part, i) => solidsOf(part).map((s, j): Collider => ({
     id: `built:${h.key}:${part.k === 'prop' ? part.what : s.sill ? 'sill' : part.k}:${i}.${j}`,
