@@ -287,4 +287,6 @@ After the night's last siren none of those that live.
 
 As the motor of any but the first catches, what hunts by that road goes off it, but for whatever is at him already.
 
-**One alone** (`src/core/breach/animals/lonely.ts`): the first he comes by on one of the night's roads. It calls the other with the two short calls, waits, and goes on; it is as any other only to who walks into it or fires.
+**One alone** (`src/core/breach/animals/lonely.ts`): the first he comes by on one of the night's roads. It calls the other with the two short calls, once in the night, waits, and goes on; it is as any other only to who walks into it or fires.
+
+**Who sleeps in the first hall** (548, `STIRS` in `src/core/data/sirens.ts`): the young one in the slings stirs while the siren stands. Its monitor quickens and is heard behind him, its head comes up and round to the glass, an eye opens, and it sinks back. No harm in it.
