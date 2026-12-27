@@ -112,7 +112,7 @@ export const BREED_CSS = `
 .wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}.wantstrip.small .pic{height:44px}.wantstrip.small .pic img{height:56px}
 /* In an area it lies over ground he builds on: a row with its picture and its name, and what the nurse says of it as it is new and while the pointer is on it (day-7, D362: it lay over a pen and took the press). It grows upward, and its doors stand still. */
 .wantstrip.low>div:first-child{display:flex;align-items:center}.wantstrip.low .pic{flex:none;width:58px;height:42px;border-radius:9px 0 0 9px}.wantstrip.low .pic img{height:52px;margin-top:-4px}.wantstrip.low .say{padding-top:5px}.wantstrip.low:not(.new):not(:hover) .say{display:none}
-.wantstrip.low .more{flex-direction:row;flex-wrap:wrap}.wantstrip.low .more button{flex:1 1 auto}
+.wantstrip.low .more{flex-direction:row;flex-wrap:wrap}.wantstrip.low .more button{flex:1 1 38%;width:auto;min-width:0;white-space:nowrap;padding-left:7px;padding-right:7px}
 .wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .nigh{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:#45616a}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
 .match{left:50%;top:50%;transform:translate(-50%,-50%);width:720px}

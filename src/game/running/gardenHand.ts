@@ -543,7 +543,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         if (!out && !ours) under += picks(held, lookOf(held), inkOf(held))
         if (held === 'statue' && !out) { const now = stands ? null : shown(park); under += `${stands ? `<div class="gd-ask">${esc(STATUE_STANDS)}</div>` : ''}<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         // R349: the mason asks which moment, of those it has had; of one nothing has happened to he asks nothing.
-        if (held === 'statue' && !out && !moving) under += livesOf(park)
+        if (held === 'statue' && !out && !moving && !stands) under += livesOf(park)
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = out ? undefined : EVERY[held]

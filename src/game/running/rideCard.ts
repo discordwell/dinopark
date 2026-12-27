@@ -241,7 +241,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
       const left = list ? list.right + 8 : 8 * words(), board = list ? overlay.querySelector('.run-ask')?.getBoundingClientRect() ?? null : null
       el.style.left = px(left)
-      const room = `${v.id}:${Math.round(topRoom)}:${Math.round(most)}:${!!list}`, fits = (tall: number): number => (list ? besideTop(tall, most, STRIP * words(), [left, left + 300 * words()], board) : Math.max(8, Math.min(topRoom, innerHeight - tall - 8)))
+      // While it rides the card is another one, short and with nothing to click but "Skip": it has a place of its own, under the board.
+      const room = `${v.id}:${Math.round(topRoom)}:${Math.round(most)}:${!!list}:${v.riding}`, fits = (tall: number): number => (list ? besideTop(tall, most, STRIP * words(), [left, left + 300 * words()], board) : Math.max(8, Math.min(topRoom, innerHeight - tall - 8)))
       high = { room, y: Math.min(fits(whole), high.room === room ? high.y : fits(whole + PIECE_ROWS * words())) }
       const { y } = high
       el.style.top = px(y)
