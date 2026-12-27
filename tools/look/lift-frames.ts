@@ -79,7 +79,7 @@ function ridden(): Map<string, BreachAct> {
 const rides = ridden(), PLACES = ['gate', 'board', 'stair', 'deck', 'play', 'far']
 // `pair`: the first lightning, out over the side with the most open ground, two of the night's hunters set down in it 45 metres off and four apart: whether he can count them. Where on the picture they are is said.
 {
-  const from = rides.get('sky-left') ?? rides.get('sky'), two = from?.breach.actors.filter((a) => a.pack !== null && a.mode !== 'dead').slice(0, 2) ?? []
+  const from = rides.get('sky-left') ?? rides.get('sky'), two = from?.breach.actors.filter((a) => a.pack !== null && a.kind !== 'compy' && a.mode !== 'dead').slice(0, 2) ?? []
   if (from !== undefined && two.length === 2) {
     const p = from.breach.player, eye = { x: p.at.x, y: (p.feet ?? 0) + 1.62, z: p.at.z }, open = (yaw: number): Vec2[] => [-2, 2].map((by) => add(p.at, add(scale(forward(yaw), 45), scale(forward(yaw - Math.PI / 2), by))))
     const free = (at: Vec2): boolean => clear(level, eye, { ...at, y: groundAt(level, at) + 0.6 }, 'line:')
