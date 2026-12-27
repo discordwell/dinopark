@@ -8,7 +8,7 @@ export async function plan(h: See): Promise<void> {
   const look = (area: string, x: number, z: number, half: number): Promise<void> => h.js((run, v: any) => { run.enter(v.area); run.step(0.1); run.look(v); for (let i = 0; i < 4; i++) run.step(0.1) }, { area, x: AT[area]![0] + x, z: AT[area]![1] + z, half } as any)
   const press = (sel: string, has = ''): Promise<string | null> => h.js((_r, v: any) => { const b = [...document.querySelectorAll<HTMLElement>(v.sel)].find((e) => e.getClientRects().length > 0 && e.innerText.includes(v.has)); b?.click(); return b?.innerText.replace(/\s+/g, ' ') ?? null }, { sel, has } as any)
   const page = (area: string, x: number, z: number): Promise<{ x: number; y: number }> => h.js((run, v: any) => run.pageOf(v.x, v.z), { x: AT[area]![0] + x, z: AT[area]![1] + z } as any)
-  await h.js((run) => { const r = run.run(); r.isle = { ...r.isle, cashM: 900, big: null }; const w = window as any; w.__errs = []; console.error = (...a: unknown[]) => { w.__errs.push(`${a.map(String).join(' ').slice(0, 160)} ${new Error().stack?.split('\n').slice(2, 9).map((l) => l.trim().replace(/https?:\S+\/assets\//, '')).join(' < ')}`) } })
+  await h.js((run) => { const r = run.run(); r.isle = { ...r.isle, cashM: 900, big: null } })
   const errs = async (at: string): Promise<void> => { const e = await h.js(() => { const w = window as any, out = w.__errs; w.__errs = []; return [...new Set(out)] }) as string[]; for (const x of e.slice(0, 3)) h.log('ERROR', at, x.slice(0, 700)) }
   await step(20, 0.5)
   await errs('start')

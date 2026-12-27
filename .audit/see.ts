@@ -24,6 +24,7 @@ export interface See {
 
 await driveBuild(1500, async (page, url) => {
   await page.setViewportSize({ width: width!, height: height! })
+  await page.addInitScript(() => { const w = window as any; w.__errs = []; console.error = (...a: unknown[]) => { w.__errs.push(`${a.map(String).join(' ').slice(0, 160)} ${new Error().stack?.split('\n').slice(2, 11).map((l) => l.trim().replace(/https?:\S+\/assets\//, '')).join(' < ')}`) } })
   const isle = query.startsWith('areas=1')
   await page.goto(url(`index.html?${isle ? '' : 'day=run&'}${query}&headless=1`))
   await page.waitForFunction(() => { const w = window as any; if (w.__areas && !w.__run) w.__run = w.__areas; return w.__run !== undefined }, undefined, { timeout: 600_000 })
@@ -41,5 +42,8 @@ await driveBuild(1500, async (page, url) => {
     log: (...x) => console.log(...x),
   }
   const { plan: play } = (await import(resolve(import.meta.dirname, plan))) as { plan(h: See): Promise<void> }
-  await play(h)
+  const errs = async (at: string): Promise<void> => { for (const x of (await page.evaluate(() => { const w = window as any, out = [...new Set(w.__errs)]; w.__errs = []; return out })) as string[]) console.log('ERROR', at, x.slice(0, 900)) }
+  await errs('as it opened')
+  try { await play(h) } catch (e) { console.log('THE PLAN BROKE', String(e).slice(0, 600)) }
+  await errs('by the end')
 })
