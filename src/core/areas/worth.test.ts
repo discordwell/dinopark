@@ -6,7 +6,7 @@ import { DUSK_THANKS, PARTY_GIVES, givesOf } from '../view/partyWords.ts'
 import { partyNoon } from './partyAsks.ts'
 import { playIsle } from './play.ts'
 import type { Isle, Party, Said } from './state.ts'
-import { isPoor, movedPaysM, setPaysM } from './worth.ts'
+import { movedPaysM, setPaysM, wouldHelp } from './worth.ts'
 import { landingZoo } from './zoo.ts'
 
 let isle: Isle
@@ -29,12 +29,13 @@ describe('what a letter pays', () => {
     }
     expect(n).toBeGreaterThan(1)
   })
-  it('is as it was for one who is poor, so that it helps him; and an empty purse beside a good day is not poor', () => {
+  it('is as it was for one whom that helps; and an empty purse beside a good day needs no help', () => {
     const lamps = GREAT.television.n * SCENERY.lamp.priceM, was = 40
-    expect(isPoor({ cashM: -2, nights: [] })).toBe(true)
-    expect(isPoor({ cashM: 3, nights: night(20, 19) })).toBe(true)
-    expect(isPoor({ cashM: 3, nights: night(90, 25) })).toBe(false)
-    expect(isPoor({ cashM: 60, nights: night(20, 19) })).toBe(false)
+    expect(wouldHelp({ cashM: -2, nights: [] }, was)).toBe(true)
+    expect(wouldHelp({ cashM: 3, nights: night(20, 19) }, was)).toBe(true)
+    expect(wouldHelp({ cashM: 3, nights: night(90, 25) }, was)).toBe(false)
+    expect(wouldHelp({ cashM: -6, nights: night(90, 25) }, was)).toBe(false)
+    expect(wouldHelp({ cashM: 60, nights: night(20, 19) }, was)).toBe(false)
     expect(setPaysM({ cashM: 3, nights: night(20, 19), guests: 200 }, lamps, was)).toBeCloseTo(lamps + was, 6)
     expect(setPaysM({ cashM: 3, nights: night(90, 25), guests: 200 }, lamps, was)).toBeCloseTo(lamps + SMALL.overM + 200 * SMALL.guestM, 6)
     // Nobody is paid more than he was.

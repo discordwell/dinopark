@@ -6,14 +6,17 @@
 import { SMALL } from '../data/areas.ts'
 import type { Isle } from './state.ts'
 
-/** He has less than nothing, or not a day's bills in the purse after a day that left him next to nothing. An empty purse beside a good day is a man who builds. */
-export function isPoor(isle: Pick<Isle, 'cashM' | 'nights'>): boolean {
-  const last = isle.nights.at(-1), bills = last?.outM ?? 0
-  return isle.cashM < 0 || (last !== undefined && isle.cashM < bills * SMALL.poor.days && last.inM - last.outM < bills * SMALL.poor.left)
+/**
+ * Whether so much would still be a help to him: what lies in his purse and what the last day left him are less than that together. An empty purse beside a good day is a man who builds, and
+ * one with debts whose days leave him little is not.
+ */
+export function wouldHelp(isle: Pick<Isle, 'cashM' | 'nights'>, m: number): boolean {
+  const last = isle.nights.at(-1)
+  return isle.cashM + (last ? last.inM - last.outM : 0) < m
 }
 /** $M for something he sets there by his own hand. `asWas`: what it was worth before R419, over its price. */
 export const setPaysM = (isle: Pick<Isle, 'cashM' | 'nights' | 'guests'>, priceM: number, asWas: number): number =>
-  priceM + (isPoor(isle) ? asWas : Math.min(asWas, SMALL.overM + SMALL.guestM * isle.guests))
+  priceM + (wouldHelp(isle, asWas) ? asWas : Math.min(asWas, SMALL.overM + SMALL.guestM * isle.guests))
 /** For something of his that is moved or built: over its price no more than so much and the price again. */
 export const movedPaysM = (isle: Pick<Isle, 'cashM' | 'nights'>, priceM: number, asWas: number): number =>
-  priceM + (isPoor(isle) ? asWas : Math.min(asWas, SMALL.overM + Math.max(0, priceM)))
+  priceM + (wouldHelp(isle, asWas) ? asWas : Math.min(asWas, SMALL.overM + Math.max(0, priceM)))

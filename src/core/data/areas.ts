@@ -573,10 +573,10 @@ export const GREAT = {
 export type GreatKey = keyof typeof GREAT
 export const GREAT_PAYS = { at: 270, most: 1.8 } as const
 /**
- * R419: a small thing is worth a small thing (areas/worth.ts). Over its price it pays so much, and so much for each guest there is, $M. `poor`: with less than so many days' bills in the
- * purse, and a last day that left less than such a share of them, he is paid as all were before. [measured by tools/play/wise/worth.ts]
+ * R419: a small thing is worth a small thing (areas/worth.ts). Over its price it pays so much, and so much for each guest there is, $M; to one whom the old pay would still help it pays that.
+ * [measured by tools/play/wise/worth.ts]
  */
-export const SMALL = { overM: 3, guestM: 0.005, poor: { days: 1, left: 0.25 } } as const
+export const SMALL = { overM: 3, guestM: 0.005 } as const
 
 /** How somebody wants to see what is his: it and water out of one window, two out of one, two from one rail, or it from the saddle. */
 export type SeenHow = 'water' | 'window' | 'rail' | 'loop'
