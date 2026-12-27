@@ -46,6 +46,7 @@ await driveBuild(3000, async (page, url) => {
     else if (what === 'drag') {
       // What is so high over a place is seen before the ground so far behind it (thirty degrees, along the diagonal).
       const s_ = areaSpec(area), back = (n[2]! * Math.sqrt(3)) / Math.SQRT2, on = (x: number, z: number) => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [s_.x + x - back, s_.z + z - back]), p = await on(n[0]!, n[1]!), q = await on(n[3]!, n[4]!)
+      console.log('drag from', Math.round(p.x), Math.round(p.y), 'to', Math.round(q.x), Math.round(q.y), 'over', await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x!, y!); return `${e?.tagName}.${e?.className}` }, [p.x, p.y]))
       await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await wait(0.1); await page.mouse.down()
       for (let i = 1; i <= 8; i++) { await page.mouse.move(p.x + ((q.x - p.x) * i) / 8, p.y + ((q.y - p.y) * i) / 8); await wait(0.05) }
       await page.mouse.up(); await wait(0.4)
