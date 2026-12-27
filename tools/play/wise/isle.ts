@@ -71,6 +71,9 @@ export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
   // As the zoo's fresh player of 2026-12-25 came (day-3), and as somebody comes who takes the first place that fits.
   rich: { rides: 1, coasters: 1, zoo: 'rich', lands: { cashM: 123, animals: 10 }, still: true },
   firstTimer: { player: 'hasty', zoo: 'follower', desk: 'first-timer' },
+  // A good hand as day-6 landed (2026-12-27): ten animals and 180M. `calm` does no more in a day than a person does; `saver` has set his heart on the town from his eleventh day on.
+  calm: { rides: 1, coasters: 1, zoo: 'rich', lands: { cashM: 180, animals: 10 }, still: true, aDay: 9 },
+  saver: { rides: 1, coasters: 1, zoo: 'rich', lands: { cashM: 180, animals: 10 }, still: true, saves: 10 },
   poorer: { ...WISE, purse: -30 },
   richer: { ...WISE, purse: 100 },
 }

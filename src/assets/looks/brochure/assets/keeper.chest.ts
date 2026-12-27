@@ -73,8 +73,8 @@ function drawer(m: Cut) {
   m.box(green, 0, 0.71, -d, w - 0.06, 0.14, 0.014)
 }
 
-/** What somebody left, none wider than a hand's length and a half. */
-const LEFT: readonly ((m: Cut) => void)[] = [
+/** What somebody left, none wider than a hand's length and a half. By day the same things lie by the six keepers they are of (keeper.day, R417). */
+export const LEFT: readonly ((m: Cut) => void)[] = [
   // A child's drawing of the animal with the long neck, its corners curled, a crayon on it.
   (m) => {
     m.box('#f3efdc', 0, 0.006, 0, 0.34, 0.008, 0.26)

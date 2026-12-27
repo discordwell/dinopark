@@ -21,9 +21,11 @@ const CSS = `
 .run-float{position:absolute;left:0;top:0;font:800 14px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #fff8e0,0 -1px 0 #fff8e0,1px 0 0 #fff8e0,-1px 0 0 #fff8e0}
 .run-float.in{color:#0b6b3a}.run-float.out{color:#c0341f}
 .run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;pointer-events:none;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
+.run-said.long{max-width:350px}
 .run-said[hidden]{display:none}
 .run-said svg{width:28px;height:28px;flex:none}.run-said i svg{display:block;width:44px;height:44px}
 .run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
+.run-said.under::after{bottom:auto;top:-9px;border-width:0 7px 7px;border-top-color:transparent;border-bottom-color:#123849}
 .run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .run-held svg{width:24px;height:24px;flex:none}
 .run-count{font-size:12px;color:#45616a}
@@ -115,7 +117,7 @@ const ALIKE = 40
 /** A yes or a no under the hand's lines, where nothing under the pointer is what the click would take. */
 export interface HandAsk { readonly action: string; readonly says: string; readonly main?: boolean }
 /** What stands at the window's top, and at its right: the letter that has just come among them. */
-const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .wantstrip, .run-post .fb-letter, .run-post .run-card'
+const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .run-fold, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** The middle of the window, in shares of it: no tip of the hand's lies over it. */
@@ -143,6 +145,12 @@ export function besidePanels(p: { readonly x: number; readonly y: number }, { w,
 }
 /** Pixels a bubble's point keeps from its rounded ends. */
 const POINT = 18
+/** The same where there is no room over his head, under his feet at `foot`: a keeper's long sentence (a plate of the player's own in it) had been put away whole, for its top came on the calendar (looked at, 2026-12-27). Null where it would hang out of a page `high`. */
+export function underFeet(foot: { readonly x: number; readonly y: number }, size: { readonly w: number; readonly h: number }, wide: number, high: number, covered: (x: number, y: number) => boolean): { readonly x: number; readonly y: number; readonly tail: number } | null {
+  return foot.y + 16 + size.h > high - 8 ? null : besidePanels({ x: foot.x, y: foot.y + size.h + 32 }, size, wide, covered)
+}
+/** Letters from which on what somebody says is laid out wider. */
+const LONG = 110
 
 /** Where a tip goes for a thing on a panel, so that it lies beside the panel and not over what stands under the thing (day-4, D144: over the ride's Thrill and View while he drew it). */
 export function besidePanel(on: Element): { readonly x: number; readonly y: number } {
@@ -209,7 +217,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   let handHtml = ''
   /** Where the hand's lines lay beside its place while he works at squares or a track. */
   let lay: { readonly x: number; readonly y: number } | null = null
-  let line: { readonly icon: SaysIcon; readonly text: string } | null = null
+  let line: { readonly icon: SaysIcon; readonly text: string; readonly who?: string } | null = null
 
   /** `at`: where it was last drawn, the foot of its bubble. */
   const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number; at: { x: number; y: number } | null }[] = []
@@ -347,6 +355,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (next?.text === line?.text && next?.icon === line?.icon) return
       line = next
       saidEl.hidden = next === null
+      saidEl.classList.toggle('long', (next?.text.length ?? 0) > LONG)
       saidEl.innerHTML = next ? `${next.who ? `<i>${keeperFace[next.who] ?? ''}</i>` : picture(next.icon)}<span>${esc(next.text)}</span>` : ''
     },
     frame(seconds, at, said, covered, names = [], life = seconds) {
@@ -389,7 +398,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
-        const at = p && besidePanels(p, { w: wide(saidEl), h: tall(saidEl) }, innerWidth, covered)
+        const size = { w: wide(saidEl), h: tall(saidEl) }, over = p && besidePanels(p, size, innerWidth, covered), foot = over || !line.who ? null : toScreen(said.x, said.z, 0), at = over ?? (foot && underFeet(foot, size, innerWidth, innerHeight, covered))
+        saidEl.classList.toggle('under', !over && at !== null)
         saidEl.style.visibility = at ? '' : 'hidden'
         if (at) { saidEl.style.left = px(at.x); saidEl.style.top = px(at.y); saidEl.style.setProperty('--at', px(at.tail)) }
       }

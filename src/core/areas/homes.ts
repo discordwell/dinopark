@@ -1,6 +1,6 @@
 /**
  * The grown ones nobody has a use for (R393). "Every grown one beyond the loved ones was half a chore: a yard in reach, a crate, a fence, colours, a rack, a tree" (day-5). Once he has
- * told the head nurse what he looks for she finds them a home by herself, a day after they are grown, for what a buyer pays; and now and then word comes from there, of one of them or
+ * told the head nurse what he looks for, and to do so (LooksFor.homes), she finds them a home, a day after they are grown, for what a buyer pays; and now and then word comes from there, of one of them or
  * of an egg that went to another park. None goes that he has made his own (dear.ts), that has anything of the animal he drew or of what he looks for, that an order on the board wants,
  * or that is one of a breed of his. Functions of the island alone.
  */
@@ -35,7 +35,7 @@ export function homesFound(isle: Isle, eggs: readonly SpeciesId[]): { readonly i
   let next = isle, paidM = 0
   const happened: Happened[] = [], went: Home[] = [], was = isle.bred.homes ?? { sent: [], n: 0, word: isle.day }
   let n = was.n
-  if (!looks.stay) for (const a of isle.areas) for (const y of spareIn(isle, a)) {
+  if (looks.homes) for (const a of isle.areas) for (const y of spareIn(isle, a)) {
     if (y.days < HATCHERY.growDays + HOMES.afterDays || looksForIt(isle, y)) continue
     const area = next.areas.find((x) => x.id === a.id)!, brood = area.brood!, m = youngPriceM(brood, y.species, y.genes), to = (isle.seed + n++) % homesFor(y.species)
     next = withArea(next, { ...area, brood: { ...brood, young: brood.young.filter((q) => q.key !== y.key), sold: [...brood.sold, { species: y.species, days: 0 }] } })
