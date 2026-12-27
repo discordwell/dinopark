@@ -42,6 +42,7 @@ import { withHands } from '../../src/core/scripted/ownHandsBot.ts'
 import { walksOn } from '../../src/core/scripted/walksOn.ts'
 import { ridesTrolley } from '../../src/core/scripted/ridesTrolley.ts'
 import { mindsTheWay } from '../../src/core/scripted/mindsTheWay.ts'
+import { inTheLift } from '../../src/core/breach/underChair.ts'
 import { onTheWay } from '../../src/core/breach/wayPlaces.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -215,11 +216,13 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     n.longest = Math.max(n.longest, Math.round(took))
     if (!next.ok) throw new Error('the rules refused a step')
     leg.ticks++
-    if (onTheWay(act.level, act.breach.player) !== null) own.seconds = Math.round(((own.seconds ?? 0) + 1 / TICK_HZ) * 1000) / 1000
+    if (onTheWay(act.level, act.breach.player) !== null || inTheLift(act.level, act.breach) !== null) own.seconds = Math.round(((own.seconds ?? 0) + 1 / TICK_HZ) * 1000) / 1000
     let shots = 0, again = false
     const bit = next.events.some((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || e.kind === 'reloaded') || act.breach.hurt?.at === act.breach.tick - 1
     for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
       if (e.kind === 'way') { const k = (e as unknown as { way: string; what: string }), at = `${k.way} ${k.what}`; own[at] = (own[at] ?? 0) + 1 }
+      // By the high land's cable: the brake let go, what came under him and did, and the way in as with the others'.
+      if (e.kind === 'cable' && inTheLift(act.level, act.breach) !== null) { const { what } = e as unknown as { what: string }; if (what !== 'tooth') { own[`cable ${what}`] = (own[`cable ${what}`] ?? 0) + 1; if (what === 'lands') own['in by cable'] = (own['in by cable'] ?? 0) + 1 } }
       if (e.kind === 'hatchDown' && onTheWay(act.level, next.state.act === 'breach' ? next.state.breach.player : act.breach.player) !== null) { const at = `in by ${onTheWay(act.level, (next.state as BreachAct).breach.player)!.way}`; own[at] = (own[at] ?? 0) + 1 }
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }

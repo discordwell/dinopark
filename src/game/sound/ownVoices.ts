@@ -165,7 +165,38 @@ function wind(s: Strike): void {
   e.connect(s.out)
 }
 
-type OwnCue = Extract<SoundName, `cable.${string}` | `train.${string}` | `pane.${string}` | 'fountain.falls'>
+// ---------------------------------------------------------------- the high land's lift (R402)
+
+const L = O.lift
+/** Dry iron on iron, that cries from one note to another and will not hold either. */
+function cries(s: Strike, from: number, to: number, seconds: number, peak: number): void {
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, peak, seconds * 0.2, seconds, seconds * 0.45)
+  e.connect(s.out)
+  const shakes = tremolo(s, between(s.rng, [23, 31]), 0.5, seconds)
+  shakes.connect(filter(s.ctx, 'bandpass', (from + to) * 1.4, 1.6)).connect(e)
+  for (const [k, share] of [[1, 0.5], [2.01, 0.34], [3.03, 0.2]] as const) { const o = osc(s, 'sawtooth', from * k, s.t, seconds); o.frequency.linearRampToValueAtTime(to * k, s.t + seconds * 0.75); o.connect(gain(s.ctx, share)).connect(shakes) }
+}
+/** Two little wheels on a cable, `count` how fast, 1 to 5. */
+function runs(s: Strike, count: number): void {
+  const v = L.runs, t = Math.max(0, Math.min(1, (count - 1) / 4)), e = envelope(s.ctx), hz = v.hz[0] + (v.hz[1] - v.hz[0]) * t
+  swell(e.gain, s.t, 0.45 + 0.55 * t, v.seconds * 0.32, v.seconds, v.seconds * 0.4)
+  e.connect(s.out)
+  osc(s, 'triangle', hz * between(s.rng, [0.97, 1.03]), s.t, v.seconds).connect(tremolo(s, 6 + 13 * t, 0.45, v.seconds)).connect(gain(s.ctx, 0.5)).connect(e)
+  osc(s, 'sawtooth', hz * 2.02, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', hz * 3, 3)).connect(gain(s.ctx, 0.16)).connect(e)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', v.hissHz[0] + (v.hissHz[1] - v.hissHz[0]) * t, 1.2)).connect(gain(s.ctx, 0.12 + 0.3 * t)).connect(e)
+}
+/** Thunder close by: the crack of it, and all its weight going away over the ridge. */
+function thunder(s: Strike): void {
+  const v = L.thunder, e = envelope(s.ctx), f = filter(s.ctx, 'lowpass', 900, 0.6)
+  hiss(s, 0.22, 0.7, 2600)
+  f.frequency.exponentialRampToValueAtTime(75, s.t + v.seconds * 0.8)
+  swell(e.gain, s.t, 1, 0.06, v.seconds, v.seconds * 0.75)
+  noise(s, s.t, v.seconds).connect(f).connect(tremolo(s, between(s.rng, [2.6, 3.8]), 0.55, v.seconds)).connect(gain(s.ctx, 1.4)).connect(e).connect(s.out)
+  for (const at of [0.1, 0.75, 1.6]) thud(later(s, at + 0.2 * s.rng()), 62, 28, 0.9, 0.7)
+}
+
+type OwnCue = Extract<SoundName, `cable.${string}` | `lift.${string}` | `train.${string}` | `pane.${string}` | 'fountain.falls'>
 export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.horn': (s) => horn(into(s, O.horn.level)),
   'cable.starts': (s) => { const i = into(s, O.starts.level); clang(i, 210, 0.3, 0.8); thud(i, 90, 42, 0.2, 0.9); runUp(later(i, 0.12), O.starts.fromHz, O.starts.hz, O.starts.seconds, 0.8) },
@@ -189,6 +220,27 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.rung': (s) => clang(into(s, O.rung.level), O.rung.hz * between(s.rng, [0.94, 1.06]), 0.14, 0.7),
   'cable.rain': (s) => onTheRoof(into(s, O.rain.level)),
   'fountain.falls': (s) => water(into(s, O.water.level)),
+  'lift.wheel': (s) => {
+    const i = into(s, L.wheel.level)
+    L.wheel.hz.forEach(([from, to], k) => cries(later(i, L.wheel.at[k]!), from * between(s.rng, [0.96, 1.04]), to, L.wheel.cries[k]!, 1 - 0.3 * k))
+    thud(later(i, 2.2), L.wheel.knockHz, 60, 0.3, 0.7); clang(later(i, 2.2), 172, 0.6, 0.35)
+  },
+  'lift.runs': (s) => runs(into(s, L.runs.level), s.count ?? 3),
+  'lift.lets': (s) => { const i = into(s, L.lets.level); clang(i, 205, 0.4, 0.8); thud(i, 105, 46, 0.25, 0.8); creak(later(i, 0.16), O.creak.hz, 0.6, 0.45) },
+  'lift.bites': (s) => { const i = into(s, L.bites.level); cries(i, L.bites.hz, L.bites.hz * 0.72, L.bites.seconds, 0.8); thud(later(i, L.bites.seconds * 0.8), 98, 42, 0.3, 0.9); creak(later(i, L.bites.seconds), O.creak.hz, 0.9, 0.5) },
+  'lift.hangs': (s) => { const i = into(s, L.hangs.level); runUp(i, 88, 16, L.hangs.seconds, 0.35); cries(i, 262, 148, 1.1, 0.4); creak(later(i, 1.2), O.creak.hz, 1.4, 0.7) },
+  'lift.tooth': (s) => { const i = into(s, L.tooth.level); clang(i, L.tooth.hz * between(s.rng, [0.95, 1.05]), 0.1, 0.8); thud(i, 150, 80, 0.07, 0.5) },
+  'lift.lowers': (s) => { const i = into(s, L.lowers.level), gap = L.lowers.every / L.lowers.clacks; for (let k = 0; k < L.lowers.clacks; k++) { const c = later(i, k * gap + s.rng() * 0.01); clang(c, L.lowers.hz * (k % 2 ? 0.93 : 1.04), 0.1, 0.5); thud(c, L.lowers.lowHz * 1.7, L.lowers.lowHz, 0.09, 0.6) } },
+  'lift.lands': (s) => { const i = into(s, L.lands.level); thud(i, 82, 34, 0.5, 1); clang(i, 118, 0.9, 0.7); creak(later(i, 0.3), O.creak.hz, 0.8, 0.5) },
+  'lift.knock': (s) => { const i = into(s, L.knock.level); thud(i, L.knock.hz, 36, L.knock.seconds * 0.6, 1); clang(i, 148, 0.4, 0.5); creak(later(i, 0.12), [90, 150], L.knock.seconds, 0.8) },
+  // Points drawn slowly over boards: a tick at each seam, and the wood giving under the weight.
+  'lift.leans': (s) => {
+    const i = into(s, L.leans.level)
+    hiss(i, L.leans.seconds, 0.22, 1400)
+    for (let k = 0; k < L.leans.seams; k++) thud(later(i, (L.leans.seconds * (k + 0.5 * s.rng())) / L.leans.seams), between(s.rng, [210, 260]), 150, 0.05, 0.5)
+    creak(later(i, L.leans.seconds * 0.55), [80, 126], 1.2, 0.8)
+  },
+  'lift.thunder': (s) => thunder(into(s, L.thunder.level)),
   'train.off': (s) => { const i = into(s, T.off.level); clang(i, 150, 0.4, 0.9); thud(i, 95, 40, 0.3, 1); hiss(later(i, 0.05), T.off.seconds, 0.8, 3200) },
   'train.bell': (s) => bell(into(s, T.bell.level)),
   'train.chain': (s) => chain(into(s, T.chain.level)),

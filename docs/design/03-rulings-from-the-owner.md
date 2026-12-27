@@ -819,9 +819,9 @@ this, a second like it among them. Under a small one stands no price; the one he
 not. A bit ashamed"; "the young ones have become stock"). The head nurse can be told once what he looks for, on a card of her own and in words he would use: what he drew and any step to it, a colour, small or big, what somebody has written
 for, all the eggs of a pair, or none for now. Then she calls him only for a clutch with something of it in a shell, and says what ("Fern and Basil have laid, and there is violet in one of those shells"), or for one nobody has ever seen
 the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
-every clutch is his to choose from, as it was; she offers it once, after ten clutches. Told once, she also finds a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and then word
-comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants, and he can bid them
-stay. And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+every clutch is his to choose from, as it was; she offers it once, after ten clutches. On the same card he can have her find a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and
+then word comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants. Until he says so
+they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
 
 **R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
 bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
@@ -894,6 +894,8 @@ a rail wave. Once the frame of R400 is there, a picture he takes from his seat i
 of it, nor of the rattle, where the settings have the shake off. The other areas stand on the horizon as plain shapes with his coasters over them, with lamps and strings of bulbs by night.
 **And nothing stands in the way of a ride.** From above nobody had seen it, from the front seat he went through a fence, a lamp, a cabin and another train. What the day draws beside a ride opens, shrinks or steps aside for it (`rideRoom.ts`), and the
 rules count with what is drawn: a cable against another line's, its stations and towers, a track against cabins, a station's whole roof, the corner of a house. What stands already stays as it is and may be changed.
+**And he is told of it, once** (2026-12-27, D326): an old hand with a ride on its island never opened its card. On a quiet morning after the night, of the first four at the latest, one of the men who came home with him says: "They run the first train
+round empty, before the gates. Nobody sits in front. I thought of you." A press on it opens that ride's card; never again once he has sat there (`src/core/areas/seatTold.ts`).
 Undo: `hasSeat` false in `src/core/areas/frontSeat.ts`; the rest of it stands by itself. `src/game/areas/frontSeat.ts`, `around.ts`, `seatAnswers.ts`; `src/game/builder/rideWays.ts`; `tools/play/struck.ts`.
 
 **R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
@@ -972,6 +974,12 @@ another one: a board with a picture of its way, one after another to the house, 
 plan. The pens' hatches are all there, and lead down as ever, for whoever looks for them on the map: only the lanterns of their gates are out. The keepers' rooms are never broken into (R179), and nothing comes into these ways either: a head
 through a hole in the boards, a wing past the net, her weight on the roof; each warns first, whoever is hurt is no worse for a second one, and nobody dies there. He says nothing at a later gate: no recorded line is true there. Built so far:
 under the barn at the stables, through the nest at the hatchery, along the nets at the cliffs. Undo: `WAY_OF` empty (src/core/data/waysIn.ts).
+The high land has no house, only a gate, its pens and a hall under a shaft open to the sky, so its way is no hatch (the coordinating session's too, 2026-12-27, `home/cable`, reversible): its cable, in a cabin that goes by its own weight. It is
+the line he hung there himself by day, with its name, its inks, its cabins and the head of an animal of his own on the front; where he hung none, the keepers' old lift. He lets the brake go by hand. What it alone gives is the sight of the
+whole area from its towers: the haze goes back with his height, and lightning stands a full second over all of it, with whoever walks there and their shadows, to be counted. Half way it hangs in its dip, and one of a pair, or the large one of
+the pen it hangs over, comes under it and looks up. It goes by his lamp, by the noise of the crank and by a man on his feet; dark, low and still for half a minute he is nothing to it. Its eyes and its breath say how much it knows, and no line
+does. It growls three seconds before every blow, nobody is pulled out, and whoever is hurt is no worse for a second one. Then the cabin is let down through the shaft to the wheel. At the head of its stair is a gate he can shut behind him.
+Undo: `high` out of `WAY_OF`.
 
 **R403. Under the lamp he has them for as long as he stands there.** The coordinating session's (2026-12-27, `home/ways-in`), reversible; it goes on from R355. The same player: "I had come an hour for these four, and I got four steps and no word
 more." Come among them, their names said, he has them turn to him and make room, half a ring round him; where one is dead there is a gap in it. Then each who has something of this night to say or do does it: one takes the lamp up off the ground;
@@ -1113,6 +1121,8 @@ good coaster of $33M 10 and 13, his own for $8M 8 and 12, a gondola of $9M 7 and
 **R359. While the clock stands nothing is lost.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; a resort turned the wrong way round, $22.4M. What was set down
 since the clock last moved is turned where it stands or taken back whole, by two buttons under it, on its card, or by the turning key; what was done after it stays, each thing under its own
 number (`src/core/areas/undo.ts`). In the hand a resort that looks out on nothing says so in red, and what is wrong with a place is never the line that is cut. Undo: `justSet` null.
+**And Z goes back over the whole day** (2026-12-27, D319), in the zoo and on the island: with each press the last thing he laid, took up, moved, sold, built, fenced, painted or named, and all of its money, as if he had never done it, while what the
+clock has done since stays done (`src/core/frontback/since.ts`). It ends at the morning, and at a thing the clock has changed as well.
 
 **R360. What he has drawn is ground he means to use.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. No gold square lies under a coaster in chalk, in the zoo or on the island,
 nor there under a gondola half drawn. Undo: `chalkGround` empty.

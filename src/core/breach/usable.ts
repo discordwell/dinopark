@@ -11,6 +11,8 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
+import type { ChairPart } from '../../contract/ownPark.ts'
+import { chairParts, handAt } from './chair.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { doorstepOf } from '../../level/geometry.ts'
@@ -75,6 +77,8 @@ export type UpUsable =
   | { readonly kind: 'rope'; readonly line: number; readonly to: Spot; readonly mast: number; readonly at: Vec3 }
   /** R326: the brake of one of his coasters (train.ts), while its train stands and the brake is full. */
   | { readonly kind: 'brake'; readonly coaster: number; readonly at: Vec3 }
+  /** R402: in the cabin that goes to the high land's hall, its brake, its lamp or its crank (chair.ts). */
+  | { readonly kind: 'chair'; readonly line: number; readonly part: ChairPart; readonly at: Vec3 }
 /** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: HatchAt; readonly at: Vec3 }
@@ -190,6 +194,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
 /** What use works of his gondola from where he is, with how far off his look it is. */
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
 const ROPE_PITCH = -0.3
+/** R402: he looks at the lamp of the high land's cabin when it is no farther off his look than this, across, and he looks no farther down, radians. */
+const LAMP_LOOK = { across: 0.21, down: -0.22 } as const
 function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; readonly off: number }[] {
   if (b.cables === undefined && b.coasters === undefined) return []
   const lines = b.cables === undefined ? [] : (level.own?.lines ?? [])
@@ -218,6 +224,18 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
       add({ kind: 'rungs', line, up: false, to: { ...m.foot, y: groundAt(level, m.foot) }, mast: null, at: down }, offLook(m.at, yaw, m.foot))
       return
     }
+    if (up?.on === 'cabin' && n.chair !== undefined) {
+      if (up.line !== line) return
+      // What is worked in it is within an arm of him wherever he stands; what he has hold of stays in his hand, wherever he looks.
+      const held = b.useHeld && (n.chair.does === 'hangs' || (n.chair.does === 'stands' && (n.chair.pull ?? 0) > 0)) ? (n.chair.does === 'hangs' ? 'crank' : 'brake') : null
+      for (const part of chairParts(n.chair)) {
+        const p = handAt({ ...up.at, facing: up.facing }, part), off = offLook(at, yaw, p)
+        // The hand is for the brake and the crank; to the lamp it goes when he looks at the lamp and not only that way (by hand, 2026-12-27: with a pair on the stair he put the lamp out in place of letting go).
+        if (part === 'lamp' && (off > LAMP_LOOK.across || player.pitch < LAMP_LOOK.down)) continue
+        add({ kind: 'chair', line, part, at: p }, part === held && off < 1.9 ? -1 : off)
+      }
+      return
+    }
     if (up?.on === 'cabin') {
       if (up.line !== line || n.phase !== 'stuck' || n.cabin !== up.cabin || player.pitch < ROPE_PITCH) return
       // Hanging dead: the cable goes on over his head to a tower near enough. One who looks down over the side has no hand up at it.
@@ -230,7 +248,10 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
     c.stations.forEach((s, station) => {
       if (gap(at, s.at) > CABLE.deck.half + 4) return
       if (Math.abs(feet - s.deck) < 0.6) {
-        if (n.phase === 'still') {
+        // R402: the gate at the head of the stair to the high land's, from the deck or from the stair under it.
+        if (n.chair !== undefined && station === c.lift?.station && gap(at, s.stair.head) <= CLIMBS.reach) add({ kind: 'chair', line, part: 'gate', at: { ...s.stair.head, y: s.deck + 1 } })
+        // And it has no motor to start.
+        if (n.phase === 'still' && n.chair === undefined) {
           const pull = n.pull?.station === station ? n.pull.seconds / JOB.pullSeconds : 0, held = b.useHeld && pull > 0
           const bar = barOf(s.lever.at, s.lever.facing, at, pull)
           if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'cable', line, station, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
@@ -280,6 +301,8 @@ export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind)
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.hands === undefined) return null
   const { at, yaw } = b.player
+  // R402: let down into the hall in a cabin, nothing of the hall is in his reach yet.
+  if (b.player.up !== undefined && b.player.underground !== null) return null
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   if (armWants(b)) {

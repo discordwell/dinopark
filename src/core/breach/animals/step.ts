@@ -1221,7 +1221,7 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
   const att = attentionOf(t, a)
   if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
-  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes)
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes, t.input.chair)
   if (place === null) return null
   const { watches, ...rest } = a
   const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest

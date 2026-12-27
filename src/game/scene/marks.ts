@@ -96,7 +96,7 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
     depthWrite: false,
     transparent: true,
     blending: over ? T.NoBlending : T.AdditiveBlending,
-    uniforms: { depth: { value: print.depth }, size: { value: print.viewport } },
+    uniforms: { depth: { value: print.depth }, size: { value: print.viewport }, near: print.clip.near, far: print.clip.far },
     vertexShader: `
       attribute vec4 anchor;
       attribute vec3 tint;
@@ -110,15 +110,17 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
     fragmentShader: `
       uniform sampler2D depth;
       uniform vec2 size;
+      uniform float near, far;
       varying vec4 at;
       varying vec3 light;
       void main() {
         vec2 uv = at.w > .5 && at.w < 1.5 ? gl_FragCoord.xy / size : at.xy;
         float d = texture2D(depth, uv).r;
-        float scene = ${(P.near * P.far).toFixed(4)} / (${P.far.toFixed(4)} - d * ${(P.far - P.near).toFixed(4)});
+        // By this frame's planes: read by the mist's own, a lamp 45 metres off seen from over it had something 31 metres off before it (2026-12-27).
+        float scene = near * far / (far - d * (far - near));
         // A job's light (lens w 2) is hidden only by what stands nearer than the far plane's last metres: not by the far
         // forms drawn there (the shelter's board at its least size, the backdrop), larger than what they stand for.
-        if (d < 1. && scene < at.z && (at.w < 1.5 || scene < ${(P.far - JOB_LIGHT.farFormMetres).toFixed(4)})) discard;
+        if (d < 1. && scene < at.z && (at.w < 1.5 || scene < far - ${JOB_LIGHT.farFormMetres.toFixed(4)})) discard;
         const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
         ivec2 p = ivec2(gl_FragCoord.xy) % 4;
         float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;

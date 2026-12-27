@@ -80,7 +80,7 @@ export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): 
   // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
   // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND). R326: his coaster's train, heard across the park.
-  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : cue.line !== undefined && outLoud(cue.line) ? SPEECH_SOUND.thereLaw : cue.sound === 'way.hoist' || cue.sound === 'way.brood' || cue.sound === 'way.bells' ? HALL_SOUND.ways.law : { nearMetres: PLACE.nearMetres, power: 1 })
+  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : cue.line !== undefined && outLoud(cue.line) ? SPEECH_SOUND.thereLaw : cue.sound === 'way.hoist' || cue.sound === 'way.brood' || cue.sound === 'way.bells' ? HALL_SOUND.ways.law : cue.sound === 'lift.wheel' ? OWN_SOUND.lift.law : { nearMetres: PLACE.nearMetres, power: 1 })
   // What is over you has less of a side the more it is over you.
   const off = cue.over === undefined ? metres : Math.hypot(metres, cue.over)
   return {

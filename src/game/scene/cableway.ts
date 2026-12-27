@@ -8,7 +8,9 @@ import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { Cut } from '../../assets/looks/brochure/ink.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { NIGHT_ROPE, nightStation, nightTower } from '../../assets/looks/brochure/gondola/night.ts'
+import { hand as lift } from '../../assets/looks/brochure/lift/index.ts'
 import type { Cableway, OwnLevel } from '../../contract/ownPark.ts'
+import { CABLE } from '../../core/data/ownNight.ts'
 
 /** Metres of cable to a mesh. */
 const LENGTH = 24
@@ -29,6 +31,11 @@ export function drawCableways(own: OwnLevel | undefined): CablewaysDrawn {
   const line = (c: Cableway): void => {
     const inks = { cabins: lineInk[c.line.ink.cabins], towers: lineInk[c.line.ink.towers], lamps: lineInk[c.line.ink.lamps] }
     for (const s of c.stations) put('line.station', s.at.x, s.y, s.at.z, 0, (m) => nightStation(m, s, inks, c.line.name.toUpperCase().replace(/[^A-Z0-9 ]/g, '')))
+    // R402: the house over the shaft of the high land's hall, as that lies.
+    if (c.lift !== undefined) {
+      const { shaft: s } = c.lift, [sin, cos] = [Math.sin(s.facing), Math.cos(s.facing)], x = s.wheel.x - s.at.x, z = s.wheel.z - s.at.z
+      put('line.shaft', s.at.x, s.y, s.at.z, s.facing, (m) => lift.house(m, { wheel: [x * cos - z * sin, x * sin + z * cos], floor: s.floor - s.y, cable: s.floor - s.y + CABLE.hangM, inks }))
+    }
     for (const t of c.masts) put('line.tower', t.at.x, t.y, t.at.z, t.way, (m) => nightTower(m, t.head - t.y, t.high, inks))
     for (let from = 0; from < c.path.length; ) {
       const a = c.path[from]!

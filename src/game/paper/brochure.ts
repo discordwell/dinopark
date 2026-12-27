@@ -18,7 +18,7 @@ import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from
 import { drawGround, WAY } from './brochure/ground.ts'
 import { cross, deck, fence, gallery, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand, wayMark } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
-import { drawCable, drawGlass, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
+import { drawCable, drawGlass, drawStation, drawStop, drawTrack, wayStation } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
 
 export const SHEET_SHAPE = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
@@ -161,7 +161,7 @@ export const brochure: SheetDrawing = {
         }
       }),
     ].sort((a, b) => a.y - b.y)
-    const rides = (paper.rides ?? []).flatMap((ride, r) => ride.posts.flatMap((p, i) => (p.station ? [{ key: `ride:${r}:${i}`, name: ride.name, draw: () => drawStation(c, ride, i) }] : [])))
+    const rides = (paper.rides ?? []).flatMap((ride, r) => ride.posts.flatMap((p, i) => (p.station ? [{ key: `ride:${r}:${i}`, name: ride.name, draw: () => (p.way ? wayStation(c, ride, i) : drawStation(c, ride, i)) }] : [])))
     // R326: his coasters' rails under the cables, which hang over them; names keep off both.
     const tracks = paper.tracks ?? [], halls = (paper.glass ?? []).flatMap((g) => drawGlass(c, g)), run = [...halls, ...tracks.flatMap((t) => drawTrack(c, t))]
     for (const [t, track] of tracks.entries()) rides.push({ key: `track:${t}`, name: track.name, draw: () => drawStop(c, track) })
@@ -192,7 +192,8 @@ export const brochure: SheetDrawing = {
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
       ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: p.name ?? PLACE[p.kind], font: TYPE.name, size: 12.5 } : { text: p.name ?? PLACE[p.kind], font: TYPE.name, size: 14.5, ink: INK.cream } })),
       ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: LEAST_TYPE } : b.heart !== undefined ? { text: b.heart.name, font: TYPE.name, size: 11 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 12.5 : 11 } })),
-      ...rides.map((s) => ({ id: s.key, of: s.key, plate: false, set: { text: s.name, font: TYPE.name, size: LEAST_TYPE } })),
+      // The high land's old lift has no name (R402).
+      ...rides.filter((s) => s.name !== '').map((s) => ({ id: s.key, of: s.key, plate: false, set: { text: s.name, font: TYPE.name, size: LEAST_TYPE } })),
     ]
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)

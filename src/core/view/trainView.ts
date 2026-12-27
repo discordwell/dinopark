@@ -19,6 +19,7 @@ import { onRails } from '../breach/coasters.ts'
 import { brakeDown, coastersOf, hearsFar, onHigh, outOf, trainFronts, trainLit } from '../breach/train.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { overTheMist } from './cableView.ts'
+import { liftHigh } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** Cars farther than this are not in the frame, and so much farther from the head of the climb. */
@@ -71,7 +72,8 @@ export function coasterLamps(level: BreachLevel, b: BreachState): LampView[] {
 
 /** The night's lamps as he has them from the head of the climb: each that burns is a point of light, as far as the park goes. */
 export function lampsFromHigh(level: BreachLevel, b: BreachState, lamps: readonly LampView[]): readonly LampView[] {
-  if (onHigh(level, b.player) < 0.5) return lamps
+  // R402: and from the cabin over the high land.
+  if (onHigh(level, b.player) < 0.5 && !liftHigh(level, b)) return lamps
   const eye = yourEye(level, b.player)
   return lamps.map((l) => { const d = distance(l.at, eye); return l.on && l.far !== true && d > POINT.from && d < POINT.high ? { ...l, far: true, lightY: l.lightY ?? l.at.y } : l })
 }

@@ -97,4 +97,15 @@ export async function plan(h: See): Promise<void> {
   await press('.run-fold')
   await step(4)
   h.log('unfolded', await h.says('.run-offer'), '| hand', await h.says('.ar .tip'))
+  await h.page.keyboard.press('Escape'); await step(2)
+  await errs('before the seat')
+
+  // The front seat is spoken of on a morning after the night, and a press on the sentence goes to the ride.
+  await h.js((run) => { const r = run.run(), day = r.isle.day; r.isle = { ...r.isle, party: null, big: { came: day - 4 }, seat: { since: day, on: day }, crew: { ...(r.isle.crew ?? {}), men: [{ name: 'Reyes' }, { name: 'Dana' }] } } })
+  h.log('rides', await h.js((run) => run.isle().areas.map((a: any) => `${a.id}: ${(a.site.coasters ?? []).filter((c: any) => c.open !== undefined).length} coasters, ${(a.site.lines ?? []).filter((l: any) => l.open).length} gondolas`)))
+  for (let i = 0; i < 12; i++) { await step(5); const t = await h.says('.run-say, .run-line, .run-tell'); if (/front|cabin|gates/.test(t)) { h.log('seat', i, t); await h.shot('seat'); break } }
+  h.log('told', JSON.stringify(await h.js((run) => run.isle().seat)))
+  h.log('pressed', await h.js(() => { const e = [...document.querySelectorAll<HTMLElement>('div,span,button')].filter((x) => x.getClientRects().length > 0 && /before the gates/.test(x.innerText)).at(-1); e?.click(); return e?.className ?? null }))
+  await step(12)
+  await h.shot('seat-ride')
 }

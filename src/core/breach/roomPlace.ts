@@ -10,6 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
+import { LIFT } from '../data/chair.ts'
 import * as exact from '../geom/exactMath.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -125,7 +126,8 @@ const deeper = new WeakMap<RoomLevel, number>()
 export function depthUnder(level: BreachLevel, room: RoomLevel): number {
   let d = deeper.get(room)
   if (d === undefined) deeper.set(room, (d = Math.max(0, ...room.hatches.map((h) => -groundAt(level, h.at)))))
-  return d
+  // R402: a hall one is let down into from the cable lies deeper, so that the shaft is a shaft.
+  return d + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? LIFT.deeper : 0)
 }
 
 /** The point of the segment a-b nearest `p`. */

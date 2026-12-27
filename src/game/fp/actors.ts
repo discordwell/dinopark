@@ -19,7 +19,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
+import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NIGHT_PRINT, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
@@ -53,6 +53,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
+  /** How much farther than in the mist he sees this frame, metres. */
+  let farther = 0
   const shapes = farShapes()
   const turns = noticeYou()
   const rises = riseAndSettle()
@@ -128,6 +130,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
+      farther = NIGHT_PRINT.overMetres * (view.over ?? 0)
       pairs = []
       // A staging tool reads whose eyes were drawn this frame (tools/actors/rise-frames.ts); play never reads it.
       ;(globalThis as { __fpGazed?: string[] }).__fpGazed = gazed = []
@@ -268,7 +271,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
           gazed.push(e.key)
         }
         // Its body reads from afar whatever it does: asleep, eating or on its round is what a player watches for.
-        shapes.place(e, instance, eye, true, coat)
+        shapes.place(e, instance, eye, true, coat, farther)
         if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
         horror?.animal(e, instance)
         return
@@ -335,7 +338,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       // Round nineteen, step 2 (art/night-turns: "Force reads = true for the active pair including the turn beats"): a turned pair
       // hunter is always in its night body. Round eighteen's pale stagger was its absence: `struck`, `knockdown` and the hurt
       // gaits are not among NIGHT_BODY.clips, so the fog greyed the wounded one's own colours pale beside its darkened mate.
-      shapes.place(e, instance, eye, (turn !== undefined && PAIR.has(e.asset)) || reads(e, looking.has(e.key)), coat)
+      shapes.place(e, instance, eye, (turn !== undefined && PAIR.has(e.asset)) || reads(e, looking.has(e.key)), coat, farther)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else if (!horror?.struck(e, instance)) hits.flash(e, instance, now)
@@ -954,7 +957,11 @@ export const farFlash = { value: 0 }
  * Round ten, step 2 (NIGHT_BODY): one that `reads` is drawn, nearer, in the kit's own night stock with NIGHT_BODY defined
  * (the same uniforms), which darkens it and lets it cut the fog and the mist on its way out to the far shape.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean, coat?: Coat | null): void } {
+/*
+ * `farther`: how much farther than in the mist he sees from over it, metres (NIGHT_PRINT.overMetres by FirstPersonView.over): one within that
+ * stands where it stands. Drawn in at `depthMetres` it hung in the air before the trees between, and threw no shadow (2026-12-27).
+ */
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean, coat?: Coat | null, farther?: number): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   /** Art/night-turns: a painted large animal's meshes are drawn far even where a neck or horn lies past the camera plane. */
   const culled = new WeakMap<Mesh, boolean>()
@@ -989,9 +996,9 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     return body
   }
   return {
-    place(e, instance, eye, reads = false, coat = null) {
+    place(e, instance, eye, reads = false, coat = null, farther = 0) {
       if (e.asset === 'animal.compy') return
-      const { root } = instance
+      const { root } = instance, depth = FAR_SHAPES.depthMetres + farther
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
@@ -1008,12 +1015,12 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
         }
         return
       }
-      if (metres > FAR_SHAPES.depthMetres) {
-        const k = FAR_SHAPES.depthMetres / metres
+      if (metres > depth) {
+        const k = depth / metres
         root.position.set(eye.x + (root.position.x - eye.x) * k, eye.y + (root.position.y - eye.y) * k, eye.z + (root.position.z - eye.z) * k)
         root.scale.multiplyScalar(k)
       }
-      const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
+      const past = metres <= depth ? 0 : Math.min(1, (metres - depth) / Math.max(1, FAR_SHAPES.toMetres - depth))
       const opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
       let material = shape.get(instance)
       // Art/night-turns (`farAnimal`): the native moving silhouette, dark legs and underside, a middle tone and a band of its coat.
