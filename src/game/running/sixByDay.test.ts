@@ -68,6 +68,25 @@ describe('through the days, before the player\'s eyes', () => {
   })
 })
 
+it('has him who is pressed on his way stop to speak, and go on with his round after', () => {
+  const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), heard: Sentence[] = [], six = createSixByDay((s) => heard.push(s)), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
+  const frame = () => { tickRun(run); six.frame(groundOf(run), 0.1, 0.1, 30, () => true) }, at = (who: string) => six.where().find((m) => m.who === who)
+  while (hourAt(run.tick) < 8.8 || hourAt(run.tick) > 9) frame()
+  const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says: Sentence = { who: goer.who, text: 'x', told: { who, line: '1' } }
+  expect(six.at({ x: goer.x * 15, y: goer.z * 15 - 13 }, page)).toBe(who)
+  six.speaks(who, says)
+  for (let i = 0; i < 30; i++) frame()
+  expect(at(goer.who)).toMatchObject({ moves: false })
+  expect(Math.hypot(at(goer.who)!.x - goer.x, at(goer.who)!.z - goer.z)).toBeLessThan(3)
+  expect(six.says()?.text).toBe(`${goer.who}: “x”`)
+  expect(heard).toEqual([says])
+  for (let i = 0; i < 80; i++) frame()
+  expect(six.says()).toBeNull()
+  expect(Math.hypot(at(goer.who)!.x - goer.x, at(goer.who)!.z - goer.z)).toBeGreaterThan(20)
+  // From far off a press is for the pen beside him.
+  expect(six.at({ x: at(goer.who)!.x * 3, y: at(goer.who)!.z * 3 }, (x, z, y) => ({ x: x * 3, y: z * 3 - y * 3 }))).toBeNull()
+})
+
 it('has Dana take the other side of the bucket on some days, and one bucket between them', () => {
   const day = [0, 1, 2].find((d) => bucketOn(d, run.seed))!, two = [DANA, LINDQVIST].map((who) => sceneOf({ ...bare, day, hour: 17 }, who, true))
   if (!ownPen(bare, LINDQVIST)) return

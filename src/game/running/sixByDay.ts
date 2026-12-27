@@ -32,6 +32,8 @@ const GOES = 17, ONE = 4
 const PICK = 26, TALL = 13
 /** Seconds what he says stands over him, and seconds of it that are to have heard it. */
 const SAYS = 9, HEARD = 2
+/** Seconds he stops for it who is pressed on his way, his face to the player; and how much quicker he goes till he has caught up with his round. */
+const HALTS = 6, HURRIES = 1.6
 /** Hours the clock goes on between two frames that are more than a frame: the night of the zoo is over in a few seconds, and nobody is about then. */
 const JUMP = 0.7
 /** How much larger than he is his thing is drawn: life size it is a dot. */
@@ -162,7 +164,7 @@ export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
   return own && within(hour, HOURS.by) ? atGate(g, who, own, !abara || hour >= HOURS.tin[1]) : null
 }
 
-interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean }
+interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean; /** He has stopped to speak. */ halts: boolean }
 export interface SixByDay {
   /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
   frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean): void
@@ -210,8 +212,10 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
           if (!goal) continue
           // Before the player's eyes he comes from the lane he is on, or out of the yard.
           const door = house && cellMid(doorOf(house)), from: At = opens ? goal : k ?? (on(goal.x, goal.z) && door ? door : goal)
-          men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, idle: true }))
+          men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, idle: true, halts: false }))
         }
+        m.halts = talk?.who === who && talk.for < HALTS && (m.halts || m.moves)
+        if (m.halts) { Object.assign(m, { way: [], to: '', lane: false, moves: false, facing: TO_VIEW }); continue }
         if (round) {
           const d = Math.hypot(round.x - m.x, round.z - m.z)
           if (m.lane || d < ONE || (!on(m.x, m.z) && !on(round.x, round.z))) { Object.assign(m, { x: round.x, z: round.z, facing: round.facing, way: [], to, lane: true, moves: !round.idle, idle: round.idle }); continue }
@@ -225,7 +229,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         // The last step to a keeper who goes on himself is to where he is now.
         if (round && m.way.length) m.way[m.way.length - 1] = { x: round.x, z: round.z }
         if (!on(m.x, m.z) && !on(goalAt.x, goalAt.z)) { m.x = goalAt.x; m.z = goalAt.z; m.way = [] }
-        let left = GOES * life
+        let left = GOES * (round ? HURRIES : 1) * life
         m.moves = m.way.length > 0
         while (m.way.length && left > 0) {
           const next = m.way[0]!, d = Math.hypot(next.x - m.x, next.z - m.z)
@@ -253,7 +257,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: p.turn === undefined ? at.facing : TO_VIEW + p.turn, clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none' })
       }
       for (const [who, m] of men) {
-        const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane
+        const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane && !m.halts
         const aside = there ? (scene.bench ?? 0) * size : 0, at: Place ={ x: m.x + Math.cos(m.facing) * aside, z: m.z - Math.sin(m.facing) * aside, facing: m.facing }
         out.push({
           key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: at.x, y: 0.12, z: at.z }, facing: at.facing,
@@ -282,7 +286,8 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         const foot = page(m.x, m.z, 0), head = page(m.x, m.z, tall)
         if (!foot || !head) continue
         const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
-        if (high >= TALL && d < Math.min(near, high * 0.7)) { near = d; best = who }
+        // Whoever walks is some way on by the time the button goes down.
+        if (high >= TALL && d < Math.min(near, high * (m.moves ? 1.1 : 0.7))) { near = d; best = who }
       }
       return best
     },
