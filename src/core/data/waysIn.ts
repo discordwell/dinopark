@@ -32,8 +32,9 @@ export const WAY_BAYS = { plain: [0, 1, 2], thing: 3 } as const
 export const WAY_LAID = {
   /** The hall is laid no nearer to its own way's mouth than the first and no farther than the second, middle to mouth: so long is the passage, less the hall's half and a little more where it turns. */
   reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
-  /** How many places the hall is tried on. */
+  /** How many places the hall is tried on; and no nearer than this to either of its ends does it turn, where that can be had. */
   tries: 14,
+  turnsFrom: 10,
   /** So long it is to be, from the hall's door to its outer end: of the places the hall can stand and the ways it can face the one that comes nearest to that. */
   long: { feed: [55, 92], nest: [34, 54], nets: [55, 92] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
   /** One bay; its outer end and the square where it turns are pieces of their own, so far each from their middles. */
@@ -43,12 +44,14 @@ export const WAY_LAID = {
   /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end. */
   every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayIn, number>>,
   first: 2,
-  last: 2,
+  last: 1,
 } as const
 
 /** Its boards from the gate to the house (journey/waySigns.ts): metres along the way to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle they are tried; how far back along it whoever comes reads one; drawn so large; its posts, by its middle. */
 export const WAY_SIGN = { first: 24, every: 78, last: 30, off: [2.7, 3.3, 4, 4.8] as readonly number[], reads: 24, scale: 0.82, half: 0.87, post: 0.1, high: 3.8 } as const
 
+/** So far from sleep one that sleeps lifts its head: from there he has the longer part of it still to stop in (walked on the page, 2026-12-27: from its half on it was up in under a second). */
+export const WAY_LIFTS = 0.4
 /** What he does along any of them: how loud he is a second, by how he goes; standing still he is not heard. */
 export const WAY_LOUD = { crouch: 0.12, walk: 1, sprint: 3 } as const
 
@@ -63,7 +66,7 @@ export const NETS = { near: 5, wakes: 1.5, settles: 0.3, every: 12.5, blows: 5.4
  * nest: the small ones asleep in heaps. He is on his knees the whole way. Going by within `near` wakes them, in `wakes` seconds of moving; held still they settle. A heap that is up cries for `cries` seconds. The second one that
  * is up at once brings her: she stamps over him, the lamps go for `dark`, and what hunts overhead is called from `calls` metres. A heap is asleep again after `sleeps`.
  */
-export const NEST = { near: 2.7, wakes: 2.1, settles: 0.45, cries: 9, sleeps: 24, dark: 4.5, treads: [0.5, 1.5, 2.7] as readonly number[], calls: 60, again: 30 } as const
+export const NEST = { near: 3.4, wakes: 2.8, settles: 0.45, cries: 9, sleeps: 24, dark: 4.5, treads: [0.5, 1.5, 2.7] as readonly number[], calls: 60, again: 30 } as const
 
 /**
  * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it

@@ -370,7 +370,9 @@ function ownOff(plan: HallPlan | undefined, at: Vec2, mouth: Vec2, want: readonl
 }
 function ownLongOff(plan: HallPlan | undefined, at: Vec2, faces: number, mouth: Vec2, [least, most]: readonly [number, number]): number {
   const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, way = tunnelsOf(box, [mouth], doorsOf(plan, faces))[0]!, long = legsTo(mouth, way).reduce((s, [a, b]) => s + distance(a, b), 0)
-  return (throughHall(box, mouth, way) ? 500 : 0) + (long < least ? 2 * (least - long) : Math.max(0, long - most))
+  // A turn a few steps from either end is no way to be in, but a wall before one's nose (walked on the page, 2026-12-27).
+  const near = way.bend === undefined ? Infinity : Math.min(distance(way.mouth, way.bend), distance(way.bend, mouth))
+  return (throughHall(box, mouth, way) ? 500 : 0) + (near < WAY_LAID.turnsFrom ? 30 : 0) + (long < least ? 2 * (least - long) : Math.max(0, long - most))
 }
 
 /** R354: which way a hall lies: with its siren's wall where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */

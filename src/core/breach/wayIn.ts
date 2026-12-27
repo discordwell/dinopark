@@ -11,7 +11,7 @@ import type { PackSpecies } from '../../contract/park.ts'
 import type { WayNight } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS as DT } from '../data/scale.ts'
-import { FEED, NEST, NETS, WAY_LOUD } from '../data/waysIn.ts'
+import { FEED, NEST, NETS, WAY_LIFTS, WAY_LOUD } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
@@ -72,7 +72,7 @@ function asleepThere(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
     const gap = Math.abs(m - here.metres), was = stirs[i]!, by = gap > S.near ? 0 : (loud / S.wakes) * (1 - 0.55 * (gap / S.near))
     const now = clamp(was + (by > 0 ? by : -S.settles) * DT)
     stirs[i] = now
-    if (was < 0.5 && now >= 0.5) events.push({ kind: 'way', way: here.way, what: 'lifts', at: at(i) })
+    if (was < WAY_LIFTS && now >= WAY_LIFTS) events.push({ kind: 'way', way: here.way, what: 'lifts', at: at(i) })
     if (now < 1) return
     woke[i] = b.tick
     events.push({ kind: 'way', way: here.way, what: 'wakes', at: at(i) })

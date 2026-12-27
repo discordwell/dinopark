@@ -11,7 +11,7 @@ import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { FEED, NETS, WAY_LAID, WAY_OF, type WayIn } from '../data/waysIn.ts'
+import { FEED, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayIn } from '../data/waysIn.ts'
 import { distance } from '../geom/vec2.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -115,7 +115,7 @@ describe("an area's own way down (R402)", () => {
     expect(on.act.breach.horn !== undefined || on.events.some((e) => e.kind === 'way' && e.what === 'mother')).toBe(true)
     let still = 0
     const kind = goes(stood('hatchery', from), 200, (a) => {
-      if (Math.max(...(a.breach.rooms!.way?.stirs ?? [0])) >= 0.55) still = 1.4 * TICK_HZ
+      if (Math.max(...(a.breach.rooms!.way?.stirs ?? [0])) >= WAY_LIFTS + 0.2) still = 1.4 * TICK_HZ
       return still-- > 0 ? {} : toHall(a)
     })
     expect(kind.met).toContain('lifts')

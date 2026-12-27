@@ -22,12 +22,11 @@ export function wayBays(h: RoomHatch): readonly WayBay[] {
     for (let k = 0; k < n; k++) out.push({ metres: before + from + (k + 0.5) * bay, long: bay, leg })
     before += long
   })
-  // Something may happen in every so many of them, never by the door, at the outer end or beside the turn.
-  const by = (i: number): boolean => i > 0 && i < out.length - 1 && out[i - 1]!.leg === out[i]!.leg && out[i + 1]!.leg === out[i]!.leg
+  // Something may happen in every so many of them, never by the door or at the outer end.
   let since = L.every[way] - 1
   all = out.map((b, i) => {
     since++
-    const thing = i >= L.first && i < out.length - L.last && since >= L.every[way] && by(i)
+    const thing = i >= L.first && i < out.length - L.last && since >= L.every[way]
     if (thing) since = 0
     return { ...b, kind: thing ? WAY_BAYS.thing : WAY_BAYS.plain[(i * 2 + (i >> 2)) % WAY_BAYS.plain.length]! }
   })
