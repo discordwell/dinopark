@@ -24,6 +24,8 @@ export const HAMMER = { at: [0, 0.028, 0.017] as V, falls: 0.86 } as const
  * the last is, under the hammer. (Until 2026-12-27 the first stood at the top, and the one after it was seen under the hammer as that one went off.)
  */
 export const chamberAt = (k: number): number => (tau * (k + 1)) / 6
+/** The rod before the cylinder, as long as that is seen with the crane out, and how far a palm drives it. */
+export const ROD = { long: 0.072, stroke: 0.025 } as const
 export const TRIGGER = { at: [0, 0.012, -0.045] as V, draws: 0.5 } as const
 /** The grip's middle at its top and at its foot, for the hand round it. */
 export const GRIP = { top: [0, -0.004, 0.017] as V, foot: [0, -0.104, 0.052] as V, half: 0.0175 } as const
@@ -152,8 +154,8 @@ export function createRevolver(press: Press): RevolverParts {
   yoke.name = 'yoke'
   const rodCut = new Cut(press)
   rodCut.surface = tile.enamel
-  tube(rodCut, (i) => (i < 2 ? bright : edge), 0.0, -0.066, 0, 0.0036)
-  tube(rodCut, () => bright, -0.06, -0.072, 0, 0.0052)
+  tube(rodCut, (i) => (i < 2 ? bright : edge), 0.0, 0.006 - ROD.long, 0, 0.0036)
+  tube(rodCut, () => bright, 0.012 - ROD.long, -ROD.long, 0, 0.0052)
   const rod = rodCut.finish(false)
   rod.name = 'rod'
   const cylinder = new Group()

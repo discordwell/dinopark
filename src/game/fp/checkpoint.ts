@@ -152,6 +152,7 @@ export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHands
     shot: null,
     chambers: Array.from({ length: six }, (_, i) => (i >= six - inIt || (turns && i === 0) ? 'live' : 'empty')),
     open: 1 - share(full, T.shutSeconds),
+    ...(u > full && u < full + T.shutSeconds ? { shuts: true as const } : {}),
     loading: part === null || turns ? null : { of: 'round', share: part / HOME },
     palm: six - last,
     magazine: null,

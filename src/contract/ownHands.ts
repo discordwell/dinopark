@@ -66,6 +66,8 @@ export interface OwnHands {
   readonly shot: number | null
   /** The cylinder swung out and held up to be looked into, both hands on the gun: 0 shut, 1 open with the six chambers' mouths and rims facing the eye. */
   readonly open: number
+  /** It is being shut, his left hand pressing the cylinder home. Absent: it is not. */
+  readonly shuts?: true
   /** What the left hand does at the open cylinder: strikes the rod and goes to the coat for rounds, or brings one to the chamber before his thumb, home at share 1. Null: it only holds it. */
   readonly loading: { readonly of: 'cases' | 'round'; readonly share: number } | null
   /** Loose rounds lying in the left palm while the cylinder is open, the one between his fingers with them. */

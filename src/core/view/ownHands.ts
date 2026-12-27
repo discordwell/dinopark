@@ -181,6 +181,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     chambers: h.chambers,
     shot: ((s) => (s === null || s > 3 ? null : s))(secondsSince(b, h.shotAt)),
     open: h.open,
+    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}),
     loading: gun === 'revolver' ? loading : null,
     palm: gun === 'revolver' ? inPalm(h) : 0,
     ...casesBy(act),

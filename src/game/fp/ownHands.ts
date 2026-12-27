@@ -121,7 +121,7 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
       camera.updateMatrixWorld()
       const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
       const bottle = carried === undefined ? {} : { bottle: { parts: carried.parts, took: carried.took, ...(teat === null ? {} : { held: { at: seen(teat.at, camera), way: along(teat.way, camera), share: teat.share } }) } }
-      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) })
+      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) }, seconds)
     },
     flash: () => shot,
     dispose() {
