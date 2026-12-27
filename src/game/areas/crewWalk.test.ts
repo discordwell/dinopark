@@ -78,7 +78,7 @@ describe('after a hunt (R412)', () => {
     c.frame(hunted, 'landing', hunt.back + 1, 0, () => false, 0.1)
     const dana = c.where().find((m) => m.name === 'Dana')!, over = { x: dana.x * 10, y: dana.z * 10 }
     const says = c.under(over, page, hunted, 0.5)!.text
-    expect(says).toBe('Dana: “My first dart went past it. The second did not. I wish it had been the other way round.”')
+    expect(says).toBe('Dana: “Two darts, and Sprout lay down. I wish it had been sooner.”')
     // Gone over in passing he has not been heard.
     expect(c.under(null, page, hunted, 0.5)).toBeNull()
     expect(told).toEqual([])

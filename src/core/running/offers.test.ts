@@ -22,7 +22,7 @@ import { cashOf, type Offer, type Run } from './state.ts'
 
 /** A built zoo at the news, and `months` on. */
 function closing(months: number, seed = 2): Run {
-  const { run } = playRunning(seed, 'optimiser')
+  const { run } = playRunning(seed, 'optimiser', { answers: 'closed' })
   expect(run.stage).toBe('closing')
   for (let i = 0; i < months * DAY_TICKS && runs(run); i++) tickRun(run)
   return run

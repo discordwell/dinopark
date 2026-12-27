@@ -77,6 +77,8 @@ function hunter(e: Escape, b: Beast): void {
     b.preyUnit = -1
     set(e, b, 'hunt')
   }
+  // Whoever it was after is in a house, or another's: it turns to the next at once.
+  if (b.prey >= 0 && !about(e.guests[b.prey]!)) b.thinkAt = e.tick
   thinks(e, b)
   const g = b.prey >= 0 ? e.guests[b.prey]! : null
   if (!g || !about(g)) {

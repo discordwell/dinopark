@@ -18,6 +18,10 @@ export const CSS = `
 .ctl-bar{position:absolute;left:0;right:0;bottom:0;height:calc(92px*var(--u));display:flex;align-items:stretch;gap:calc(8px*var(--u));padding:calc(9px*var(--u)) calc(14px*var(--u));box-sizing:border-box;background:linear-gradient(${LOOK.panel}e6,${LOOK.panel});border-top:1px solid ${LOOK.panelLine}}
 .ctl-card{position:relative;display:flex;align-items:center;gap:calc(6px*var(--u));padding:0 calc(14px*var(--u)) 0 calc(4px*var(--u));min-width:calc(184px*var(--u));background:#0f1618;border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew};flex:0 0 auto}
 .ctl-card canvas{width:calc(66px*var(--u));height:calc(66px*var(--u));pointer-events:none}
+/* Four teams: their trucks smaller, so that all of the bar has its place. */
+.ctl-bar.many .ctl-card{min-width:0;padding-right:calc(9px*var(--u));gap:calc(2px*var(--u))}
+.ctl-bar.many .ctl-card canvas{width:calc(50px*var(--u));height:calc(50px*var(--u))}
+.ctl-bar.many .ctl-arms span{width:calc(94px*var(--u))}
 .ctl-card b{display:block;pointer-events:none}
 .ctl-card i{display:flex;align-items:center;gap:calc(4px*var(--u));height:calc(18px*var(--u));margin:calc(4px*var(--u)) 0 calc(12px*var(--u));font-style:normal;pointer-events:none}
 .ctl-card i s{width:calc(8px*var(--u));height:calc(8px*var(--u));background:${LOOK.crew};border-radius:50%}
@@ -133,7 +137,7 @@ export const callOf = (e: Escape, u: Unit, it: string): string => CALLS[({ lab: 
 export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {
   const root = document.createElement('div')
   const make = (cls: string, html = '', tag = 'div'): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
-  const bar = make('ctl-bar'), cards = new Map<number, HTMLElement>()
+  const bar = make(e.units.length > 4 ? 'ctl-bar many' : 'ctl-bar'), cards = new Map<number, HTMLElement>()
   const teams = e.units.filter((u) => u.kind === 'team').sort((p, q) => (numbers.get(p.id) ?? '').localeCompare(numbers.get(q.id) ?? ''))
   for (const u of teams) {
     const card = make('ctl-card')

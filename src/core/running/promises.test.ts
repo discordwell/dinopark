@@ -233,7 +233,7 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
   const none = { posts: [], next: 'station', of: null } as unknown as Parameters<typeof aimAt>[1]
   let refused = 0
   for (const seed of [2, 5]) {
-    const park = { ...playRunning(seed, 'optimiser', { days: 6 }).run.park, cashM: 60 }
+    const park = { ...playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }).run.park, cashM: 60 }
     for (let y = 1; y < 29; y += 3) for (let x = 1; x < 29; x += 3) {
       const at = { x: x + 0.5, y: y + 0.5 }, aim = aimAt(park, none, at)
       if (!aim?.fault) continue
@@ -255,7 +255,7 @@ const GROUND = 20
 it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
   let billed = 0
   for (const seed of [2, 4, 6]) {
-    const { run } = playRunning(seed, 'optimiser', { days: 6 }), park = { ...run.park, cashM: 60 }
+    const { run } = playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }), park = { ...run.park, cashM: 60 }
     const a = LINE_BUILDER.good(park, createRng(seed).fork('x'), 30)
     if (a?.type !== 'line' || a.do !== 'lay') continue
     const out = act(park, { ...a, set: { open: true } })
