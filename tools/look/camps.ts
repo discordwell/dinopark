@@ -28,7 +28,7 @@ import { firstLeg, keptIsle } from '../play/whose.ts'
 declare global { interface Window { __areas?: AreasHooks } }
 const args = process.argv.slice(2), out = args.find((a) => !a.startsWith('--')) ?? 'shots/camps', save = process.env.SAVE!
 const flag = (name: string): string | undefined => { const a = args.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a === undefined ? undefined : a.includes('=') ? a.slice(a.indexOf('=') + 1) : '' }
-const after = flag('after'), isle = after === undefined ? keptIsle(save) : null, only = flag('only')?.split(','), hour = Number(flag('hour') ?? 18.5), halves = (flag('half') ?? '60,150').split(',').map(Number), days = Number(flag('day') ?? 0)
+const after = flag('after'), build = flag('build')?.split(','), isle = after === undefined && !build ? keptIsle(save) : null, only = flag('only')?.split(','), hour = Number(flag('hour') ?? 18.5), halves = (flag('half') ?? '60,150').split(',').map(Number), days = Number(flag('day') ?? 0)
 if (typeof isle === 'string') throw new Error(isle)
 mkdirSync(out, { recursive: true })
 mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
@@ -59,7 +59,6 @@ function nightsOf(isle: Isle, off?: number): ReadonlyMap<string, BreachAct> {
   }
   return nights
 }
-const build = flag('build')?.split(',')
 
 await driveBuild(3000, async (page, url) => {
   page.setDefaultTimeout(600_000)
@@ -128,9 +127,10 @@ await driveBuild(3000, async (page, url) => {
       return campsNow(await whole(), hour).find((c) => only === undefined || only.includes(c.kind))!
     }
     const c = await evening(0), spots = roadSpots(c.by), was = (await whole()).cashM
-    await page.locator('[data-a="tab"][data-v="garden"]').first().evaluate((e) => (e as HTMLElement).click())
-    await step(0.3)
+    // The Garden is there once he has come down from over the whole island.
     await page.evaluate(({ at, half }) => window.__areas!.look({ x: at.x, z: at.z, half }), { at: c.at, half: 45 })
+    await step(0.5)
+    await page.locator('[data-a="tab"][data-v="garden"]').first().evaluate((e) => (e as HTMLElement).click(), undefined, { timeout: 30_000 })
     await step(0.3)
     for (const kind of build) {
       const on = await page.evaluate(({ x, z }) => window.__areas!.pageOf(x, z), c.at)
