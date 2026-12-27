@@ -67,7 +67,7 @@ import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } fro
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
-import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
+import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
 import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
 import { mendOrder } from '../../core/frontback/view.ts'
@@ -1268,7 +1268,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const site$ = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => doAct({ do: 'site', area: active, action })
   /** Refused, a piece says why beside the pointer already: nothing more is said of it. */
   const plants = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => {
-    if (tryAct(r.isle, { do: 'site', area: active, action }).ok) return site$(action)
+    const t = tryAct(r.isle, { do: 'site', area: active, action }), spot = action.type === 'decor' ? action.put[0]?.spot : undefined
+    // What costs a million or more says so where it stands: from high up it is a few pixels, and the press seemed to have done nothing (day-7, D361).
+    if (t.ok) return doAct({ do: 'site', area: active, action }, spot !== undefined && t.priceM >= 1 ? cellOfSpot(spot) : undefined)
     sound('ui.refuse')
     return false
   }
@@ -2552,7 +2554,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const snap = seat.on() ? null : roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
     const cabin = roped?.window()
-    hud.clears(cabin?.box ?? null)
+    hud.clears(cabin?.card ?? null)
     if (cabin) scene.closeUp(cabin.at, cabin.box)
     // Not while he looks out of the pen its card is of.
     const window_ = seat.on() ? null : card.window()

@@ -813,7 +813,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     },
     window() {
       const box = cardEl.window(), p = scene.testAt()
-      return box && p && test && test.till === null ? { box, at: { x: p.x, y: p.y, z: p.z, half: RIDE.half } } : null
+      return box && p && test && test.till === null ? { box, card: cardEl.el.getBoundingClientRect(), at: { x: p.x, y: p.y, z: p.z, half: RIDE.half } } : null
     },
     dispose() {
       window.removeEventListener('wheel', onWheel, { capture: true })

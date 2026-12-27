@@ -30,7 +30,7 @@ import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, STATUE_STANDS, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { namesOf } from '../../core/view/runWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -186,6 +186,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The moment the statue in hand shows, by `keyOf`; null: as its animal stands. */
   let which: string | null = null
   const keyOf = (h: Had): string => `${h.what}:${h.when}:${h.ride ?? ''}`
+  /**
+   * The statue he chose stands: the hand keeps the tile, and nobody, till he chooses whose the next is. From high up a statue is a few pixels, so the press seemed to have done nothing, and the next one
+   * bought another of the same for $1.5M (day-7, D361).
+   */
+  let stands = false
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
   /** What the last click laid. */
@@ -338,7 +343,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
-    if (held === null || held === 'take') return null
+    if (held === null || held === 'take' || stands) return null
     const park = host.park(), kind = held
     // Over what was laid a moment ago nothing is in hand: it would only say that something stands there.
     const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
@@ -450,6 +455,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
     // opened animals' cards and moved the view (day-3, 2026-12-25). Only a piece that stood already, taken up to go elsewhere, is put down there.
     if (moving) { moving = null; held = null }
+    else stands = p.kind === 'statue'
   }
 
   // ---------------------------------------------------------------- the piece looked at
@@ -535,9 +541,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // R420: what came along of the zoo's garden, a button for each look of it.
         if (came_.length) under += `<div class="gd-ask">${esc(BROUGHT.asks)}</div><div class="gd-pick">${came_.map((s, i) => `<button class="${ours && s.look === ours.look && s.ink === ours.ink ? 'on' : ''}" data-action="sort" data-i="${i}">${esc(BROUGHT.sort(s, s.n))}</button>`).join('')}</div><div class="gd-pick gd-had">${fresh}</div>`
         if (!out && !ours) under += picks(held, lookOf(held), inkOf(held))
-        if (held === 'statue' && !out) { const now = shown(park); under += `<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
+        if (held === 'statue' && !out) { const now = stands ? null : shown(park); under += `${stands ? `<div class="gd-ask">${esc(STATUE_STANDS)}</div>` : ''}<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         // R349: the mason asks which moment, of those it has had; of one nothing has happened to he asks nothing.
-        if (held === 'statue' && !out && !moving) under += livesOf(park)
+        if (held === 'statue' && !out && !moving && !stands) under += livesOf(park)
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = out ? undefined : EVERY[held]
@@ -551,6 +557,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))
       else if (held && held !== 'take') {
         const i = Number(data.i)
+        stands = false
         if (action === 'look') look.set(held, i)
         else if (action === 'ink') colour.set(held, i)
         else if (action === 'box') { box = i < 0 ? null : i; sort = null }
@@ -567,6 +574,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     },
     hold(kind) {
       gives = kind !== null && kind !== held
+      stands = false
       held = kind
       moving = null
       box = boxes(host.park(), kind)[0]?.id ?? null
@@ -601,6 +609,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       pointToGold()
       if (held === null) return null
       if (held === 'take') return point ? takes(point) : null
+      if (stands) return point ? { ghost: [], marks: [], after: host.park(), crossed: [], lines: [{ icon: null, text: STATUE_STANDS, bad: false }], foot: null, works: [] } : null
       const now = point ? planned(point)?.now : undefined
       if (now) return now
       // Nowhere to lay it just here: the lines still to be cut stand all the same.
