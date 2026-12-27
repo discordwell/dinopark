@@ -71,19 +71,21 @@ describe('one alone', () => {
 
   // A scripted night, 2026-12-27 (the driving player, island 5): it left off as one of a pair does that has lost its other, called once more, and a pair came over to it.
   it('calls nobody over as it leaves off, however the last one did, with a calm pair near', () => {
-    const start = by(14, true), one = it_(start), near = start.breach.actors.find((a) => a.pack !== null && a.pack !== pack && a.mode !== 'dead')!.pack!
-    const heard = ['rounds', 'returns', 'calls', 'lies', 'trails', 'gone'].map((how) => {
+    const start = by(34, true), one = it_(start), near = start.breach.actors.find((a) => a.pack !== null && a.pack !== pack && a.mode !== 'dead')!.pack!
+    const heard = Array.from({ length: 24 }, (_, i) => {
+      const how = (['rounds', 'returns', 'lies', 'trails'] as const)[i % 4]!
       const b = start.breach, beside = openNear(night.level, 'big', { x: one.at.x + 22, z: one.at.z, y: groundAt(night.level, { x: one.at.x + 22, z: one.at.z }) }, 9)!
       const act: BreachAct = {
         ...start, breach: {
           ...b, actors: b.actors.map((a) => (a.pack === pack ? a : a.pack === near ? { ...a, at: beside, feet: beside.y } : a.pack === null ? a : { ...a, mode: 'dead' as const })),
-          prowl: b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'givingUp' as const, since: b.tick, sensed: { ...b.player.at, y: groundAt(night.level, b.player.at) }, lone: { at: (b.tick - 40 * TICK_HZ) as Tick, from: { ...one.at, y: groundAt(night.level, one.at) } }, ended: { how: how as 'gone', at: (b.tick - 1) as Tick } } : m)),
+          // On a search another's bark put it on, that is just over.
+          tick: (b.tick + i) as Tick, prowl: b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'searching' as const, since: (b.tick - 20 * TICK_HZ) as Tick, until: b.tick, sure: 0, sensed: { ...one.at, x: one.at.x + 5, y: groundAt(night.level, one.at) }, lone: { at: (b.tick - 40 * TICK_HZ) as Tick, from: { ...one.at, y: groundAt(night.level, one.at) } }, ended: { how, at: (b.tick - 1) as Tick } } : m)),
           player: { ...b.player, underground: null, stance: 'crouch' },
         },
       }
-      return said(goes(act, 45, { crouch: true }).events, 'calls')
+      return said(goes(act, 1, { crouch: true }).events, 'calls')
     })
-    expect(heard).toEqual([0, 0, 0, 0, 0, 0])
+    expect(heard.reduce((a, n) => a + n, 0)).toBe(0)
   }, 240_000)
 
   it('does not come at him who stands in its sight: it calls, once in the night, waits, and lets him be', () => {

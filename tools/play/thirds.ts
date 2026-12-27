@@ -72,7 +72,7 @@ const row: { readonly ended: string | null; readonly minutes?: number } = playNi
 const many = (of: readonly string[]): string[] => [...new Set(of.filter((x, i) => of.indexOf(x) !== i))], all = [...cars.values()]
 const twice = [
   ...many([...sirens.values()].map((s) => s.own)).map((x) => `siren ${x}`), ...many(lids.flatMap((l) => (l.sight === null ? [] : [l.sight]))).map((x) => `lid ${x}`), ...many(all.flatMap((c) => c.had)).map((x) => `car ${x}`),
-  ...(all.filter((c) => c.coughs > 0).length > 1 ? ['cough'] : []), ...(all.filter((c) => c.died).length > 1 ? ['dead battery'] : []),
+  ...(all.filter((c) => c.coughs > 0).length > 1 ? ['cough'] : []), ...(all.filter((c) => c.died).length > 1 ? ['dead battery'] : []), ...(calls.length > 1 ? ['the lone one\'s call'] : []),
 ]
 const bare = lids.filter((l) => l.near === null && l.sight === null && l.seconds > 4).length
 console.log(JSON.stringify({ way, seed: Number(seed), ended: row.ended, minutes: row.minutes, lids: lids.map((l) => [l.leg, Math.round(l.seconds), l.near, l.sight]), sirens: [...sirens.values()].map((s) => [s.area, s.own, s.came, s.went]), cars: all.map((c) => [c.leg, c.number, c.coughs, c.died, c.had]), lone: calls, twice, bare }))
