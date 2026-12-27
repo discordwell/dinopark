@@ -213,10 +213,11 @@ export default define('keeper.terminal', (press, given) => {
     const flies = out ?? since, bright = out === null ? 0.1 : 0.34
     spark.visible = flies < bright
     spark.scale.setScalar(spark.visible ? (out === null ? 0.5 : 1.5) * (0.6 + 0.4 * Math.sin(flies * 90)) : 0.01)
-    spark.rotation.z = flies * 40
+    spark.rotation.z = spark.visible ? flies * 40 : 0
     drops.forEach((d, i) => {
-      d.visible = out !== null && out < 0.62
-      if (out !== null) d.position.set(EDGE - 0.07 - (0.25 + 0.2 * i) * out * (i % 2 ? 1 : 0.5), 1.23 + (0.9 - 0.22 * i) * out - 4.2 * out * out, -0.28 + (0.3 + 0.14 * i) * out)
+      const fell = out !== null && out < 0.62 ? out : 0
+      d.visible = fell > 0
+      d.position.set(EDGE - 0.07 - (0.25 + 0.2 * i) * fell * (i % 2 ? 1 : 0.5), 1.23 + (0.9 - 0.22 * i) * fell - 4.2 * fell * fell, -0.28 + (0.3 + 0.14 * i) * fell)
     })
     casing.rotation.z = 0.012 * jolts * Math.sin(at * 60)
     // Its own slat strains while he pulls, springs apart as the relay lets go of it, hangs by its ends a moment and drops.
