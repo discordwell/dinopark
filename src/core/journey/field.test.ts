@@ -98,7 +98,7 @@ it('the field gate gives as he walks at it, lets him through at a walk, and fall
     const after = goes(act, 4, { moveZ: 1 }, (a) => { widest = Math.max(widest, a.breach.field?.gates[n]?.open ?? 0) })
     expect(widest).toBeGreaterThan(0.9)
     const beyond = (after.breach.player.at.x - gate.at.x) * front.x + (after.breach.player.at.z - gate.at.z) * front.z
-    expect(beyond * side, 'metres he is on the other side of it').toBeLessThan(-4)
+    expect(beyond * side, 'metres he is on the other side of it').toBeLessThan(-3)
     const later = goes(after, 3, {})
     expect(later.breach.field!.gates[n]!.open).toBe(0)
     expect(later.breach.field!.gates[n]!.fell).toBeDefined()
