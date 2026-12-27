@@ -10,7 +10,7 @@ import type { Rides } from './struckOf.ts'
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const one = arg('one', '')
 if (one) {
-  const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } })
+  const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, ws: false, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } })
   const { struckIn } = (await server.ssrLoadModule('/tools/play/struckOf.ts')) as typeof import('./struckOf.ts')
   const [kind, seed] = one.split(':') as ['zoo' | 'island', string]
   await new Promise<void>((done) => { process.stdout.write(`ROW ${JSON.stringify(struckIn(kind, Number(seed), arg('dir', '')))}\n`, () => done()) })

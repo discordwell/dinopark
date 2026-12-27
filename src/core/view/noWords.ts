@@ -3,6 +3,7 @@
  * (src/game/builder/no.ts), in the words the hand has for it already. A button that only made a noise had brought a player near to closing
  * the game ("a refusing noise, no word why", day-4, 2026-12-26).
  */
+import { rideById } from '../frontback/rides.ts'
 import { LINE } from '../data/gondola.ts'
 import type { Action, Refusal } from '../frontback/actions.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
@@ -115,7 +116,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   tall: () => LINE_REFUSED.tall!,
   'half-line': () => LINE_REFUSED['half-line']!,
   'under-line': (r, { park }) => `${ride(park, 'lines')} goes over here, too low for that${r.cell >= 0 ? '' : ' to stand'}.`,
-  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : thingAt(park, r.cell) ?? (action?.type === 'line' ? 'the path to its stairs' : 'its own track')}: it wants ${Math.ceil(r.needM)} m there.` },
+  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : (r.by === undefined ? null : rideById(park, r.by)?.name) ?? thingAt(park, r.cell) ?? (action?.type === 'line' ? 'the path to its stairs' : 'its own track')}: it wants ${Math.ceil(r.needM)} m there.` },
   post: () => COASTER_REFUSED.post!,
   steep: () => 'Too steep for a train. The piece beside it would have to go along.',
   'half-track': () => COASTER_REFUSED['half-track']!,

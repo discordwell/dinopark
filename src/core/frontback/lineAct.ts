@@ -9,6 +9,7 @@ import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actio
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
+import { CABIN_CLEAR, crossedBy } from './coasterAct.ts'
 import { floorsOf, trackOver, wayDownOver } from './overhead.ts'
 import { prune } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
@@ -91,10 +92,12 @@ export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>):
 /** The first house a span's cabins would strike, or on the island what no cable passes over, or null. */
 export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
-  const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
+  const tracks = park.coasters?.length ? crossedBy(park, -1) : null, down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
   for (const { cell: c, h } of floorsOf(park, a, b)) {
     if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
+    // Over a train's riders, or under what its rails lie on.
+    for (const o of tracks?.get(c) ?? []) if (!o.cable && !o.glass && h < o.high + CABIN_CLEAR.under && h > o.low - CABIN_CLEAR.over) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABIN_CLEAR.under + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
     // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
     if (down) {
       const k = park.kind[c]!, needM = home.has(placeAt(park, c)?.key) && placeAt(park, c) ? 0 : isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0

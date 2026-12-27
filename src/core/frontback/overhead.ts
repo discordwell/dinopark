@@ -20,6 +20,21 @@ export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost
   return Array.from({ length: n + 1 }, (_, i) => { const p = ropeAt(rope, (rope.long * i) / n); return { cell: cellOf(Math.floor(p.x), Math.floor(p.y)), h: p.h - LINE.hangM } }).filter((p) => p.cell >= 0 && !own.has(p.cell))
 }
 
+const overKept = new WeakMap<readonly LinePost[], { readonly terrain: FbPark['terrain']; readonly over: readonly { readonly cell: number; readonly low: number; readonly high: number }[] }>()
+/** The squares the cabins of a line pass over on their way, and the least and the most their floor is over the ground of each. */
+export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'posts' | 'ring'>): readonly { readonly cell: number; readonly low: number; readonly high: number }[] {
+  const known = overKept.get(line.posts)
+  if (known?.terrain === park.terrain) return known.over
+  const all = new Map<number, { cell: number; low: number; high: number }>()
+  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, h } of floorsOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!)) {
+    const o = all.get(cell)
+    if (o) { o.low = Math.min(o.low, h); o.high = Math.max(o.high, h) } else all.set(cell, { cell, low: h, high: h })
+  }
+  const over = [...all.values()]
+  overKept.set(line.posts, { terrain: park.terrain, over })
+  return over
+}
+
 /** A cable too low for glass to go under it: whose it is, and the squares of the mouths it goes to; its way down to its own is no fault. */
 interface Low { readonly line: number; readonly mouths: readonly number[] }
 export type Hanging = ReadonlyMap<number, readonly Low[]>
@@ -65,5 +80,5 @@ export const TRACK_SLACK = 1.2
 /** Whether what stands so many metres tall on a square, or people who need as many, would be struck by a train that passes there already; `but`: a coaster that is being changed. */
 export function trackOver(park: FbPark, cell: number, tallM: number, but = -1): Refusal | null {
   if (!park.coasters?.length) return null
-  return crossedBy(park, but).get(cell)?.some((o) => !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell } : null
+  return crossedBy(park, but).get(cell)?.some((o) => !o.cable && !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell } : null
 }

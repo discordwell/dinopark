@@ -15,7 +15,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import { COASTER_RUN } from '../../core/data/coaster.ts'
 import { pointAt, runOf } from '../../core/frontback/coaster.ts'
 import type { TrackNode, Way8 } from '../../core/frontback/park.ts'
-import { spotsOf } from '../../game/builder/coasterScene.ts'
+import { spotsOf } from '../../game/builder/rideWays.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search)

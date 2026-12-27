@@ -140,7 +140,7 @@ export type Refusal =
   | { readonly code: 'half-line' }
   | { readonly code: 'under-line'; readonly cell: number }
   /** R324, a coaster: too low over what stands on `cell`, which wants `needM` metres; no ground for a post within reach there; a piece that climbs or falls more than a train can; a track that does not come home; and what would stand in a standing one's way. */
-  | { readonly code: 'low'; readonly cell: number; readonly needM: number }
+  | { readonly code: 'low'; readonly cell: number; readonly needM: number; /** The ride it is too low over. */ readonly by?: number }
   | { readonly code: 'post'; readonly cell: number }
   | { readonly code: 'steep'; readonly cell: number }
   | { readonly code: 'half-track' }

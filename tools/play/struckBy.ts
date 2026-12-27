@@ -3,50 +3,10 @@
  * above nobody saw a fence across a track; from its front seat he goes through it. A check's own, nothing in the game asks it.
  */
 import { InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from 'three'
-import { cabinAt, roundFor } from '../../src/core/frontback/cabins.ts'
-import { runFor } from '../../src/core/frontback/coaster.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
-import { spotsOf } from '../../src/game/builder/coasterScene.ts'
-import { cabinPlace } from '../../src/game/builder/gondolaScene.ts'
+import { slotsOf, type Slot } from '../../src/game/builder/rideWays.ts'
 
-/** The room a train takes, metres to each side of the middle of its track, from over the rails to over the riders' heads; and a cabin, from under its floor to under its grip. */
-export const ROOM = { train: { wide: 1.45, from: 0.5, to: 2.9 }, cabin: { wide: 2.0, from: -4.1, to: -1.1 }, long: 1 } as const
-
-export interface Slot { readonly ride: number; readonly s: number; readonly at: Vector3; readonly x: Vector3; readonly y: Vector3; readonly z: Vector3; readonly half: Vector3 }
-const slot = (ride: number, s: number, foot: Vector3, x: Vector3, y: Vector3, z: Vector3, room: { readonly wide: number; readonly from: number; readonly to: number }): Slot =>
-  ({ ride, s, at: foot.clone().addScaledVector(y, (room.from + room.to) / 2), x, y, z, half: new Vector3(room.wide, (room.to - room.from) / 2, ROOM.long) })
-
-/** The room of every ride that stands, as boxes one after another along its way. */
-export function slotsOf(park: FbPark): Slot[] {
-  const out: Slot[] = []
-  for (const c of park.coasters ?? []) {
-    const run = runFor(c)
-    if (!run) continue
-    const spots = spotsOf(run.points, run.whole)
-    for (let i = 1; i < spots.length; i++) {
-      const a = spots[i - 1]!, b = spots[i]!, from = new Vector3(...a.at), to = new Vector3(...b.at), n = Math.max(1, Math.ceil(from.distanceTo(to) / (2 * ROOM.long)))
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n, mix = (p: readonly [number, number, number], q: readonly [number, number, number]): Vector3 => new Vector3(...p).lerp(new Vector3(...q), t).normalize()
-        const z = mix(a.ahead, b.ahead), y = mix(a.up, b.up), x = new Vector3().crossVectors(y, z).normalize()
-        out.push(slot(c.id, run.points[i - 1]!.s + (run.points[i]!.s - run.points[i - 1]!.s) * t, from.clone().lerp(to, t), x, y, z, ROOM.train))
-      }
-    }
-  }
-  for (const l of park.lines ?? []) {
-    // Where a cabin is through one whole round, a tick at a time.
-    const round = roundFor(park, l)
-    let last: Vector3 | null = null
-    for (let t = 0; t < round.ticks; t++) {
-      const c = cabinAt(round, l, 0, t), p = cabinPlace(park, l, c), at = new Vector3(p.x, p.y, p.z)
-      if (last && last.distanceTo(at) < 1.2) continue
-      last = at
-      const z = new Vector3(Math.sin(p.facing), 0, Math.cos(p.facing)), y = new Vector3(0, 1, 0)
-      out.push(slot(l.id, c.s, at, new Vector3().crossVectors(y, z), y, z, ROOM.cabin))
-    }
-  }
-  return out
-}
 
 const e1 = new Vector3(), e2 = new Vector3(), e3 = new Vector3(), n = new Vector3(), axis = new Vector3()
 /** Whether a triangle, in a box's own axes with the box at the middle, reaches into it. */
@@ -66,10 +26,10 @@ export function reaches(a: Vector3, b: Vector3, c: Vector3, h: Vector3): boolean
 export interface Struck { readonly ride: number; /** Squares along it. */ readonly s: number; /** What was struck, as whoever asks calls it. */ readonly what: string; readonly at: readonly [number, number, number] }
 const GRID = 8
 /**
- * Everything among `things` that a ride of the park goes through, once each for each ride. `own`: what a thing is a part of the ride itself of (its
- * rails lie under its wheels, its station stands round it) is asked too, so a leg of its own track across another piece of it is found; rails are not, for they are lower than the room.
+ * Everything among `things` that a ride of the park goes through, once each for each ride: its own station, its towers and the legs of its own track too. Its rails
+ * lie lower than its room, and its own cable is let be.
  */
-export function struckBy(park: FbPark, things: Iterable<{ readonly what: string; readonly object: Object3D }>, passes: (what: string, ride: number, s: number) => boolean = () => false): Struck[] {
+export function struckBy(park: FbPark, things: Iterable<{ readonly what: string; readonly object: Object3D }>): Struck[] {
   const slots = slotsOf(park), grid = new Map<number, Slot[]>(), cell = (x: number, z: number): number => Math.floor(x / GRID) * 4096 + Math.floor(z / GRID)
   for (const s of slots) for (const [dx, dz] of [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]] as const) {
     const k = cell(s.at.x + dx, s.at.z + dz), of = grid.get(k)
@@ -99,7 +59,7 @@ export function struckBy(park: FbPark, things: Iterable<{ readonly what: string;
           if (top < 0.6) continue
           for (let x = Math.floor(x0 / GRID); x <= Math.floor(x1 / GRID); x++) for (let z = Math.floor(z0 / GRID); z <= Math.floor(z1 / GRID); z++) for (const s of grid.get(x * 4096 + z) ?? []) {
             const key = `${s.ride}|${what}`
-            if (out.has(key) || passes(what, s.ride, s.s)) continue
+            if (out.has(key) || what === `cable ${s.ride}`) continue
             for (let k = 0; k < 3; k++) { const d = q[k]!.subVectors(p[k]!, s.at); q[k]!.set(d.dot(s.x), d.dot(s.y), d.dot(s.z)) }
             if (reaches(q[0], q[1], q[2], s.half)) out.set(key, { ride: s.ride, s: s.s, what, at: [s.at.x, s.at.y, s.at.z] })
           }

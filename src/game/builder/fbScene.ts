@@ -40,6 +40,7 @@ import { SCENERY, SPOT, takesCorner } from '../../core/data/scenery.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { stationsIn } from '../../core/frontback/rides.ts'
 import { across, cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
+import { rideRoomOf } from './rideRoom.ts'
 import { clearOf } from './walkLife.ts'
 
 const M = CELL_WORLD_METRES
@@ -656,6 +657,7 @@ export function fbMeadow(park: FbPark): MeadowView {
     keepFree: [],
     ...(park.decor?.length ? { over: laidGround(park) } : {}),
     ...wearsOnWalks(park),
+    ...((rides) => (rides ? { rides } : {}))(rideRoomOf(park)),
   }
   meadows.set(park, out)
   return out

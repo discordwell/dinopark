@@ -71,7 +71,7 @@ if (view === 'station') {
   const mpp = (2 * half) / innerHeight, wide = Math.max(hand.cable.wide, 1.4 * mpp), g = GONDOLA.gaugeM
   const rope = new Cut(stock)
   const at = (i: number, s: number): [number, number, number] => [hung[i]!.x + Math.cos(ways[i]!) * g * s, hung[i]!.y, hung[i]!.z - Math.sin(ways[i]!) * g * s]
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const long = Math.hypot(hung[i + 1]!.x - hung[i]!.x, hung[i + 1]!.z - hung[i]!.z); span(rope, hand.cable.ink, wide, at(i, s), at(i + 1, s), 5 * (long / 192) ** 2) }
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const long = Math.hypot(hung[i + 1]!.x - hung[i]!.x, hung[i + 1]!.z - hung[i]!.z); const a = at(i, s), b = at(i + 1, s); span(rope, hand.cable.ink, wide, a, b, (t) => a[1] + (b[1] - a[1]) * t - 20 * (long / 192) ** 2 * t * (1 - t)) }
   still.add(rope.finish())
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) for (const f of [0.28, 0.76]) {
     const a = at(i, s), b = at(i + 1, s), k = s > 0 ? f : f - 0.12, long = Math.hypot(b[0] - a[0], b[2] - a[2]), turn = Math.atan2(b[0] - a[0], b[2] - a[2])

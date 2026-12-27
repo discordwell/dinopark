@@ -19,6 +19,7 @@ import { createCoasterScene } from '../../src/game/builder/coasterScene.ts'
 import { dayPlanner } from '../../src/game/builder/dayPlan.ts'
 import { fbEntities, fbExhibits, fbMeadow } from '../../src/game/builder/fbScene.ts'
 import { createGondolaScene } from '../../src/game/builder/gondolaScene.ts'
+import { clearInside, rideRoomOf } from '../../src/game/builder/rideRoom.ts'
 import { splitStill } from '../../src/game/builder/still.ts'
 
 export interface Standing { readonly what: string; readonly object: Object3D }
@@ -41,6 +42,7 @@ function* entities(all: readonly EntityView[], park: FbPark): Generator<Standing
     if (e.asset === 'ground.park' || e.asset === 'ground.suburb' || !at.some((p) => Math.abs(p.x - e.at.x) < BY && Math.abs(p.z - e.at.z) < BY)) continue
     const object = new Group(), layer = createEntityLayer(object, { instanced: new Set() })
     layer.sync([e])
+    clearInside(object, rideRoomOf(park))
     yield { what: `${e.asset} ${e.key}`, object }
     layer.dispose()
   }
@@ -56,7 +58,11 @@ function* rides(park: FbPark): Generator<Standing> {
   for (const l of park.lines ?? []) {
     const scene = createGondolaScene()
     scene.frame({ park, lines: [l], drawn: null, resting: new Set([l.id]), clock: 0, test: null, half: NEAR, mpp: 0.07 }, 0)
+    // Its cable apart: it goes over its own cabins, hand's breadths from their roofs.
+    const cable = new Group()
+    for (const o of [...scene.still.children]) if (o.name === 'cable') cable.add(o)
     yield { what: `line ${l.id}`, object: scene.still }
+    yield { what: `cable ${l.id}`, object: cable }
     scene.dispose()
   }
 }

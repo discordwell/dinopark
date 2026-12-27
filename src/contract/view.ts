@@ -1159,12 +1159,24 @@ export interface GroundBox {
   readonly max: { readonly x: number; readonly z: number }
 }
 
+/** The room the rides of a site take on their way (game/builder/rideRoom.ts, R405): what the day draws keeps out of it. */
+export interface RideRoom {
+  /** Changes with the rides. */
+  readonly key: string
+  /** Whether a ride goes within `r` metres of a place on the plan, somewhere between `low` and `top` over the ground. */
+  strikes(x: number, z: number, r: number, low: number, top: number): boolean
+  /** The same entities, a fence open where a ride goes through it, and without what the day would set in its way. */
+  clears(all: readonly EntityView[]): readonly EntityView[]
+}
+
 /** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
 export interface MeadowView {
   /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
   readonly over?: readonly Disc[]
   /** R350: what the day's stands, parasols and flags wear where they stand on a square of somebody's corner (core/data/corners.ts wearCode). */
   readonly wears?: ReadonlyMap<number, number>
+  /** Where the rides that stand go through (R405). */
+  readonly rides?: RideRoom
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

@@ -26,7 +26,6 @@ import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../
 import type { Stage } from '../../gfx/stage.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
-import { trialLens } from './seatTrial.ts'
 import { cratesAt } from './areaEntities.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
 
@@ -384,10 +383,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       haul(life)
       st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds })
       place()
-      const seated = trialLens(scene, [...pictures.values()].map((p) => p.mesh))
-      if (seated) stage.useCamera(seated)
       stage.render()
-      if (seated) stage.useCamera(camera)
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
     whole(aspect, wide = 0) {

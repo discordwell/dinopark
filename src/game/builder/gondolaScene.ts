@@ -6,21 +6,20 @@
 import { BufferAttribute, Group, type Mesh, type Object3D } from 'three'
 import { batchCopies, lookStock } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
-import { GONDOLA, gondola, lineInk, span, themeBoard, wayPast, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
+import { GONDOLA, gondola, lineInk, span, themeBoard, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { RideRoom } from '../../contract/view.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cabinAt, roundFor, type CabinAt } from '../../core/frontback/cabins.ts'
-import { headM, postAt, postersOf, sagOf as hangs } from '../../core/frontback/line.ts'
+import { cabinAt, roundFor } from '../../core/frontback/cabins.ts'
+import { postersOf } from '../../core/frontback/line.ts'
 import { blindsDown, inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
+import { rideRoomOf } from './rideRoom.ts'
+import { IN_GLASS_GAUGE, beside, cabinPlace, cableY, gaugesOf, hungOf, waysOf, type Placed, type Shape } from './rideWays.ts'
 import { layFrames, mouthWays, panesOf } from './tunnelScene.ts'
-import { frontIs, seatTrial } from '../areas/seatTrial.ts'
 import type { FbLine, FbPark, LinePost, Turn } from '../../core/frontback/park.ts'
-
-type Land = Pick<FbPark, 'terrain'>
-type Shape = Pick<FbLine, 'posts' | 'ring'>
 
 /** A line only drawn, or a standing one while a post of it is in hand. */
 export interface DrawnLine extends Shape {
@@ -51,7 +50,7 @@ export interface GondolaModel {
   readonly half: number
   readonly mpp: number
 }
-export interface Placed { readonly x: number; readonly y: number; readonly z: number; readonly facing: number }
+export type { Placed } from './rideWays.ts'
 
 const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
@@ -59,14 +58,6 @@ const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
 const CHALK = { ink: [1, 0.985, 0.93], share: 0.5, held: 0.34 }
 
-const hungOf = (land: Land, line: Shape): HungAt[] => line.posts.map((p) => { const at = postAt(p); return { x: at.x * M, z: at.y * M, y: headM(land, p) } })
-const waysOf = (hung: readonly HungAt[], ring: boolean): number[] => hung.map((h, i) => {
-  const n = hung.length
-  return wayPast(i > 0 ? hung[i - 1]! : ring && n > 1 ? hung[n - 1]! : null, h, i < n - 1 ? hung[i + 1]! : ring && n > 1 ? hung[0]! : null)
-})
-/** A cable's place at a post, `side` (1 out, -1 home) of the line's middle. */
-const beside = (h: HungAt, way: number, side: number): [number, number, number] => [h.x + Math.cos(way) * GONDOLA.gaugeM * side, h.y, h.z - Math.sin(way) * GONDOLA.gaugeM * side]
-const sagOf = (line: Shape, i: number, a: HungAt, b: HungAt): number => hangs(line.posts, i, Math.hypot(a.x - b.x, a.z - b.z) / M)
 const framesOf = (ink: LineInks): { frame: string; trim: string } => ({ frame: ink.towers, trim: ink.cabins })
 const inksOf = (ink: FbLine['ink']): LineInks => ({ cabins: lineInk[ink.cabins], towers: lineInk[ink.towers], lamps: lineInk[ink.lamps] })
 
@@ -87,31 +78,12 @@ function mouthPost(m: Cut, h: HungAt, way: number, ink: LineInks): void {
   m.at([h.x, 0, h.z], way, () => {
     for (const s of [-1, 1]) {
       m.post(ink.towers, s * GONDOLA.gaugeM * 2.05, 0, 0, 0.8, h.y + 1.4, 0.6, 8)
-      m.disc(ink.lamps, s * GONDOLA.gaugeM, h.y + 0.5, 0, 0.9, 0.9, 10)
+      m.disc(ink.lamps, s * IN_GLASS_GAUGE, h.y + 0.5, 0, 0.9, 0.9, 10)
     }
     m.beam(ink.towers, [-GONDOLA.gaugeM * 2.05, h.y + 1.2, 0], [GONDOLA.gaugeM * 2.05, h.y + 1.2, 0], 0.7)
   })
 }
 const spring = (t: number): number => (t >= 1 ? 1 : 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2)
-
-/** Where a cabin hangs from its cable, and the way it looks. */
-export function cabinPlace(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way' | 'stand' | 'turns' | 't'>): Placed {
-  const hung = hungOf(land, line), ways = waysOf(hung, line.ring), n = hung.length
-  if (at.stand !== null && at.turns) {
-    // Round the wheel at the line's end: in on one side, a stand, out on the other.
-    const h = hung[at.stand]!, way = ways[at.stand]!, first = at.stand === 0
-    const u = at.t < 0.3 ? at.t / 0.3 * 0.5 : at.t > 0.7 ? 0.5 + ((at.t - 0.7) / 0.3) * 0.5 : 0.5, a = Math.PI * u
-    const across = first ? -Math.cos(a) : Math.cos(a), ahead = first ? -Math.sin(a) : Math.sin(a), g = GONDOLA.gaugeM
-    return { x: h.x + (Math.cos(way) * across + Math.sin(way) * ahead) * g, y: h.y, z: h.z + (-Math.sin(way) * across + Math.cos(way) * ahead) * g, facing: first ? way + Math.PI - a : way - a }
-  }
-  let s = at.s, i = 0
-  const long = (k: number): number => Math.hypot(hung[k]!.x - hung[(k + 1) % n]!.x, hung[k]!.z - hung[(k + 1) % n]!.z) / M
-  const spans = line.ring ? n : n - 1
-  while (i < spans - 1 && s > long(i)) { s -= long(i); i++ }
-  const j = (i + 1) % n, t = Math.min(1, Math.max(0, s / Math.max(1e-6, long(i))))
-  const a = beside(hung[i]!, ways[i]!, at.way), b = beside(hung[j]!, ways[j]!, at.way), facing = Math.atan2(b[0] - a[0], b[2] - a[2])
-  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t - sagOf(line, i, hung[i]!, hung[j]!) * 4 * t * (1 - t), z: a[2] + (b[2] - a[2]) * t, facing: at.way > 0 ? facing : facing + Math.PI }
-}
 
 export interface GondolaScene {
   readonly still: Group
@@ -140,10 +112,12 @@ export function createGondolaScene(): GondolaScene {
   const drop = (a: AssetInstance): void => { a.root.removeFromParent(); a.dispose() }
   const scaleOf = (half: number): number => Math.min(2.2, Math.max(1, half / 46))
 
-  const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean): void => {
+  /** `gauge`: how far from its middle its cables go past it: a tower's arms reach out as far. */
+  const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean, room: RideRoom | null = null, gauge: number = GONDOLA.gaugeM): void => {
     if (p.what === 'mouth') return mouthPost(m, h, way, ink)
-    if (p.what === 'mast') return m.at([h.x, h.y - GONDOLA.headM[p.high ? 'high' : 'low'], h.z], way, () => gondola.tower(m, p.high, ink))
-    m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink))
+    if (p.what === 'mast') return m.at([h.x, h.y - GONDOLA.headM[p.high ? 'high' : 'low'], h.z], way, () => gondola.tower(m, p.high, ink), [gauge / GONDOLA.gaugeM, 1, 1])
+    const c = Math.cos(YAW[p.turn]), s = Math.sin(YAW[p.turn])
+    m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink, (x, z, low, top) => !room?.strikes(h.x + x * c + z * s, h.z - x * s + z * c, 0.5, low, top)))
     m.at([h.x, 0, h.z], last ? way + Math.PI : way, () => gondola.wheel(m, ink))
   }
   /** Over each station of a line on the posters, towards who looks at the plan (R366). */
@@ -151,10 +125,10 @@ export function createGondolaScene(): GondolaScene {
     if (who.length) line.posts.forEach((p, i) => { if (p.what === 'station') m.at([hung[i]!.x, 0, hung[i]!.z], Math.PI / 4, () => themeBoard(m, who, ink)) })
   }
   const cable = (m: Cut, line: Shape, hung: readonly HungAt[], ways: readonly number[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
-    const n = hung.length
+    const n = hung.length, gauges = gaugesOf(line, hung)
     for (let i = 0; i < (line.ring && n > 2 ? n : n - 1); i++) {
       const j = (i + 1) % n
-      for (const side of line.ring && n > 2 ? [1] : [1, -1]) span(m, inkOf(i, j), wide, beside(hung[i]!, ways[i]!, side), beside(hung[j]!, ways[j]!, side), sagOf(line, i, hung[i]!, hung[j]!))
+      for (const side of line.ring && n > 2 ? [1] : [1, -1]) span(m, inkOf(i, j), wide, beside(hung[i]!, ways[i]!, side, gauges[i]!), beside(hung[j]!, ways[j]!, side, gauges[j]!), (t) => cableY(line, hung, i, j, t), 16)
     }
   }
 
@@ -171,8 +145,8 @@ export function createGondolaScene(): GondolaScene {
         stoodKey = key
         stood.forEach(drop)
         stood = m.lines.map((l) => {
-          const hung = hungOf(park, l), ways = waysOf(hung, l.ring), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
-          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1)); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
+          const hung = hungOf(park, l), ways = waysOf(hung, l.ring), gauges = gaugesOf(l, hung), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
+          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
         })
@@ -184,7 +158,7 @@ export function createGondolaScene(): GondolaScene {
         ropeKey = rk
         ropes.forEach(drop)
         ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, l, hung, waysOf(hung, l.ring), wide)) })
-        for (const a of ropes) still.add(a.root)
+        for (const a of ropes) { a.root.name = 'cable'; still.add(a.root) }
       }
 
       // The drawn line: each post its own piece, so that one more is one more, rising out of the ground as it is clicked.
@@ -237,7 +211,6 @@ export function createGondolaScene(): GondolaScene {
         const round = roundFor(park, l), at: Placed[] = []
         for (let i = 0; i < l.cabins; i++) {
           const c = cabinAt(round, l, i, m.clock), p = cabinPlace(park, l, c), o = cars!.copies[k++]!.root
-          if (seatTrial()) frontIs(l.id, i, o, c.s, c.stand !== null)
           at.push(p)
           o.position.set(p.x, p.y, p.z)
           // It swings a little as it goes, and stands still in a station.

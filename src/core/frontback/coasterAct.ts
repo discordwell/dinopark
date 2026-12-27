@@ -12,7 +12,7 @@ import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { postFault, standsM } from './lineAct.ts'
-import { TRACK_SLACK, cableOver, trackOver, wayDownOver } from './overhead.ts'
+import { TRACK_SLACK, cabinsOver, cableOver, trackOver, wayDownOver } from './overhead.ts'
 import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
@@ -90,20 +90,26 @@ export function needsAt(park: FbPark, cell: number, own: number): { readonly m: 
   return { m: land }
 }
 
-/** Where other track, a standing coaster's or this one's own, already passes, by cell. */
-export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number; readonly glass?: true }[]>
+/** Where other track, a standing coaster's or this one's own, already passes, by cell; and where the cabins of a gondola do (`cable`), as the track they are to it. */
+export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number; readonly glass?: true; readonly cable?: true; /** Which ride it is; absent: its own track. */ readonly by?: number }[]>
+/**
+ * Metres between a cabin's floor and the rails of a track that goes over the cabins there, and that goes under them (R405: from the front seat one went through a
+ * cabin). Over: the cabin, its cable, and what the rails lie on. Under: the people in the train.
+ */
+export const CABIN_CLEAR = { over: 5.9, under: 3.5 } as const
 const crossedKept = new WeakMap<FbPark, Map<number, Crossed>>()
 export function crossedBy(park: FbPark, own: number): Crossed {
   let of = crossedKept.get(park)
   if (!of) crossedKept.set(park, (of = new Map()))
   let out = of.get(own)
   if (!out) {
-    const all = new Map<number, { low: number; high: number; glass?: true }[]>()
+    const all = new Map<number, { low: number; high: number; glass?: true; cable?: true; by?: number }[]>()
+    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
     for (const c of park.coasters ?? []) {
       if (c.id === own) continue
-      for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), o])
+      for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: c.id }])
       // A station has a roof.
-      for (const cell of stationCells(c.station)) all.set(cell, [{ low: 0, high: STATION_ROOF }])
+      for (const cell of stationCells(c.station)) all.set(cell, [{ low: 0, high: STATION_ROOF, by: c.id }])
     }
     of.set(own, (out = all))
   }
@@ -122,7 +128,7 @@ export function overFault(park: FbPark, over: readonly Over[], own: number, cros
     const need = o.glass && placeAt(park, o.cell) ? THROUGH : needsAt(park, o.cell, own)
     if ('code' in need) return need
     if (o.low < need.m - slack - 1e-6) return { code: 'low', cell: o.cell, needM: need.m }
-    for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell, needM: c.high + COASTER_CLEAR.track }
+    for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell, needM: c.high + COASTER_CLEAR.track, ...(c.by === undefined ? {} : { by: c.by }) }
   }
   return null
 }
