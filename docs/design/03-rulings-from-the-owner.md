@@ -852,6 +852,11 @@ caught that went home behind a keeper's bucket; words of his by one that hatched
 true can be said nobody comes. Nothing points to him, no line at the foot of the page, no money, no count; he stands there only when the view comes that way, and speaks when nobody else does. Undo: `whoWasThere` giving null.
 `src/core/view/deedWords.ts` has the words, `src/game/areas/whoWasThere.ts` how he stands there.
 
+**R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
+On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
+writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
+game and into its file. Undo: `hasWall` false in `breedGame.ts`. `src/game/areas/hisWall.ts`, `src/game/app/gameSave.ts` (`Hung`).
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and

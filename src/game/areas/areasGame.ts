@@ -114,7 +114,8 @@ import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
-import type { Keepsake, Photo } from '../app/gameSave.ts'
+import type { Hung, Keepsake, Photo } from '../app/gameSave.ts'
+import { PRINT, createHisCamera } from './hisWall.ts'
 import { BESIDE, createKeepsake, type KeepsakeWall } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
@@ -161,6 +162,9 @@ export interface AreasStart {
   readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The photograph of the town's last day (keepsake.ts). */
   readonly keepsake?: Keepsake | null
+  /** The pictures he took and hung on the nurse's wall (R400), and where they are kept: false where there is no room. */
+  readonly wall?: readonly Hung[] | undefined
+  readonly onHang?: ((all: readonly Hung[]) => boolean) | undefined
   /** The photograph of the last day of his own (R388): the one there is, and one as it is taken. */
   readonly ownDay?: Keepsake | null
   readonly onOwnDay?: (kept: Keepsake) => void
@@ -1156,6 +1160,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
   })
   const breed = createBreedGame(overlay, {
+    wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),
     isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
@@ -1640,7 +1645,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     done({ act, tried: t, lines: lines.filter((l) => l), bad: !t.ok || short, three, ground: [corner, side], held: { entities, pieces, coat: tool.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? areaOf(r.isle, tool.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined } })
   }
 
+  /** What he has hung (R400): with nowhere to keep it, it hangs while the page is open. */
+  let onWall: readonly Hung[] = start.wall ?? []
+  const hangs = (all: readonly Hung[]): boolean => { if (start.onHang && !start.onHang(all)) return false; onWall = all; return true }
+  const camera = createHisCamera(overlay, {
+    take(box) {
+      let url = ''
+      drawnWhole(() => { stage.render(); url = pictureIn(stage, box, PRINT.wide) })
+      sound('ui.card', 0.8)
+      return url
+    },
+    hang: (url, says) => hangs([...onWall, { url, says, day: r.isle.day + 1 }]),
+    done(hung) { sound(hung ? 'ui.place' : 'ui.click', 0.7); breed.open({ kind: 'book', tab: 'wall' }) },
+  })
   const click = (): void => {
+    if (camera.on()) return
     const c = cellAt(pointer)
     if (ownDay.isOpen() && view.half <= WHOLE_FROM && !looking && ownDay.click(pointOf(pointer), c)) return
     if (garden.hand.holding() && view.half <= WHOLE_FROM) return void garden.hand.click(pointOf(pointer))
@@ -1814,6 +1833,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else inspect = asked = null
   }
   const onKey = (e: KeyboardEvent): void => {
+    if (camera.on() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); if (e.code === 'Escape') camera.shut(); else camera.press(); return }
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
     keys.add(e.code)
@@ -2320,6 +2340,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       card.dispose()
       ownCard.dispose()
       townCard.dispose()
+      camera.dispose()
       sold.dispose()
       breed.dispose()
       hud.dispose()

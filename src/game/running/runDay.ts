@@ -75,6 +75,8 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
   island: (isle, says) => save.put({ at: 'island', isle }, says),
   night: (isle, night, says) => save.put({ at: 'night', isle, night }, says),
   picture: (photo) => save.picture(photo),
+  wall: () => save.wall,
+  hangs: (all) => save.hangs(all),
   ownDay: () => save.ownDay, keepsOwnDay: (kept) => save.keepsOwnDay(kept),
 })
 
@@ -117,6 +119,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
   const fresh = free ? games.play(free) : null
   // Nothing of the game that was in this place before.
   fresh?.keeps(null)
+  fresh?.hangs([])
   zooIn(fresh)({ seed: start.seed, endsAt: ZOO_ENDS_AT })
   if (!start.headless) nameOver()
   if (games?.older && !games.all().some((g) => g)) start.tell(OLDER)

@@ -238,8 +238,8 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
   return pair[0] === null && pair[1] === null ? withCopies(g, 'coat', [null, null]) : ({ ...g, coat: pair } as Genes)
 }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
-export type Tab = 'want' | 'orders' | 'lab' | 'family'
-const TAB: Readonly<Record<Tab, string>> = { want: 'The animal I want', orders: 'Orders', lab: 'Laboratory', family: 'The family' }
+export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
+const TAB: Readonly<Record<Tab, string>> = { want: 'The animal I want', orders: 'Orders', lab: 'Laboratory', family: 'The family', wall: 'On the wall' }
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>
   `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${TAB[t.tab]}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
 

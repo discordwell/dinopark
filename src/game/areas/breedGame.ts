@@ -30,6 +30,8 @@ import { animalName } from '../../core/view/fbWords.ts'
 import { COPY_NAME, THE_BREED, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import type { YoungUse } from './broodUi.ts'
 import { spareIn } from '../../core/areas/homes.ts'
+import type { Hung } from '../app/gameSave.ts'
+import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { NURSE_CSS, SAY_HOMES, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
@@ -51,6 +53,10 @@ export interface BreedHost {
   readonly once: (key: string, who: HeartId | null, line: string | (() => string | null), seconds?: number) => boolean
   /** A click on this line does that. */
   readonly leads: (text: string, go: () => void) => void
+  /** The pictures he has hung (hisWall.ts, R400), all that hang there from now on, and the camera in his hand. */
+  readonly wall: () => readonly Hung[]
+  readonly hangs: (all: readonly Hung[]) => boolean
+  readonly camera: () => void
   /** Takes back a line that is up, or waits. */
   readonly hush: (text: string) => void
   /** He has been to look at something new (core/areas/pace.ts). */
@@ -108,7 +114,7 @@ export interface BreedGame {
 }
 
 export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame {
-  const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS + NURSE_CSS })
+  const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS + NURSE_CSS + WALL_CSS })
   const twice = createTwice()
   const sheet = Object.assign(document.createElement('div'), { className: 'breed' }), strip = Object.assign(document.createElement('div'), { className: 'breed wantstrip' })
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
@@ -146,7 +152,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (p?.kind === 'book' && p.tab === 'lab') labSeen = true
     // He has her card before him: she need not ask him for it any more.
     if (p?.kind === 'nurse') { on.looked('looks'); if (bred().looks === undefined) on.act({ do: 'looks', looks: null }) }
-    if (p?.kind === 'book') on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family' } as const)[p.tab])
+    if (p?.kind === 'book') on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family', wall: 'family' } as const)[p.tab])
     wrote = null
     why = null
     sends.letGo()
@@ -218,6 +224,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         break
       }
       case 'nurse': open({ kind: 'nurse' }); break
+      case 'wallFrame': open(null); on.camera(); break
+      case 'wallOne': hangsNear = d.v ? Number(d.v) : null; twice.letGo(); on.sound('ui.click'); break
+      case 'wallDown': if (twice.pressed('wall', true)) { on.hangs(on.wall().filter((_, i) => i !== Number(d.v))); hangsNear = null; on.sound('ui.click') } break
       case 'looks': if (on.act({ do: 'looks', looks: looksNow(d) })) on.sound('ui.click'); break
       case 'rest': { const [a, b] = d.v!.split(',').map(Number) as [number, number]; if (on.act({ do: 'rest', who: [a, b], on: d.on !== 'true' })) on.sound('ui.click'); break }
       case 'why': why = why === d.v ? null : d.v!; break
@@ -286,7 +295,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   }
   const onClick = (e: MouseEvent): void => {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-b]') : null
-    if (t?.dataset.b !== 'twin') twice.pressed('else', false)
+    if (t?.dataset.b !== 'twin' && t?.dataset.b !== 'wallDown') twice.pressed('else', false)
     if (t && !(t instanceof HTMLButtonElement && t.disabled) && !(t instanceof HTMLInputElement)) clickOn(t)
   }
   overlay.addEventListener('click', onClick)
@@ -396,8 +405,12 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
-    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : [])]
+    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() ? [{ tab: 'wall' as const, n: 0 }] : [])]
   }
+  /** Since the first he drew is grown (R400): what hangs there, and the frame beside it. */
+  const hasWall = (): boolean => on.wall().length > 0 || bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)
+  let hangsNear: number | null = null
+  const wallPage = (): string => wallHtml(bred().got.map((g) => ({ name: g.want.name, picture: picture(g.want.species, g.want.genes) })), on.wall(), hangsNear, twice.asks('wall'))
   const pageHtml = (): readonly [string, string] | null => {
     if (!page) return null
     const { want, looks } = bred(), names = met()
@@ -409,7 +422,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const lying = isle().areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => !c.settled))
       return ['breed nursecard', nurseHtml(looks ?? null, want && { name: want.name, picture: picture(want.species, want.genes) }, bred().lastOrder > 0, couples(), { n: lying.length, called: lying.filter((c) => calls(isle(), c)).length })]
     }
-    if (page.kind === 'book' && page.tab !== 'want') return ['breed book', bookHtml(page.tab, tabs(), page.tab === 'orders' ? ordersPage() : page.tab === 'lab' ? labPage(names) : familyPage())]
+    if (page.kind === 'book' && page.tab !== 'want') return ['breed book', bookHtml(page.tab, tabs(), page.tab === 'orders' ? ordersPage() : page.tab === 'lab' ? labPage(names) : page.tab === 'wall' ? wallPage() : familyPage())]
     if (page.kind === 'book') {
       if (!draft) return null
       const kinds = Object.keys(FB_SPECIES) as SpeciesId[], pinned = !!want && JSON.stringify(want) === JSON.stringify(draft)
