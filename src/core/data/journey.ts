@@ -32,6 +32,9 @@ export const LEG_GATE = {
   shutSeconds: 2.6,
   /** Whoever does not go on along the road stands so long outside the shut leaves before it begins by itself. */
   stays: 6,
+  /** R418: and who looks at the visitor center out there, or walks up to it, so long, whatever he does: with it no farther than that, and the middle of his look on it, half as wide as it is. */
+  looks: 8,
+  house: { metres: 48, half: 6 },
   /** Nothing comes past its line for so far to either side of it once he is through. */
   wide: 34,
   /** What was close behind him is at them so long after he is through. */
