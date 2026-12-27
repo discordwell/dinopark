@@ -52,6 +52,8 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     // The game makes no more than so many new models a frame: half a second of them (seen 2026-12-27: a shadow with nobody over it).
     await page.evaluate(() => { for (let i = 0; i < 15; i++) window.__dino!.step(1 / 30) })
+    // --ask=NAME,U,V: every moving thing of that name as it stands in the scene, and what is drawn at that point of the picture (0 to 1), nearest first.
+    if (flags.has('ask')) console.log(name, await page.evaluate(([like, u, v]) => { const w = window as unknown as { __fpDrawn: (l: string) => string[]; __fpAt: (u: number, v: number) => string[] }; return JSON.stringify([w.__fpDrawn(like!), w.__fpAt(Number(u), Number(v))]) }, flags.get('ask')!.split(',')))
     await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 84, timeout: 300_000 })
     console.log(`${name}: off ${state.breach.rooms!.lids!.now!.off}`)
   }

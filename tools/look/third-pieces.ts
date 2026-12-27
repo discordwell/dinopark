@@ -43,4 +43,5 @@ if (wants.has('wiper')) for (const [name, roll] of [['parked', 1.42], ['up', -0.
   look(`wiper-${name}`, { eye: [0.44, 1.62, -0.2], at: [0.44, 1.58, 1], fov: 58, lamps: [[0.4, 1.4, -0.1, 0.35]] }, [pane, stand(cut('wiper', wiper), 0.34, 1.34, 0.662, 0, roll, -0.315)])
 }
 if (wants.has('card')) look('cards', { eye: [0, 1.68, 2.2], at: [0, 0, 0], lamps: [[0, 2.6, 0.6, 1]] }, [stand(cut('card', (m) => moves(m, 4)), -0.25, 0.004, 0, 0.5), stand(cut('card', (m) => moves(m, 4)), 0.3, 0.004, 0.25, -0.3), floor(0, '#788887')])
+if (wants.has('glass')) look('glass', { eye: [0, 0.5, 17], at: [0, 1.5, 0], fov: 20 }, [stand(cut('glass', (m) => moves(m, 5)), 0, 2.3, 0), stand(cut('glass', (m) => moves(m, 5)), 2, 2.3, 0, 0, 0, 0, 2.7), floor(0, '#2f3a2c')])
 if (wants.has('lantern')) look('lantern', { eye: [0, 1.68, 3.4], at: [0, 2.1, 0], lamps: [[0, 2, 0.3, 1.3]] }, [stand(cut('lantern', (m) => moves(m, 2)), 0, 2.69, 0, 0, 0.3), floor()])
