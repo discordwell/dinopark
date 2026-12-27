@@ -310,7 +310,7 @@ function lengthsOf(s: Shape, rise: (x: number, z: number) => number): readonly S
 }
 
 /** How far the ledges of the rock a road's land ends at stand out from its half, and how far it is drawn past either end, metres. */
-const CRAG = { out: 0.3, past: 0.35 } as const
+const CRAG = { /** At 0.3 nobody stood in it any more, and one was held a step off it at 450 places in six roads where it had been 110. */ out: 0.17, past: 0.35 } as const
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)

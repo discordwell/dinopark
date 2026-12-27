@@ -38,7 +38,7 @@ describe('beside a road of the night', () => {
     expect(crags.length).toBeGreaterThan(20)
     for (const r of crags) {
       const l = Math.hypot(r.b.x - r.a.x, r.b.z - r.a.z), n = { x: -(r.b.z - r.a.z) / l, z: (r.b.x - r.a.x) / l }, mid = { x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }
-      expect(off({ x: mid.x + n.x * (r.half + 0.28), z: mid.z + n.z * (r.half + 0.28) }, /^land:end:/)).toBeLessThanOrEqual(0)
+      expect(off({ x: mid.x + n.x * (r.half + 0.16), z: mid.z + n.z * (r.half + 0.16) }, /^land:end:/)).toBeLessThanOrEqual(0)
       expect(off({ x: r.b.x + ((r.b.x - r.a.x) / l) * 0.3, z: r.b.z + ((r.b.z - r.a.z) / l) * 0.3 }, /^land:end:/)).toBeLessThanOrEqual(0)
     }
     expect(LAND_ENDS.stand('crag', 'x', { x: 0, z: 0 }, { x: 4, z: 0 }, 0).half).toBeLessThan(1.31)
