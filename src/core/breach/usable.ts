@@ -29,6 +29,7 @@ import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
+import { dinnerAt } from './dinnerAt.ts'
 import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
@@ -91,6 +92,8 @@ export type RoomUsable =
   | { readonly kind: 'trolley'; readonly pen: PenId; readonly at: Vec3 }
   /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
+  /** R435: the bar of the trolley with her dinner on it, to take hold of or let go of, and the lever of its lift (dinnerAt.ts). */
+  | { readonly kind: 'dinner'; readonly part: 'bar' | 'lever'; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
 export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors'>
@@ -168,6 +171,12 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const u: Usable = { kind: 'trolley', pen: trolley.pen, at: { x: trolley.at.x, y: trolley.high, z: trolley.at.z } }
     if (trolley.does === 'leaves') return [{ u, off: -1 }]
     add(u, ARM.half.gate, false)
+  }
+  const dinner = b.player.underground === null ? null : dinnerAt(level, b)
+  if (dinner !== null) {
+    const u: Usable = { kind: 'dinner', part: dinner.part, at: dinner.at }
+    if (dinner.part === 'bar' && dinner.held) return [{ u, off: -1 }]
+    add(u, ARM.half.gate, dinner.held && b.useHeld)
   }
   const own = hallWorkAt(level, b)
   if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)
@@ -289,6 +298,7 @@ export function handIsAt(u: Usable): string {
     case 'brake': return `brake:${u.coaster}`
     case 'locked': return `locked:${u.thing.id}`
     case 'rounds': return `rounds:${u.rounds.id}`
+    case 'dinner': return `dinner:${u.part}`
     default: return u.kind
   }
 }
@@ -297,7 +307,7 @@ export function handIsAt(u: Usable): string {
  * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
  */
 const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['crank', 'wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
-export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind)
+export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind) || (u.kind === 'dinner' && u.part === 'lever')
 /** 592: at which of them a tap does nothing: a hatch's wheel his hands turn on by themselves (rooms.ts turnsOn), and a ladder answers a press. */
 export const wantsHold = (u: Usable): boolean => (heldFor(u) && u.kind !== 'wheel' && u.kind !== 'ladder') || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
 

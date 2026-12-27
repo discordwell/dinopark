@@ -112,7 +112,7 @@ const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
 /** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
-export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null): EntityView[] {
+export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
@@ -120,7 +120,7 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, k
     const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.hatches.length)
     return room.hatches.map((h, i) => {
       const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * TAG.apart * size)
-      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) ? 'dead' : 'on' })
+      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
     })
   })
 }

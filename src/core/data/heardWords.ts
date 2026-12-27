@@ -296,6 +296,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'way.speaker': 'a loudspeaker: four slow notes, and a breath',
   'way.cart': 'a barrow with a dry wheel, rolling',
   'way.phone': 'a telephone ringing',
+  'dinner.squeaks': 'a heavy trolley pushed over stone, one wheel squeaking',
+  'dinner.eats': 'something very large tearing at meat, and a bone that breaks',
   'trolley.rolls': 'iron wheels rolling on rails, a roar in the tunnel',
   'trolley.joint': 'two knocks of the wheels over a joint in the rails',
   'trolley.takes': 'an iron bar taken in both hands, and a boot on a board',

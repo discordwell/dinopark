@@ -1,0 +1,82 @@
+/** R435: her dinner as it is seen and heard (src/core/breach/dinner.ts): the trolley and its lift in the tunnel, the trap it comes up by in her pen, and she who comes to it, over him. */
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { DinnerNight, RoomHatch, ZoneRoom } from '../../contract/room.ts'
+import type { EntityView, OpeningMoment, Vec3 } from '../../contract/view.ts'
+import { isAtIt } from '../breach/dinner.ts'
+import { barOfIt, dinnerHatch, dinnerNow, hasDinner, leverOf, liftAt, standsNow } from '../breach/dinnerAt.ts'
+import { depthUnder } from '../breach/roomPlace.ts'
+import { DINNER as D } from '../data/dinner.ts'
+import { WARNING } from '../data/look.ts'
+import { ROOM } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { bigOneWalks } from '../breach/animals/bigOneNight.ts'
+import { entity, v3 } from './parkPlan.ts'
+
+const FLOOR_Y = -ROOM.floorDepthMetres
+/** The pieces of keeper.dinner: the trolley with all of it on, half of it, and what is left; the lift's frame, its platform, its lever; and the trap in her pen. */
+export const DINNER_PIECE = { whole: 0, half: 1, bones: 2, frame: 3, platform: 4, lever: 5, trap: 6 } as const
+/** An entity's facing that lays its local +X along `dir`; its +Z is then toward the wall it stands by. */
+const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
+const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
+
+/** How far up the lift is, 0 to 1. */
+const upNow = (b: Pick<BreachState, 'tick'>, d: Pick<DinnerNight, 'sent'>): number => (d.sent === undefined ? 0 : smooth((b.tick - d.sent) / TICK_HZ / D.lift.rises))
+/** What is left of it. */
+const left = (d: Pick<DinnerNight, 'ate' | 'eaten'>): number => (d.eaten !== undefined || (d.ate ?? 0) > D.her.eats * 0.8 ? DINNER_PIECE.bones : (d.ate ?? 0) > D.her.eats * 0.35 ? DINNER_PIECE.half : DINNER_PIECE.whole)
+
+/** What stands of it in the tunnel, on its floor. */
+export function dinnerThings(level: BreachLevel, b: BreachState, room: ZoneRoom, key: string): EntityView[] {
+  const h = room.hatches.find((x) => hasDinner(level, room, x))
+  if (h === undefined) return []
+  const d = dinnerNow(b, h), up = upNow(b, d), lift = liftAt(h), facing = spanAlong(lift.dir), lever = leverOf(h), y = FLOOR_Y + up * D.lift.high, pulled = d.sent !== undefined ? 1 : Math.min(1, (d.pull ?? 0) / D.lift.pull)
+  const out = [
+    entity(`${key}:dinner:frame`, 'keeper.dinner', v3(lift.at.x, FLOOR_Y, lift.at.z), { facing, variant: DINNER_PIECE.frame, clip: 'hold', clipTime: Math.min(1, up * 3) * (up < 1 ? 1 : 0) }),
+    entity(`${key}:dinner:lever`, 'keeper.dinner', v3(lever.x, FLOOR_Y, lever.z), { facing, variant: DINNER_PIECE.lever, clip: 'hold', clipTime: pulled }),
+  ]
+  if (up < 1) {
+    const { at, dir } = standsNow(h, d)
+    out.push(entity(`${key}:dinner:platform`, 'keeper.dinner', v3(lift.at.x, y, lift.at.z), { facing, variant: DINNER_PIECE.platform, clip: 'hold', clipTime: 0 }))
+    out.push(entity(`${key}:dinner`, 'keeper.dinner', v3(at.x, y + (d.sent === undefined ? 0 : 0.04), at.z), { facing: spanAlong(dir), variant: left(d), clip: 'hold', clipTime: d.rolled }))
+  }
+  return out
+}
+
+/** The trap beside the hatch in her pen, shut or with her dinner come up in it. `near`: from no farther than this. */
+export function dinnerAbove(level: BreachLevel, b: BreachState, near = 70): EntityView[] {
+  const its = b.rooms === undefined ? null : dinnerHatch(level)
+  if (its === null) return []
+  const { at, dir } = liftAt(its.h)
+  if (distance(at, b.player.at) > near) return []
+  const d = dinnerNow(b, its.h), up = upNow(b, d), y = groundAt(level, at), facing = spanAlong(dir), out = [entity('dinner:trap', 'keeper.dinner', v3(at.x, y, at.z), { facing, variant: DINNER_PIECE.trap, clip: 'hold', clipTime: smooth(up * 2 - 1) })]
+  // It comes up through it at the last.
+  if (up > 0.55) out.push(entity('dinner', 'keeper.dinner', v3(at.x, y + 0.12 - (1 - up) * 2.4, at.z), { facing, variant: left(d), clip: 'hold', clipTime: d.rolled }))
+  return out
+}
+
+/** Where his two hands are on its bar, and how far they have hold of it. */
+export function dinnerHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
+  const its = b.rooms?.dinner?.held === undefined ? null : dinnerHatch(level)
+  if (its === null) return null
+  const d = b.rooms!.dinner!, { at, dir } = barOfIt(its.h as RoomHatch, d), y = FLOOR_Y - depthUnder(level, its.room) + D.body.bar.y, on = (side: number): Vec3 => v3(at.x - dir.z * side, y, at.z + dir.x * side)
+  return { left: on(-D.body.bar.half), right: on(D.body.bar.half), share: Math.max(0, Math.min(1, ((b.tick - d.held!) / TICK_HZ - D.takes * 0.6) / (D.takes * 0.4))), key: false }
+}
+
+/** What goes on sounding of it, each once: the chain it goes up by; her tread over him as she comes to it, and as she has done; and she at it, through the ground or beside him. */
+export function dinnerMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
+  const d = b.rooms?.dinner, its = d?.sent === undefined ? null : dinnerHatch(level), out: OpeningMoment[] = []
+  if (d === undefined || its === null) return out
+  const { at } = liftAt(its.h), under = b.player.underground !== null, over = under ? { over: ROOM.floorDepthMetres } : {}, since = (b.tick - d.sent!) / TICK_HZ, you = b.player.at
+  const every = (key: string, period: number, cue: () => OpeningMoment['cue']): void => { const n = Math.floor(seconds / period); if (seconds - n * period < WARNING.momentWindow) out.push({ key: `dinner:${key}:${n}`, cue: cue() }) }
+  if (since < D.lift.rises && distance(at, you) < 40) every('chain', 0.62, () => ({ sound: 'lift.lowers', at: v3(at.x, under ? FLOOR_Y + 2.6 : groundAt(level, at), at.z), volume: 0.7 }))
+  const h = b.headline, y = under ? 0 : groundAt(level, h.at)
+  // Under the ground her tread is heard from where she truly is, coming.
+  if (under && h.phase === 'called' && h.hunt?.leg === 'dines' && h.hunt.until === undefined && bigOneWalks(h, b.tick) && distance(h.at, you) < HEARD.tread) every('tread', 1.25, () => ({ sound: 'over.looks', at: v3(h.at.x, 0, h.at.z), volume: 1, over: ROOM.floorDepthMetres }))
+  if (isAtIt(b) && distance(at, you) < HEARD.eats) every('eats', 3.5, () => ({ sound: 'dinner.eats', at: v3(at.x, under ? 0 : y + 0.8, at.z), volume: under ? 0.9 : 1, ...over }))
+  return out
+}
+/** So far off she is heard, metres. */
+const HEARD = { tread: 75, eats: 60 } as const
