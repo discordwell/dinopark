@@ -13,6 +13,7 @@ import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { inAJeep } from './jeep.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { isLone } from '../breach/animals/lonely.ts'
 import { roundOf } from '../breach/animals/prowlRounds.ts'
 import { topAt } from '../ground/world.ts'
 import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
@@ -63,7 +64,8 @@ export const byMotor = (m: Pick<PairMind, 'knows' | 'follows'>): boolean => m.kn
 export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undefined, minds: readonly PairMind[], pairs: Pairs, eyes: ReadonlySet<number>, you: Vec2, onFoot: boolean, inLight: boolean, search: (m: PairMind, at: Spot, pair: readonly Actor[]) => PairMind, events: BreachEvent[]): readonly PairMind[] {
   if (motor === undefined && !minds.some(byMotor)) return minds
   const say = (m: PairMind, what: Extract<BreachEvent, { kind: 'prowl' }>['what'], a = pairs.get(m.pack)?.[0]): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const free = (m: PairMind): boolean => roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
+  // R418: one alone runs with no car: it waits for the other.
+  const free = (m: PairMind): boolean => !isLone(level, m.pack) && roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: topAt(level, p) })
   const goes = motor !== undefined && motor.dead === undefined
   // "Hide fairly quickly once you get out": for so long after it stops it is the jeep they look at, its lamps in their eyes, and nobody who gets down from it unless he walks into them.

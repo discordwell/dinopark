@@ -117,6 +117,8 @@ export interface LevelPack {
    * it feeds where the band put it.
    */
   readonly den?: PenId
+  /** R418: it is one alone, and was before he came (animals/lonely.ts). Absent: they are two, or three. */
+  readonly lone?: true
 }
 
 export interface LevelRelay {

@@ -40,6 +40,7 @@ import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
 import { backAt, liesForHim, thinkLearned } from './learned.ts'
+import { isLone, lonely } from './lonely.ts'
 import { followMotor } from '../../journey/jeepCalls.ts'
 import { JEEP } from '../../data/journey.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
@@ -200,7 +201,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    return kept(m, now, pair, player, loud, input.tick, hits)
+    const mind_ = kept(m, now, pair, player, loud, input.tick, hits)
+    return isLone(level, m.pack) ? lonely(level, input.tick, m, mind_, pair[0]!, { at: player.at, out: player.underground === null && player.inside === null }, events) : mind_
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.
   for (const m of next) {

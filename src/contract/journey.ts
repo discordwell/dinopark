@@ -200,6 +200,8 @@ export interface RoadSpec {
   readonly crossed?: true
   /** R418: how many cars he has driven tonight as he comes out on it, and whether one has died under his hand: its own has the next one's scene (journey/carScenes.ts). Absent: a night from before 2026-12-27, whose cars go by the road's number. */
   readonly cars?: CarsHad
+  /** R418: one of those that hunt on it is alone, tonight on this road and on no other (breach/animals/lonely.ts). */
+  readonly lone?: true
   /** Those that got away by day and are met on this road (R331, R343), by name and in their colours. */
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
