@@ -8,6 +8,7 @@ import { bigDue, chairIn } from '../../core/areas/bigOne.ts'
 import { areaNight } from '../../core/areas/night.ts'
 import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
 import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
+import { cameHome } from '../../core/areas/crew.ts'
 import type { Isle, ZooLeft } from '../../core/areas/state.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { HeartId } from '../../core/data/areas.ts'
@@ -109,7 +110,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
           // R339: of every area the night went through.
           const mornings = journey === undefined ? [] : morningsOf(r.isle, journey, card), [first, ...others] = mornings
           const report = first?.report ?? nightReportOf(areaNight(r.isle, chairIn(r.isle))!.park, level, card)
-          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }), ...(journey === undefined ? {} : { deeds: nightDeeds(r.isle, journey, card, r.isle.day) }) })
+          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }), ...(journey === undefined ? {} : { deeds: nightDeeds(r.isle, journey, card, r.isle.day) }), crew: cameHome(card, journey), ...(journey?.litter ? { litter: journey.litter } : {}) })
           if (!start.headless) hasNowBeen('through')
           after = { run: r, night: first === undefined ? report : { ...report, fallen: allTheFallen(mornings) } }
           keep?.island(textOf(after), SAYS_ISLE(r))

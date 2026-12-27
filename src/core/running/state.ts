@@ -197,6 +197,9 @@ export interface Talk {
   /** The animal it is about: its pen, and the name it had. */
   readonly pen: number
   readonly name: string
+  /** How many guests it hurt; or it was the island's big night. */
+  readonly hurt?: number
+  readonly night?: true
 }
 
 /** What one month of the closing year offers (offers.ts). */

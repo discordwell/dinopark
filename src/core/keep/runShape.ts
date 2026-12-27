@@ -44,7 +44,7 @@ const penDay = thing<PenDay>({
 const tally = thing<DayTally>({
   day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), dusk: maybe(num),
 })
-export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str })
+export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag })
 export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })
 const offer = thing<Offer>({ kind: offerKind, month: num, until: num, pen: num, species, m: num, nth: num, taken: maybe(str) })
 const sealed = thing<Sealed>({ round: num, opensOn: num })

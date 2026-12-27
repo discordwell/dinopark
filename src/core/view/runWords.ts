@@ -31,6 +31,9 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
+/** What they talk about when fewer come: with how many were hurt, or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
+export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }): string =>
+  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest was' : `${t.hurt} guests were`} hurt` : WHY_LINE.hurt(t.name)
 export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,

@@ -19,6 +19,7 @@ import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { after, fromGateFrame, goesAway, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
+import { asksPast, handsPast } from '../breach/handsPast.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -27,6 +28,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, leftDone, litFor } from './deeds.ts'
+import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
 
@@ -100,7 +102,7 @@ export function knowHim(level: BreachLevel, b: BreachState): readonly number[] {
 function didHere(act: BreachAct, b: BreachState, to: Goal | 'road'): Journey['did'] {
   const j = act.journey!, { leg } = j, area = leg.kind === 'area' ? leg.area : to === 'road' || to === 'town' ? null : to, u = act.level.unasked
   if (area === null) return j.did
-  const here: Deed[] = [...(b.unasked?.done !== undefined && u !== undefined ? [u.what] : []), ...((act.level.rooms ?? []).some((_, z) => doneIn(act.level, b, z, 'lamp')) ? ['lamp' as const] : [])]
+  const here: Deed[] = [...(b.unasked?.done !== undefined && u !== undefined ? [u.what] : []), ...((act.level.rooms ?? []).some((_, z) => doneIn(act.level, b, z, 'lamp')) || b.young?.lies !== undefined ? ['lamp' as const] : [])]
   return here.length === 0 ? j.did : [...(j.did ?? []), ...here.map((what) => ({ area, what }))]
 }
 
@@ -123,7 +125,16 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
     ...j, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
-  return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
+  const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
+  return { ...act, journey: kept, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
+}
+
+/** The journey as his last road closes it, on which no gate shuts behind him: who fell there, and what lies there. */
+export function closedLeg(act: BreachAct): Journey | undefined {
+  const { journey: j } = act
+  if (j?.leg.kind !== 'road') return j
+  const lies = leavesLying(act)
+  return { ...j, ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
 }
 
 /** Whether a step of his is heard now, `ticks` into the dark between two legs, though he holds no key (LEG_GATE.steps): his own two feet, and not a jeep's wheels. */
@@ -133,9 +144,9 @@ export const stepsInTheDark = (ticks: number, was: PlayerState, now: PlayerState
 export const stepsInto = (act: Pick<BreachAct, 'journey'>, tick: number, was: PlayerState, now: PlayerState): boolean =>
   act.journey !== undefined && (act.journey.before as number) !== 0 && tick <= LEG_GATE.steps.into * TICK_HZ && stepsInTheDark(tick, was, now)
 
-/** One tick between the leaves and the next leg: his feet and his eyes are his own, and what he left goes on behind steel. */
-export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachAct {
-  const { level, breach: b } = act, journey = act.journey!, gone = journey.through!
+/** One tick between the leaves and the next leg: his feet, his eyes and his hands are his own, and what he left goes on behind steel. */
+export function stepThrough(act: BreachAct, given: FirstPersonInput, events: GameEvent[]): BreachAct {
+  const { level } = act, journey = act.journey!, gone = journey.through!, [b, input] = asksPast(act.breach, given)
   const inward = gone.inward === true, before = b.player, way = inward ? turned(gateTo(level, gone.to)) : gateTo(level, gone.to)
   const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
   const own = Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)
@@ -154,9 +165,10 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
   // R369 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
   const map = paperPast(b, input, events)
   const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
+  const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events)
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
     // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).
-    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
+    breach: { ...his, map, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
   }
 }

@@ -767,7 +767,7 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
       const boards = Math.max(2, Math.round(long / 0.34))
       for (let i = 0; i < boards; i++) m.box(INK.timber[(i * 5 + 1) % 3]!, x, 0.54, z0 + ((i + 0.5) * long) / boards, 0.05, 0.98 - 0.05 * (i % 3), long / boards - 0.03)
     }
-    for (const t of trestlesOf(c)) {
+    for (const t of trestlesOf(c, g.land.ways)) {
       const z = -l / 2 + t * l
       const deep = c.upper - c.lower + 0.4
       for (const s of [-1, 1]) {

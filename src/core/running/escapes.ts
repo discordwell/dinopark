@@ -252,7 +252,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   run.today.escapesM += r.billM
   if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)
   if (r.sentHome > 0) sendHome(run)
-  if (r.hurt > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.hurt * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name }
+  if (r.hurt > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.hurt * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name, hurt: r.hurt }
   else if (clean) run.talk = { share: RUN_TALK.clean, from: run.tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name }
   run.escape = null
   run.lastOver = run.tick
