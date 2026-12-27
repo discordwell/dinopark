@@ -8,7 +8,7 @@
 // `--rest`: in place of that night's legs, the areas that are not in it (the scripted players seldom open some of them).
 // ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
-// - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
+// - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body. A gate that is not come to whose hatch is: a `note`.
 // - gates: an area's gate, a road's, the town's, open and all its jobs done, that his own body does not get through.
 // - keepers: a keepers' gate that E does not take him through, in and out, or that stands open and he does not walk through.
 // - hatches: a wheel that does not turn or a lid he does not get down by; no way below from its ladder to the siren's wheel or to another ladder; up again, a place he does not get away from.
@@ -68,8 +68,10 @@ const allClear = (act: BreachAct): BreachAct => {
 }
 
 function reach(act: BreachAct): Found[] {
-  const s = shutOff(act.level)
-  return [...s.lost.map((g) => ({ what: `not come to: ${g.name}`, at: g.at, why: g.through() })), ...s.held.filter((h) => !getsOff(act, h)).map((h) => ({ what: `holds him: ${h.square.toFixed(1)} m2${h.pen === undefined ? '' : ` in pen ${h.pen}`}`, at: h.at, why: h.through(), act: stoodAt(act, h.at, 0, h.at.y) }))]
+  const s = shutOff(act.level), missed = new Set(s.lost.map((g) => g.name))
+  // A keepers' gate he does not come to whose hatch he does (527, island 1088: it opened into a stack of crates) holds nobody.
+  const byAnother = (g: (typeof s.lost)[number]): boolean => g.pen !== undefined && g.name === `gate of pen ${g.pen}` && !missed.has(`hatch of pen ${g.pen}`)
+  return [...s.lost.map((g): Found => ({ what: `not come to: ${g.name}${byAnother(g) ? ', but to the hatch behind it' : ''}`, at: g.at, why: g.through(), ...(byAnother(g) ? { only: true } : {}) })),...s.held.filter((h) => !getsOff(act, h)).map((h) => ({ what: `holds him: ${h.square.toFixed(1)} m2${h.pen === undefined ? '' : ` in pen ${h.pen}`}`, at: h.at, why: h.through(), act: stoodAt(act, h.at, 0, h.at.y) }))]
 }
 
 function gates(act: BreachAct): Found[] {

@@ -868,7 +868,9 @@ lamp finds it lying there, and it gets up and goes farther. After four minutes a
 the other, keeps farther off, and alone it goes about him out of his sight. The large ones are stunned as ever, wherever they are met. Nothing says a word about it. And he sees where the round went in: dust and dark fly off it there, and
 the dark stays there; until then the picture put that mark on the flank he saw, whichever part he had shot. Behind it lay R135 (2): a round also met an animal where it had stood at any moment of the quarter second before, so that behind the
 tail of one that ran by it met its breast. Now it is the last of those moments at which it meets anything of it. What that costs (`tools/feel/late-one-night.ts`): a hand that has the breast of a running raptor under its sight and presses a
-tenth of a second late fells it as before; a quarter of a second late, at ten metres and less, it fells none of a hundred where it felled every one, and wounds them all. Numbers: `GRAZE` in `src/core/data/prowl.ts`; the rule:
+tenth of a second late fells it as before; a quarter of a second late, at ten metres and less, it fells none of a hundred where it felled every one, and wounds them all.
+What it does to a night (`tools/play/fights.ts`, islands 1 to 24, the two scripted players, before and after): he who shoots, 4.04 hurts a night and 4.00, 39.9 rounds and 38.1, 22.6 felled and 20.3, 2.3 grazed; he who hides, 3.25 hurts and 3.21, 11.8 rounds and
+11.6, 5.8 felled and 4.6, 0.8 grazed. All of them reach the town, and none was bitten by one that had had a round of his. Numbers: `GRAZE` in `src/core/data/prowl.ts`; the rule:
 `src/core/breach/animals/grazed.ts`. Undo: `GRAZE.on` false (any part of it kills); for R135 (2) as it was, the nearest of all moments in `fireRay`.
 
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
@@ -1079,6 +1081,8 @@ lies dead on the roads and in the areas wears a driver's jacket and no longer a 
 `tools/play/theirs.ts` listens for them over whole nights). Undo: `OF_THEIRS.on` false.
 
 **R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
+
+**R426. The key that gets him down is named as his own voice first asks it of him.** The coordinating session's (2026-12-27, `home/low`), reversible. Every key of the night is named once where it is first wanted (the map's by the owner; the lamp's, the wound's, the door's, the trolley's after it), and this one had been forgotten. A player who had built for thirteen hours stood in the night for the first time, heard himself say "Get down. It hasn't seen me. Stay low.", did not know how, walked on and was bitten. "Press C to get down." stands there with the voice for seven seconds or until he is down, once, and never to one who has been down before. Undo: `LOW_ASKS` 0.
 built Nettle's bridge yesterday. So what I made is taken from me: hedges, blossoms, bridge. If the island turns out to be the same thing over again with less, I might not forgive it." It was the nearest that player came to stopping. The zoo
 closes and he has to go, as before; what changes is what a man can carry. **What stands as one thing** in his garden (hedge animals, fountains, arches, benches, lamps, stalls, painted walls, roofs) goes into crates by itself. **What grows** comes
 as cuttings, as many squares of each tree, hedge and flower as he had: the gardener says so once, on the day of the news ("I have taken cuttings of the blossom. It will not know the difference."). On the island each lies in the Garden under
