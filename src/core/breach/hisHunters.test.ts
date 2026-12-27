@@ -48,6 +48,12 @@ it('has one of its own kind with whoever has a name, and leaves at home who is a
   expect(two.packs.map((p) => p.cause.kind)).toEqual(['fence', 'scatter'])
 })
 
+it('gives whoever has a name one of its own kind before the rest have theirs', () => {
+  // A player's late island: nineteen on the range, and Sprout alone beside them, for they had all gone with one another.
+  const sprout = named('Sprout', 16, 'velociraptor'), animals = [{ pen: 16, species: 'velociraptor', state: 'loose', cells: [28] }]
+  expect(names(whoWalks(level([pack(0, 1), pack(1, 9), pack(2, 29)], animals), { here: [sprout], come: [[saf(3)]], back: [], most: 'velociraptor' }, 'landing'))).toEqual(['veloc 3+?', 'veloc 3+?', 'veloc Sprout+3'])
+})
+
 it('has nobody a second time while there are others, nor as the second of a pair', () => {
   const back = [named('Fennel', 9, 'dilophosaurus', 'hatchery')]
   // Basil has no other of his kind but Fennel, whom he has met: he goes alone, though the plain has raptors enough.

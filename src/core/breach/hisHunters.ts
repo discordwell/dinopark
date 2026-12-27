@@ -48,21 +48,26 @@ function comingOf(come: HisHunters['come'], area: HeartId | null): Coming {
 }
 
 /** A pair to be filled: how many it is, who leads it if that is said already, and the range of this ground it is of. */
-interface Place { readonly count: number; readonly lead?: Head; readonly range?: number }
-/** Who is in each: first whoever leads it, all of them by turns, then the others. One with a name that is back leads: with another goes nobody the night has had. */
+interface Place { readonly count: number; readonly lead?: Head; readonly range?: number; /** Behind the fence of its pen. */ readonly shut?: true }
+/**
+ * Who is in each: first whoever leads it, all of them by turns; then who goes with whoever has a name, then with the rest, and last behind the fences. One with a name that is back leads: with another goes nobody the
+ * night has had.
+ */
 function filled(places: readonly Place[], come: Coming, { back, most }: Pick<HisHunters, 'back' | 'most'>): readonly RoadPair[] {
   const again = comingOf([back], null)
   const leads = places.map((p) => p.lead ?? (p.range === undefined ? null : come.next(undefined, p.range)) ?? come.next() ?? again.next())
-  return leads.map((lead, i): RoadPair => {
-    const species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]
+  const turn = (i: number): number => (places[i]!.shut ? 2 : leads[i]?.is.name === undefined ? 1 : 0), out: RoadPair[] = []
+  for (const i of places.map((_, k) => k).sort((a, b) => turn(a) - turn(b) || a - b)) {
+    const lead = leads[i] ?? null, species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]
     while (who.length < places[i]!.count) {
       const other = come.next(species)
       // Nobody of its own kind is his any more: one with a name goes alone.
       if (other === null && lead?.is.name !== undefined) break
       who.push(other?.is ?? null)
     }
-    return { species, who }
-  })
+    out[i] = { species, who }
+  }
+  return out
 }
 
 /** The pairs of a road, the first of them first: those that got away by day (R343) lead one each. */
@@ -92,10 +97,8 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
     const near = hunts.filter((p) => !lead.has(p.id)).sort((a, b) => (alone ? a.count - b.count : 0) || off(a) - off(b) || a.id - b.id)[0]
     if (near !== undefined) lead.set(near.id, h)
   }
-  // Those that go about have the first choice of who is with them, and those behind a fence the last.
-  const order = [...hunts].sort((a, b) => Number(kept.has(a.id)) - Number(kept.has(b.id)) || a.id - b.id)
-  const pairs = filled(order.map((p): Place => { const h = lead.get(p.id); return { count: p.count, ...(h === undefined ? {} : { lead: { is: { area: h.area, home: h.home, name: h.name, ...(h.coat === undefined ? {} : { coat: h.coat }), ...(h.genes === undefined ? {} : { genes: h.genes }) }, species: h.species } }), ...(p.cause.kind === 'ground' ? { range: p.cause.ground } : {}) } }), come, his)
-  const made = new Map(order.map((p, i): [PackId, LevelPack] => {
+  const pairs = filled(hunts.map((p): Place => { const h = lead.get(p.id); return { count: p.count, ...(kept.has(p.id) ? { shut: true as const } : {}), ...(h === undefined ? {} : { lead: { is: { area: h.area, home: h.home, name: h.name, ...(h.coat === undefined ? {} : { coat: h.coat }), ...(h.genes === undefined ? {} : { genes: h.genes }) }, species: h.species } }), ...(p.cause.kind === 'ground' ? { range: p.cause.ground } : {}) } }), come, his)
+  const made = new Map(hunts.map((p, i): [PackId, LevelPack] => {
     const { species, who } = pairs[i]!, led = lead.get(p.id), first = who[0] ?? null
     const cause: Cause = led !== undefined ? (penOf(p.cause) === led.home ? p.cause : { kind: 'fence', pen: penId(led.home) }) : p.cause.kind === 'ground' && first?.area === area && first.home === p.cause.ground ? p.cause : penOf(p.cause) === null && p.cause.kind !== 'ground' ? p.cause : { kind: 'scatter' }
     return [p.id, { ...p, species, count: who.length, who, cause, ...(species === p.species ? {} : { strength: PACKS[species].strength }) }]
