@@ -231,6 +231,8 @@ const WHOLE_FROM = 470
 const OWN_PRINT = { width: 720, height: 450 }
 /** What the island's clock goes at while a film is on, in times its first speed. */
 const FILM_PACE = 0.3
+/** And the hour it is lit at, whenever he looks at it: it was made that night, after dusk. */
+const FILM_HOUR = 21.2
 /** How near he comes to the town he owns (R398), and what it is before he has done anything there. */
 const TOWN_VIEW = 150, AS_IT_WAS: TownIs = {}
 const NEAREST = 24
@@ -1845,7 +1847,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const [one, ...rest] = prints, at = one ? one.who.flatMap((w) => standing(r.isle, w) ?? []) : []
     if (!one) return
     if (!at.length) { prints = rest; return }
-    if (at[0]!.area.id !== active || looking || view.half > WHOLE_FROM || control || r.escape || seat.on() || film.on() || camera.on() || start.headless) return
+    if (at[0]!.area.id !== active || looking || view.half > WHOLE_FROM || control || r.escape || seat.on() || film.on() || camera.on()) return
     prints = rest
     const day = r.isle.day + 1, says = PRINT_SAYS(one.from, partyNames(r.isle, one), day), wall = breed.mayWall()
     const url = photograph(stage, (box) => scene.closeUp(printOf(at.filter((x) => x.area.id === active).map((x) => x.pen)), box), OWN_PRINT)
@@ -2454,7 +2456,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    const light = ownDay.light(hourAt(r.tick + owed), lights(), seconds)
+    const light = ownDay.light(film.on() ? FILM_HOUR : hourAt(r.tick + owed), lights(), seconds)
     // The town's as well (D288): from the hour its first window lights, else its gate's lamp alone.
     const o = areaSpec(active), inTown = townLights(light.hour, r.isle.big?.came != null).map((l) => ({ ...l, x: l.x - o.x, z: l.z - o.z }))
     dusk.frame(light.hour, [...light.lights, ...inTown], rain, seconds, scene.stageOf(lookingAt() ?? active)?.shining(), sits?.lens != null)
