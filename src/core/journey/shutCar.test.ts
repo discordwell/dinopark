@@ -83,6 +83,15 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(after(() => ({ aim: true }))[0]).toBe(true)
   }, 60_000)
 
+  it('it is at the glass before the glass gives', () => {
+    // He moves while they are still on their way up to it.
+    const act = till(inDeadCar(two), 40, draws, (a) => deadCarOf(a).looks !== undefined && deadCarOf(a).looks!.gone === undefined && Math.min(...deadCarOf(a).looks!.who.map((id) => distance(a.breach.actors[id as number]!.at, deadCarOf(a).at))) < 7).act
+    let at = Infinity
+    const r = sitting(act, 8 * TICK_HZ, (t) => (t === 2 ? { yawDelta: 1.4 } : {}), (_t, a, events) => { if (at === Infinity && heard(events).includes('cracks')) at = distance(a.breach.actors[deadCarOf(a).looks!.who[0] as number]!.at, a.breach.player.at) })
+    expect(heard(r.events)).toContain('breaks')
+    expect(at, 'metres from his seat as it cracks').toBeLessThan(2.6)
+  }, 60_000)
+
   it('shut before a nose three metres off it hides nobody, and there is still the other door', () => {
     const act = till(inDeadCar({ ...two, pair: { knows: 'coming', metres: 14 } }), 10, () => ({}), (a) => a.breach.actors.some((x) => x.pack !== null && x.mode !== 'dead' && distance(x.at, a.breach.player.at) < 3.4)).act
     const shuts = (does: (t: number, a: BreachAct) => Partial<FirstPersonInput>) => sitting(act, 5 * TICK_HZ, does)

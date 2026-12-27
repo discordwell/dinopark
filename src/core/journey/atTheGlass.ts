@@ -10,7 +10,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { AtGlass, JeepEvent, JeepNight } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
-import type { ActorId } from '../../contract/ids.ts'
+import type { ActorId, Tick } from '../../contract/ids.ts'
 import { lampBurns } from '../breach/handLamp.ts'
 import { placeOff } from '../breach/animals/ends.ts'
 import { calmed, looksAtCar, setLooking, turned } from '../breach/animals/prowl.ts'
@@ -24,6 +24,7 @@ import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { fitOf, openNear } from '../ground/ways.ts'
 import { groundAt, spotOf, topAt } from '../ground/world.ts'
+import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { byMotor } from './jeepCalls.ts'
 import { shutIn, startles } from './shutCar.ts'
@@ -85,6 +86,9 @@ const alive = (b: Pick<BreachState, 'actors'>, l: Pick<AtGlass, 'who'>): readonl
 const inOrder = (who: readonly ActorId[], to: readonly (Spot | null)[]): readonly (Spot | null)[] => who.map((id, i) => ({ id, to: to[i] ?? null })).sort((x, y) => (x.id as number) - (y.id as number)).map((x) => x.to)
 const minds = (b: BreachState, pack: AtGlass['pack'], to: (m: PairMind) => PairMind): BreachState => ({ ...b, prowl: b.prowl!.map((m) => (m.pack === pack ? to(m) : m)) })
 
+/** They have him from now on; of one that still has some way to his window, from when it can be there. */
+const hasHim = (b: BreachState, n: JeepNight, a: Actor | undefined): Tick => { const far = a === undefined ? 0 : distance(a.at, onCar(n, STRIKES[0]!)) - 1.5; return tickOf((b.tick as number) + Math.max(0, Math.round((far / S.pace.hops) * TICK_HZ))) }
+
 /** Who comes to the car now, if anybody does: the nearest that has reason to. */
 function comes(level: BreachLevel, b: BreachState, n: JeepNight): { readonly m: PairMind; readonly pair: readonly Actor[]; readonly sees: boolean } | null {
   const shuts = n.door?.at === b.tick, seat = onCar(n, JEEP.seat)
@@ -109,7 +113,7 @@ function begins(level: BreachLevel, b: BreachState, n: JeepNight, id: number, ev
   if (by === null) return b
   const { m, pair, sees } = by, start = [AT_WINDOW[0]!, ON_BONNET[0]!].map((k) => onCar(n, k)), first = [...pair].sort((x, y) => distance(x.at, start[0]!) - distance(y.at, start[0]!) || x.id - y.id)[0]!, who = [first, ...pair.filter((a) => a !== first)].slice(0, 2)
   const [least, most] = pair.length > 1 ? S.lasts.two : S.lasts.one, lasts = mix(least, most, createRng(level.seed).fork(`glass:${m.pack}:${b.tick}`).next())
-  const looks: AtGlass = { pack: m.pack, who: who.map((a) => a.id), since: b.tick, lasts, ...(m.looked === undefined ? {} : { knows: true as const }), ...(sees ? { gone: 0, found: b.tick } : {}) }
+  const looks: AtGlass = { pack: m.pack, who: who.map((a) => a.id), since: b.tick, lasts, ...(m.looked === undefined ? {} : { knows: true as const }), ...(sees ? { gone: 0, found: hasHim(b, n, first) } : {}) }
   events.push({ kind: 'prowl', pack: m.pack, actor: first.id, at: first.at, what: sees ? 'bark' : 'searches' })
   const to = inOrder(looks.who, sees ? [null, openBy(level, who[1] ?? first, onCar(n, { ahead: 3.4, right: 0.9 }))] : who.map((a, i) => openBy(level, a, start[i]!)))
   // One pair looks; whoever else came with its motor has seen that there is nothing, and goes.
@@ -186,7 +190,7 @@ export function atTheGlass(level: BreachLevel, given: BreachState, events: GameE
   if (l.found === undefined) {
     const stir = n.stir ?? 0, lamp = (l.lamp ?? 0) + (lampBurns(b) ? TICK_SECONDS : 0), looked = l.stares === undefined ? null : since(b, l.stares as number)
     const found = stir >= S.stir.found || (looked !== null && looked >= S.stir.grace && stir >= S.stir.more) || lamp >= S.lamp || (l.knows === true && l.gone! > 1.2)
-    if (found) { l = { ...l, found: b.tick }; events.push({ kind: 'prowl', pack: l.pack, actor: first.id, at: first.at, what: 'bark' }) }
+    if (found) { l = { ...l, found: hasHim(b, n, who[0]) }; events.push({ kind: 'prowl', pack: l.pack, actor: first.id, at: first.at, what: 'bark' }) }
     else if (looked === null && (stir >= S.stir.stares || (lampBurns(b) && l.lamp === undefined))) { l = { ...l, stares: b.tick }; events.push({ kind: 'prowl', pack: l.pack, actor: first.id, at: first.at, what: 'huh' }) }
     else if (looked !== null && looked >= S.stir.looks && !lampBurns(b)) { const { stares: _s, ...rest } = l; l = rest }
     if (lamp > 0) l = { ...l, lamp }
