@@ -10,9 +10,9 @@ export async function plan(h: See): Promise<void> {
   const look = (x: number, z: number, s: number): Promise<void> => h.js((run, v: any) => {
     const kind = run.run().park.kind as Uint8Array, pens = [...kind.keys()].filter((i) => kind[i] === 4), mean = (of: (i: number) => number): number => pens.reduce((n, i) => n + of(i), 0) / pens.length
     run.look(v.x - mean((i) => i % 30) * 24, v.z - mean((i) => Math.floor(i / 30)) * 24, v.s)
-    run.step(0.05)
+    run.step(0.3)
   }, { x, z, s } as any)
-  const on = async (who: string, s: number, n = 50): Promise<any> => { for (let k = 0; k < n; k++) { const m = (await six()).find((x) => x.who === who); if (!m) return null; await look(m.x, m.z, s) } return (await six()).find((x) => x.who === who) }
+  const on = async (who: string, s: number, n = 7): Promise<any> => { for (let k = 0; k < n; k++) { const m = (await six()).find((x) => x.who === who); if (!m) return null; await look(m.x, m.z, s) } return (await six()).find((x) => x.who === who) }
   const cut = (at: any, w: number, hi: number) => ({ x: Math.max(0, Math.min(1280 - w, at.x - w / 2)), y: Math.max(0, Math.min(800 - hi, at.y - hi * 0.6)), width: w, height: hi })
   // A statue with the longest plate, of Okafor's animal; and Marsh's given to him a moment ago.
   const set = await h.js((run, plate: string) => {
@@ -25,14 +25,15 @@ export async function plan(h: See): Promise<void> {
   await h.js((run) => { const r = run.run(); r.heard = [0, 1, 2, 3, 4, 5].map((who) => ({ who, line: 'none', day: 1 })) })
   await h.skipTo(9.6); await h.step(0.2); await h.skipTo(9.6); await h.step(0.2)
   // The tin on its way.
-  for (let i = 0; i < 60; i++) { const s = await h.js((run) => { run.step(0.25); return (run.run().tick % 1080) / 70 + 7 }); const m = (await six()).find((x) => x.who === 'Okafor'); if (i % 10 === 0) h.log('hour', (s as number).toFixed(1), JSON.stringify(m)); if ((s as number) > 11.9) break }
+  for (let i = 0; i < 60; i++) { const s = await h.js((run) => { run.step(0.25); return (run.run().tick % 1080) / 70 + 7 }); const m = (await six()).find((x) => x.who === 'Okafor'); if (i % 10 === 0) h.log('hour', (s as number).toFixed(1), JSON.stringify(m)); if ((s as number) > 11.2) break }
   const away = async (): Promise<void> => { for (let i = 0; i < 6 && (await h.says('.run-post button')); i++) { await h.js(() => document.querySelector<HTMLElement>('.run-post button')?.click()); await h.step(0.1) } }
   await away()
-  let m = await on('Okafor', 0, 40)
+  let m = await on('Okafor', 0, 7)
   if (m?.on) await h.shot('tin-on-its-way', cut(m.on, 480, 330))
   h.log('then', JSON.stringify(m))
-  for (let k = 0; k < 14; k++) { m = await on('Okafor', 0, 12); if (m && !m.moves) break }
-  m = await on('Abara', 0, 40)
+  for (let k = 0; k < 14; k++) { m = await on('Okafor', 0, 3); if (m && !m.moves) break }
+  await away()
+  m = await on('Abara', 0, 7)
   if (m?.on) await h.shot('tin-set-down', cut(m.on, 480, 330))
   // As a player sees it, from the usual height.
   await h.js((run) => { run.step(0.1) })

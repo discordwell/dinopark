@@ -9,13 +9,14 @@ export async function plan(h: See): Promise<void> {
   await away()
   const open = async (id: number): Promise<string> => {
     const corner = await h.js((run, id: number) => run.run().park.pens.find((p: any) => p.id === id).corner, id) as number
-    for (let k = 0; k < 12; k++) await h.js((run, c: number) => {
+    await h.js((run, c: number) => {
       const kind = run.run().park.kind as Uint8Array, pens = [...kind.keys()].filter((i) => kind[i] === 4), mean = (of: (i: number) => number): number => pens.reduce((n, i) => n + of(i), 0) / pens.length
-      run.look((c % 30 + 1 - mean((i) => i % 30)) * 24, (Math.floor(c / 30) + 1 - mean((i) => Math.floor(i / 30))) * 24, 4)
-      run.step(0.05)
+      run.look((c % 30 + 1.5 - mean((i) => i % 30)) * 24, (Math.floor(c / 30) + 1.5 - mean((i) => Math.floor(i / 30))) * 24, 3)
+      for (let k = 0; k < 5; k++) run.step(0.3)
     }, corner)
     await away()
-    const at = await h.js((run, c: number) => run.screenAt(c + 31), corner) as any
+    const at = await h.js((run, c: number) => run.screenAt(c + 31) ?? run.screenAt(c), corner) as any
+    if (!at) return 'not on the page'
     await h.page.mouse.click(at.x, at.y)
     // No longer than somebody looks who only wants to hear them.
     await h.step(1.4)
