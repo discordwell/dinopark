@@ -25,7 +25,7 @@ export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'a
 }
 
 /** Whose animal an actor is: of the pen it lived in, itself or its pair. */
-function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
+export function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
   const a = b.actors.find((x) => (x.id as number) === id), pack = a?.pack == null ? undefined : level.packs.find((p) => p.id === a.pack)
   // R427: of a pair that is told apart it is the one that leads it, and not whoever goes with it.
   if (pack?.who !== undefined && b.actors.some((x) => x.pack === pack.id && x.id < a!.id)) return null

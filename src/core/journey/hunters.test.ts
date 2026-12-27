@@ -1,0 +1,60 @@
+/** Whom of his hunters a leg of the night can have (R427): in what order they come, who waits at home, and that the dead stay dead. */
+import { expect, it } from 'vitest'
+import type { BreachState } from '../../contract/breach.ts'
+import type { HadHunters, HisHunters } from '../../contract/journey.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Area } from '../areas/state.ts'
+import type { HeartId } from '../data/areas.ts'
+import { NONE_YET, hadAfter, hisHunters } from './hunters.ts'
+
+const pen = (id: number, name: string, species = 'velociraptor', fence = 'wire') => ({ id, name, species, fence, genes: {} })
+const area = (id: HeartId, pens: readonly object[], packs: readonly (readonly [number, string, number])[] = []): Area => ({ id, site: { pens }, ranges: packs.map(([r, kind, n]) => ({ id: r, prey: null, pack: { kind, n }, keep: null, hunted: false })) }) as unknown as Area
+/** The night goes through the landing and the hatchery; the plain and the aviary are his besides. */
+const isle = { areas: [
+  area('landing', [pen(12, 'Basil', 'dilophosaurus'), pen(1, 'Wren', 'tyrannosaurus')]),
+  area('hatchery', [pen(9, 'Nettle')], [[4, 'velociraptor', 3]]),
+  area('safari', [], [[3, 'velociraptor', 28], [5, 'tyrannosaurus', 2]]),
+  area('aviary', [pen(6, 'Brindle'), pen(7, 'Russet', 'velociraptor', 'moat'), pen(8, 'Fennel')]),
+] }
+const NIGHT: readonly HeartId[] = ['landing', 'hatchery'], dear = (a: Area): number | undefined => (a.id === 'aviary' ? 8 : undefined)
+const told = (h: HisHunters['back'][number]): string => `${h.name ?? `${h.area}${h.home}`} ${h.n}`
+const come = (had: HadHunters, at: HeartId | null, leg: number): readonly string[][] => hisHunters(isle, NIGHT, had, at, leg, dear).come.map((g) => g.map(told))
+const back = (had: HadHunters, at: HeartId | null, leg: number): readonly string[] => hisHunters(isle, NIGHT, had, at, leg, dear).back.map(told)
+
+it('has the ranges by their numbers, then the named of where he will not come', () => {
+  const his = hisHunters(isle, NIGHT, NONE_YET, 'landing', 0, dear)
+  expect(his.here.map((h) => h.name)).toEqual(['Basil'])
+  // Nettle is met at the hatchery; Russet is behind a moat; Fennel comes to her fence on the road; no tyrannosaur is among them.
+  expect(come(NONE_YET, 'landing', 0)).toEqual([['hatchery4 3', 'safari3 28'], ['Brindle 1']])
+  expect(his.most).toBe('velociraptor')
+  // In an area with a range of its own that comes first.
+  expect(come(NONE_YET, 'hatchery', 2)[0]).toEqual(['hatchery4 3'])
+})
+
+it('has those that walked come again after the rest, and the dead never', () => {
+  const had: HadHunters = { came: [{ area: 'safari', home: 3, n: 26, leg: 0 }, { area: 'landing', home: 12, n: 1, leg: 0 }, { area: 'aviary', home: 6, n: 1, leg: 1 }], fell: [{ area: 'safari', home: 3, n: 4 }] }
+  // 28 less 4: 2 that have not walked, and 22 that have. Basil lost him on the landing and is back; Brindle was on the road just now.
+  expect(come(had, 'hatchery', 2)).toEqual([['hatchery4 3'], ['safari3 2'], ['safari3 22']])
+  expect(back(had, 'hatchery', 2)).toEqual(['Basil 1'])
+  expect(back(had, null, 3)).toEqual(['Basil 1', 'Brindle 1'])
+  const over: HadHunters = { came: had.came, fell: [...had.fell.filter((f) => f.home !== 3), { area: 'safari', home: 3, n: 28 }, { area: 'landing', home: 12, n: 1 }, { area: 'hatchery', home: 9, n: 1 }] }
+  expect([come(over, null, 3), back(over, null, 3)]).toEqual([[['hatchery4 3']], ['Brindle 1']])
+  expect(hisHunters(isle, NIGHT, over, 'hatchery', 2, dear).here).toEqual([])
+})
+
+it('writes down who walked and who fell, each by its own home', () => {
+  const saf = { area: 'safari' as const, home: 3 }, level = {
+    packs: [
+      { id: 0, species: 'dilophosaurus', count: 1, cause: { kind: 'fence', pen: 12 }, who: [{ area: 'landing', home: 12, name: 'Basil' }] },
+      { id: 1, species: 'velociraptor', count: 2, cause: { kind: 'scatter' }, who: [saf, null] },
+      { id: 2, species: 'velociraptor', count: 2, cause: { kind: 'fence', pen: 9 }, who: [{ area: 'hatchery', home: 9, name: 'Nettle' }, saf] },
+    ],
+    rooms: [{ hatches: [{ hold: 'held', keeps: { pack: 2 } }] }],
+  } as unknown as Pick<BreachLevel, 'packs' | 'rooms'>
+  const actors = [[0, 0, 'prowl'], [1, 1, 'dead'], [2, 1, 'dead'], [3, 2, 'dead'], [4, 2, 'prowl']].map(([id, pack, mode]) => ({ id, pack, mode })) as unknown as BreachState['actors']
+  const had = hadAfter(NONE_YET, level, { actors }, 0)
+  // Nettle never left her pen, and died in it; nobody misses the one he did not know.
+  expect(had.came).toEqual([{ area: 'landing', home: 12, n: 1, leg: 0 }, { ...saf, n: 2, leg: 0 }])
+  expect(had.fell).toEqual([{ ...saf, n: 1 }, { area: 'hatchery', home: 9, n: 1 }])
+  expect(hadAfter(had, level, { actors: [] }, 2).came.find((c) => c.home === 3)).toEqual({ ...saf, n: 4, leg: 2 })
+})

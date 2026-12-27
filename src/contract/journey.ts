@@ -33,8 +33,8 @@ export interface HomeOf { readonly area: HeartId; readonly home: number }
 export interface HunterIs extends HomeOf { readonly name?: string; readonly coat?: string; readonly genes?: Genes }
 /** So many of a kind that can come: one with a name, or heads of a range. */
 export interface HuntersOf extends HunterIs { readonly species: PackSpecies; readonly n: number }
-/** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); and the kind he owns most of, for where he has too few. */
-export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly most: PackSpecies }
+/** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); `back`: the named that have walked tonight and live, once the others are out; and the kind he owns most of, for where he has too few. */
+export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies }
 /** R427: what the night has had of them: those that have walked, by their homes, and the last leg they were on (0 the landing, 1 the road out of it); and how many of them fell. */
 export interface HadHunters { readonly came: readonly (HomeOf & { readonly n: number; readonly leg: number })[]; readonly fell: readonly (HomeOf & { readonly n: number })[] }
 /** R427: a pair out on a road: its kind, and who each of the two is; null: nobody he knows. */

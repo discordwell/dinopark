@@ -21,13 +21,14 @@ import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { after, fromGateFrame, goesAway, goesOn, heavy, paperPast, reach } from '../breach/gateLeave.ts'
 import { asksPast, atWork, handsPast } from '../breach/handsPast.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { whoIs } from '../breach/animals/spawn.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
-import { begunAgain, leftDone, litFor } from './deeds.ts'
+import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
@@ -97,7 +98,7 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
 export function knowHim(level: BreachLevel, b: BreachState): readonly number[] {
   const met = (b.homes ?? []).filter((n) => n.came !== undefined).map((n) => n.pen as number)
   const pens = level.loved === undefined ? undefined : pensOfPacks(level), alive = (pack: number): boolean => b.actors.some((a) => (a.pack as number | null) === pack && a.mode !== 'dead')
-  const spared = b.hits.filter((h) => h.takenBy === 'player' && h.tick >= 0 && typeof h.by === 'number').flatMap((h) => { const pack = b.actors.find((a) => a.id === h.by)?.pack ?? null, pen = pack === null ? undefined : pens?.get(pack); return pack === null || pen == null || !alive(pack as number) || !level.loved!.some((l) => l.pen === pen) ? [] : [pen as number] })
+  const spared = b.hits.filter((h) => h.takenBy === 'player' && h.tick >= 0 && typeof h.by === 'number').flatMap((h) => { const it = b.actors.find((a) => a.id === h.by), pack = it?.pack ?? null, pen = pack === null || pens === undefined ? null : penOf(level, b, h.by as number); return pack === null || pen === null || !alive(pack as number) || (whoIs(level, it!) != null && it!.mode === 'dead') || !level.loved!.some((l) => l.pen === pen) ? [] : [pen as number] })
   return [...new Set([...met, ...spared])].sort((x, y) => x - y)
 }
 /** R389: what he has done on this leg, and where the morning has it. */

@@ -45,7 +45,8 @@ export function hisHunters(isle: Pick<Isle, 'areas'>, areas: readonly HeartId[],
   const count = (s: PackSpecies): number => ranges.reduce((n, r) => n + (r.species === s ? r.fresh + r.again : 0), 0) + lives.filter(({ of }) => of.species === s).length
   return {
     here: lives.filter(({ a }) => a.id === at).map(({ of }) => of),
-    come: [heads('fresh', (a) => a === at), heads('fresh', (a) => a !== at), over.map(({ of }) => of), heads('again', () => true), again.map(({ of }) => of)].filter((g) => g.length > 0),
+    come: [heads('fresh', (a) => a === at), heads('fresh', (a) => a !== at), over.map(({ of }) => of), heads('again', () => true)].filter((g) => g.length > 0),
+    back: again.map(({ of }) => of),
     most: count('dilophosaurus') > count('velociraptor') ? 'dilophosaurus' : 'velociraptor',
   }
 }
