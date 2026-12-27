@@ -100,7 +100,7 @@ describe('one let loose on a range', () => {
     expect(rangeNight(range(i), rangeLand(areaOf(i, 'landing')!, groundOf(areaOf(i, 'landing')!, range(i).id)!.cells)).eaten).toBe(0)
   })
 
-  it('is seen from a window as itself, and by a letter that asks for it', () => {
+  it('is itself to whoever looks out of a resort, and to a letter that asks for it', () => {
     const two = { who: [1, 2], how: 'window' } as const, rail = { who: [1, 2], how: 'rail' } as const
     expect(missingOf(isle, two)).toEqual({ what: 'crate', who: 1 })
     expect(missingOf(free, rail)).toEqual({ what: 'loose', who: 1 })
