@@ -83,6 +83,8 @@ function tellNoSave(): void {
 
 say(null)
 try {
+  // `?bar=1`: the page with one bar at its foot (src/game/bar/seam.ts), while it is tried.
+  if (params.has('bar')) { const [{ BAR }, { barPage }] = await Promise.all([import('./bar/seam.ts'), import('./bar/bar.ts')]); BAR.of = barPage }
   if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })
