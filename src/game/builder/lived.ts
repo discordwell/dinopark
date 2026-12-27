@@ -4,6 +4,7 @@
  */
 import type { OrthographicCamera } from 'three'
 import { penDisplay } from '../../assets/looks/brochure/index.ts'
+import { WALKS_AT } from '../../assets/looks/brochure/day-pen.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, PenPlan } from '../../contract/view.ts'
 import { SCREEN_UP, applyIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
@@ -13,10 +14,14 @@ import type { AnimalPose } from './roam.ts'
 /** An animal as last drawn: where, and how long and tall. */
 export interface Body { readonly x: number; readonly z: number; readonly long: number; readonly tall: number }
 
-/** It where its day has it, at the size the plan draws at `half` metres of half height. */
-export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number): { readonly entity: EntityView; readonly body: Body } {
-  const wide = lived.y ? { x: pen.x - pen.span, z: pen.z - pen.span, span: pen.span * 3 } : pen, d = penDisplay(pen.species, wide, lived, half, lived.held, e.scale), size = assetSpec(e.asset).size, scale = e.scale * d.scale
-  const goes = lived.clip === 'walk' || lived.clip === 'run'
+/** It where its day has it, at the size the plan draws at `half` metres of half height. `walked`: the metres it has gone; it is then as large as life, looks the way it goes, and takes its steps by them (R428). */
+export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number, walked?: number): { readonly entity: EntityView; readonly body: Body } {
+  const size = assetSpec(e.asset).size, goes = lived.clip === 'walk' || lived.clip === 'run'
+  if (walked !== undefined) return {
+    entity: { ...e, at: { x: lived.x, y: e.at.y + (lived.y ?? 0), z: lived.z }, facing: lived.facing, clip: lived.clip, clipTime: lived.time ?? (goes ? walked / (WALKS_AT[pen.species] * e.scale) : time) },
+    body: { x: lived.x, z: lived.z, long: size[2], tall: size[1] },
+  }
+  const wide = lived.y ? { x: pen.x - pen.span, z: pen.z - pen.span, span: pen.span * 3 } : pen, d = penDisplay(pen.species, wide, lived, half, lived.held, e.scale), scale = e.scale * d.scale
   return {
     entity: { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y + (lived.y ?? 0), z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: lived.time ?? (goes ? time * d.walkRate : time) },
     // As long and tall as its kind is there: in its card's window a big one fills more of it than a small one.

@@ -71,6 +71,8 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
+  /** He sees them from their feet (R428): the animals of the pens are as large as life, and not as the plan has them to be seen from above. */
+  readonly lifeSize?: boolean
 }
 
 const NO_COATS: ReadonlyMap<string, string> = new Map()
@@ -195,6 +197,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
   let watched: string | null = null
+  /** The metres each has gone while it is drawn as large as life. */
+  const went = new Map<string, { x: number; z: number; metres: number }>()
+  const gone = (key: string, at: AnimalPose): number => {
+    const was = went.get(key), by = was ? Math.hypot(at.x - was.x, at.z - was.z) : 0, metres = (was?.metres ?? 0) + (by < 3 ? by : 0)
+    went.set(key, { x: at.x, z: at.z, metres })
+    return metres
+  }
   let lights: { x: number; z: number; r: number }[] = []
   let ownLines: GondolaScene | null = null, laid: Also | null = null
   let walked: Walking | null = null
@@ -254,7 +263,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         if (lived) {
           // One that calls to its young leaves what it was about for it (brood.ts).
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
-          const at = livedAt(e, pen, called ?? lived, half, time)
+          const at = livedAt(e, pen, called ?? lived, half, time, about?.lifeSize ? gone(e.key, lived) : undefined)
           bodies.set(e.key, at.body)
           if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
           return e.key === close ? { ...at.entity, variant: 0 } : at.entity
