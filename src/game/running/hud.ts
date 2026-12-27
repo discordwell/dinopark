@@ -524,5 +524,6 @@ export const beenNote = (v: { readonly party: Seal; readonly from: string; reado
   `<div class="run-card party"><div class="who">${sealOf(v.party)}<b>${esc(v.from)}</b></div><p>&ldquo;${esc(v.says)}&rdquo;</p><p class="pays">${esc(v.pays)}</p>${LEFT}<button>OK</button></div>`
 
 /** One of the move's own cards (src/game/move), with its print. */
-export const newsNote = (print: MovePrint, month: number, head: string | null, text: string): string =>
-  `<div class="run-card"><div class="print">${movePicture(print, month)}</div><p>${head ? `<b>${esc(head)}</b>` : ''}${esc(text)}</p>${LEFT}<button>${esc(MOVE_WORDS.goOn)}</button></div>`
+/** `pinned`: a piece of paper that came with it (frontPage.ts), as html. */
+export const newsNote = (print: MovePrint, month: number, head: string | null, text: string, pinned = ''): string =>
+  `<div class="run-card"><div class="print">${movePicture(print, month)}</div>${pinned}<p>${head ? `<b>${esc(head)}</b>` : ''}${esc(text)}</p>${LEFT}<button>${esc(MOVE_WORDS.goOn)}</button></div>`

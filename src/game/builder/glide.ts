@@ -20,12 +20,14 @@ export interface ToFrame { /** The way in, where the zoo opens on it: its place.
  * Whether the view goes to frame what stands (`go`), now that `framed` was the last and the player has `moved` the view or not. A panel
  * that comes, goes or grows is no reason: under a line that came below the calendar the whole zoo slid, with the open card on it, while
  * its colours were being clicked (co-new-2, steps 104 to 117). `still`: something is in his hand, or on its way to a click (D263): it waits, and goes after.
+ * `asked`: he has asked for another view since, and that takes the place of what waited: on a new morning a press on the assistant's words set out for the keepers'
+ * yard, and was back over the whole zoo a moment later (seen on the page, 2026-12-27).
  */
-export function framing(framed: Framed | null, to: ToFrame, moved: boolean, still = false): { readonly framed: Framed; readonly go: boolean } {
+export function framing(framed: Framed | null, to: ToFrame, moved: boolean, still = false, asked = false): { readonly framed: Framed; readonly go: boolean } {
   if (framed && still) return { framed, go: false }
   const key = to.hall === null ? JSON.stringify(to.ground) : `way in ${to.hall}`
   if (framed?.key === key && framed.again === to.again) return { framed, go: false }
-  return { framed: { key, again: to.again }, go: framed === null || framed.again !== to.again || !moved }
+  return { framed: { key, again: to.again }, go: framed === null || (!asked && (framed.again !== to.again || !moved)) }
 }
 
 const same = (a: IsoView, b: IsoView) => a.step === b.step && a.target.x === b.target.x && a.target.z === b.target.z

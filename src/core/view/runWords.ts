@@ -467,9 +467,9 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
 export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
 /** 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of one that goes for its fence where nothing is wrong with it, and no more than that. */
 export const WELL = {
-  wants: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They want' : 'is well. It wants'} to see the other side.”`,
+  wants: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} ${p.length > 1 ? 'are well. They want' : 'is well. It wants'} to see the other side.”`,
   /** Once it has tried. */
-  wanted: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They' : 'is well. It'} only wanted to see the other side.”`,
+  wanted: (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} ${p.length > 1 ? 'are well. They' : 'is well. It'} only wanted to see the other side.”`,
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'

@@ -28,6 +28,14 @@ function jacket(cut: keyof typeof shoulders, accent: string, neck: string, left 
     (left ? reverse(badge) : badge)
 }
 
+/** By day at their work (R410): a keeper's shirt and braces and a kerchief of his own colour. The head over it is the same one; what they carry by night is not there. */
+function shirt(cut: keyof typeof shoulders, own: string, neck: string) {
+  return path(gold, shoulders[cut], 2) +
+    path(neck, 'M39 53H62V70L54 79 38 69Z', 2) +
+    path(own, 'M36 62 53 78 45 82 30 70ZM65 63 71 70 59 82 54 78ZM50 77H58L56 85H51Z', 1.6) +
+    path(sea, 'M23 74 30 71 35 95 28 93ZM72 71 79 74 74 92 67 95Z', 1.4)
+}
+
 function radio(top: number) {
   return line(pen, 3, `M21 68 15 ${top}`) +
     line('#9aa6ac', 1, `M21 67 15 ${top}`) +
@@ -42,9 +50,10 @@ function eyes(whites: string, x: number, y: number, u: number, v: number) {
     line(cream, 1.8, `M${x + 1} ${y - 1}h.1M${u + 1} ${v - 1}h.1`)
 }
 
-function okafor() {
+/** `work`: by day, as a keeper. */
+function okafor(work = false) {
   const skin = '#925034', hair = '#291e28', shade = '#5e302c'
-  return jacket('broad', gold, shade) + radio(37) +
+  return (work ? shirt('broad', cream, shade) : jacket('broad', gold, shade) + radio(37)) +
     path(hair, 'M26 24H76L74 49 32 55Z') +
     path(skin, 'M32 45 37 25 73 21 76 48 72 63Q70 70 60 71L44 67 34 57C21 57 20 36 32 45Z', 2) +
     path(shade, 'M32 46 36 26 72 22 74 30 45 36Q33 55 53 69L44 66 34 56C23 56 21 38 32 46M54 45 63 51 61 54H53Z') +
@@ -61,9 +70,9 @@ function okafor() {
     path(navy, 'M56 19 68 17 69 28 58 30Z') + path(cream, 'M59 21 66 20 65 25 61 26Z')
 }
 
-function reyes() {
+function reyes(work = false) {
   const skin = '#cb8156', hair = '#362434', shade = '#914639'
-  return jacket('slim', red, shade) +
+  return (work ? shirt : jacket)('slim', red, shade) +
     path(hair, 'M30 27 69 23 75 44 34 60 29 65Q23 62 22 55L19 57Q19 39 30 27Z', 2) +
     path(skin, 'M35 45 39 25 72 27 74 47Q74 59 62 69Q58 73 51 68L37 57C25 58 22 37 35 45Z', 2) +
     path(shade, 'M35 46 38 28H72L73 35 45 38Q34 54 54 70L37 56C28 57 23 39 35 46M55 45 63 53 55 55Z') +
@@ -80,13 +89,13 @@ function reyes() {
     line('#ff8652', 1.6, 'M58 31 78 29')
 }
 
-function dana() {
+function dana(work = false) {
   const skin = '#f3b27c', hair = '#893f2d', shade = '#c66446'
-  return jacket('slim', mint, shade, true) +
+  return (work ? shirt('slim', mint, shade) : jacket('slim', mint, shade, true)) +
     dot(hair, 43, 16, 10, 2) + line(mint, 5, 'M33 21 51 18') +
     path(hair, 'M27 55C15 24 42 22 48 21Q75 18 75 46L60 62Z', 2) +
     path(shade, 'M28 36Q29 25 46 24L36 28 39 29ZM35 17Q36 8 46 8L42 11 44 12ZM55 23Q66 24 69 32Z') +
-    path(mint, 'M70 40Q83 38 76 56H68Z', 2) +
+    (work ? '' : path(mint, 'M70 40Q83 38 76 56H68Z', 2)) +
     path(skin, 'M34 44Q42 44 55 27L70 37 72 52Q70 66 57 72Q44 71 33 56Z', 2) +
     path(shade, 'M35 45Q42 45 55 28L61 33Q32 52 54 71Q42 69 34 56M54 49 61 55 54 56Z') +
     path('#ffdb9b', 'M41 51 49 51 44 55ZM62 50 71 48 68 54Z') +
@@ -96,16 +105,18 @@ function dana() {
     line(shade, 1.6, 'M44 52h.1M48 53h.1M64 51h.1M67 50h.1') +
     path(lip, 'M46 57Q55 61 63 57Q55 71 46 57') +
     path(cream, 'M49 59Q55 61 61 59Q56 64 49 59') +
-    line(navy, 3, 'M27 44Q23 26 42 21M29 54Q31 64 46 63') +
-    path(mint, 'M21 43Q23 39 32 39L36 56Q31 61 24 58Z', 2) +
-    path(teal, 'M24 45 29 43 31 55 26 56Z') + line(pen, 5, 'M43 63H47')
+    // An ear where the headset sits by night.
+    (work ? path(skin, 'M33 45Q24 41 25 50Q27 59 34 56Z', 2) + line(shade, 1.7, 'M28 48Q31 47 32 52')
+      : line(navy, 3, 'M27 44Q23 26 42 21M29 54Q31 64 46 63') +
+        path(mint, 'M21 43Q23 39 32 39L36 56Q31 61 24 58Z', 2) +
+        path(teal, 'M24 45 29 43 31 55 26 56Z') + line(pen, 5, 'M43 63H47'))
 }
 
-function marsh() {
+function marsh(work = false) {
   const skin = '#e49f79', hair = '#72676b', blue = '#2989ed'
-  return jacket('broad', blue, navy) + radio(51) +
+  return (work ? shirt('broad', blue, '#bf6147') : jacket('broad', blue, navy) + radio(51) +
     path(navy, 'M29 60H73V73L53 81 30 73Z') +
-    line(glass, 3, 'M33 69 51 76 69 70') +
+    line(glass, 3, 'M33 69 51 76 69 70')) +
     path(hair, 'M26 24H77V54Q76 69 64 72L43 70Q28 66 26 45Z', 2) +
     path(skin, 'M36 28 74 26 76 47Q73 58 61 61L46 57 38 48Q28 49 31 39Z') +
     path('#bf6147', 'M32 30H73L74 35 45 36 40 49 34 45ZM55 42 65 50 56 52Z') +
@@ -115,18 +126,18 @@ function marsh() {
     path(cream, 'M50 56H69Q60 64 50 56') +
     path('#ded3bb', 'M37 58Q43 50 55 49L60 52 64 49Q73 48 77 56L70 57 60 54Q51 60 37 58M43 62 55 68 46 66ZM64 65 72 60 68 66Z') +
     line(lip, 1.6, 'M58 44 63 50 59 52M38 45 40 46M38 49 40 48') +
-    line(navy, 4, 'M28 32 38 65') +
+    (work ? '' : line(navy, 4, 'M28 32 38 65')) +
     path(blue, 'M21 32Q20 6 49 6Q77 4 81 27Z', 2) +
     path('#72cfff', 'M26 26Q28 10 55 8L42 15 37 24Z') +
     path(navy, 'M19 29 82 23V30L22 36ZM45 15 72 13 74 29 46 31Z') +
     path('#ffdd99', 'M49 18 69 17 70 24 50 26Z')
 }
 
-function abara() {
+function abara(work = false) {
   const skin = '#ad674a', hair = '#25202b', plum = '#c85daa', shade = '#733534'
-  return jacket('regular', plum, shade, true) +
+  return (work ? shirt('regular', plum, shade) : jacket('regular', plum, shade, true) +
     path(plum, 'M10 76 13 69 24 65 28 71 17 86ZM75 70 79 66 88 71 90 77 85 84Z', 2) +
-    path('#ff9fca', 'M13 74 15 69 23 66ZM77 70 79 67 87 72Z') +
+    path('#ff9fca', 'M13 74 15 69 23 66ZM77 70 79 67 87 72Z')) +
     path(hair, 'M24 46Q11 39 21 29Q15 16 31 15Q34 3 46 9Q57 0 66 12Q80 8 80 23Q90 30 79 41L63 55Z', 2) +
     path('#534055', 'M22 25Q22 17 33 18Q34 9 44 12Q37 12 38 21Q30 18 22 25M49 15Q57 4 64 17Q58 12 55 22ZM67 15Q75 12 77 22Q71 17 67 20Z') +
     path(skin, 'M32 45 35 27 73 27 74 47Q73 65 58 70Q46 70 34 56C21 59 20 36 32 45Z', 2) +
@@ -141,15 +152,15 @@ function abara() {
     path('#ff9fca', 'M36 30 51 26H70L45 29Z')
 }
 
-function lindqvist() {
+function lindqvist(work = false) {
   const skin = '#ffc695', hair = '#a85028'
-  return jacket('regular', cream, hair) +
+  return (work ? shirt('regular', cream, '#ea8652') : jacket('regular', cream, hair) +
     // A pair of rubber eyecups just inside the bottom of the print.
     line(pen, 3, 'M32 69 47 85H58L69 68') +
     path(pen, 'M44 98 45 81H54V86H57V81H66L68 95Z') +
     path('#697983', 'M46 85H53V96H45ZM58 85H65L66 94 58 96Z') +
     line('#a7bcc3', 2, 'M48 87V93M60 87V92') +
-    line(pen, 3, 'M52 90H59') +
+    line(pen, 3, 'M52 90H59')) +
     path(hair, 'M27 31 73 27 76 53Q78 68 65 75L58 78 54 75 52 77 36 67 31 56C21 54 21 39 28 42Z', 2) +
     path(skin, 'M34 33H72L74 49 67 54 56 51 45 54 36 47Z') +
     path('#ea8652', 'M35 35 71 31 72 37 43 40 40 50 34 46ZM53 46 63 52 54 54ZM39 57 49 69 42 65ZM68 63 61 73 68 69Z') +
@@ -214,6 +225,12 @@ const roster = {
 // Indexed and named lookups share the same six sets of strings.
 export const detail: Readonly<typeof roster & Record<string, ReturnType<typeof portrait>>> = {
   ...roster, ...Object.fromEntries(Object.values(roster).entries()),
+}
+
+const atWork = (bust: string, left = false) => svg(100, 100, dot(mint, 50, 50, 49) + (left ? reverse(bust) : bust) + rim(navy, 2.4))
+/** The six by day, as the keepers they are (R410): the same six heads, each turned as in the night. */
+export const keeperFace: Readonly<Record<string, string>> = {
+  Okafor: atWork(okafor(true)), Reyes: atWork(reyes(true)), Dana: atWork(dana(true), true), Marsh: atWork(marsh(true)), Abara: atWork(abara(true), true), Lindqvist: atWork(lindqvist(true)),
 }
 
 // Keep the shield and portrait round as the name field grows. The root

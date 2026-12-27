@@ -96,6 +96,8 @@ export const RUN_KEEPERS = {
   rounds: [8, 14],
   ticksACell: 15,
   feedTicks: 26,
+  /** Ticks between two who set out from one door, once each has an animal of his own (R410). */
+  apart: 22,
   /** $M a day the vet costs for each animal no keeper feeds: a zoo that fed nobody saved on yards and was the richer for it. [the session's] */
   vetM: 0.4,
 } as const

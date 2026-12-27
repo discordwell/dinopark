@@ -24,6 +24,7 @@ import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
+import { carersMet } from './carers.ts'
 import { askable, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { givenComes } from './given.ts'
@@ -188,7 +189,7 @@ function dusk(r: IsleRun): void {
   tell(r, { kind: 'dusk', day: r.isle.day + 1 })
   take(r, letterDue(r.isle))
   take(r, partyDusk(r.isle))
-  r.isle = ownDayDusk(r.isle)
+  r.isle = carersMet(ownDayDusk(r.isle))
   r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: staying(r.isle), inM: r.inM, outM: r.outM }].slice(-12) }
 }
 

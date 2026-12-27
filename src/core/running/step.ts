@@ -16,6 +16,7 @@ import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
 import { breakOut, endEscape, fenceHeld } from './escapes.ts'
+import { pageOf } from './firstPage.ts'
 import { answerFurther } from './further.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
@@ -75,6 +76,8 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'open' }
   /** The party whose ask he met before its day asked to come and look, or its money taken after all (further.ts, R406). */
   | { readonly kind: 'further'; readonly go: boolean }
+  /** Whom the town's paper has on its first page tomorrow, and his line under it (firstPage.ts, R411). */
+  | { readonly kind: 'page'; readonly pen: number; readonly line: string }
   | { readonly kind: 'lobby' }
   /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
   | { readonly kind: 'offer'; readonly take: boolean }
@@ -109,6 +112,7 @@ export function enter(run: Run, e: Entry): boolean {
     case 'result': return endEscape(run, e.result)
     case 'open': return openLetter(run)
     case 'further': return answerFurther(run, e.go)
+    case 'page': return pageOf(run, e.pen, e.line)
     case 'lobby': return payLobby(run)
     case 'offer': return answerOffer(run, e.take)
     case 'goodbye': return sayGoodbye(run)

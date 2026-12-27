@@ -106,7 +106,7 @@ export interface RunningPart {
   /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
   readonly anyWay?: boolean
   /** Where what the assistant asks for is done: these squares, and `there` as the view sets out for them. */
-  readonly asked?: { readonly cells: readonly number[]; there(): void } | null
+  readonly asked?: { readonly cells: readonly number[]; there(): void; /** The line is not of what the zoo lacks: no picture of that beside it. */ readonly bare?: true } | null
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
   /** The purse at this moment; the park's own cash is read again only when it passes a price. */
@@ -1198,7 +1198,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         // R146 (2): a station in hand that fits, but nowhere it would reach the red path.
         : shut?.section === 's7' && spots.length === 0 && heldId(m.held) === 'building.station' ? NO_STATION_SPOT
         : null
-      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : f.need.kind === 'mend' ? HAMMER_SVG : ''
+      const needPic = m.running?.asked?.bare ? '' : f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : f.need.kind === 'mend' ? HAMMER_SVG : ''
       // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need
       const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined

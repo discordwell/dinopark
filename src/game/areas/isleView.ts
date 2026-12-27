@@ -7,6 +7,7 @@ import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../co
 import { TOWER } from '../../core/data/frontBack.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
+import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
@@ -198,7 +199,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const run = walkOf(r, area), at = areaOf(r.isle, area)
   if (!run || !at) return null
   const site = run.park
-  const v = animalView({ ...run, flowM: r.isle.cashM, holds: r.isle.holds?.filter((h) => h.area === area) }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen, quiet))
+  const v = animalView({ ...run, flowM: r.isle.cashM, holds: r.isle.holds?.filter((h) => h.area === area) }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen, quiet), carersHere(r.isle))
   if (!v) return null
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!

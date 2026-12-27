@@ -56,6 +56,8 @@ import type { Need } from '../frontback/players.ts'
 import { kinOf } from '../frontback/looksOver.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { screenKind } from '../frontback/screen.ts'
+import { SIX, carerOf } from '../running/carers.ts'
+import { carerSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
@@ -539,7 +541,7 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
 }
 /** The keeper's word for these, where neither hunger nor a ride is why they go (R387). */
 export const wellOf = (park: FbPark, pens: readonly number[], how: keyof typeof WELL): string | null =>
-  (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id))) ? null : WELL[how](pens.map((id) => nameOf(park, id))))
+  (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id))) ? null : WELL[how](pens.map((id) => nameOf(park, id)), (pens.length === 1 && carerOf(park, pens[0]!)) || undefined))
 /**
  * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
  * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
@@ -595,6 +597,9 @@ export interface AnimalView {
   readonly sellM: number
   /** What its keeper says of it (R387), and on the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
+  /** Which of the six looks after it, and what he says of it (R410). */
+  /** `who` null: nobody yet, and it can be said; `of`: whoever could. */
+  readonly carer?: { readonly who: number | null; readonly name: string; readonly text: string; readonly of: readonly number[] }
   readonly crateM?: number
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
@@ -663,7 +668,7 @@ function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
 }
 
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `keeper`: what its keeper has to say of it (keeperOn). */
-export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, keeper: keyof typeof WELL | null = null): AnimalView | null {
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, keeper: keyof typeof WELL | null = null, here: readonly number[] = SIX): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -685,6 +690,9 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}), stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
+    // One thing at a time: what he says of its fence stands in the notes already.
+    // In the zoo from the morning on on which they asked; on the island from the first day.
+    ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', text: well || !by ? '' : by.text, of: here }))(carerSays(run, p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
     ...(well || kin.length ? { notes: [...(kin.length ? [{ good: true, text: KIN.sees(namesOf(kin)) }] : []), ...(well ? [{ good: null, text: well }] : [])] } : {}),
   }
