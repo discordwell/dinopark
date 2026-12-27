@@ -26,7 +26,7 @@ import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
 import { nobodyHeard } from '../breach/sirens.ts'
@@ -70,7 +70,7 @@ import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { aidAt, packHolds, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
-import { distance, forward, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
@@ -2417,6 +2417,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(falls === undefined ? {} : { falls }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
+    ...thrownOf(level, b, happened),
     ...coatsOf(act),
     ...prowlsOf(b),
     ...turnedOf(b),
@@ -2556,6 +2557,22 @@ function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
     if (!traits || !e.asset.startsWith('animal.')) return e
     return { ...e, traits, ...(e.key.startsWith('opening:') ? {} : { scale: e.scale * bornScale(traits) }) }
   }) }
+}
+
+/**
+ * 523 (playtest far-10, 2026-12-27, 2999 to 3066: "the dead raptor was gone from the lit passage"): it is drawn thrown back by the shot, and one shot a step
+ * before a wall of boards lay on the wall's other side for the rest of the night.
+ */
+function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'thrown'> {
+  const thrown: Record<string, number> = {}
+  for (const e of happened) {
+    const a = e.kind === 'shot' && e.hit !== null ? b.actors[e.hit] : undefined
+    if (e.kind !== 'shot' || a?.mode !== 'dead') continue
+    const out = sub(a.at, e.from), metres = exact.hypot2(out.x, out.z), way = metres > 0 ? { x: out.x / metres, z: out.z / metres } : forward(a.facing)
+    const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + HIT_READ.bodyHigh }, way, 0, HIT_READ.throwMetres + HIT_READ.bodyHalf, (c) => c.blocksMove && !isEdge(c), false)
+    thrown[`actor:${a.id}`] = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf))
+  }
+  return Object.keys(thrown).length === 0 ? {} : { thrown }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */

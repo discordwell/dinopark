@@ -7,7 +7,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { drawingsLeft } from './coasterAct.ts'
 import { crateOf } from './lineAct.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import type { Ahead, Cast, FbPark, FbPen, FbPiece, Had, Moment, PenLook, Turn } from './park.ts'
+import { gardenOf } from './brought.ts'
+import type { Ahead, Brought, Cast, FbPark, FbPen, FbPiece, Had, Moment, PenLook, Turn } from './park.ts'
 import { castOf, cornerSpot, isKept, penAround, statueOf, sxOf, syOf } from './pieces.ts'
 
 export interface Packed {
@@ -31,6 +32,8 @@ export interface Packing {
   readonly animals: readonly Packed[]
   /** The statues of those who are gone, and whatever else has his words on it (pieces.ts isKept): they come along by themselves, and wait in the Garden there. */
   readonly kept: readonly FbPiece[]
+  /** The rest of his garden (R420): what stands in it crated, and cuttings of what grows. */
+  readonly garden: readonly Brought[]
   /** What waits in a crate to be stood up again here (FbPark.crated), with the statues' animals as they are now. */
   readonly crated: readonly FbPiece[]
   /** The gondola whose cabins come along, by its name; null with none open. */
@@ -62,6 +65,7 @@ export function packingOf(park: FbPark): Packing {
         own: (park.decor ?? []).filter((d) => SCENERY[d.kind].place === 'pen' && penAround(park, d.spot)?.id === p.id).map((d) => ({ kind: d.kind, dx: sxOf(d.spot) - sxOf(cornerSpot(p.corner)), dy: syOf(d.spot) - syOf(cornerSpot(p.corner)), turn: d.turn, look: d.look, ink: d.ink })),
       })),
       kept: [...(park.decor ?? []), ...(park.crated ?? [])].filter((d) => isKept(d) && !(d.kind === 'statue' && park.pens.some((p) => p.id === d.of?.pen))).map(goesAlong),
+      garden: gardenOf(park),
       crated: (park.crated ?? []).map((d) => { const of = statueOf(park, d); return of ? { ...d, of } : d }), gondola: crateOf(park)?.name ?? null,
       drawings: drawingsLeft(park).filter((d) => !d.shipped).map((d) => d.name), shipped: drawingsLeft(park).filter((d) => d.shipped).map((d) => d.name), ahead: park.ahead ?? [],
     }

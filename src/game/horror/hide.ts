@@ -11,6 +11,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { SAYS } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 const f = (n: number) => n.toFixed(4)
@@ -133,7 +134,7 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         wetHide(coat,paint,film,n,vWorld,eye,r,scale,c,glow,spot,colour,light,bounce,torch);
         // A belly that shines: the one light in the dark that is not a lamp, and comes nearer.
         if(worn==${WEAR.shines}) c+=shineOf(vPelt.y/max(length(vPelt.xy),.001),scale,r);
-        gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
+        gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),${SAYS.lives.toFixed(2)});
       }`,
   })
   return { material, own }

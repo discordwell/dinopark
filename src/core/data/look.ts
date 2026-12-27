@@ -2001,6 +2001,9 @@ export const HIT_READ = {
   /** So much of the death clip's beginning is left out: it stands upright through it, and one shot as it ran low rose and stood for half a second before it fell (playtest far-5, 1873, 2131). */
   fallsFrom: 0.42,
   throwMetres: 1.2,
+  /** 523: and no nearer than `bodyHalf` to a wall behind it, felt for at `bodyHigh` over its feet: what lies is about so far from its middle to its back. */
+  bodyHalf: 0.6,
+  bodyHigh: 0.5,
   aliveWithinSeconds: 0.6,
   /**
    * Lane/actors round thirteen (stranger S, compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell

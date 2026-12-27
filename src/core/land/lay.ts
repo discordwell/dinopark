@@ -309,6 +309,14 @@ function lengthsOf(s: Shape, rise: (x: number, z: number) => number): readonly S
   return Array.from({ length: n }, (_, k) => ({ ...s, a: at(k), b: at(k + 1) }))
 }
 
+/** How high its leaves reach at a place along a clipped hedge: it is drawn in lengths of some three metres, each level and at the foot of the lowest ground under it (game/scene/land.ts). */
+export function hedgeTop(r: Pick<LandRun, 'a' | 'b' | 'top'>, foot: (p: Vec2) => number): (p: Vec2) => number {
+  const long = distance(r.a, r.b), n = Math.max(1, Math.round(long / 3.2)), along = { x: (r.b.x - r.a.x) / long, z: (r.b.z - r.a.z) / long }, at = (metres: number): Vec2 => add(r.a, scale(along, metres))
+  const tops = Array.from({ length: n }, (_, i) => Math.min(...[0.05, 0.5, 0.95].map((k) => foot(at(((i + k) * long) / n)))) + r.top + 0.2)
+  return (p) => tops[Math.max(0, Math.min(n - 1, Math.floor((((p.x - r.a.x) * along.x + (p.z - r.a.z) * along.z) * n) / long)))]!
+}
+/** How far the ledges of the rock a road's land ends at stand out from its half, and how far it is drawn past either end, metres. */
+const CRAG = { /** At 0.3 nobody stood in it any more, and one was held a step off it at 450 places in six roads where it had been 110. */ out: 0.17, past: 0.35 } as const
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
@@ -339,10 +347,17 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
     // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
     if (r.kind === 'hedge') {
       const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
-      out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
+      // 506 (playtest far-10, 2026-12-27: "stepped right through two clipped hedges as high as my chest; others stop me, I cannot tell which"): on a slope one is in lengths, each as high over its own ground, as it is drawn. In one length, as high as at
+      // its middle, its upper end stood no higher over the ground there than a step. And no higher than its leaves (`hedgeTop`): where a bank rises at its end they sink into it, and the body stood up out of it with nothing to be seen.
+      const tops = hedgeTop(r, foot)
+      lengthsOf({ kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, (x, z) => foot({ x, z })).forEach((s, i) => {
+        const at = middleOf(s)
+        out.push(body(i === 0 ? r.id : `${r.id}#${i}`, s, at, Math.max(0.05, Math.min(r.top, tops(at) - foot(at)))))
+      })
     }
     // R386: where a road's land ends.
-    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
+    // 494: its ledges stand out from it and it is drawn past its ends (assets/looks/brochure/wild/a-edge.ts): of a thousand places on two roads where one stood inside what is drawn 640 were in it.
+    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: add(r.a, scale(sub(r.a, r.b), CRAG.past / distance(r.a, r.b))), b: add(r.b, scale(sub(r.b, r.a), CRAG.past / distance(r.a, r.b))), thickness: (r.half + CRAG.out) * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
     if (r.kind === 'wire' || r.kind === 'deep') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, 0, { blocksSight: false }))
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
