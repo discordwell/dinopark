@@ -13,6 +13,7 @@ import { dinedLastNight, saidWhy, withDeeds } from '../areas/deeds.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { DINNER } from '../data/dinner.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { groundAt } from '../ground/world.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { startJourney } from '../journey/areas.ts'
 import { nightDeeds } from '../journey/deeds.ts'
@@ -128,6 +129,17 @@ describe('her dinner (R435)', () => {
     // It is there once.
     expect(usableOf(done.act.level, by(0, -1, done.act).breach)?.kind).not.toBe('dinner')
   }, 120_000)
+
+  // Seen on the page, 2026-12-27: on day-6's rise of 0.79 m its height was put to it twice, and it hid all there is to see from under the lid.
+  it('comes up out of the ground and not over it, where the hatch lies on a rise', () => {
+    const { level } = night, rises = Array.from({ length: 1600 }, (_, k) => ({ x: 60 + (k % 40) * 15, z: 60 + Math.floor(k / 40) * 10 })).find((p) => [0, 3, -3].every((x) => [0, 3, -3].every((z) => groundAt(level, { x: p.x + x, z: p.z + z }) > 0.5)))
+    expect(rises, 'ground of some height').toBeDefined()
+    const by_ = { x: rises!.x - h.at.x, z: rises!.z - h.at.z }, there: ZoneHatch = { ...h, at: rises!, mouth: add(h.mouth, by_), ...(h.bend === undefined ? {} : { bend: add(h.bend, by_) }) }
+    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.pen, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
+    const seen = frameOf(on, []).entities.filter((e) => e.asset === 'keeper.dinner')
+    expect(seen.map((e) => e.key).sort()).toEqual(['dinner:platform', 'dinner:trap', 'dinner:trolley'])
+    for (const e of seen) expect(Math.abs(e.at.y - groundAt(level, e.at)), e.key).toBeLessThan(0.1)
+  })
 
   it('is where it was left when a night that was put away is opened again', () => {
     const half = goes(goes(by(0), 0.1, () => ({ use: true })).act, 6, () => ({ moveZ: 1 })).act, j = half.journey!
