@@ -5,7 +5,7 @@
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
-import type { EntityView, FirstPersonView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, LampView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
 import { SKY } from '../data/chair.ts'
 import { WARNING } from '../data/look.ts'
 import { SEAT_NIGHT as S } from '../data/seat.ts'
@@ -113,6 +113,21 @@ export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[])
   })
 }
 const BITES = { seconds: 1.3, metres: 1.4 } as const
+/**
+ * The lamp at the foot of the glass where that is struck: it burns up once, a third of a second, and what is over it is lit from beneath, teeth, eye and wet pane; then it is dark again. His tunnels have one at every fourth rib of each
+ * side (assets/looks/brochure/tunnel/a.ts footlight), dead tonight but for their glasses; it is the one nearest the pane.
+ */
+export function footLamp(level: BreachLevel, b: BreachState): LampView | null {
+  const up = seatOf(b), by = up === null ? undefined : b.coasters![up.coaster]!.bites, t = by === undefined ? Infinity : ((b.tick as number) - (by.at as number)) / TICK_HZ - FOOT_LAMP.after
+  if (by === undefined || t < 0 || t > FOOT_LAMP.seconds) return null
+  const g = level.own!.glass![by.glass]!, side = by.pane % 2 === 0 ? 1 : -1, i = by.pane >> 1, r = g.ribs[i]!, q = g.ribs[Math.min(g.ribs.length - 1, i + 1)]!, off = side * FOOT_LAMP.off
+  const at = { x: (r.at.x + q.at.x) / 2 + r.right.x * off, z: (r.at.z + q.at.z) / 2 + r.right.z * off }, k = t / FOOT_LAMP.seconds
+  // Up at once, a flutter, and out.
+  const power = FOOT_LAMP.power * (k < 0.12 ? k / 0.12 : k > 0.42 && k < 0.5 ? 0.45 : k > 0.86 ? (1 - k) / 0.14 : 1)
+  return { key: 'lamp:own:foot', at: v3(at.x, r.y, at.z), lightY: r.y + FOOT_LAMP.high, colour: 0xffb866, on: true, light: { power, pool: 'torch' } }
+}
+/** Seconds after the blow has begun, and how long; how far off the middle of the glass and how high over its floor, metres. */
+const FOOT_LAMP = { after: 0.1, seconds: 0.36, off: 3.25, high: 0.45, power: 9 } as const
 /** Whether an animal of the night stands or runs in what light his train throws before it. */
 export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   const up = seatOf(b)
@@ -120,7 +135,7 @@ export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   const x = a.at.x - b.player.at.x, z = a.at.z - b.player.at.z, on = x * exact.sin(up.facing) + z * exact.cos(up.facing), off = exact.hypot2(x, z)
   return off < TRAIN_LAMPS.metres && on > off * TRAIN_LAMPS.wide
 }
-const TRAIN_LAMPS = { metres: 46, wide: 0.35 } as const
+const TRAIN_LAMPS = { metres: 105, wide: 0.35 } as const
 /** Its eyes: those of the big one that has come back for his train are on him, and mostly they are all he has of it. */
 export const bigWatches = (b: BreachState): boolean => ridesIt(b) && b.headline.hunt?.leg === 'train' && distance(b.headline.at, b.player.at) < BIG_EYES
 const BIG_EYES = 55

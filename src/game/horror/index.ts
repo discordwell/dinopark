@@ -64,7 +64,11 @@ const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
 const PERCH = { height: 0.92, near: 0.1, along: -0.35, turn: 1.15 } as const
 /** Eyes: seen to this many metres; how narrow the light you carry must be on them; what they show at its edge. */
-const EYESHINE = { metres: 34, fromMetres: 2.6, spread: 24, least: 0.1, ink: new T.Color(0.68, 0.66, 0.36) } as const
+const EYESHINE = {
+  metres: 34, fromMetres: 2.6, spread: 24, least: 0.1, ink: new T.Color(0.68, 0.66, 0.36),
+  /** R438, in the lamps of his train: `wide`, metres across for each metre off: no less than a point of the picture. */
+  train: { metres: 110, fades: 0.35, wide: 0.006, ink: new T.Color(1, 0.93, 0.55) },
+} as const
 
 interface Hunter {
   readonly asset: string
@@ -441,7 +445,7 @@ export const makeHorror: MakeHorror = (stage) => {
     }
     const marks = wounds.get(e.key)
     d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
-    if (!build.gentle && e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, headAt, frame.position.distanceTo(camera.position))
+    if (!build.gentle && e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, headAt, frame.position.distanceTo(camera.position), e.key)
   }
 
   /** A plant-eater of the large kinds in its own skin: the day's rig read, then put out of sight. */
@@ -552,8 +556,10 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   /** Its eyes, if they are on you and your light is on them. */
-  function shine(d: Hunter, h: Held, head: T.Matrix4, metres: number): void {
-    if (metres > EYESHINE.metres || metres < EYESHINE.fromMetres) return
+  function shine(d: Hunter, h: Held, head: T.Matrix4, metres: number, key: string): void {
+    // R438: in the front seat of his coaster it is not what he carries that is on them but the lamps of the train, and those reach far.
+    const train = view?.rides?.seat !== undefined && looking.has(key)
+    if (metres > (train ? EYESHINE.train.metres : EYESHINE.metres) || metres < EYESHINE.fromMetres) return
     const { build, bind } = d.body
     const at = (side: number) => new T.Vector3(side * build.eye[0], bind[BONE.head]!.y + build.eye[1], bind[BONE.head]!.z + build.eye[2]).applyMatrix4(head)
     const left = at(1)
@@ -563,6 +569,10 @@ export const makeHorror: MakeHorror = (stage) => {
     const seen = (side: number) => Math.max(0, new T.Vector3(side * 0.88, 0.05, 0.47).transformDirection(head).dot(toYou) - 0.12) / 0.88
     const every = 5.5 + 5 * h.seed
     if ((now / every + h.seed * 9) % 1 < 0.13 / every) return
+    if (train) {
+      const back = 1 - EYESHINE.train.fades * Math.min(1, metres / EYESHINE.train.metres)
+      return void pairs.push({ left, right, light: [back, back], ink: EYESHINE.train.ink, size: Math.max(build.eye[3] * 1.6, metres * EYESHINE.train.wide) })
+    }
     const beam = Math.max(0, -toYou.dot(ahead))
     const light = EYESHINE.least + (1 - EYESHINE.least) * Math.exp(-(1 - beam) * EYESHINE.spread)
     const far = 1 - 0.72 * Math.min(1, Math.max(0, (metres - 8) / (EYESHINE.metres - 8)))

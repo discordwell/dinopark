@@ -101,7 +101,7 @@ import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
 import { ridesIt } from '../breach/seat.ts'
-import { bigWatches, bitesSeen, inTheTrainsLamps, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
+import { bigWatches, bitesSeen, footLamp, inTheTrainsLamps, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2344,7 +2344,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (b.coasters !== undefined && b.player.underground === null) {
     if (ridesIt(b)) entities.splice(0, entities.length, ...bitesSeen(level, b, springsSeen(level, b, entities)))
     entities.push(...coasterEntities(level, b))
-    lamps.push(...coasterLamps(level, b))
+    const foot = footLamp(level, b)
+    lamps.push(...coasterLamps(level, b), ...(foot === null ? [] : [foot]))
   }
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
   if (level.houses !== undefined && !belowRoom(level, b)) {

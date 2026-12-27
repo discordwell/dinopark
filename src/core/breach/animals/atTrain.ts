@@ -25,8 +25,8 @@ export function bitesAtTrain(level: BreachLevel, b: BreachState, trains: readonl
     const at: Vec2 | undefined = out ?? b.actors.find((a) => a.pen === g.of.pen && a.pack === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest')?.at
     if (at === undefined || distance(at, soon) > S.reach) continue
     const side = alongGlass(g, at).off >= 0 ? 1 : -1, by: ActorId | null = out !== null ? null : b.actors.find((a) => a.at === at)!.id
-    const struck = strikePane(level, b, k, paneAt(g, on.m, side), S.hard, by ?? 'headline', events)
-    return { ...struck, coasters: struck.coasters!.map((x, i) => (i === t.coaster ? { ...x, bites: { by, at: b.tick, side } } : x)) }
+    const pane = paneAt(g, on.m, side), struck = strikePane(level, b, k, pane, S.hard, by ?? 'headline', events)
+    return { ...struck, coasters: struck.coasters!.map((x, i) => (i === t.coaster ? { ...x, bites: { by, at: b.tick, glass: k, pane } } : x)) }
   }
   return b
 }
