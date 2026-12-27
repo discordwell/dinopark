@@ -32,6 +32,8 @@ const GOES = 17, ONE = 4
 const PICK = 26, TALL = 13
 /** Seconds what he says stands over him, and seconds of it that are to have heard it. */
 const SAYS = 9, HEARD = 2
+/** Hours the clock goes on between two frames that are more than a frame: the night of the zoo is over in a few seconds, and nobody is about then. */
+const JUMP = 0.7
 /** How much larger than he is his thing is drawn: life size it is a dot. */
 const THING = 2.1
 
@@ -151,7 +153,7 @@ const cellMid = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell)
 /** `heard`: what he said has stood there long enough to have been heard. */
 export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
   const men = new Map<number, Man>()
-  let ground: Ground | null = null, scenes = new Map<number, Scene>(), tall = 1.75, key = '', set = false
+  let ground: Ground | null = null, scenes = new Map<number, Scene>(), tall = 1.75, last = { on: '', day: -1, at: 0 }, set = false
   let talk: { readonly who: number; readonly says: Sentence; for: number } | null = null
   const clear = (): void => { men.clear(); scenes.clear(); talk = null }
   return {
@@ -159,7 +161,11 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       ground = g
       tall = 1.75 * sizeAt(half)
       if (!g) return clear()
-      if (`${g.on}:${g.day}` !== key) { key = `${g.on}:${g.day}`; if (men.size && g.on !== key.split(':')[0]) clear(); set = false }
+      // As the page opens, comes to another ground, or the clock has been put on, everybody is where he is by then.
+      const now = g.day * 24 + g.hour, opens = g.on !== last.on || now < last.at || now - last.at > JUMP
+      if (opens) clear()
+      if (opens || g.day !== last.day) set = opens && g.hour >= 12
+      last = { on: g.on, day: g.day, at: now }
       scenes = new Map()
       for (const who of ROSTER.keys()) {
         if (ROSTER[who] === g.away) { men.delete(who); continue }
@@ -172,7 +178,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         if (!m) {
           if (!goal) continue
           // Before the player's eyes he comes from the lane he is on, or out of the yard.
-          const door = house && cellMid(doorOf(house)), from: At = k ?? (on(goal.x, goal.z) && door ? door : goal)
+          const door = house && cellMid(doorOf(house)), from: At = opens ? goal : k ?? (on(goal.x, goal.z) && door ? door : goal)
           men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, idle: true }))
         }
         if (round) {

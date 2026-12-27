@@ -10,11 +10,14 @@ export async function plan(h: See): Promise<void> {
   const six = (): Promise<any[]> => h.js((run) => run.sixAt().map((m: any) => ({ who: m.who, x: Math.round(m.x), z: Math.round(m.z), moves: m.moves, on: m.on && [Math.round(m.on.x), Math.round(m.on.y)] })))
   /** The view on one of them, as near as it goes; what is about him, cut out. */
   const near = async (who: string, name: string, step = 0): Promise<void> => {
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 5; k++) {
       const m = (await six()).find((x) => x.who === who)
       if (!m) { h.log(name, 'nobody'); return }
-      await h.js((run, [x, z, s]: [number, number, number]) => { const v = run.viewNow(); run.look(x - v.x, z - v.z, s) }, [m.x, m.z, step] as [number, number, number])
-      await h.step(0.4)
+      await h.js((run, [x, z, s]: [number, number, number]) => {
+        const kind = run.run().park.kind as Uint8Array, pens = [...kind.keys()].filter((i) => kind[i] === 4), mean = (of: (i: number) => number): number => pens.reduce((n, i) => n + of(i), 0) / pens.length
+        run.look(x - mean((i) => i % 30) * 24, z - mean((i) => Math.floor(i / 30)) * 24, s)
+      }, [m.x, m.z, step] as [number, number, number])
+      await h.step(0.35)
     }
     const m = (await six()).find((x) => x.who === who)
     h.log(name, JSON.stringify(m), JSON.stringify(await h.js((run) => run.viewNow())))
