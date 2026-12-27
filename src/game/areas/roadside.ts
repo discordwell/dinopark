@@ -73,7 +73,12 @@ export function createRoadside(): Roadside {
   })
   for (const [area, { x, z, turn }] of Object.entries(FIELD_BY_DAY)) {
     const kind = FIELD_HOME[area as keyof typeof FIELD_HOME], pivot = FIELD_MOTION[kind]?.pivot
-    m.at([x, 0, z], turn, () => { hand.stands(m, kind); if (pivot !== undefined) m.at([...pivot], 0, () => hand.moves(m, kind)) }, TIMES.field)
+    // Each cut by itself first, in its own frame: some of them are bent once they are cut, by where their corners lie.
+    for (const [part, at] of [[hand.stands, [0, 0, 0]], ...(pivot === undefined ? [] : [[hand.moves, pivot] as const])] as const) {
+      const own = new Cut(lookStock('builder'))
+      part(own, kind)
+      m.at([x, 0, z], turn, () => m.at([...at], 0, () => own.facets((corners, ink, surface) => { m.surface = surface; m.tri(`#${ink.toString(16).padStart(6, '0')}`, ...corners) })), TIMES.field)
+    }
   }
   m.surface = tile.enamel
   m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
