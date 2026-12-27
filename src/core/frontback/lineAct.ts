@@ -53,6 +53,8 @@ export function doorsOfStation(corner: number, turn: Turn): readonly number[] {
 /** Metres of what of a gondola stands on a square, for a track that passes over it. */
 export const LINE_STANDS = { station: 23, low: 18, high: 30 } as const
 export const standsM = (p: LinePost): number => (p.what === 'mast' ? (p.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station)
+/** The same where it stands: a tower on a ridge has that under it. */
+export const standsOn = (park: Pick<FbPark, 'terrain'>, p: LinePost): number => standsM(p) + (p.what === 'mast' && park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
 /** The least of a straight way on, as the cosine of its turn, that a cable has at a mouth and at a tower: a cabin that turned more sharply went through the glass beside it, or the mast (R405). */
 const TURNS_BY = { mouth: 0.26, mast: -0.35 } as const
 /** Whether a line that comes from `a` and goes on to `b` turns more sharply at the post between them than a cabin can. */
@@ -74,9 +76,9 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     // Trees go. A station wants flat, dry ground; a tower stands on a ridge, and in water on a pier.
     if (p.what === 'station' && (park.terrain[c] === 'ridge' || park.terrain[c] === 'water')) return { code: 'ground', cell: c }
     if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
-    const under = trackOver(park, c, standsM(p))
+    const under = trackOver(park, c, standsOn(park, p))
     if (under) return under
-    if (cabinsAt(park, c, own).some((o) => o.low < standsM(p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
+    if (cabinsAt(park, c, own).some((o) => o.low < standsOn(park, p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
   }
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
@@ -117,13 +119,16 @@ export const cableFault = (park: FbPark, a: LinePost, b: LinePost, own = -1): Re
 function ridesFault(park: FbPark, a: LinePost, b: LinePost, own: number): Refusal | null {
   const others = (park.lines ?? []).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
   if (!others.length && !tracks) return null
-  for (const { cell: c, low, high } of passedOf(park, a, b)) {
+  for (const { cell: c, low, high } of passedOf(park, a, b, true)) {
     // Over the stations and towers of another line, and over its cabins or under them.
     const line = park.kind[c] === KIND.building ? others.find((l) => l.id === park.owner[c]) : undefined, post = line?.posts.find((p) => p.what !== 'mouth' && postCells(p).includes(c))
-    if (post && low < standsM(post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsM(post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
+    if (post && low < standsOn(park, post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsOn(park, post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
     for (const o of cabinsAt(park, c, own)) if (low < o.high + CABINS_APART && high > o.low - CABINS_APART) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: o.by }
-    // Over a train's riders, or under what its rails lie on.
-    for (const o of tracks?.get(c) ?? []) if (!o.cable && !o.glass && low < o.high + CABIN_CLEAR.under && high > o.low - CABIN_CLEAR.over) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABIN_CLEAR.under + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
+    // Over a train's riders, or under what its rails lie on; over the glass it is in, and the roof of its station.
+    for (const o of tracks?.get(c) ?? []) {
+      const over = o.roofM !== undefined ? o.roofM + CABIN_CLEAR.spare : o.glass ? o.high + CABIN_CLEAR.spare : o.high + CABIN_CLEAR.under
+      if (!o.cable && low < over && (o.glass || high > o.low - CABIN_CLEAR.over)) return { code: 'low', cell: c, needM: Math.ceil(over + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
+    }
   }
   return null
 }

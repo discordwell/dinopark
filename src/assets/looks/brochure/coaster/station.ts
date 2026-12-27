@@ -47,7 +47,7 @@ function badge(m: Cut, c: CoasterInks) {
 }
 
 /** The three hills of its roof on their own, over a deck at `COASTER_ART.station.deckM` (night.ts stands them whole over a platform of its own). */
-export function awning(m: Cut, c: CoasterInks, till: keyof typeof ends = 'whole') {
+export function awning(m: Cut, c: CoasterInks, till: keyof typeof ends = 'whole', clear: Clear = () => true) {
   const down = ends[till], hills = [...[...down].reverse().map(([x, y]) => [-x, y] as const), ...middle, ...down]
   const [wide, eave] = down.at(-1)!
   const contrast = c.train === paper ? sea : paper
@@ -72,9 +72,9 @@ export function awning(m: Cut, c: CoasterInks, till: keyof typeof ends = 'whole'
     m.at([x + s * 0.04, eave - 0.9, (back + front) / 2], s * Math.PI / 2, () => {
       for (let i = 0; i < 8; i++) m.panel(lamp, (i - 3.5) * 2.8, 0, 0, 0.61, 0.61)
     })
-    pennant(m, s * 17, 18.6, c)
+    if (clear(s * 17, -10, 18.6, 25)) pennant(m, s * 17, 18.6, c)
   }
-  pennant(m, 0, 22.5, c)
+  if (clear(0, -10, 22.5, 31)) pennant(m, 0, 22.5, c)
   badge(m, c)
 }
 
@@ -153,5 +153,5 @@ function platform(m: Cut, c: CoasterInks, clear: Clear) {
 export const station: CoasterHand['station'] = (m, _style, c, clear = () => true) => {
   platform(m, c, clear)
   stairs(m, c)
-  awning(m, c, 'short')
+  awning(m, c, 'short', clear)
 }

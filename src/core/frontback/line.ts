@@ -58,6 +58,22 @@ export function divesOf(rope: Rope, posts: readonly LinePost[]): readonly { read
     return a !== b ? [{ ...(a ? from : back), deep: 2 }] : []
   })
 }
+/** Squares from a station's middle a cabin goes level, over its deck and under its canopy, and within which the cable is then where it hangs by itself. */
+const LEVEL = { to: 1.13, till: 2 } as const
+const eased = (x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
+/**
+ * Metres over the ground its cabins' cable is at `t` of the way from post `a` to post `b`. It hangs as `ropeAt` has it but for a square or two round a station, where
+ * that let it down through the deck, or up through the canopy: there it runs level till a cabin is out from between the two (R405).
+ */
+export function cableM(q: Pick<Span, 'ha' | 'hb' | 'sag' | 'long'>, a: LinePost['what'], b: LinePost['what'], t: number): number {
+  const { ha, hb, long } = q, y = ha + (hb - ha) * t - q.sag * 4 * t * (1 - t)
+  if (a !== 'station' && b !== 'station') return y
+  // Where a tower stands close by, it has to begin its climb before it is off the deck.
+  const to = Math.min(LEVEL.to, long * 0.55)
+  const near = (is: boolean, d: number, level: number, other: boolean): number => (is ? (level - y) * (1 - eased((d - to) / (Math.max(to + 0.1, Math.min(LEVEL.till, long - (other ? to : 0))) - to))) : 0)
+  const one = near(a === 'station', t * long, ha, b === 'station'), other = near(b === 'station', (1 - t) * long, hb, a === 'station')
+  return y + (Math.abs(one) > Math.abs(other) ? one : other)
+}
 export interface RopeAt extends At { /** Metres of cable over the ground. */ readonly h: number; readonly span: number }
 /** The cable `s` squares along it. */
 export function ropeAt(rope: Rope, s: number): RopeAt {

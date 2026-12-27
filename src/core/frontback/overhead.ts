@@ -7,13 +7,16 @@ import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
 import { crossedBy } from './coasterAct.ts'
-import { postAt, ropeAt, ropeOf } from './line.ts'
+import { cableM, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
 import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { placeAt } from './tunnel.ts'
 
-/** Squares from the middle of a cable to the far side of its cabins, less a hand's breadth. */
-const SIDE = 0.2
+/**
+ * Squares from the middle of a cable to the far side of its cabins; near a mouth, where its way is rounded and cuts the corner; and to the far side of what is a ride
+ * itself, half a train or the legs under it more.
+ */
+const SIDE = { ground: 0.22, mouth: 0.32, rides: 0.3 } as const
 /** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. */
 export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly { readonly cell: number; readonly h: number }[] {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
@@ -24,15 +27,19 @@ export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost
 
 /** A square that cabins pass over, and the least and the most their floor is over its ground there, in metres. */
 export interface Passed { readonly cell: number; readonly low: number; readonly high: number }
-/** The squares the cabins between two posts pass over in their whole width. Asked of every pair of towers a hand might set, so each square is there once. */
-export function passedOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost): readonly Passed[] {
+/**
+ * The squares the cabins between two posts pass over in their whole width, not over the ground of either post. Asked of every pair of towers a hand might set, so each
+ * square is there once. `rides`: as another ride has to know of them: by their towers and mouths too.
+ */
+export function passedOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost, rides = false): readonly Passed[] {
   const rope = ropeOf(park, { posts: [a, b], ring: false }), q = rope.spans[0]!
   if (q.glass) return []
-  const own = [...postCells(a), ...postCells(b)], n = Math.max(1, Math.ceil(rope.long * 6)), l = Math.max(1e-9, rope.long), ax = (-(q.b.y - q.a.y) / l) * SIDE, ay = ((q.b.x - q.a.x) / l) * SIDE
+  const own = [a, b].flatMap((p) => (rides && p.what !== 'station' ? [] : postCells(p))), n = Math.max(1, Math.ceil(rope.long * 6)), l = Math.max(1e-9, rope.long), ax = -(q.b.y - q.a.y) / l, ay = (q.b.x - q.a.x) / l
   const out: { cell: number; low: number; high: number }[] = []
   for (let i = 0; i <= n; i++) {
-    const p = ropeAt(rope, (rope.long * i) / n), h = p.h - LINE.hangM
-    for (let k = -1; k <= 1; k++) {
+    const p = ropeAt(rope, (rope.long * i) / n), h = cableM(q, a.what, b.what, i / n) - LINE.hangM
+    const side = rides ? SIDE.rides : (a.what === 'mouth' && (rope.long * i) / n < 1) || (b.what === 'mouth' && rope.long * (1 - i / n) < 1) ? SIDE.mouth : SIDE.ground
+    for (let k = -side; k <= side + 1e-9; k += side) {
       const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k))
       if (cell < 0 || own.includes(cell)) continue
       // It is one of the last few or a new one: a cable goes straight.
@@ -51,7 +58,7 @@ export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'po
   const known = overKept.get(line.posts)
   if (known?.terrain === park.terrain) return known.over
   const all = new Map<number, { cell: number; low: number; high: number }>()
-  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, low, high } of passedOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!)) {
+  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, low, high } of passedOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!, true)) {
     const o = all.get(cell)
     if (o) { o.low = Math.min(o.low, low); o.high = Math.max(o.high, high) } else all.set(cell, { cell, low, high })
   }

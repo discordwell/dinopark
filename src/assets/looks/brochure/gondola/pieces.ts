@@ -54,21 +54,22 @@ function tower(m: Cut, high: boolean, c: LineInks): void {
   if (!high) {
     // A broad gantry one can see through, drawn in to a slim neck before a cabin's floor is reached: it had gone through both legs on its way past (R405).
     const neck = h - 5.7
-    for (const x of [-1, 1]) { m.beam(c.towers, [x * 2.45, 1, 0], [x * 0.62, neck, 0], 0.9, 0.9); m.box(c.towers, x * 0.5, (neck + h - 0.6) / 2, 0, 0.55, h - 0.6 - neck, 0.8); m.beam(paper, [x * 2.45, 1.15, -1.8], [x * 0.7, neck, -0.5], 0.3) }
+    for (const x of [-1, 1]) { m.beam(c.towers, [x * 2.45, 1, 0], [x * 0.62, neck, 0], 0.9, 0.9); m.box(c.towers, x * 0.5, (neck + h) / 2, 0, 0.55, h - neck, 0.8); m.beam(paper, [x * 2.45, 1.15, -1.8], [x * 0.7, neck, -0.5], 0.3) }
     m.box(paper, 0, neck - 0.1, 0, 3, 0.4, 1.65)
     for (const s of [-1, 1]) m.beam(c.towers, [s * 2.2, 2.4, 0], [-s * 0.95, neck - 0.6, 0], 0.27)
   } else {
     // A mast that tapers, stayed at its four corners, with a light on its head.
-    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [16.8, 1.05, 1.05], [18.6, 0.58, 0.58], [26.2, 0.48, 0.48]], 8)
+    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [16.8, 1.05, 1.05], [18.6, 0.58, 0.58], [27, 0.48, 0.48]], 8)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.beam(c.towers, [sx * 2.45, 1.2, sz * 2.35], [sx * 0.72, h - 9.6, sz * 0.72], 0.28)
-    m.box(c.lamps, 0, h + 0.3, 0, 0.9, 0.75, 0.9)
-    m.post(c.lamps, 0, h + 1.05, 0, 0.22, 0.9, 0.12)
+    m.box(c.lamps, 0, h + 0.95, 0, 0.9, 0.75, 0.9)
+    m.post(c.lamps, 0, h + 1.7, 0, 0.22, 0.9, 0.12)
   }
-  m.box(c.towers, 0, h - 0.25, 0, 9.1, 0.7, 1.35)
+  // Its arms over the cables: a cabin on its way up from here went through them with its roof (R405).
+  m.box(c.towers, 0, h + 0.35, 0, 9.1, 0.7, 1.35)
   for (const s of [-1, 1]) {
     m.box(ink, s * GONDOLA.gaugeM, h - 0.1, 0, 0.6, 0.7, 2.8)
     for (const z of [-0.8, 0.8]) m.box(ink, s * GONDOLA.gaugeM, h + 0.1, z, 0.9, 0.9, 0.9)
-    m.box(c.lamps, s * 4.15, h - 0.2, 0, 0.85, 0.75, 1.5)
+    m.box(c.lamps, s * 4.15, h + 0.35, 0, 0.85, 0.75, 1.5)
   }
   // Its ladder, up the middle to under the cabins.
   const till = high ? h - 9.8 : h - 6.4

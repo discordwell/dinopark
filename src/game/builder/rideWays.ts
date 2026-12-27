@@ -11,7 +11,7 @@ import { COASTER_RUN } from '../../core/data/coaster.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinAt, roundFor, type CabinAt } from '../../core/frontback/cabins.ts'
 import { runFor, type TrackPoint } from '../../core/frontback/coaster.ts'
-import { headM, postAt, sagOf as hangs } from '../../core/frontback/line.ts'
+import { cableM, headM, postAt, sagOf as hangs } from '../../core/frontback/line.ts'
 import type { FbLine, FbPark } from '../../core/frontback/park.ts'
 
 export interface Placed { readonly x: number; readonly y: number; readonly z: number; readonly facing: number }
@@ -60,21 +60,10 @@ export const gaugesOf = (line: Shape, hung: readonly HungAt[]): number[] => hung
 /** A cable's place at a post, `side` (1 out, -1 home) of the line's middle and `gauge` metres from it. */
 export const beside = (h: HungAt, way: number, side: number, gauge: number): [number, number, number] => [h.x + Math.cos(way) * gauge * side, h.y, h.z - Math.sin(way) * gauge * side]
 
-/** Squares from a station's middle a cabin goes level, over its deck and under its canopy, and within which the cable is then where the rules have it. */
-const LEVEL = { to: 1.13, till: 2 } as const
-const smooth = (x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
-/**
- * Metres over the ground of the cable from post `i` to post `j`, `t` of the way. It hangs as the rules have it but for a square round a station, where they
- * let it down through the deck, or up through the canopy: there it runs level till a cabin is out from between the two (R405).
- */
+/** Metres over the ground of the cable from post `i` to post `j`, `t` of the way, as its cabins hang from it. */
 export function cableY(line: Shape, hung: readonly HungAt[], i: number, j: number, t: number): number {
   const a = hung[i]!, b = hung[j]!, long = Math.hypot(a.x - b.x, a.z - b.z) / M
-  const y = a.y + (b.y - a.y) * t - hangs(line.posts, i, long) * 4 * t * (1 - t)
-  // Where a tower stands close by, it has to begin its climb before it is off the deck.
-  const to = Math.min(LEVEL.to, long * 0.55)
-  const near = (k: number, d: number, level: number): number => (line.posts[k]!.what === 'station' ? (level - y) * (1 - smooth((d - to) / (Math.max(to + 0.1, Math.min(LEVEL.till, long - (line.posts[k === i ? j : i]!.what === 'station' ? to : 0))) - to))) : 0)
-  const one = near(i, t * long, a.y), other = near(j, (1 - t) * long, b.y)
-  return y + (Math.abs(one) > Math.abs(other) ? one : other)
+  return cableM({ ha: a.y, hb: b.y, long, sag: hangs(line.posts, i, long) }, line.posts[i]!.what, line.posts[j]!.what, t)
 }
 
 /** Squares to each side of a mouth over which a line's way is rounded, its glass with it, and from a mouth at which that is over. */
@@ -113,6 +102,8 @@ export function mouthAt(land: Land, line: Shape, hung: readonly HungAt[], i: num
   return [{ x: p.x * M, z: p.y * M, y: hung[i]!.y }, Math.atan2(b.x - a.x, b.y - a.y)]
 }
 
+/** Squares past a mouth its glass may go on (core/frontback/tunnel.ts). */
+const PAST_MOUTH = 3
 /** Squares to each side of a post over which a cabin turns to the way it goes on. */
 const TURNS = 0.22
 /** Where a cabin hangs from its cable, and the way it looks. */
@@ -145,7 +136,11 @@ function hangsAt(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way' | 'stand
   const turns = (to: number, d: number): void => { if (d < TURNS) facing += Math.atan2(Math.sin(looks(to) - facing), Math.cos(looks(to) - facing)) * 0.5 * (1 - d / TURNS) }
   if (line.ring || i > 0) turns((i - 1 + n) % n, t * long(i))
   if (line.ring || i < spans - 1) turns(j, (1 - t) * long(i))
-  return { x: a[0] + (b[0] - a[0]) * t, y: cableY(line, hung, i, j, t), z: a[2] + (b[2] - a[2]) * t, facing: at.way > 0 ? facing : facing + Math.PI }
+  // The two cables stay between the walls of their glass as far as that may go on past a mouth, and part after it.
+  const held = Math.min(PAST_MOUTH, long(i) * 0.7) / Math.max(1e-6, long(i)), from = line.posts[i]!.what === 'mouth', to = line.posts[j]!.what === 'mouth'
+  const u = from === to ? t : from ? Math.max(0, (t - held) / (1 - held)) : Math.min(1, t / (1 - held)), p = hung[i]!, q = hung[j]!
+  const beyond = (mid: number, next: number, one: number, other: number): number => mid + (next - mid) * t + (one - mid) * (1 - u) + (other - next) * u
+  return { x: beyond(p.x, q.x, a[0], b[0]), y: cableY(line, hung, i, j, t), z: beyond(p.z, q.z, a[2], b[2]), facing: at.way > 0 ? facing : facing + Math.PI }
 }
 
 // ------------------------------------------------------------------ the room they take

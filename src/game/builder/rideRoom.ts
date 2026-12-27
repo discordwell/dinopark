@@ -17,7 +17,7 @@ const SPARE = 0.35, BIT = 0.8
 /** In glass nothing stands from wall to wall. */
 const IN_GLASS = TUNNEL_ART.halfM - 0.7
 /** Metres to the top of a viewing deck with its roof, and without it; how far it reaches from its middle, and how deep it is; and the least it is drawn at. */
-const DECK = { top: 8, rail: 4.1, long: 6.6, deep: 2.6, least: 0.45 } as const
+const DECK = { top: 8, rail: 4.6, long: 6.6, deep: 2.6, least: 0.45 } as const
 /** The least of its size a tree or a lamp is still set at under a ride: lower than that there is none. */
 const PRUNED = 0.5, OWN_LEAST = 0.3, HOUSE_LEAST = 0.55
 
@@ -104,9 +104,9 @@ function made(park: FbPark): RideRoom {
     if (!STEPS.test(e.asset)) return [e]
     const own = e.asset.startsWith('garden.'), plant = own || !e.asset.startsWith('prop.'), r = (plant ? (size[0] + size[2]) / 4 : Math.max(size[0], size[2]) / 2) * e.scale * 0.95
     if (!strikes(e.at.x, e.at.z, r, e.at.y, e.at.y + size[1] * e.scale)) return [e]
-    const fits = lowest(e.at.x, e.at.z, r) / (size[1] * e.scale)
-    // What he set there himself stays, clipped as low as it must be.
-    return own || (plant && fits >= PRUNED && fits < 1) ? [{ ...e, key: `${e.key}:low`, scale: e.scale * Math.max(OWN_LEAST, Math.min(1, fits)) }] : []
+    const fits = lowest(e.at.x, e.at.z, r) / (e.at.y + size[1] * e.scale), as = Math.max(OWN_LEAST, Math.min(1, fits))
+    // What he set there himself stays, clipped as low as it must be, and what stands on a roof with that.
+    return own || (plant && fits >= PRUNED && fits < 1) ? [{ ...e, key: `${e.key}:low`, at: { ...e.at, y: e.at.y * as }, scale: e.scale * as }] : []
   }
 }
 
