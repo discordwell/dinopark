@@ -4,6 +4,7 @@ import type { EndingCard } from '../../contract/game.ts'
 import { CREW } from '../data/areas.ts'
 import type { FbPiece } from '../frontback/park.ts'
 import { crewSays, goodMorning, worksHere } from '../view/crewWords.ts'
+import { TALK_OF } from '../view/runWords.ts'
 import { bigComes, morningAfterBig } from './bigOne.ts'
 import { cameHome, crewPosted, memorials, menAt, whereIs, withCrew, type CameHome } from './crew.ts'
 import { playIsle } from './play.ts'
@@ -36,6 +37,19 @@ describe('who came home', () => {
     r.cut = true
     expect(morningAfterBig(r, { ending: 'escape', broken: [], fallen: [] }, [], [], cameHome(FAR8))).toBe(true)
     expect(r.isle.crew!.men.map((m) => m.name)).toEqual(['Reyes', 'Dana', 'Marsh', 'Abara'])
+  })
+})
+
+describe('the animals, after it', () => {
+  it('have it on their cards what they were to him that night; and people talk of the night and not of "the hurt" (D270, D273)', () => {
+    const r = startIsle({ ...base, big: { on: 1, came: null } }), [a, b, c, d] = base.areas[0]!.site.pens.map((p) => p.id) as [number, number, number, number]
+    bigComes(r)
+    r.cut = true
+    morningAfterBig(r, { ending: 'escape', broken: [a, b], fallen: [], seen: [b, c], held: [b], struck: [a] })
+    const of = (id: number) => r.isle.areas[0]!.site.pens.find((p) => p.id === id)!.thatNight, day = base.day + 1
+    expect([of(a), of(b), of(c), of(d)]).toEqual([{ day, out: true, struck: true }, { day, out: true, met: true, held: true }, { day, met: true }, undefined])
+    expect(TALK_OF(r.isle.talk!)).toMatch(/^They talk about the night .+ got out$/)
+    expect(TALK_OF({ name: 'Sorrel', hurt: 4 })).toBe('They talk about Sorrel, who got out: 4 guests were hurt')
   })
 })
 

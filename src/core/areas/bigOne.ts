@@ -102,11 +102,11 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   const out_ = [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.flatMap((f) => (f.road ? [{ name: f.name, x: f.road.x, z: f.road.z }] : [])))
   let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
-  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1)))
+  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1), r.isle.day))
   r.isle = {
     ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
-    talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '' },
+    talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '', night: true },
     lastOver: (r.isle.day + 1) * DAY_TICKS,
   }
   // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
@@ -120,7 +120,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
 }
 
 /** An area the morning after: its broken pens open, its dead named where they fell, its ranges with those the night left them. */
-function wokenTo(area: Area, report: NightReport, day: string): Area {
+function wokenTo(area: Area, report: NightReport, day: string, today: number): Area {
   const { site } = area
   const homes = new Set(site.pens.map((p) => p.id))
   const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
@@ -137,7 +137,10 @@ function wokenTo(area: Area, report: NightReport, day: string): Area {
   const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp' && d !== 'grate' && d !== 'sack')
   // R390: and of one that stood before him and lives the mason can cut that night.
   const met = (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), site.pens)
-  const pens = knows.size === 0 ? met : met.map((p) => (knows.has(p.id) ? { ...p, knows: true as const } : p))
+  const knew = knows.size === 0 ? met : met.map((p) => (knows.has(p.id) ? { ...p, knows: true as const } : p))
+  // Its card says so for some days (far-8, D270: "no card I opened knew that its animal had been out").
+  const out = new Set(report.broken), dead_ = new Set((report.dead ?? []).map((d) => d.home)), had = (all: readonly number[] | undefined, id: number): boolean => all?.includes(id) === true
+  const pens = knew.map((p) => { const thatNight = { day: today + 1, ...(out.has(p.id) ? { out: true as const } : {}), ...(had(report.seen, p.id) ? { met: true as const } : {}), ...(had(report.held, p.id) ? { held: true as const } : {}), ...(had(report.struck, p.id) ? { struck: true as const } : {}) }; return Object.keys(thatNight).length > 1 && !dead_.has(p.id) ? { ...p, thatNight } : p })
   // The one under the lamp is the youngest there is, or the next that hatches.
   const { brood } = area, lamp = did.includes('lamp') && brood !== undefined ? { ...brood, lamp: brood.young.reduce<number>((k, y) => Math.max(k, y.key), -1) >= 0 ? Math.max(...brood.young.map((y) => y.key)) : brood.next } : brood
   return { ...area, ranges, ...(lamp === undefined ? {} : { brood: lamp }), ...(small.length === 0 && area.small === undefined ? {} : { small: [...new Set([...(area.small ?? []), ...small])] }), site: { ...site, pens, broken, fallen } }

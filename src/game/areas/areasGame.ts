@@ -1117,6 +1117,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
   const crewWalk = createCrewWalk()
+  // He is greeted before a letter comes, and before anybody speaks of money.
+  if (morn) own.quiet(16)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
   /** The pen whose animal was last heard as its card opened. */

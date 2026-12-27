@@ -17,7 +17,7 @@ import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type Let
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
-import { KIND, isPath } from '../../core/frontback/park.ts'
+import { KIND, isPath, type FbPen } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { PLATE } from '../../core/view/gardenWords.ts'
@@ -66,6 +66,11 @@ export const GUESTS_AT_ONCE = 'guests at once'
 export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
+  /** For some days after the big night: whether it was out, and what it and he had with each other. */
+  thatNight: (n: NonNullable<FbPen['thatNight']>): string => {
+    const was = n.struck ? 'You shot at it, and it lived.' : n.held ? 'It stood before you, and you did not shoot.' : n.met ? 'It stood before you.' : ''
+    return n.out ? `Out in the night of day ${n.day}.${was ? ` ${was}` : ''}` : `In its pen in the night of day ${n.day}. ${was}`
+  },
   coat: 'Nobody has seen a coat like it: it draws as a first.',
   look: 'No other of its kind here looks like this: it draws as a first.',
   pair: 'They come to see the two of them.',
