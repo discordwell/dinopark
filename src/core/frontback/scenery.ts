@@ -5,9 +5,9 @@
  */
 import { FURNITURE, PLATES, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { hides, type Hider } from './hides.ts'
-import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, type FbPark, type FbPen, type FbPiece } from './park.ts'
-import { middleOf, penAround } from './pieces.ts'
+import { gardenOf, hides, type Hider } from './hides.ts'
+import { KIND, N, cellOf, cheb, isPath, penEnds, xOf, yOf, type FbPark, type FbPen, type FbPiece } from './park.ts'
+import { furnitureIn, middleOf, penAround } from './pieces.ts'
 import { nextCell } from './ways.ts'
 
 const M = CELL_WORLD_METRES
@@ -22,7 +22,7 @@ export interface Along {
   readonly rest: Uint8Array
   readonly stall: Uint8Array
   readonly lamp: Uint8Array
-  /** The pieces that give a stretch each of these, for whoever counts what they are used for. */
+  /** The pieces that give a stretch each of these, for whoever counts what they are used for: worked out when somebody does. */
   readonly by: ReadonlyMap<number, Beside>
 }
 export interface Beside {
@@ -71,39 +71,82 @@ export function reaches(park: Pick<FbPark, 'kind'>, at: { readonly x: number; re
   return out
 }
 
+type AtHand = FbPiece & { readonly kind: 'bench' | 'stall' | 'lamp' | 'flowers' }
+const isAtHand = (p: FbPiece): p is AtHand => p.kind === 'bench' || p.kind === 'stall' || p.kind === 'lamp' || p.kind === 'flowers'
+const byWalks = new WeakMap<FbPiece, readonly number[]>()
+/** The stretches a piece is within reach of, were they all walk. */
+function reachable(p: FbPiece): readonly number[] {
+  let out = byWalks.get(p)
+  if (!out) byWalks.set(p, (out = reaches({ kind: ALL_WALK }, middleOf(p))))
+  return out
+}
+const ALL_WALK = new Uint8Array(N).fill(KIND.path)
+
+/** From where each thing worth seeing is seen, as somebody asked first in a garden: in a park with something else somewhere it is so but for what stands near to that (D217). */
+interface Views { readonly of: Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'mapSeed'>; readonly trimmed: ReadonlyMap<number, { readonly mark: number }>; readonly seen: Map<FbPiece, readonly number[]> }
+const viewsKept = new WeakMap<readonly FbPiece[], Views>()
+function viewsIn(park: FbPark): (p: FbPiece) => readonly number[] {
+  const { whole, trimmed } = gardenOf(park), same = (v: Views): boolean => v.of.terrain === park.terrain && v.of.mapSeed === park.mapSeed
+  let views = viewsKept.get(whole!)
+  const changed: number[] = []
+  if (views && same(views)) {
+    const { kind, owner } = park, { kind: hadKind, owner: hadOwner } = views.of
+    for (let c = 0; c < N; c++) if (kind[c] !== hadKind[c] || owner[c] !== hadOwner[c]) changed.push(c)
+    for (const [a, b] of [[trimmed, views.trimmed], [views.trimmed, trimmed]] as const) for (const [c, { mark }] of a) if (b.get(c)?.mark !== mark) changed.push(c)
+  }
+  if (!views || !same(views) || changed.length > 80) { viewsKept.set(whole!, (views = { of: { kind: park.kind.slice(), owner: park.owner.slice(), terrain: park.terrain, mapSeed: park.mapSeed }, trimmed, seen: new Map() })); changed.length = 0 }
+  const { seen } = views
+  return (p) => {
+    const at = middleOf(p), middle = cellOf(Math.floor(at.x / M), Math.floor(at.z / M))
+    if (middle < 0 || changed.some((c) => cheb(c, middle) <= SCENERY_DOES.seenCells)) return seenFrom(park, p)
+    let out = seen.get(p)
+    if (!out) seen.set(p, (out = seenFrom(park, p)))
+    return out
+  }
+}
+
 /** What stands along the park's walks. */
 export function alongOf(park: FbPark): Along {
-  const { decor } = park
+  const { decor, kind } = park
   if (!decor?.length) return BARE
   const kept = alongKept.get(decor)
-  if (kept?.kind === park.kind) return kept.along
-  const worth = new Uint8Array(N), rest = new Uint8Array(N), stall = new Uint8Array(N), lamp = new Uint8Array(N)
+  if (kept?.kind === kind) return kept.along
+  const worth = new Uint8Array(N), rest = new Uint8Array(N), stall = new Uint8Array(N), lamp = new Uint8Array(N), beds = new Uint16Array(N)
+  const from = viewsIn(park), walk = (p: FbPiece): readonly number[] => reachable(p).filter((c) => isPath(kind[c]!))
+  for (const p of decor) {
+    if (isWorth(p.kind)) for (const c of from(p)) worth[c]! |= bitOf(p.kind)
+    if (isAtHand(p)) for (const c of reachable(p)) {
+      if (!isPath(kind[c]!)) continue
+      if (p.kind === 'lamp') lamp[c] = 1
+      else if (p.kind === 'flowers') beds[c]!++
+      else { rest[c] = 1; if (p.kind === 'stall') stall[c] = 1 }
+    }
+  }
+  for (let c = 0; c < N; c++) if (beds[c]! >= SCENERY_DOES.gardenBeds) { worth[c]! |= bitOf('garden'); rest[c] = 1 }
+  let by: ReadonlyMap<number, Beside> | null = null
+  const along: Along = { worth, rest, stall, lamp, get by() { return (by ??= besides(decor, from, walk)) } }
+  alongKept.set(decor, { kind, along })
+  return along
+}
+function besides(decor: readonly FbPiece[], from: (p: FbPiece) => readonly number[], walk: (p: FbPiece) => readonly number[]): ReadonlyMap<number, Beside> {
   const beds = new Map<number, number[]>(), by = new Map<number, Beside>()
   const at = (c: number): Beside => { let b = by.get(c); if (!b) by.set(c, (b = { rest: [], stall: [], worth: [] })); return b }
   for (const p of decor) {
-    if (isWorth(p.kind)) for (const c of seenFrom(park, p)) { worth[c]! |= bitOf(p.kind); at(c).worth.push({ what: p.kind, id: p.id }) }
-    if (p.kind === 'bench' || p.kind === 'stall' || p.kind === 'lamp' || p.kind === 'flowers') {
-      for (const c of reaches(park, middleOf(p))) {
-        if (p.kind === 'lamp') lamp[c] = 1
-        else if (p.kind === 'flowers') beds.set(c, [...(beds.get(c) ?? []), p.id])
-        else {
-          rest[c] = 1
-          at(c).rest.push(p.id)
-          if (p.kind === 'stall') { stall[c] = 1; at(c).stall.push(p.id) }
-        }
+    if (isWorth(p.kind)) for (const c of from(p)) at(c).worth.push({ what: p.kind, id: p.id })
+    if (isAtHand(p)) for (const c of walk(p)) {
+      if (p.kind === 'flowers') beds.set(c, [...(beds.get(c) ?? []), p.id])
+      else if (p.kind !== 'lamp') {
+        at(c).rest.push(p.id)
+        if (p.kind === 'stall') at(c).stall.push(p.id)
       }
     }
   }
   for (const [c, ids] of beds) {
     if (ids.length < SCENERY_DOES.gardenBeds) continue
-    worth[c]! |= bitOf('garden')
-    rest[c] = 1
     at(c).worth.push({ what: 'garden', id: ids[0]! })
     at(c).rest.push(ids[0]!)
   }
-  const along: Along = { worth, rest, stall, lamp, by }
-  alongKept.set(decor, { kind: park.kind, along })
-  return along
+  return by
 }
 
 /** The walk to a pen, as the scenery leaves it. */
@@ -121,18 +164,29 @@ export function cellsTo(home: Int16Array, front: number): number[] {
   if (front >= 0 && home[front]! >= 0) for (let c = front; c >= 0; c = nextCell(home, c, 0)) way.push(c)
   return way.reverse()
 }
-/** The walk from the gate to a platform. `home`: path steps from the gate to every cell. */
-export function walkOf(park: FbPark, home: Int16Array, front: number): Walk {
-  if (!park.decor?.length || front < 0 || home[front]! < 0) return BARE_WALK
-  const along = alongOf(park), way = cellsTo(home, front)
-  let mask = 0, rests = 0, since = 0, lamps = 0
-  for (const c of way) {
-    mask |= along.worth[c]!
-    lamps += along.lamp[c]!
-    if (along.rest[c] && since >= SCENERY_DOES.restEvery) { rests++; since = 0 }
-    since++
+/** The walk from the gate to any platform of a park: they share most of their way, and each stretch is walked once (D217). `home`: path steps from the gate to every cell. */
+export function walksOver(park: FbPark, home: Int16Array): (front: number) => Walk {
+  if (!park.decor?.length) return () => BARE_WALK
+  const { worth, rest, lamp } = alongOf(park), known = new Uint8Array(N)
+  // As one stands on each stretch, come from the gate: what was worth seeing, how often one sat down, how long since then, the lamps, and the stretches so far.
+  const mask = new Uint8Array(N), rests = new Uint8Array(N), since = new Uint16Array(N), lamps = new Uint16Array(N), long = new Uint16Array(N), way: number[] = []
+  return (front) => {
+    if (front < 0 || home[front]! < 0) return BARE_WALK
+    let c = front
+    way.length = 0
+    while (c >= 0 && !known[c]) { way.push(c); c = nextCell(home, c, 0) }
+    for (let i = way.length - 1; i >= 0; i--) {
+      const at = way[i]!, had = c >= 0, sat = rest[at] === 1 && (had ? since[c]! : 0) >= SCENERY_DOES.restEvery
+      mask[at] = (had ? mask[c]! : 0) | worth[at]!
+      lamps[at] = (had ? lamps[c]! : 0) + lamp[at]!
+      rests[at] = (had ? rests[c]! : 0) + (sat ? 1 : 0)
+      since[at] = (sat || !had ? 0 : since[c]!) + 1
+      long[at] = (had ? long[c]! : 0) + 1
+      known[at] = 1
+      c = at
+    }
+    return { worth: SCENERY_DOES.worth.filter((w) => mask[front]! & bitOf(w)), rests: rests[front]!, lit: lamps[front]! >= long[front]! * SCENERY_DOES.litShare }
   }
-  return { worth: SCENERY_DOES.worth.filter((w) => mask & bitOf(w)), rests, lit: lamps >= way.length * SCENERY_DOES.litShare }
 }
 
 /** The middle of a pen's rail, in metres. */
@@ -154,7 +208,7 @@ export function bareOfPlate(park: Pick<FbPark, 'decor'>): { readonly id: number;
   return p ? { id: p.id, name: p.of ? `the statue of ${p.of.name}` : p.kind === 'topiary' ? 'the clipped hedge' : `the ${p.kind}` } : null
 }
 export const furnitureOf = (park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: number): readonly FbPiece[] =>
-  park.decor?.filter((p) => SCENERY[p.kind].place === 'pen' && penAround(park, p.spot)?.id === pen) ?? []
+  furnitureIn(park.decor).filter((p) => penAround(park, p.spot)?.id === pen)
 /** The kinds of furniture that bring a pen's animal to its rail. */
 export function closeKinds(park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: FbPen): readonly SceneryKind[] {
   if (!park.decor?.length || penEnds(pen).front < 0) return []

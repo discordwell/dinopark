@@ -29,6 +29,7 @@ export function momentSays(m: Moment, name: string): string {
     case 'hatched': return 'Just hatched'
     case 'posters': return 'On the posters'
     case 'night': return 'Out in the night'
+    case 'day': return `On ${m.ride ?? 'its day'}`
   }
 }
 /** The two lines cut under the name. */
@@ -39,6 +40,7 @@ export function cutLines(m: Moment): readonly [string, string] {
     case 'hatched': return ['Just hatched', m.when]
     case 'posters': return ['On the posters', m.when]
     case 'night': return ['Out in the night', m.when]
+    case 'day': return [m.ride ?? 'Its day', m.when]
   }
 }
 /** What one who stops before it says, `here` where it happened. */
@@ -49,5 +51,6 @@ export function momentTold(m: Moment, name: string, here: boolean): string {
     case 'hatched': return `Look how small ${name} was!`
     case 'posters': return `I’ve got that poster of ${name} at home.`
     case 'night': return `${name} was out that whole night, they say.`
+    case 'day': return `I was there on ${m.ride ?? 'that day'}! ${name} went right past me.`
   }
 }

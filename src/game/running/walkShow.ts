@@ -74,6 +74,8 @@ export interface WalkShow {
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
   /** How loud the town cheers from this frame on, 0 for not at all: as one of them comes out of the tent, and as the last has called to it. */
   cheers(): number
+  /** One rocket, now, from here: where he has just pointed (areas/ownDayPage.ts). */
+  rocket(x: number, z: number): void
   /** Rockets that went up, and that opened, in this frame. */
   sent(): { readonly n: number; readonly x: number; readonly z: number }
   opened(): { readonly n: number; readonly x: number; readonly z: number }
@@ -188,6 +190,7 @@ export function createWalkShow(scene: Scene): WalkShow {
     keys: () => ({ still: `walk${stood?.n ?? 0}`, moving: `walk${floats.size ? nth : 0}` }),
     called: () => calling,
     cheers: () => cheer,
+    rocket: (x, z) => sky.launch(x, z),
     sent: () => sky.sent(),
     opened: () => sky.opened(),
     frame(run, frac, seconds, half, poses, train) {
@@ -271,7 +274,7 @@ export function createWalkShow(scene: Scene): WalkShow {
       lamp.opacity = Math.min(1, dark * 1.6) * (1 - 0.3 * drawn)
 
       // The rockets: over each place in turn; by the train as it goes its last round; and over the last of them all at once.
-      const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand)
+      const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand), seen = [...places, ...(day.water ?? []).map(cellCentre)]
       if (finale && places.length && seconds > 0 && !run.escape && (nextRocket -= seconds) <= 0) {
         let sent = 0
         const { part, of: { all } } = finale, since = finale.at - (part === 'sky' ? finale.of.sky![0] : part === 'ride' ? finale.of.ride![0] : all[0]), full = pictureAt(day)
@@ -304,7 +307,7 @@ export function createWalkShow(scene: Scene): WalkShow {
       town.frame(there > 0 ? { people: lay.town, there, passing: passing.length ? passing : [{ x: first.x, z: first.z, near: 0 }], size: Math.max(PEOPLE, guestScale(half)), lit: dark, all: finale !== null || [...calls.values()].some((c) => time - c < 2) } : null, seconds)
 
       const near = closeOn(of.at(-1)!), walks = finale ? null : lineFocus(lay, of, t)
-      const focus = finale?.part === 'sky' && places.length ? wideOn(places) : walks ? { ...line.at(walks.s), half: walks.half }
+      const focus = finale?.part === 'sky' && seen.length ? wideOn(seen) : walks ? { ...line.at(walks.s), half: walks.half }
         : { x: end.x - OFF_TO.up * drawn, z: end.z - OFF_TO.up * drawn, half: near * (1 - 0.1 * eased((finale!.at - 1) / 7)) * (1 - drawn) + OFF_TO.half * drawn }
       return { moved, more, aside: (e) => ABOUT.has(e.asset) && (line.off(e.at.x, e.at.z) < HALF + 1 || byItsHead(line, stand, e.at, 7)), lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }
     },

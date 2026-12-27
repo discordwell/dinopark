@@ -15,7 +15,7 @@ import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Heads, type RangeLife, type Turn } from '../frontback/park.ts'
-import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
+import { layRoute, prune, wayTo } from '../frontback/ways.ts'
 import { areaLand } from './land.ts'
 import { coveredBy } from './net.ts'
 import { NO_BROOD, type Area, type Nursery, type Resort } from './state.ts'
@@ -142,10 +142,8 @@ export const fromDraft = (area: Area, draft: Draft): FbPark => ({ ...kept(draft)
 
 /** Lays the path to `target` on the draft; null when none can reach it. */
 export function layPath(draft: Draft, target: number): { cells: number[]; priceM: number } | null {
-  const field = fieldOf(draft, 'path')
-  const route = routeTo(draft, 'path', field, target)
-  if (!route) return null
-  layRoute(draft, 'path', field, route.cells)
+  const route = wayTo(draft, 'path', target)
+  if (route) layRoute(draft, 'path', route)
   return route
 }
 

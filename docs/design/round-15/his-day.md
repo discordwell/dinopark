@@ -79,11 +79,24 @@ sees his six animals cross his own bridge. It is also the one in which nobody ca
 The way past rails (`core/running/walkWay.ts`), the floats, the crowd, the rockets, the view that goes along, the slow clock and the waltz are the zoo's last evening's (R382, `home/evening`). New are: the way through chosen places and over an area's water, animals of other areas, lanterns, the posters, those who
 wrote, several photographs. In the rules a day is one entry of the island's log and a field `day` on the island beside `party`; a game kept from before has none.
 
+## What is built (2026-12-26), and where it differs
+
+- The rules are `core/areas/ownDay.ts` (`isle.ownDays`, the acts `ownDay` and `noOwnDay`), the card's reading and every word `core/view/ownDayView.ts`, the page `game/areas/ownDayPage.ts`, `ownDayShow.ts`, `ownDayCard.ts`, `lanterns.ts`. The evening itself is
+  the zoo's (`walkShow.ts`, `walkTime.ts`, `walkPage.ts`), told of this area and this day by a run made for it (`heldAs`).
+- **The rehearsal** goes on while the card is open: the light goes down, the lamps and the people stand along the way, and those who go round walk it, over and over. Animals, places for rockets, waters, and what the way shall go past are
+  pointed at on the ground; a rocket goes up at once. Floats, the order, the ride, the area and the day are chosen on the card.
+- **Those who come for it come by boat**: with every room taken, as most islands have it, nobody more could have come. They are gone in the morning, no letter counts them, and they do not bring the island's last night nearer.
+- **Those who have written** are in the crowd by name and say one thing each as they go by; at most five.
+- **What went round** can have that day cut in stone.
+- Not built: posters on the hotels and at the airstrip, the dressing of the way from noon on, those of other areas seen on the road the evening before, rockets in the colours of one animal, a float in the hand, and more than one photograph: the
+  last day's hangs beside the zoo's.
+
 ## To be measured before it is priced
 
 1. What day-3's, day-4's and day-5's islands have and earn: a day should cost the first about two of its days, the second most of what lies about, the third what a hotel costs.
    *8 scripted islands at day 16 have $46M a day left over in the middle, with six areas and 248 guests: five on foot and the posters, about $35M by the prices above, are three quarters of such a day, and everything at once two or three.*
 2. Guests and money it brings back, on 24 scripted islands, against the same island without it.
+   *`tools/play/ownDays.ts`, 10 islands at day 16: as the card opens it costs $30M, half of what a day leaves over, 30 more people are there and $7M comes back; a middling one $62M, 75 and $14M; all there is room for $124M, 147 and $28M.*
 3. How many of ten areas have a way past four things or more, and over a bridge. *Measured on 8 scripted islands at day 16: every area but one of 7 high grounds and one of 3 woods has a way, 20 to 24 squares long, past one to four rails in the middle; over water it goes
    nowhere in the middle but in the stables, once. The landing, the stables and the hatchery have 8 to 10 things by their walks, the aviary 4, the safari, the high ground and the woods 1 or 2. So the way may not ask for a number of things, and a small area's day is
    the pens, the statue and the dark, or it goes on by road into the next area.*

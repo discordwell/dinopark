@@ -3,6 +3,7 @@
  * LETTERS' own number and its days; who is ahead is asked for a step beyond what is here, by a date that is on the strip of days, and paid as much more as he is asked.
  */
 import { ASK, LETTERS } from '../data/areas.ts'
+import { staying } from './ownDay.ts'
 import { readIsle } from './reading.ts'
 import type { Isle } from './state.ts'
 
@@ -11,7 +12,7 @@ const five = (n: number): number => Math.ceil(n / 5 - 1e-9) * 5
 const between = (n: number, [a, b]: readonly [number, number]): number => Math.max(0, Math.min(1, (b - n) / (b - a)))
 
 /** How many are here, or would be by the next planes as the island stands. */
-const comesTo = (isle: Isle): number => Math.max(isle.guests, readIsle(isle).guests)
+const comesTo = (isle: Isle): number => Math.max(staying(isle), readIsle(isle).guests)
 
 /** The island with its letter's ask set, on the day it is opened: the landing, or the morning after the last was decided. */
 export function asksNow(isle: Isle): Isle {

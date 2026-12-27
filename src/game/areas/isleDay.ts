@@ -32,6 +32,9 @@ export interface IsleKeeper {
   readonly night: (isle: string, night: string, says: Says) => void
   /** What it looks like, each morning. */
   readonly picture?: (photo: Photo) => void
+  /** The photograph of the last day of his own (R388): the one there is, and one as it is taken. */
+  readonly ownDay?: () => Keepsake | null
+  readonly keepsOwnDay?: (kept: Keepsake) => void
 }
 
 export interface IsleDayStart {
@@ -74,9 +77,9 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   registerAssets(heartAssets)
   const { keep } = start
   const textOf = (isle: IsleAsLeft): string => encodeIsle(isle, Date.now())
-  let game: AreasHooks | null = null
+  let game: AreasHooks | null = null, taken: Keepsake | null = keep?.ownDay?.() ?? null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'left'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, keepsake: start.keepsake ?? null, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, keepsake: start.keepsake ?? null, ownDay: taken, onOwnDay: (kept) => { taken = kept; keep?.keepsOwnDay?.(kept) }, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
     window.__areas = game
   }
   const toNight = (r: IsleRun): void => {

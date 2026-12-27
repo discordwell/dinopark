@@ -53,7 +53,7 @@ const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice
 export const hold = thing<Hold>({ pen: num, tick: num, kind: caseKind, met: num })
 const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name: str, species, ride: orNull(num), rideName: orNull(str), guests: orNull(num) })
 const lastDay = thing<LastDay>({
-  on: num, hung: num, month: num, walk: list(thing<LastDay['walk'][number]>({ pen: num, name: str, species, float: bool })), sky: list(num), ride: orNull(num), rideName: orNull(str), face: orNull(num), paidM: num, guests: orNull(num),
+  on: num, hung: num, month: num, walk: list(thing<LastDay['walk'][number]>({ pen: num, name: str, species, float: bool })), sky: list(num), past: maybe(list(num)), water: maybe(list(num)), ride: orNull(num), rideName: orNull(str), face: orNull(num), paidM: num, guests: orNull(num),
 })
 /** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
 export type YearLeft = Omit<MoveState, 'park'>

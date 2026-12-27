@@ -64,7 +64,7 @@ export function layGates(draft: Draft, cells: readonly number[], lane = true): {
     }
     if (top < 0) return -1
     const route = routeTo(draft, mode, field, top)!
-    layRoute(draft, mode, field, route.cells)
+    layRoute(draft, mode, route)
     draft.cashM -= route.priceM
     return top
   }

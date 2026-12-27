@@ -10,6 +10,7 @@ import { middleOf } from '../frontback/pieces.ts'
 import { cellOf, cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import type { Passed } from './day.ts'
+import { ownDayNow, ownDayPull } from './ownDay.ts'
 import { readIsle, viewCells, type AreaReading, type IsleReading } from './reading.ts'
 import { isDone, isStatueOf, setBy } from './setBy.ts'
 import type { Area, Happened, Isle, Party, PartyOutcome } from './state.ts'
@@ -129,7 +130,9 @@ export function partyDusk(isle: Isle): Passed {
 export const partyOn = (isle: Isle): Party | null => { const p = isle.party, day = isle.day + 1; return p?.yes && day >= p.by && day <= lastDayOf(p) ? p : null }
 /** Those who come on such a day, of those who would. */
 export function comeOn(isle: Isle, read: IsleReading): number {
-  const p = partyOn(isle)
+  const p = partyOn(isle), pull = ownDayPull(isle)
+  // More want to come for a day of his own: in the days before it as many as have a room and a seat, and on the day itself all of them, by boat, who go home at night.
+  if (pull > 0 && p?.kind !== 'quiet') return ownDayNow(isle) ? read.guests + read.wanted * pull : Math.max(read.guests, Math.min(read.wanted * (1 + pull), read.rooms, read.seats))
   if (p?.kind === 'quiet') return Math.min(read.guests, p.most!)
   const at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null, a = at && read.areas.find((x) => x.area.id === at.area.id), row = a?.pens.find((x) => x.pen === at!.pen.id)
   return a && row ? Math.max(0, Math.min(read.guests, without(read, { area: a, guests: row.guests }))) : read.guests

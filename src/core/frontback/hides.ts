@@ -11,7 +11,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { createRng } from '../rng.ts'
 import { H, KIND, W, cellOf, isLane, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
-import { boxesOf, joinsOf, kindOn, middleOf, spanOf } from './pieces.ts'
+import { boxesOf, joinsOf, kindOn, middleOf, pieceAt, spanOf, spotAt, sxOf, syOf, trimmedFrom } from './pieces.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -63,7 +63,7 @@ const CLEARED = 1.5
 /** The trees of a forest cell that still stand: none where the player has laid something. */
 export function treesStanding(park: Pick<FbPark, 'mapSeed' | 'decor'>, cell: number, count?: number): WoodTree[] {
   const trees = treesOf(park.mapSeed, cell, count)
-  const near = laidBy(park.decor).ground.get(cell)
+  const near = laidOver(park.decor, cell)?.ground
   return near ? trees.filter((t) => !near.some((g) => t.x > g.x0 - CLEARED && t.x < g.x1 + CLEARED && t.z > g.z0 - CLEARED && t.z < g.z1 + CLEARED)) : trees
 }
 
@@ -74,7 +74,7 @@ function woodOf(park: Pick<FbPark, 'mapSeed' | 'decor'>, cell: number): readonly
     const { half, tall } = STANDS_M.tree
     return { x0: t.x - half, x1: t.x + half, z0: t.z - half, z1: t.z + half, from: 0, to: tall, is: { what: 'trees', cell } }
   }
-  if (laidBy(park.decor).ground.has(cell)) return treesStanding(park, cell).map(body)
+  if (laidOver(park.decor, cell)?.ground) return treesStanding(park, cell).map(body)
   const key = `${park.mapSeed}:${cell}`
   let out = woods.get(key)
   if (!out) {
@@ -91,34 +91,82 @@ interface Square {
   readonly z0: number
   readonly z1: number
 }
-/** What the player laid, by the cells it stands on: what of it is solid, and its ground. */
-interface Laid {
-  readonly bodies: ReadonlyMap<number, readonly Body[]>
-  readonly ground: ReadonlyMap<number, readonly Square[]>
+/** What the player laid over a cell, in the order he did: what of it is solid, and its ground; none of either where there is none. */
+interface Over { readonly bodies?: readonly Body[]; readonly ground?: readonly Square[]; /** The pieces, and what of these things is another's elsewhere, as a number: 0 for the garden as he laid it. */ readonly pieces: readonly FbPiece[]; readonly mark: number }
+type Laid = ReadonlyMap<number, Over>
+/** The cells a body or a piece's ground stands on. */
+function cellsOf(b: Square): number[] {
+  const out: number[] = []
+  for (let y = Math.floor(b.z0 / M); y * M < b.z1; y++) for (let x = Math.floor(b.x0 / M); x * M < b.x1; x++) out.push(cellOf(x, y))
+  return out
+}
+/** A piece's solid parts, by the sides it joins on, and its ground; a roof over the works takes up none. */
+function partsOf(p: FbPiece, kinds: { readonly under: ReturnType<typeof kindOn>; readonly over: ReturnType<typeof kindOn> }): { readonly bodies: readonly Body[]; readonly ground: Square | null } {
+  const over = SCENERY[p.kind].place === 'works', bodies = boxesOf(p, joinsOf(p, over ? kinds.over : kinds.under)).map((box): Body => ({ ...box, is: { what: 'piece', id: p.id } }))
+  if (over) return { bodies, ground: null }
+  const { x, z } = middleOf(p), [w, d] = spanOf(p.kind, p.turn)
+  return { bodies, ground: { x0: x - (w * SPOT.metres) / 2, x1: x + (w * SPOT.metres) / 2, z0: z - (d * SPOT.metres) / 2, z1: z + (d * SPOT.metres) / 2 } }
 }
 const laid = new WeakMap<readonly FbPiece[], Laid>()
-const NOTHING: Laid = { bodies: new Map(), ground: new Map() }
-function laidBy(decor: readonly FbPiece[] | undefined): Laid {
-  if (!decor?.length) return NOTHING
+/** Numbers for the ways a cell of a garden has been left with some of it gone. */
+const marked = new WeakMap<readonly FbPiece[], Map<string, number>>()
+const NOTHING: Laid = new Map()
+const kindsOf = (decor: readonly FbPiece[]): Parameters<typeof partsOf>[1] => ({ under: kindOn(decor), over: kindOn(decor, true) })
+/** The whole of a garden, cell by cell. */
+function wholeOf(decor: readonly FbPiece[]): Laid {
   let out = laid.get(decor)
   if (out) return out
-  const bodies = new Map<number, Body[]>(), ground = new Map<number, Square[]>()
-  const put = <T extends Square>(of: Map<number, T[]>, b: T): void => {
-    for (let y = Math.floor(b.z0 / M); y * M < b.z1; y++) for (let x = Math.floor(b.x0 / M); x * M < b.x1; x++) {
-      const cell = cellOf(x, y), list = of.get(cell)
-      if (list) list.push(b)
-      else of.set(cell, [b])
+  const of = new Map<number, { bodies?: Body[]; ground?: Square[]; pieces: FbPiece[]; mark: number }>(), kinds = kindsOf(decor)
+  const at = (cell: number, p: FbPiece) => { let o = of.get(cell); if (!o) of.set(cell, (o = { pieces: [], mark: 0 })); if (o.pieces.at(-1) !== p) o.pieces.push(p); return o }
+  for (const p of decor) {
+    const { bodies, ground } = partsOf(p, kinds)
+    for (const b of bodies) for (const c of cellsOf(b)) (at(c, p).bodies ??= []).push(b)
+    if (ground) for (const c of cellsOf(ground)) (at(c, p).ground ??= []).push(ground)
+  }
+  laid.set(decor, (out = of))
+  return out
+}
+/** Where a garden with some of it gone is not as the whole it was: the cells something went from, and those of what it was joined to. */
+function trimmedAt(decor: readonly FbPiece[]): Laid {
+  let out = laid.get(decor)
+  if (out) return out
+  const { of, gone } = trimmedFrom(decor), whole = wholeOf(of), why = new Map<number, Set<number>>(), at = pieceAt(of), had = kindsOf(of), kinds = kindsOf(decor)
+  const mark = (p: FbPiece, as: typeof kinds, id: number): void => {
+    const { bodies, ground } = partsOf(p, as)
+    for (const c of [...bodies.flatMap(cellsOf), ...(ground ? cellsOf(ground) : [])]) { const ids = why.get(c); if (ids) ids.add(id); else why.set(c, new Set([id])) }
+  }
+  for (const p of gone) {
+    mark(p, had, p.id)
+    if (SCENERY[p.kind].run) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const q = at(spotAt(sxOf(p.spot) + i, syOf(p.spot) + j))
+      if (q?.kind === p.kind && !gone.has(q)) { mark(q, had, p.id); mark(q, kinds, p.id) }
     }
   }
-  for (const p of decor) {
-    const over = SCENERY[p.kind].place === 'works'
-    for (const box of boxesOf(p, joinsOf(p, kindOn(decor, over)))) put(bodies, { ...box, is: { what: 'piece', id: p.id } })
-    if (over) continue
-    const { x, z } = middleOf(p), [w, d] = spanOf(p.kind, p.turn)
-    put(ground, { x0: x - (w * SPOT.metres) / 2, x1: x + (w * SPOT.metres) / 2, z0: z - (d * SPOT.metres) / 2, z1: z + (d * SPOT.metres) / 2 })
+  let marks = marked.get(of)
+  if (!marks) marked.set(of, (marks = new Map()))
+  const now = new Map<number, Over>()
+  for (const [cell, ids] of why) {
+    const key = `${cell}:${[...ids].sort((a, b) => a - b).join()}`, pieces = (whole.get(cell)?.pieces ?? []).filter((p) => !gone.has(p)), parts = pieces.map((p) => partsOf(p, kinds))
+    let n = marks.get(key)
+    if (!n) marks.set(key, (n = marks.size + 1))
+    const bodies = parts.flatMap((q) => q.bodies.filter((b) => cellsOf(b).includes(cell))), ground = parts.flatMap((q) => (q.ground && cellsOf(q.ground).includes(cell) ? [q.ground] : []))
+    now.set(cell, { ...(bodies.length ? { bodies } : {}), ...(ground.length ? { ground } : {}), pieces, mark: n })
   }
-  laid.set(decor, (out = { bodies, ground }))
+  laid.set(decor, (out = now))
   return out
+}
+let asked: { readonly decor: readonly FbPiece[]; readonly whole: Laid; readonly trimmed: Laid } | null = null
+/** What the player laid over a cell; undefined where he laid nothing. A look asks this of every square it crosses, and of one garden for a long time. */
+function laidOver(decor: readonly FbPiece[] | undefined, cell: number): Over | undefined {
+  if (!decor?.length) return undefined
+  if (asked?.decor !== decor) { const { of, gone } = trimmedFrom(decor); asked = { decor, whole: wholeOf(of), trimmed: gone.size ? trimmedAt(decor) : NOTHING } }
+  return asked.trimmed.get(cell) ?? asked.whole.get(cell)
+}
+/** The garden that a park's scenery was before anything was built over it, and where it is not as that was, as numbers that differ where the scenery does: what is kept of what is seen is kept by these. */
+export function gardenOf({ decor }: Pick<FbPark, 'decor'>): { readonly whole: readonly FbPiece[] | null; readonly trimmed: ReadonlyMap<number, { readonly mark: number }> } {
+  if (!decor?.length) return { whole: null, trimmed: NOTHING }
+  const { of, gone } = trimmedFrom(decor)
+  return { whole: of, trimmed: gone.size ? trimmedAt(decor) : NOTHING }
 }
 
 /** What `hides` reads of a park. */
@@ -126,7 +174,7 @@ export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buil
 
 /** What stands on a cell and stops a look: a building whole, a ridge, a wood nothing was cleared from, what the player laid. Pens are looked through. */
 export function bodiesOn(park: Seen, cell: number): readonly Body[] {
-  const own = laidBy(park.decor).bodies.get(cell), land = landOn(park, cell)
+  const own = park.decor?.length ? laidOver(park.decor, cell)?.bodies : undefined, land = landOn(park, cell)
   return own ? (land.length ? [...land, ...own] : own) : land
 }
 function landOn(park: Seen, cell: number): readonly Body[] {
@@ -165,10 +213,8 @@ export function meets(b: Omit<Body, 'is'>, a: Point3, c: Point3): number {
  */
 export const hides = (park: Seen, from: Point3, to: Point3): Hider | null => first((cell) => bodiesOn(park, cell), from, to)
 /** The same of the player's own pieces alone: for who looks by another rule over the land itself (areas/sight.ts). */
-export function pieceHides(decor: readonly FbPiece[] | undefined, from: Point3, to: Point3): Hider | null {
-  const { bodies } = laidBy(decor)
-  return bodies.size ? first((cell) => bodies.get(cell) ?? NONE, from, to) : null
-}
+export const pieceHides = (decor: readonly FbPiece[] | undefined, from: Point3, to: Point3): Hider | null =>
+  (decor?.length ? first((cell) => laidOver(decor, cell)?.bodies ?? NONE, from, to) : null)
 function first(on: (cell: number) => readonly Body[], from: Point3, to: Point3): Hider | null {
   let best: Hider | null = null, near = Infinity
   // The cells the line crosses, in order; a body is found by any cell it stands on.
@@ -192,6 +238,13 @@ function first(on: (cell: number) => readonly Body[], from: Point3, to: Point3):
     else y += sy
   }
   return best
+}
+
+/** The cells a look crosses, on which `first` asks what stands. */
+export function crossed(from: Point3, to: Point3): number[] {
+  const out: number[] = []
+  first((cell) => { out.push(cell); return NONE }, from, to)
+  return out
 }
 
 /** The eyes at a pen's platform: its middle, and either end of its rail (`turn` the side the pen's front faces). */
