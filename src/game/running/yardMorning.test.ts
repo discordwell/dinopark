@@ -47,6 +47,15 @@ describe('the six at their yard', () => {
     expect(Math.max(...steps)).toBeLessThan(8)
     const back = penEnds(run.park.pens.at(-1)!).back, she = yard.where(2)!
     expect(Math.hypot(she.x - (xOf(back) + 0.5) * M, she.z - (yOf(back) + 0.5) * M)).toBeLessThan(1)
+    // With himself off the page what he says stands over the animal; and Marsh has the last word there too.
+    const far = run.park.pens[0]!
+    yard.speaks(5)
+    enter(run, { tick: run.tick, kind: 'act', action: { type: 'carer', id: far.id, who: 5 } })
+    yard.goes(run, 5, far.id)
+    yard.frame(run, 0, 0.1, 40, () => false)
+    const at = yard.says(run)!
+    expect(at.who).toBe('Lindqvist')
+    expect(Math.hypot(at.at.x - (xOf(far.corner) + 2) * M, at.at.z - (yOf(far.corner) + 2) * M)).toBeLessThan(M)
     while (ofDay(run.tick) < OPEN_TICKS || carersAsk(run)) tickRun(run)
     for (let i = 0; i < 80; i++) yard.frame(run, 0.5, 0.5, 40, seen)
     expect(yard.here()).toBe(false)

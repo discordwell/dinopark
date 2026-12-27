@@ -32,7 +32,8 @@ const LAST_WORD = 3
 interface At { readonly x: number; readonly z: number }
 interface Point { readonly x: number; readonly y: number }
 interface One { x: number; z: number; facing: number; /** The cells before him. */ way: readonly number[]; /** The animal he was given last. */ to: number | null }
-interface Line { readonly who: number; readonly text: string; left: number }
+/** `by`: the animal he was given, over which it stands while he himself is off the page: whoever sends one to the far end of the zoo had heard nothing. */
+interface Line { readonly who: number; readonly text: string; readonly by: At; left: number }
 export interface YardMorning {
   /** `life`: seconds the zoo went on; `half`: half the view's height in metres; `seen`: whether a place is on the page. */
   frame(run: Run, life: number, seconds: number, half: number, seen: (x: number, z: number) => boolean): void
@@ -103,8 +104,8 @@ export function createYardMorning(): YardMorning {
   let six: One[] = [], open = false, day = -1, spoken: number | null = null, line: Line | null = null
   /** Seconds they have been asking, he being able to see it; whether he has seen it from near; whether the last word is said. */
   let asked = 0, called = 0, near = false, done = false
-  /** Metres one of them is high in the view as it is. */
-  let tall = 1.75
+  /** Metres one of them is high in the view as it is; and who of them is not on the page. */
+  let tall = 1.75, offPage: readonly boolean[] = []
   const walks = (one: One, metres: number): void => {
     for (let left = metres; left > 0 && one.way.length;) {
       const to = middle(one.way[0]!), d = Math.hypot(to.x - one.x, to.z - one.z), part = d <= left ? 1 : left / d
@@ -141,9 +142,11 @@ export function createYardMorning(): YardMorning {
       if (!open) return
       called += seconds
       if (line && (line.left -= seconds) <= 0) {
+        const { by } = line
         line = null
-        if (!done && run.park.pens.every((p) => p.carer !== undefined)) { done = true; line = { who: LAST_WORD, text: CARERS.done, left: SAYS } }
+        if (!done && run.park.pens.every((p) => p.carer !== undefined)) { done = true; line = { who: LAST_WORD, text: CARERS.done, by, left: SAYS } }
       }
+      offPage = six.map((o) => !seen(o.x, o.z))
       const first = six[0]
       if (!first || line || spoken !== null || !seen(first.x, first.z)) return
       // From far off he may have missed it: it is asked once more as he comes near.
@@ -170,13 +173,13 @@ export function createYardMorning(): YardMorning {
       const from = one.to === null ? (house ? doorOf(house) : -1) : one.way[0] ?? backOf(run.park, one.to)
       one.to = pen
       one.way = from >= 0 && back >= 0 ? [from, ...laneTo(run.park, from, back)] : []
-      line = { who, text: carerTakes(who, p), left: SAYS }
+      line = { who, text: carerTakes(who, p), by: { x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M }, left: SAYS }
     },
     says(run) {
-      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const one = six[who]; return one ? { who: ROSTER[who]!, text: `${ROSTER[who]!}: “${text}”`, at: { x: one.x, z: one.z, y: tall + 0.4 } } : null }
+      const over = (who: number, text: string, by?: At): ReturnType<YardMorning['says']> => { const one = six[who], at = by && offPage[who] ? by : one; return at ? { who: ROSTER[who]!, text: `${ROSTER[who]!}: “${text}”`, at: { x: at.x, z: at.z, y: at === by ? 9 : tall + 0.4 } } : null }
       if (!open) return null
       if (spoken !== null) return over(spoken, carerSelf(spoken, run.park))
-      if (line) return over(line.who, line.text)
+      if (line) return over(line.who, line.text, line.by)
       return asked > 0 && asked < ASKS && run.park.pens.every((p) => p.carer === undefined) ? over(0, CARERS.asks(run.park.pens.length)) : null
     },
     views: (half, time) => six.map((one, i): EntityView => ({

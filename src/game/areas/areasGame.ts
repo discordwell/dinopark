@@ -2086,7 +2086,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (at.shut && !f.shut) { f.shut = true; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, f.area, isle.day, carerParts(pen.carer, pen, 'fetched', f.tick), at.keeper) }
       return f.area === active ? [{ pen: pen.id, ...at }] : []
     })
-    keeperStands.frame(run && !looking ? active : null, isle.day, seconds, (x, z) => toPage(x, z) !== null)
+    // Under a panel nobody sees him, and what he has to say but once would be over.
+    keeperStands.frame(run && !looking ? active : null, isle.day, seconds, (x, z) => { const p = toPage(x, z); return p !== null && !underPanel([...hud.panels, ...ui.panels].map((el) => el.getBoundingClientRect()), p.x, p.y) })
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)])) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []

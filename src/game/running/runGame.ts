@@ -1457,8 +1457,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
     stoodAt = poses
-    yard.frame(run, life, seconds, screen.half(), (x, z) => screen.screenOf(x, z) !== null)
-    keeperStands.frame('zoo', run.park.day, seconds, (x, z) => screen.screenOf(x, z) !== null)
+    // Under the calendar nobody sees him, and what he has to say but once would be over.
+    const inSight = (x: number, z: number): boolean => { const p = screen.screenOf(x, z); return p !== null && !screen.covered(p.x, p.y) }
+    yard.frame(run, life, seconds, screen.half(), inSight)
+    keeperStands.frame('zoo', run.park.day, seconds, inSight)
     const others = [...fetched, ...keeperStands.views(screen.half(), clock), ...(run.escape ? [] : yard.views(screen.half(), clock))]
     const moved = others.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...others] } : goes
     // The last ride of all: the view goes with it.
