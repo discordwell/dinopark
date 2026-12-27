@@ -13,11 +13,11 @@ export async function plan(h: See): Promise<void> {
   h.log('card', (await h.says('.run-ride')).slice(0, 200))
   for (const p of line.posts.filter((x: any) => x.what === 'mast')) {
     const at = await h.js((run, c: number) => run.screenAt(c), p.cell) as any
-    const on = at && await h.js((_run, q: any) => { const e = document.elementFromPoint(q.x, q.y - 12); return e && `${e.tagName}.${e.className}` }, at)
+    const on = at && await h.js((_run, q: any) => { const e = document.elementFromPoint(q.x, q.y + 4); return e && `${e.tagName}.${e.className}` }, at)
     h.log('mast', p.cell, JSON.stringify(at), on)
     if (!at || !/CANVAS/.test(String(on))) continue
-    for (const off of [0, 14, 19, 40]) { const began = Date.now(); await h.hover([at.x + off, at.y - 12]); await h.step(0.2); h.log('  off', off, '|', await h.says('.run-tip'), '|', Date.now() - began, 'ms') }
-    await h.hover([at.x + 14, at.y - 12])
+    for (const off of [0, 14, 19, 40]) { const began = Date.now(); await h.hover([at.x + off, at.y + 4]); await h.step(0.2); h.log('  off', off, '|', await h.says('.run-tip'), '|', Date.now() - began, 'ms') }
+    await h.hover([at.x + 14, at.y + 4])
     await h.step(0.2)
     await h.shot('tower')
     break

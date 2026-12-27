@@ -219,6 +219,8 @@ const HAND_RESTS = 1.2
 const HELD_SEEN = 9
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
+/** How near the view goes to the six at their yard (an index into PLAN_LOOK.zoomSteps). */
+const YARD_STEP = 3
 
 const NONE_MOVED: ReadonlyMap<string, Partial<EntityView> | null> = new Map()
 /** The size in pixels of the page of the last day's photograph. */
@@ -1054,8 +1056,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
         // The last of them has paid and nobody writes: said once, before he thinks he has missed something.
-        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' })
+        // Not on the morning the keepers want something of him (R410).
+        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' && !keepersWait() })
         sound?.play('ui.cash')
+        break
+      case 'carers':
+        chat.unshift({ text: CARERS.there, holds: keepersWait })
         break
       case 'lanes':
         // The letter says it (postLetter).
@@ -1377,8 +1383,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
-    const house = words === CARERS.there ? yardOf(park) : undefined
-    const leads = house && free && !held ? { cells: squareCells(house.corner, 2) ?? [], pen: null, tab: null } : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    const leads = words === CARERS.there ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    /** To the six at their yard, near enough to tell them apart, and they ask once more. */
+    const toYard = words === CARERS.there && free && !held ? { cells: [], there() { const p = yard.where(2); yard.again(); if (p) screen.look(p.x, p.z, YARD_STEP); sound?.play('ui.pick', 0.6) } } : null
     const frame: FbFrame = {
       ...base,
       need,
@@ -1400,9 +1407,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
     stoodAt = poses
-    yard.frame(run, life, seconds, (x, z) => screen.screenOf(x, z) !== null)
-    const also_ = [...fetched, ...(run.escape ? [] : yard.views(screen.half(), clock))]
-    const moved = also_.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...also_] } : goes
+    yard.frame(run, life, seconds, screen.half(), (x, z) => screen.screenOf(x, z) !== null)
+    const others = [...fetched, ...(run.escape ? [] : yard.views(screen.half(), clock))]
+    const moved = others.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...others] } : goes
     // The last ride of all: the view goes with it.
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
     // A hand that holds a camera is slower than a train: it stops in its station at once, and the view comes to rest.
@@ -1462,7 +1469,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: toYard ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1520,7 +1527,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over (day-5, D178: a guest's answer lay on it through a whole pen and its pause).
     const builds = held !== null || rides.holding() || garden.holding() !== null
     if (builds) asked = null
-    const six = builds ? null : yard.says(run)
+    const six = builds || run.escape ? null : yard.says(run)
     const answer = saidNow(), other = answer ?? (six && { says: { icon: null, text: six.text }, at: six.at }) ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
     over_.say(said?.says ?? null)
