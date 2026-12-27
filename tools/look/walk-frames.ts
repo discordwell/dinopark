@@ -13,6 +13,7 @@ import { newArea } from '../../src/core/areas/site.ts'
 import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
+import { pickUpMap } from '../../src/core/breach/map.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { floorAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
@@ -46,7 +47,7 @@ function walkOf(spec: string): Walk {
   const player = { ...b.player, at: p, feet, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)), pitch: (-down * Math.PI) / 180, underground: null, inside: null, sprintLeft: 6 }
   return {
     face: ks.includes('face') ? [p.x / 24, p.z / 24] : null,
-    act: { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player } } as BreachAct,
+    act: { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, map: b.map ?? pickUpMap(level, b.tick), phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player } } as BreachAct,
     hold: { ...(ks.includes('stand') ? {} : { moveZ: 1 }), ...(ks.includes('crouch') ? { crouch: true } : {}), ...(ks.includes('sprint') ? { sprint: true } : {}), ...(ks.includes('map') ? { map: true } : {}), ...(ks.includes('left') ? { moveX: -1 } : ks.includes('right') ? { moveX: 1 } : {}) },
     seconds: when.split(',').map(Number),
   }
