@@ -123,20 +123,22 @@ export const RIDE_TASTE = {
 export const RIDE_CROWDS = { families: 3.6, bold: 5.4 } as const
 
 export const LINE_DRAW = {
-  /** Guests a day for each point of View. [11: about 20; measured by tools/play/lines.ts against the best animal of the same money] */
+  /** Guests a month for each point of View. [11: about 20; measured by tools/play/lines.ts against the best animal of the same money] */
   aPoint: 22,
+  /** The share of a month's seats that are sat in at best: on a line there and back nearly all get on at the end nearer the gate, and cabins come home half empty. */
+  full: 0.65,
   /** What fewer or more come at a fare: free, at half its worth and under, at its worth, and at twice it (none). [11] */
   free: 1.2,
   good: 1.1,
   fair: 1,
-  /** A line changed so that it shows something new is news for so many days, and draws this much more. [11] */
+  /** A line changed so that it shows something new is news for so many months, and draws this much more. [11] */
   newsDays: 3,
   news: 0.15,
   /** $M a ride is worth to a rider, for each point of View and of Thrill. */
   worthM: { view: 0.0008, thrill: 0.0004 },
   /** The fare's steps, $M. */
   fareStepM: 0.001,
-  /** $M a day it costs to run: a line, and each cabin. */
+  /** $M a month it costs to run: a line, and each cabin. */
   upkeepM: 0.45,
   cabinUpkeepM: 0.03,
   /** Three animals of one sort under one line, and a name for it: guests more. */

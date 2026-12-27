@@ -9,7 +9,7 @@ import * as exact from '../geom/exactMath.ts'
 import { penId } from '../ids.ts'
 import { herdKey } from './answers.ts'
 import { postAt } from './line.ts'
-import { WAY, endsOfStation, trainAt } from './coaster.ts'
+import { WAY, endsOfStation, trainRests } from './coaster.ts'
 import { postsOf, stationCells } from './coasterAct.ts'
 import { readCoasters } from './coasterRead.ts'
 import { pavingCode } from '../data/corners.ts'
@@ -100,7 +100,7 @@ export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
       path: run.points.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M), y: cm(p.h), m: cm(p.s * M), v: cm(p.v) })), long: run.long * M,
       chains: run.pieces.flatMap((q) => (q.chain ? [[run.points[q.a]!.s * M, run.points[q.b]!.s * M] as const] : [])),
       posts: postsOf(park, c).map((q) => ({ x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M })),
-      trains: Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, 0).s * M), cars: COASTER_RUN.cars,
+      trains: Array.from({ length: c.trains }, (_, k) => trainRests(run, k) * M), cars: COASTER_RUN.cars,
       ...(head ? { head: { species: head.species, name: head.name, ...(head.coat ? { coat: head.coat } : {}), ...(head.genes ? { genes: head.genes } : {}) } } : {}),
       // Whoever is loose on a range has no pen by night to answer from.
       answers: r.answers.flatMap((a) => (a.species === 'herd' || a.pen <= herdKey(0, 'herd') ? [] : [{ ...a, species: a.species }])).map((a) => ({ pen: penId(a.pen), species: a.species, does: a.does, from: a.from * M, to: a.to * M })),

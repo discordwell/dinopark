@@ -5,7 +5,7 @@
 import { COASTER_DRAW, COASTER_RUN } from '../data/coaster.ts'
 import { LINE_CABINS, LINE_CARRIES, LINE_DRAW } from '../data/gondola.ts'
 import { cabinAt, roundFor } from './cabins.ts'
-import { lastOut, roundOf, runFor, trainAt } from './coaster.ts'
+import { roundOf, runFor, trainAt } from './coaster.ts'
 import { coasterById, readCoasters } from './coasterRead.ts'
 import { stationPost } from './coasterAct.ts'
 import { lineById, readLines } from './line.ts'
@@ -27,10 +27,8 @@ export interface Ride {
   readonly standTicks: number
   readonly patience: number
   readonly lineFor: { readonly tour: number; readonly hop: number }
-  /** The tick of the rides' day after which nobody gets on any more; absent where they run until it is dark. */
-  readonly lastOut?: number
   readonly stops: readonly Stop[]
-  /** $M a day to run. */
+  /** $M a month to run. */
   readonly upkeepM: number
   /** Cabin or train `k` when the rides have run `clock` ticks: the stop it stands at or null, for how long, whether it takes people on there, and which way it goes on. */
   at(park: FbPark, k: number, clock: number): { readonly stand: number | null; readonly into: number; readonly boards?: boolean; readonly way: 1 | -1; readonly turns: boolean }
@@ -38,7 +36,7 @@ export interface Ride {
   readonly same: string
 }
 
-/** $M a day to run: a line with its cabins, a coaster with its trains. */
+/** $M a month to run: a line with its cabins, a coaster with its trains. */
 export const lineUpkeepM = (cabins: number): number => LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * cabins
 export const coasterUpkeepM = (trains: number): number => COASTER_DRAW.upkeepM + COASTER_DRAW.trainUpkeepM * trains
 
@@ -54,7 +52,7 @@ function ofLine(l: FbLine): Ride {
 function ofCoaster(c: FbCoaster): Ride {
   let r = coasters.get(c)
   if (!r) coasters.set(c, (r = {
-    id: c.id, name: c.name, kind: 'coaster', open: c.open !== undefined, ring: true, seats: COASTER_RUN.people, cars: c.trains, standTicks: COASTER_RUN.standTicks, patience: Math.round((roundOf(runFor(c)!) / c.trains) * COASTER_RUN.patience), lineFor: COASTER_RUN.lineFor, lastOut: lastOut(runFor(c)!, c.trains), stops: [{ post: 0, door: c.station.door }],
+    id: c.id, name: c.name, kind: 'coaster', open: c.open !== undefined, ring: true, seats: COASTER_RUN.people, cars: c.trains, standTicks: COASTER_RUN.standTicks, patience: Math.round((roundOf(runFor(c)!) / c.trains) * COASTER_RUN.patience), lineFor: COASTER_RUN.lineFor, stops: [{ post: 0, door: c.station.door }],
     upkeepM: coasterUpkeepM(c.trains),
     at(_, k, clock) { const t = trainAt(runFor(c)!, c.trains, k, clock); return { stand: t.stands ? 0 : null, into: t.into, boards: t.boards, way: 1, turns: false } },
     same: `${JSON.stringify(c.track)}:${c.trains}`,

@@ -5,10 +5,9 @@
  */
 import { COASTER_DRAW, COASTER_RUN, COASTER_SEES, COASTER_TASTE, COASTER_THRILL } from '../data/coaster.ts'
 import { LINE, LINE_DRAW } from '../data/gondola.ts'
-import { RUN_CLOCK } from '../data/running.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
 import { answerOf, answersTo, herdKey, type Answer, type Quiet } from './answers.ts'
-import { roughIn, roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
+import { roughIn, roundsAMonth, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
 import { fareShare, readLines } from './line.ts'
 import type { FbCoaster, FbPark } from './park.ts'
 import { STEP, showsOf, type RideReading, type Sample } from './rideSight.ts'
@@ -104,20 +103,20 @@ export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | nul
   if (!run) return null
   const older = new Set<string>()
   for (const o of park.coasters ?? []) if (o.id < (c.id ?? Infinity)) for (const m of readCoasters(park).get(o.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
-  const trains = Math.min(c.trains ?? 1, trainsMost(run)), bearing = bearingOf(park, c, c.glass ? roundsADay(run, trains) : 0)
+  const trains = Math.min(c.trains ?? 1, trainsMost(run)), rounds = roundsAMonth(run, trains), bearing = bearingOf(park, c, c.glass ? rounds : 0)
   const samples = samplesOf(run)
   const { marks, hidden, best, worst, view } = showsOf(park, samples, run.long, { ring: true, older, share: (p) => ((p as (typeof samples)[number]).v >= COASTER_SEES.fast ? COASTER_SEES.fastShare : 1), bearing })
   const { answers, quiet } = answersTo(park, run.points, bearing)
   const thrills = [...feels(run), ...answers.map((a): ThrillAt => ({ why: 'answer', at: a.at, worth: a.worth, answer: a }))].sort((a, b) => a.at - b.at)
   const thrill = Math.min(COASTER_THRILL.most, Math.max(0, round2(COASTER_THRILL.base + thrills.reduce((n, t) => n + t.worth, 0))))
   const top = thrills.reduce<ThrillAt | null>((a, b) => (b.worth > 0 && (!a || b.worth > a.worth) ? b : a), null)
-  const riders = Math.round((trains * COASTER_RUN.people * RUN_CLOCK.hourTicks) / roundOf(run))
+  const riders = rounds * COASTER_RUN.people
   const worthM = view * COASTER_DRAW.worthM.view + thrill * COASTER_DRAW.worthM.thrill
   const fareM = c.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = coasterTaste(thrill)
   const news = c.news !== undefined && park.day - c.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news * (c.zoo ? 1 + LINE_DRAW.fromZoo : 1)
-  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people * COASTER_RUN.full * (park.about?.per ?? 1))), thrills, answers, quiet, run, top }
+  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * COASTER_RUN.full * (park.about?.per ?? 1))), thrills, answers, quiet, run, top }
 }
 
 const readings = new WeakMap<FbPark, Map<number, CoasterReading>>()

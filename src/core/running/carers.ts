@@ -1,6 +1,6 @@
 /**
- * Who looks after whom (R410). On the first morning on which nobody asks the zoo for anything the six keepers stand at their yard and leave it to the player who
- * goes to which animal. It costs nothing and no number turns on it. What he leaves open by the evening they settle among themselves, and so do they for whoever
+ * Who looks after whom (R410). In the first month in which nobody asks the zoo for anything the six keepers stand at their yard and leave it to the player who
+ * goes to which animal. It costs nothing and no number turns on it. What he leaves open to the end of the next month they settle among themselves, and so do they for whoever
  * comes later, and in a zoo from before they had names. Whose an animal is, is kept with its pen (frontback/park.ts `carer`, the six's place in ROSTER).
  */
 import { ROSTER } from '../data/risk.ts'
@@ -14,13 +14,13 @@ const FROM = 3
 /** The house they stand at: a keepers' yard, the first there was; the lab where there is none. */
 export const yardOf = (park: FbPark): FbBuilding | undefined => buildingsOf(park, 'yard')[0] ?? buildingsOf(park, 'lab')[0]
 
-/** A morning without a letter: they are at the yard, and ask. Once in a zoo's life. */
+/** Post without a letter: they are at the yard, and ask. Once in a zoo's life. */
 export function carersMorning(run: Run): void {
   if (run.carers || run.stage !== 'rounds' || run.letterAt === null || run.park.pens.length < FROM || !yardOf(run.park)) return
   run.carers = { on: run.park.day + 1 }
 }
 /** They stand there and can be spoken to. */
-export const carersAsk = (run: Pick<Run, 'carers' | 'park'>): boolean => run.carers !== undefined && !run.carers.over && run.park.day + 1 === run.carers.on
+export const carersAsk = (run: Pick<Run, 'carers' | 'park'>): boolean => run.carers !== undefined && !run.carers.over
 
 /** All six, by their places in ROSTER. */
 export const SIX: readonly number[] = ROSTER.map((_, i) => i)
@@ -36,9 +36,10 @@ export function sharedOut<P extends Pick<FbPen, 'id' | 'carer' | 'lately'>>(pens
     return { ...p, carer, lately: { ...p.lately, carer: day } }
   })
 }
-/** Nightfall: what is open they settle among themselves, once they have been asked about, or in the year the zoo has to close. */
-export function carersEvening(run: Run): void {
+/** Late in each month (RUN_WHEN.carers): what is open they settle among themselves, once they have asked and a month has gone by, or in the year the zoo has to close. */
+export function carersSettle(run: Run): void {
   if (!run.carers && run.stage !== 'closing') return
+  if (run.carers && !run.carers.over && run.carers.on === run.park.day + 1) return
   if (!run.carers?.over) run.carers = { on: run.carers?.on ?? run.park.day + 1, over: true }
   const pens = sharedOut(run.park.pens, run.seed, run.park.day)
   if (pens !== run.park.pens) setPark(run, settled(run, { pens }))

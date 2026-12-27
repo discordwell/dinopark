@@ -6,7 +6,7 @@
  */
 import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_TASTE, RIDE_THRILL, type CabinKind } from '../data/gondola.ts'
 import { GLASS_TIRES, TUNNEL } from '../data/tunnel.ts'
-import { RIDE_TICKS } from '../running/clock.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
 import { atTheGlass, type Answer, type Quiet } from './answers.ts'
 import { bearingOf, inGlass, lineWays } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
@@ -141,22 +141,15 @@ export function roundTicks(line: Shape, long: number): number {
   const [ways, stands] = line.ring ? [1, stations] : [2, 2 * (stations - 1)]
   return Math.max(1, Math.round(ways * long * LINE_CABINS.ticksACell) + stands * LINE_CABINS.standTicks)
 }
-/** Trains' worth of cabins that go by any one place of a line in a day. */
-export const passesOf = (line: Pick<FbLine, 'posts' | 'ring' | 'cabins'>, long: number): number => (RIDE_TICKS / roundTicks(line, long)) * line.cabins * (line.ring ? 1 : 2) * GLASS_TIRES.cabin
+/** Trains' worth of cabins that go by any one place of a line in a month. */
+export const passesOf = (line: Pick<FbLine, 'posts' | 'ring' | 'cabins'>, long: number): number => (MONTH_TICKS / roundTicks(line, long)) * line.cabins * (line.ring ? 1 : 2) * GLASS_TIRES.cabin
 /** Cabins that come with so much cable, so that a longer line carries as many. */
 export const cabinsFirst = (long: number): number => Math.max(LINE_CABINS.first, Math.ceil(long / LINE_CABINS.firstFor - 1e-6))
 /** Cabins a line of so much cable can have. */
 export const cabinsMost = (line: Shape, long: number): number => Math.max(cabinsFirst(long), Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
-/**
- * People who can ride for the ride, an hour (`hourTicks` the running clock's): a cabinful for each time a cabin sets out. On a
- * line that goes there and back nearly all of them get on at the end nearer the gate, and cabins come home half empty.
- */
-export const ridersAnHour = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number, hourTicks: number): number =>
-  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks) / roundTicks(line, long))
-
-/** Ticks an hour of the open day (RUN_CLOCK.hourTicks), and the hours a line carries. */
-const HOUR_TICKS = 70
-const OPEN_HOURS = 10
+/** People who can ride for the ride in a month: a cabinful for each time a cabin sets out. */
+export const ridersAMonth = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number): number =>
+  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * MONTH_TICKS) / roundTicks(line, long))
 
 /** What reads a line that stands or one only drawn. */
 export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme' | 'glass' | 'zoo'>>
@@ -195,14 +188,14 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
 
   const species = new Set(sights.flatMap((m) => (m.thing.species ? [m.thing.species] : [])))
   const themes = TAGS.filter((t) => [...species].filter((s) => FB_SPECIES[s].tags.includes(t)).length >= 3)
-  const riders = ridersAnHour(line, rope.long, HOUR_TICKS)
+  const riders = ridersAMonth(line, rope.long)
   const worthM = view * LINE_DRAW.worthM.view + thrill * LINE_DRAW.worthM.thrill
   const fareM = line.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = tasteOf(thrill)
   const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1
   const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme * (line.zoo ? 1 + LINE_DRAW.fromZoo : 1)
-  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS * (park.about?.per ?? 1))), themes, answers, quiet }
+  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * LINE_DRAW.full * (park.about?.per ?? 1))), themes, answers, quiet }
 }
 const NOBODY: { readonly answers: readonly Answer[]; readonly quiet: readonly Quiet[] } = { answers: [], quiet: [] }
 

@@ -12,13 +12,13 @@ import { createRng } from '../rng.ts'
 import { nextCase } from '../control/cases.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
-import { calledDay } from './clock.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { breakoutChance } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
-import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { dateOf, isStep, months, ofMonth } from './clock.ts'
+import { eveningOn } from './light.ts'
 import { scatter, sendHome } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
 import { setPark, settled } from './rounds.ts'
@@ -61,7 +61,7 @@ export const heldFirst = (run: Pick<Run, 'met' | 'holds'>): boolean => run.met.l
  * soonest, and one who never hurries meets no two within four minutes of his own.
  */
 function rested(run: Resting, quiet: number): number {
-  // On the day he has given the town none of them goes for its fence (R382): all the keepers are about, and the day is theirs.
+  // In the month he has given the town none of them goes for its fence (R382): all the keepers are about, and it is theirs.
   if ((lastDayNow(run)?.paidM ?? 0) > 0) return 0
   if (run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return 0
   const next = heldFirst(run), rest = next ? RUN_ESCAPE.nextSeconds : run.holds?.at(-1)?.tick === run.lastOver ? RUN_ESCAPE.heldSeconds : RUN_ESCAPE.restSeconds
@@ -86,11 +86,16 @@ function needleOf(run: Resting & Pick<Run, 'campers'>, quiet: number, of: (p: Li
 }
 
 /**
- * The hour the first and the second come at when nothing is left to chance, its own in every zoo. A first of the closing
- * year comes before one o'clock, so that a hurried player's second falls in the third month, the emptiest there was.
+ * The tick of the month the first and the second come at when nothing is left to chance, its own in every zoo. A first of the closing
+ * year comes early in its month, so that a hurried player's second falls in the third month, the emptiest there was.
  */
-const hourOf = (run: Run): number =>
-  RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (run.met.length === 0 && run.stage === 'closing' ? 2 : RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
+const momentOf = (run: Run): number => {
+  const { from, spread, closing } = RUN_ESCAPE.moment
+  return months(from + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (run.met.length === 0 && run.stage === 'closing' ? closing : spread))
+}
+
+/** The chance at one step of a month, with the needle of tries so far up. */
+export const stepChance = (tries: number): number => (RUN_ESCAPE.aMonth + RUN_ESCAPE.threatAdds * tries) / RUN_CLOCK.steps
 
 /** A try at a fence: the escape it would be, and the pen whose electric fence held, or null where it is out. */
 export interface Try { readonly case: Case; readonly held: number | null }
@@ -120,22 +125,17 @@ export const heldBy = (park: FbPark, pens: readonly number[], tried: (pen: numbe
 export const throwsOf = (seed: number, tick: number): (() => number) => { const rng = createRng(seed).fork(`holds:${tick}`); return () => rng.next() }
 
 /**
- * The tick from which a strong fence nobody has tried may be tried: some hour of that day or the next, its own for each. Two of day-6's (2026-12-26, D251) were
- * tried seventeen minutes and two hours after they were bought: "felt a bit too well timed". 0 for one that has stood since before that was kept.
+ * The tick from which a strong fence nobody has tried may be tried: some moment of the next weeks, its own for each (RUN_ESCAPE.fresh). Two of day-6's (2026-12-26, D251) were
+ * tried a moment after they were bought: "felt a bit too well timed". 0 for one that has stood since before that was kept.
  */
 export function triedFrom(run: Pick<Run, 'seed' | 'fenced'>, pen: number): number {
-  const since = run.fenced?.get(pen)
-  if (since === undefined) return 0
-  const first = tickAt(RUN_ESCAPE.from), last = tickAt(RUN_ESCAPE.to), morning = Math.floor(since / DAY_TICKS) * DAY_TICKS
-  const today = Math.max(first, since - morning + RUN_ESCAPE.freshHours * RUN_CLOCK.hourTicks), left = Math.max(0, last - today)
-  const at = Math.floor(createRng(run.seed).fork(`fresh:${pen}:${since}`).next() * (left + last - first))
-  return morning + (at < left ? today + at : DAY_TICKS + first + at - left)
+  const since = run.fenced?.get(pen), [from, to] = RUN_ESCAPE.fresh
+  return since === undefined ? 0 : since + months(from + createRng(run.seed).fork(`fresh:${pen}:${since}`).next() * (to - from))
 }
 
-/** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing but a fence nobody has tried. */
+/** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered at each step of the month, and never on an evening of his. The first of all, and the first two of the closing year, are held by nothing but a fence nobody has tried. */
 export function dueEscape(run: Run, quiet: number): Try | null {
-  const t = ofDay(run.tick), half = RUN_CLOCK.hourTicks / 2
-  if (run.escape || run.cut || run.stage === 'moved' || t % half !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
+  if (run.escape || run.cut || run.stage === 'moved' || !isStep(run.tick) || eveningOn(run)) return null
   if (!run.park.pens.length || !run.parties.length || rested(run, quiet) < 1) return null
   const c = caseNow(run)
   if (!c) return null
@@ -143,7 +143,7 @@ export function dueEscape(run: Run, quiet: number): Try | null {
   if (fresh !== null && run.tick < triedFrom(run, fresh)) return null
   // Before the first of all what he bought is tried as its hour comes, and does not wait for the first's.
   const early = run.met.length === 0 && fresh !== null && (run.fenced?.has(fresh) || roll < RUN_ESCAPE.firstTry)
-  if (!early && (sure ? t < tickAt(hourOf(run)) : roll >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2)) return null
+  if (!early && (sure ? ofMonth(run.tick) < momentOf(run) : roll >= stepChance(triesNow(run, quiet)))) return null
   return { case: c, held: sure ? fresh : heldBy(run.park, c.pens, hasHeld(run), throwsOf(run.seed, run.tick)) }
 }
 
@@ -163,7 +163,7 @@ export function fenceHeld(run: Run, pen: number, kind: CaseKind): boolean {
 }
 /** What people tell of a fence that held, where they are not still telling of somebody hurt. */
 export const heldTalk = (was: Talk | null, tick: number, pen: number, name: string): Talk =>
-  (was && was.share < 0 && tick < was.from + was.ticks ? was : { share: RUN_TALK.clean, from: tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen, name })
+  (was && was.share < 0 && tick < was.from + was.ticks ? was : { share: RUN_TALK.clean, from: tick, ticks: months(RUN_TALK.cleanMonths), pen, name })
 
 const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | null }>()
 /**
@@ -238,10 +238,10 @@ export function breakOut(run: Run, c: Case): boolean {
 
 /**
  * It is over, however it was played: the one place an escape touches the park. The bill is paid; the pens stand shut for
- * an hour, or broken when somebody was hurt or an animal was; a lost animal's place has a new one (control/result.ts);
- * people sent out are gone, and what they tell the rest brings fewer, or more, for a day or two.
+ * a while, or broken when somebody was hurt or an animal was; a lost animal's place has a new one (control/result.ts);
+ * people sent out are gone, and what they tell the rest brings fewer, or more, for a month or some.
  */
-export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: calledDay(run, run.park.day) }): boolean {
+export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: dateOf(run.park.day) }): boolean {
   if (!run.escape || run.escape.case.pens[0] !== r.pen) return false
   const draft = draftOf(settled(run))
   draft.cashM -= r.billM
@@ -250,10 +250,10 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at })
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
-  if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)
+  if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + months(RUN_ESCAPE.shut))
   if (r.sentHome > 0) sendHome(run)
-  if (r.hurt > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.hurt * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name, hurt: r.hurt }
-  else if (clean) run.talk = { share: RUN_TALK.clean, from: run.tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name }
+  if (r.hurt > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.hurt * RUN_TALK.aHurt), from: run.tick, ticks: months(RUN_TALK.hurtMonths), pen: r.pen, name: r.animals[0]!.name, hurt: r.hurt }
+  else if (clean) run.talk = { share: RUN_TALK.clean, from: run.tick, ticks: months(RUN_TALK.cleanMonths), pen: r.pen, name: r.animals[0]!.name }
   run.escape = null
   run.lastOver = run.tick
   tell(run, { kind: 'back', result: r })

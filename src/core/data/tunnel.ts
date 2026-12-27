@@ -41,25 +41,25 @@ export interface GlassSpec {
   readonly fast: number
   /** How much sooner it tries its fence while the ride runs. */
   readonly stirs: number
-  /** Trains a day it bears for good. Past them it has had enough, the sooner the more there are (GLASS_TIRES). */
+  /** Trains a month it bears for good. Past them it has had enough, the sooner the more there are (GLASS_TIRES). */
   readonly bears: number
 }
 export const GLASS_ANSWERS: Readonly<Record<SpeciesId | 'pteranodon' | 'herd', GlassSpec>> = {
-  velociraptor: { does: 'leaps', worth: 3.2, slow: 17, fast: 27, stirs: 1.2, bears: 8 },
-  dilophosaurus: { does: 'spits', worth: 2.6, slow: 15, fast: 25, stirs: 1.1, bears: 8 },
-  tyrannosaurus: { does: 'bites', worth: 3.8, slow: 14, fast: 24, stirs: 1.2, bears: 7 },
-  triceratops: { does: 'pushes', worth: 2.1, slow: 15, fast: 25, stirs: 0.9, bears: 9.5 },
-  stegosaurus: { does: 'thumps', worth: 1.8, slow: 14, fast: 24, stirs: 0.7, bears: 9.5 },
-  diplodocus: { does: 'stoops', worth: 2.2, slow: 13, fast: 23, stirs: 0.5, bears: 12 },
-  gallimimus: { does: 'hops', worth: 1.7, slow: 20, fast: 29, stirs: 0.7, bears: 9.5 },
-  pteranodon: { does: 'lands', worth: 1.9, slow: 16, fast: 26, stirs: 0.5, bears: 12 },
-  herd: { does: 'gathers', worth: 1.9, slow: 14, fast: 24, stirs: 0.4, bears: 13 },
+  velociraptor: { does: 'leaps', worth: 3.2, slow: 17, fast: 27, stirs: 1.2, bears: 9.3 },
+  dilophosaurus: { does: 'spits', worth: 2.6, slow: 15, fast: 25, stirs: 1.1, bears: 9.3 },
+  tyrannosaurus: { does: 'bites', worth: 3.8, slow: 14, fast: 24, stirs: 1.2, bears: 8.2 },
+  triceratops: { does: 'pushes', worth: 2.1, slow: 15, fast: 25, stirs: 0.9, bears: 11 },
+  stegosaurus: { does: 'thumps', worth: 1.8, slow: 14, fast: 24, stirs: 0.7, bears: 11 },
+  diplodocus: { does: 'stoops', worth: 2.2, slow: 13, fast: 23, stirs: 0.5, bears: 14 },
+  gallimimus: { does: 'hops', worth: 1.7, slow: 20, fast: 29, stirs: 0.7, bears: 11 },
+  pteranodon: { does: 'lands', worth: 1.9, slow: 16, fast: 26, stirs: 0.5, bears: 14 },
+  herd: { does: 'gathers', worth: 1.9, slow: 14, fast: 24, stirs: 0.4, bears: 15 },
 }
 
 export const GLASS_TIRES = {
   /** A cabin with its eight people is to an animal so much of a train. */
   cabin: 0.14,
-  /** For each time over what it bears, how much of its patience goes in a day; and what comes back in a day under it, and in one with the blinds down. */
+  /** For each time over what it bears, how much of its patience goes in a month; and what comes back in a month under it, and in one with the blinds down. */
   aDay: 0.5,
   rests: 0.25,
   blinds: 0.5,

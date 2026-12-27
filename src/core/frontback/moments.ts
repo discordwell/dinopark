@@ -5,7 +5,7 @@
  */
 import type { CoasterReading } from './coasterRead.ts'
 import { readCoasters } from './coasterRead.ts'
-import { calledDay } from '../running/clock.ts'
+import { dateOf } from '../running/clock.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { MOMENT } from '../data/scenery.ts'
 import { hypot2 } from '../geom/exactMath.ts'
@@ -14,8 +14,6 @@ import { middleOf, type Placed } from './pieces.ts'
 import { seenFrom } from './scenery.ts'
 
 const same = (a: Had, b: Had): boolean => a.what === b.what && a.when === b.when && a.ride === b.ride && a.on === b.on
-/** A day of the island's, which began to count anew: Sorrel got out on day 7 of the zoo and on day 7 there. */
-export const isleDay = (day: number): string => `Day ${day} of the island`
 /** The animals of a park with one thing more behind them. */
 export const happenedTo = <P extends Pick<FbPen, 'id' | 'had'>>(pens: readonly P[], id: number, had: Had): P[] =>
   pens.map((p) => (p.id === id && !p.had?.some((h) => same(h, had)) ? { ...p, had: [...(p.had ?? []), had] } : p))
@@ -26,7 +24,7 @@ function besideAt(r: CoasterReading, from: number, to: number): number {
   return cellOf(Math.floor(p.x), Math.floor(p.y))
 }
 
-/** What this pen's animal has had, on the ground `on`, the oldest first. `dayOf`: a day of the park as its calendar says it. */
+/** What this pen's animal has had, on the ground `on`, the oldest first. `dayOf`: a month of the park as its calendar says it. */
 export function momentsOf(park: FbPark, pen: FbPen, on: string, dayOf: (day: number) => string): Had[] {
   // Since both of them stand there: Nettle came in month 2, and was offered "Running beside The Big Snowdrop, Day 6", which had been Sorrel (day-3).
   // Of one from an older save it is known only whether it came after the ride, by their numbers.
@@ -51,13 +49,13 @@ export function onTheSpot(p: Placed & Pick<FbPiece, 'of'>): boolean {
   return hypot2(m.x - (xOf(at) + 0.5) * M, m.z - (yOf(at) + 0.5) * M) <= MOMENT.spotM
 }
 
-/** What a zoo kept from before 2026-12-24 knows of an animal by the day alone: when it got out and was brought home, and whose night it was. Nobody wrote down where. */
-export function hadBefore(run: Parameters<typeof calledDay>[0] & { readonly park: Pick<FbPark, 'breakouts' | 'day'>; readonly evenings?: readonly { readonly pen: number; readonly name: string; readonly month: number; readonly guests: number | null }[] | undefined }, pen: FbPen): Had[] {
+/** What a zoo kept from before 2026-12-24 knows of an animal by the date alone: when it got out and was brought home, and whose night it was. Nobody wrote down where. */
+export function hadBefore(run: { readonly park: Pick<FbPark, 'breakouts'>; readonly evenings?: readonly { readonly pen: number; readonly name: string; readonly on: number; readonly guests: number | null }[] | undefined }, pen: FbPen): Had[] {
   const mine = run.park.breakouts.filter((b) => b.pen === pen.id), shot = Math.max(-1, ...mine.filter((b) => b.rounds === 'lethal').map((b) => b.day))
   return [
     // Since the last time rounds were fired: before that it may have been another animal's pen.
-    ...mine.filter((b) => b.day > shot).map((b): Had => ({ what: 'out', when: calledDay(run, b.day - 1), on: 'zoo' })),
-    ...(run.evenings ?? []).filter((e) => e.guests !== null && e.pen === pen.id && e.name === pen.name).map((e): Had => ({ what: 'posters', when: `Month ${e.month + 1}`, on: 'zoo' })),
+    ...mine.filter((b) => b.day > shot).map((b): Had => ({ what: 'out', when: dateOf(b.day - 1), on: 'zoo' })),
+    ...(run.evenings ?? []).filter((e) => e.guests !== null && e.pen === pen.id && e.name === pen.name).map((e): Had => ({ what: 'posters', when: dateOf(e.on), on: 'zoo' })),
   ].filter((h) => !pen.had?.some((x) => same(x, h)))
 }
 

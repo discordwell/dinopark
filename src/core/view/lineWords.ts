@@ -162,7 +162,7 @@ export const LINE_THRILL = {
   made: (parts: readonly string[]): string => `Every ride has a Thrill of ${RIDE_THRILL.base.toFixed(1)}. ${parts.length ? `${parts.join('. ')}.` : 'Low over an animal it has more, most over a hunter; so it has on long ways between high towers, and in open chairs.'}`,
 } as const
 export const LINE_CARD = {
-  view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
+  view: 'View', thrill: 'Thrill', riders: 'Riders a month',
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
   drag: 'Drag a tower to move it, or the cable to add one.', extend: 'Click its last station to go on from there.', drawn: 'Only drawn yet',
   fare: 'Fare', cabins: 'Cabins', tune: 'Tune',

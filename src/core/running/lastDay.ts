@@ -4,17 +4,17 @@
  * points at; and one ride goes last. In months 4 to 6 a player had $80M to $120M "and nothing here I want to buy with it any more" (day-4,
  * 2026-12-26). With nothing on it, it is the goodbye the town always had, and costs nothing.
  *
- * Until its own noon it can be changed or called off, and what was paid comes back; so does what was paid for whoever is gone by its morning, and
- * all of it where he leaves before they have set out. No animal tries its fence on that day (escapes.ts).
+ * Until half of its month is over it can be changed or called off, and what was paid comes back; so does what was paid for whoever is gone as the month
+ * begins, and all of it where he leaves before they have set out. No animal tries its fence in that month (escapes.ts).
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { LAST_DAY } from '../data/running.ts'
+import { EVENING_TIMES, LAST_DAY } from '../data/running.ts'
 import { penById, type FbPark } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
-import { ofDay, tickAt } from './clock.ts'
-import { ridesOpen } from './evening.ts'
+import { months, ofMonth } from './clock.ts'
+import { ridesOpen, stillTime } from './evening.ts'
 import { setPark, settled } from './rounds.ts'
 import { cashOf, type LastDay, type Run } from './state.ts'
 import { walkWay } from './walkWay.ts'
@@ -39,14 +39,14 @@ export const lastDayM = (park: FbPark, { walk, sky, ride }: Omit<LastDayAsked, '
 /** There is more on it than the goodbye that costs nothing. */
 export const isBig = (d: { readonly walk: readonly unknown[]; readonly sky: readonly unknown[]; readonly ride: number | null }): boolean => d.walk.length > 0 || d.sky.length > 0 || d.ride !== null
 
-/** The day named and not over yet, today's among them. */
+/** The one named and not over yet, this month's among them. */
 export const lastDayAhead = (run: Pick<Run, 'lastDay'>): LastDay | null => (run.lastDay?.guests === null ? run.lastDay : null)
-/** Today's. */
+/** This month's. */
 export const lastDayNow = (run: Pick<Run, 'lastDay' | 'park'>): LastDay | null => (run.lastDay?.on === run.park.day ? run.lastDay : null)
-/** It can still be changed: it is not here yet, or it is not noon. */
-export const lastDayOpen = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): boolean => { const d = lastDayAhead(run); return d !== null && (d.on > run.park.day || ofDay(run.tick) < tickAt(LAST_DAY.till)) }
+/** It can still be changed: its month is not here yet, or not half over. */
+export const lastDayOpen = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): boolean => { const d = lastDayAhead(run); return d !== null && (d.on > run.park.day || stillTime(run.tick)) }
 
-/** The share of its draw the zoo has more that day for what is on it and for how early the town was told, beside what a goodbye brings (guests.ts staysOn). */
+/** The share of its draw the zoo has more that month for what is on it and for how early the town was told, beside what a goodbye brings (guests.ts staysOn). */
 export const drawsMore = (paidM: number, ahead: number): number => (paidM > 0 ? paidM * LAST_DAY.perM + LAST_DAY.told[Math.min(ahead, LAST_DAY.told.length - 1)]! : 0)
 export const lastDayPull = (run: Pick<Run, 'lastDay' | 'park'>): number => { const d = lastDayNow(run); return d ? drawsMore(d.paidM, d.on - d.hung) : 0 }
 
@@ -56,7 +56,7 @@ export function lastDayRefused(run: Run, a: LastDayAsked): LastDayRefused | null
   if (run.stage !== 'closing' || !run.move) return 'closed'
   if (run.move.month < LAST_DAY.from) return 'early'
   if (run.goodbye !== null && !lastDayOpen(run)) return 'held'
-  if (a.ahead === 0 && ofDay(run.tick) >= tickAt(LAST_DAY.till)) return 'late'
+  if (a.ahead === 0 && !stillTime(run.tick)) return 'late'
   if (a.ahead < 0 || a.ahead >= LAST_DAY.told.length || run.move.month + a.ahead >= MOVE_CLOCK.months) return 'months'
   if (isBig(a) && run.evenings?.some((e) => e.on === run.park.day + a.ahead)) return 'evening'
   // The walk is what the rest goes with.
@@ -93,9 +93,9 @@ export function callOffLastDay(run: Run): boolean {
   run.goodbye = null
   return true
 }
-/** $M he would have back if he left now: for a day still to come, and for today's while nobody has set out. */
-export const lastDayBackM = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): number => { const d = lastDayAhead(run); return d && (d.on > run.park.day || ofDay(run.tick) < tickAt(LAST_DAY.setsOut)) ? d.paidM : 0 }
-/** He leaves: a day still to come is called off, and of today's what nobody has seen; both are paid back. */
+/** $M he would have back if he left now: for one still to come, and for this month's while nobody has set out. */
+export const lastDayBackM = (run: Pick<Run, 'lastDay' | 'park' | 'tick'>): number => { const d = lastDayAhead(run); return d && (d.on > run.park.day || ofMonth(run.tick) < months(EVENING_TIMES.sets)) ? d.paidM : 0 }
+/** He leaves: one still to come is called off, and of this month's what nobody has seen; both are paid back. */
 export function lastDayUnheld(run: Run): void {
   const d = lastDayAhead(run), later = d !== null && d.on > run.park.day, backM = lastDayBackM(run)
   if (!d || (!later && backM === 0)) return
@@ -104,7 +104,7 @@ export function lastDayUnheld(run: Run): void {
   if (later) run.goodbye = null
 }
 
-/** Dawn: yesterday's is counted, and handed back; today's is held with whoever is here, and what was paid for the others comes back. */
+/** A month is over: its last day is counted, and handed back; the next month's is held with whoever is here, and what was paid for the others comes back. */
 export function lastDayDawn(run: Run, counted: number): LastDay | null {
   const d = lastDayAhead(run), { park } = run
   if (!d || d.on > park.day) return null
