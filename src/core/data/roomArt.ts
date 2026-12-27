@@ -22,7 +22,13 @@ export const ROOM_ART = {
    * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
    * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.
    */
-  door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2 },
+  door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2,
+    /**
+     * 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up, wheel not turned by anybody. Did NOT believe it. This one swings like a shop door"): walking at it, within `reach` of its sill, his free
+     * hand turns its wheel, so many `turns`, in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through under it from `through` of its way on. `hub`: over the floor and into the bulkhead from
+     * the sill, the wheel's own two sides `off` that; `rim`: how far out his hand has it, metres. `lets`: so far up it is out of his hand.
+     */
+    wheel: { reach: 1.2, seconds: 1, runs: 0.5, turns: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.16, rim: 0.26, rises: 2.26 } },
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**

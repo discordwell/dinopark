@@ -10,7 +10,7 @@ import type { PenId } from '../../contract/ids.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, dot, length, sub } from '../geom/vec2.ts'
 import { tunnelLegs } from './roomPlace.ts'
 
 /** How far `p` is from the way through a tunnel's bulkhead: from its sill, side to side. */
@@ -38,24 +38,56 @@ export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel
  * 2026-12-26 (playtest far-7: a hall's doors go up by themselves as he walks by and clang shut after him: "startled me each time, then became noise; it robbed the place of some fear"): on the
  * journey a door does it once. Those he has come to stay up from then on, for the night, as he left them. The same list where none is new.
  */
-export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, bolted: PenId | undefined): readonly number[] | undefined {
+export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, bolted: PenId | undefined, dogs: readonly number[] | undefined): readonly number[] | undefined {
   if (room.hall === undefined) return undefined
-  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && fromDoor(h, at) <= ROOM_ART.door.opens ? [hatch] : []))
+  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (h.own === undefined ? (dogs?.[hatch] ?? 0) >= 1 : fromDoor(h, at) <= ROOM_ART.door.opens) ? [hatch] : []))
   return come.length === 0 ? was : [...(was ?? []), ...come]
+}
+
+/** How the doors of a zone stand (RoomsNight.doors, .dogs). */
+export interface DoorsNow { readonly doors?: readonly number[]; readonly dogs?: readonly number[] }
+/** What there is about them beside where he is: the way he would go, a step of any length, and whether he runs; the pen whose door is `bolted`; the one `swung` up with nobody at it (sirens.ts); those `left` up. */
+export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; readonly bolted?: PenId | undefined; readonly swung?: PenId | undefined; readonly left?: readonly number[] | undefined }
+
+/** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a wheel that is not up far enough yet (ROOM_ART.door.wheel). */
+export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlySet<PenId> {
+  const up = (hatch: number): number => now?.doors?.[hatch] ?? (now?.doors === undefined && left?.includes(hatch) === true ? 1 : 0)
+  return new Set(room.hatches.flatMap((h, hatch) => (h.pen === bolted || (h.own === undefined && up(hatch) < ROOM_ART.door.wheel.through) ? [h.pen] : [])))
+}
+
+/** Whether one who would go `goes` from `at` goes for the way through a door: at its middle, from whichever side. */
+function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
+  if (goes === undefined) return false
+  const [mouth, on] = tunnelLegs(h)[0]!, way = sub(on, mouth), d = Math.max(1e-6, length(way))
+  const into = dot(sub(at, mouth), way) / d < ROOM_ART.door.wheel.hub[1] ? 1 : -1
+  return length(goes) > 1e-9 && (into * dot(goes, way)) / d > 0.5 * length(goes)
 }
 
 /**
  * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
- * `swung` up with nobody at it (sirens.ts); those `left` up stay so, and are so as you come down again.
+ * `swung` up with nobody at it (sirens.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a wheel is turned open first, by him who goes for it; once he has it going
+ * round it goes on while he is by it, whatever his feet do, and half turned it stays so.
  */
-export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[], bolted?: PenId, swung?: PenId, left?: readonly number[]): readonly number[] {
-  const D = ROOM_ART.door
-  return room.hatches.map((h, hatch) => {
-    const up = was?.[hatch] ?? (was === undefined && h.pen !== bolted && left?.includes(hatch) === true ? 1 : 0)
-    const gap = fromDoor(h, at)
-    const now = h.pen !== bolted && (h.pen === swung || left?.includes(hatch) === true || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
+export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
+  const D = ROOM_ART.door, W = D.wheel, dogs: number[] = []
+  const doors = room.hatches.map((h, hatch) => {
+    const stays = h.pen !== bolted && (h.pen === swung || left?.includes(hatch) === true)
+    const up = was?.doors?.[hatch] ?? (was?.doors === undefined && stays && h.pen !== swung ? 1 : 0)
+    const gap = fromDoor(h, at), had = was?.dogs?.[hatch] ?? 0
+    let turned = 1
+    if (h.own === undefined && !stays && up === 0) {
+      turned = had
+      if (h.pen !== bolted && gap <= W.reach && had < 1 && (had > 0 || goesFor(h, at, goes))) {
+        turned = Math.min(1, had + dt / (runs === true ? W.runs : W.seconds))
+        events.push({ kind: 'doorWheel', hatch, share: turned, at: h.mouth })
+      }
+    }
+    const seconds = h.own === undefined ? W.lifts : D.seconds
+    const now = h.pen !== bolted && turned >= 1 && (stays || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
+    dogs.push(h.own === undefined && now === 0 && (up > 0 || h.pen === bolted) ? 0 : turned)
     return now
   })
+  return { doors, dogs }
 }
