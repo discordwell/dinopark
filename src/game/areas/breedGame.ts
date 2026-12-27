@@ -154,7 +154,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (p?.kind === 'book' && p.tab === 'lab') labSeen = true
     // He has her card before him: she need not ask him for it any more.
     if (p?.kind === 'nurse') { on.looked('looks'); if (bred().looks === undefined) on.act({ do: 'looks', looks: null }) }
-    if (p?.kind === 'book') on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family', wall: 'family' } as const)[p.tab])
+    if (p?.kind === 'book' && (p.tab !== 'wall' || wantOpen())) on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family', wall: 'family' } as const)[p.tab])
     wrote = null
     why = null
     sends.letGo()
@@ -407,12 +407,16 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
-    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() ? [{ tab: 'wall' as const, n: 0 }] : [])]
+    // Whoever has bred nothing yet comes here from the hotel, for the town's picture, and there is nothing else in it (R420).
+    const onlyWall = page?.kind === 'book' && page.tab === 'wall' && !wantOpen() && !bred().want
+    return [...(!onlyWall ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
   }
   /** Since the first he drew is grown (R400): what hangs there, and the frame beside it. */
-  const hasWall = (): boolean => on.wall().length > 0 || bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)
+  const hasWall = (): boolean => bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)
+  /** Before that the town's picture may hang there (R420), and with no frame beside it. */
+  const hangsAny = (): boolean => on.wall().length > 0
   let hangsNear: number | null = null
-  const wallPage = (): string => wallHtml(bred().got.map((g) => ({ name: g.want.name, picture: picture(g.want.species, g.want.genes) })), on.wall(), hangsNear, twice.asks('wall'))
+  const wallPage = (): string => wallHtml(bred().got.map((g) => ({ name: g.want.name, picture: picture(g.want.species, g.want.genes) })), on.wall(), hangsNear, twice.asks('wall'), hasWall())
   const pageHtml = (): readonly [string, string] | null => {
     if (!page) return null
     const { want, looks } = bred(), names = met()

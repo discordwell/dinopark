@@ -126,7 +126,11 @@ export interface FbPiece {
   readonly plate?: string
   /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
   readonly came?: true
+  /** R420: on the island, the line of the zoo's garden it is from (`Brought.key`), whatever it looks like by now. It cost nothing either, and lies there again when it is taken up. */
+  readonly from?: number
 }
+/** R420: so many of one kind, look, colour and turn, out of the zoo's garden (brought.ts). */
+export interface Brought { readonly key: number; readonly kind: SceneryKind; readonly look: number; readonly ink: number; readonly turn: Turn; readonly n: number }
 
 /** On the island, what the zoo's rules do not know of an area (areas/site.ts `lent`). It is lent for an act or a reading, and no site keeps it. */
 export interface Heads { readonly species: SpeciesId; readonly n: number }
@@ -538,6 +542,8 @@ export interface FbPark {
   readonly decor?: readonly FbPiece[]
   /** What was built over and is never lost (pieces.ts `isKept`), each whole in a crate, to stand again for nothing: his second coaster had swallowed two statues, one with his own words on it (day-3, D75). */
   readonly crated?: readonly FbPiece[]
+  /** R420: on the island, what of the zoo's garden is not set out yet, lent for an act or a reading as `about` is (areas/brought.ts): laid again, it costs nothing. */
+  readonly brought?: readonly Brought[]
   /** R309: the kinds of it that have come so far, in the order they came; absent where all of them are there. */
   readonly shed?: readonly SceneryKind[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */

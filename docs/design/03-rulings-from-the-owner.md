@@ -1051,6 +1051,13 @@ map, and may write a line under it (72 letters, as a plate takes; 44 until day-7
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
 
+**R416. Between the lamps, something behind them.** The coordinating session's (2026-12-27, `home/see`), reversible; three players running saw next to nothing there ("everything dark grey on black outside: I steer by letters and lamps
+only"; "the path's edge dark on dark: fell"; "twenty seconds with my nose on a black wall"). Out of doors the picture is as dark as it was, or darker, and tells the ground from the bank from the water, shows a way going on, and shows that something stands
+there before it shows what. Not by more light on things: a narrow strip of sky is left under the cloud; what is wet and smooth gives it back, a way first, its gutters most, then water; a bank and whatever is upright stand black before it. Where something
+burns, lamps that stand together, an area's fire, the town, its light lies low in the cloud on that bearing, and nowhere else. The names over the gates stand before all of it. A lamp's own light, the keepers' lanes, the rooms below ground and the red of a wound look
+as they did, and nothing in the rules has changed: the strip lights nobody, and `litAt` is what it was. The design model's, chosen among four ways on twelve places (`tools/look/see.ts`, `see-ways.ts`). Undo: in `src/game/horror/dark.ts` `dark` giving back
+`c+airBefore(h,lie(origin.xz).r)`, for the sky too.
+
 **R413. What they say of theirs by night.** The coordinating session's (2026-12-27, `home/own-way`), reversible; the other half of R410. By day each of the six looks after some of the animals and has something to say of them; by night he meets them
 again, and what he says then is the other half of a sentence the player has heard from him: Reyes, who by day "talks to them all day. One day one of them is going to answer", says "There. It answered."; Lindqvist, "I am not afraid of Fennel. I am a
 little afraid of Fennel", says "I am not afraid of it." None of the ten explains itself, for whoever has heard the first half needs none and whoever has not is to notice nothing; no animal is named, for each has the name the player gave it and the
@@ -1060,6 +1067,19 @@ Dana's." Each once a night at the most, only of his own, only by a man who lives
 a minute of another, never over another line. "That one is mine." comes in that moment or not at all. Nothing is counted and nothing follows. On a night on which nobody looks after an animal, or that began before this, nobody says anything. Whoever
 lies dead on the roads and in the areas wears a driver's jacket and no longer a keeper's clothes: by day there are six keepers, each with a face (`core/breach/ofTheirs.ts`, `core/data/ofTheirs.ts`, `core/data/speech.ts`,
 `tools/play/theirs.ts` listens for them over whole nights). Undo: `OF_THEIRS.on` false.
+
+**R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
+built Nettle's bridge yesterday. So what I made is taken from me: hedges, blossoms, bridge. If the island turns out to be the same thing over again with less, I might not forgive it." It was the nearest that player came to stopping. The zoo
+closes and he has to go, as before; what changes is what a man can carry. **What stands as one thing** in his garden (hedge animals, fountains, arches, benches, lamps, stalls, painted walls, roofs) goes into crates by itself. **What grows** comes
+as cuttings, as many squares of each tree, hedge and flower as he had: the gardener says so once, on the day of the news ("I have taken cuttings of the blossom. It will not know the difference."). On the island each lies in the Garden under
+"came along", in every area of his, costs nothing to set out and is turned and coloured as it was; it can be turned, coloured and moved for nothing after, brings no money back, and taken up or built over it lies there again. What came is
+written down once, at the landing, and what is left of it is that less what stands, so nothing he does can lose any of it. **What cannot be carried**, the houses, the walks and the bridge, the town keeps: on the first quiet morning from his
+fourth day on (in the second week on any), a picture comes with the post, of his own zoo as he left it, where he planted most, with a few people in it and no animal, and under it "The town keeps your old zoo for a park. Somebody waters the
+blossom." Where two people have the sign of one of his over their door, they write it. It asks nothing, pays nothing and hangs on his wall with those of R400, which the hotel's card opens for whoever has no nurse yet; the empty frame beside it
+still waits for the first animal he draws. The third card says it at once, for the shock is meant and the loss is not, and the list of what goes with him has a line for each kind and nothing to do about it. An island from before this has nothing
+of its zoo in its save and is told nothing. In money it is little: $2.5M to $3.9M over nine scripted zoos, $0.8M, $2.9M and $11.1M in three kept games of players (`tools/play/brought.ts`), beside the $60M and more he lands with. Undo:
+`gardenOf` in `src/core/frontback/brought.ts` empty, and `leftBehind` in `src/game/running/runGame.ts` giving null. `src/core/areas/brought.ts`, `src/core/view/broughtWords.ts`, `src/game/running/leftPicture.ts`, `src/game/areas/townPost.ts`;
+`tools/look/garden-comes.ts` walks through all of it on the built page.
 
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,

@@ -231,8 +231,10 @@ export function refusedAt(park: Ground & Pick<FbPark, 'decor'>, p: Placed, but: 
 }
 const NOBODY: ReadonlySet<number> = new Set()
 
+/** It came over from the zoo, in its animal's crate or out of the garden there. */
+export const costNothing = (p: Pick<FbPiece, 'came' | 'from'>): boolean => p.came === true || p.from !== undefined
 /** What taking a piece up brings back, $M. */
-export const worthM = (park: Pick<FbPark, 'day' | 'about'>, p: FbPiece): number => (p.came || forLooks(park, p.kind) ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
+export const worthM = (park: Pick<FbPark, 'day' | 'about'>, p: FbPiece): number => (costNothing(p) || forLooks(park, p.kind) ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
 
 /** What is never lost: a statue, whatever has his own words on it, and what was given to him. */
 export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || GIVEN.has(p.kind) || p.plate !== undefined

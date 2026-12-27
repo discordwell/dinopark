@@ -19,9 +19,13 @@ describe('the place one of his has left', () => {
   it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo upstate\./) })
 })
 it('says what comes along and what stays so that both are true', () => {
-  expect(`${LEAVE.nothing} ${LEAVE.rest(true, false, false)}`).not.toMatch(/what you made|\btoo\b/i)
-  expect(LEAVE.rest(false, false, true)).toContain('stay here too')
-  expect(LEAVE.rest(true, true, false)).toBe('Your statues come along.')
+  const all = { statues: true, garden: true, early: false, also: false }
+  expect(`${LEAVE.nothing} ${LEAVE.rest(all)}`).not.toMatch(/what you made|\btoo\b/i)
+  expect(LEAVE.rest({ ...all, statues: false, garden: false, also: true })).toBe('The houses and the walks stay here too.')
+  expect(LEAVE.rest({ ...all, garden: false, early: true })).toBe('Your statues come along.')
+  // R420: the garden stays no more.
+  expect(LEAVE.rest(all)).toBe('Your statues and your garden come along. The houses and the walks stay here.')
+  expect(LEAVE.rest({ ...all, statues: false, early: true })).toBe('Your garden comes along.')
 })
 it('says whose statue a walk has already', () => {
   expect(GARDEN_SAYS.seenAlready('a statue', 'Juniper')).toContain('of Juniper')
