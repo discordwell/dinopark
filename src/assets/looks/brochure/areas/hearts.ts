@@ -145,10 +145,7 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'strip':
       m.at([0, 0.02, 0], PI / 2, () => strip(m, true))
       return instance(m.finish(false))
-    case 'hotel': resort(m, !!v.full, !!v.far); break
-    case 'resort':
-      resort(m, !!v.full, !!v.far)
-      break
+    case 'hotel': case 'resort': resort(m, !!v.full, !!v.far, v.name); break
     case 'barn': m.at([0, 0, -6], 0, () => stalls(m, true), 1.12); break
     case 'treats': treats(m); break
     case 'rideYard': rideYard(m); break

@@ -37,6 +37,7 @@ import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
+import { RESORT_NAME_MAX } from '../../core/areas/resortNames.ts'
 import { roomHere } from '../../core/areas/roomHere.ts'
 import type { Part } from '../../core/areas/fits.ts'
 import { isleNo } from './isleNo.ts'
@@ -257,7 +258,7 @@ const CSS = `
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
-.ar .card .h input{flex:1;min-width:0;font:700 16px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
+.ar .card .h input{flex:1;min-width:0;font:700 16px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .h input[data-house]{font:700 15px Georgia,serif;text-transform:none}
 .ar .card .x{border:0;background:none;padding:0 4px}
 .ar .card .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ar .card .r>span{flex:1}
@@ -442,8 +443,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLInputElement)) return
-    const { pen, flyer, young } = e.target.dataset, v = e.target.value
-    if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
+    const { pen, flyer, young, house } = e.target.dataset, v = e.target.value
+    // A name that is none leaves the old one: the card is drawn again with whatever it is called now.
+    if (house) { on.act('nameHouse', { id: house, v } as unknown as DOMStringMap); htmls.delete(card) }
+    else if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
     else if (young) on.act('nameYoung', { id: young, v } as unknown as DOMStringMap)
   })
   el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter') e.target.blur() } })
@@ -674,7 +677,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const full = m.reading.heldBy === 'beds'
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left.
           if (!full && (!r.loud || !m.rooms) && r.joined) continue
-          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
@@ -756,7 +759,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
           place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))
-          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
+          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'The hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
@@ -814,7 +817,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     }
     hidden(card, html === '' || !at)
     if (!html || !at) return
-    set(card, html)
+    // While he writes a name on it, it is not written anew under his letters: the rooms let change with every plane.
+    if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
     const p = at as { x: number; y: number }
     // Beside the panels down the window's right side, never over them.
     const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))

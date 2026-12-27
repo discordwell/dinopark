@@ -14,7 +14,8 @@ import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
-import type { Area } from '../../core/areas/state.ts'
+import { houseName } from '../../core/areas/resortNames.ts'
+import type { Area, Range } from '../../core/areas/state.ts'
 import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
@@ -191,9 +192,9 @@ export const WISH_MET: Readonly<Record<WishId, string>> = {
 }
 /** The same as it is said: a hotel manager's word on what a resort looks on names the resort (day-3, D82: "which hotel?"). */
 export function wishMet(id: WishId, read: IsleReading): string {
-  const at = id === 'roomView' || id === 'threeViews' ? read.areas.flatMap((a) => a.resorts.filter((r) => !r.resort.given && r.joined).map((r) => ({ a, n: r.views.length }))).sort((x, y) => y.n - x.n)[0] : undefined
+  const at = id === 'roomView' || id === 'threeViews' ? read.areas.flatMap((a) => a.resorts.filter((r) => !r.resort.given && r.joined).map((r) => ({ a, n: r.views.length, name: r.resort.name }))).sort((x, y) => y.n - x.n)[0] : undefined
   if (!at) return WISH_MET[id]
-  const where = `The resort ${at.a.area.id === 'landing' ? 'at the landing' : at.a.area.id === 'safari' ? 'on the open range' : `at ${areaSpec(at.a.area.id).name.replace(/^The /, 'the ')}`} has`
+  const where = at.name === undefined ? `The resort ${at.a.area.id === 'landing' ? 'at the landing' : at.a.area.id === 'safari' ? 'on the open range' : `at ${areaSpec(at.a.area.id).name.replace(/^The /, 'the ')}`} has` : `${at.name} has`
   return id === 'roomView' ? `${where} two things to wake up to now. I have put up the price of breakfast there.` : `${where} three things out of its windows. They are fighting over the rooms.`
 }
 /** Beside the purse as somebody pays (day-3, D82: "+$7.0M, and I could not find the money"). */
@@ -250,7 +251,7 @@ export const HELD_BY = (r: IsleReading): string => {
       for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
         if (n <= 0) continue
         empty.set(why, (empty.get(why) ?? 0) + n)
-        if (!at.has(why)) at.set(why, `${h.resort.given ? 'the hotel' : 'a resort'} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
+        if (!at.has(why)) at.set(why, `${houseName(h.resort)} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
       }
     }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
@@ -269,15 +270,18 @@ const PIECE: Readonly<Record<PieceKind, string>> = {
   strip: 'the runway', hotel: 'the hotel', barn: 'the barn', treats: 'the treat store', rideYard: 'the riding yard', lodge: 'the lodge', jeepYard: 'the jeep yard', gunRoom: 'the gun room', gorge: 'the gorge',
   nestHouse: 'the house of nests', incubator: 'the egg hall', nursery: 'the young ones’ yard', silo: 'the silo',
 }
-/** A thing of an area by its name: "Fig’s pen", "the resort", "the hotel" (R330: "Something stands in the way" never said what). */
+/** A range of his by who runs on it: "the open range" is an area of the island, and was said of his own meadow at the landing (day-7, D365). */
+export const RANGE_OF = (r: Pick<Range, 'prey' | 'pack' | 'named'>): string => { const of = r.prey ?? r.pack; return r.named?.length ? `${r.named[0]!.name}’s range` : of ? `the ${animalName(of.kind).toLowerCase()} range` : 'your empty range' }
+/** A thing of an area by its name: "Fig’s pen", "Late Breakfast", "the hotel" (R330: "Something stands in the way" never said what). */
 export function THING(area: Area, id: number): string {
   const { site } = area, pen = site.pens.find((p) => p.id === id), empty = emptyOf(site, id), house = site.buildings.find((b) => b.id === id)
   if (pen) return `${pen.name}’s pen`
   if (empty) return `${empty.name}’s empty pen`
   if (house) return house.kind === 'station' ? 'the guard station' : house.kind === 'lab' || house.kind === 'yard' ? 'the keepers’ yard' : house.kind === 'control' ? 'the command center' : 'the way in'
   if (area.nursery?.id === id) return 'the nursery'
-  if (area.resorts.some((r) => r.id === id)) return 'the resort'
-  if (area.ranges.some((r) => r.id === id)) return 'the open range'
+  const hotel = area.resorts.find((r) => r.id === id), range = area.ranges.find((r) => r.id === id)
+  if (hotel) return houseName(hotel)
+  if (range) return RANGE_OF(range)
   if (area.sky?.lookouts.some((l) => l.id === id)) return 'the lookout'
   if (site.lines?.some((l) => l.id === id)) return 'the gondola'
   if (site.coasters?.some((l) => l.id === id)) return 'the coaster'

@@ -42,6 +42,8 @@ export interface Resort {
   readonly given: boolean
   /** Where the planes are heard its rooms are let to people who love them, for less (LOUD.spottersPay, D352). */
   readonly spotters?: true
+  /** What it is called (resortNames.ts, D363). Absent: the hotel, as it came. */
+  readonly name?: string
 }
 
 export interface Head<K> { readonly kind: K; readonly n: number }

@@ -1111,6 +1111,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // A sheet that is open lay over the card.
         case 'inspect': breed.open(null); lastSet.to({ card: id }); inspect = d.kind === 'loop' ? { kind: 'loop' } : { kind: d.kind as 'pen', id }; putDown(); sound('ui.card', 0.7); break
         case 'nameYoung': doAct({ do: 'young', area, key: id, to: { name: d.v! } }); break
+        case 'nameHouse': if (doAct({ do: 'nameHouse', area, resort: id, name: d.v! })) sound('ui.click'); break
         case 'paintYoung': if (doAct({ do: 'young', area, key: id, to: { coat: repainted(areaOf(r.isle, area)?.brood?.young.find((y) => y.key === id)?.coat, d.v!) } })) sound('ui.click'); break
         case 'sellYoung': if (doAct({ do: 'young', area, key: id, to: 'sell' }, yardOf(areaOf(r.isle, area)))) { inspect = null; sound('island.coin') } break
         case 'hatch': if (doAct({ do: 'hatch', area, clutch: id })) sound('ui.click'); break

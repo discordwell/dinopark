@@ -213,7 +213,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     // What the night has no piece for (the cliffs' net, R275) has no picture on the paper either: printed as the first piece to hand, it was a barn's roof over all the paths.
     ...(park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
-      heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
+      heart: { variant: HEART_PIECES.indexOf(s.what), name: s.name ?? HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
       ...housed(level, park.stands ?? [], s),
     })),
     ...huts,

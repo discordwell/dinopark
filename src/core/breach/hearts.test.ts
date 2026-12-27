@@ -30,7 +30,8 @@ import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
 import { yawTo } from './room.ts'
 import { usableOf } from './usable.ts'
-import { houseMovers } from '../view/builtView.ts'
+import { surveyOf } from '../paper/survey.ts'
+import { houseMovers, houseNames } from '../view/builtView.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 
@@ -182,6 +183,20 @@ describe('a heart by night', () => {
     expect(resorts.length).toBeGreaterThan(0)
     for (const r of resorts) expect(level.houses!.houses.some((h) => h.key.startsWith(`${r.key}:`) && h.plan === 'hotel')).toBe(true)
     expect(level.houses!.stalls!.every((s) => s.key.startsWith('hotel:'))).toBe(true)
+  })
+
+  it('has the name he gave a resort by day over its door and on the paper (day-7, D363)', () => {
+    const { level, park } = night.landing!, r = park.stands!.find((s) => s.what === 'resort')!
+    expect(r.name).toBeTruthy()
+    const board = houseNames(level).filter((b) => b.door!.name === r.name)
+    expect(board).toHaveLength(1)
+    // Before the wall its door is in, looking out, over a man's head.
+    const door = level.houses!.doors.filter((d) => d.at.x > r.x * 24 - 1 && d.at.x < (r.x + r.w) * 24 + 1 && d.at.z > r.y * 24 - 1 && d.at.z < (r.y + r.d) * 24 + 1), out = { x: Math.sin(board[0]!.facing), z: Math.cos(board[0]!.facing) }
+    expect(door.some((d) => d.out.x * out.x + d.out.z * out.z > 0.99)).toBe(true)
+    expect(board[0]!.at.y - board[0]!.height / 2).toBeGreaterThan(2.7)
+    expect(surveyOf(level, park).buildings.find((b) => b.key === `stand:${r.key}`)!.heart!.name).toBe(r.name)
+    // The hotel, which he has given none, is the hotel.
+    expect(surveyOf(level, park).buildings.find((b) => b.key === 'stand:hotel')!.heart!.name).toBe('Hotel')
   })
 
   it('puts the gorge two floors down, walked into by its slopes and its boards, and no hunter takes its edge in a bound', () => {
