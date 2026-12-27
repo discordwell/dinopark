@@ -852,6 +852,14 @@ caught that went home behind a keeper's bucket; words of his by one that hatched
 true can be said nobody comes. Nothing points to him, no line at the foot of the page, no money, no count; he stands there only when the view comes that way, and speaks when nobody else does. Undo: `whoWasThere` giving null.
 `src/core/view/deedWords.ts` has the words, `src/game/areas/whoWasThere.ts` how he stands there.
 
+**R401. What they know of him is whether he has hurt one.** The coordinating session's (2026-12-27, `home/unasked`), reversible; a playtester who has worked with dogs for eleven years and does not shoot at animals (far-9), bitten by two
+raptors: "I pointed the rifle straight up and FIRED ONE SHOT AT THE SKY. BOTH RAN. ... BEST MOMENT so far." Until then whoever had fired once was known by no pair within hearing any more, and no pair of the island needed less of him
+for it. Now that his gun has spoken is no matter; that it has hurt an animal is, to all who hear that shot and for the whole night. A shot that misses one close by its head (`BANG.misses`) is as if it had hit, for that pair: it was looked
+at down a barrel, and what went by was meant for it. A bang that hits nobody frightens: the pair that is about him near by runs, and begins its count of him again. At the first it runs up to twenty-eight metres, at the next within seven
+minutes, whichever pair it is, nine; after that none of them minds it, and every second time it is back to see what that was. It is as loud as ever and calls whoever hunts within its hearing; those he has taught what his gun does (R372)
+lie in wait for it as they did. Bites a night, over nine islands (`tools/play/hidden.ts`): one who never fires 4.9; one who fires at the sky once when he is bitten 6.6 before and 5.1 now; one who does so at every growl 6.7 before, and 4.2
+now with sixteen shots. With a longer run and each pair counting for itself that last one had 1.9: then the sky was the answer to everything. Undo: `BANG.runs` empty; `HandsState.hurtOne` set by any shot.
+
 **R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
 On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
 writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
@@ -922,6 +930,8 @@ found: it is the one of his men who is near in that area, the same who comes whe
 from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else. Where he has not gone back to it, the knocks come again in the hall of each later area, a little after
 he has come in, until he has. What goes on by itself where somebody has just been (a tap, a kite, a tune) stops as he comes once in a night, the first he comes to, and no other does (far-8: "the fifth of the kind"). A telephone that rings
 rings till he answers it, and somebody is there: one of his men he has not heard of yet, by the recorded line; or else the sound of the next place he comes to, and steps that go away from it; or, where none of them lives, breath.
+The young one of the hatchery's hall answers whoever comes to it before he has found its lamp (far-8: "it stands like a statue, no reply to anything"): it turns to him, is quiet while he is down by it, comes close, goes some steps after
+him as he goes, and lies down by him where he stays. And no leg of a footbridge stands before a stair out of a sunk way (far-9, held there three times: "I saw the stairs and could not step on them"): `tools/play/ups.ts`.
 Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null; `withHallPipe` as given; `phoneAt` null; `canStop` false.
 
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
