@@ -160,11 +160,15 @@ export type StillKind = (typeof STILL_KINDS)[number]
 export type CampKind = Extract<StillKind, 'kettle' | 'gramophone' | 'easel' | 'kite'>
 /** Where theirs lies: at the tall thing by the road before the gate of `by`, by day and by night. */
 export interface Camp { readonly kind: CampKind; readonly by: Goal }
+/** Theirs on a road of the night. `over`: he has come out of that gate again, and what went on there as he went in has come to its end. */
+export interface CampOnRoad extends Camp { readonly over?: true }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
   /** As an entity's: 0 leaves its front at +Z. */
   readonly facing: number
+  /** R432: it had come to its end before he came: the kettle has boiled dry, the record has run out. */
+  readonly over?: true
 }
 
 /** R377: a place on his way where one of the small things may happen (src/core/journey/passing.ts): where, which way his way goes there, and to which side of it. */
@@ -238,7 +242,7 @@ export interface RoadSpec {
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
-  readonly camps?: readonly Camp[]
+  readonly camps?: readonly CampOnRoad[]
 }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */

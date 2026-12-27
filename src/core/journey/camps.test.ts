@@ -12,7 +12,8 @@ import { LANDMARKS, SITS } from '../data/landmarks.ts'
 import { distance } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { stillsFor } from './atLights.ts'
-import { campsOf, campsTo } from './camps.ts'
+import { findEntities, findMoments } from '../view/findsView.ts'
+import { campsOf, campsOn } from './camps.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
 
@@ -21,7 +22,7 @@ const from = oneNight('compact')
 /** The roads of a night that goes through these areas in this order. */
 const roadsOf = (seed: number, order: readonly HeartId[]): RoadSpec[] => order.map((a, i): RoadSpec => {
   const left = order.slice(i + 1), to: readonly Goal[] = left.length ? left : ['town']
-  return { seed: seed * 16 + i + 1, from: a, to, late: i, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps: campsTo(order, to) }
+  return { seed: seed * 16 + i + 1, from: a, to, late: i, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps: campsOn(order, a, to) }
 })
 
 describe('who has which place', () => {
@@ -35,6 +36,11 @@ describe('who has which place', () => {
       // It hangs on which areas there are, and not on which he cares for more.
       expect(campsOf(['landing', c, a, b])).toEqual(camps)
     }
+  })
+  it('is the first area’s too, by the gate he only leaves, while there is somebody left over', () => {
+    expect(campsOf(['landing', 'stables', 'high'])).toEqual([{ kind: 'easel', by: 'high' }, { kind: 'gramophone', by: 'stables' }, { kind: 'kettle', by: 'landing' }, { kind: 'kite', by: 'town' }])
+    expect(campsOf(['landing']).map((c) => c.by)).toEqual(['landing', 'town'])
+    expect(campsOf(['landing', 'stables', 'high', 'hatchery']).some((c) => c.by === 'landing')).toBe(false)
   })
   it('is by its area’s own tall thing by day, beside the road and on no area’s ground', () => {
     for (const [id, [x, z]] of Object.entries(SITS)) {
@@ -52,17 +58,31 @@ describe('who has which place', () => {
 describe.each([[2, ['landing', 'stables', 'high', 'hatchery']], [15, ['landing', 'safari', 'aviary', 'woods']], [7, ['landing', 'townroad']]] as const)('the night of island %i', (seed, order) => {
   const roads = roadsOf(seed, order), met = new Map<CampKind, Goal[]>()
   roads.forEach((spec, n) => {
-    const { level } = roadNight(spec, from), { ends, lines } = level.road!
-    it(`has each of theirs on road ${n + 1} at the last tall thing before its gate, and nobody else’s of that kind`, () => {
+    const act = roadNight(spec, from), { level } = act, { ends, lines } = level.road!
+    it(`has somebody’s on road ${n + 1}, by the gate he comes to and by the one he comes from`, () => {
+      const next = spec.to.length === 1 ? spec.to[0]! : order[n + 1]!
+      expect(spec.camps!.map((c) => c.by)).toContain(next)
+      expect(spec.camps!.some((c) => c.by === spec.from)).toBe(campsOf(order).some((c) => c.by === spec.from))
+    })
+    it(`has what he left behind on road ${n + 1} come to its end: it stands there and is not heard, and nothing of it stops as he comes`, () => {
+      const i = level.finds!.findIndex((f) => f.over === true), left = n > 0 && campsOf(order).some((c) => c.by === spec.from)
+      expect(i >= 0).toBe(left)
+      if (!left) return
+      const f = level.finds![i]!, b = { ...act.breach, tick: 900 as typeof act.breach.tick, player: { ...act.breach.player, at: { x: f.at.x + 1, z: f.at.z }, underground: null } }
+      expect(distance(f.at, ends[0]!.at)).toBeLessThan(150)
+      expect(findEntities(level, b).find((e) => e.key === `find:${i}:still`)).toMatchObject({ variant: 2 * STILL_KINDS.indexOf(f.kind as CampKind) + 1, clip: 'dead' })
+      for (let t = 0; t < 12; t += 0.05) expect(findMoments(level, b, t).filter((m) => m.key.startsWith(`find:${i}:`))).toEqual([])
+    })
+    it(`has each of theirs on road ${n + 1} at the tall thing next to its gate, and nobody else’s of that kind`, () => {
       const finds = level.finds!.filter((f) => (THEIRS as readonly string[]).includes(f.kind))
       expect(finds.map((f) => f.kind).sort()).toEqual(spec.camps!.map((c) => c.kind).sort())
       for (const { kind, by } of spec.camps!) {
-        const f = finds.find((x) => x.kind === kind)!, arm = spec.to.indexOf(by), gate = ends.find((e) => e.to === by)!.at, marks = level.land!.stands.filter((s) => s.kind === 'mark' && offLine(lines[arm]!, s.at).d < 16)
+        const f = finds.find((x) => x.kind === kind)!, arm = Math.max(0, spec.to.indexOf(by)), gate = (by === spec.from ? ends[0]! : ends.find((e) => e.to === by)!).at, marks = level.land!.stands.filter((s) => s.kind === 'mark' && offLine(lines[arm]!, s.at).d < 16)
         const last = marks.reduce((a, b) => (distance(b.at, gate) < distance(a.at, gate) ? b : a))
         expect(distance(f.at, last.at), `${kind} before ${by}: metres to the last tall thing`).toBeLessThan(last.radius + 6)
         expect(offLine(lines[arm]!, f.at).d, 'beside the road').toBeGreaterThan(ROAD_LIES.half)
         expect(offLine(lines[arm]!, f.at).d).toBeLessThan(16)
-        if (by === (spec.to.length === 1 ? spec.to[0] : order[n + 1])) met.set(kind, [...(met.get(kind) ?? []), by])
+        if (by === (spec.to.length === 1 ? spec.to[0] : order[n + 1]) || (n === 0 && by === spec.from)) met.set(kind, [...(met.get(kind) ?? []), by])
       }
     }, 60_000)
   })

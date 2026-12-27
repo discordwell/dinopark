@@ -104,7 +104,7 @@ export function stepFinds(level: BreachLevel, b: BreachState, events: GameEvent[
   finds.forEach((f, i) => { if ((met[i] ?? null) === null && now[i] !== null) events.push({ kind: 'find', what: f.kind, at: f.at }) })
   if (now.every((t, i) => t === (met[i] ?? null))) return b
   // 388, 392 (playtest far-8: the tap, the easel, the kite, the telephone and the tune all stopped as it came: "the fifth of the kind"): the first of them in a night does, and no other.
-  const first = b.stopped === undefined ? finds.findIndex((f, i) => canStop(f.kind) && (met[i] ?? null) === null && now[i] !== null) : -1
+  const first = b.stopped === undefined ? finds.findIndex((f, i) => canStop(f.kind) && f.over !== true && (met[i] ?? null) === null && now[i] !== null) : -1
   return { ...b, finds: now, ...(first < 0 ? {} : { stopped: first }) }
 }
 /** Whether it goes on by itself and may stop as he comes to it: what somebody left at a light, and the set that plays; a telephone is answered (breach/phone.ts). */
