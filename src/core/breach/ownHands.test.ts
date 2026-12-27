@@ -229,6 +229,25 @@ describe('the cylinder looked into and loaded', () => {
     }
   })
 
+  it('the first round takes him longer and the last two he hurries, and six take him as long as ever', () => {
+    let act = withHands(out, { chambers: Array(6).fill('spent') as 'spent'[], loose: 6 }, { rounds: 0 })
+    const home: number[] = []
+    for (let t = 0; act.breach.rounds < 6; t++) { const was = act.breach.rounds; act = step(act, { open: true }).act; if (act.breach.rounds > was) home.push(t) }
+    const apart = home.slice(1).map((t, i) => t - home[i]!)
+    expect(apart[0]!).toBeGreaterThan(apart[2]!)
+    expect(Math.max(apart[3]!, apart[4]!)).toBeLessThan(apart[2]!)
+    const whole = (run(act, {}, ticks(1), (a) => a.breach.hands!.open === 0).ticks + home[5]!) / TICK_HZ
+    expect(whole).toBeGreaterThan(6.5)
+    expect(whole).toBeLessThan(7.2)
+  })
+  it('his hands shake with a hunter near that he knows of, and not for one he cannot know of', () => {
+    const open = run(two, { open: true }, ticks(1)).act, near = open.breach.actors.findIndex((a) => a.pack !== null), at = { x: open.breach.player.at.x + 6, z: open.breach.player.at.z }
+    const with_ = (knows: 'coming' | 'unaware'): BreachAct => ({ ...open, breach: { ...open.breach, actors: open.breach.actors.map((a, i) => (i === near ? { ...a, mode: 'rest' as const, at } : a)), prowl: [{ pack: open.breach.actors[near]!.pack!, knows }] as unknown as NonNullable<BreachState['prowl']> } })
+    expect(breachView(open, []).hands!.shakes).toBeUndefined()
+    expect(breachView(with_('coming'), []).hands!.shakes).toBe(true)
+    expect(breachView(with_('unaware'), []).hands!.shakes).toBeUndefined()
+  })
+
   it('from the first round to the last his hands are never at nothing', () => {
     let act = run(withHands(out, { chambers: ['live', 'spent', 'live', 'spent', 'spent', 'spent'], loose: 4 }, { rounds: 2 }), { open: true }, ticks(LOOK_IN.openSeconds + LOOK_IN.lookSeconds) + 2).act
     while (act.breach.rounds < 6) {

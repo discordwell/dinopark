@@ -68,6 +68,8 @@ export interface OwnHands {
   readonly open: number
   /** It is being shut, his left hand pressing the cylinder home. Absent: it is not. */
   readonly shuts?: true
+  /** Something near is after him that he knows of, and his hands at the open gun shake by a hair. Absent: nothing is. */
+  readonly shakes?: true
   /** What the left hand does at the open cylinder: strikes the rod and goes to the coat for rounds, or brings one to the chamber before his thumb, home at share 1. Null: it only holds it. */
   readonly loading: { readonly of: 'cases' | 'round'; readonly share: number } | null
   /** Loose rounds lying in the left palm while the cylinder is open, the one between his fingers with them. */
@@ -152,6 +154,8 @@ export interface HandsState {
   readonly turn?: number
   /** Rounds in the left palm, fetched from the coat and not yet in the gun. They are still counted in `loose`. Absent: it has not been there. */
   readonly palm?: number
+  /** Rounds he has put in since it was opened. Absent: none. */
+  readonly put?: number
   /** A shot was wanted with the cylinder or the magazine out: it shuts at once, and stays shut till the key is let go of. Absent: not. */
   readonly snaps?: true
   /** The fired cases he has dropped, the newest last (LOOK_IN.lots). Absent: none. */

@@ -21,10 +21,10 @@ import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { inPalm } from '../breach/cylinder.ts'
+import { inPalm, roundTakes } from '../breach/cylinder.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
-import { asksToBind } from '../breach/aid.ts'
+import { asksToBind, heartUp } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
 import { GRAZE } from '../data/prowl.ts'
@@ -162,7 +162,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const paper = view.entities.some((e) => e.key.startsWith('held:map'))
   // R372: the dressing he winds on himself, and the one out of a box, are one to the eye.
   const binding = h.binding !== undefined ? h.binding / (BINDING.seconds * TICK_HZ) : h.arm !== undefined && h.roll === true ? h.arm / (BINDING.own.seconds * TICK_HZ) : null
-  const loading = h.loading === undefined ? null : { of: h.loading.of, share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : LOOK_IN.roundSeconds)) }
+  const loading = h.loading === undefined ? null : { of: h.loading.of, share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : roundTakes(h))) }
   const took = secondsSince(b, h.took?.tick)
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
@@ -181,7 +181,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     chambers: h.chambers,
     shot: ((s) => (s === null || s > 3 ? null : s))(secondsSince(b, h.shotAt)),
     open: h.open,
-    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}),
+    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}), ...(h.open > 0 && heartUp(b) ? { shakes: true as const } : {}),
     loading: gun === 'revolver' ? loading : null,
     palm: gun === 'revolver' ? inPalm(h) : 0,
     ...casesBy(act),

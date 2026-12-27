@@ -4,7 +4,7 @@ import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { GRIP, ROUND_SIZE, type Grip } from './grip.ts'
 import { blend, createHand, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
-import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
+import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
@@ -51,6 +51,9 @@ const LATCH = 0.12
 const FREE_HAND = 3.4
 /** The most the muzzle goes up or down, shares of the way a second. */
 const TIPS = 6.5
+
+/** A hand that shakes, a unit each way at the most. */
+const shaking = (s: number, k: number): Vector3 => v((Math.sin(s * 57 + k) + Math.sin(s * 41 + 3 * k)) / 2, (Math.sin(s * 63 + 1.7 * k) + Math.sin(s * 37 + k + 2)) / 2, 0)
 
 /** An arm's length, wrist from the eye, at most. */
 const ARM = 0.52
@@ -275,7 +278,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   /** The left hand as it was, and the gun's swing, from frame to frame. */
   let leftWas: Wrist | null = null, rightWas: Wrist | null = null, lampWas = false
   /** At the open cylinder: what he was at, and how far the hand was from where that has it as it began, which goes to nothing in a moment. So it is exactly where it has to be, and never jumps. */
-  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0
+  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0, nerves = 0
   /** The rounds he had in his hand as he left the cylinder: they go to the coat with it. */
   let took_: { readonly n: number; readonly fingers: Matrix4 | null } = { n: 0, fingers: null }
   const lag = v(0, 0, 0)
@@ -345,6 +348,9 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         upWas = seconds <= 0 || h.open < 0.02 ? muzzleUp(h) : upWas + clamp(muzzleUp(h) - upWas, -TIPS * seconds, TIPS * seconds)
         hang = mix(hang, hangOpen(h, upWas), between(h.open, 0, 0.85))
         hang.at.y += 0.012 * Math.sin(PI * open)
+        // By a hair, no more (the coordinating session, 2026-12-27): under a pixel of the night's picture, the gun and what is at it together.
+        nerves = seconds <= 0 ? (h.shakes === true ? 1 : 0) : clamp(nerves + (h.shakes === true ? seconds : -seconds) / 0.7)
+        hang.at.add(shaking(s, 0).multiplyScalar(0.0006 * nerves * open))
       }
       if (mag > 0) hang = mix(hang, TIPPED, mag)
       // R271: taken up off the counter.
@@ -514,6 +520,9 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         since_ += seconds
         const off = seconds <= 0 ? 0 : 1 - smooth(since_ / (h.shuts === true ? 0.13 : 0.2))
         want = { at: c.wrist.at.clone().addScaledVector(offAt, off), turn: new Quaternion().slerp(offTurn, off).multiply(c.wrist.turn), pose: blend(c.wrist.pose, poseWas, off) }
+        // Its own as well, till the round is at its chamber.
+        const { loading } = h, free = h.shuts === true || (loading === null && h.turn !== 0) ? 0 : loading?.of === 'round' ? 1 - between(loading.share, 0.2, ROUND.over) : 1
+        want.at.add(shaking(s, 2.1).multiplyScalar(0.0009 * nerves * free))
         near = 0
         inHand = { n: c.palm, shut: c.shut, fingers: c.fingers }
       } else if (mag > 0.02) {
@@ -605,13 +614,13 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       const big = new Matrix4().makeScale(ROUND_SIZE, ROUND_SIZE, ROUND_SIZE)
       if (inHand !== null) {
         const { fingers } = inHand, at = fingers === null ? null : 'inHand' in fingers ? hand.clone().multiply(fingers.inHand) : gunTo.clone().multiply(fingers.inGun)
-        palmed.put(seen ? palmedRounds(inHand.n, inHand.shut).map((m) => hand.clone().multiply(m)) : [])
+        palmed.put(seen ? palmedRounds(inHand.n, inHand.shut, loads).map((m) => hand.clone().multiply(m)) : [])
         inFingers.put(at === null ? [] : [at.clone().multiply(big)])
         took_ = { n: inHand.n, fingers: at === null ? null : hand.clone().invert().multiply(at) }
       } else {
         // Shut on what he has in his hand, he takes it to the coat.
         const keeps = want === null && seen ? took_ : (took_ = { n: 0, fingers: null })
-        palmed.put(!seen ? [] : keeps.n > 0 ? palmedRounds(keeps.n, 1).map((m) => hand.clone().multiply(m)) : Array.from({ length: Math.max(0, palmful) }, (_, i) => inPalm(i)))
+        palmed.put(!seen ? [] : keeps.n > 0 ? palmedRounds(keeps.n, 1, loads).map((m) => hand.clone().multiply(m)) : Array.from({ length: Math.max(0, palmful) }, (_, i) => inPalm(i)))
         inFingers.put(seen && keeps.fingers !== null ? [hand.clone().multiply(keeps.fingers).multiply(big)] : [])
       }
       cake.put(seen && ((h.reach?.grip === 'offer' && h.reach.share > 0.3) || (h.took?.what === 'treats' && h.took.seconds < 0.95 * tookFor('treats'))) ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.066, 0.036), new Quaternion().setFromEuler(new Euler(0, 0.4, 0.2)), v(1, 1, 1)))] : [])

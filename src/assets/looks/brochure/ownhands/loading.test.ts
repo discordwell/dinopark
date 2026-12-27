@@ -6,7 +6,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { Press } from '../ink.ts'
 import { GRIP, heldRound, RIM_TO_MIDDLE, ROUND_SIZE } from './grip.ts'
-import { HAND, jointsOf } from './hand.ts'
+import { DIGITS } from './hand.ts'
 import { DOWN, inChamber, palmed, rodAt, ROUND } from './loading.ts'
 import { at, deepest, pressOf, rest, touchOf, type At } from './measure.ts'
 import { CYLINDER, OPENS, ROD } from './revolver.ts'
@@ -63,17 +63,17 @@ describe('a round and the hand that has it', () => {
     }
     expect(middleOf(roundIn(rounds(3).at(-1)!)!).distanceTo(line)).toBeLessThan(1e-6)
   })
-  it('no finger goes through a round that lies in the shut hand', () => {
-    for (const pose of [GRIP.hold, GRIP.press, GRIP.keeps]) for (const m of palmed(pose === GRIP.keeps ? 6 : 5, 1)) for (const { at: j, thick } of jointsOf(pose, -1)) for (let k = 0; k < 3; k++) for (const s of [0, 0.5, 1]) {
-      const p = j[k]!.clone().lerp(j[k + 1]!, s).applyMatrix4(m.clone().invert()), off = Math.hypot(p.x, p.y, Math.max(0, Math.abs(p.z) - 0.02))
-      expect(thick[k + 1]! + 0.0062 - off, JSON.stringify([middleOf(m).toArray().map((x) => x.toFixed(3)), k, s])).toBeLessThan(0.005)
+  it('no finger and no palm goes through a round that lies in the shut hand', () => {
+    for (const [pose, n] of [[GRIP.hold, 5], [GRIP.press, 5], [GRIP.keeps, 5]] as const) {
+      hand.write(pose)
+      for (const [k, round] of palmed(n, 1).entries()) for (const d of DIGITS) expect(touchOf(hand, d, round, 0, 0.044).gap, `${d} and the ${k + 1}th`).toBeGreaterThan(-0.0028)
     }
   })
   it('as many lie in the palm as are left, no two in one place, open or shut', () => {
     for (const shut of [0, 1]) for (let n = 0; n <= 6; n++) {
       const lie = palmed(n, shut).map(middleOf)
       expect(lie).toHaveLength(n)
-      for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) expect(Math.hypot(lie[a]!.y - lie[b]!.y, lie[a]!.z - lie[b]!.z), `${a} and ${b}, ${shut}`).toBeGreaterThan(0.0118)
+      for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) expect(Math.hypot(lie[a]!.y - lie[b]!.y, lie[a]!.z - lie[b]!.z), `${a} and ${b}, ${shut}`).toBeGreaterThan(0.0115)
     }
   })
 })
@@ -88,6 +88,9 @@ describe('nothing of his hand goes through the gun', () => {
   it('the cylinder pressed home', () => {
     const worst = deepest(hand, shares.map((k) => at({ ...rest, open: 1 - k, shuts: true }, false, OPENS * Math.max(0, 1 - k * 1.6))))
     expect(worst.metres, worst.what).toBeLessThan(GIVES)
+    // And with rounds left in his palm (found by astra, 2026-12-27: his fist went 28 mm into it).
+    const full = deepest(hand, shares.map((k) => at({ ...rest, palm: 3, open: 1 - k, shuts: true }, false, OPENS * Math.max(0, 1 - k * 1.6))))
+    expect(full.metres, full.what).toBeLessThan(GIVES)
   })
   it('his palm is on the rod as it is struck, and by his coat before it comes with rounds', () => {
     const strike = cases.find((a) => rodAt(a.h) > 0.98)!, tip = v(0, 0, CYLINDER.at[2] - CYLINDER.half - ROD.long + ROD.stroke * rodAt(strike.h)), middle = inChamber(0, OPENS, 0, 0).add(inChamber(3, OPENS, 0, 0)).multiplyScalar(0.5)

@@ -18,6 +18,8 @@ export interface HandPose {
   readonly little: Finger
   /** The thumb: out from the hand, across the palm, and its two joints. */
   readonly thumb: readonly [out: number, across: number, second: number, third: number]
+  /** The thumb turned about its own length, its ball to the fingers', radians: as a man's turns when he takes something small between them. Absent: 0. */
+  readonly roll?: number
 }
 const FINGERS = ['index', 'middle', 'ring', 'little'] as const
 export const DIGITS = [...FINGERS, 'thumb'] as const
@@ -25,7 +27,7 @@ export const DIGITS = [...FINGERS, 'thumb'] as const
 const mixOf = <T extends readonly number[]>(a: T, b: T, k: number): T => a.map((x, i) => x + (b[i]! - x) * k) as unknown as T
 /** `k` of the way from one pose to another. */
 export const blend = (a: HandPose, b: HandPose, k: number): HandPose =>
-  k <= 0 ? a : k >= 1 ? b : { index: mixOf(a.index, b.index, k), middle: mixOf(a.middle, b.middle, k), ring: mixOf(a.ring, b.ring, k), little: mixOf(a.little, b.little, k), thumb: mixOf(a.thumb, b.thumb, k) }
+  k <= 0 ? a : k >= 1 ? b : { index: mixOf(a.index, b.index, k), middle: mixOf(a.middle, b.middle, k), ring: mixOf(a.ring, b.ring, k), little: mixOf(a.little, b.little, k), thumb: mixOf(a.thumb, b.thumb, k), roll: (a.roll ?? 0) + ((b.roll ?? 0) - (a.roll ?? 0)) * k }
 
 export const HAND = {
   /** Lying open and a little curled, as a hand is when nothing asks it of it. */
@@ -88,10 +90,10 @@ export const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail:
 
 const x = new Vector3(), y = new Vector3(), z = new Vector3()
 
-interface FingerAt { readonly at: Vector3; readonly along: Vector3; readonly up: Vector3; readonly long: readonly number[]; readonly thick: readonly number[]; readonly bends: readonly number[] }
+export interface FingerAt { readonly at: Vector3; readonly along: Vector3; readonly up: Vector3; readonly long: readonly number[]; readonly thick: readonly number[]; readonly bends: readonly number[] }
 
 /** The four fingers and the thumb of a pose as they leave the hand (the right one's; the left has x negated). */
-function fingersOf(pose: HandPose): FingerAt[] {
+export function fingersOf(pose: HandPose): FingerAt[] {
   const four = FINGERS.map((name): FingerAt => {
     const b = BONES[name]
     const [spread, ...bends] = pose[name]
@@ -103,7 +105,7 @@ function fingersOf(pose: HandPose): FingerAt[] {
   // Out to the side at `out`, then swung in front of the palm by `over`.
   const along = new Vector3(Math.sin(out) * Math.cos(over), Math.cos(out), Math.sin(out) * Math.sin(over))
   const up = new Vector3(Math.cos(over) * 0.55 + Math.sin(over) * 0.2, 0.1, -0.85 * Math.cos(over) + Math.sin(over) * 0.1)
-  up.addScaledVector(along, -up.dot(along))
+  up.addScaledVector(along, -up.dot(along)).applyAxisAngle(along, pose.roll ?? 0)
   return [...four, { at: new Vector3(...THUMB.at), along, up, long: THUMB.long, thick: THUMB.thick, bends: [0, second, third] }]
 }
 

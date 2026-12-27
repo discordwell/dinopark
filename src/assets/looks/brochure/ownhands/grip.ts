@@ -25,6 +25,8 @@ export interface Grip {
   /** In `press`: the place on the ball of the thumb that lies on the middle of the rim's back, and the way it pushes, a unit long. */
   readonly ball: Vector3
   readonly pushes: Vector3
+  /** Where the rounds he has left lie in the shut hand, across it: how far to the little finger's side their middles are, and each one's place along the hand and before the palm; the last is the next to be taken. */
+  readonly spare: { readonly x: number; readonly at: readonly (readonly [along: number, before: number])[] }
   /** Which way the fingers come to the cylinder, holding and pressing: an angle about the line of the chambers, radians, 0 from the gun's left to its right, more of it from below. */
   readonly comes: number
   readonly comesToPress: number
