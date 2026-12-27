@@ -5,7 +5,7 @@
 import { BufferAttribute, Group, Vector3, type Mesh } from 'three'
 import { TEARS as T, WINDOW } from '../../../../core/data/openingNight.ts'
 import { Cut, cream, define, gold, ink, instance, loft, nightOnly, red, tile, type V } from '../kit.ts'
-import { AT, HIGH, PLANE, SCREWS, SEAM, SLATS, bent, ease, peeled, pries, screwAt, swung, type P } from '../shutters/tear.ts'
+import { AT, HIGH, PLANE, SCREWS, SEAM, SLATS, STRIP, bent, ease, peeled, pries, screwAt, swung, type P } from '../shutters/tear.ts'
 
 const steel = '#8d999b', lip = '#59676b', pale = '#aab4b2', raw = '#eef2ec', dark = '#1c262a', horn = '#1d1c22', bone = '#cdbf9c'
 /** Across a slat: how high up it, and how far it stands out: a folded edge, a flat, a lip. */
@@ -27,14 +27,13 @@ function curtain(m: Cut): { readonly knots: readonly Knot[]; readonly corners: r
       m.quad(r === 1 ? (i % 4 === 1 ? pale : steel) : r === 0 ? lip : dark, flat, flat, flat, flat)
       corners.push(a, b, b + 1, a, b + 1, a + 1)
     }
-    // Where it tears it shows bright, and toothed.
+    // Where it tears it is toothed.
     const end = first + (side < 0 ? n : 0) * FOLD.length
-    for (const [k, long] of [0.13, 0.07, 0.16].entries()) {
-      m.surface = tile.lit
-      m.tri(raw, flat, flat, flat)
-      teeth.push({ a: end + k, b: end + k + 1, long: long * (0.7 + ((i * 7 + k * 3 + side) % 5) * 0.16), strip: side > 0 && i >= SEAM && i <= SEAM + 2 })
-    }
+    for (const [k, long] of [0.13, 0.07, 0.16].entries()) teeth.push({ a: end + k, b: end + k + 1, long: long * (0.7 + ((i * 7 + k * 3 + side + 1) % 5) * 0.16), strip: side > 0 && i >= STRIP.from && i <= STRIP.to })
   }
+  // And bright there: after all the slats, as they are laid (`first`).
+  m.surface = tile.leaflet
+  for (const _ of teeth) m.tri(raw, flat, flat, flat)
   return { knots, corners, teeth }
 }
 
@@ -114,7 +113,7 @@ export default define('opening.shutters', (press, variant) => {
     })
     at.needsUpdate = normal.needsUpdate = true
     if (tool !== null) {
-      const w = pries(t), deep = variant === 1 ? 1.35 : 1
+      const w = pries(t), deep = variant === 1 ? 2.3 : 1.25
       tool.visible = w.shown
       tool.position.set(AT, WINDOW.sill + SEAM * HIGH + (variant === 0 ? -0.02 - 0.5 * w.up : 0.25 * w.up), PLANE + w.in * deep)
       tool.rotation.set(variant === 0 ? 0.25 * ease((t - T.bends) / 0.4) : -0.5 * w.up, 0.05 * Math.sin(7 * t), 0)

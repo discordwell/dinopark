@@ -22,7 +22,7 @@ export const HEAD_OF: Readonly<Record<SpeciesId, { readonly eye: readonly [numbe
   dilophosaurus: { eye: [0.16, 0.085, 0.315], mouth: [-0.05, 0.7], long: 2.3, climbs: 0.2, by: 'eye' },
   velociraptor: { eye: [0.115, 0.055, 0.2], mouth: [-0.04, 0.42], long: 1.25, climbs: 1.05, by: 'eye' },
   gallimimus: { eye: [0.09, 0.05, 0.1], mouth: [-0.08, 0.5], long: 1.9, climbs: 0, by: 'eye' },
-  triceratops: { eye: [0.42, 0.1, 0.62], mouth: [-0.6, 1.72], long: 4.35, climbs: 0, by: 'mouth' },
+  triceratops: { eye: [0.475, 0.03, 0.64], mouth: [-0.6, 1.72], long: 4.35, climbs: 0, by: 'mouth' },
   stegosaurus: { eye: [0.14, 0.06, 0.42], mouth: [-0.18, 0.86], long: 3.7, climbs: 0, by: 'mouth' },
   diplodocus: { eye: [0.2, 0.12, 0.6], mouth: [-0.18, 1.28], long: 8.2, climbs: 0, by: 'mouth' },
 }
@@ -39,6 +39,12 @@ export function crownOf(nose: Vec3, roll = 0): Vec3 {
 export function mouthForEye(kind: SpeciesId, eye: Vec3, side: -1 | 1, nose: Vec3, crown: Vec3): Vec3 {
   const { eye: e, mouth: m } = HEAD_OF[kind], left = cross(crown, nose)
   return plus(plus(plus(eye, left, -side * e[0]), crown, m[0] - e[1]), nose, m[1] - e[2])
+}
+
+/** Where that eye of it is, for its mouth to be at `mouth`. */
+export function eyeOf(kind: SpeciesId, mouth: Vec3, side: -1 | 1, nose: Vec3, crown: Vec3): Vec3 {
+  const { eye: e, mouth: m } = HEAD_OF[kind]
+  return plus(plus(plus(mouth, cross(crown, nose), side * e[0]), crown, e[1] - m[0]), nose, e[2] - m[1])
 }
 
 /** Its head with the end of its jaws at `mouth`. */

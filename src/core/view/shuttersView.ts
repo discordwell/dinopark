@@ -14,7 +14,7 @@ import { SHUTTERS as S, TEARS as T, THE_TWO as TWO, TOOLS, WINDOW } from '../dat
 import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
 import { forward, right, type Vec2 } from '../geom/vec2.ts'
-import { HEAD_OF, crownOf, headAt, mixed, mouthForEye, plus, unit, v3 } from './headAt.ts'
+import { HEAD_OF, crownOf, eyeOf, headAt, mixed, mouthForEye, plus, unit, v3 } from './headAt.ts'
 import { SET } from './openingSet.ts'
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x))
@@ -67,9 +67,12 @@ const HEAD: readonly Mark[] = [
   { t: T.shoulders + 0.7, at: { u: 0.2, d: 2.3, y: 2.3 }, nose: [0.1, 1, -0.15], gape: 0.5, roll: 0.15 },
   { t: T.through, at: { u: 0, d: 3.1, y: 2.1 }, nose: [0, 1, -0.12], gape: 0.75 },
 ]
+/** One with horns comes in behind them: its nose down, its brow to the room. */
+const LOWERS = { nose: 0.62, y: 0.42, d: 0.75 } as const
 function between(level: BreachLevel, kind: SpeciesId, t: number): Held {
+  const horned = TOOLS[kind] === 'horns'
   const of = (m: Mark): Held => {
-    const nose = ways(level, ...m.nose), roll = m.roll ?? 0, at = seen(level, m.at)
+    const [nu, nd, ny] = m.nose, low = horned && m.eye !== true && m.t > T.looked, nose = ways(level, nu, nd, low ? ny - LOWERS.nose : ny), roll = m.roll ?? 0, at = seen(level, low ? { u: m.at.u, d: m.at.d - LOWERS.d, y: m.at.y - LOWERS.y } : m.at)
     // With its nose to the left of one who looks out, it is its left eye that has the room.
     return { mouth: m.eye === true ? mouthForEye(kind, at, 1, nose, crownOf(nose, roll)) : at, nose, gape: m.gape, roll }
   }
@@ -105,6 +108,17 @@ function breaker(level: BreachLevel, b: BreachState, o: OpeningState): EntityVie
   return entity('opening:breaker', SPECIES[kind].asset, { ...at, y: climbs }, { facing: facingOf(lies), clip: 'idle', clipTime: o.sinceCut + 10, over })
 }
 
+/** How large that eye is drawn, of each: it is what he sees of it first, from the desk. */
+const EYE = { tyrannosaurus: 1.7, triceratops: 1.4, stegosaurus: 1.3, diplodocus: 1.4, dilophosaurus: 1.1, velociraptor: 0.9, gallimimus: 0.9 } as const
+/** The eye at the gap: its lids part as it comes, it finds him, its slit draws together, it blinks. */
+function eyeAtTheGap(level: BreachLevel, b: BreachState, o: OpeningState): EntityView | null {
+  const t = o.shutters!.torn, kind = breakerOf(level)
+  if (t < T.eye - 0.35 || t > T.looked + 0.3) return null
+  const h = between(level, kind, t), into = forward(level.opening.outward), at = plus(eyeOf(kind, h.mouth, 1, h.nose, crownOf(h.nose, h.roll)), v3(into.x, 0, into.z), 0.02), you = b.player.at
+  const blinks = Math.max(0, 1 - Math.abs(t - T.eye - 1.75) / 0.11), found = smooth((t - T.eye - 0.95) / 0.22), open = smooth((t - T.eye + 0.3) / 0.6) * (1 - blinks)
+  return entity('opening:eye', 'opening.eye', at, { facing: facingOf({ x: you.x - at.x, z: you.z - at.z }), clip: 'open', clipTime: open < 1 ? open : 1 + 0.9 * found, scale: EYE[kind], variant: SPECIES[kind].builder.diet === 'herb' ? 1 : 0 })
+}
+
 // ---------------------------------------------------------------- the two
 
 function two(level: BreachLevel, o: OpeningState): EntityView[] {
@@ -138,7 +152,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, o: OpeningState
   return [
     entity('opening:dome', 'opening.dome', dome, { facing, clip: 'idle', variant: 1 }),
     entity('opening:shutters', 'opening.shutters', dome, { facing, clip: 'torn', clipTime: Math.min(T.through + 3, s.torn + past), variant: VARIANT[TOOLS[breakerOf(level)]] }),
-    ...(its === null ? [] : [its]), ...two(level, o),
+    ...[its, eyeAtTheGap(level, b, o)].filter((e) => e !== null), ...two(level, o),
   ]
 }
 

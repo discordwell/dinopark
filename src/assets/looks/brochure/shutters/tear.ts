@@ -16,12 +16,12 @@ export const SEAM = 6
 export const AT = -0.3
 /** The three blows: where, how deep, how wide. */
 export const DENTS = [
-  { x: -1.15, y: 2.45, deep: 0.3, wide: 0.62 },
-  { x: 1.3, y: 2.95, deep: 0.27, wide: 0.56 },
-  { x: -0.1, y: 2.5, deep: 0.42, wide: 0.78 },
+  { x: -1.15, y: 2.45, deep: 0.46, wide: 0.6 },
+  { x: 1.3, y: 2.95, deep: 0.4, wide: 0.54 },
+  { x: -0.1, y: 2.5, deep: 0.62, wide: 0.74 },
 ] as const
 /** The strip that is peeled back: these slats, from where the claws have it to the right-hand jamb. */
-const STRIP = { from: SEAM, to: SEAM + 2 } as const
+export const STRIP = { from: SEAM, to: SEAM + 3 } as const
 
 export type P = readonly [x: number, y: number, z: number]
 const clamp = (x: number): number => Math.min(1, Math.max(0, x))
@@ -37,7 +37,7 @@ export const opened = (t: number): number => 0.035 * ease((t - T.finds) / 0.3) +
 /** How far along the strip is off, 0 to 1: in three pulls. */
 export const peeled = (t: number): number => { const u = (t - T.peels) / (T.peeled - T.peels); return 0.3 * ease(u / 0.24) + 0.34 * ease((u - 0.32) / 0.26) + 0.36 * ease((u - 0.68) / 0.3) }
 /** When a slat breaks across, in the end. */
-const breaks = (i: number): number => T.snout + 0.12 + Math.abs(i - SEAM) * 0.3 + own(i, 1) * 0.35 + (Math.abs(i - SEAM) > 3 ? T.shoulders - T.jaws - 0.2 : 0)
+const breaks = (i: number): number => { const off = Math.abs(i - SEAM - 0.5); return off < 3 ? T.snout - 0.06 + off * 0.09 + own(i, 1) * 0.12 : off < 5 ? T.jaws - 0.1 + (off - 3) * 0.22 + own(i, 1) * 0.3 : T.shoulders - 0.1 + own(i, 1) * 0.5 }
 /** How far its halves have swung in and round, 0 to 1. */
 export const swung = (i: number, t: number): number => { const u = t - breaks(i); return u <= 0 ? 0 : 1 - Math.exp(-3.4 * u) * Math.cos(5 * u) * 0.9 - 0.1 * Math.exp(-u) }
 
@@ -66,7 +66,9 @@ export function bent(i: number, x: number, v: number, out: number, side: -1 | 1,
     if (u <= 0) continue
     const come = 1 - Math.exp(-30 * u) * Math.cos(44 * u), r = Math.hypot(x - d.x, (y0 - d.y) * 1.25) / d.wide
     // Creased, not dished: the slats ride over one another about the middle of it.
-    pz += d.deep * come * (0.72 * bell(r) + 0.28 * Math.max(0, 1 - r * 1.4)) + 0.02 * come * bell(r * 0.8) * (i % 2 === 0 ? 1 : -1)
+    pz += d.deep * come * (0.6 * bell(r) + 0.4 * Math.max(0, 1 - r * 1.3)) + 0.035 * come * bell(r * 0.8) * (i % 2 === 0 ? 1 : -1)
+    // Its slats are driven apart over it and under it, and stay so: that is what is seen of it from straight before.
+    py += (y0 - d.y) * 0.34 * come * bell(r * 1.2) + 0.045 * come * bell(r) * Math.sin(5.5 * (x - d.x) + i * 1.9)
   }
   // ---- the seam: what is over it bends up, what is under it down, and both come in
   const wide = opened(t)
