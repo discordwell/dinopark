@@ -144,6 +144,8 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   for (const s of land.stands) if (!alone(s)) put(s.at.x, s.at.z, (m) => stand(m, g, s))
   const far = farLand(g, press)
   if (far !== null) group.add(far)
+  // Made the first time somebody is high enough to see it.
+  let whole: T.Mesh | null = null
   for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z) - 1.7, l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997), LAMP_SIGN))
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
@@ -206,6 +208,8 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   return {
     group,
     follow(x, z, once = false, sees = NIGHT_PRINT.drawMetres) {
+      if (sees > WHOLE_LAND.sees && whole === null) group.add((whole = wholeLand(g, press, fields)))
+      if (whole !== null) whole.visible = sees > WHOLE_LAND.sees
       const reach = Math.ceil(NEAR.made / PATCH) + 1
       const [ci, cj] = [Math.floor((x - min.x) / PATCH), Math.floor((z - min.z) / PATCH)]
       const missing: { k: number; d: number }[] = []
@@ -282,6 +286,30 @@ function farLand(g: Ground, press: ReturnType<typeof lookStock>): T.Mesh | null 
   mesh.frustumCulled = false
   return mesh
 }
+
+/**
+ * R402: all of the land in one coarse piece, low ground too, with its walks, its trodden earth and its streams in their inks: what lightning shows from high over it, past the patches that are made. (Seen on the page, 2026-12-27: trees and
+ * whoever walked there stood on black.) It lies under the far land as that lies under the near.
+ */
+function wholeLand(g: Ground, press: ReturnType<typeof lookStock>, fields: ReturnType<typeof surfaceFields>): T.Mesh {
+  const { min, max } = g.land.bounds, E = WHOLE_LAND.every, [cols, rows] = [Math.floor((max.x - min.x) / E), Math.floor((max.z - min.z) / E)]
+  const high = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => surfaceAt(g, min.x + (k % (cols + 1)) * E, min.z + Math.floor(k / (cols + 1)) * E) - WHOLE_LAND.under)
+  const m = new Cut(press)
+  m.surface = tile.lawn
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const at = (di: number, dj: number): V => [min.x + (i + di) * E, high[(j + dj) * (cols + 1) + i + di]!, min.z + (j + dj) * E]
+    const node = Math.min(g.rows - 1, Math.round(((j + 0.5) * E) / LAND.step)) * g.cols + Math.min(g.cols - 1, Math.round(((i + 0.5) * E) / LAND.step))
+    const ink = fields.bed[node]! < 0 ? WHOLE_LAND.water : fields.pave[node]! < 0 ? INK.paving : fields.gravel[node]! < 0 ? INK.gravel : fields.earth[node]! < 0 ? INK.earth : INK.turf
+    m.quad(ink, at(0, 0), at(0, 1), at(1, 1), at(1, 0))
+  }
+  const mesh = m.finish(false)
+  mesh.name = 'patch:wholeland'
+  mesh.frustumCulled = false
+  mesh.visible = false
+  return mesh
+}
+/** A square of it, metres, fine enough for a walk; how far it lies under the ground; from how far he sees on it is drawn; and still water under a white sky. */
+const WHOLE_LAND = { every: 8, under: 0.45, sees: 75, water: '#9fc4cf' } as const
 
 /** Metres out of each kind of ground at every node: paving, trodden earth, gravel, the streams' beds. */
 function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth: Float32Array; readonly gravel: Float32Array; readonly bed: Float32Array } {
