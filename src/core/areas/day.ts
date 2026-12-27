@@ -6,6 +6,8 @@
 import { HEARTS, HOLD, ISLE_DAY, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
+import { createRng } from '../rng.ts'
+import { bornTo } from './calves.ts'
 import { withJars } from './laboratory.ts'
 import { rangeLand, rangeNight, suggestedKeep, touching } from './range.ts'
 import { namedIn, settledRange } from './roamers.ts'
@@ -34,15 +36,19 @@ function overRanges(isle: Isle, each: (area: Area, happened: Happened[]) => read
 /** The night: every herd breeds toward what its ground feeds, and what hunts it eats and has young, or starves. */
 export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) => {
   let changed = false
+  let key = area.site.nextId
   const ranges = area.ranges.map((r): Range => {
     if (!r.prey && !r.pack) return r
     changed = true
     const m = rangeNight(r, rangeLand(area, groundOf(area, r.id)!.cells))
-    if (m.born + m.young > 0) happened.push({ kind: 'born', area: area.id, range: r.id, n: m.born + m.young })
+    // One of them at the most is told apart, for whose it is (R425, calves.ts).
+    const rng = createRng(isle.seed).fork(`calf:${area.id}:${r.id}:${isle.day}`), calf = bornTo(r, 'prey', m.born, key, isle.day + 1, rng) ?? bornTo(r, 'pack', m.young, key, isle.day + 1, rng)
+    if (calf) key++
+    if (m.born + m.young > 0) happened.push({ kind: 'born', area: area.id, range: r.id, n: m.born + m.young, ...(calf ? { calf } : {}) })
     if (m.starved > 0) happened.push({ kind: 'starved', area: area.id, range: r.id, n: m.starved, of: r.pack!.kind })
-    return settledRange({ ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null })
+    return settledRange({ ...r, young: [...(r.young ?? []), ...(calf ? [calf] : [])], prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null })
   })
-  return [changed ? { ...area, ranges } : area, 0]
+  return [changed ? { ...area, ranges, ...(key === area.site.nextId ? {} : { site: { ...area.site, nextId: key } }) } : area, 0]
 })
 
 /** The afternoon: what is over a breeding range's keep goes into the hunted one beside it, or is sold; then the guns go out. */

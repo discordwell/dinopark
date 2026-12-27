@@ -16,6 +16,7 @@ import { nextWho, oneRail, seenSo, standing, statueFor, without, type Standing }
 import { ridesOver, setsAct, type Sets } from './setBy.ts'
 import { lookedAt, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { isFriend } from './given.ts'
+import { movedPaysM, setPaysM } from './worth.ts'
 import { letterNow, type Area, type Crate, type Friend, type Isle, type Party, type Said } from './state.ts'
 
 export interface WayTo { readonly act: AreaAct; readonly priceM: number; readonly by: NonNullable<Party['way']> }
@@ -129,7 +130,8 @@ function asksToSet(isle: Isle): Party | null {
   const great = (): Party | null => {
     for (const key of Object.keys(GREAT) as GreatKey[]) {
       if (wrote.has(`great:${key}`)) continue
-      const { piece, n: many, at, paysM } = GREAT[key], pays = (): number => paysM * Math.min(GREAT_PAYS.most, Math.max(1, isle.guests / GREAT_PAYS.at))
+      // A ride past somebody is a pen moved or a track laid; the others are a thing or five from the garden's list.
+      const { piece, n: many, at, paysM } = GREAT[key], full = paysM * Math.min(GREAT_PAYS.most, Math.max(1, isle.guests / GREAT_PAYS.at)), pays = (m: number): number => (piece === 'ride' ? movedPaysM : setPaysM)(isle, m, full - m)
       for (const a of all.slice(0, 6)) {
         // Of a ride they speak by its name: one that stands where the animal lives, and goes by without it.
         const ride = piece === 'ride' ? [...(a.area.site.coasters ?? []).filter((c) => c.open !== undefined), ...(a.area.site.lines ?? []).filter((l) => l.open)].at(-1)?.name : undefined
@@ -144,7 +146,7 @@ function asksToSet(isle: Isle): Party | null {
     for (const was of past) {
       if (was.how !== 'met' || !was.said || !(was.said in AGAIN) || day < was.day + SETS.after || wrote.has(`again:${was.said as AgainKey}`)) continue
       const key = was.said as AgainKey, a = was.who.length ? standing(isle, was.who[0]!) : all[0]
-      const p = a && a.pen.who !== undefined && !a.area.site.broken.includes(a.pen.id) ? make(a, `again:${key}`, { ...AGAIN[key], at: 'pen' }, (m) => m + SETS.overM + SETS.guestM * isle.guests) : null
+      const p = a && a.pen.who !== undefined && !a.area.site.broken.includes(a.pen.id) ? make(a, `again:${key}`, { ...AGAIN[key], at: 'pen' }, (m) => setPaysM(isle, m, SETS.overM + SETS.guestM * isle.guests)) : null
       if (p) return p
     }
     return null
@@ -172,7 +174,7 @@ function asksFor(isle: Isle, kind: PartyKind): Party | null {
         if (seenSo(isle, p) || statueFor(isle, p)) continue
         if (left-- <= 0) return null
         const way = wayTo(isle, p, n * 97 + left)
-        if (way) return { kind, nth: who, on: day, by: day + PARTY.sees.days, paysM: Math.round(way.priceM + PARTY.sees.overM + PARTY.sees.guestM * isle.guests), costM: way.priceM, way: way.by, ...p, ...(friend ? { friend } : {}) }
+        if (way) return { kind, nth: who, on: day, by: day + PARTY.sees.days, paysM: Math.round(movedPaysM(isle, way.priceM, PARTY.sees.overM + PARTY.sees.guestM * isle.guests)), costM: way.priceM, way: way.by, ...p, ...(friend ? { friend } : {}) }
       }
       return null
     }
