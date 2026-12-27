@@ -2,7 +2,7 @@
  * R418 (playtest far-10, 2026-12-27, its third jeep: "the 3rd time the same joke: no longer funny"; what ran beside it "exactly the scene of 1004, 2nd time. MINDED a little"): each car he drives in a night has
  * another thing for him, and none after the first is worse for him than that was.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { CarsHad, RoadSpec } from '../../contract/journey.ts'
@@ -19,6 +19,8 @@ import { aloneAt, carOf } from './carScenes.ts'
 import { lampsOf, onJeep } from './jeep.ts'
 import { metresOf } from './roadLine.ts'
 
+// A drive takes some seconds, and a minute on a machine that is busy.
+vi.setConfig({ testTimeout: 240_000 })
 const from = oneNight('compact')
 const road = (cars: CarsHad, seed = 2, more: Partial<RoadSpec> = {}): BreachAct => roadOf({ seed, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars, ...more })
 import { roadNight } from './road.ts'

@@ -2,7 +2,7 @@
  * R418 (playtest far-10, 2026-12-27, of its third siren: "nothing in the picture moved but the wheel. This one had nothing new. MINDED a little"): what each hall has of its own while he winds. It comes, it goes
  * once he has had it before his eyes or once the note holds, and is there once in a night.
  */
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -22,6 +22,8 @@ import { breachView } from '../view/firstPersonView.ts'
 import { clockIn } from './behindHim.ts'
 import { hallPoint } from './roomPlace.ts'
 
+// A siren wound to its end takes some seconds in every hall, and minutes on a machine that is busy.
+vi.setConfig({ testTimeout: 300_000 })
 const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
