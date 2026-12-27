@@ -311,7 +311,7 @@ export const TOWN_GATE = {
  * `lamp`: its place on the pier in the gate's frame, metres, how long a turn takes, and its light. It opens to him so much sooner that nobody waits longer (TOWN_GATE.comes, 2026-12-27: 44 and 18 metres, till then 36 and
  * 12). Undo: `seconds` and `shuts` 0, `strikes` none.
  */
-export const GATE_WARNS = { seconds: 1.3, shuts: 0.9, strikes: [0, 0.55], lamp: { across: 6.25, out: 2.1, high: 3.2, turnsSeconds: 1.2, power: 11 } } as const
+export const GATE_WARNS = { seconds: 1.3, shuts: 0.9, strikes: [0, 0.55], lamp: { across: 6.05, out: 2.1, high: 3.4, /** So many times as large as one on a lorry, and its light so far out before it: of its own size it was a dot from where he comes, and lit nothing (on the page, 2026-12-27). */ large: 2, throws: 1.6, turnsSeconds: 1.2, power: 34 } } as const
 
 /**
  * The coordinating session's ruling R222 (2026-12-22): the way out's last moment. night-step-52 wrote of the end: "A few
