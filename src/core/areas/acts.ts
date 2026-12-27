@@ -128,6 +128,8 @@ export type AreaAct =
   /** A day of his own named, or named anew; and called off (ownDay.ts). */
   | { readonly do: 'ownDay'; readonly asked: OwnDayAsked }
   | { readonly do: 'noOwnDay' }
+  /** He sits in a ride of his own for the first time (frontSeat.ts, R405). */
+  | { readonly do: 'sits' }
 
 export type AreaRefusal =
   | Refusal
@@ -248,6 +250,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     const why = ownDayRefused(isle, tick, a.asked)
     return why ? no({ code: 'day', why }) : pay(ownDayNamed(isle, a.asked), ownDayM(isle, a.asked) - (ownDayAhead(isle)?.paidM ?? 0))
   }
+  if (a.do === 'sits') return isle.sat === undefined && isle.big?.came != null ? pay({ ...isle, sat: isle.day }, 0) : no({ code: 'same' })
   if (a.do === 'noOwnDay') return ownDayOpen(isle, tick) ? pay(ownDayOff(isle), -ownDayAhead(isle)!.paidM) : no({ code: 'same' })
   if (a.do === 'stone') { const next = stoneAnswered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }

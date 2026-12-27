@@ -48,6 +48,9 @@ drawn is kept and costs nothing, and one that has arrived stays drawn until "Bui
 it (2026-12-24: a player had bought a coaster of $43M by a click to look at his drawing). Until it opens a change is at cost, later any
 tower is moved for a small fee, a line is sold for half, and the last thing done is undone whole for a few seconds.
 
+**Rides that meet** (R405, 2026-12-27). A cable goes over another line's cabins or under them, never through them, nor through its towers and stations; so with a coaster's track, its glass and its station's roof. It turns
+at a tower as far as a cabin can, not back on itself. The hand says which ride is in the way. A line laid before that stays as it is and may be changed. `src/core/frontback/lineAct.ts`, `overhead.ts`.
+
 **Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a
 house. *High* crosses anything, sees five squares to each side, and sees every yard and lane that the ground had hidden.
 
@@ -159,6 +162,8 @@ at any time, so he keeps his good ones. And the Ministry's letter never comes un
 the park. **What ran beside the train by day runs beside it by night**: he taught them that. Let off its brake, the empty train goes
 round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. Built (R344 to R347):
 [`round-13/coaster-night.md`](round-13/coaster-night.md).
+
+**From its front seat** (R405, built 2026-12-27; not a word of this before the night). Once he has lived through the night he may sit in it himself, by daylight and by the evening's lamps: [the ruling](03-rulings-from-the-owner.md).
 
 **On the island** (R358, built 2026-12-24). It counts there for what the island counts: those who want to come, for whom its seats are never too few; the rooms that look out on it; a far place that is known for it, so that
 fewer turn back at the road. His own, brought over on paper or in pieces, draws a quarter more than one built there: they rode it at home, and say so. The hand says each of these before the click, and why where hardly

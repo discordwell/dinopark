@@ -108,6 +108,8 @@ function strut(m: Cut, color: string, a: V, b: V, along: V, width: number, count
 
 export const bent: CoasterHand['bent'] = (m, style, spot, ground, { posts, rails }) => {
   const { ahead, at } = spot, h = at[1] - ground
+  // On the ground itself, or just over a ridge, it lies on that: a post's foot would stand up through it.
+  if (h < 1.6) return
   const yaw = Math.atan2(ahead[0], ahead[2])
   const foot = (x: number): V => [at[0] - Math.cos(yaw) * x, ground, at[2] + Math.sin(yaw) * x]
   if (style === 'steel') {

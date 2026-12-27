@@ -7,7 +7,7 @@
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
-import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, trackFault, type Crossed } from './coasterAct.ts'
+import { besideM, besidesOf, cornerAt, crossedBy, crossesOf, groundOf, needsAt, overFault, overOf, sidesFault, stationCells, STATION_OVER, stepsOf, stood, trackFault, type Crossed } from './coasterAct.ts'
 import { sound, soundAfter } from './tunnel.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
 
@@ -40,7 +40,6 @@ export function chalkGround(c: Pick<Half, 'station' | 'before' | 'after'>): Read
   return out
 }
 
-const STATION_TALL = 15
 const crossedKept = new WeakMap<readonly TrackNode[], { readonly park: FbPark; readonly after: readonly TrackNode[]; readonly crossed: Crossed }>()
 /** The track that stands already, the other coasters' and this one's own two halves. */
 function crossedIn(park: FbPark, h: Half): Crossed {
@@ -49,12 +48,12 @@ function crossedIn(park: FbPark, h: Half): Crossed {
   const all = new Map(crossedBy(park, h.of ?? -1)), ahead = headOf(h).cell, goal = goalOf(h).cell
   const add = (cell: number, low: number, high: number): void => { if (cell !== ahead && cell !== goal) all.set(cell, [...(all.get(cell) ?? []), { low, high }]) }
   const ends = new Set(stationCells(h.station))
-  for (const o of overOf(runFor({ station: h.station, track: h.before })?.points ?? [])) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
+  for (const o of crossesOf(runFor({ station: h.station, track: h.before })?.points ?? [])) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
   for (let i = 1; i < h.after.length; i++) {
     const a = h.after[i - 1]!, p = shapeOf(a, h.after[i]!)
-    if (p) for (const o of overOf(lineOf(a, p, h.after[i]!.up))) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
+    if (p) for (const o of crossesOf(lineOf(a, p, h.after[i]!.up))) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
   }
-  for (const c of ends) add(c, 0, STATION_TALL)
+  for (const c of ends) add(c, 0, STATION_OVER)
   crossedKept.set(h.before, { park, after: h.after, crossed: all })
   return all
 }
@@ -73,7 +72,7 @@ export function fitted(park: FbPark, h: Half, shape: PieceShape, wish: number, e
   let why: Refusal | null = null
   for (const up of exact ? ups.filter((u) => u === wish) : ups) {
     const to = { ...flat, up }, run = runFor({ station: h.station, track: [...h.before, to] })!, q = run.pieces.at(-1)!
-    const fault = overFault(park, overOf(run.points.slice(q.a, q.b + 1)).filter((o) => !(ends.has(o.cell) && (o.cell === from.cell || o.cell === flat.cell))), own, crossed, 0.3)
+    const fault = overFault(park, crossesOf(run.points.slice(q.a, q.b + 1)).filter((o) => !(ends.has(o.cell) && (o.cell === from.cell || o.cell === flat.cell))), own, crossed, 0.3) ?? sidesFault(park, run.points.slice(q.a, q.b + 1), own)
     if (!fault) { const ground = groundOf(park, { ...run, whole: false }, own, h.station); return { to, fault: ground.fault } }
     why ??= fault
   }
@@ -132,6 +131,30 @@ export function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number
   if (!out) {
     const x = W >> 1, y = H >> 1, long = longOf(way, p)
     feet.set(key, (out = overOf(lineOf({ cell: cellOf(x, y), way, up: 1 }, p, 1)).map((o) => ({ dx: xOf(o.cell) - x, dy: yOf(o.cell) - y, from: o.from / long, to: o.to / long }))))
+  }
+  return out
+}
+
+/** And the corners between squares it goes across, from the corner before the square it begins in. */
+const turns = new Map<string, readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[]>()
+function cornersUnder(way: Way8, p: PieceShape): readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[] {
+  const key = `${way}:${p.dx},${p.dy},${p.by}`
+  let out = turns.get(key)
+  if (!out) {
+    const x = W >> 1, y = H >> 1, long = longOf(way, p)
+    turns.set(key, (out = crossesOf(lineOf({ cell: cellOf(x, y), way, up: 1 }, p, 1)).filter((o) => o.cell < 0).map((o) => ({ dx: ((-2 - o.cell) % (W + 1)) - x, dy: Math.floor((-2 - o.cell) / (W + 1)) - y, from: o.from / long, to: o.to / long }))))
+  }
+  return out
+}
+
+/** And the squares its trains lean out over. */
+const sides = new Map<string, ReturnType<typeof footOf>>()
+function besidesUnder(way: Way8, p: PieceShape): ReturnType<typeof footOf> {
+  const key = `${way}:${p.dx},${p.dy},${p.by}`
+  let out = sides.get(key)
+  if (!out) {
+    const x = W >> 1, y = H >> 1, long = longOf(way, p)
+    sides.set(key, (out = besidesOf(lineOf({ cell: cellOf(x, y), way, up: 1 }, p, 1)).map((o) => ({ dx: xOf(o.cell) - x, dy: yOf(o.cell) - y, from: o.from / long, to: o.to / long }))))
   }
   return out
 }
@@ -205,6 +228,14 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
             for (const x of crossed.get(c) ?? []) if (low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track) m = Math.max(m, x.high + COASTER_CLEAR.track)
             if (low < m - 0.2) { ok = false; break }
           }
+          for (const f of ok ? besidesUnder(s.at.way, shape) : []) {
+            const y = metresOf(s.at.up), by = metresOf(up) - y
+            if (Math.min(y + by * f.from, y + by * f.to) < besideM(park, cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy), own)) { ok = false; break }
+          }
+          for (const f of ok ? cornersUnder(s.at.way, shape) : []) {
+            const y = metresOf(s.at.up), by = metresOf(up) - y, a = y + by * f.from, b = y + by * f.to, low = Math.min(a, b), high = Math.max(a, b)
+            if ((crossed.get(cornerAt(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy)) ?? []).some((x) => low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track)) { ok = false; break }
+          }
           if (ok || up >= s.at.up + rise || exact) break
           up++
         }
@@ -228,8 +259,8 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
 export function stands(park: FbPark, h: Half, add: readonly TrackNode[]): boolean {
   const run = runFor({ station: h.station, track: [...h.before, ...add] })
   if (!run) return false
-  const from = run.pieces[h.before.length]?.a ?? 0, ends = new Set(stationCells(h.station)), over = overOf(run.points.slice(from)).filter((o) => !ends.has(o.cell))
-  if (overFault(park, over, h.of ?? -1, crossedIn(park, h), 0.9)) return false
+  const from = run.pieces[h.before.length]?.a ?? 0, ends = new Set(stationCells(h.station)), over = crossesOf(run.points.slice(from)).filter((o) => !ends.has(o.cell))
+  if (overFault(park, over, h.of ?? -1, crossedIn(park, h), 0.9) || sidesFault(park, run.points.slice(from), h.of ?? -1)) return false
   // Its own new pieces over each other.
   for (let i = 0; i < over.length; i++) for (let j = i + 1; j < over.length; j++) { const a = over[i]!, b = over[j]!; if (a.cell === b.cell && b.from - a.to > 1 && b.low < a.high + COASTER_CLEAR.track - 1 && b.high > a.low - COASTER_CLEAR.track + 1) return false }
   return !groundOf(park, { ...run, whole: false }, h.of ?? -1, h.station).fault

@@ -33,6 +33,7 @@ import { createFlutter } from './flutter.ts'
 import { createGardenLayer, fromAfar, isGarden } from './gardenLayer.ts'
 import { framing, glideOn, type Framed, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
+import { clearInside } from './rideRoom.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayPlanner } from './dayPlan.ts'
@@ -596,12 +597,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways = null
       }
       layer.sync(day.park)
+      clearInside(stillRoot, meadow?.rides ?? null)
       island.sync(day.island)
       coats = painted ?? new Map()
       movers.sync(moving)
       ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
-      garden.draw(all.filter(isGarden), seconds, half)
+      const planted = all.filter(isGarden)
+      garden.draw(meadow?.rides?.clears(planted) ?? planted, seconds, half)
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey

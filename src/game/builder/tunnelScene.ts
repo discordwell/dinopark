@@ -9,6 +9,7 @@ import type { Cut, V } from '../../assets/looks/brochure/ink.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cellOf, type FbLine, type FbPark } from '../../core/frontback/park.ts'
 import { homeOf, lineWays } from '../../core/frontback/tunnel.ts'
+import { middleAt } from './rideWays.ts'
 
 type P = { readonly x: number; readonly y: number; readonly h: number }
 /** One tunnel's middle line, `h` metres up the ride in it. */
@@ -21,7 +22,7 @@ export function glassWays(points: readonly (P & { readonly glass?: true })[]): r
   return out.filter((way) => way.length > 1)
 }
 /** And of a line's cable. */
-export const mouthWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly GlassWay[] => lineWays(park, line).map((w) => w.way)
+export const mouthWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly GlassWay[] => lineWays(park, line).map((w) => w.way.map((p) => ({ ...p, ...middleAt(park, line, p.s) })))
 
 const spotsOf = (way: GlassWay): TunnelSpot[] => way.map((p, i): TunnelSpot => {
   const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (b.x - a.x) / l, z = (b.y - a.y) / l

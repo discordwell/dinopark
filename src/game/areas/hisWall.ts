@@ -45,6 +45,8 @@ const CSS = `
 export interface HisCamera {
   on(): boolean
   open(): void
+  /** Holds up a print of a picture he has taken elsewhere, from the front seat of a ride of his (frontSeat.ts), to be hung or thrown away. */
+  holds(url: string): void
   /** Takes the picture, or hangs the print. */
   press(): void
   shut(): void
@@ -79,6 +81,7 @@ export function createHisCamera(overlay: HTMLElement, on: { take(box: DOMRect): 
   return {
     on: () => !el.hidden,
     open() { show(null); el.hidden = false; overlay.classList.add('his-view') },
+    holds(url) { el.hidden = false; overlay.classList.add('his-view'); show(url) },
     press() { if (url === null) show(on.take(sight.getBoundingClientRect())) },
     shut: () => shut(),
     dispose() { overlay.classList.remove('his-view'); style.remove(); el.remove() },

@@ -22,6 +22,7 @@ import {
   stripe,
 } from '../kit.ts'
 import { corner, dressAt, type Dress } from '../corner/index.ts'
+import { OPEN_DECK } from '../day-pen.ts'
 
 // The arcade runs straight through underneath. Leave a slot between the two
 // awnings and in the deck for the independent beacon at the cell centre.
@@ -89,10 +90,10 @@ function scope(m: Cut) {
 }
 
 export default define('platform.viewing', (press, variant) => {
-  const m = new Cut(press), worn = dressAt(variant)
+  const m = new Cut(press), open = variant === OPEN_DECK, worn = open ? null : dressAt(variant)
   if (worn) corner.roof(m, worn, { ridge: 6.63, eave: 5.93, half: 6.52, deep: 2.4, slot: 0.78, stripe: 0.82 })
   for (const s of [-1, 1]) {
-    awning(m, s, worn)
+    if (!open) awning(m, s, worn)
     m.at([s * 3.65, 0, 0], 0, () => planks(m, 5.16, 4.38, 2.83))
     for (const z of [-1.64, 1.64]) {
       m.box(sea, 0, 2.59, z, 2.18, 0.41, 1.11)
@@ -114,6 +115,7 @@ export default define('platform.viewing', (press, variant) => {
         rail(m, 2.91, 2.83, 2.02, 6.24, 5)
         m.at([-3.53, 2.69, 2.08], 0, () => rail(m, 0, 0, 0, 4.8, 4), 1, 0.33)
       }
+      if (open) return
       if (!m.night || s < 0) m.label(badge, 0, 5.78, 2.416, 1.83, 1.73, true)
       m.box(ink, 0, 5.95, 2.22, 12.42, 0.16, 0.19)
       m.box(worn?.board[0] ?? sea, 0, 5.9, 2.22, 2.64, 0.67, 0.12)
@@ -141,7 +143,7 @@ export default define('platform.viewing', (press, variant) => {
     cap(m, 3.73, 0.041, -1.92, 2.85)
   }
   m.shadowShape((a) => {
-    a.box(ink, 0, 5.91, 0, 13, 0.48, 4.75)
+    if (!open) a.box(ink, 0, 5.91, 0, 13, 0.48, 4.75)
     a.box(ink, 0, 2.59, 0, 12.46, 0.44, 4.38)
     for (const s of [-1, 1]) {
       a.box(ink, s * 7.04, 1.19, 0, 1.67, 2.38, 3.6)

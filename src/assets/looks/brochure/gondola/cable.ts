@@ -15,11 +15,15 @@ export function wayPast(before: HungAt | null, at: HungAt, after: HungAt | null)
   return Math.atan2(v[0]!, v[1]!)
 }
 
-/** One span of one cable: from post to post at `side` times the gauge off the middle, hanging `sag` metres in its middle. */
-export function span(m: Cut, ink: string, wide: number, a: V, b: V, sag: number, pieces = 9): void {
-  let p = a
+/** A cable through these places, one after another. */
+export function run(m: Cut, ink: string, wide: number, places: readonly V[]): void {
+  for (let i = 1; i < places.length; i++) m.beam(ink, places[i - 1]!, places[i]!, wide)
+}
+/** One span of one cable: from post to post, `high` metres over the ground at each share of the way. */
+export function span(m: Cut, ink: string, wide: number, a: V, b: V, high: (t: number) => number, pieces = 9): void {
+  let p: V = [a[0], high(0), a[2]]
   for (let i = 1; i <= pieces; i++) {
-    const t = i / pieces, q: V = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]
+    const t = i / pieces, q: V = [a[0] + (b[0] - a[0]) * t, high(t), a[2] + (b[2] - a[2]) * t]
     m.beam(ink, p, q, wide)
     p = q
   }

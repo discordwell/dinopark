@@ -15,7 +15,7 @@ import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST, SHORT } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
-import { CROSSED, EYE, createRideCard, endRow, fareRow, glassRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
+import { CROSSED, EYE, createRideCard, endRow, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
 export interface LineCardView extends RideCardBase {
   /** The standing line, or null for one that is only drawn. */
@@ -96,7 +96,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per)))}.${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? `${esc(LINE_CARD.would(v.build.guests))}.${v.build.says.map((s) => ` ${esc(s)}`).join('')}` : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.takes ? `<p class="said cuts">${esc(v.build.takes)}</p>` : ''}${cutRows(v.build.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
-    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
+    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>${line?.open ? seatRow(v.seat) : ''}`
   const drag = v.told && v.hint && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
   let settings = ''
   if (line && v.told) {

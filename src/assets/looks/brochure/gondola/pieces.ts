@@ -11,7 +11,8 @@ const steel = '#5f7880', boards = '#df9c56', plank = '#f5c682', pane = '#a9e6e1'
 /** The canopy's twelve corners, and the middle it stands over: the deck's, not the footprint's, whose front is stairs. */
 const EAVE = { x: 18.4, z: 15.6, y: 14.2, over: -3 }
 
-function station(m: Cut, c: LineInks): void {
+/** `clear`: whether something may stand at a place of the deck, from so high to so high: no post and no rail where a cabin comes in or goes out (R405). */
+function station(m: Cut, c: LineInks, clear: (x: number, z: number, low: number, top: number) => boolean = () => true): void {
   const { deckM } = GONDOLA.station
   flat(m, '#e7cd98', 0, 0.05, 0, 46, 46)
   // Legs with room between them, a deck, its edge in the towers' colour.
@@ -21,13 +22,15 @@ function station(m: Cut, c: LineInks): void {
   // Stairs down to the path before it, and rails that stop where the cabins and the stairs are.
   for (let i = 0; i < 9; i++) m.box(i % 2 ? cream : gold, 0, deckM - (i + 1) * (deckM / 10) - 0.1, 13.4 + i * 1.05, 11, 0.5, 1.2)
   for (const s of [-1, 1]) {
-    m.beam(sea, [s * 5.8, deckM + 1.6, 12.6], [s * 5.8, 1.6, 23], 0.5)
+    // Its rail from the deck down, or from under the cabins' floors where they go out over the stairs.
+    const from = [12.6, 14, 16, 18].find((z) => clear(s * 5.8, z, deckM - 1, deckM + 2.2) && clear(s * 5.8, z + 1, deckM - 1, deckM + 2.2)) ?? 18, down = (z: number): number => deckM + 1.6 - ((z - 12.6) * deckM) / 10.4
+    m.beam(sea, [s * 5.8, down(from), from], [s * 5.8, 1.6, 23], 0.5)
     m.box(sea, s * 5.8, 1, 22.6, 0.7, 2, 0.7)
-    for (const z of [-17.5, -8, 11.4]) m.box(ink, s * 17.6, deckM + 0.9, z, 0.5, 1.8, 0.5)
-    for (const x of [7, 17.6]) m.box(ink, s * x, deckM + 0.9, 11.6, 0.5, 1.8, 0.5)
-    m.beam(paper, [s * 7, deckM + 1.7, 11.6], [s * 17.6, deckM + 1.7, 11.6], 0.36)
+    for (const z of [-17.5, -8, 11.4]) if (clear(s * 17.6, z, deckM, deckM + 1.8)) m.box(ink, s * 17.6, deckM + 0.9, z, 0.5, 1.8, 0.5)
+    for (const x of [7, 17.6]) if (clear(s * x, 11.6, deckM, deckM + 1.8)) m.box(ink, s * x, deckM + 0.9, 11.6, 0.5, 1.8, 0.5)
+    if ([7, 9, 11, 13, 15, 17].every((x) => clear(s * x, 11.6, deckM + 1.4, deckM + 2))) m.beam(paper, [s * 7, deckM + 1.7, 11.6], [s * 17.6, deckM + 1.7, 11.6], 0.36)
   }
-  for (const x of [-12, 12]) for (const z of [-13, 7]) m.box(paper, x, 10.3, z, 1, 8.6, 1)
+  for (const x of [-12, 12]) for (const z of [-13, 7]) if (clear(x, z, deckM, 14)) m.box(paper, x, 10.3, z, 1, 8.6, 1)
   // The canopy: a ride's roof, ringed in the cabins' cloth, a lamp at each corner of its eave.
   const ring = (y: number, share: number): [number, number, number, number, number] => [y, EAVE.x * share, EAVE.z * share, 0, EAVE.over]
   m.lathe((_, row) => [c.towers, c.cabins, paper, c.cabins][row] ?? c.cabins, [ring(EAVE.y, 1), ring(EAVE.y + 0.6, 1), ring(EAVE.y + 1.6, 0.88), ring(EAVE.y + 4.4, 0.57), ring(EAVE.y + 6, 0.03)], 12)
@@ -45,30 +48,33 @@ function wheel(m: Cut, c: LineInks): void {
   m.post(c.towers, 0, 12.4, 0, 0.42, 3.8)
 }
 
-function tower(m: Cut, high: boolean, c: LineInks): void {
+function tower(m: Cut, high: boolean, c: LineInks, gauge: number = GONDOLA.gaugeM): void {
   const h = GONDOLA.headM[high ? 'high' : 'low']
   m.box(steel, 0, 0.55, 0, 5.2, 1.1, 5.2)
   if (!high) {
-    // A broad gantry one can see through.
-    for (const x of [-2.25, 2.25]) { m.box(c.towers, x, h / 2 - 0.1, 0, 1, h - 1.4, 1); m.beam(paper, [x, 1.15, -1.8], [x * 0.7, h - 1.5, -0.7], 0.3) }
-    m.box(paper, 0, h - 1.45, 0, 7.15, 0.35, 1.65)
-    for (const s of [-1, 1]) m.beam(c.towers, [s * 2.25, 3.1, 0], [-s * 2.25, h - 1.45, 0], 0.27)
+    // A broad gantry one can see through, drawn in to a slim neck before a cabin's floor is reached: it had gone through both legs on its way past (R405).
+    const neck = h - 7.5
+    for (const x of [-1, 1]) { m.beam(c.towers, [x * 2.45, 1, 0], [x * 0.62, neck, 0], 0.9, 0.9); m.box(c.towers, x * 0.5, (neck + h) / 2, 0, 0.55, h - neck, 0.8); m.beam(paper, [x * 2.45, 1.15, -1.8], [x * 0.7, neck, -0.5], 0.3) }
+    m.box(paper, 0, neck - 0.1, 0, 3, 0.4, 1.65)
+    for (const s of [-1, 1]) m.beam(c.towers, [s * 2.2, 2.4, 0], [-s * 0.95, neck - 0.6, 0], 0.27)
   } else {
     // A mast that tapers, stayed at its four corners, with a light on its head.
-    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [23.8, 0.88, 0.88], [25.7, 0.7, 0.7]], 8)
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.beam(c.towers, [sx * 2.45, 1.2, sz * 2.35], [sx * 0.72, h - 1.3, sz * 0.72], 0.28)
-    m.box(c.lamps, 0, h + 0.3, 0, 0.9, 0.75, 0.9)
-    m.post(c.lamps, 0, h + 1.05, 0, 0.22, 0.9, 0.12)
+    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [16.8, 1.05, 1.05], [18.6, 0.58, 0.58], [27, 0.48, 0.48]], 8)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.beam(c.towers, [sx * 2.45, 1.2, sz * 2.35], [sx * 0.72, h - 9.6, sz * 0.72], 0.28)
+    m.box(c.lamps, 0, h + 0.95, 0, 0.9, 0.75, 0.9)
+    m.post(c.lamps, 0, h + 1.7, 0, 0.22, 0.9, 0.12)
   }
-  m.box(c.towers, 0, h - 0.55, 0, 9.1, 1.1, 1.35)
+  // Its arms over the cables: a cabin on its way up from here went through them with its roof (R405).
+  m.box(c.towers, 0, h + 0.35, 0, gauge * 2 + 2.7, 0.7, 1.35)
   for (const s of [-1, 1]) {
-    m.box(ink, s * GONDOLA.gaugeM, h - 0.1, 0, 0.6, 0.7, 2.8)
-    for (const z of [-0.8, 0.8]) m.box(ink, s * GONDOLA.gaugeM, h + 0.1, z, 0.9, 0.9, 0.9)
-    m.box(c.lamps, s * 4.15, h - 0.47, 0, 0.85, 0.85, 1.5)
+    m.box(ink, s * gauge, h + 0.3, 0, 0.6, 0.6, 2.8)
+    for (const z of [-0.8, 0.8]) m.box(ink, s * gauge, h + 0.45, z, 0.9, 0.9, 0.9)
+    m.box(c.lamps, s * (gauge + 0.95), h + 0.35, 0, 0.85, 0.75, 1.5)
   }
-  // Its ladder, up the side the arm leaves free.
-  for (const x of [-2.75, -1.75]) m.beam(c.towers, [x, 1.1, 2.35], [x, h - 1.35, 2.35 - (high ? 1.2 : 0)], 0.17)
-  for (let y = 2; y < h - 1.5; y += 1.45) m.box(c.lamps, -2.25, y, 2.35 - (high ? (1.2 * (y - 1.1)) / (h - 2.4) : 0), 1.05, 0.16, 0.16)
+  // Its ladder, up the middle to under the cabins.
+  const till = high ? h - 9.8 : h - 8.2
+  for (const x of [-0.5, 0.5]) m.beam(c.towers, [x, 1.1, 2.35], [x, till, 2.35 - (high ? 1 : 1.4)], 0.17)
+  for (let y = 2; y < till; y += 1.45) m.box(c.lamps, 0, y, 2.35 - ((high ? 1 : 1.4) * (y - 1.1)) / (till - 1.1), 1.05, 0.16, 0.16)
   m.shadowShape((p) => {
     if (high) p.box(ink, 0, h / 2, 0, 2.8, h, 2.8)
     else p.box(ink, 0, h / 2, 0, 5.3, h, 1.5)

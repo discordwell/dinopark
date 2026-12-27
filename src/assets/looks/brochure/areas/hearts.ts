@@ -123,7 +123,7 @@ function halt(m: Cut) {
   m.disc('#e8d9a8', 0, 0.06, -9, 9, 6, 14); m.post(green, 0, 2, -9, 5, 4, 3, 8); m.post('#e8583f', 0, 4.6, -9, 3, 1.6, 2, 8)
   m.box(paper, 0, 6, 10, 30, 12, 7); m.box(glass, 0, 7, 13.7, 24, 7, 0.6)
   roof(m, red, 0, 12, 10, 38, 17, 6)
-  for (const s of [-1, 1]) { m.box(gold, s * 18, 5, 17, 1.4, 10, 1.4); flag(m, s * 18, 8, 17, s > 0 ? gold : blue) }
+  for (const s of [-1, 1]) { m.box(gold, s * 15, 5, 17, 1.4, 10, 1.4); flag(m, s * 15, 8, 17, s > 0 ? gold : blue) }
   m.shadowShape((p) => p.box(ink, 0, 8, 10, 34, 15, 11))
 }
 

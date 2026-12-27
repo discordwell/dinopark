@@ -24,7 +24,7 @@ export interface TrackSpot { readonly at: V; readonly ahead: V; readonly right: 
 
 export interface CoasterHand {
   /** A station, 48 by 48, at the middle of its footprint: guests come up its stairs from the path at +Z (the middle of it) to a deck at `deckM`; the track runs through it along X at z `trackZ`, its rails (not drawn here) at `railM`. Nothing between y 3 and y 10 within 3 m of the track's middle. */
-  station(m: Cut, style: CoasterStyle, ink: CoasterInks): void
+  station(m: Cut, style: CoasterStyle, ink: CoasterInks, /** Whether a post may stand at a place of it, from so high to so high. */ clear?: (x: number, z: number, low: number, top: number) => boolean): void
   /** The rails and what they lie on, from the first place to the last, about 3 m apart; closed where the first is the last. */
   track(m: Cut, style: CoasterStyle, spots: readonly TrackSpot[], ink: CoasterInks): void
   /** A band between the rails, over what `track` has drawn: the chalk's, in the ink of the train's speed there. */
@@ -35,6 +35,8 @@ export interface CoasterHand {
   bent(m: Cut, style: CoasterStyle, spot: TrackSpot, ground: number, ink: CoasterInks): void
   /** One car, its wheels on the rails at y 0, +Z ahead, 4.8 m long and 3 m wide, four seats in two rows. `front`: the first, which has a place for a head to stand on at `nose`. At most two meshes and 300 triangles. */
   car(press: Press, front: boolean, ink: CoasterInks): AssetInstance
+  /** The front car as whoever sits in its front row sees it (R405): the same, its bow lower. */
+  seat(press: Press, ink: CoasterInks): AssetInstance
   /** Where the `k`th of a car's four people sits, in the car's own metres: his feet. */
   readonly seats: readonly V[]
   /** Where the animal's head stands on the front car. */
