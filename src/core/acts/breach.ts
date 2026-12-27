@@ -15,6 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { standClear } from '../breach/animals/standClear.ts'
 import { goesAbout } from '../breach/animals/knowsHim.ts'
 import { begunAgain, doneBy } from '../journey/deeds.ts'
+import { stepAgain } from '../breach/animals/again.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -512,6 +513,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
   b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b, at, b.tick))
+  // R431: those he left behind go on to where he will come by.
+  if (act.journey?.hunters?.heads !== undefined) b = stepAgain(level, b)
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
   b = stepFinds(level, b, events)
