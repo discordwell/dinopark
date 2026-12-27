@@ -97,6 +97,7 @@ const HANDS_CUE: Readonly<Record<Extract<GameEvent, { kind: 'hands' }>['did'], r
   shut: ['revolver.shut', 'magazine.in'],
   cases: ['revolver.cases', 'revolver.cases'],
   round: ['revolver.round', 'revolver.round'],
+  turn: ['revolver.turn', 'revolver.turn'],
   stick: ['lever.stick', 'lever.stick'],
   give: ['lever.give', 'lever.give'],
 }

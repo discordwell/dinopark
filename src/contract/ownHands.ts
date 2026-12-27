@@ -7,7 +7,7 @@
  *
  * Eye space: the camera's own (x right, y up, -z ahead), metres, the eye at the origin.
  */
-import type { SiteCell, Tick } from './ids.ts'
+import type { PenId, SiteCell, Tick } from './ids.ts'
 import type { Vec3 } from './view.ts'
 import type { Gun } from './way.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
@@ -56,18 +56,22 @@ export interface OwnHands {
   readonly hammer: number
   /** The trigger drawn back, 0 to 1 (a double-action pull lifts the hammer and turns the cylinder with it). */
   readonly trigger: number
-  /** Chambers the cylinder has turned since the night began; whole at rest, between as it turns. */
+  /** Chambers the cylinder has turned since the night began. */
   readonly turned: number
-  /** The six in the order they come up: the first is under the hammer at the next fall. */
+  /** How far it stands turned on from where `chambers` has it, in chambers: 1 with the hammer back, between as it is pulled or turned by hand, below 0 as it is turned back. */
+  readonly turn: number
+  /** The six in the order they come up: the first comes under the hammer at the next fall, and, the cylinder open, is the one before his thumb. The last is under the hammer now. */
   readonly chambers: readonly Chamber[]
   /** Seconds since the last shot (flash, smoke, the hands' own give on top of `aim`), or null long after. */
   readonly shot: number | null
   /** The cylinder swung out and held up to be looked into, both hands on the gun: 0 shut, 1 open with the six chambers' mouths and rims facing the eye. */
   readonly open: number
-  /** What the left hand does at the open cylinder: the rod pushed and the fired cases dropped, or one loose round brought to chamber `chamber` (index into `chambers`) and seated at share 1. Null: it only holds it. */
-  readonly loading: { readonly of: 'cases' | 'round'; readonly share: number; readonly chamber: number } | null
-  /** Loose rounds left to load, lying in the left palm while the cylinder is open. */
-  readonly loose: number
+  /** What the left hand does at the open cylinder: strikes the rod and goes to the coat for rounds, or brings one to the chamber before his thumb, home at share 1. Null: it only holds it. */
+  readonly loading: { readonly of: 'cases' | 'round'; readonly share: number } | null
+  /** Loose rounds lying in the left palm while the cylinder is open, the one between his fingers with them. */
+  readonly palm: number
+  /** Where fired cases have fallen from the cylinder, near enough to be seen, and how long ago: the floor under him then (the world's), the way he faced, and the chambers they stood in. Absent: none. */
+  readonly cases?: readonly { readonly id: number; readonly at: Vec3; readonly yaw: number; readonly seconds: number; readonly from: readonly number[] }[]
   /** The rifle's magazine drawn and turned to be looked at: `out` 0 seated to 1 held up beside the gun, its slot showing brass for `rounds` of `holds`. Null: not looking. */
   readonly magazine: { readonly out: number; readonly rounds: number; readonly holds: number } | null
   readonly reach: Reach | null
@@ -142,10 +146,20 @@ export interface HandsState {
   readonly pressed?: true
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
+  /** Turned by hand: how far on (or back, below 0) from where `chambers` has it, less than one chamber. Absent: it stands. */
+  readonly turn?: number
+  /** Rounds in the left palm, fetched from the coat and not yet in the gun. They are still counted in `loose`. Absent: it has not been there. */
+  readonly palm?: number
+  /** A shot was wanted with the cylinder or the magazine out: it shuts at once, and stays shut till the key is let go of. Absent: not. */
+  readonly snaps?: true
+  /** The fired cases he has dropped, the newest last (LOOK_IN.lots). Absent: none. */
+  readonly dropped?: readonly DroppedCases[]
   /** R381: what he took up goes into his empty revolver by itself: at it from tick `from` on, and the gun he had in hand before (`back`) comes up again after it (breach/ownHands.ts fillsOn). Absent: nothing to do. */
   readonly fills?: { readonly from: number; readonly back: Gun }
   /** R381: the hand lamp he has found (breach/handLamp.ts): whether it burns, since when, and whether he has ever worked its key. Absent: he has none. */
   readonly lamp?: { readonly on: boolean; readonly at: Tick; readonly told?: true }
+  /** 656: Q or R pressed while his hands were at something else, and not yet carried out (breach/keptPress.ts). Absent: nothing is. */
+  readonly owed?: 'swap' | 'open'
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
@@ -182,6 +196,16 @@ export interface HandsState {
   readonly lampTold?: true
   /** 594: he has said what a bandage is, over the first he took. Absent: not. */
   readonly rollTold?: true
+}
+
+/** Fired cases struck out of the cylinder: when and where he stood, as the player has it, and the chambers they came from. */
+export interface DroppedCases {
+  readonly tick: Tick
+  readonly at: Vec2
+  readonly yaw: number
+  readonly feet?: number
+  readonly underground: PenId | null
+  readonly from: readonly number[]
 }
 
 /**

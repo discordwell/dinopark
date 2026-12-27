@@ -121,6 +121,8 @@ export function inTheHands(c: number, loads = 0): EntityView[] {
 
 /** fp.revolver's variant with its cylinder out and its rounds beside it. */
 const OPEN_ON_THE_COUNTER = 1
+/** Of TAKING_UP.roundSeconds, so much for the round and the rest for the turn after it. */
+const HOME = 0.76
 /** Where the gun lies on the counter as the hand closes on it, from the eye there (pistol.ts `wield`, fp.revolver's own offset). */
 const LAY = { at: { x: 0.058, y: -0.154, z: -0.581 }, turn: [0, 1.42, 0] } as const
 
@@ -134,6 +136,8 @@ export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHands
   const full = T.liftSeconds + six * T.roundSeconds
   const up = full + T.shutSeconds
   const share = (from: number, seconds: number): number => Math.max(0, Math.min(1, (u - from) / seconds))
+  // Each goes into the chamber before his thumb, and the cylinder is turned on by one (cylinder.ts).
+  const part = r < 0 || r >= six ? null : r - inIt, turns = part !== null && part >= HOME, last = inIt + (turns ? 1 : 0)
   return {
     ...idle,
     gun: 'revolver',
@@ -143,12 +147,13 @@ export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHands
     aim: { yaw: 0, pitch: 0 },
     hammer: 0,
     trigger: 0,
-    turned: 0,
+    turned: inIt,
+    turn: turns ? (part - HOME) / (1 - HOME) : 0,
     shot: null,
-    chambers: Array.from({ length: six }, (_, i) => (i < inIt ? 'live' : 'empty')),
+    chambers: Array.from({ length: six }, (_, i) => (i >= six - inIt || (turns && i === 0) ? 'live' : 'empty')),
     open: 1 - share(full, T.shutSeconds),
-    loading: r >= 0 && r < six ? { of: 'round', share: r - Math.floor(r), chamber: inIt } : null,
-    loose: six - inIt,
+    loading: part === null || turns ? null : { of: 'round', share: part / HOME },
+    palm: six - last,
     magazine: null,
     reach: null,
     took: null,

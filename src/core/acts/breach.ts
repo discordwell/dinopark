@@ -80,6 +80,7 @@ import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
+import { keepsPress } from '../breach/keptPress.ts'
 import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { knowsOfOne, stepArm, stepAsked, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
@@ -168,6 +169,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   b = stepLamp(b, input, events)
+  ;[b, input] = keepsPress(b, input)
   input = rideInput(b, input)
   ;[b, input] = withBottle(level, b, input, events)
   ;[b, input] = fillsOn(b, input)

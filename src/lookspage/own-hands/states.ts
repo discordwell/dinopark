@@ -2,8 +2,8 @@ import type { OwnHands } from '../../contract/ownHands.ts'
 
 /** lane/no-screen: what the hands can be asked to do, one frame each, for the look page and tools/look/own-hands.ts. */
 export const REST: OwnHands = {
-  gun: 'revolver', drawn: 1, raised: 0, aim: { yaw: 0, pitch: 0 }, hammer: 0, trigger: 0, turned: 0,
-  chambers: ['live', 'live', 'live', 'live', 'live', 'live'], shot: null, open: 0, loading: null, loose: 0, magazine: null,
+  gun: 'revolver', drawn: 1, raised: 0, aim: { yaw: 0, pitch: 0 }, hammer: 0, trigger: 0, turned: 0, turn: 0,
+  chambers: ['live', 'live', 'live', 'live', 'live', 'live'], shot: null, open: 0, loading: null, palm: 0, magazine: null,
   reach: null, took: null, walk: { metres: 0, pace: 'still' }, low: 0, seconds: 3, hurt: false, binding: null, bound: false,
 }
 const two: OwnHands['chambers'] = ['live', 'live', 'spent', 'spent', 'spent', 'spent']
@@ -25,15 +25,15 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   shot1: { raised: 1, shot: 0.12, aim: { yaw: -0.012, pitch: 0.09 }, chambers: ['live', 'live', 'live', 'live', 'live', 'spent'] },
   shot2: { raised: 1, shot: 0.4, aim: { yaw: 0, pitch: 0.012 }, chambers: ['live', 'live', 'live', 'live', 'live', 'spent'] },
   hipshot: { shot: 0, aim: { yaw: 0, pitch: 0.16 } },
-  open1: { open: 0.35, loose: 4 },
-  open2: { open: 0.7, loose: 4, chambers: two },
-  full: { open: 1, loose: 2 },
-  two4: { open: 1, loose: 4, chambers: two },
-  none: { open: 1, loose: 0, chambers: ['spent', 'spent', 'spent', 'spent', 'spent', 'spent'] },
-  cases: { open: 1, loose: 4, chambers: two, loading: { of: 'cases', share: 0.45, chamber: 2 } },
-  round1: { open: 1, loose: 4, chambers: ['live', 'live', 'empty', 'empty', 'empty', 'empty'], loading: { of: 'round', share: 0.4, chamber: 2 } },
-  round2: { open: 1, loose: 4, chambers: ['live', 'live', 'empty', 'empty', 'empty', 'empty'], loading: { of: 'round', share: 0.75, chamber: 2 } },
-  mixed: { open: 1, loose: 1, chambers: ['live', 'live', 'live', 'empty', 'empty', 'empty'] },
+  open1: { open: 0.35, palm: 4 },
+  open2: { open: 0.7, palm: 4, chambers: two },
+  full: { open: 1, palm: 2 },
+  two4: { open: 1, palm: 4, chambers: two },
+  none: { open: 1, palm: 0, chambers: ['spent', 'spent', 'spent', 'spent', 'spent', 'spent'] },
+  cases: { open: 1, palm: 4, chambers: two, loading: { of: 'cases', share: 0.45 } },
+  round1: { open: 1, palm: 4, chambers: ['empty', 'empty', 'empty', 'empty', 'live', 'live'], loading: { of: 'round', share: 0.4 } },
+  round2: { open: 1, palm: 4, chambers: ['empty', 'empty', 'empty', 'empty', 'live', 'live'], loading: { of: 'round', share: 0.75 } },
+  mixed: { open: 1, palm: 1, chambers: ['live', 'live', 'live', 'empty', 'empty', 'empty'] },
   // 592: tapped at and not held: it has hold of it, and slides off.
   ...Object.fromEntries((['lever', 'crank'] as const).flatMap((grip) => ([['Holds', 1, 0], ['Slides', 0.4, 0.6], ['Off', 0, 1]] as const).map(([name, g, slip]) => [`${grip}${name}`, { reach: { grip, at: at(-0.12, -0.13, -0.7), share: 1, done: null, strain: 0.6 * g, tries: { grip: g, slip, pull: 0 } } }]))),
   // 555: laid on the edge of what holds him.

@@ -61,17 +61,29 @@ export const AIM = {
 
 /**
  * R238: the cylinder looked into. The key held (R): it swings out in `openSeconds`, is looked at for `lookSeconds`, and then
- * loading begins by itself: the fired cases pushed out in `casesSeconds` if there are any, then one loose round every
- * `roundSeconds`, as long as the key is held, there is a round in the coat and a chamber for it. Let go at any time and it
- * shuts in `shutSeconds` with what is in it. Both hands: no shot, no run, no use meanwhile. A whole reload is
- * 0.55 + 0.8 + 0.5 + 6 x 0.8 + 0.35, seven seconds. The rifle's magazine is drawn and looked at the same way, and never loads (a rack does).
+ * loading begins by itself, as long as the key is held, there is a round in the coat and a chamber for it. Let go at any time and it
+ * shuts in `shutSeconds` with what is in it. Both hands: no run, no use meanwhile. The rifle's magazine is drawn and looked at the same way, and never loads (a rack does).
+ *
+ * The owner, 2026-12-27: "loading bullets into the revolver being off ... the FPS needs to be a polished game that works as a standalone". It is done as a man does it with a
+ * swing-out magnum. Fired cases in it: the muzzle goes up, his palm strikes the rod once at `strikeAt`, those that are spent fall out, the muzzle comes down and his hand is back
+ * from the coat with a palm of rounds, `casesSeconds` in all. Then a round every `roundSeconds`, always into the one chamber before his thumb, heard to slide `slideSeconds` before
+ * it is home, and the cylinder is turned on by one, a click, in `turnSeconds`. A shot wanted shuts it in `snapSeconds`, whatever he is at. A whole reload is seven seconds, as it was:
+ * 0.55 + 0.7 + 1.1 + 6 x (0.56 + 0.16) + 0.35.
  */
 export const LOOK_IN = {
   openSeconds: 0.55,
-  lookSeconds: 0.8,
-  casesSeconds: 0.5,
-  roundSeconds: 0.8,
+  lookSeconds: 0.7,
+  casesSeconds: 1.1,
+  strikeAt: 0.44,
+  roundSeconds: 0.56,
+  slideSeconds: 0.1,
+  turnSeconds: 0.16,
   shutSeconds: 0.35,
+  snapSeconds: 0.2,
+  /** The cylinder is back in its frame, and turns no more, from this share of open down. */
+  closedAt: 0.3,
+  /** So many of the lots of cases he has dropped still lie there, the oldest gone first. */
+  lots: 8,
 } as const
 
 /**

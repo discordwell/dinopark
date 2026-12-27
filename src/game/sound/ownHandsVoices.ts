@@ -112,6 +112,10 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     noise(s, s.t, v.slide.seconds).connect(filter(s.ctx, 'bandpass', v.slide.hz, v.slide.q)).connect(e).connect(s.out)
     knock(later(s, v.seat.at), v.seat.hz, v.seat.seconds, v.seat.gain, v.seat.q)
   },
+  'revolver.turn': (given) => {
+    const [s, v] = [into(given, H.turn.level), H.turn]
+    v.at.forEach((at, i) => knock(later(s, at), v.hz[i]!, v.seconds, v.gain[i]!, v.q))
+  },
   // The rifle's magazine drawn and seated: the latch and the box, as its reload's pieces sound (VOICES.reload), one catch each.
   'magazine.out': (given) => {
     const s = into(given, 1.3)

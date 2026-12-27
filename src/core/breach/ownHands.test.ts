@@ -7,7 +7,7 @@ import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type H
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, Seed, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { AIM, ARM, LOOK_IN, LOOSE, REVOLVER } from '../data/ownHands.ts'
+import { AIM, ARM, BINDING, LOOK_IN, LOOSE, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -158,7 +158,7 @@ describe('the cylinder looked into and loaded', () => {
 
   it('held on, the cases fall out and rounds go in one at a time; let go after two, there are four in it and three in the coat', () => {
     const loading = run(two, { open: true }, ticks(20), (a) => a.breach.rounds === 4)
-    expect(kinds(loading.events, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['open', 'cases', 'round', 'round'])
+    expect(kinds(loading.events, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['open', 'cases', 'turn', 'turn', 'round', 'turn', 'round'])
     const shut = run(loading.act, {}, ticks(1)).act.breach
     expect(shut.rounds).toBe(4)
     expect(shut.hands!.loose).toBe(3)
@@ -194,11 +194,47 @@ describe('the cylinder looked into and loaded', () => {
     expect([shut.hands!.open, shut.rounds]).toEqual([0, 3])
   })
 
-  it('takes both hands: no shot, no run, no lever while it is open', () => {
+  it('takes both hands: no run and no lever while it is open', () => {
     const open = run(two, { open: true }, ticks(1)).act
-    const tried = run(open, { open: true, fire: true, sprint: true, moveZ: 1 }, ticks(1))
-    expect(kinds(tried.events, 'shot', 'dryFire')).toHaveLength(0)
-    expect(tried.act.breach.player.stance).toBe('walk')
+    expect(run(open, { open: true, sprint: true, moveZ: 1 }, ticks(1)).act.breach.player.stance).toBe('walk')
+  })
+
+  // The owner, 2026-12-27: "loading bullets into the revolver being off". Until then the trigger did nothing with the cylinder out.
+  it('a shot in need shuts it at once, wherever he is with it, and goes with that one press; R held on does not open it again till it is let go of', () => {
+    for (const at of [0.3, 1, 1.4, 2.2, 2.7, 3]) {
+      const open = run(two, { open: true }, ticks(at)).act, live = open.breach.rounds
+      const shot = run(step(open, { open: true, fire: true }).act, { open: true }, ticks(1), (_, e) => kinds(e, 'shot').length > 0)
+      expect([at, shot.act.breach.rounds]).toEqual([at, live - 1])
+      expect(shot.ticks / TICK_HZ).toBeLessThan(LOOK_IN.snapSeconds + REVOLVER.pullSeconds + 0.1)
+      const held = run(shot.act, { open: true }, ticks(1)).act
+      expect(held.breach.hands!.open).toBe(0)
+      expect(run(run(held, {}, 2).act, { open: true }, ticks(LOOK_IN.openSeconds) + 1).act.breach.hands!.open).toBe(1)
+    }
+  })
+
+  it('each round goes into the chamber before his thumb, the cylinder is turned on a click for each, and stopped after any of them a live one comes up next', () => {
+    for (const left of [0, 1, 2]) for (let goes = 1; goes + left <= 6; goes++) {
+      let act = withHands(out, { chambers: Array.from({ length: 6 }, (_, i) => (i < left ? 'live' : 'spent') as 'live' | 'spent'), loose: 6 }, { rounds: left })
+      for (let n = 0; n < ticks(20) && act.breach.rounds < left + goes; n++) {
+        const was = act.breach, now = step(act, { open: true })
+        if (now.act.breach.rounds > was.rounds) expect(was.hands!.chambers[0]).toBe('empty')
+        act = now.act
+      }
+      const { act: shut, events } = run(act, {}, ticks(1)), h = shut.breach.hands!
+      expect([left, goes, h.chambers[0], h.chambers.filter((c) => c === 'live').length, h.loose, h.turn, h.palm]).toEqual([left, goes, 'live', left + goes, 6 - goes, undefined, undefined])
+      expect(kinds(events, 'hands').at(-1)).toMatchObject({ did: 'shut' })
+      // As many shots as rounds, and not a click between them.
+      expect(h.chambers.lastIndexOf('live')).toBe(left + goes - 1)
+    }
+  })
+
+  it('only the spent cases fall, once, and lie where he stood', () => {
+    const fell = run(two, { open: true }, ticks(3)), lots = fell.act.breach.hands!.dropped!
+    expect(kinds(fell.events, 'hands').filter((e) => e.kind === 'hands' && e.did === 'cases')).toMatchObject([{ count: 4 }])
+    expect(lots.map((d) => [d.at, d.from])).toEqual([[two.breach.player.at, [2, 3, 4, 5]]])
+    const seen = breachView(fell.act, []).hands!.cases!
+    expect(seen).toHaveLength(1)
+    expect(seen[0]!.at.y).toBeCloseTo(groundAt(two.level, two.breach.player.at), 2)
   })
 
   it('puts the map down for it, and for the sights', () => {
@@ -206,6 +242,50 @@ describe('the cylinder looked into and loaded', () => {
     expect(up.breach.map!.raisedSeconds).toBeGreaterThan(0)
     expect(step(up, { map: true, open: true }).act.breach.map!.raisedSeconds).toBe(0)
     expect(step(up, { map: true, aim: true }).act.breach.map!.raisedSeconds).toBe(0)
+  })
+})
+
+// Playtest far-11, 2026-12-27 (656), wounded, a raptor round him, the revolver just fired: "my Q came through only the second time"; "in a fight one forgives it hardly".
+describe('a key pressed for his hands is kept till they are free', () => {
+  const both = withHands(out, { chambers: Array(6).fill('live') as 'live'[], loose: 3 }, { rounds: 6, mapNight: { ...out.breach.mapNight!, gun: 'pistol', holstered: { gun: 'rifle', rounds: 3 } } })
+  const gun = (a: BreachAct) => a.breach.mapNight!.gun, changed = ticks(SWAP.seconds) + 1
+  /** Q for one tick, then `hold`. */
+  const q = (act: BreachAct, hold: Hold = {}, n = changed) => run(step(act, { ...hold, swap: true }).act, hold, n)
+
+  it('Q at any tick from the trigger on changes the gun, and a shot does not hold it up', () => {
+    for (let after = 0; after <= ticks(REVOLVER.pullSeconds + REVOLVER.againSeconds) + 1; after++) {
+      const { act, events } = q(run(step(both, { fire: true }).act, {}, after).act, {}, changed + ticks(REVOLVER.pullSeconds))
+      expect([after, gun(act), act.breach.hands!.swap]).toEqual([after, 'rifle', undefined])
+      expect(kinds(events, 'drawn'), `${after} ticks after`).toHaveLength(1)
+    }
+  })
+  it('with the cylinder out it is shut at once for it, R held or not, and no round is lost', () => {
+    const some = withHands(both, { chambers: ['live', 'spent', 'spent', 'spent', 'spent', 'spent'] }, { rounds: 1 })
+    for (const at of [0.2, 0.6, 1.5, 2.6, 3.1]) for (const hold of [{}, { open: true }]) {
+      const opened = run(some, { open: true }, ticks(at)).act, { act } = q(opened, hold, changed + ticks(LOOK_IN.snapSeconds) + 1), h = act.breach.hands!
+      expect([at, gun(act), h.open, act.breach.mapNight!.holstered!.rounds + h.loose]).toEqual([at, 'rifle', 0, 4])
+    }
+  })
+  it('with the paper up it goes down for it; at a lever, or with a dressing half on, it comes when he has done', () => {
+    expect(gun(q(run(both, { map: true }, ticks(1)).act, { map: true }).act)).toBe('rifle')
+    const relay = both.level.relays.find((r) => r.id === doorRelaysOf(both.level)[0])!, pulls = q(run(stood(both, leverStand(relay), relay.box), { use: true }, 10).act, { use: true }, 20).act
+    expect(gun(pulls)).toBe('pistol')
+    expect(gun(run(pulls, {}, changed).act)).toBe('rifle')
+    const binds = q(withHands(both, { binding: 10 }), {}, 20).act
+    expect(gun(binds)).toBe('pistol')
+    expect(gun(run(binds, {}, ticks(BINDING.seconds) + changed).act)).toBe('rifle')
+  })
+  it('while they change already he is asking for the one he had; but never back to an empty one, which he changed from', () => {
+    expect(gun(q(run(step(both, { swap: true }).act, {}, 5).act, {}, 2 * changed).act)).toBe('pistol')
+    const dry = withHands(both, { chambers: Array(6).fill('spent') as 'spent'[] }, { rounds: 0 }), clicked = run(step(dry, { fire: true }).act, {}, ticks(REVOLVER.pullSeconds) + 4).act
+    expect(clicked.breach.hands!.swap?.to).toBe('rifle')
+    expect(gun(q(clicked, {}, 2 * changed).act)).toBe('rifle')
+  })
+  it('R tapped while they change, or as he pulls, opens what he then has; Q with one gun is not kept for the day he finds another', () => {
+    expect(kinds(run(step(run(step(both, { swap: true }).act, {}, 5).act, { open: true }).act, {}, 2 * changed).events, 'hands')[0]).toMatchObject({ did: 'open', gun: 'rifle' })
+    expect(kinds(run(step(step(both, { fire: true }).act, { open: true }).act, {}, ticks(1)).events, 'hands')[0]).toMatchObject({ did: 'open', gun: 'pistol' })
+    const { holstered, ...one } = both.breach.mapNight!, alone = q({ ...both, breach: { ...both.breach, mapNight: one } }, {}, 3).act
+    expect(gun(run({ ...alone, breach: { ...alone.breach, mapNight: { ...alone.breach.mapNight!, holstered: holstered! } } }, {}, changed).act)).toBe('pistol')
   })
 })
 
@@ -293,7 +373,7 @@ describe('rounds taken up go into an empty revolver by themselves', () => {
   it('with the long gun in hand: the revolver comes out, is opened, filled and shut, and the long gun is back', () => {
     const { act, events } = run(taken(slung), {}, ticks(12))
     expect(has(act)).toEqual(filled)
-    expect(kinds(events, 'hands', 'drawn').map((e) => (e.kind === 'hands' ? e.did : e.kind === 'drawn' ? e.gun : ''))).toEqual(['pistol', 'open', 'cases', ...Array(lying.rounds).fill('round'), 'shut', 'rifle'])
+    expect(kinds(events, 'hands', 'drawn').map((e) => (e.kind === 'hands' ? e.did : e.kind === 'drawn' ? e.gun : '')).filter((did) => did !== 'turn')).toEqual(['pistol', 'open', 'cases', ...Array(lying.rounds).fill('round'), 'shut', 'rifle'])
     expect(run(act, {}, ticks(5)).events.filter((e) => e.kind === 'hands' || e.kind === 'drawn')).toEqual([])
   })
   it('a dry long gun is not taken back up', () => {

@@ -3,7 +3,7 @@ import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, SKIN, type HandPose } from './hand.ts'
-import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
+import { chamberAt, createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
 import { BOTTLE, cutBottle } from './bottle.ts'
@@ -398,7 +398,7 @@ export function createHands(press: Press): OwnHandsRig {
         // The hammer falls as the shot goes: with none under way it is down.
         revolver.hammer.rotation.x = HAMMER.falls * lift
         revolver.trigger.rotation.x = TRIGGER.draws * Math.max(h.trigger, h.hammer * 0.45)
-        revolver.cylinder.rotation.z = (tau / 6) * lift
+        revolver.cylinder.rotation.z = (tau / 6) * h.turn
         revolver.crane.rotation.z = OPENS * between(h.open, 0.22, 0.8)
         revolver.rod.position.z = -CYLINDER.half
         revolver.show(h.chambers)
@@ -512,10 +512,10 @@ export function createHands(press: Press): OwnHandsRig {
         const push = held(inGun(v(-0.1, -0.05, 0.03)), gunWay(v(0.75, 0.35, -0.6)), gunWay(v(0.5, 0.2, 0.7)), HAND.rest)
         const under = held(v(-0.165, -0.178, -0.3), v(0.42, 0.42, -0.62), v(0.1, 0.88, 0.45), HAND.cup)
         const bare = held(v(-0.215, -0.185, -0.29), v(0.6, 0.45, -0.5), v(0.45, 0.35, 0.8), HAND.rest)
-        const rests = h.loose > 0 ? under : bare
+        const rests = h.palm > 0 ? under : bare
         const out = between(h.open, 0.45, 1)
         want = { at: push.at.clone().lerp(rests.at, out), turn: push.turn.clone().slerp(rests.turn, out), pose: blend(push.pose, rests.pose, out) }
-        palmful = out > 0.35 ? Math.min(6, h.loose) : 0
+        palmful = out > 0.35 ? h.palm : 0
         if (h.loading?.of === 'cases') {
           // The palm up under the barrel, onto the rod.
           const hit = Math.sin(PI * clamp(h.loading.share / 0.45))
@@ -619,7 +619,7 @@ export function createHands(press: Press): OwnHandsRig {
       carton.put(seen && palmful < 0 ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.04), new Quaternion().setFromEuler(new Euler(0, 0, 0.2)), v(1, 1, 1)))] : [])
       if (pistol && round !== null && round.share > 0.08) {
         // From the palm to the mouth of its chamber, point first, and home.
-        const a = (tau * round.chamber) / 6
+        const a = chamberAt(0)
         const local = v(CYLINDER.at[0] - CRANE.x + Math.sin(a) * CYLINDER.ring, CYLINDER.at[1] - CRANE.y + Math.cos(a) * CYLINDER.ring, CYLINDER.at[2] + CYLINDER.half).applyAxisAngle(v(0, 0, 1), revolver.crane.rotation.z).add(v(CRANE.x, CRANE.y, 0))
         const seat = between(round.share, 0.62, 0.96)
         const mouth = inGun(local.clone().add(v(0, 0, 0.024 - 0.0425 * seat)))
@@ -634,7 +634,7 @@ export function createHands(press: Press): OwnHandsRig {
         const t = (h.loading.share - 0.18) / 0.82
         const spent = h.chambers.flatMap((c, i) => (c === 'spent' ? [i] : []))
         fired.put(spent.map((i, n) => {
-          const a = (tau * i) / 6
+          const a = chamberAt(i)
           const local = v(CYLINDER.at[0] - CRANE.x + Math.sin(a) * CYLINDER.ring, CYLINDER.at[1] - CRANE.y + Math.cos(a) * CYLINDER.ring, CYLINDER.at[2] + CYLINDER.half + 0.012 + 0.05 * Math.min(1, t * 3)).applyAxisAngle(v(0, 0, 1), revolver.crane.rotation.z).add(v(CRANE.x, CRANE.y, 0))
           const at = inGun(local)
           const fall = Math.max(0, t - 0.12 - n * 0.02)

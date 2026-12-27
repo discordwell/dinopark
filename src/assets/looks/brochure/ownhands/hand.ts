@@ -77,6 +77,35 @@ export const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail:
 
 const x = new Vector3(), y = new Vector3(), z = new Vector3()
 
+interface FingerAt { readonly at: Vector3; readonly along: Vector3; readonly up: Vector3; readonly long: readonly number[]; readonly thick: readonly number[]; readonly bends: readonly number[] }
+
+/** The four fingers and the thumb of a pose as they leave the hand (the right one's; the left has x negated). */
+function fingersOf(pose: HandPose): FingerAt[] {
+  const four = FINGERS.map((name): FingerAt => {
+    const b = BONES[name]
+    const [spread, ...bends] = pose[name]
+    // Bent, the fingers draw together.
+    const s = spread * Math.max(0, 1 - bends[0]! / 1.4)
+    return { at: new Vector3(...b.at), along: new Vector3(Math.sin(s), Math.cos(s), 0), up: new Vector3(0, 0, -1), long: b.long, thick: b.thick, bends }
+  })
+  const [out, over, second, third] = pose.thumb
+  // Out to the side at `out`, then swung in front of the palm by `over`.
+  const along = new Vector3(Math.sin(out) * Math.cos(over), Math.cos(out), Math.sin(out) * Math.sin(over))
+  const up = new Vector3(Math.cos(over) * 0.55 + Math.sin(over) * 0.2, 0.1, -0.85 * Math.cos(over) + Math.sin(over) * 0.1)
+  up.addScaledVector(along, -up.dot(along))
+  return [...four, { at: new Vector3(...THUMB.at), along, up, long: THUMB.long, thick: THUMB.thick, bends: [0, second, third] }]
+}
+
+/** The joints of each finger (index, middle, ring, little, thumb) from its root to its tip, and how thick it is at each: what holds a thing, and what goes through one. */
+export function jointsOf(pose: HandPose, side: 1 | -1): { readonly at: readonly Vector3[]; readonly thick: readonly number[] }[] {
+  return fingersOf(pose).map(({ at, along, up, long, thick, bends }) => {
+    const across = new Vector3().crossVectors(along, up).normalize(), dir = along.clone().normalize(), p = at.clone(), joints = [p.clone()]
+    for (let k = 0; k < 3; k++) joints.push(p.addScaledVector(dir.applyQuaternion(new Quaternion().setFromAxisAngle(across, -bends[k]!)), long[k]!).clone())
+    for (const j of joints) j.x *= side
+    return { at: joints, thick }
+  })
+}
+
 /** One hand's mesh: `write` bends it. */
 export interface HandMesh {
   readonly mesh: Mesh
@@ -146,19 +175,7 @@ export function createHand(press: Press, side: 1 | -1, surface: number = tile.en
         was = end
       }
     }
-    for (const name of FINGERS) {
-      const b = BONES[name]
-      const [spread, ...bends] = pose[name]
-      // Bent, the fingers draw together.
-      const s = spread * Math.max(0, 1 - bends[0]! / 1.4)
-      finger(new Vector3(...b.at), new Vector3(Math.sin(s), Math.cos(s), 0), new Vector3(0, 0, -1), b.long, b.thick, bends)
-    }
-    const [out, over, second, third] = pose.thumb
-    // Out to the side at `out`, then swung in front of the palm by `over`.
-    const along = new Vector3(Math.sin(out) * Math.cos(over), Math.cos(out), Math.sin(out) * Math.sin(over))
-    const up = new Vector3(Math.cos(over) * 0.55 + Math.sin(over) * 0.2, 0.1, -0.85 * Math.cos(over) + Math.sin(over) * 0.1)
-    up.addScaledVector(along, -up.dot(along))
-    finger(new Vector3(...THUMB.at), along, up, THUMB.long, THUMB.thick, [0, second, third])
+    for (const f of fingersOf(pose)) finger(f.at, f.along, f.up, f.long, f.thick, f.bends)
   }
 
   const cut = new Cut(press)

@@ -21,6 +21,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
+import { canLoad, liveIn, stepOpen } from './cylinder.ts'
 import { layLooseRounds } from './looseRounds.ts'
 import { wrapAngle } from './player.ts'
 import { triedAs } from './locked.ts'
@@ -29,7 +30,6 @@ import { TREATS } from '../data/unasked.ts'
 import { usableOf } from './usable.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
-const liveIn = (chambers: readonly Chamber[]): number => chambers.filter((c) => c === 'live').length
 
 /** The hands as they take the revolver at the guard post: six in it, none loose, nothing taken. */
 export function freshHands(): HandsState {
@@ -157,18 +157,21 @@ export function handsInput(b: Pick<BreachState, 'hands' | 'mapNight' | 'player'>
   // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
   // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
   const { open, looked } = b.hands
-  const loads = b.hands.pressed === true && b.mapNight?.gun === 'pistol' && b.hands.loose > 0 && liveIn(b.hands.chambers) < b.hands.chambers.length
+  const loads = b.hands.pressed === true && b.mapNight?.gun === 'pistol' && canLoad(b.hands)
   const glances = open > 0 && looked >= 0 && (looked < LOOK_IN.lookSeconds || loads) && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
   const input: FirstPersonInput = glances ? { ...given, open: true } : given
   const wanted = input.aim === true || input.open === true
-  // The gun or its cylinder asked for with the paper up: the paper goes down for it.
+  // The gun or its cylinder asked for with the paper up: the paper goes down for it, and for the other gun till that is in his hands (656).
   const { map: up, ...rest } = input
-  const freed: FirstPersonInput = wanted && up === true ? rest : input
+  const freed: FirstPersonInput = (wanted || input.swap === true || b.hands.swap !== undefined) && up === true ? rest : input
   return freed.sprint && (wanted || b.hands.open > 0) ? { ...freed, sprint: false } : freed
 }
 
 /** The hands with a gun just put in them (at a rack): the second half of a change of guns, the new one coming up. */
 export const comingUp = (h: HandsState, to: Gun): HandsState => ({ ...h, raised: 0, steady: 0, hammer: 0, swap: { ticks: ticks(SWAP.seconds / 2), to } })
+
+/** What was still to be done for a key he had pressed is begun (keptPress.ts). */
+const without = ({ owed: _done, ...h }: HandsState): HandsState => h
 
 /** `h` with the revolver's live chambers made `rounds` in number (a rack, a swap or a test set them elsewhere). */
 function counted(h: HandsState, rounds: number): HandsState {
@@ -203,12 +206,19 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
     return { ...state, hands: { ...h, raised: Math.max(0, h.raised - TICK_SECONDS / AIM.lowerSeconds), steady: 0, hammer: 0 } }
   }
   const other = night.holstered
-  const idle = !t.busy && h.pull === undefined && state.player.cooldown === 0
-  if (input.swap === true && idle && other !== undefined && h.open === 0) return { ...state, hands: { ...h, swap: { ticks: 0, to: other.gun }, steady: 0, hammer: 0 } }
+  // 656: not held up by the shot he has just fired; with the cylinder out it is shut for it at once.
+  if (input.swap === true && !t.busy && h.pull === undefined && other !== undefined) {
+    if (h.open === 0) return { ...state, hands: { ...without(h), swap: { ticks: 0, to: other.gun }, steady: 0, hammer: 0 } }
+    h = { ...h, snaps: true }
+  }
 
   // ---- the cylinder (or the magazine) looked into, and loaded
-  const wants = input.open === true && !t.busy && h.pull === undefined
-  if (wants || h.open > 0) h = stepOpen(h, gun, wants, events)
+  // 2026-12-27: until then the trigger did nothing with the cylinder out. A shot in need: it shuts at once on what is in it, and the shot goes as soon as it is shut.
+  if (h.open > 0 && input.fire && !t.busy) h = { ...h, snaps: true }
+  else if (h.snaps !== undefined && h.open === 0 && input.open !== true) { const { snaps: _done, ...rest } = h; h = rest }
+  const wants = input.open === true && !t.busy && h.pull === undefined && h.snaps === undefined
+  if (wants && h.open === 0 && h.owed === 'open') h = without(h)
+  if (wants || h.open > 0) h = stepOpen(state, h, gun, wants, events)
   const open = h.open > 0
   // As many rounds in the revolver as chambers live, after a round went in.
   if (gun === 'pistol') state = { ...state, rounds: liveIn(h.chambers) }
@@ -227,12 +237,14 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
   const cooldown = state.player.cooldown
   // 465 (far-10, 887: "pressed again, gun not ready; the shot went off 0.6 s later when it had already turned its head away; it died. I did not want that one any more"): a press that waits is
   // forgotten in a moment, and at once where the gun has been taken off what it was on.
-  const { kept: was, ...free } = h, kept = input.fire || was === undefined ? { since: b.tick, yaw: state.player.yaw, pitch: state.player.pitch } : was
+  // The time it takes to shut is not counted: he waits for that.
+  const { kept: was, ...free } = h, kept = input.fire || was === undefined ? { since: b.tick, yaw: state.player.yaw, pitch: state.player.pitch } : open ? { ...was, since: b.tick } : was
   h = free
   const gone = !input.fire && (b.tick - kept.since > ticks(REVOLVER.kept.seconds) || exact.hypot2(wrapAngle(state.player.yaw - kept.yaw), state.player.pitch - kept.pitch) > (REVOLVER.kept.degrees * Math.PI) / 180)
   const waits = (): void => { state = { ...state, player: { ...state.player, fireHeld: true } }; h = { ...h, kept } }
-  const pressed = !open && !t.busy && t.pressed && !gone
-  if (h.pull === undefined && pressed) {
+  const pressed = !t.busy && t.pressed && !gone
+  if (open) { if (pressed && h.snaps !== undefined) waits() }
+  else if (h.pull === undefined && pressed) {
     // 2026-12-23 (playtest one-2, 136: "the gun goes off late if you click too early"): a press while the gun is still coming down is a press
     // on a trigger that has not come back, and nothing is kept of it; only one in the last moment is, and goes with the next.
     if (cooldown > 0) { if (cooldown <= ticks(REVOLVER.earlySeconds)) waits() }
@@ -271,7 +283,7 @@ function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
     const other = night.holstered
     // Fired dry: the click says so, and the hands go for the other gun by themselves if it has rounds.
     const swap = b.rounds === 0 && other !== undefined && other.rounds > 0 ? { swap: { ticks: 0, to: other.gun } } : {}
-    return { ...b, player, hands: { ...h, ...turned, hammer: 0, steady: 0, ...swap } }
+    return { ...b, player, hands: { ...('swap' in swap ? without(h) : h), ...turned, hammer: 0, steady: 0, ...swap } }
   }
   const line = lineOf(t.seed, b)
   const rounds = b.rounds - 1
@@ -280,45 +292,6 @@ function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
   const share = gun === 'pistol' ? 1 : 0.35
   const kick = { yaw: h.kick.yaw + side * REVOLVER.kick.side * share, pitch: h.kick.pitch + REVOLVER.kick.up * share }
   return { ...b, rounds, player, hands: { ...h, ...turned, hammer: 0, steady: 0, shotAt: b.tick, kick, ...(line.atEye ? {} : { flew: { yaw: line.yaw - b.player.yaw, pitch: line.pitch - b.player.pitch } }) } }
-}
-
-/** One tick of the open cylinder or the magazine drawn (LOOK_IN), `wants` while the key is held. */
-function stepOpen(was: HandsState, gun: Gun, wants: boolean, events: GameEvent[]): HandsState {
-  let h = was
-  if (!wants) {
-    const open = Math.max(0, h.open - TICK_SECONDS / LOOK_IN.shutSeconds)
-    if (open === 0 && h.open > 0) events.push({ kind: 'hands', did: 'shut', gun })
-    // A round still between the fingers goes back in the coat: it was never out of `loose`.
-    const { loading: _kept, pressed: _done, ...rest } = h
-    // Shut, the first live chamber is brought round to come up next.
-    return { ...rest, open, looked: open === 0 ? 0 : -1, chambers: open === 0 && gun === 'pistol' ? liveFirst(rest.chambers) : rest.chambers }
-  }
-  if (h.open === 0) events.push({ kind: 'hands', did: 'open', gun })
-  const open = Math.min(1, h.open + TICK_SECONDS / LOOK_IN.openSeconds)
-  h = { ...h, open, looked: open >= 1 ? Math.max(0, h.looked) + TICK_SECONDS : 0, hammer: 0, steady: 0 }
-  if (gun === 'rifle' || h.looked < LOOK_IN.lookSeconds) return h
-  // ---- loading, for as long as the key is held
-  const spent = h.chambers.filter((c) => c === 'spent').length
-  const place = h.chambers.findIndex((c) => c === 'empty')
-  const loading = h.loading ?? (h.loose === 0 || liveIn(h.chambers) === h.chambers.length ? undefined : { of: spent > 0 ? ('cases' as const) : ('round' as const), seconds: 0 })
-  if (loading === undefined) return h
-  const seconds = loading.seconds + TICK_SECONDS
-  if (loading.of === 'cases') {
-    if (seconds < LOOK_IN.casesSeconds) return { ...h, loading: { of: 'cases', seconds } }
-    events.push({ kind: 'hands', did: 'cases', gun, count: spent })
-    const { loading: _done, ...rest } = h
-    return { ...rest, chambers: rest.chambers.map((c): Chamber => (c === 'spent' ? 'empty' : c)) }
-  }
-  if (seconds < LOOK_IN.roundSeconds) return { ...h, loading: { of: 'round', seconds } }
-  events.push({ kind: 'hands', did: 'round', gun })
-  const { loading: _done, ...rest } = h
-  return { ...rest, loose: h.loose - 1, chambers: rest.chambers.map((c, i): Chamber => (i === place ? 'live' : c)) }
-}
-
-/** The cylinder turned so a live chamber comes up next, if there is one. */
-function liveFirst(chambers: readonly Chamber[]): readonly Chamber[] {
-  const i = chambers.indexOf('live')
-  return i <= 0 ? chambers : [...chambers.slice(i), ...chambers.slice(0, i)]
 }
 
 // ---------------------------------------------------------------- what he took up goes in by itself (R381)

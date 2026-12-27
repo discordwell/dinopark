@@ -19,6 +19,11 @@ export const CRANE = { x: -0.012, y: 0.0135 } as const
 /** How far the crane turns, radians, and the hammer from down to cocked, and the trigger drawn. */
 export const OPENS = 2.05
 export const HAMMER = { at: [0, 0.028, 0.017] as V, falls: 0.86 } as const
+/**
+ * Where chamber `k` of `OwnHands.chambers` stands round the cylinder, radians from the top, to the right as the eye has it. The first is the next to come up: one on from the top, where
+ * the last is, under the hammer. (Until 2026-12-27 the first stood at the top, and the one after it was seen under the hammer as that one went off.)
+ */
+export const chamberAt = (k: number): number => (tau * (k + 1)) / 6
 export const TRIGGER = { at: [0, 0.012, -0.045] as V, draws: 0.5 } as const
 /** The grip's middle at its top and at its foot, for the hand round it. */
 export const GRIP = { top: [0, -0.004, 0.017] as V, foot: [0, -0.104, 0.052] as V, half: 0.0175 } as const
@@ -187,8 +192,7 @@ export function createRevolver(press: Press): RevolverParts {
   // Each chamber as the eye finds it: a ring, its face, and the primer in the middle. Painted by what is in it.
   const faces: { rim: [number, number]; face: [number, number]; primer: [number, number] }[] = []
   for (let k = 0; k < 6; k++) {
-    // The first of the six stands at the top, under the hammer; the next to come up is the one to its right as the eye has it.
-    const a = (tau * k) / 6
+    const a = chamberAt(k)
     const [cx, cy] = [Math.sin(a) * ring, Math.cos(a) * ring]
     const from = c.vertexCount
     disc(half + 0.0012, 1, chamber * 1.16, black, cx, cy, 8)
