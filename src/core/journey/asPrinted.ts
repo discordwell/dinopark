@@ -106,7 +106,10 @@ const nearer = (by: number): number => (by > 0 ? exact.square(by / 20) : 0)
 /** What it costs that one line comes back near itself. */
 function backOnItself(spots: readonly Vec2[]): number {
   let cost = 0
-  for (let i = 0; i < spots.length; i++) for (let k = i + 4; k < spots.length; k++) cost += nearer(Math.min(A.apart, (k - i) * A.spots * 0.6) - distance(spots[i]!, spots[k]!))
+  for (let i = 0; i < spots.length; i++) for (let k = i + 4; k < spots.length; k++) {
+    const want = Math.min(A.apart, (k - i) * A.spots * 0.6), d2 = exact.square(spots[i]!.x - spots[k]!.x) + exact.square(spots[i]!.z - spots[k]!.z)
+    if (d2 < want * want) cost += nearer(want - Math.sqrt(d2))
+  }
   return cost
 }
 /** What it costs that it turns so sharply to the right and to the left, degrees; 0: not at all. */
@@ -114,35 +117,39 @@ const turning = (r: number, l: number): number => [r, l].reduce((s, t) => s + (t
 const hasTo = (corners: readonly Corner[], hand: 1 | -1): readonly number[] => (corners.some((c) => c.turn * hand > 0) ? A.turns : [0])
 
 /**
- * Every way to lay one arm from where it sets out: by how sharply it turns to each hand and how its length is shared out among its parts; so much longer than it must be that it ends at an edge, and there
- * no farther from square than one takes for a bend. The cheapest first.
+ * Every way to lay one arm from where it sets out that costs less than `under`: by how sharply it turns to each hand and how its length is shared out among its parts; so much longer than it must be that it
+ * ends at an edge, and there no farther from square than one takes for a bend. The cheapest first.
  */
-function waysOn(room: Room, trunk: readonly Laid[], sets: number, corners: readonly Corner[], long: number, offs: readonly number[]): Way[] {
-  const from = trunk.at(-1)!, came = trunk.map((p) => p.at), walked = metresOf(came), before = trunk.length === 1 ? [] : spotsOn(came), out: Way[] = [], legs = [...corners.map((c, i) => c.m - (i === 0 ? from.m : corners[i - 1]!.m)), long - (corners.at(-1)?.m ?? from.m)]
-  const shares = room.shares.map((share) => legs.map((leg, i) => (share === 'first' || share === 'last' ? (i === (share === 'first' ? 0 : legs.length - 1) ? 1 : A.little) : exact.powDyadic(Math.max(0, leg) / 100, share))))
-  for (const off of offs) for (const r of hasTo(corners, 1)) for (const l of hasTo(corners, -1)) for (const by of shares) {
-    // Where each corner is with nothing added, and which way each metre more takes it.
-    let at = from.at, more = NOWHERE, way = sets + off * DEG
-    const least: Vec2[] = [], grows: Vec2[] = []
-    legs.forEach((_, i) => {
-      const step = along(way)
-      at = add(at, scale(step, i === 0 && walked === 0 ? room.first : i === legs.length - 1 ? room.last : room.least)); more = add(more, scale(step, by[i]!))
-      least.push(at); grows.push(more)
-      if (i < corners.length) way += (corners[i]!.turn > 0 ? r : -l) * DEG
-    })
-    const end = least.at(-1)!, on = grows.at(-1)!
-    if (within(end) <= 0) continue
-    // The first edge its end comes to.
-    let k = Infinity, inward = EDGES[0]!
-    for (const e of EDGES) { const speed = -(on.x * e.x + on.z * e.z); if (speed > 1e-6 && inFrom(e, end) / speed < k) { k = inFrom(e, end) / speed; inward = e } }
-    const points = least.map((p, i): Laid => ({ at: add(p, scale(grows[i]!, k)), m: corners[i]?.m ?? long })), askew = Math.abs(wrapped(way - heading(inward, NOWHERE))) / DEG
-    if (askew > room.askew || offCorner(inward, points.at(-1)!.at) < A.offCorner || points.slice(0, -1).some((p) => within(p.at) < A.inside)) continue
-    const line = [from.at, ...points.map((p) => p.at)], metres = walked + metresOf(line)
-    if (metres > room.most || metres < A.long.least || crossesItself([...came, ...line.slice(1)])) continue
-    let m = walked
-    const strays = points.reduce((s, p, i) => { m += distance(line[i]!, p.at); return s + Math.abs(m / metres - p.m / long) }, 0) / points.length, spots = spotsOn(line)
-    const cost = exact.square((metres - A.long.want) / 45) + exact.square(askew / 25) + turning(r, l) + exact.square(strays / 0.12) + backOnItself([...before, ...spots]) + exact.square(off / 30)
-    out.push({ points, line, spots, inward, out: sets + off * DEG, cost })
+function waysOn(room: Room, trunk: readonly Laid[], sets: number, corners: readonly Corner[], long: number, offs: readonly number[], under: number): Way[] {
+  const from = trunk.at(-1)!, came = trunk.map((p) => p.at), walked = metresOf(came), before = trunk.length === 1 ? [] : spotsOn(came), out: Way[] = []
+  const legs = [...corners.map((c, i) => c.m - (i === 0 ? from.m : corners[i - 1]!.m)), long - (corners.at(-1)?.m ?? from.m)], last = legs.length - 1
+  const least = legs.map((_, i) => (i === 0 && walked === 0 ? room.first : i === last ? room.last : room.least))
+  const shares = room.shares.map((share) => legs.map((leg, i) => (share === 'first' || share === 'last' ? (i === (share === 'first' ? 0 : last) ? 1 : A.little) : exact.powDyadic(Math.max(0, leg) / 100, share))))
+  for (const off of offs) for (const r of hasTo(corners, 1)) for (const l of hasTo(corners, -1)) {
+    const bends = turning(r, l) + exact.square(off / 30)
+    if (bends >= under) continue
+    let way = sets + off * DEG
+    const steps = legs.map((_, i) => { const step = along(way); if (i < last) way += (corners[i]!.turn > 0 ? r : -l) * DEG; return step })
+    for (const by of shares) {
+      // Where its end is with nothing added, which way each metre more takes it, and the first edge it comes to so.
+      let end = from.at, on = NOWHERE, k = Infinity, inward = EDGES[0]!
+      steps.forEach((step, i) => { end = add(end, scale(step, least[i]!)); on = add(on, scale(step, by[i]!)) })
+      if (within(end) <= 0) continue
+      for (const e of EDGES) { const speed = -(on.x * e.x + on.z * e.z); if (speed > 1e-6 && inFrom(e, end) / speed < k) { k = inFrom(e, end) / speed; inward = e } }
+      const askew = Math.abs(wrapped(way - heading(inward, NOWHERE))) / DEG
+      if (askew > room.askew) continue
+      let at = from.at, m = walked, strays = 0, stands = 0
+      const parts = legs.map((_, i) => least[i]! + by[i]! * k), metres = walked + parts.reduce((n, p) => n + p, 0)
+      if (metres > room.most || metres < A.long.least) continue
+      const line = [from.at, ...parts.map((p, i) => (at = add(at, scale(steps[i]!, p))))]
+      if (offCorner(inward, at) < A.offCorner || line.slice(1, -1).some((p) => within(p) < A.inside)) continue
+      // How far each corner is from its share of the way; and a few steps of the paper's that are a long walk on the ground: his ring would stand still while he goes.
+      parts.forEach((p, i) => { m += p; strays += Math.abs(m / metres - (corners[i]?.m ?? long) / long); stands += exact.square(Math.max(0, p - Math.max(A.slow.least, legs[i]! * A.slow.times)) / A.slow.metres) })
+      const known = bends + exact.square((metres - A.long.want) / 45) + exact.square(askew / 25) + exact.square(strays / legs.length / 0.12) + stands
+      if (known >= under || crossesItself([...came, ...line.slice(1)])) continue
+      const spots = spotsOn(line), cost = known + backOnItself([...before, ...spots])
+      if (cost < under) out.push({ points: line.slice(1).map((p, i) => ({ at: p, m: corners[i]?.m ?? long })), line, spots, inward, out: sets + off * DEG, cost })
+    }
   }
   return out.sort((a, b) => a.cost - b.cost)
 }
@@ -156,7 +163,7 @@ const crossesItself = (line: readonly Vec2[]): boolean => line.some((_, i) => i 
 /** What it costs that two arms run near one another past the fork, or end at one gate; that they cross is out of the question. */
 function besides(a: Way, b: Way): number {
   for (let i = 1; i < a.line.length; i++) for (let k = 1; k < b.line.length; k++) if (over(a.line[i - 1]!, a.line[i]!, b.line[k - 1]!, b.line[k]!)) return Infinity
-  const off = (p: Vec2, spots: readonly Vec2[]): number => { let d = Infinity; for (let k = 2; k < spots.length; k++) d = Math.min(d, distance(p, spots[k]!)); return d }
+  const off = (p: Vec2, spots: readonly Vec2[]): number => { let d2 = Infinity; for (let k = 2; k < spots.length; k++) d2 = Math.min(d2, exact.square(p.x - spots[k]!.x) + exact.square(p.z - spots[k]!.z)); return Math.sqrt(d2) }
   const near = ([x, y]: readonly [Way, Way]): number => x.spots.reduce((s, p, i) => (i < 3 ? s : s + nearer(Math.min(A.apart, i * A.spots * 0.75) - off(p, y.spots))), 0)
   return near([a, b]) + near([b, a]) + nearer((A.gates - distance(a.line.at(-1)!, b.line.at(-1)!)) * 1.4)
 }
@@ -185,7 +192,7 @@ function startsOf(way: readonly Vec2[]): readonly (Laid & { readonly inward: Vec
 function alone(way: readonly Vec2[], room: Room, than: Found | null): Found | null {
   const long = metresOf(way), { corners } = cornersOf(way, 0, long)
   let best = than
-  for (const start of startsOf(way)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0])[0]; if (arm !== undefined && arm.cost < (best?.cost ?? Infinity)) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
+  for (const start of startsOf(way)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0], best?.cost ?? Infinity)[0]; if (arm !== undefined) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
   return best
 }
 
@@ -197,16 +204,26 @@ function parting(ways: readonly (readonly Vec2[])[], room: Room, than: Found | n
   const arms = ways.map((way) => { const long = metresOf(way), { corners, first } = cornersOf(way, shared, long); return { long, corners, turn: wrapped(turnAt(way, shared) + first + slant) } })
   const legs = [...trunk.corners.map((c, i) => c.m - (trunk.corners[i - 1]?.m ?? 0)), shared - (trunk.corners.at(-1)?.m ?? 0)], all = legs.reduce((a, b) => a + b, 0)
   const wants = A.trunkOf[0] + (A.trunkOf[1] - A.trunkOf[0]) * Math.min(1, shared / 800)
+  // The likeliest ways to the fork first, so that most of the others need not be looked at.
+  const trunks = startsOf(ways[0]!).flatMap((start) => hasTo(trunk.corners, 1).flatMap((r) => hasTo(trunk.corners, -1).flatMap((l) => A.trunk.map((long) => ({ start, r, l, long, own: exact.square((long - wants) / 40) + turning(r, l) })))))
   let best = than
-  for (const start of startsOf(ways[0]!)) for (const r of hasTo(trunk.corners, 1)) for (const l of hasTo(trunk.corners, -1)) for (const long of A.trunk) {
-    const least = legs.map((_, i) => (i === 0 ? room.first : room.least)), spare = long - least.reduce((a, b) => a + b, 0), own = exact.square((long - wants) / 40) + turning(r, l)
-    if (spare < 0 || own >= (best?.cost ?? Infinity)) continue
+  for (const { start, r, l, long, own } of trunks.sort((a, b) => a.own - b.own)) {
+    const least = legs.map((_, i) => (i === 0 ? room.first : room.least)), spare = long - least.reduce((a, b) => a + b, 0)
+    if (own >= (best?.cost ?? Infinity)) break
+    if (spare < 0) continue
     let at = start.at, way = heading(NOWHERE, start.inward)
     const points = legs.map((leg, i): Laid => { at = add(at, scale(along(way), least[i]! + (spare * leg) / all)); const c = trunk.corners[i]; if (c !== undefined) way += (c.turn > 0 ? r : -l) * DEG; return { at, m: c?.m ?? shared } })
     if (points.some((p) => within(p.at) < A.inside)) continue
-    // The best of each way to set out.
-    const each = arms.map((arm) => { const n = new Map<number, number>(); return waysOn(room, [start, ...points], way + arm.turn * A.fork.eases, arm.corners, arm.long, room.offs).filter((w) => { const k = n.get(w.out) ?? 0; n.set(w.out, k + 1); return k < A.keeps }) })
-    if (each.some((e) => e.length === 0)) continue
+    // The best of each way to set out, of those that with the cheapest of the others are not too dear already.
+    const each: Way[][] = []
+    let left = (best?.cost ?? Infinity) - own
+    for (const arm of arms) {
+      const n = new Map<number, number>(), can = waysOn(room, [start, ...points], way + arm.turn * A.fork.eases, arm.corners, arm.long, room.offs, left).filter((w) => { const k = n.get(w.out) ?? 0; n.set(w.out, k + 1); return k < A.keeps })
+      if (can.length === 0) break
+      each.push(can)
+      left -= can[0]!.cost
+    }
+    if (each.length < arms.length) continue
     const near = new Map<Way, Map<Way, number>>()
     const nextTo = (a: Way, b: Way): number => { let row = near.get(a); if (row === undefined) near.set(a, (row = new Map())); let c = row.get(b); if (c === undefined) row.set(b, (c = besides(a, b))); return c }
     const pick = (taken: readonly Way[], cost: number): void => {

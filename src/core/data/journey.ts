@@ -109,6 +109,8 @@ export const AS_PRINTED = {
   little: 0.12,
   /** One that costs less than this is good, and none dearer is looked for (asPrinted.ts adds up what is amiss with each: its length, its bends, how near it comes to itself). */
   good: 14,
+  /** A part of it is no longer than so many times the paper's, or than this: every so many metres more tell against it. */
+  slow: { times: 1.2, least: 74, metres: 30 },
   /** How long it is from gate to gate. */
   long: { least: 470, want: 550 },
   /** How long it is before the arms part, by how long the paper's is: nothing of it, and 800 metres of it and more. */
