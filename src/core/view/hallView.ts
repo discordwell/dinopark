@@ -7,10 +7,10 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
-import { youngOnItsWay } from '../breach/hallAt.ts'
-import { hallFacing, hallPoint, inHallFrame, inTheRoom, planOf } from '../breach/roomPlace.ts'
+import { youngBy, youngOnItsWay } from '../breach/hallAt.ts'
+import { depthUnder, hallFacing, hallPoint, inHallFrame, inTheRoom, planOf } from '../breach/roomPlace.ts'
 import { criesNow } from '../breach/youngOne.ts'
-import { youngBy } from '../journey/deeds.ts'
+import { lookOf } from '../data/genes.ts'
 import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
@@ -22,6 +22,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { behindShare } from '../breach/behindHim.ts'
 import { behindEntities, behindMoments } from './behindView.ts'
+import { bottleMoments, bottleThings, headAtHim } from './bottleView.ts'
 import { overSound } from './belowView.ts'
 
 /** The hall's number in the art; null: it is the room every park has. */
@@ -42,25 +43,26 @@ export function windTurns(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState
   return mean * t - (sway / 0.7) * exact.cos(0.7 * t)
 }
 
-/** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw. */
-function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: number, key: string, floor: number, young: BreachState['young']): EntityView[] {
-  const kind = youngBy(level, room) as Grown, from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at)
+/** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw; and after a bottle where it goes (R433). */
+function youngOne(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'young' | 'bottles'>, room: ZoneRoom, night: ZoneNight, key: string, floor: number): EntityView[] {
+  const { tick, young } = b, kind = youngBy(level, room) as Grown, from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at)
+  const born = level.yard?.genes === undefined ? {} : { traits: lookOf(level.yard.species, level.yard.genes) }
   const { share, at: p } = youngOnItsWay(tick, night.own?.done, from), way = { x: TUBS.young.lies.x - from.x, z: TUBS.young.lies.z - from.z }
   const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up ? YOUNG.straw * clamp((share - YOUNG_ONE.up) / 0.12) : 0
   const toward = share > 0 ? exact.atan2(way.x, way.z) : exact.atan2(-1, -0.35)
   // 407: with somebody by it, before its lamp burns (breach/youngOne.ts).
-  if (young !== undefined && share === 0) {
-    const slept = young.lies === undefined ? null : (tick - young.lies) / TICK_HZ
-    return [entity(`${key}:young`, `animal.${kind}`, at3(young.at, floor), { facing: young.facing, scale: YOUNG.scale[kind] ?? 0.2, ...(slept !== null ? { clip: 'stunned' as const, clipTime: Math.min(60, slept * 1.4) } : young.walks ? { clip: 'walk' as const, clipTime: seconds * 2.2 } : { clip: 'idle' as const, clipTime: seconds * 1.6 }) })]
+  if (young !== undefined && (share === 0 || young.out === true)) {
+    const slept = young.lies === undefined ? null : (tick - young.lies) / TICK_HZ, over = headAtHim(level, b, room, floor - depthUnder(level, room))
+    return [entity(`${key}:young`, `animal.${kind}`, at3(young.at, floor), { facing: young.facing, scale: YOUNG.scale[kind] ?? 0.2, ...born, ...(over === undefined ? {} : { over }), ...(slept !== null ? { clip: 'stunned' as const, clipTime: Math.min(60, slept * 1.4) } : young.walks ? { clip: 'walk' as const, clipTime: seconds * 2.2 } : { clip: 'idle' as const, clipTime: seconds * 1.6 }) })]
   }
   const look = share > 0 ? { clip: share < 1 ? ('walk' as const) : ('idle' as const) } : { clip: 'idle' as const }
-  return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
+  return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...born, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
 }
 /** Its size beside a grown one's, and how high the straw of its tub stands. */
 const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, straw: 0.62 } as const
 
 /** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
-export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'withYou' | 'young'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
+export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'withYou' | 'young' | 'bottles'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
   const which = hallIndex(room)
   if (which === null) return []
   const night = b.rooms!.zones[z]!, own = night.own, facing = hallFacing(room), at = at3(room.room.at, floor), seconds = b.tick / TICK_HZ
@@ -71,7 +73,7 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'ro
     // R402: with the cable's shaft going on up from it, the sky is at the top of that.
     entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? 100 : 0), ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
     entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
-    ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor, b.young) : []),
+    ...(planOf(room)?.work?.what === 'lamp' ? [...youngOne(level, b, room, night, key, floor), ...bottleThings(b, key, floor)] : []),
     ...behindEntities(level, b, room, z, key, floor),
   ]
 }
@@ -89,9 +91,14 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   if (plan.work?.what === 'lamp' && done === undefined && metres < HALL_WORK.cry.metres) {
     const its = b.young === undefined ? at(TUBS.young.hides.x, TUBS.young.hides.z, 0.3) : at3(b.young.at, floor + 0.3)
     every('cry', HALL_WORK.cry.every, () => ({ sound: 'hall.peep', at: its, volume: 1 }), criesNow(b))
-    // Somebody is down by it: it talks to itself, low; and then it breathes as one that sleeps.
-    every('talks', 6.2, () => ({ sound: 'hall.peep', at: its, volume: 0.25 }), b.young !== undefined && b.young.lies === undefined && b.young.sits > 3)
+    // Somebody is down by it, or it is fed: it talks to itself, low; and then it breathes as one that sleeps.
+    every('talks', 6.2, () => ({ sound: 'hall.peep', at: its, volume: 0.25 }), b.young !== undefined && b.young.lies === undefined && b.young.sits > 3 && b.young.fed === undefined)
     every('sleeps', 5.2, () => ({ sound: 'animal.sleep', at: its, volume: 0.4 }), b.young?.lies !== undefined && b.tick - b.young.lies > 3 * TICK_HZ)
+  }
+  if (plan.work?.what === 'lamp') {
+    const y = b.young
+    every('full', 7.7, () => ({ sound: 'hall.peep', at: at3(y!.at, floor + 0.3), volume: 0.2 }), y?.fed !== undefined && y.lies === undefined && b.bottles?.held === undefined)
+    out.push(...bottleMoments(b, room, seconds, floor))
   }
   out.push(...behindMoments(b, room, z, seconds, floor))
   if (windTurns(level, b, z) !== null && metres < 90) every('turns', 3.1, () => ({ sound: 'hall.turns', at: at(0, plan.half.long - 1, 2.6), volume: 1 }))

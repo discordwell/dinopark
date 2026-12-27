@@ -22,7 +22,7 @@ import type { HousesLevel } from './houses.ts'
 import type { Stile } from '../core/breach/stiles.ts'
 import type { OwnFloor, OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, HunterIs, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline } from './journey.ts'
+import type { Find, HunterIs, LovedPen, Unasked, PassingLevel, TideLevel, RoadLevel, Skyline, YardYoung } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -376,6 +376,8 @@ export interface BreachLevel {
   readonly loved?: readonly LovedPen[]
   /** R413: every animal of this area one of his men looks after by day, each with its `carer` (core/journey/kept.ts). Absent: a road, or no island's night. */
   readonly kept?: readonly LovedPen[]
+  /** R433: the hatchery's: whose young one of the player's own yard cries in its hall (core/journey/yard.ts). Absent: another area, a night of one park, or he has none there that is not grown. */
+  readonly yard?: YardYoung
 }
 
 /** Somebody who did not get away. */

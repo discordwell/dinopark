@@ -336,7 +336,7 @@ export interface RoomsNight {
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
   /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */
   readonly trolleys?: readonly TrolleyNight[]
-  readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number }
+  readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number; /** 619: he goes round to its board first: from when, and by which places. Absent: he stood by it. */ readonly round?: { readonly at: Tick; readonly by: readonly Vec2[] } }
   /** R402: the area's own way down. Absent: it has none, or he has not been in it. */
   readonly way?: WayNight
   /** R402: he was let down into the hall he is in by the high land's cable, and came by none of its doors. Absent: he did. */

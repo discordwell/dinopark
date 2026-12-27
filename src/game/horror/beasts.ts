@@ -80,6 +80,7 @@ export const PLATED: Beast = {
   shank: grey(0.23),
   markInk: 0x4f2418,
   head: { rest: [-0.92, 2.85, 0.34], walk: [-0.72, 3.0, 0.16], feed: [-1.42, 2.55, 0.72], up: [-0.34, 2.95, -0.02] },
+  mouth: [-0.18, 0.86],
   cut(c, { head, back }, look) {
     const great = 1 + 0.2 * taller(look, 'plates')
     const H = [[head, 1]] as const
@@ -147,6 +148,7 @@ export const HORNED: Beast = {
   shank: grey(0.24, 0.03),
   markInk: 0x5a2c17,
   head: { rest: [-0.62, 1.92, 0.3], walk: [-0.42, 2.0, 0.16], feed: [-0.98, 2.16, 0.5], up: [-0.08, 1.98, -0.06] },
+  mouth: [-0.6, 1.72],
   cut(c, { head }, look) {
     const H = [[head, 1]] as const
     const shield = 1 + 0.2 * taller(look, 'frill'), brow = taller(look, 'horns')
@@ -233,6 +235,7 @@ export const LONGNECK: Beast = {
   markInk: 0x2b3a3c,
   // Its neck is the day's own, joint by joint (`jointed`).
   head: { rest: [0, 0, 0], walk: [0, 0, 0], feed: [0, 0, 0], up: [0, 0, 0] },
+  mouth: [-0.18, 1.28],
   cut(c, { head, back }) {
     const H = [[head, 1]] as const
     const z = LONG.withers + LONG.neck * 10
