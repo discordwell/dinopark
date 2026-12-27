@@ -342,7 +342,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
   const rough = now.thrills.find((t) => t.why === 'rough' && (t.piece ?? 0) >= n && (t.piece ?? 0) < n + aim.add.length)
-  if (rough) out.push(hold.brakes ? row(null, `${COASTER_BRAKE.over(rough.m ?? 0)}. ${COASTER_BRAKE.goes}`) : row(null, COASTER_HAND.rough(rough.worth, rough.m ?? 0), true))
+  if (rough) out.push(hold.brakes ? row(null, COASTER_BRAKE.goes(rough.m ?? 0)) : row(null, COASTER_HAND.rough(rough.worth, rough.m ?? 0), true))
   const chainM = run.pieces.slice(n, n + aim.add.length).reduce((m, q) => m + (q.chain ? q.long * COASTER.priceM.chain : 0), 0)
   if (chainM > 0.05) out.push(row(null, COASTER_HAND.chain(chainM)))
   const first = run.pieces[n]

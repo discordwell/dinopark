@@ -1161,10 +1161,10 @@ A range of his is called by who runs on it, never "the open range", which is an 
 **R439. What the island's people say by day is so.** The coordinating session's (2026-12-27, `home/door`), reversible. day-7, of the airline's letter: "We have painted the tail of the plane to match: I went and looked, and the next plane has a
 green tail. It said a thing and it was so." And of the nurse: "'I have had it painted on the door.' Went to look for the door, could not find it." So a breed he has named stands over the nursery's door in its own colours, where no house hides it, and
 the nurse's sentence leads there (D390, `src/game/areas/breedBoard.ts`). A keeper names the animal he stands before and no other, unless the sentence is of both; `src/game/areas/whoseName.test.ts` goes over whole islands for it (D391). A range is
-opened for hunting where it is fenced and stocked, away from the names, and it says first that nobody with a name is shot (D395). Some days before a herd is as many as its ground feeds, whoever looks after the first with a name on it says what comes
-then: no more young, and nobody goes hungry. The ranges have one word a morning, and none where somebody else has asked for him; a young one without a name waits on the card and is not asked for again (D396, `src/game/areas/fromRanges.ts`). What it
-costs to take a thing back says why (D393). A name that was once his is not drawn again, from the zoo on (D389, `src/core/areas/names.ts`). The falconer speaks of those that fly (D384). What guests say of a corner, and the nurse of an egg, does not
-come again within ten days or ten clutches, and the island has other words than the zoo (D398). **The coaster (R324):** a curve taken too fast says there by how much, and one press sets a brake on it that holds the train to what the curve bears; B sets
+opened for hunting where it is fenced and stocked, away from the names, and it says first that nobody with a name is shot (D395). What a herd grows to stands on its range's card, and nobody comes to say it. A young one
+without a name is spoken of once, not where somebody else has asked for him, and then waits on the card (D396, `src/game/areas/fromRanges.ts`). What it
+costs to take a thing back says why (D393). A name that was once his is not drawn again, from the zoo on (D389, `src/core/areas/names.ts`). No new sentences for the falconer, the corners or the eggs (D384, D398): R442, the same day.
+**The coaster (R324):** a curve taken too fast says there by how much, and one press sets a brake on it that holds the train to what the curve bears; B sets
 one on every such curve, of the track in hand as it is laid; it costs nothing, and speed is Thrill. The wheel is the view's while a track is laid, as everywhere: the height has E and Q, and two arrows over the track's end (D380, D381). Undo: `brakedAt`
 in `src/core/frontback/coaster.ts` and its two callers in `src/game/running/coasterHand.ts`.
 

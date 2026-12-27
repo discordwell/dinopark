@@ -322,7 +322,7 @@ export function guestSays(run: Run, p: Party): Says {
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
-    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, cornerDay(run)) : null
+    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, p.id >> 1, (q) => q.name) : null
     if (dressed) return { icon: 'flower', text: dressed }
     if (s && s.nth > 1 && kind) return { icon: 'same', text: GUEST_SAYS.same(animalName(kind).toLowerCase()) }
     return { icon: 'heart', text: GUEST_SAYS.lovely(name(p.pen)) }
@@ -336,13 +336,11 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: 'walk', text: GUEST_SAYS.home(p.seen.length) }
     }
   }
-  const dressed = p.doing === 'walk' && p.id % 2 ? cornerSays(cornersOf(park), p.at, cornerDay(run)) : null
+  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at, p.id, (q) => q.name) : null
   if (dressed) return { icon: 'flower', text: dressed }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
 }
 
-/** The day, and whose guests they are: an area of the island offers its own (state.ts). */
-const cornerDay = (run: Pick<Run, 'tick' | 'offers'>): { readonly day: number; readonly isle: boolean } => ({ day: Math.floor(run.tick / DAY_TICKS), isle: run.offers !== null })
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
 function overNow(run: Run, line: FbLine, p: Party): string {
   const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
