@@ -60,6 +60,8 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.eye': { by: 'you', text: 'Both hands. Up to your eye.' },
   ...each('eye', () => 'Both hands. Up to your eye.', (i) => i as Speaker),
   'you.dry': { by: 'you', text: "Empty. It's empty." },
+  // 594 (the coordinating session's, 2026-12-27): over the first bandage he takes, what it is and what for.
+  'you.roll': { by: 'you', text: 'A bandage. For the bleeding.' },
   // R334, DRAFT: after a guard has died for you in the control room, why.
   'you.moved': { by: 'you', text: 'It saw me move.' },
   // R334, DRAFT: the set on the desk, as the claw has taken the man who stood there: `call.<who is gone>.<who asks>`.

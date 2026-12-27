@@ -10,7 +10,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { shapeBounds, type Collider } from '../geom/shapes.ts'
 import { PLAYER } from '../data/breach.ts'
-import { MAP_LIE, TOWN_GATE } from '../data/mapNight.ts'
+import { GATE_WARNS, MAP_LIE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -25,7 +25,7 @@ export function gateFrame(way: Pick<WayLevel, 'town'>, p: Vec2): { readonly acro
 /** How far the town's gate has parted since it began to: 0 shut, 1 its leaves in the piers. */
 export function gateParted(b: Pick<BreachState, 'tick' | 'mapNight'>): number {
   const opens = b.mapNight?.gateOpens
-  return opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.max(0, Math.min(1, (b.tick - opens) / TICK_HZ / MAP_LIE.gateOpenSeconds))
+  return opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.max(0, Math.min(1, ((b.tick - opens) / TICK_HZ - GATE_WARNS.seconds) / MAP_LIE.gateOpenSeconds))
 }
 /** How far to either side of its middle he fits between its leaves, `parted` so far (view/roadView.ts leavesOf). */
 export const gapHalf = (parted: number): number => (TOWN_GATE.gap.half + 0.25) * parted - PLAYER.radius

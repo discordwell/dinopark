@@ -143,7 +143,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
-    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && (a.struck === true || a.mode === 'crouch' || a.mode === 'leap' || a.mode === 'dead')).map((a) => a.pack as PackId)),
+    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && (a.struck === true || a.mode === 'crouch' || a.mode === 'leap' || (a.mode === 'dead' && a.gone === undefined))).map((a) => a.pack as PackId)),
     strikers: strikersOf(input),
     playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
     growls: !ANIMAL_UNSEEN.walksIntoView,

@@ -303,6 +303,31 @@ export const PROWL_VOICES = {
 } as const
 
 /**
+ * R431 (animals/again.ts, journey/cameAlong.ts): where he owns fewer hunters than the night has places for, those he has are met again. Undo: `HIS_HUNTERS.again` false (data/journey.ts).
+ */
+export const AGAIN = {
+  /** Every so many ticks it is asked whether one is about him: so near that he could hear it, or so near that he could see it, with nothing between. `below`: from under the ground. */
+  looks: 15, hears: 46, sees: 110, below: 20,
+  /** Out of that for so many seconds it is left behind. */
+  behind: 20,
+  /**
+   * A place ahead: no nearer to him than this, best so far, and each metre farther counts so much; and it goes only where that lies so much better than where it is, in metres out of his way. On a road he is
+   * bound for so far along it.
+   */
+  ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
+  /** By a road he is on it within so many metres. */
+  offRoad: 40,
+  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net. */
+  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 40000,
+  /** There it stands so many seconds before it takes up the round. */
+  stands: 2,
+  /** One that has lost him is wary for so long. */
+  waryMinutes: 12,
+  /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
+  winds: 1.25, comes: 60,
+} as const
+
+/**
  * 266 (animals/knowsHim.ts): what a pair does that finds him, has had him by it `times` before (within `byMetres` with nothing of him on its mind, and off again past `offMetres`; or after him and given him
  * up), and has never heard his gun: it walks up to `comesMetres` from him, again where he has gone on, `tries` times at the most, its other `besideMetres` off; looks at him, has its nose at him; and goes.
  * On its round after that it goes by him where he is in its way, `asideMetres` off, put aside no quicker than `backsMetres` a tick. Undo: `on` false.

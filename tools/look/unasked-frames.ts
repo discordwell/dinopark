@@ -95,7 +95,7 @@ async function stood(spec: string): Promise<BreachAct> {
     const z = level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!, on = alongTunnel(h, 30 + Number(far))
     const below = { met: ['phone' as const], stood: [], at: hatch, things: [{ hatch, what: 'phone' as const, metres: 30, out: true, since: tickOf((b.tick as number) - 5 * TICK_HZ), ...(Number(side) === 1 ? { over: tickOf((b.tick as number) - 60) } : {}) }] }
     const s = { x: -alongTunnel(h, 30).dir.z, z: alongTunnel(h, 30).dir.x }, p = { x: alongTunnel(h, 30).at.x - s.x * 1.3, z: alongTunnel(h, 30).at.z - s.z * 1.3 }, there = him(on.at, p, 1.4, h.pen)
-    return { ...there, breach: { ...there.breach, ...(Number(side) === 1 ? { call: { at: tickOf((b.tick as number) - 60), place: p, find: -1, who: 1, left: true, from: null } } : {}), rooms: { ...there.breach.rooms!, below } } }
+    return { ...there, breach: { ...there.breach, ...(Number(side) === 1 ? { call: { at: tickOf((b.tick as number) - 60), place: p, find: -1, who: 1 } } : {}), rooms: { ...there.breach.rooms!, below } } }
   }
   if (when === 'hallpipe') {
     const l = withHallPipe(level, 1), p = l.hallPipe!, q = { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, l.rooms![p.zone]!.hatches[0]!.pen)

@@ -76,6 +76,7 @@ the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
 
 - One evening, one save, in every part (R313, R337). The morning after counts all four areas.
 - The hunters are his own, each of them: the area's first, then those of his ranges by their numbers, then the named of the areas he does not come to (R141, R257, R427).
+  Where they are too few the same ones come again: whoever he left behind goes on to an open place ahead of him, on its feet; nobody else is made up for them (R431).
 - No load he notices: the next area's ground is laid while he is on the road to it.
 - Whoever has two areas has a night of two. A zoo's own night, on the test page, stays as it is.
 - Still no arrow, no number, no screen over the world.
@@ -147,7 +148,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   not come first is on its way while the first still barks: behind the nearest thing that hides it, and in from there a little later. As he fires it comes in, or is off to its side without a look.
 - **A wound lasts until he has seen to it** (R372; `src/core/breach/aid.ts`). The red draws back to the very edge and stays, he breathes, a drop lies at every other metre of his way, and what comes upon
   one follows it. With nothing after him that he can know of, his left hand goes to his right arm, behind everything else it could go to; E held there winds the dressing he carries, six seconds with the
-  gun down and his eyes on his arm, and let go of it is undone. Without one the hand only presses, and no drop falls. A box with the cross dresses whoever comes to it hurt, as before. No gate, no quiet
+  gun down and his eyes on his arm, and let go of it is undone; but with no more than its last pull left (`BINDING.own.pullSeconds`) it stays round his arm, and that pull is what is left to do. Without one the hand only presses, and no drop falls. A box with the cross dresses whoever comes to it hurt, as before. No gate, no quiet
   and no keepers' room heals. An area has about one box, the first keeper who lies dead there has a dressing in his pack, and in every other area a roll lies on a table in a house.
 - **One of his men is near in each area and by the town, and none on the roads between** (R372; `manNear`). Till then all five went with him everywhere: whatever he did badly he could do eleven times, and in
   141 scripted nights nobody had to begin again. A man who takes a bite for him leaves him as hurt as he was.
@@ -214,6 +215,13 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   - **A hatch's lid** comes up slowly under his hand, all but stands on its hinge, and falls over by its own weight (`ROOM_ART.lid`).
   - **The first way down a shaft in a night** is three seconds hand under hand, and he may look about him; later ones are as short as before (`FIRST_DOWN`).
   - **The leaf of a keepers' gate** he walks into gives as far as its latch and rattles (`KEEPER_GATE.gives`); the staff door's wheel is wound home by him while he holds E (`DOGS`).
+  - **An area's great gate** turns an amber lamp on its pier and strikes a bell twice before its leaves move, to open and to shut (`GATE_WARNS`). It notices him sooner for it, so that nobody waits longer.
+- **What a man does without being asked** (the same playtester: "a man turns off a tap"). Nothing comes of any of it, and nobody says a word about it.
+  - By the road (`src/core/journey/byHand.ts`): he hangs up the telephone that purrs off its hook; turns off the tap that runs over, which drips three times; winds the gramophone, which plays its record once more, and what hears it
+    goes to look at it and not at him. The telephone that rings on a tunnel's wall is another, and is answered (below).
+  - Under the town road he punches a card at the time clock (`breach/timeClock.ts`): into the rack that points down, and, punched again, into the one that points up.
+  - In a jeep that stands he loads his gun as on his feet; in one that goes his hand goes to it and comes back to the wheel (`jeepHolds`, `JEEP.feels`).
+  - Over the first bandage he ever takes he says what it is.
 - **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
   seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
 - **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and does not know him
@@ -239,7 +247,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   has hurt one (`PairMind.his`, `HandsState.hurtOne`), or shot close by one. `tools/play/hidden.ts sky` and `skies` play one who fires upward.
 - **An area's own unasked thing** (R389; `src/core/data/unasked.ts` has every number, `src/core/breach/unaskedAt.ts` where each lies, `unasked.ts` and `src/core/view/unaskedView.ts` what comes of it): done with the hand held, once, answered by the animal alone. Landing: the winch of the sling behind the glass (`sling`). Hatchery: its hall's lamp, and a bottle off its wall for the young one that cries there (R433; `src/core/data/bottles.ts` has every number, `bottleAt.ts` where they stand, `bottles.ts` his hand, `youngOne.ts` what it does; `tools/look/bottle.ts`). Stables: the bag of treats, and his open palm at a fence anywhere after it (`treats.ts`). High: the chain of the grate, and a neck comes down the shaft to drink (`grate`). Plains: the bundle that moves (`sack`). Cliffs: the net on the gorge's floor (`net`). Woods: the board on the great tree (`hollow`). Town road: the coat (`coat`). The night's second road: a crate (`crate`). `tools/look/unasked-frames.ts` photographs each.
 - **Whoever knocks** (R389; `src/core/breach/knocker.ts`, `KNOCKER`): the last of the tunnels' three knocks has a pipe where it came from, and he can knock back. `BreachLevel.hallPipe` is the one on a later area's hall wall, used until he has (`BreachState.pipe`, carried from leg to leg).
-- **Telephones** (R389; `src/core/breach/phone.ts`, `CALL`): the one in a tunnel, on foot or driven by, and the one on a post at a light by the road ring until he lifts them. `BreachState.stopped` is the one thing of a night that fell silent as he came (`src/core/journey/finds.ts`).
+- **The telephone in a tunnel** (R389; `src/core/breach/phone.ts`, `CALL`), once in a night, rings until he lifts it: one of his men whom he has not heard of yet, by his recorded line; or, where there is none, one breath at his ear, the click, and the purr for as long as he stands by it (`CALL.nobody`). `BreachState.stopped` is the one thing of a night that fell silent as he came (`src/core/journey/finds.ts`).
 - **A hut's open side** (R389; `src/level/hutTurn.ts`, `ParkState.hutTurns`) looks to the way that leads by it: as by day on the island, to the road by a road. `tools/play/huts.ts` measures it.
 - **Stiles** (R389; `src/core/breach/stiles.ts`): where the straight way from a hatch to the lit name over the area's gate runs into the pen's own fence. `tools/play/boards.ts` measures it.
 - **His men are heard of** (R389; `src/core/breach/menHeard.ts`, `MEN_HEARD`) before the first of them has come for him.
