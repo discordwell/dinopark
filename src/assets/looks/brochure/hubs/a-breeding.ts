@@ -238,5 +238,6 @@ export const breeding: Corner = {
       egg.rotation.set(.13 * lift, 0, -.088 + .216 * lift)
     } }
   },
-  lamps: () => [lamp(-.58, 1.66, .089, 'brood', 1.17)],
+  // Out before the glass, on the side his arm goes by: it is on his sleeve as it goes in.
+  lamps: () => [lamp(-.55, 1.5, .24, 'brood', 1.3)],
 }

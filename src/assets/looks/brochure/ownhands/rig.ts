@@ -798,7 +798,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
     case 'behind': {
       // R447: in along the casing's side, and round behind it, the fingers after whatever is there.
       const B = r.behind ?? { in: 0, into: { x: 0, y: 0, z: -1 } }, into = v(B.into.x, B.into.y, B.into.z), across = v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0)
-      along = into.clone().multiplyScalar(1 - 0.8 * B.in).add(across.clone().multiplyScalar(0.18 + 0.85 * B.in)).add(v(0, working ? 0.05 : 0.45, 0))
+      along = into.clone().multiplyScalar(1 - 0.8 * B.in).add(across.clone().multiplyScalar(0.18 + 0.85 * B.in)).add(v(0, working ? 0.05 : 0.2, 0))
       palm = across.clone().multiplyScalar(0.95 - 0.7 * B.in).add(into.clone().multiplyScalar(-0.85 * B.in)).add(v(0, -0.25, 0))
       wrist = at.clone()
       pose = working ? blend(HAND.open, HAND.fist, clamp((r.strain - 0.15) / 0.5)) : HAND.open

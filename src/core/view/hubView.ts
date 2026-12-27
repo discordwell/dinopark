@@ -83,14 +83,14 @@ export function areasSlats({ areas, done, seen }: Pick<Journey, 'areas' | 'done'
 // ---------------------------------------------------------------- his hand
 
 /** The way of his wrist in the terminal's frame: open at the edge of the casing, along its side, and round behind it; and how long it takes to be in. */
-const WAY = { edge: [-0.24, 1.2, 0.16], side: [-0.315, 1.2, -0.13], behind: [-0.25, 1.21, -0.42], in: 1, /** Drawn back so far with each pull, and thrown back so far, for so long, as it gives. */ drawn: 0.035, thrown: 0.13, long: 0.4 } as const
+const WAY = { /** Where it waits, low and to the side: what the glass says is over it. */ waits: [-0.4, 0.86, 0.2], edge: [-0.24, 1.2, 0.16], side: [-0.315, 1.2, -0.13], behind: [-0.25, 1.21, -0.42], in: 1, /** Drawn back so far with each pull, and thrown back so far, for so long, as it gives. */ drawn: 0.035, thrown: 0.13, long: 0.4 } as const
 const mix = (a: readonly [number, number, number], b: readonly [number, number, number], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 /** Where his free hand is at the terminal of `zone`: open before its edge; or, his arm behind it, wherever it has got to there. */
 export function terminalReach(level: BreachLevel, b: BreachState, zone: number, floor: number): WorldReach {
   const room = level.rooms![zone]!, t = b.rooms!.zones[zone]!.lever, works = b.rooms!.arm?.zone === zone && t > 0, { facing } = placeOf(room), [c, s] = [exact.cos(facing), exact.sin(facing)]
   const ways = { across: v3(c, 0, -s), into: v3(-s, 0, -c) }
-  if (!works) return { grip: 'behind', at: pointOf(room, floor, WAY.edge), done: null, strain: 0, across: ways.across, behind: { in: 0, into: ways.into } }
+  if (!works) return { grip: 'behind', at: pointOf(room, floor, WAY.waits), done: null, strain: 0, across: ways.across, behind: { in: 0, into: ways.into } }
   const [round, on] = [ease(t / (0.55 * WAY.in)), ease((t - 0.45 * WAY.in) / (0.55 * WAY.in))], gave = TERMINAL.pulls.filter((p) => t >= p), since = gave.length === 0 ? Infinity : t - gave.at(-1)!, next = TERMINAL.pulls.find((p) => t < p) ?? TERMINAL.seconds
   // Between two pulls the fingers go about on what is there; then they shut on it, and the arm takes the weight of it for a moment before it gives.
   const holds = ease((t - next + 0.7) / 0.5), feels = on * (1 - holds), jolt = since < WAY.long ? exact.sin((Math.PI * since) / WAY.long) * (1 - 0.4 * (since / WAY.long)) : 0
