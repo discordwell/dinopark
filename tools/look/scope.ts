@@ -69,7 +69,7 @@ await driveBuild(3000, async (page, url) => {
       now = t
       await page.screenshot({ path: join(out, `${name}-${t}.jpg`), type: 'jpeg', quality: 88 })
     }
-    console.log('shot', name)
+    console.log('shot', name, '| at its middle:', await page.evaluate(() => { const w = window as unknown as { __fpAt(u: number, v: number): string[]; __fpDrawn(like: string): string[] }; return `${w.__fpAt(0.5, 0.5).slice(0, 3).join('; ')} | ${w.__fpDrawn('velociraptor').join('; ')}` }))
   }
   const stood = stage('fire')
   console.log('in his reach:', scopeAt(stood.level, stood.breach))
