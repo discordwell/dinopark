@@ -207,5 +207,11 @@ export const bindSays = (key: string): string => `Hold ${key} to bind the wound.
  * where it is first wanted, for as long as he stands at that door and does not hold it (DOOR_TRIES.tells).
  */
 export const doorSays = (key: string): string => `Hold ${key} to shut the door.`
+/**
+ * R426 (2026-12-27, playtest day-6, thirteen hours into the park and three minutes into its night: his own voice said "Get down. It hasn't seen me", he did not know the key,
+ * walked on and was bitten): the key is named once, as the voice says it for the first time, for so many seconds or until he is down; never to one who has been down before.
+ */
+export const LOW_ASKS = 7
+export const lowSays = (key: string): string => `Press ${key} to get down.`
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
 export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`
