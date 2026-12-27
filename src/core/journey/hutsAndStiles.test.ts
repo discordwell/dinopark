@@ -21,11 +21,16 @@ import { stepNight } from '../testing/oneNight.ts'
 import { startJourney } from './areas.ts'
 import { layLeg, legAfter } from './legs.ts'
 
-const { isle } = playIsle(5, landingZoo(5), 'sensible', 12), j = startJourney(isle)
-const legs: BreachAct[] = j.areas.flatMap((area, k) => {
-  const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } } as typeof j
-  return [layLeg(isle, at), layLeg(isle, legAfter(isle, { ...at, done: j.areas.slice(0, k + 1) }, 'road'))]
-})
+const legsOf = (seed: number): BreachAct[] => {
+  const { isle } = playIsle(seed, landingZoo(seed), 'sensible', 12), j = startJourney(isle)
+  return j.areas.flatMap((area, k) => {
+    const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } } as typeof j
+    return [layLeg(isle, at), layLeg(isle, legAfter(isle, { ...at, done: j.areas.slice(0, k + 1) }, 'road'))]
+  })
+}
+// Not every scripted island has a pen that wants a stile, and which do changes with whatever changes how they grow: the first of these that has one.
+let legs: BreachAct[] = []
+for (const seed of [7, 1, 2, 6]) { legs = legsOf(seed); if (legs.some((act) => (act.level.stiles ?? []).length > 0)) break }
 /** How far the nearest solid of a hut is from a place. */
 const wall = (level: BreachLevel, p: Vec2): number => Math.min(...level.geometry.colliders.filter((c) => c.blocksMove && c.id.startsWith('station')).map((c) => signedDistance(c.shape, p).distance))
 
