@@ -21,6 +21,7 @@ import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { hurtStill } from '../breach/animals/grazed.ts'
 import { packOf } from '../breach/animals/spawn.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
+import { standYet } from '../breach/reached.ts'
 import { goneAgain } from '../breach/tide.ts'
 import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -163,6 +164,8 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     // R340: where he comes in again on this leg, and the road's jeeps where they stand.
     ...(was.arrived ? { arrived: { ...was.arrived, snapshot: snapshot(was.arrived.snapshot) } } : {}),
     ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}),
+    // R436: and the things he came to that stand there yet.
+    ...(was.reached ? { reached: standYet(level, fresh.jeeps, was.reached).map((r) => ({ ...r, snapshot: snapshot(r.snapshot), ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}) })) } : {}),
     ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player) } } : {}),
     ...(zones ? { rooms: { ...kept, zones, ...(peek === undefined ? {} : { peek }), ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),

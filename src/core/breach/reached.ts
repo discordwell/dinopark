@@ -45,11 +45,19 @@ function placesOf(level: BreachLevel): readonly Place[] {
   return places
 }
 
+const jeepsOf = (jeeps: BreachState['jeeps']): readonly Place[] => (jeeps ?? []).map((n, i): Place => ({ what: 'jeep', id: `jeep:${i}`, at: n.at }))
+
+/** Those of a night opened on ground laid anew that stand there yet, each where it does now (keep/nightKeep.ts). */
+export function standYet(level: BreachLevel, jeeps: BreachState['jeeps'], was: readonly Reached[]): readonly Reached[] {
+  const places = [...placesOf(level), ...jeepsOf(jeeps)]
+  return was.flatMap((r) => { const now = places.find((p) => p.id === r.id); return now === undefined || distance(now.at, r.at) > 12 ? [] : [{ ...r, at: now.at }] })
+}
+
 /** The thing he stands at now, the nearest for its kind; null: at none. */
 function placeHere(level: BreachLevel, b: BreachState): Place | null {
-  const { at } = b.player, jeeps = (b.jeeps ?? []).map((n, i): Place => ({ what: 'jeep', id: `jeep:${i}`, at: n.at }))
+  const { at } = b.player
   let best: Place | null = null, least = 1
-  for (const p of [...placesOf(level), ...jeeps]) {
+  for (const p of [...placesOf(level), ...jeepsOf(b.jeeps)]) {
     const off = distance(p.at, at) / R.near[p.what]
     if (off > least || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
     best = p
