@@ -17,6 +17,7 @@ import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
+import { LEG_GATE } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -55,17 +56,18 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
   expect(act.journey!.through?.to, 'he is through the gate').toBe(to ?? 'road')
   // Playtest far-5, 1487 to 1492: M did nothing until the road had begun.
   expect(step(act, { ...IDLE_INPUT, map: true }).breach.map!.raisedSeconds, 'the paper comes up outside the gate').toBeGreaterThan(0)
-  // Whoever stands there and looks about, or turns back, is not taken on: "he went out by the great gate by accident" (playtest far-3, 889 to 912).
-  const line = act.breach.player.at
-  for (let i = 0; i < 6 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, yawDelta: 0.05 })
-  expect([legOver(act), veilOf(act)], 'standing there he stays, and it is light').toEqual([false, 0])
+  // While the leaves come together it is light, and he does not get back between them.
+  const line = act.breach.player.at, shut = (LEG_GATE.shutSeconds + 0.3) * TICK_HZ
+  for (let i = 0; i < shut; i++) act = step(act, { ...IDLE_INPUT, yawDelta: 0.05 })
+  expect([legOver(act), veilOf(act)], 'he sees them shut').toEqual([false, 0])
+  expect(distance(act.breach.player.at, line)).toBeLessThan(3)
+  // 386 (playtest far-8, 2706): it waited for him to go on along the road, and he stood ten seconds before a shut gate: "I thought I had come out on the wrong side". Now it goes on wherever he stands, whatever he does.
   act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: gate.yaw } } }
-  for (let i = 0; i < 4 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
-  expect(distance(act.breach.player.at, line), 'nor back through the leaves').toBeLessThan(3)
-  expect(legOver(act)).toBe(false)
-  act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: gate.yaw + Math.PI } } }
-  for (let i = 0; i < 12 * TICK_HZ && !legOver(act); i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
-  expect(legOver(act), 'he goes on along the road, and it is the next leg').toBe(true)
+  let waited = 0
+  for (; waited < 12 * TICK_HZ && !legOver(act); waited++) act = step(act, waited % 60 < 30 ? { ...IDLE_INPUT, moveZ: 1 } : IDLE_INPUT)
+  expect(legOver(act), 'it is the next leg').toBe(true)
+  expect(waited / TICK_HZ, 'and soon').toBeLessThan(4)
+  expect(distance(act.breach.player.at, line), 'nor did he get back through the leaves').toBeLessThan(3)
   return act
 }
 
