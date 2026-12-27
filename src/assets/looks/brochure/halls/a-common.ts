@@ -19,6 +19,9 @@ export const sides = [-1, 1]
 export const clamp = (v: number) => Math.min(1, Math.max(0, v))
 export const lamp = (x: number, y: number, z: number, pool: NonNullable<Light[5]>, power = 2.4): Light => [x, y, z, power, undefined, pool]
 
+/** The night's own sky at the top of the high land's shaft, seen from under it, `y` high over the middle of its basin. */
+export const shaftSky = (m: Cut, y: number): void => lit(m, () => m.wash('#2c5270', '#7fa9bf', [-1.78, y, -1.78], [1.78, y, -1.78], [1.78, y, 1.78], [-1.78, y, 1.78]))
+
 export function lit(m: Cut, draw: () => void) {
   const surface = m.surface
   m.surface = tile.interlock

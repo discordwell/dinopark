@@ -1,7 +1,7 @@
 // Every place a night across the island cannot be ended from, looked for by machine on many islands: no night is played, each leg is laid and asked. Run over the newest build before each larger release
 // (2026-12-25: three such places in a day, each on a few islands only; whoever came there stood till he closed the page).
 //
-//   node tools/play/noWayOut.ts --islands=1001-1150 [--days=18,20,22,24] [--players=sensible] [--jobs=6] [--states=DIR] [--only=reach,gates,keepers,hatches,again,jeeps,covers]
+//   node tools/play/noWayOut.ts --islands=1001-1150 [--days=18,20,22,24] [--players=sensible] [--jobs=6] [--states=DIR] [--only=reach,gates,keepers,hatches,cable,again,jeeps,covers]
 //
 // An island takes about a minute and a gigabyte; `--jobs` islands go side by side. In parts of ten minutes: --islands=1001-1030, 1031-1060 and so on. One line a leg, `ok` or `BAD` with what holds him,
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
@@ -10,8 +10,9 @@
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
 // - gates: an area's gate, a road's, the town's, open and all its jobs done, that his own body does not get through.
-// - keepers: a keepers' gate that E does not take him through, in and out.
+// - keepers: a keepers' gate that E does not take him through, in and out, or that stands open and he does not walk through.
 // - hatches: a wheel that does not turn or a lid he does not get down by; no way below from its ladder to the siren's wheel or to another ladder; up again, a place he does not get away from.
+// - cable: the high land's own way: from its gate to the stair, over the land and down to the siren's wheel by plain steps and E, nobody about. No board on the way to it: a `note`.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in, that door bolted and not): no step, no siren's wheel, no other ladder.
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
 // - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up: a `note`, to be read and looked at. A body set
@@ -38,7 +39,12 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
+import { isLift } from '../../src/core/breach/chair.ts'
+import { LEG_GATE } from '../../src/core/data/journey.ts'
+import { WAY_OF } from '../../src/core/data/waysIn.ts'
+import { onwardTo } from '../../src/core/ground/ways.ts'
+import { feetOf, groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
+import { roomsStep } from '../../src/core/scripted/roomsBot.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
 import { goalsOf } from '../../src/core/journey/areas.ts'
 import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../../src/core/journey/legs.ts'
@@ -49,7 +55,7 @@ import { seedsOf } from './one-night.ts'
 
 /** `only`: it stands where it should not, and he gets by. */
 interface Found { readonly what: string; readonly at: Vec2; readonly why: string; readonly act?: BreachAct; readonly only?: true }
-type Check = 'reach' | 'gates' | 'keepers' | 'hatches' | 'again' | 'jeeps' | 'covers'
+type Check = 'reach' | 'gates' | 'keepers' | 'hatches' | 'cable' | 'again' | 'jeeps' | 'covers'
 
 /** Every so many metres of a road a jeep is stopped, metres; below ground he is asked for on a floor of squares so wide. */
 const JEEP_EVERY = 20, FINE = 0.1
@@ -83,9 +89,10 @@ function gates(act: BreachAct): Found[] {
 }
 
 function keepers(act: BreachAct): Found[] {
-  return (act.level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out').flatMap((h): Found[] => {
+  return (act.level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole').flatMap((h): Found[] => {
     for (const [name, from, to] of [['in', h.gate.outside, h.gate.inside], ['out', h.gate.inside, h.gate.outside]] as const) {
-      const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : { use: t % 45 > 3 && t % 45 < 9 }))
+      // Where the animal is out it stands open, and he walks: half of one opened on a wall of earth, and nothing here asked (island 1022, 2026-12-27).
+      const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 }))
       if (distance(went.act.breach.player.at, to) >= 0.6) return [{ what: `the keepers' gate of pen ${h.pen} does not take him ${name}`, at: h.gate.at, why: standing(act, h.gate.at, 0.6).join(', '), act: at }]
       // And past it he is not in something's way.
       const here = goesOn(went.act, TICK_HZ, () => ({})).act, goal = name === 'in' ? h.at : mean(act)
@@ -193,7 +200,26 @@ function covers(act: BreachAct): Found[] {
   return out
 }
 
-const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, gates, keepers, hatches, again, jeeps, covers }
+/** The high land's cable (R402), from its gate with nobody about: by plain steps and E to its stair, over the land, down into the hall and to the siren's wheel, wound. And that he is shown the way. */
+function cable(act: BreachAct): Found[] {
+  const { level } = act, leg = act.journey?.leg
+  if (leg?.kind !== 'area' || WAY_OF[leg.area] !== 'cable') return []
+  const line = level.own?.lines?.find(isLift), gate = level.way!.town.gate
+  if (line === undefined) return [{ what: 'no cable goes to the hall', at: gate.at, why: `${level.own?.lines?.length ?? 0} lines of his own` }]
+  const { foot } = line.stations[line.lift.station]!.stair, from = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))
+  const went = goesOn(stoodAt(act, from, turnTo(from, 0, foot)), 420 * TICK_HZ, (a) => {
+    if (a.breach.rooms!.zones[0]!.thrownAt !== undefined) return null
+    const step = roomsStep(a.level, a.breach, undefined, 0, 'own', false), p = a.breach.player
+    if (step.input !== null || step.goal === undefined) return step.input ?? {}
+    const aim = onwardTo(a.level, { ...p.at, y: feetOf(a.level, p) }, { ...foot, y: groundAt(a.level, foot) })?.aim ?? foot
+    return { moveZ: 1, yawDelta: turnTo(p.at, p.yaw, aim) }
+  }).act, b = went.breach, does = b.cables![level.own!.lines!.indexOf(line)]!.chair!.does
+  const signs: Found[] = (level.waySigns?.length ?? 0) > 0 ? [] : [{ what: 'no board shows the way to the cable', at: gate.at, why: `its stair ${Math.round(distance(gate.at, foot))} m off`, only: true }]
+  if (b.rooms!.zones[0]!.thrownAt !== undefined) return signs
+  return [...signs, { what: `the cable does not take him to the wheel (${b.player.underground !== null ? 'in the hall' : b.player.up !== undefined ? `in its cabin, which ${does}` : distance(b.player.at, foot) < 12 ? 'by its stair' : 'on the way to it'})`, at: b.player.at, why: standing(act, b.player.at, 1).join(', ') || 'nothing stands there', act: went }]
+}
+
+const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, gates, keepers, hatches, cable, again, jeeps, covers }
 
 /** The legs of one night on the island, from each fork by the arm its number says. */
 function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAct]> {

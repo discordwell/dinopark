@@ -1,11 +1,11 @@
 /** R402: the ways down in plain boxes, true to the seam's measures and to nothing else: what the rules were walked in before they were drawn. */
 import { Group } from 'three'
-import type { WayIn } from '../../../../core/data/waysIn.ts'
+import type { WayBelow } from '../../../../core/data/waysIn.ts'
 import { Cut, PI, tile, type Press } from '../ink.ts'
 import type { Light } from '../press.ts'
 import { WAY_SHAPE, type WayHand } from './seam.ts'
 
-const INKS: Readonly<Record<WayIn, readonly [floor: string, wall: string, roof: string]>> = { feed: ['#8a6a3c', '#6b4a2c', '#7d5a34'], nest: ['#c79a4b', '#8c5a34', '#7a4a2c'], nets: ['#7d5a34', '#4d5a5c', '#3a4446'] }
+const INKS: Readonly<Record<WayBelow, readonly [floor: string, wall: string, roof: string]>> = { feed: ['#8a6a3c', '#6b4a2c', '#7d5a34'], nest: ['#c79a4b', '#8c5a34', '#7a4a2c'], nets: ['#7d5a34', '#4d5a5c', '#3a4446'] }
 const boards = (m: Cut, color: string, y: number, gap: number): void => { for (let k = 0; k < 8; k++) m.box(color, -1.75 + k * 0.5, y, 0, 0.5 - gap, 0.06, 3.2) }
 const piece = (press: Press, draw: (m: Cut) => void) => { const m = new Cut(press); draw(m); return m.finish(false) }
 
@@ -57,7 +57,7 @@ export const plain: WayHand = {
   },
   doorLamps: () => [[0, 3.2, 0.8, 1.6, undefined, 'ember']],
   sign(m, way) {
-    const [, wall] = INKS[way]
+    const wall = way === 'cable' ? '#3a4446' : INKS[way][1]
     for (const s of [-1, 1]) m.box(wall, s * 1.3, 2.3, 0, 0.14, 4.6, 0.14)
     m.surface = tile.interlock
     m.box('#ffc23d', 0, 3.7, 0, 3, 1.8, 0.1)

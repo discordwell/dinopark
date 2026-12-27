@@ -22,7 +22,11 @@ import { atTheDoor } from '../testing/cut.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { builtWayPark } from '../testing/wayParks.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { newArea } from '../areas/site.ts'
+import { areaOf } from '../areas/state.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -149,6 +153,15 @@ it('whoever comes out by a keepers’ gate walks on from there, without going ba
   for (const { name, act } of nights) expect(left(act.level), name).toEqual([])
   // The walk's bridge stood over the steps of a court, on the landing of island 3 and at the stables of island 14. As the islands go since 2026-12-25 it is pen 6 on island 19's high land whose court has no room for steps.
   for (const [seed, id] of [[3, 'landing'], [14, 'stables'], [19, 'high']] as const) expect(left(withOneNight(atTheDoor(cutArea(playIsle(seed, landingZoo(seed), 'sensible', 22).isle, id)!.act)).level), `${seed} ${id}`).toEqual([])
+}, 480_000)
+// Island 1022's high land on day 20, 2026-12-27: the yard ended in the middle of pen 5's keepers' gate, which stood open on a wall of earth, and a scripted player who came up in that pen stayed in it.
+it('a keepers’ gate opens on dug ground on all its width', () => {
+  const played = playIsle(1022, landingZoo(1022), 'sensible', 20, { desk: 'good' }).isle, isle = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(1022, 'high', 0)] } : played, j = startJourney(isle), first = j.areas[0]!
+  const { level } = layLeg(isle, { ...j, areas: [first, 'high'], seen: [first, 'high'], done: [first], leg: { kind: 'area', area: 'high' } })
+  for (const h of level.rooms!.flatMap((r) => r.hatches).filter((x) => x.fence === 'whole')) {
+    const out = scale(sub(h.gate.outside, h.gate.inside), 1 / distance(h.gate.outside, h.gate.inside)), floor = groundAt(level, h.gate.inside)
+    for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by)))) - floor, `pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
+  }
 }, 480_000)
 // The same landing: the guests' way in was level from its building to the south edge as in the zoo, which there is the whole of the area.
 it('an area’s way in is level to its own edge and no farther', () => {

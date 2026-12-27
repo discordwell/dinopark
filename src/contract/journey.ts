@@ -17,6 +17,7 @@ import type { ActorId, PenId, Tick } from './ids.ts'
 import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
+import type { LiftOf, OwnLine } from './ownPark.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
@@ -119,7 +120,11 @@ export interface Laying {
   readonly finds?: readonly FindKind[]
   /** R377: the small things of its emptiest places (src/core/journey/passing.ts). Absent: none. */
   readonly passing?: readonly PassingKind[]
+  /** R402: what the high land's old lift wears, where he hung no line there. Absent: it is not the high land, or he hung none anywhere and has no animal there. */
+  readonly lift?: LiftLook
 }
+/** R402: the name, cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). */
+export type LiftLook = Partial<Pick<OwnLine, 'name' | 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
 export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'

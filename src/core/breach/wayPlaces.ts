@@ -2,7 +2,7 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PlayerState } from '../../contract/breach.ts'
 import type { RoomHatch, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
-import { WAY_BAYS, WAY_LAID as L, type WayIn } from '../data/waysIn.ts'
+import { WAY_BAYS, WAY_LAID as L, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { hatchOfPen, tunnelLegs } from './roomPlace.ts'
 import { alongTunnel, inTunnel } from './tunnelHappens.ts'
@@ -42,7 +42,7 @@ export function sleeperAt(h: RoomHatch, i: number): { readonly at: Vec2; readonl
   return { at: { x: at.x + side.x * off, z: at.z + side.z * off }, side, dir }
 }
 
-export interface OnTheWay { readonly room: ZoneRoom; readonly zone: number; readonly hatch: number; readonly h: ZoneHatch; readonly way: WayIn; readonly metres: number }
+export interface OnTheWay { readonly room: ZoneRoom; readonly zone: number; readonly hatch: number; readonly h: ZoneHatch; readonly way: WayBelow; readonly metres: number }
 /** Whether he is in an area's own way now, and how far along it from the hall's door. */
 export function onTheWay(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'at' | 'underground'>): OnTheWay | null {
   const zone = hatchOfPen(level, player.underground)?.zone
@@ -52,9 +52,20 @@ export function onTheWay(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerS
 }
 
 /** The own way of a level's hall, if it has one. */
-export function ownWay(level: Pick<BreachLevel, 'rooms'>): { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch; readonly way: WayIn } | null {
+export function ownWay(level: Pick<BreachLevel, 'rooms'>): { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch; readonly way: WayBelow } | null {
   for (const [zone, room] of (level.rooms ?? []).entries()) { const hatch = room.hatches.findIndex((h) => h.own !== undefined); if (hatch >= 0) return { zone, hatch, h: room.hatches[hatch]!, way: room.hatches[hatch]!.own! } }
   return null
+}
+
+/**
+ * Where the own way of a level's hall is come to over the ground, whichever it is: which way it is, the place its boards lead to and its sound comes from (`at`), and where one walks to (`from`): a house's gate or door, or
+ * the foot of the stair of the cable's first station. Null: its hall has none.
+ */
+export function wayMouth(level: Pick<BreachLevel, 'rooms' | 'own'>): { readonly way: WayIn; readonly zone: number; readonly at: Vec2; readonly from: Vec2 } | null {
+  const own = ownWay(level)
+  if (own !== null) return { way: own.way, zone: own.zone, at: own.h.at, from: own.h.gate.outside }
+  const c = level.own?.lines?.find((x) => x.lift !== undefined), s = c?.stations[c.lift!.station]
+  return s === undefined ? null : { way: 'cable', zone: 0, at: s.at, from: s.stair.foot }
 }
 
 /** The side its open side looks to (the net's, over the gorge), a unit step: on both its legs the outside of the turn. */
