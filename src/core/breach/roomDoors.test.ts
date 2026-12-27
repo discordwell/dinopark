@@ -23,11 +23,11 @@ const outOf = (h: RoomHatch): Vec2 => { const [mouth, on] = tunnelLegs(h)[0]!; r
 /** One who is below, his doors with him: as acts/breach.ts and rooms.ts have it a tick. */
 interface Below { readonly at: Vec2; readonly now?: DoorsNow; readonly left?: readonly number[] | undefined; readonly events: readonly GameEvent[]; readonly seconds: number }
 const by = (h: RoomHatch, metres: number, left?: readonly number[]): Below => ({ at: add(h.mouth, scale(outOf(h), metres)), left, events: [], seconds: 0 })
-function walks(of: RoomLevel, w: Below, goes: Vec2 | null, seconds: number, { runs = false, bolted, until }: { readonly runs?: boolean; readonly bolted?: PenId; readonly until?: (w: Below) => boolean } = {}): Below {
+function walks(of: RoomLevel, w: Below, goes: Vec2 | null, seconds: number, { runs = false, bolted, swung, until }: { readonly runs?: boolean; readonly bolted?: PenId; readonly swung?: PenId; readonly until?: (w: Below) => boolean } = {}): Below {
   for (let t = 0; t < seconds && until?.(w) !== true; t += TICK_SECONDS) {
-    const events: GameEvent[] = [], left = doorsLeft(of, w.left, w.at, bolted, w.now?.dogs)
+    const events: GameEvent[] = [], left = doorsLeft(of, w.left, bolted, w.now)
     const at = goes === null ? w.at : walkBelow(of, w.at, scale(goes, (runs ? PLAYER.sprint : PLAYER.walk) * TICK_SECONDS), barredBy(of, w.now, bolted, w.left))
-    w = { at, now: doorsMoved(of, w.now, at, TICK_SECONDS, events, { ...(goes === null ? {} : { goes }), runs, bolted, left }), left, events: [...w.events, ...events], seconds: w.seconds + TICK_SECONDS }
+    w = { at, now: doorsMoved(of, w.now, at, TICK_SECONDS, events, { ...(goes === null ? {} : { goes }), runs, bolted, swung, left }), left, events: [...w.events, ...events], seconds: w.seconds + TICK_SECONDS }
   }
   return w
 }
@@ -98,6 +98,27 @@ describe('a steel door below ground', () => {
     const bolted = walks(onIsland, { ...again, at: by(h!, 3).at }, goes, 4, { bolted: h!.pen })
     expect(bolted.now!.doors![0]).toBe(0)
     expect(beyond(h!, bolted)).toBeLessThan(0)
+  })
+
+  // sirens.ts: in the dark, as the siren winds, one stands up with nobody at it; once it is light it is down again.
+  it('that went up with nobody at it is none he left open: it comes down', () => {
+    const [h] = onIsland.hatches, up = walks(onIsland, by(h!, 8), null, 2, { swung: h!.pen })
+    expect(up.now!.doors![0]).toBe(1)
+    expect(up.left ?? []).toEqual([])
+    expect(walks(onIsland, up, null, 2).now!.doors![0]).toBe(0)
+  })
+
+  // 583, far-11: "pen doors swing open by themselves as I creep past, three times, groaning, with a sleeper in the room".
+  it('and what hangs in an area\'s own way stay as they are for him who goes by them, and give to him who goes for them', () => {
+    const hung: RoomLevel = { ...onIsland, hatches: onIsland.hatches.map((x) => ({ ...x, own: 'quilts' as never })) }
+    for (const hall of [onIsland, hung]) {
+      const [h] = hall.hatches, out = outOf(h!), along = { x: -out.z, z: out.x }
+      for (const far of [1.1, 2, 3]) {
+        const past = walks(hall, { ...by(h!, far), at: add(add(h!.mouth, scale(out, far)), scale(along, -3)) }, along, 2)
+        expect(past.events.filter((e) => 'hatch' in e && e.hatch === 0), `${far} m off`).toEqual([])
+      }
+      expect(opened(0, walks(hall, by(h!, 3), scale(out, -1), 3))).toEqual([true])
+    }
   })
 
   it('elsewhere it comes down behind him, and has to be turned again', () => {

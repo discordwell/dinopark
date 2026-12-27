@@ -10,7 +10,7 @@ import type { PenId } from '../../contract/ids.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { distance, dot, length, sub } from '../geom/vec2.ts'
+import { distance, dot, length, scale, sub } from '../geom/vec2.ts'
 import { tunnelLegs } from './roomPlace.ts'
 
 /** How far `p` is from the way through a tunnel's bulkhead, side to side: from its sill, or `deep` metres into it. */
@@ -36,11 +36,11 @@ export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel
 
 /**
  * 2026-12-26 (playtest far-7: a hall's doors go up by themselves as he walks by and clang shut after him: "startled me each time, then became noise; it robbed the place of some fear"): on the
- * journey a door does it once. Those he has come to stay up from then on, for the night, as he left them. The same list where none is new.
+ * journey a door does it once. Those he has opened stay up from then on, for the night, as he left them. The same list where none is new.
  */
-export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, bolted: PenId | undefined, dogs: readonly number[] | undefined): readonly number[] | undefined {
+export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, bolted: PenId | undefined, now: DoorsNow | undefined): readonly number[] | undefined {
   if (room.hall === undefined) return undefined
-  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (h.own === undefined ? (dogs?.[hatch] ?? 0) >= 1 : fromDoor(h, at) <= ROOM_ART.door.opens) ? [hatch] : []))
+  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (now?.dogs?.[hatch] ?? 0) >= 1 ? [hatch] : []))
   return come.length === 0 ? was : [...(was ?? []), ...come]
 }
 
@@ -58,12 +58,18 @@ export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: Pen
 /** Whether he is where his hand is on its wheel, or is coming to it. */
 export const atWheel = (h: RoomHatch, p: Vec2): boolean => fromDoor(h, p, ROOM_ART.door.wheel.hub[1]) <= ROOM_ART.door.wheel.reach
 
-/** Whether one who would go `goes` from `at` goes for the way through a door: at its middle, from whichever side. */
+/**
+ * Whether one who would go `goes` from `at` goes for the way through a door, from whichever side: straight on he comes between its frames. 583 (2026-12-27, far-11: "pen doors swing open by themselves as I creep past, three
+ * times, groaning, with a sleeper in the room"): he who goes by it does not.
+ */
 function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
-  if (goes === undefined) return false
-  const [mouth, on] = tunnelLegs(h)[0]!, way = sub(on, mouth), d = Math.max(1e-6, length(way))
-  const into = dot(sub(at, mouth), way) / d < ROOM_ART.door.wheel.hub[1] ? 1 : -1
-  return length(goes) > 1e-9 && (into * dot(goes, way)) / d > 0.5 * length(goes)
+  if (goes === undefined || length(goes) < 1e-9) return false
+  const [mouth, on] = tunnelLegs(h)[0]!, way = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(mouth, on))), aside = { x: way.z, z: -way.x }, step = scale(goes, 1 / length(goes)), from = sub(at, mouth)
+  const off = dot(from, way) - ROOM_ART.door.wheel.hub[1], ahead = off < 0 ? dot(step, way) : -dot(step, way)
+  const { half, wheel } = ROOM_ART.door, across = dot(from, aside)
+  // Close before it whoever pushes at it means it, however aslant.
+  if (Math.abs(off) <= wheel.reach && Math.abs(across) <= half) return ahead > 0.3
+  return ahead > 0.5 && Math.abs(across + (dot(step, aside) * Math.abs(off)) / ahead) <= half
 }
 
 /**
@@ -85,11 +91,13 @@ export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2,
         events.push({ kind: 'doorWheel', hatch, share: turned, at: h.mouth })
       }
     }
-    const seconds = h.own === undefined ? W.lifts : D.seconds
-    const now = h.pen !== bolted && turned >= 1 && (stays || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
+    const seconds = h.own === undefined ? W.lifts : D.seconds, means = goesFor(h, at, goes) || gap <= D.near
+    const now = h.pen !== bolted && turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
-    dogs.push(h.own === undefined && now === 0 && (up > 0 || h.pen === bolted) ? 0 : turned)
+    // His, that is: turned or pushed by him, or gone up to while it stood open; what a siren swings up is not (sirens.ts), and comes down again.
+    const his = had >= 1 || left?.includes(hatch) === true || (h.pen !== swung && now > 0 && gap <= D.opens && (up === 0 || means))
+    dogs.push(now === 0 && (up > 0 || h.pen === bolted) ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
     return now
   })
   return { doors, dogs }

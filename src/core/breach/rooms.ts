@@ -300,9 +300,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const room = zoneBelow(level, s.player)
   if (room === undefined) n = shutBehind(n)
   else {
-    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, left = doorsLeft(room, night.left, s.player.at, bolted, n.dogs)
+    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, swung = swungIn(room, night, tick, s.player.underground, s.player.at), was = before.player.underground === null ? undefined : n, left = doorsLeft(room, night.left, bolted, was)
     const goes = n.move === undefined ? add(scale(right(s.player.yaw), asked.moveX), scale(forward(s.player.yaw), asked.moveZ)) : undefined
-    n = { ...n, ...doorsMoved(room, before.player.underground === null ? undefined : n, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, bolted, swung: swungIn(room, night, tick, s.player.underground, s.player.at), left }) }
+    n = { ...n, ...doorsMoved(room, was, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, bolted, swung, left }) }
     if (left !== night.left) n = withZone(n, z, { left })
   }
   // R402: let down its shaft he is in it once he has stepped off.

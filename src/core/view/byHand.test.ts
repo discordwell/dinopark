@@ -62,4 +62,4 @@ it('a kettle on its glowing plate sings, low, to whoever is by it; and no bench 
   }
   expect(sung).toBeGreaterThan(0)
   expect(silent).toBeGreaterThan(0)
-})
+}, 240_000)

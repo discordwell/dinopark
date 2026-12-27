@@ -324,7 +324,7 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
-  /** 545: how far round his hand has the wheel of each, 0 to 1; only then does it go up. Absent: none is turned but of those that are up. */
+  /** 545: how far round his hand has the wheel of each, 0 to 1; only then does it go up: 1, he has opened it. Absent: none is turned but of those that are up. */
   readonly dogs?: readonly number[]
   /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
