@@ -273,13 +273,13 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   // ---- his own that is out: by a tree, alone (beside it as he comes: before its crown it is black on black), and the track it came by over his way
   // On a way out of the gate he comes from, and the second on one that does not go by the first.
   const met = new Set<Walk>()
-  for (const one of (spec.field?.his ?? []).slice(0, F.his.most)) {
+  for (const one of (spec.field?.his ?? []).slice(0, F.his.most + (spec.field?.his[0]?.saddled === true ? 1 : 0))) {
     const all = besideWays(F.his.aside, (p) => ({ at: p, high: 2.4, reach: 1.5 }), (w, s, p) => w.out && !met.has(w) && s > w.long * F.his.from && s < w.long * F.his.to && (large === null || distance(p, large) > 60) && his.every((h) => distance(h.at, p) > 110), (v) => (v.out && !met.has(v) ? F.his.met : 0))
     const its = all.find((x) => reads(x.w, x.s, x.k) && fits(x.p, 0, F.his.radius, [], true, F.his.level))
     if (its === undefined) continue
     clearFor([its.p], F.his.radius)
     const spot = { at: its.p, k: its.k }, { w, s } = its, from = at(w, Math.max(0, s - 24)), away = unit(sub(spot.at, at(w, s).p)), tree = add(spot.at, add(scale(away, 5), scale(at(w, s).on, 1.2))), way = [add(from.p, scale(away, -9)), add(from.p, scale(away, 3)), add(spot.at, scale(unit(sub(from.p, spot.at)), 3.4))]
-    his.push({ ...one, at: spot.at, facing: exact.atan2(away.x * 0.4 + at(w, s).on.x, away.z * 0.4 + at(w, s).on.z), ...(his.length % 2 === 0 ? { along: true as const } : {}) })
+    his.push({ ...one, at: spot.at, facing: exact.atan2(away.x * 0.4 + at(w, s).on.x, away.z * 0.4 + at(w, s).on.z), ...(one.saddled !== true && his.length % 2 === 0 ? { along: true as const } : {}) })
     stands.push({ id: `field:tree:${his.length}`, at: tree, ...standOf('tree', 0.75, rng.next() * 6) })
     set.push({ at: spot.at, radius: F.his.radius })
     for (const v of walks) if (momentsOf(v, spot.k).length > 0) met.add(v)

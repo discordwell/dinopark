@@ -91,6 +91,11 @@ export interface Journey {
   readonly cars?: CarsHad
   /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
   readonly lids?: readonly LidSight[]
+  /**
+   * R434, 650 (playtest day-7, of the hall under the stables, where one trestle has no saddle and scrapes lead away from it: "somebody took that saddle in a hurry and rode. Nobody says a word of it"): the one of his that the grooms can
+   * saddle on whose back that was. Its pen stands open tonight, and on one road of the night it is met, with nobody on it. `met`: he has. Absent: he has no such animal, or a night from before that.
+   */
+  readonly rode?: HisOut & { readonly met?: true }
   /** R434: what of the open land's things he has come by on the roads behind him, once for each time: none is met a third time. Absent: none. */
   readonly field?: readonly FieldKind[]
   /**
@@ -249,7 +254,8 @@ export type FieldKind = (typeof FIELD_KINDS)[number]
 /** `facing` as an entity's: 0 leaves its front at +Z. */
 export interface FieldThing { readonly kind: FieldKind; readonly at: Vec2; readonly facing: number }
 /** Those of his that eat plants and stood OUT on the board of the hall he comes from: each by its area and pen there. */
-export interface HisOut extends Dear { readonly area: HeartId; readonly pen: number }
+/** `saddled`: the one that somebody rode away on (Journey.rode). */
+export interface HisOut extends Dear { readonly area: HeartId; readonly pen: number; readonly saddled?: true }
 /** `had`: what of it he has come by tonight, once for each time (Journey.field). */
 export interface FieldSpec { readonly his: readonly HisOut[]; readonly had?: readonly FieldKind[] }
 /** Where one of them stands, and the way its body looks; `along`: it goes beside him for a bit. */

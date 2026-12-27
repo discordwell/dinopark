@@ -78,7 +78,8 @@ export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 't
 export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pick<EndingCard, 'fates' | 'there'>, day: number): readonly Deed[] {
   const live = card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name), fell = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
   const men = live.filter((n) => !fell.has(n)), by = (i: number): string => men[i % men.length]!
-  return journey.past.flatMap((p, i): Deed[] => {
+  const rode = journey.rode?.met === true && areaOf(isle, journey.rode.area)?.site.pens.some((q) => q.id === journey.rode!.pen) === true ? [{ area: journey.rode.area, day, what: 'rode' as const, pen: journey.rode.pen }] : []
+  return [...rode, ...journey.past.flatMap((p, i): Deed[] => {
     const site = areaOf(isle, p.area)?.site, on = { area: p.area, day }
     if (!site) return []
     return [
@@ -91,5 +92,5 @@ export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pi
         ...p.fallen.flatMap((f): Deed[] => (f.at && f.name && f.forHim ? [{ ...on, what: 'fell', name: f.name, x: f.at.x, z: f.at.z, by: by(i + 2) }] : [])),
       ]),
     ]
-  })
+  })]
 }

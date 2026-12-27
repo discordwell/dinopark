@@ -35,6 +35,8 @@ export const FIELD_SOUND = {
   whirls: { level: 0.4, ticks: [{ at: [[0, 0.6], [0.06, 0.45], [0.12, 0.6], [0.18, 0.4], [0.24, 0.55], [0.31, 0.4], [0.39, 0.5], [0.48, 0.35], [0.6, 0.45], [0.75, 0.3], [0.95, 0.35]], hz: 2700, q: 1.4, long: 0.016 }], airs: [{ hz: [1900, 1300], q: 1, at: 0, seconds: 0.9, level: 0.1 }] },
   // A small wire door on a wire hinge.
   cage: { level: 0.5, airs: [{ hz: [1480, 1920], q: 16, at: 0, seconds: 0.35, level: 0.7 }, { hz: [1800, 1400], q: 16, at: 0.9, seconds: 0.4, level: 0.55 }], ticks: [{ at: [[1.34, 0.5]], hz: 2900, q: 9, long: 0.05 }] },
+  // A stirrup on its strap against a buckle.
+  irons: { level: 0.45, ticks: [{ at: [[0.05, 0.8], [0.31, 0.45], [0.52, 0.25]], hz: 3100, q: 14, long: 0.11 }, { at: [[0.05, 0.5]], hz: 900, q: 3, long: 0.04 }] },
   // Its hinge, as it gives; and as it falls to: wood on wood, and the latch.
   gives: { level: 0.6, airs: [{ hz: [420, 700], q: 12, at: 0, seconds: 0.7, level: 0.7 }], ticks: [{ at: [[0, 0.7]], hz: 1500, q: 6, long: 0.04 }] },
   falls: { level: 0.75, ticks: [{ at: [[0, 1], [0.24, 0.5], [0.4, 0.25]], hz: 260, q: 1.4, long: 0.09 }, { at: [[0.02, 0.7], [0.25, 0.4]], hz: 1600, q: 7, long: 0.045 }] },

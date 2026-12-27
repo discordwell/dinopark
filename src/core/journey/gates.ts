@@ -34,7 +34,7 @@ import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
-import { cameBy } from '../breach/field.ts'
+import { cameBy, rodeMet } from '../breach/field.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
@@ -85,7 +85,8 @@ const turned = ({ town }: Pick<WayLevel, 'town'>): Pick<WayLevel, 'town'> => ({ 
 /** The area as he leaves it, for the morning after. */
 export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftArea['area']): LeftArea {
   const moat = new Set(park.pens.filter((p) => p.tier === 3).map((p) => p.id as number))
-  const pens = level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number)
+  // R434: out of one pen somebody rode, by its gate: no fence of it is broken.
+  const pens = level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number) && !(area === journey?.rode?.area && (a.pen as number) === journey.rode.pen)).map((a) => a.pen as number)
   const grounds = (park.grounds ?? []).filter((g) => g.out && g.head > 0).map((g) => g.id)
   // R427: where they are told apart, each by its own home: its pen, or the range it is one of.
   const dead = new Map<number, number>(journey?.hunters === undefined ? [] : hadAfter(NONE_YET, level, breach, 0).fell.filter((h) => h.area === area).map((h) => [h.home, h.n]))
@@ -141,8 +142,8 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
 export function closedLeg(act: BreachAct): Journey | undefined {
   const { journey: j } = act
   if (j?.leg.kind !== 'road') return j
-  const lies = leavesLying(act)
-  return { ...j, ...(j.hunters === undefined ? {} : { hunters: hadAfter(j.hunters, act.level, act.breach, legNumber(j)) }), ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
+  const lies = leavesLying(act), rode = rodeMet(act.level, act.breach) && j.rode !== undefined ? { rode: { ...j.rode, met: true as const } } : {}
+  return { ...j, ...rode, ...(j.hunters === undefined ? {} : { hunters: hadAfter(j.hunters, act.level, act.breach, legNumber(j)) }), ...fellOn(act, j.leg.road, j.fell), ...(lies.length ? { litter: [...(j.litter ?? []), ...lies] } : {}) }
 }
 
 /** Whether a step of his is heard now, `ticks` into the dark between two legs, though he holds no key (LEG_GATE.steps): his own two feet, and not a jeep's wheels. */

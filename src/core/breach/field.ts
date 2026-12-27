@@ -34,6 +34,9 @@ export const byHisOwn = (level: BreachLevel, b: BreachState): boolean => level.r
 /** What he has come by out there, a kind for each time: the next road knows of it. */
 export const cameBy = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'field'>): readonly FieldKind[] => (b.field?.by ?? []).flatMap((i) => level.road?.field?.things[i]?.kind ?? [])
 
+/** Whether he has come by the one that somebody rode away on: it has had him in its eye. */
+export const rodeMet = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'field'>): boolean => level.road?.field?.his.some((h, i) => h.saddled === true && b.field?.his[i]?.met !== undefined) === true
+
 const toward = (a: Vec2, b: Vec2): number => exact.atan2(b.x - a.x, b.z - a.z)
 const off = (a: number, b: number): number => exact.atan2(exact.sin(b - a), exact.cos(b - a))
 const turned = (from: number, to: number, rate: number): number => { const most = rate * TICK_SECONDS; return from + Math.max(-most, Math.min(most, off(from, to))) }
@@ -79,13 +82,13 @@ function stepped(level: BreachLevel, b: BreachState, own: HisOutAt, h: HisOutNig
     case 'looks': case 'stands': {
       if (d > O.sinks) return { ...h, does: 'feeds', since: b.tick }
       // It knows him, and he has been by it and goes on: it goes along.
-      if (h.does === 'looks' && own.along === true && afoot && d <= O.near && b.player.walkedMetres > 0 && b.tick - h.since > 1.6 * TICK_HZ) return { ...h, does: 'along', since: b.tick, went: 0, hand: handOf(b, h.at) }
+      if (h.does === 'looks' && (own.along === true || own.saddled === true) && afoot && d <= O.near && b.player.walkedMetres > 0 && b.tick - h.since > 1.6 * TICK_HZ) return { ...h, does: 'along', since: b.tick, went: 0, hand: handOf(b, h.at) }
       // Its body comes round to him only where he has gone behind it.
       const way = toward(h.at, you), to = Math.abs(off(h.facing, way)) > 1.9 ? turned(h.facing, way, 0.5) : h.facing
       return to === h.facing ? h : { ...h, facing: to }
     }
     case 'along': {
-      if (h.went >= O.along || d > O.sinks || !afoot) return { ...h, does: 'stands', since: b.tick }
+      if (h.went >= (own.saddled === true ? O.steps : O.along) || d > O.sinks || !afoot) return { ...h, does: 'stands', since: b.tick }
       // Beside him and a little behind his shoulder, on the side it came from.
       const { yaw } = b.player, on = { x: -exact.sin(yaw), z: -exact.cos(yaw) }, side = { x: -on.z, z: on.x }, to = add(you, add(scale(side, (h.hand ?? 1) * (O.beside + long(own) * 0.16)), scale(on, -1.5)))
       return distance(h.at, to) < 1.2 ? { ...h, facing: turned(h.facing, toward({ x: 0, z: 0 }, on), 0.8) } : walked(level, h, to, distance(h.at, to) > 5 ? O.pace.walks * 1.5 : O.pace.walks)

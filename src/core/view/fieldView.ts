@@ -2,6 +2,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import { FIELD_KINDS } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { fieldNight } from '../breach/field.ts'
 import { FIELD_MAKES, HIS_OUT } from '../data/field.ts'
@@ -17,6 +18,8 @@ import { printEntity } from './tideView.ts'
 
 /** A thing is in the frame from so far; the tall ones from farther. */
 const SEEN = { low: 70, tall: 110 } as const
+/** Who can wear the saddle, by its variant (assets/looks/brochure/field/saddle.ts). */
+const SADDLE_OF: readonly SpeciesId[] = ['triceratops', 'stegosaurus', 'diplodocus']
 const key = (i: number): string => `field:his:${i}`
 
 export function fieldEntities(level: BreachLevel, b: BreachState): EntityView[] {
@@ -34,7 +37,10 @@ export function fieldEntities(level: BreachLevel, b: BreachState): EntityView[] 
       const h = night.his[i]!
       if (h.does === 'gone' || distance(h.at, you) > SEEN.tall) return []
       const traits = own.genes === undefined ? undefined : lookOf(own.species, own.genes), clip = h.does === 'feeds' ? 'eat' as const : h.does === 'along' ? 'walk' as const : h.does === 'runs' ? 'run' as const : 'idle' as const
-      return [entity(key(i), SPECIES[own.species].asset, v3(h.at.x, groundAt(level, h.at), h.at.z), { facing: h.facing, clip, clipTime: h.does === 'feeds' ? seconds : (b.tick - h.since) / TICK_HZ, ...(traits === undefined ? {} : { traits, scale: bornScale(traits) }) })]
+      const at = v3(h.at.x, groundAt(level, h.at), h.at.z), size = traits === undefined ? {} : { scale: bornScale(traits) }, since = (b.tick - h.since) / TICK_HZ
+      // R434, 650: the one with the saddle on does not feed: it stands.
+      if (own.saddled === true) return [entity(key(i), SPECIES[own.species].asset, at, { facing: h.facing, clip: clip === 'eat' ? 'idle' : clip, clipTime: clip === 'eat' ? seconds : since, ...(traits === undefined ? {} : { traits }), ...size }), entity(`${key(i)}:saddle`, 'prop.saddle', at, { facing: h.facing, clip: clip === 'walk' || clip === 'run' ? 'walk' : 'idle', clipTime: seconds, variant: Math.max(0, SADDLE_OF.indexOf(own.species)), ...size })]
+      return [entity(key(i), SPECIES[own.species].asset, at, { facing: h.facing, clip, clipTime: h.does === 'feeds' ? seconds : since, ...(traits === undefined ? {} : { traits }), ...size })]
     }),
   ]
 }
@@ -59,6 +65,8 @@ export function fieldMoments(level: BreachLevel, b: BreachState, seconds: number
   })
   F.his.forEach((own, i) => {
     const h = night.his[i]!, t = (b.tick - h.since) / TICK_HZ
+    // An iron stirrup that knocks, as it breathes: heard before anything of it is seen.
+    if (own.saddled === true && h.does !== 'gone' && distance(h.at, you) < HIS_OUT.irons.metres) { const k = Math.floor(seconds / HIS_OUT.irons.every); if (seconds - k * HIS_OUT.irons.every < WARNING.momentWindow) out.push({ key: `${key(i)}:iron:${k}`, cue: { sound: 'field.irons', at: v3(h.at.x, groundAt(level, h.at) + 1.4, h.at.z), volume: 0.8 } }) }
     if (h.does === 'gone' || h.met === undefined || distance(h.at, you) > 40) return
     const cents = own.genes === undefined ? 0 : centsOf(lookOf(own.species, own.genes)), at = v3(h.at.x, groundAt(level, h.at) + 1.4, h.at.z)
     const say = (name: string, sound: SoundCue['sound'], volume: number): void => void out.push({ key: `${key(i)}:${name}`, cue: { sound, at, volume, by: own.species, ...(cents === 0 ? {} : { cents }) } })

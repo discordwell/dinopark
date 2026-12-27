@@ -22,6 +22,7 @@ import { MAP_LIE } from '../data/mapNight.ts'
 import { sirenOf } from '../data/sirens.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
+import { rodeMet } from '../breach/field.ts'
 import { jokesOver, jokesTold } from '../breach/houseMovers.ts'
 import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
@@ -50,7 +51,7 @@ import { withWaySigns } from './waySigns.ts'
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
   const journey = startJourney(isle)
   const cut = cutArea(isle, journey.areas[0]!)
-  return cut === null ? null : { act: { ...cut.act, level: { ...awayFrom(cut.act), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
+  return cut === null ? null : { act: { ...cut.act, level: { ...riddenOff(awayFrom(cut.act), journey), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
@@ -75,7 +76,8 @@ function remembering(act: BreachAct): Journey {
   // R418: the car of this road is one of the night's once its motor has run, and one has died under his hand.
   const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
   const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
-  const j: Journey = had.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...had, crossed: true } : had
+  const rode: Journey = rodeMet(level, act.breach) && had.rode !== undefined && had.rode.met !== true ? { ...had, rode: { ...had.rode, met: true } } : had
+  const j: Journey = rode.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...rode, crossed: true } : rode
   if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
   return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
@@ -104,13 +106,13 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
   if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how = layingOf(isle, j)
-  if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
+  if (how.chair === true) return { ...withOneNight({ ...first.act, level: riddenOff(awayFrom(first.act), j) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)
   if (cut === null) throw new Error(`the night has no ${leg.area}`)
   // Nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
   const act: BreachAct = { ...cut.act, seed: first.act.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  return { ...withOneNight({ ...act, level: thinned(worsened(awayFrom(act), act.park, how.late), how.late) }, { built: cut.park, how }), journey: j }
+  return { ...withOneNight({ ...act, level: thinned(worsened(riddenOff(awayFrom(act), j), act.park, how.late), how.late) }, { built: cut.park, how }), journey: j }
 }
 
 /** Those of its own that got away by day are on the roads tonight (R343): their pens stand open, and neither they nor the pair one of them leads walk here. */
@@ -118,6 +120,12 @@ function awayFrom({ level, park }: BreachAct): BreachAct['level'] {
   const away = new Set(park.pens.filter((p) => p.strayed === true).map((p) => p.id))
   if (away.size === 0) return level
   return { ...level, animals: level.animals.map((a) => (away.has(a.pen) && a.state !== 'headline' ? { ...a, away: true as const } : a)), packs: level.packs.filter((p) => !(p.cause.kind === 'fence' && away.has(p.cause.pen))) }
+}
+
+/** R434, 650: the one that somebody rode away on is not in its area: its pen stands open. */
+function riddenOff(level: BreachAct['level'], { rode, leg, areas }: Journey): BreachAct['level'] {
+  if (rode === undefined || (leg.kind === 'area' ? leg.area : areas[0]) !== rode.area) return level
+  return { ...level, animals: level.animals.map((a) => ((a.pen as number) === rode.pen && a.state === 'held' ? { ...a, state: 'loose' as const, away: true as const } : a)) }
 }
 
 /** Every tick a part of him keeps, moved to the new leg's clock, which begins at nothing. */

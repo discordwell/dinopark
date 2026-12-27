@@ -14,6 +14,9 @@ export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'm
 export const LED = (name: string, slept: boolean, hatch: boolean): string =>
   `${name} ${slept ? 'slept through it' : 'is well'}. ${hatch ? 'There are claw marks on the hatch.' : 'There are tracks right through its pen, and they are not its own.'}`
 
+/** R434, 650: the head groom, the morning after he met the one that somebody had ridden away on. Who that was nobody knows, and nobody says. */
+export const RODE = (name: string): string => `${name} came home alone, with the saddle on.`
+
 export function remembers(s: SeenWhy): string {
   const d = s.deed
   switch (d.what) {

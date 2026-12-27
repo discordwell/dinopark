@@ -224,6 +224,7 @@ const cueRows: readonly Row[] = [
   { id: 'field.cart', sound: 'field.cart', cue: ahead('field.cart', 0.8, 10), seconds: 3, tells: 'A wheel, and nobody', event: 'every 4.6 s', reach: '34 m', deserves: 2 },
   { id: 'field.whirls', sound: 'field.whirls', cue: ahead('field.whirls', 0.7, 6), seconds: 1, tells: 'A child was here', event: 'every 1.4 s', reach: '24 m', deserves: 3 },
   { id: 'field.cage', sound: 'field.cage', cue: ahead('field.cage', 0.8, 9), seconds: 2, tells: 'Something small is open', event: 'every 3.3 s', reach: '32 m', deserves: 3 },
+  { id: 'field.irons', sound: 'field.irons', cue: ahead('field.irons', 0.8, 12), seconds: 1, tells: 'A saddle, and nobody in it', event: 'every 3.7 s', reach: '38 m', deserves: 4 },
   { id: 'field.gives', sound: 'field.gives', cue: ahead('field.gives', 0.8, 1.5), seconds: 1, tells: 'It lets me through', event: 'once, as he walks at it', reach: '40 m', deserves: 3 },
   { id: 'field.falls', sound: 'field.falls', cue: ahead('field.falls', 0.9, 3), seconds: 1, tells: 'And it has fallen to behind me', event: 'once, after him', reach: '40 m', deserves: 3 },
   // R354, the areas' own keepers' halls and what happens in the tunnels (docs/design/12-the-night-across-the-island.md).

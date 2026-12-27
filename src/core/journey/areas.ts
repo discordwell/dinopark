@@ -17,6 +17,7 @@ import { areaOf, type Area, type Isle } from '../areas/state.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
 import { ratingOf } from '../areas/reading.ts'
+import { saddlesOf } from '../areas/ride.ts'
 import { placeOnIsle } from './place.ts'
 import { roadPairs } from '../breach/hisHunters.ts'
 import { NONE_YET, hisHunters, legNumber } from './hunters.ts'
@@ -65,8 +66,8 @@ export function areasOfTheNight(isle: Isle): readonly HeartId[] {
 
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
-  const areas = areasOfTheNight(isle), on = Math.round(isle.guests)
-  return { ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(HIS_HUNTERS.on ? { hunters: NONE_YET } : {}), areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(HIS_HUNTERS.on ? { had: NONE_YET } : {}) }, before: 0 as Tick, past: [] }
+  const areas = areasOfTheNight(isle), on = Math.round(isle.guests), rode = FIELD.on ? takenBy(isle) : undefined
+  return { ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(HIS_HUNTERS.on ? { hunters: NONE_YET } : {}), areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(HIS_HUNTERS.on ? { had: NONE_YET } : {}) }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */
@@ -115,11 +116,23 @@ export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly
  * road. Not one that has stood before him there, nor one that is dead.
  */
 function outBy(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): FieldSpec {
+  const { met: _m, ...rode } = j.rode ?? {}
+  return { ...(j.field === undefined ? {} : { had: j.field }), his: [...(j.rode !== undefined && rodeOn(j) ? [rode as HisOut] : []), ...outOf(isle, j)] }
+}
+/** On which road the one that somebody rode away on is met: out of the stables, where he has just seen the trestle with no saddle on it; or, where the night does not go there, on its second. */
+const rodeOn = (j: Journey): boolean => (j.areas.includes('stables') ? j.seen.at(-1) === 'stables' : j.seen.length === Math.min(2, j.areas.length))
+/** Of those the grooms can saddle the one he has done most for. */
+function takenBy(isle: Pick<Isle, 'areas' | 'bred'>): HisOut | undefined {
+  const a = areaOf(isle, 'stables')
+  if (a === undefined) return undefined
+  const can = new Set(saddlesOf(a).pens), much = doneFor(isle, a), p = a.site.pens.filter((q) => can.has(q.id) && q.species !== 'gallimimus').sort((x, y) => much(y) - much(x) || x.id - y.id)[0]
+  return p === undefined ? undefined : { ...asDear(p), area: 'stables', pen: p.id, saddled: true }
+}
+function outOf(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly HisOut[] {
   const left = j.past.at(-1), a = left === undefined ? undefined : areaOf(isle, left.area)
-  const had = j.field === undefined ? {} : { had: j.field }
-  if (left === undefined || a === undefined) return { ...had, his: [] }
-  const much = doneFor(isle, a), gone = new Set([...left.dead.map((d) => d.home), ...(left.seen ?? [])])
-  return { ...had, his: a.site.pens.filter((p) => left.broken.includes(p.id) && !gone.has(p.id) && ['large', 'gentle'].includes(SPECIES[p.species].breach.role.kind) && p.species !== 'tyrannosaurus').sort((p, q) => much(q) - much(p) || p.id - q.id).slice(0, FIELD.his.most).map((p): HisOut => ({ ...asDear(p), area: a.id, pen: p.id })) }
+  if (left === undefined || a === undefined) return []
+  const much = doneFor(isle, a), gone = new Set([...left.dead.map((d) => d.home), ...(left.seen ?? []), ...(a.id === 'stables' && j.rode !== undefined ? [j.rode.pen] : [])])
+  return a.site.pens.filter((p) => left.broken.includes(p.id) && !gone.has(p.id) && ['large', 'gentle'].includes(SPECIES[p.species].breach.role.kind) && p.species !== 'tyrannosaurus').sort((p, q) => much(q) - much(p) || p.id - q.id).slice(0, FIELD.his.most).map((p): HisOut => ({ ...asDear(p), area: a.id, pen: p.id }))
 }
 
 /** A number no pen has, for one whose pen is on no road. */

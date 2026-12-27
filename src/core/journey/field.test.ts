@@ -17,6 +17,7 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 
@@ -124,4 +125,18 @@ it('his own that is out has its head up as he comes, goes along with him for a b
   expect(['runs', 'gone', 'stands']).toContain(fired.breach.field!.his[n]!.does)
   expect(distance(fired.breach.field!.his[n]!.at, it_.at)).toBeGreaterThan(4)
   expect(HIS_OUT.peace).toBeGreaterThan(0)
+}, 60_000)
+
+it('the one that somebody rode away on goes a few steps with him, and stays; the saddle goes with it', () => {
+  const act = roadNight({ ...ROADS[1], field: { his: [{ ...his[0]!, area: 'stables', saddled: true }] } }, from), one = act.level.road!.field!.his[0]!, to = (p: Vec2, q: Vec2): number => Math.atan2(-(q.x - p.x), -(q.z - p.z))
+  const at = Array.from({ length: 24 }, (_, k) => ({ x: one.at.x + 11 * Math.cos((k * Math.PI) / 12), z: one.at.z + 11 * Math.sin((k * Math.PI) / 12) })).find((p) => goes(quiet(act, p, to(p, one.at)), 0.6, {}).breach.field?.his[0]?.does === 'looks')!
+  const saddle = (a: BreachAct) => breachView(a, []).entities.filter((e) => e.asset === 'prop.saddle')
+  expect(saddle(quiet(act, at, to(at, one.at)))).toHaveLength(1)
+  const s = goes(quiet(act, at, to(at, one.at) + 1.5), 20, { moveZ: 1, yawDelta: 0.003 }), h = s.breach.field!.his[0]!
+  // Left behind it stands where it is, as it did.
+  expect(['stands', 'feeds']).toContain(h.does)
+  expect(h.went).toBeGreaterThan(5)
+  expect(h.went).toBeLessThan(HIS_OUT.steps + 1)
+  const on = saddle(s)
+  if (distance(h.at, s.breach.player.at) < 100) { expect(on).toHaveLength(1); expect(distance(on[0]!.at, h.at)).toBeLessThan(0.01) }
 }, 60_000)

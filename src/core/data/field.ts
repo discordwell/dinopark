@@ -111,11 +111,13 @@ export const FIELD = {
  */
 export const HIS_OUT = {
   /** It lifts its head to him from so near, and lets it sink once he is so far; one that goes along sets out once he has been so near as `near` and goes on, so many metres off his side, for so many metres at the most. */
-  lifts: 24, sinks: 34, near: 13, beside: 6.5, along: 46,
+  lifts: 24, sinks: 34, near: 13, beside: 6.5, along: 46, /** The one with a saddle on goes a few steps with him, and stays. */ steps: 11,
   /** At what pace it walks; at a shot, or once something hunts him, it goes off so far at a run. */
   pace: { walks: 2.3, runs: 5.5 }, runs: 40,
   /** While he is so near it no hunter sees him. */
   peace: 11,
   /** It breathes so often once it has him in its eye, and says so much, once, low. */
   breathes: 6.5, says: 2.2,
+  /** The irons of an empty saddle: heard so often, from so far. */
+  irons: { every: 3.7, metres: 38 },
 } as const

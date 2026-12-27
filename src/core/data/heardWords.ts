@@ -250,6 +250,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'field.cart': 'a dry wheel that gives a little on its hub',
   'field.whirls': 'paper spinning on a pin',
   'field.cage': 'a small wire door, to and fro',
+  'field.irons': 'an iron stirrup knocking on its buckle',
   'field.gives': 'a gate giving on its hinge',
   'field.falls': 'a gate falling to, and its latch',
   'hall.warm': 'the low hum of many small lamps, and a click',
