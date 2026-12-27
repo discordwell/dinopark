@@ -127,7 +127,7 @@ export const AS_PRINTED = {
   /** By the seed: one small bend for every so many metres of a straight part, and how far off it. */
   bends: { every: 62, off: [3.5, 8] },
   /** The way in from a gate is straight for so far. */
-  square_: 26,
+  square_: 16,
   /**
    * The river: moved so many steps of so many metres to be so far off a corner; to each hand it leans by one of these (metres along the road for one across it); it keeps so far off a road beside it, and off a gate.
    */
@@ -138,7 +138,7 @@ export const AS_PRINTED = {
    * Water wants so much room past that. `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land; so far round its end the land ends by what
    * shuts it; the ground kept along it; how far before its end the mast and the lorry lie, and its lamp stands.
    */
-  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.74, road: 27, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, leaves: 22, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
+  stubs: { most: 2, far: [36, 32, 28], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 29, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, wet: 18, across: 9, comesIn: 0.7, leaves: 28, by: 15, kept: 5, mast: 5, truck: 4.4, lamp: 7 },
 } as const
 
 /** A road between two areas: how it lies. */

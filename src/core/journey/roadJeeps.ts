@@ -69,7 +69,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
     const through = free.next() < J.through && spec.to[arm] !== 'town' && !feeds
     let along = metresOf(l) * between(J.block)
     if (feeds) along = metresOf(l) - CARS.feeds.ends
-    while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26) || offStubs(lies.stubs, pointAlong(l, along).at) < 16) along -= 5
+    while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26) || (!feeds && offStubs(lies.stubs, pointAlong(l, along).at) < 16)) along -= 5
     const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = feeds ? 'feeds' as const : through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
     if (through) along = metresOf(l) - J.gate
     const q = pointAlong(l, along), across = right(q.along)

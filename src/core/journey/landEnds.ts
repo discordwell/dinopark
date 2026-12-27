@@ -57,6 +57,8 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
   // Past the fork each arm by itself, and the trunk: before the fork the arms are one line, as far from any place as each other, and the wall between them stood along both sides of it (2026-12-26).
   const parts = lies.fork === null ? [] : offArms(lies.lines.map((l) => pastFork(l, lies.fork!))), trunk = lies.fork === null ? null : offArms([lies.lines[0]!.slice(0, lies.lines[0]!.length - pastFork(lies.lines[0]!, lies.fork).length + 1)])[0]!
   const shut = lies.lines.flatMap((_, i) => lies.lines.flatMap((_, k) => (k > i && !crosses(ways, i, k) ? [[i, k] as const] : [])))
+  // So much land the road he is on keeps beside one that is shut: as anywhere, but where that one ends nearer to it.
+  const ends = lies.stubs.map((s) => Math.min(B.leaves, Math.min(...lies.lines.map((l) => offLine(l, add(s.at, scale(s.out, s.far))).d)) - 3))
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const k = j * COLS + i, p = { x: min.x + i * G, z: min.z + j * G }
     let d = -FAR
@@ -69,7 +71,7 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
       if (near > E.wall.from && near < trunk![k]! * 0.8 && parts.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(u - v) / 2 - E.wall.half, E.wall.from - near))
     }
     // R437: over a road that is shut it ends where that is, and from there goes back to either side, so that nobody walks round what shuts it; and nowhere so near the road he is on.
-    for (const s of lies.stubs) { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, B.leaves - Math.min(...off.map((o) => o[k]!)))) }
+    lies.stubs.forEach((s, n) => { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, ends[n]! - Math.min(...off.map((o) => o[k]!)))) })
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
     for (const e of lies.ends) {

@@ -5,6 +5,8 @@
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
 //           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
+//           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves; any of them with `+map` after it: the paper held up before him there
+//   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
 //   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
@@ -17,7 +19,9 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
+import type { Goal, Journey } from '../../src/contract/journey.ts'
+import type { HeartId } from '../../src/core/data/areas.ts'
+import { roadFrom, startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
@@ -28,7 +32,10 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
 const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
-const first = layLeg(isle, startJourney(isle)), act = leg === 0 ? first : onToLeg(isle, first, leg)
+const asked = flags.get('road')?.split('>'), from = asked?.[0] as HeartId | undefined, to = (asked?.[1]?.split(',') ?? []) as Goal[]
+/** The night as he comes out on the road from the one area to the others. */
+const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}) } } } }
+const first = asked === undefined ? layLeg(isle, startJourney(isle)) : layLeg(isle, onRoad()), act = leg === 0 || asked !== undefined ? first : onToLeg(isle, first, leg)
 const { level } = act, land = level.land!, g = groundOf(land), road = level.road
 console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)
 
@@ -62,6 +69,7 @@ function eyeOf(name: string): Eye {
     const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
     return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
   }
+  if (kind === 'stub') { const t = road!.stubs![n]!, line = [...road!.lines].sort((a, b) => offLine(a, t.at).d - offLine(b, t.at).d)[0]!; return toward(pointAlong(line, offLine(line, t.at).along - Number(off ?? 0)).at, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.4) }
   if (kind === 'jeep') {
     // By the door of the road's jeep, and `wreck:N` by a wreck of it.
     const j = road!.jeeps[0]!, [sn, cs] = [Math.sin(j.yaw), Math.cos(j.yaw)], put = (ahead: number, right: number): P => ({ x: j.at.x - sn * ahead + cs * right, z: j.at.z - cs * ahead - sn * right })
@@ -119,7 +127,8 @@ else {
     if (!flags.has('map')) await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const [i, spec] of eyes.entries()) {
       let eye: Eye
-      try { eye = eyeOf(spec) } catch { console.log(`${i} ${spec}: none here`); continue }
+      const paper = flags.has('map') || spec.endsWith('+map')
+      try { eye = eyeOf(spec.replace('+map', '')) } catch { console.log(`${i} ${spec}: none here`); continue }
       await mkdir(served, { recursive: true })
       await writeFile(join(served, `${name}-${i}.json`), JSON.stringify(stood(eye)))
       await page.goto('about:blank')
@@ -129,7 +138,8 @@ else {
       // The boards' letters are the map's own type, fetched as it is.
       await page.waitForTimeout(1500)
       await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
-      if (flags.has('map')) {
+      if (paper) {
+        await page.evaluate(() => { Object.assign(window, { __fpNoHeld: false }) })
         // The sheet is printed between frames; until it is, he holds an unprinted one.
         for (let k = 0; k < 600 && !(await page.evaluate(() => '__paperLook' in window)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
         const near = (flags.get('map') ?? '').split(',').map(Number)
