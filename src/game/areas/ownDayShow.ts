@@ -38,24 +38,27 @@ export interface Held {
   /** Those of other areas as the plan draws an animal and its sign, and their coats. */
   readonly guests: readonly EntityView[]
   readonly coats: ReadonlyMap<string, string>
+  /** Those among them who run loose in this area, by their numbers on the site: they are not on their range meanwhile (R425). */
+  readonly loose: readonly number[]
 }
 export function heldAs(isle: Isle, d: Told): Held | null {
   const area = areaOf(isle, d.area)
   if (!area) return null
-  const guests: EntityView[] = [], coats = new Map<string, string>(), pens: FbPen[] = [...area.site.pens]
+  const guests: EntityView[] = [], coats = new Map<string, string>(), pens: FbPen[] = [...area.site.pens], away: number[] = []
   const walk = d.walk.flatMap((w, i): LastDay['walk'][number][] => {
     const p = livesAt(isle, w)
     if (!p) return []
     // One that runs loose comes over as those of the other areas do (R425): it has no pen to set out from.
     const loose = looseBy(areaOf(isle, w.area)!, w.pen)
     if (w.area === d.area && !loose) return [{ pen: p.id, name: p.name, species: p.species, float: w.float }]
+    if (w.area === d.area) away.push(w.pen)
     const id = AWAY + i, coat = p.coat ?? bornCoat(p.genes)
     pens.push({ ...(loose ? asPen(loose) : p as FbPen), id, corner: NOWHERE })
     if (coat) coats.set(`pen:${id}:animal`, coat)
     guests.push(...asDrawn(areaOf(isle, w.area)!, p.id, id))
     return [{ pen: id, name: p.name, species: p.species, float: w.float }]
   })
-  return { park: { ...area.site, pens, day: isle.day }, lastDay: { on: isle.day, hung: d.hung, month: 0, walk, sky: d.sky, past: d.past, water: d.water, ride: d.ride, rideName: d.rideName, face: d.ride === null ? null : walk.at(-1)?.pen ?? null, paidM: d.paidM, guests: null }, guests, coats }
+  return { park: { ...area.site, pens, day: isle.day }, lastDay: { on: isle.day, hung: d.hung, month: 0, walk, sky: d.sky, past: d.past, water: d.water, ride: d.ride, rideName: d.rideName, face: d.ride === null ? null : walk.at(-1)?.pen ?? null, paidM: d.paidM, guests: null }, guests, coats, loose: away }
 }
 /** An animal of another area and the board with its name, by the number it has here. */
 const asDrawn = (area: Area, pen: number, id: number): EntityView[] =>
@@ -67,6 +70,7 @@ export interface Walking extends Pick<WalkNow, 'moved' | 'more' | 'aside' | 'lit
   readonly keys: { readonly still: string; readonly moving: string }
   readonly guests: readonly EntityView[]
   readonly coats: ReadonlyMap<string, string>
+  readonly loose: readonly number[]
   /** The hour by whose light it is drawn. */
   readonly hour: number
   /** Only rehearsed. */
@@ -130,7 +134,7 @@ export function createOwnDayShow(scene: Scene): OwnDayShow {
       const h = made?.held
       if (!now || !h) return null
       return {
-        ...now, lit: (own) => both(now.lit(own), water.lit()), still: walk.still, moving: walk.moving, keys: walk.keys(), guests: h.guests, coats: h.coats, tries: plan !== null, run,
+        ...now, lit: (own) => both(now.lit(own), water.lit()), still: walk.still, moving: walk.moving, keys: walk.keys(), guests: h.guests, coats: h.coats, loose: h.loose, tries: plan !== null, run,
         hour: plan ? REHEARSAL.hour : lightHour(run, at),
       }
     },

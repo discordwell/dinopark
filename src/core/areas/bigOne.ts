@@ -26,6 +26,7 @@ import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
+import { namedIn } from './roamers.ts'
 import { areaOf, mostEver, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
 
 /** Things of the player's own in an area. */
@@ -132,9 +133,9 @@ function wokenTo(area: Area, report: NightReport, day: string, today: number): A
   // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
   const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
   const ranges = area.ranges.map((g): Range => {
-    const gone = dead(g.id)
-    if (!gone) return g
-    return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
+    const what = g.pack ? 'pack' : 'prey', lives = g[what], left = lives && Math.max(namedIn(g)[what], lives.n - dead(g.id))
+    // Of those with a name none is told of among a range's dead, and none is gone (R425).
+    return !lives || left === lives.n ? g : { ...g, [what]: left ? { ...lives, n: left } : null }
   })
   // R389, 332: seen by day, and never said: whoever knows him since the night stands and looks at him; whoever he did something for is there yet.
   const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp' && d !== 'grate' && d !== 'sack')

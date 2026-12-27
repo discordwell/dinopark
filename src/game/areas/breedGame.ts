@@ -372,7 +372,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (s.kind !== 'pair') return ''
     const says = (t: string, tone = 'dim'): string => `<div class="${tone}" style="margin-top:4px">${esc(t)}</div>`
     const [a, b] = [s.a, s.b].map((o) => ownedOf(isle(), HATCHERY.growDays).find((x) => x.who === o.who)?.at), out = [s.a, s.b].find((_, i) => (i ? b : a)?.kind !== 'pen')
-    if (a?.kind !== 'pen' || b?.kind !== 'pen') return out && out.at.kind !== 'egg' && (out.at.kind === 'crate' || (out.at.kind === 'young' && out.at.grown)) ? says(WAY_SAYS.stand(out.name)) : ''
+    if (a?.kind !== 'pen' || b?.kind !== 'pen') return out && out.at.kind !== 'egg' && (out.at.kind === 'crate' || out.at.kind === 'range' || (out.at.kind === 'young' && out.at.grown)) ? says(WAY_SAYS.stand(out.name)) : ''
     const area = areaOf(isle(), a.area), p = area && penById(area.site, a.pen), q = area && penById(area.site, b.pen)
     if (!area || !p || !q || a.area !== b.area || !mayPair(area, p, q)) return says(WAY_SAYS.apart(s.a.name, s.b.name), 'bad')
     if (!area.brood) return says(WAY_SAYS.house, 'bad')
