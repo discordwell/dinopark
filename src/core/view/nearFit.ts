@@ -48,4 +48,4 @@ export function isGold(park: FbPark, held: Held, near: NearFit): boolean {
   return gold?.fed === true && gold.corner === near.cells[0]
 }
 /** Under a refusal: the nearest ground that would do, or that there is none. */
-export const nearSays = (park: FbPark, held: Held, near: NearFit | null): string => (near ? NEAR_FIT.at(near.off, isGold(park, held, near) ? 'gold' : 'white') : NEAR_FIT.none)
+export const nearSays = (park: FbPark, held: Held, near: NearFit | null, golden = true): string => (near ? NEAR_FIT.at(near.off, golden && isGold(park, held, near) ? 'gold' : 'white') : NEAR_FIT.none)

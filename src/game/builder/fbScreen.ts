@@ -50,6 +50,7 @@ import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
+import { SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
@@ -90,6 +91,10 @@ export interface RunningPart {
   readonly dressing?: boolean
   /** A ride or something for the garden is in hand. */
   readonly holding?: boolean
+  /** Something is in the hand, or the pointer is on its way to a click: the view goes nowhere by itself (D263). */
+  readonly still?: boolean
+  /** The assistant's button under the animals, for whoever is no longer shown the gold (R407): what stands on it. */
+  readonly ask?: string | null
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** Seconds of the zoo's life this frame: none while it is paused. */
@@ -124,6 +129,8 @@ export interface FbHandlers {
   pick(cell: number): void
   hold(tile: PaletteTile): void
   turn(): void
+  /** The assistant asked where he would put it, or which he would buy. */
+  ask?(): void
   putDown(): void
   /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
   nameSign(pen: number): void
@@ -222,6 +229,7 @@ const CSS = `
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
 .fb-pal .turn svg{width:50px;height:50px}
 .fb-pal .turn b{font-weight:700}
+.fb-pal .turn.ask{font-size:13px;line-height:1.15;text-align:left}
 .fb-pal.many{width:230px}
 .fb-pal.many .dp-tile{min-height:32px}
 .fb-pal.many .dp-tile .ic{width:28px;height:28px}
@@ -381,6 +389,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
+    if (action === 'ask') return on.ask?.()
     if (action === 'stake') return on.stake()
     if (action === 'hold') {
       const tile = shownTiles.find((t) => t.id === data.id)
@@ -518,7 +527,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
   /** Whether a screen point lies within `pad` pixels of a panel that is showing (the palette, the advisor, a card, the zoo's own). */
   const covered = (x: number, y: number, pad: number): boolean => {
-    for (const el of [pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor'), ...running]) {
+    // While something is in hand his words are seen through, and clicked through (advisor.ts): they cover nothing.
+    for (const el of [pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor:not(.through)'), ...running]) {
       if (!el || el.hidden) continue
       const r = el.getBoundingClientRect()
       if (r.width > 0 && x + pad > r.left && x - pad < r.right && y + pad > r.top && y - pad < r.bottom) return true
@@ -539,7 +549,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const cx = innerWidth / 2, cy = innerHeight / 2, byNearness = [...middles].sort((a, b) => Math.hypot(a.at.x - cx, a.at.y - cy) - Math.hypot(b.at.x - cx, b.at.y - cy))
     const to = offWindow({ width: innerWidth, height: innerHeight }, byNearness.map((m) => m.at), margin, (p) => covered(p.x, p.y, 0)), far = to && byNearness[0]
     if (far) edgeAt = squareCells(far.corner, side) ?? []
-    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
+    // On the window and seen from afar it is a few pixels of gold among as many colours ("looking for the gold square took me 6 tries", day-6): its mark stands over it.
+    const near = to ? undefined : byNearness[0], small = near && (side * M) / scene.metresPerPixel() < FB_VIEW.goldSmallPixels
+    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon } : near && small ? { at: { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp }, colour: near.colour, icon: near.icon, over: 'through' } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
@@ -723,9 +735,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}${t.fullM === null ? '' : ` ${esc(SALE_TILL)}`}</span></span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
+    const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b><kbd>${esc(KEY.ask)}</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
     // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits
@@ -733,7 +746,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
+    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${stake}</div>${turn}${ask}`)
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */
@@ -1049,7 +1062,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
   /** The pen whose spoiled view his line names for the first time, while it stands there. */
   let spoiltNamed: number | null = null
-  let sirenShown: number | null = null
+  let sirenShown: number | null = null, sirenWent = false
   let lanesLaidFor = -1
   let lanesSaidAt = -1
   /** Whether the Ice Age's sentence has stood: the project's palette tile waits for it while nothing is staked. */
@@ -1079,8 +1092,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sirenPen = outPens[0] ?? null
       if (sirenPen !== sirenShown) {
         const at = sirenPen === null ? null : looseAt(m.park, sirenPen)
-        if (at) scene.glide(at.x, at.z, FB_VIEW.sirenStep, FB_VIEW.glideSeconds)
-        else if (sirenShown !== null) scene.glideBack(FB_VIEW.glideSeconds)
+        // Not from under his hand (D263): then an eye at the window's edge says where it is, for the moment until the chair turns.
+        if (at && !m.running.still) { scene.glide(at.x, at.z, FB_VIEW.sirenStep, FB_VIEW.glideSeconds); sirenWent = true }
+        else if (sirenWent && !at) { scene.glideBack(FB_VIEW.glideSeconds); sirenWent = false }
         sirenShown = sirenPen
       }
 
@@ -1212,7 +1226,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
-      advisor.through(m.held !== null || m.running.holding === true)
+      advisor.through(m.held !== null || m.running.holding === true, (m.held !== null ? f.suggested : m.running.garden?.marks.flatMap((x) => (x.colour === '#ffb928' ? [x.cell as number] : [])) ?? []).map((c) => { const at = cellCentre(c); return scene.pageAt(at.x, at.z) }))
       // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
       onLand.classList.toggle('hand', m.held !== null || m.running.holding === true)
       onLand.classList.toggle('platforms', speaksOf() === 'tower')
@@ -1299,7 +1313,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Refused by the ground, the nearest that would take it (view/nearFit.ts): what the hand calls white is pointed at too while it is off the window.
       const blocked = hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code) ? { hand, held: m.held } : null
       const white = blocked ? nearFit(m.park, blocked.held, cellOf(xOf(blocked.hand.corner) + (blocked.hand.side >> 1), yOf(blocked.hand.corner) + (blocked.hand.side >> 1)), ways(m))?.cells ?? [] : []
-      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], towerSide)
+      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
@@ -1377,6 +1391,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
+        still: m.running.still === true,
         arriving: m.running.arriving,
         guests: m.guests,
         keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also,

@@ -11,6 +11,7 @@ import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
+import { FURTHER_WORDS, type FurtherRow, type FurtherView } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { BILL_NEXT, CLOCK_WORDS, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
@@ -64,6 +65,8 @@ const CSS = `
 .run-money .now span{font-variant-numeric:tabular-nums;font-weight:600;color:#45616a}
 .run-money .bill{display:flex;justify-content:space-between;gap:6px;font-size:12px;line-height:1.2;color:#45616a;font-variant-numeric:tabular-nums}
 .run-money .bill b{color:#123849;white-space:nowrap}.run-money .bill.bad b{color:#c0341f}
+/* Somebody he has asked to come: what for, and how much of it is there. */
+.run-money .comes{border-top:1.5px solid var(--rule);padding-top:5px;color:#123849;font-weight:600}.run-money .comes.there b{color:#0b6b3a}
 .run-money .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .run-money .keys button{height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 .run-money .keys button svg{height:15px;width:auto;display:block}
@@ -107,6 +110,11 @@ const CSS = `
 .run-post .run-card p{margin:0}
 .run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
 .run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
+/* Under the stamp's sheet, whose OK hangs over its edge. */
+.run-post .run-card.further{margin-top:26px;animation:none;gap:7px;padding:11px 13px 12px}
+.run-post .run-card.further .costs{font-size:13px;color:#7a4a21}
+.run-post .run-card.further .two{display:flex;gap:8px;justify-content:flex-end}
+.run-post .run-card.further button.plain{background:#fffaea}
 .run-post .run-card b{font:700 17px Georgia,serif;margin-right:.3em}
 .run-post .run-card button{align-self:flex-end;font:700 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;padding:4px 14px;cursor:pointer}
 .run-post .left{position:absolute;left:10px;right:110px;bottom:-9px;height:5px;border-radius:3px;background:#12384922;overflow:hidden}
@@ -135,6 +143,8 @@ export interface Note {
   readonly shown?: () => void
   /** Older post is old news once this comes: it is put away unread (a player at the fastest speed gets a day in 18 s). */
   readonly clears?: boolean
+  /** It asks something, for as long as this holds: after that it is put away. */
+  readonly holds?: () => boolean
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -193,6 +203,10 @@ export interface HudView {
   /** What the clock will take by itself, said before it goes (R327). */
   readonly bills?: readonly BillRow[]
   readonly stampedNow: { readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly party: Seal } | null
+  /** Its party still asks whether he would go further (R406): a button on the strip has the question again. */
+  readonly more?: boolean
+  /** A party he has asked to come: the day, what for, and how much of it is there. */
+  readonly comes?: FurtherRow | null
 }
 
 export interface HudHandlers {
@@ -203,6 +217,8 @@ export interface HudHandlers {
   threat(): void
   /** The ask's strip clicked: its letter again; a letter not opened yet, opened. */
   letter(): void
+  /** Under a stamp (R406): the party asked to come and look on the letter's own day, or its money taken. */
+  further?(come: boolean): void
   lobby(): void
   move(): void
   /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. */
@@ -227,6 +243,8 @@ export interface Hud {
   hurry(): void
   /** Somebody's card stands with its yes pressed once, and not again. */
   asking(): boolean
+  /** Somebody's card is up. */
+  offers(): boolean
   /** Nothing waits in the post. */
   empty(): boolean
   /** The post is out of sight and its time stands still, what is open with it: somebody else has the page for a moment (the animal he drew, R392: a letter that was open already lay over its card). */
@@ -338,7 +356,12 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'evening') on.evening?.()
     else on.other?.(b.dataset.do ?? '')
   })
-  post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
+  post.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null
+    if (!b) return
+    if (b.dataset.further !== undefined) on.further?.(b.dataset.further === 'come')
+    putAway()
+  })
 
   const set = (el: HTMLElement, html: string): boolean => {
     if (el.dataset.html === html || isPressed(el)) return false
@@ -380,6 +403,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       note.shown?.()
     }
     if (!up || goingFor > 0) return
+    if (up.note.holds?.() === false) return putAway()
     up.left -= seconds
     const bar = post.querySelector<HTMLElement>('.left i')
     if (bar) bar.style.transform = `scaleX(${Math.max(0, up.left / up.note.seconds).toFixed(3)})`
@@ -393,7 +417,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
       const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
       const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.packing.animals.length) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: NEWS } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
-      const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : ''
+      const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : v.more ? `<button class="open">${esc(FURTHER_WORDS.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
       set(mark, stamped)
@@ -411,9 +435,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(c.early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
-      const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
+      const comes = v.comes ? `<div class="bill comes${v.comes.there ? ' there' : ''}" title="${esc(v.comes.title)}"><span>${esc(`Day ${v.comes.day}: ${v.comes.what}`)}</span><b>${esc(v.comes.has)}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}</b></div>` : ''
+      const lamps = v.evening &&(v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay"${v.lastDay.title ? ' class="plain"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${comes}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.
@@ -450,6 +475,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     slows: () => !hurried && ((up !== null && !waits && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS)),
     hurry() { hurried = true },
     asking: () => !offer.hidden && twice.asks('yes'),
+    offers: () => !offer.hidden,
     empty: () => up === null && queue.length === 0,
     waits(on) { waits = on; post.style.display = on ? 'none' : '' },
     clears(box) {
@@ -486,6 +512,13 @@ export function stampNote(L: Sender, stamp: 'met' | 'late' | 'bridge' | 'missed'
   return `<div class="dp-panel fb-letter">${stationery(L.paper, false)}<div class="seal">${L.mark}</div><strong>${esc(L.from)}</strong><div class="says">${esc(under)}</div>` +
     `<div class="guests" style="font-size:24px">${guestsMark}${counted} <span>/ ${demand}</span></div><div class="stamp ${stamp}">${STAMP[stamp]}</div><button class="go">OK</button>${LEFT}</div>`
 }
+
+/** Under a stamp set before its day: what its party would come to see, what that pays, and the two answers. The gold one is what "OK" is, too. */
+export const furtherNote = (v: FurtherView): string =>
+  `<div class="run-card further"><p>${v.come ? '&ldquo;' : ''}${esc(v.says)}${v.come ? '&rdquo;' : ''}</p><p class="costs">${esc(v.terms)}</p><div class="two">${v.come ? `<button class="plain" data-further="come">${esc(v.come)}</button>` : ''}<button class="${v.come ? '' : 'plain'}" data-further="now">${esc(v.now)}</button></div></div>`
+/** They have been, on the evening of the letter's own day: on their own paper's card, what they say and what comes for it. */
+export const beenNote = (v: { readonly party: Seal; readonly from: string; readonly says: string; readonly pays: string }): string =>
+  `<div class="run-card party"><div class="who">${sealOf(v.party)}<b>${esc(v.from)}</b></div><p>&ldquo;${esc(v.says)}&rdquo;</p><p class="pays">${esc(v.pays)}</p>${LEFT}<button>OK</button></div>`
 
 /** One of the move's own cards (src/game/move), with its print. */
 export const newsNote = (print: MovePrint, month: number, head: string | null, text: string): string =>

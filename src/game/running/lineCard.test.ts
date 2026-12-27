@@ -7,6 +7,7 @@ import { KIND, type FbPark } from '../../core/frontback/park.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { stuckAt } from '../../core/view/lineView.ts'
 import { write, type LineCardView } from './lineCard.ts'
+import { leftDrawn, lessOne, takenUp } from './lineHand.ts'
 
 it('says of a line that is only drawn what the hand said of it, on the island as in the zoo', () => {
   const { run } = playRunning(2, 'optimiser', { lines: 'good' }), line = run.park.lines![0]!
@@ -14,6 +15,19 @@ it('says of a line that is only drawn what the hand said of it, on the island as
     const drawn = { line: null, reading: readLine(run.park, line), per, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, says: [], guests: 7, stuck: null }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView
     expect(write(drawn, false)).toContain('+7 guests a day')
   }
+}, 60_000)
+
+// day-6, 2026-12-26, s958 (D250): "Go on drawing" had taken the last station off unseen, and one right click then took the first: "took back everything at once".
+it('taken up again a drawing is all there, a right click takes one piece, and put down it is whole', () => {
+  const { run } = playRunning(2, 'optimiser', { lines: 'good' }), { posts } = run.park.lines![0]!, whole = { posts, next: 'low' as const, closed: 'station' as const }
+  const up = takenUp(whole)
+  expect(up).toMatchObject({ posts, closed: null })
+  expect(lessOne(up).posts).toEqual(posts.slice(0, -1))
+  expect(leftDrawn(up, up)).toEqual(whole)
+  // Short of its last station it is half drawn, and waits.
+  expect(leftDrawn(lessOne(up), up).closed).toBeNull()
+  const short = { ...whole, posts: [posts[0]!, posts.at(-1)!] }
+  expect(lessOne(takenUp(short)).posts).toEqual([posts[0]])
 }, 60_000)
 
 it('says which tower of a drawn line is in the way, and of what, when a lane has come under it since (day-2, 2026-12-24)', () => {
