@@ -37,7 +37,7 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
     vertexShader: `
       attribute vec4 paint; uniform float clock; varying vec3 world, ink; varying float high; varying vec3 lay;
       void main() {
-        vec3 p=position; high=clamp(p.y/170.,0.,1.); lay=p;
+        vec3 p=position; high=clamp(p.y/170.,0.,1.); lay=p; p.z*=.25;
         // It leans with the wind and breathes, the more the higher.
         p.x+=high*high*(5.*sin(clock*.11)+2.4*sin(clock*.29+p.y*.05)); p.y+=high*1.6*sin(clock*.19+p.x*.04);
         vec4 w=modelMatrix*vec4(p,1.); world=w.xyz; ink=paint.rgb; gl_Position=projectionMatrix*viewMatrix*w;
@@ -52,16 +52,16 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
         vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
         // Its foot is the fire's, never quite still; above it is soot, darker than the sky it stands on.
         float hot=max(0.,ink.r-max(ink.g,ink.b)), flicker=.86+.09*sin(clock*7.3+world.x*3.)+.05*sin(clock*13.7+world.y*5.);
-        vec3 c=ink*(.34+.9*hot*flicker);
+        vec3 c=ink*(.34+.4*hot*flicker);
         // 516 (playtest far-10, 2026-12-27: "the far fire at the gate looks like cut paper"): its flames are no flat shapes. They run up out of the foot, brightest there, tear at their tips, and never hold an edge.
         if (lay.z>${(FIRE.before + 3).toFixed(1)}) {
           float up=clamp(lay.y/${FIRE.high.toFixed(1)},0.,1.), n=licks(vec2(lay.x*.11+sin(clock*.7+lay.y*.07)*.35, lay.y*.075-clock*1.5));
           if (n<up*.78-.06) discard;
           float heat=clamp(1.12-up*1.05+(n-.5)*.95,0.,1.);
           vec3 fire=mix(vec3(.3,.03,.006),vec3(.92,.27,.03),smoothstep(.12,.7,heat));
-          fire=mix(fire,vec3(1.,.6,.14),smoothstep(.82,1.,heat));
-          // A light, and no painted thing with the night's air before it. No brighter than its red goes: over that it pales to sand.
-          gl_FragColor=vec4(screen(min(fire*flicker*1.15,vec3(1.)),.6),1.);
+          fire=mix(fire,vec3(1.,.55,.12),smoothstep(.82,1.,heat));
+          // A light, and no painted thing with the night's air before it (storm.ts lets it through as one, by its red).
+          gl_FragColor=vec4(screen(fire*flicker,.6),1.);
           return;
         }
         float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.86*smoothstep(.12,.5,hot));

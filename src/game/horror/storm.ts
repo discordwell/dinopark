@@ -214,6 +214,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           // From over the mist the dark closes in farther off.
           float range = smoothstep(19.+15.*over,32.+26.*over,r);
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
+          // 516: but a fire on the sky's edge (smoke.ts) is a light: taken down with the walls and the hills it was a tent of brown paper. By its red, and by where nothing else red stands.
+          c = mix(c, lit, smoothstep(.14,.3,lit.r-lit.g)*step(${(NIGHT_PRINT.far * 0.88).toFixed(1)},r));
           vec3 pos=origin+metres*ray;
           vec3 here=lie(pos.xz);
           vec3 up=rise(pos.xz);
