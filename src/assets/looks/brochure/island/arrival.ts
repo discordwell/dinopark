@@ -3,7 +3,7 @@ import { Cut, blue, cream, glass, gold, ink, instance, loft, paper, PI, red, sea
 import { CRATE_INKS, type CrateInk } from '../crate-look.ts'
 import { flat } from '../terrain.ts'
 import { signName } from '../signs.ts'
-import { lettering } from '../lettering.ts'
+import { inLetters, lettering } from '../lettering.ts'
 import { palm } from './land.ts'
 
 export function roof(m: Cut, c: string, x: number, y: number, z: number, w: number, d: number, h: number) {
@@ -33,7 +33,17 @@ export function shade(m: Cut, x: number, z: number, c: string) {
   )
 }
 
-export function resort(m: Cut, full: boolean, far: boolean) {
+/** Its name in large letters on a frame over the roof, as hotels have it, read from before the house and from behind it (D363). */
+function roofSign(m: Cut, name: string) {
+  const text = inLetters(name), wide = Math.min(62, Math.max(22, text.length * 4.5)), [y, z] = [43, -3]
+  for (const x of [-8, 8, -wide / 2 + 2, wide / 2 - 2]) { const foot = Math.abs(x) < 9 ? 35 : 25; m.box(ink, x, (foot + y) / 2, z, 0.9, y - foot, 0.9) }
+  m.box(ink, 0, y, z, wide + 4, 9.4, 1)
+  m.box(sea, 0, y, z, wide + 2.6, 8, 1.4)
+  if (text) for (const turn of [0, PI]) m.at([0, y, z], turn, () => lettering(m, text, 0, 0, 0.8, wide, 6.6, paper))
+}
+
+export function resort(m: Cut, full: boolean, far: boolean, name?: string) {
+  if (name !== undefined) roofSign(m, name)
   flat(m, paper, 0, 0.017, 0, 72, 58)
   m.disc(glass, 0, 0.028, 15, 21, 11, 18)
   m.disc('#0ad2e6', 0, 0.037, 15, 19, 9, 18)

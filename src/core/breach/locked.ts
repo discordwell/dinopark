@@ -93,7 +93,7 @@ export const secondRoll = (id: string | number, at: LockedThing['at'], zone?: nu
 /** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
 export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
 const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
-const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine', 'bin'])
+const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine'])
 
 /** Of what his hand has tried, what it knows of everywhere: the kinds, and no one door of the place he leaves. */
 export const kindsTried = (hands: { readonly tried?: readonly string[] }): readonly string[] => (hands.tried ?? []).filter((x) => SHUT_KINDS.has(x))

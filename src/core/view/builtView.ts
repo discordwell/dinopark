@@ -5,7 +5,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, LampView, OpeningMoment, SceneryView, Vec3 } from '../../contract/view.ts'
+import type { EntityView, LampView, NameSpot, OpeningMoment, SceneryView, Vec3 } from '../../contract/view.ts'
 import { movesTonight, moversOf } from '../breach/houseMovers.ts'
 import { HOUSE_MOVES } from '../data/houses/moves.ts'
 import { KEEPER_GATE } from '../data/room.ts'
@@ -27,6 +27,15 @@ export function houses(level: Pick<BreachLevel, 'houses'>): EntityView[] {
   return (level.houses?.houses ?? []).map((h) => entity(`built:${h.key}`, 'built.house', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) }))
 }
 
+/** The boards over their doors, on those he gave a name by day (D363). */
+export const houseNames = (level: Pick<BreachLevel, 'houses'>): NameSpot[] =>
+  (level.houses?.houses ?? []).flatMap((h) => {
+    const { board } = planOf(h)
+    if (board === undefined || h.name === undefined) return []
+    const at = placed(h, board.at)
+    return [{ pen: -1, at: v3(at.x, board.y, at.z), facing: turnOf(h), width: board.width, height: board.height, door: { name: h.name, kind: null, home: null } }]
+  })
+
 /** The houses' roofs and upper floors, for the rain (SceneryView.roofs): not a glasshouse's ribs. */
 export const roofsOf = (level: Pick<BreachLevel, 'houses'>): NonNullable<SceneryView['roofs']> =>
   (level.houses?.houses ?? []).flatMap((h) => planOf(h).parts.flatMap((p) => {
@@ -41,13 +50,14 @@ export const staysByHouses = (level: BreachLevel, e: EntityView): boolean => lev
 
 /** The lamps of the houses. A lamp that hangs in a house has no post of its own. */
 export function houseLamps(level: BreachLevel, tick: number): LampView[] {
-  return houseLampsOf(level).map((l) => ({ key: `lamp:built:${l.key}`, at: v3(l.at.x, 0, l.at.z), lightY: l.y, colour: 0xffffff, on: l.on && onTheBeat(l.beat, tick), light: LIGHT[l.kind] }))
+  return houseLampsOf(level).map((l) => ({ key: `lamp:built:${l.key}`, at: v3(l.at.x, 0, l.at.z), lightY: l.y, colour: 0xffffff, on: l.on && onTheBeat(l.beat, tick), light: LIGHT[l.kind], ...(l.kind === 'nail' ? { far: true as const } : {}) }))
 }
 /** Each kind's light as the look takes it: its power (below 0: red) and the shape of its pool. */
 const LIGHT = {
   tube: { power: 7.5 },
   bulb: { power: 7, pool: 'hall' },
   lantern: { power: 11, pool: 'street' },
+  /** Its pool is what the picture goes by, and no power: five metres round it (lights.ts poolShape). */ nail: { power: 1.9, pool: 'ember' },
   red: { power: -3 },
   glow: { power: 2.6 },
   ember: { power: 7.5, pool: 'hall' },

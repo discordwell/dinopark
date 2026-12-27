@@ -215,3 +215,9 @@ export const LOW_ASKS = 7
 export const lowSays = (key: string): string => `Press ${key} to get down.`
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
 export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`
+
+/**
+ * 592 (playtest day-6, 2026-12-27, at the straw chute: "hold E about 2 s without letting go = I climb in. Short presses do nothing and nobody says so", four of them): a tap, E let go of within `within` seconds, at a
+ * thing that is worked by holding it: his hand closes on it, and slides off as it is let go; `off` it, and `again` out to it, seconds after. Undo: `within` 0.
+ */
+export const SLIPS = { within: 1, off: 0.24, stays: 0.5, again: 0.95 } as const

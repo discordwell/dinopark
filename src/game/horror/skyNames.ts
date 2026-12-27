@@ -40,6 +40,8 @@ export function fromAfar(away: number, dot: number, facing: number, to: number):
   const want = (away * PIXEL) / dot, share = Math.max(0, Math.min(1, (want - 0.7) / 0.5)), off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing)), side = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off
   return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share), behind: Math.abs(off) > Math.PI / 2 }
 }
+/** Whether the eye, `to` the way to it, sees the second face of one that looks `facing`. */
+const isBehind = (facing: number, to: number): boolean => Math.cos(to - facing) < 0
 /** What a name takes of the sky, radians: the way to its middle and half its width, its foot and its head over the eye's level; `after`: it gives way first (a hut's number), and then how far off it is. */
 export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean; /** What it says, where he can read it. */ readonly says?: string }
 /**
@@ -104,10 +106,15 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
-  const each = all.map(({ text, at, facing, fails, hut, dark, turn, ribs }) => {
-    const { position, lit, dot, width } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
-    geometry.setAttribute('position', new T.BufferAttribute(position, 3))
-    geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
+  const each = all.map(({ text, behind, at, facing, fails, hut, dark, turn, ribs }) => {
+    // Its two faces, the second where it says something else to whoever stands behind it (591).
+    const face = (says: string) => {
+      const { position, lit, dot, width } = lettered(says, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
+      geometry.setAttribute('position', new T.BufferAttribute(position, 3))
+      geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
+      return { says, dot, width, geometry }
+    }
+    const front = face(text), rear = behind === undefined ? front : face(behind), { geometry } = front
     const far = { value: 0 }, back = { value: 0 }, hid = { value: 0 }
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
@@ -138,7 +145,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, text, at, facing, dot, far, back, hid, width, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, front, rear, at, facing, far, back, hid, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
@@ -147,9 +154,9 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
       const dt = Math.max(0, Math.min(0.2, seconds - clock.value))
       clock.value = seconds
       const seen = each.filter(({ at, from }) => Math.hypot(at.x - eye.x, at.z - eye.z) < from)
-      const clear = clearOnSky(seen.map(({ text, at, facing, dot, foot, size, width, turn, hut }): OnSky => {
-        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), to = Math.atan2(-dx, -dz), as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
-        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut, ...(turn && as.behind ? {} : { says: text }) }
+      const clear = clearOnSky(seen.map(({ front, rear, at, facing, foot, size, turn, hut }): OnSky => {
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), to = Math.atan2(-dx, -dz), { says, dot, width } = isBehind(facing, to) ? rear : front, as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
+        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut, ...(turn && as.behind ? {} : { says }) }
       }))
       for (const n of each) {
         const i = seen.indexOf(n), hides = i >= 0 && !clear[i]
@@ -157,12 +164,13 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
         n.hid.value = !n.was.seen || i < 0 ? Number(hides) : Math.max(0, Math.min(1, n.hid.value + (hides ? 1 : -1) * SKY.fades * dt))
         n.was.seen = i >= 0
       }
-      for (const { mesh, at, facing, dot, far, back, hid, foot, size, from, turn } of each) {
+      for (const { mesh, at, facing, front, rear, far, back, hid, foot, size, from, turn } of each) {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < from && hid.value < 0.99
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        const as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
+        const { dot, geometry } = isBehind(facing, Math.atan2(-dx, -dz)) ? rear : front, as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
+        mesh.geometry = geometry
         mesh.scale.setScalar(k * size * as.scale)
         // 405 (playtest far-9, 493 and 511: "garbled, and mirrored"): from behind a name over a gate reads as it does from before it; one at a fork is for whoever comes to the fork, and has a dark back (389: "which is the gate?").
         if (as.behind && !turn) mesh.scale.x *= -1
@@ -172,7 +180,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     },
     dispose() {
       object.removeFromParent()
-      for (const { mesh, material } of each) { mesh.geometry.dispose(); material.dispose() }
+      for (const { front, rear, material } of each) { front.geometry.dispose(); rear.geometry.dispose(); material.dispose() }
     },
   }
 }

@@ -1,7 +1,7 @@
 /** Round eleven, the built world: the props of a plan, each drawn to the solid the rules give it (src/core/data/houses/props.ts), its front +Z. */
 import type { PropName } from '../../../../contract/houses.ts'
 import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
-import { clump } from './boxes.ts'
+import { clump } from '../foliage.ts'
 import { HEART_PROPS } from './hearts.ts'
 import { PLACE_PROPS } from './places.ts'
 import { cream, deep, steel, teal } from './walls.ts'

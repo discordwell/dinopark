@@ -29,7 +29,9 @@ export const HEIGHTS = {
    * 2026-12-23: a cut's edge no higher than your waist is got up on, at this pace, and slower on the way: where a ditch or a ramp runs out its wall was half a metre of grass bank you looked
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
    */
-  clamber: { metres: 0.95, speed: 1.6, pace: 0.4 },
+  clamber: { metres: 0.95, speed: 1.6, pace: 0.4,
+    /** 564 (playtest day-6, 2026-12-27: "the low wall with posts that looks like one could climb it", five knocks at a sunk lane's rim, a metre to a metre and a half of it out of a bank): what he looks over he gets up on, leaning on it first
+     * as on a case (breach/pastThings.ts); a higher one ends over his eyes, and is a wall. The net counts on none of it. */ looksOver: 1.6 },
   /**
    * What stands about in the dark (breach/pastThings.ts): he gets up on what is no higher than `clamber.metres` after he has leaned on it for `leans` metres of his walk; is led to its end where that
    * is within `roundMetres`; and goes through a gap that leaves him `slim` to each side of his middle, no longer than `throughMetres`, at `pace`.

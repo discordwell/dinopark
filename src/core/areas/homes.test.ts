@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { HATCHERY, HOMES } from '../data/areas.ts'
 import { DAY, done, pairOn, settled, stepped, until } from '../testing/nursery.ts'
 import { broods } from './broods.ts'
+import { restsNow, yardFull } from './hatchery.ts'
 import { homesFor, spareIn } from './homes.ts'
-import { NOTHING, coupleOf } from './looksFor.ts'
+import { NOTHING, coupleOf, type LooksFor } from './looksFor.ts'
 import { areaOf, withArea, type Isle, type Young } from './state.ts'
 import { readIsle } from './reading.ts'
 
@@ -54,5 +55,43 @@ describe('a pair let rest', () => {
     expect(later.areas.flatMap((x) => x.brood?.clutches ?? []).length).toBe(isle.areas.flatMap((x) => x.brood?.clutches ?? []).length)
     const awake = done(later, { do: 'rest', who, on: false })
     expect(until(awake, (i) => i.bred.clutches > later.bred.clutches, 4 * DAY).bred.clutches).toBeGreaterThan(later.bred.clutches)
+    // It is no loss to anybody: the two draw as many as they did.
+    const guests = (i: Isle): number => readIsle(i).areas.find((x) => x.area.id === a.area.id)!.pens.reduce((n, x) => n + x.guests, 0)
+    expect(guests(rests)).toBeCloseTo(guests(isle), 6)
+  })
+})
+
+/**
+ * day-7, D377: "the eggs begin to come round like a bus: two clutches every two days"; "a coop fills up with animals I have names for and no time for". The yard holds three. What nobody
+ * waits for comes no more while it is full, and at once when it is not; whoever wants them has them.
+ */
+describe('a full yard', () => {
+  const eggsIn = (i: Isle): number => i.bred.clutches
+  const full = (looks: LooksFor | null, want: Isle['bred']['want'] = null): Isle => {
+    const isle = stepped(withYard([plain(1, { days: 0 }), plain(2, { days: 0 }), plain(3, { days: 0 })], looks), 1)
+    return { ...isle, bred: { ...isle.bred, want } }
+  }
+  const area = (i: Isle) => readIsle(i).areas.find((x) => x.brood?.pairs.length)!
+  const two = (i: Isle): readonly [number, number] => { const a = area(i), [p, q] = a.brood!.pairs[0]!.pens.map((id) => a.area.site.pens.find((x) => x.id === id)!.who!); return coupleOf(p!, q!) }
+  it('lets the parents rest by themselves; as soon as somebody leaves it they lay', () => {
+    const isle = full(null), a = area(isle)
+    expect(yardFull(a.area)).toBe(true)
+    expect(restsNow(isle.bred, a.area, a.brood!.pairs[0]!)).toBe(true)
+    const later = stepped(isle, 5 * DAY)
+    expect(eggsIn(later)).toBe(eggsIn(isle))
+    expect(later.areas.flatMap((x) => x.brood?.clutches ?? []).length).toBeLessThanOrEqual(isle.areas.flatMap((x) => x.brood?.clutches ?? []).length)
+    const left: Isle = { ...later, areas: later.areas.map((x) => (x.brood ? { ...x, brood: { ...x.brood, young: x.brood.young.slice(1) } } : x)) }
+    expect(eggsIn(stepped(left, 2))).toBe(eggsIn(isle) + 1)
+  })
+  it('stops nobody he waits for: the kind he drew, a pair he asked to see all of, two he told to lay', () => {
+    const plainly = full(null), a = area(plainly), species = a.brood!.pairs[0]!.species, rests = (i: Isle): boolean => { const x = area(i); return restsNow(i.bred, x.area, x.brood!.pairs[0]!) }
+    expect(rests(full(null, { species, name: 'Heather', genes: {} }))).toBe(false)
+    expect(rests(full({ ...NOTHING, pairs: [two(plainly)] }))).toBe(false)
+    expect(rests(full(NOTHING))).toBe(true)
+    const told = done(plainly, { do: 'rest', who: two(plainly), on: false })
+    expect(rests(told)).toBe(false)
+    expect(until(told, (i) => eggsIn(i) > eggsIn(told), 4 * DAY).bred.clutches).toBeGreaterThan(eggsIn(told))
+    // And he may let them rest again with one more press.
+    expect(area(done(told, { do: 'rest', who: two(plainly), on: true })).brood!.pairs[0]!.why).toBe('rests')
   })
 })

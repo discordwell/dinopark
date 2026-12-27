@@ -164,6 +164,7 @@ round once, loud and lit, and every hunter that answered it goes along. He is so
 [`round-13/coaster-night.md`](round-13/coaster-night.md).
 
 **From its front seat** (R405, built 2026-12-27; not a word of this before the night). Once he has lived through the night he may sit in it himself, by daylight and by the evening's lamps: [the ruling](03-rulings-from-the-owner.md).
+From then on he may look out of a pen's hatch too, and a pen in his hand shows where its hatch, its keepers' gate and its animal's bed will stand by night (R429, there as well).
 
 **On the island** (R358, built 2026-12-24). It counts there for what the island counts: those who want to come, for whom its seats are never too few; the rooms that look out on it; a far place that is known for it, so that
 fewer turn back at the road. His own, brought over on paper or in pieces, draws a quarter more than one built there: they rode it at home, and say so. The hand says each of these before the click, and why where hardly

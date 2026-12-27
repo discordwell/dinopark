@@ -42,6 +42,8 @@ export interface Resort {
   readonly given: boolean
   /** Where the planes are heard its rooms are let to people who love them, for less (LOUD.spottersPay, D352). */
   readonly spotters?: true
+  /** What it is called (resortNames.ts, D363). Absent: the hotel, as it came. */
+  readonly name?: string
 }
 
 export interface Head<K> { readonly kind: K; readonly n: number }
@@ -57,12 +59,14 @@ export interface Range {
   readonly founders?: readonly Genes[]
   /** Those of his own that run on it, each as itself (R425, roamers.ts): `prey` and `pack` count them among their kind. Absent on an island from before 2026-12-27, where whoever was let loose had lost its name. */
   readonly named?: readonly Roamer[]
+  /** And the young of theirs that have no name yet, the last born last. Absent on an island from before they were told apart (2026-12-27). */
+  readonly young?: readonly Calf[]
   /** Guests shoot in it (a range at the jeep yard's gate). */
   readonly hunted: boolean
 }
 
 /** Two pens of a kind that see each other, by id, and the days gone toward their next clutch (hatchery.ts). */
-export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked; /** He lets the two rest: they lay nothing till he says so (day-5, D254). */ readonly rests?: true }
+export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked; /** He lets the two rest: they lay nothing till he says so (day-5, D254). */ readonly rests?: true; /** He wants their eggs though the yard is full, when others rest by themselves (hatchery.ts restsNow, D377). */ readonly lays?: true }
 /** What the lamp shows through one shell. */
 export interface Egg { readonly genes: Genes; /** The laboratory wrote in it: what, and what came besides. */ readonly wrote?: Trait; readonly extra?: Trait }
 /**
@@ -207,6 +211,12 @@ export interface Crate {
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
   readonly fence?: FenceKind
 }
+
+/**
+ * A young one born on a range to somebody who has a name there (R425, calves.ts): one head of the herd or the pack like any other, till he gives it a name and it is somebody too.
+ * `key`: its number among the site's things, which it keeps then; `of`: its parents by their numbers among the kin, 0 for one of the herd.
+ */
+export interface Calf { readonly key: number; readonly species: SpeciesId; readonly of: readonly [number, number]; readonly genes: Genes; readonly born: number }
 
 /** One of his own loose on a range, as itself (R425): what its crate had of it, and its number among the site's things, by which a card, a statue or a day of his own finds it as they find a pen's animal. */
 export interface Roamer extends Omit<Crate, 'key' | 'at'> { readonly id: number; /** D316: since when its keeper has it. */ readonly lately?: FbPen['lately'] }
@@ -377,6 +387,8 @@ export interface Isle {
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
   readonly seat?: SeatTold
+  /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R429); absent till then. */
+  readonly hatch?: number
   /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
   readonly back?: readonly number[]
   /** What has been bred, and what is wanted (R290 to R293). */
@@ -401,7 +413,7 @@ export type Happened =
   | { readonly kind: 'planes'; readonly seats: number; readonly paidM: number | null }
   /** A broken pen stands again. */
   | { readonly kind: 'mended'; readonly area: HeartId; readonly pen: number }
-  | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number }
+  | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number; /** One of them is the young of somebody who has a name (R425). */ readonly calf?: Calf }
   | { readonly kind: 'starved'; readonly area: HeartId; readonly range: number; readonly n: number; readonly of: HunterKind }
   | { readonly kind: 'shot'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
   | { readonly kind: 'moved'; readonly area: HeartId; readonly range: number; readonly to: number; readonly n: number }

@@ -438,6 +438,9 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
 }
 
+/** Where a pen's animal has its straw and its lamp. */
+export const bedIn = (sq: Bounds, hatch: Vec2, gate: Vec2, glass?: readonly Vec2[]): Vec2 => keptIn(sq, hatch, gate, null, 'asleep', glass).at
+
 /** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
 function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
@@ -646,7 +649,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
         pen: animal.pen, hold, at: hatch, facing: yawTo(hatch, gate.at), mouth: hatch, gate, fence: broken ? 'broken' : 'whole',
-        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep', glass).at }),
+        ...(broken ? {} : { bed: keeps?.at ?? bedIn(sq, hatch, gate.at, glass) }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }

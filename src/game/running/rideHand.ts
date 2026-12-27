@@ -119,7 +119,7 @@ export interface RideHand {
   /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
   card(top: number | null): void
   /** The window on the empty cabin or train: where on the page and what it looks at. */
-  window(): { readonly box: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
+  window(): { readonly box: DOMRect; /** The card it is in. */ readonly card: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
   /** Where the `k`th person of a cabin or a train sits. */
   seat(ride: number, car: number, k: number): Placed | null
   readonly els: readonly HTMLElement[]

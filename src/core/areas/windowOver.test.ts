@@ -2,12 +2,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { RESORT } from '../data/areas.ts'
 import { INK_COMES } from '../data/scenery.ts'
-import { TURNS, cellOf, xOf, yOf, type Turn } from '../frontback/park.ts'
-import { SH, SW, middleOf } from '../frontback/pieces.ts'
-import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { TURNS, xOf, yOf, type Turn } from '../frontback/park.ts'
+import { SH, SW } from '../frontback/pieces.ts'
 import { areaAct } from './acts.ts'
 import { fitCorners } from './fits.ts'
-import { standing, standsInOn, statueFor } from './parties.ts'
+import { squaresUnder, standing, standsInOn, statueFor } from './parties.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import type { Isle } from './state.ts'
@@ -48,8 +47,8 @@ describe('a statue in the hand for one of two', () => {
     for (let spot = 0; spot < SW * SH; spot += 3) {
       const out = areaAct(isle, { do: 'site', area: area.id, action: { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 0, ink: INK_COMES.statue ?? 0, of: a.id }] } })
       if (!out.ok) continue
-      // By its middle, which is where it is counted.
-      const m = middleOf({ kind: 'statue', spot, turn: 'south' }), lit = ground.has(cellOf(Math.floor(m.x / M), Math.floor(m.z / M))), does = statueFor(out.isle, p)
+      // By its middle, which is where it is counted; one on the line between two squares stands on both (day-7, D359).
+      const lit = squaresUnder({ kind: 'statue', spot, turn: 'south' }).some((c) => ground.has(c)), does = statueFor(out.isle, p)
       if (lit && does) on++
       if (!lit) { off++; expect(does && !statueFor(isle, p), `spot ${spot}`).toBe(false) }
     }

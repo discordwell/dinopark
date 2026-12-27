@@ -5,7 +5,7 @@
  */
 import type { BreachEvent, BreachState, FirstPersonInput, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { CHOMP, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
+import { CHOMP, DOGS, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
 import { detailAtDoor } from './party.ts'
 import { guardPostTimes } from './ownHands.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -254,6 +254,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
       // 446: from where it is, and not at the door in the same moment: through the little window it was fifteen metres off, and in the next picture there.
       raptor: raptor === null ? null : dome !== null ? atTheLeaf(level, raptor, 0) : { ...raptor, at: openingPoint(level, { u: 0, v: OPENING.raptorReachMetres }), clip: 'attack', clipSeconds: 0 },
       doorShut: 1,
+      ...(dome === null ? {} : { dogs: 0 }),
       view: { fromYaw: facingDoor, toYaw: yawTo(outside, lookAt), lookAt, share: 0 },
       pair: pairAt(level, 0),
     }
@@ -316,6 +317,11 @@ function atTheLeaf(level: BreachLevel, a: SceneAnimal, dt: number): SceneAnimal 
 function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean; events: readonly BreachEvent[] } {
   let o = given
   const dt = TICK_SECONDS
+  // 531: first its wheel, his face to it.
+  if (o.beat === 'outside' && o.dogs !== undefined && o.dogs < 1) {
+    const dogs = Math.min(1, o.dogs + dt / (input.use ? DOGS.seconds : DOGS.ownArmSeconds))
+    return { state: { ...b, opening: { ...o, sinceCut, dogs: dogs > 1 - EPSILON ? 1 : dogs, raptor: o.raptor === null ? null : atTheLeaf(level, o.raptor, dt) } }, done: false, events: [] }
+  }
   const beatSeconds = o.beatSeconds + dt
   const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
   const pair = pairAt(level, sceneSeconds, b.player.at)

@@ -358,7 +358,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
   const site = readSite(withoutLooks(area.site))
   const loud = loudCells(area)
   const { steps, door } = setsOut(area)
-  const brood = readBrood(area, site, drawn), lay = new Set(brood?.pairs.filter((p) => p.lays).flatMap((p) => p.pens))
+  const brood = readBrood(area, site, drawn), lay = new Set(brood?.pairs.filter((p) => p.lays || p.why === 'rests').flatMap((p) => p.pens))
   const pens = site.pens.map((p): PenRow => {
     const { front } = penEnds(p.pen)
     const walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0

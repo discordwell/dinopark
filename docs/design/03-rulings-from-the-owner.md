@@ -612,7 +612,7 @@ Ruled 08:47Z with it, mine: contain is won only with a flare burning in the big 
 
 **R287. What is built for pleasure is what is crossed in the dark.** From his "you can use it later, yourself!" Every new thing of the day has a use at night that helps and harms; the day never hints at it. The reading is this session's; reversible. `docs/design/11-something-to-build.md`.
 
-**R288. The gondola is a line over a full park, and it is judged by what its riders see.** His idea; the rules are this session's, reversible. Towers on free squares, a span of eight at most, two heights, three numbers (View, Thrill, riders an hour), a test ride that ends in one sentence naming its best and its worst moment. It draws guests as a sight does and carries them to pens too far to walk to. The test ride is seen from outside the cabin (R31). Undo: the act `line` refused. `docs/design/11-something-to-build.md`.
+**R288. The gondola is a line over a full park, and it is judged by what its riders see.** His idea; the rules are this session's, reversible. Towers on free squares, a span of eight at most, two heights, three numbers (View, Thrill, riders an hour), a test ride that ends in one sentence naming its best and its worst moment. It draws guests as a sight does and carries them to pens too far to walk to. The test ride is seen from outside the cabin (R31). While he draws, a press on a path sets a tower beside it and the line goes on, and a second press on the same place is its last station; where no tower stands as he points, the nearest that would stands there in gold (2026-12-27, `home/thorns`, day-7, D372). Undo: the act `line` refused. `docs/design/11-something-to-build.md`.
 
 **R289. Scenery has a use, by real lines of sight.** This session's, reversible; from his "I would like options to customize and build" and "If they want to paint their pen". A hedge hides the works, a bench rests legs, a feed rack decides where the animal stands, a statue is one of his own animals. No count within a radius. Undo: the act `decor` refused. `docs/design/11-something-to-build.md`.
 
@@ -620,7 +620,7 @@ Ruled 08:47Z with it, mine: contain is won only with a flare burning in the big 
 
 **R291. Breeding starts on the island's first morning, anywhere, and a pair lays three eggs of which one is kept.** His: "When you get to the island you'll want to start breeding". A nursery can be built in any area; the hatchery is the large one. The choice of the egg is this session's, reversible. Undo: the nursery not for sale; one egg. `docs/design/11-something-to-build.md`.
 
-**R292. The player says what animal he wants.** This session's, reversible. He draws it, names it and pins it; what brings it nearer is marked. Orders from people with a reason, the wants of the island's hearts, and a breed's name give it a use, so that no animal is simply best. Undo: the page and the board removed; breeding stands without them. `docs/design/11-something-to-build.md`.
+**R292. The player says what animal he wants.** This session's, reversible. He draws it, names it and pins it; what brings it nearer is marked. Orders from people with a reason, the wants of the island's hearts, and a breed's name give it a use, so that no animal is simply best. How long the whole will take never grows for one more that carries something of it, and where it grows it is said by what (2026-12-27, `home/thorns`, day-7, D360: 24 days had become "two months or more" for the egg that was a step to it: the reckoning put the two nearest together for good). Undo: the page and the board removed; breeding stands without them. `docs/design/11-something-to-build.md`.
 
 **R293. The laboratory chooses and adds, for money and days and never for a dead egg.** His: "genetic engineering to create dinosaurs with custom styles and slightly different stats". What it can write is what the player has raised to show fully; another kind's crown or marking can be borrowed. The limits are this session's, reversible. Undo: the laboratory's door shut. `docs/design/11-something-to-build.md`.
 
@@ -821,7 +821,10 @@ for, all the eggs of a pair, or none for now. Then she calls him only for a clut
 the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
 every clutch is his to choose from, as it was; she offers it once, after ten clutches. On the same card he can have her find a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and
 then word comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants. Until he says so
-they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+they stay: it had been the other way round, and was chosen by itself (2026-12-27, D322). And two that lay can be let rest, on the same card; since 2026-12-27 (`home/thorns`, day-7, D377: the eggs "begin to come round like a bus")
+with one press on their row, on the card of either or on their page, and one press has them lay again; nobody draws fewer guests for it. While every place in the yard is taken pairs rest by themselves, which she says once, and are ready the moment one is
+free; not those of the kind he has drawn, nor a pair he asked to see all of, nor two he has told to lay all the same (`restsNow`, `src/core/areas/hatchery.ts`). What lies on a lamp stays there. The clock goes back to its first speed for eggs he
+is called to, and for whoever writes about an animal of his (D356, `src/game/areas/underWay.ts`). Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
 
 **R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
 bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
@@ -834,8 +837,29 @@ guests for $55M. The television people had wanted 485 the week before, the airli
 same animal, riding by. So from the second week on one letter more counts guests and no other, the Book of Records', and that only once three hundred are here. In the place of the rest come, with the noon plane, those whose wish he has met
 before, about the same animal ("I said that I would come again, and I have brought my brother. He is eighty-three. Two benches, please: one of them is for his hat"), and by turns with them the three great houses that used to count. Each asks
 for something he sets with his own hand by an animal of his, or for a ride that goes past it; nothing of his has to be moved, where each thing stands is his, and it is seen afterwards: who asked stands there for two days, the lamps burn, the
-plane's tail wears the animal's colours. Nobody writes the same letter twice. Who wants two of his seen together takes a statue of the one beside the other for half ("I uproot nobody for a calendar"). On a day on which nobody writes the strip
+plane's tail wears the animal's colours. Nobody writes the same letter twice. Who wants two of his seen together takes a statue of the one beside the other for half ("I uproot nobody for a calendar"):
+no further from the other's rail than a second animal's rail may be, wherever the one it is of lives by now; one that is meant for it and stands too far off is said in his row, with the squares, and as he goes home (2026-12-27, `home/thorns`,
+day-7, D359, D370: a golden Hazel had stood there for three days, and nobody "told why not"). On a day on which nobody writes the strip
 says "Nobody wants anything today. Build what you like." Undo: `LETTER_ONCE.from` to a very large number. `src/core/areas/setBy.ts`, `partyAsks.ts`, `src/core/view/partyWords.ts`; `tools/areas/post.ts` counts them.
+
+**R419. A small thing is worth a small thing.** The coordinating session's (2026-12-27, `home/hand`), reversible; a playtester, eleven hours in: "Money falls from the sky for things a child could do: five lamps 35M, six trees 12M, a statue
+44M. No choice at all, and far too much money." What a letter asks to be set by an animal pays its price, three millions, and half a million for each hundred guests; a pen moved for a view, or a ride led past one, its price, three millions and
+the price once more, and never more than it paid before. The rest of the pay is no money and can be seen, and the letter says it first: the tail of their plane in Wren's colours; a film of Wren, that night (at nightfall the television people's
+thanks stand there, and a press on them shows the lamps he set, as they see them in somebody's front room); all six of them come to look; or a picture of what he did for them, which hangs on his wall if there is a wall. What they write and how
+they thank him stays word for word. What needs an animal bred, land, a plan of days or a day without noise pays as it did, and so does a letter about guests or a wish. **Nobody who needs it loses it**: whoever has less, with what the last day left
+him, than such a letter paid before is paid that. Undo: `SMALL.overM` to a very large number. `src/core/areas/worth.ts`, `src/game/areas/film.ts`; `tools/play/wise/worth.ts` measured it on version 225, 24 islands to day 25, before and after, in millions:
+
+| who plays | television | airline | again | a view | taken in all | days in the red | the town's price in hand |
+|---|---|---|---|---|---|---|---|
+| sensible | 32.0 -> 5.3 | 30.3 -> 5.2 | 10.8 -> 4.7 | 14.6 -> 8.6 | 1728 -> 1506 | 13.1 -> 13.6 | never |
+| a rich zoo behind him | 32.2 -> 4.3 | 30.6 -> 5.5 | 10.6 -> 5.0 | 16.5 -> 9.0 | 2032 -> 1892 | 15.7 -> 13.8 | never |
+| the same, nine clicks a day | 32.0 -> 5.3 | 30.6 -> 5.4 | 11.2 -> 4.9 | 15.8 -> 8.6 | 2020 -> 1935 | 10.1 -> 10.8 | never |
+| the same, saving for the town from day 11 | 33.0 -> 4.8 | 32.3 -> 5.3 | 11.2 -> 5.0 | 17.5 -> 8.7 | 1588 -> 1501 | 3.7 -> 4.0 | 23 of 24, day 21 -> 24 of 24, day 21.5 |
+| a first-timer | 32.0 -> 16.8 | 30.0 -> 7.1 | 9.1 -> 4.3 | 12.4 -> 8.7 | 977 -> 914 | 14.8 -> 15.6 | never |
+| a zookeeper, no loans but for beds | 32.0 -> 11.0 | 30.0 -> 7.0 | 8.8 -> 4.2 | 12.9 -> 8.2 | 794 -> 708 | 9.6 -> 8.3 | never |
+
+Whoever builds has no three days' bills lying idle after his third day, before or after: he always wants more than he can pay. Only who saves for the town has, from day 15 on (20 % -> 8 % of those hours; from day 18 nearly all of them), and that
+money has its aim.
 
 **R397. Whose place?** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who builds a home for animals she names: "Tumble fits nowhere here yet. With Bramble in a crate there would be room", the child in its
 father's place, and an order's "Basil, just what they want, +$11.6M". For one that has no place here the panel looks for a yard or a house to move, then for a place of its own in another area of his, then in one for sale; that somebody goes
@@ -890,6 +914,18 @@ rules count with what is drawn: a cable against another line's, its stations and
 **And he is told of it, once** (2026-12-27, D326): an old hand with a ride on its island never opened its card. On a quiet morning after the night, of the first four at the latest, one of the men who came home with him says: "They run the first train
 round empty, before the gates. Nobody sits in front. I thought of you." A press on it opens that ride's card; never again once he has sat there (`src/core/areas/seatTold.ts`).
 Undo: `hasSeat` false in `src/core/areas/frontSeat.ts`; the rest of it stands by itself. `src/game/areas/frontSeat.ts`, `around.ts`, `seatAnswers.ts`; `src/game/builder/rideWays.ts`; `tools/play/struck.ts`.
+
+**R429. He may look out of a hatch by day.** The coordinating session's (2026-12-27, `home/hatch`), reversible; it goes on from R405, R31 and R32. A playtester (day-6), fourteen hours in and by night under its own park for the first time, looked up at its own
+animal's knees: "I want to know what a pen looks like from its hatch before I place the next one: where the hatch, the gate and the shed stand is something I never once thought about, and tonight it was life or death. And I want to go and see Juniper by day." So
+from the same morning on as the front seat, and with **not a word of it before**, a pen's card has one more plain button, "Look out from its hatch". He stands on the ladder with the lid a hand's breadth up on his arm, as by night, and outside it is day. The pen's
+animals are then as large as life: from above the plan draws them up to six times that. A grazer comes past him within some ten seconds and eats beside him; the longest goes right over him, its shadow first; a hunter finds him, puts its nose to the gap, and that is
+all it does; so does one that knows him from the night (R389), whatever it eats. What is heard is what is near: chewing, a step that goes through the ground and into the lid, the nose, the guests a murmur far off, who look at the animal and not at him, but for one
+child. The island goes at the front seat's pace, the mouse turns his head, Space takes a picture for the frame of R400, Esc shuts the lid.
+**And a pen shows where they stand.** From then on a pen in his hand, new, moved or turned, has three small things on its ground as the day draws: its hatch, its keepers' gate and its animal's bed under its lamp (the night's pen has no shed; the bed is its third
+thing), and so has a pen that stands while its card is open. No word, no number. The places are the night's own: `hatchesUnder` lays the rooms of a night on the area as it is, or as it would be, beside the page (0.3 to 0.8 s), so what is shown moves with the rules. A
+pen that the night digs no tunnel to, about one in ten, has no such button and shows nothing; one whose animal the night brings to a stall shows the hatch it has on a night that leaves it at home. Which pens stand broken open by night, and with that a place or two, still depends on the order he goes in.
+Nothing is asked of him, nothing pays, no letter speaks of it. One of the men who came home with him says once, with a pen's card open, three days after that night at the soonest and three after the word about the front seat: "The hatch is by the fence there. I
+thought you would want to know, now." Undo: `hatchesNow` empty in `src/game/areas/areasGame.ts`. `src/core/areas/hatches.ts`, `hatchTold.ts`; `src/game/areas/underLid.ts`, `atLid.ts`, `hatchMarks.ts`, `hatchAsk.ts`, `perch.ts`.
 
 **R408. The four are there in the morning.** The coordinating session's (2026-12-27, `home/late`), reversible; a playtester got out with all four men alive, "shouted four names at the screen", and in the morning "never found them, by face, name
 or word. That is the worst thing about the morning". So one of those who came home says good morning, with his own face, before a letter comes and before anybody speaks of money: who is with him, and who is not ("Okafor was in the room with
@@ -1118,6 +1154,9 @@ nothing, and from its card it is fetched home, into the hand. One of another kin
 the range for it that nobody knows by name; it takes from those alone, and how many a night is said before he lets it in. By night whoever ran on a range is found there under its name: on the map and on the boards along the
 fence, in what its keeper says, and by whoever waits at its piece of the ground; a named hunter leads a pack of that range; and there are as many bodies as before. Games from before it have theirs back (`src/core/keep/namedKeep.ts`):
 whom the herd takes after for certain, and whoever else of its kind nobody can account for, rather one too many than one lost. One of the keepers says so, once. The rules are `src/core/areas/roamers.ts`; undo: `found` as it was in `src/core/areas/acts.ts`.
+A house where people sleep has a name as well (2026-12-27, `home/thorns`; day-7, D363: "Cannot give it a name, pity. That a house is placed by what one sees from its windows, that is MY kind of game"): each resort comes with one of its own, and he
+writes another on its card; it stands in large letters over the roof, is what the hotel manager, a refusal and a day of his own call it by, and by night it is on the printed map and on the board over its door. The hotel is the hotel until he names it.
+A range of his is called by who runs on it, never "the open range", which is an area (D365). `src/core/areas/resortNames.ts`; undo: `freeResortName` giving none.
 
 **R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
 
@@ -1192,6 +1231,18 @@ which way round to its lid. A pen's great gate, where the keepers have one of th
 machines that stay shut answer E in their own sound (`src/core/breach/shutThings.ts`): the hand goes out to the first of each kind and to no other like it. The hand is
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
+
+**R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
+hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
+window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard
+once, as a step is. A cut's edge he looks over he gets up on (`HEIGHTS.clamber.looksOver`). Out of an upper floor's window he does not go. What does hold him between knee and chest has his free hand on it (`src/core/breach/leansOn.ts`).
+Pushed at, a wall or a fence is heard once and not four times a second. What he creeps into is leaves, and no closed shell that has an inside. A gap beside a fence that is wide enough to look open lets him through, though he looks a little
+into the fence. Hunters go by none of these ways. The class is held by `src/core/ground/sills.test.ts`, every opening of every house from both sides; `tools/play/sills.ts` walks at those of an island as it is laid. Undo: `HEIGHTS.sill.wide` 99,
+`looksOver` 0.95, each by itself.
+And three things it said of its own stables the same day. A gate's letters say, from either side, what lies beyond them: from the road STABLES, from within THE ROAD (`gateNames` `behind`). A tap at what is worked by holding E has his hand
+close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths of a second is still a tap, and his hands go on by themselves. In the barns ("dark as a sack") the dark stays, and there is one thing to go to: a small lantern on
+a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
+`src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

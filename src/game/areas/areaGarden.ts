@@ -9,7 +9,7 @@ import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
-import { setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
+import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
@@ -153,7 +153,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const out = (lines: readonly string[], cells: readonly number[] = []): NonNullable<typeof letter> => (letter = { kind, area, decor: after.decor, party: p, lines, washes: cells.length ? [{ cells, colour: '#8f63d9', opacity: 0.3 }] : [] })
     // Whom the statue in the hand is of, by its number among the kin; undefined where it cannot stand and is not known.
     const had = new Set(area.site.decor?.map((d) => d.id)), statue = kind === 'statue' ? next.areas.find((a) => a.id === area.id)!.site.decor?.find((d) => !had.has(d.id)) : undefined
-    const of = (who: number): boolean => { const s = standing(isle, who); return !!statue && !!s && isStatueOf(statue, area, s) }
+    const of = (who: number): boolean => { const s = likenessOf(isle, who); return !!statue && !!s && isStatueOf(statue, area, s) }
     if (p.sets?.piece === kind && at) {
       const ground = countsOn(isle, at, p.sets, area), has = setNow(next, p) ?? 0
       // Whatever he holds for a letter says whether it counts there, in every part of the island: twenty tries at a statue for the airline, and nothing by the hand had spoken of it (day-3b, D317).
@@ -202,7 +202,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame(point, mpp) {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = letterBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
+      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = now.ghost.length ? letterBy(now.after) : null, kind = hand.holding(), area = areaOf(host.isle(), host.active())!
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {

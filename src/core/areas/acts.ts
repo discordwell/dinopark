@@ -24,22 +24,25 @@ import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './la
 import { saidWhy, type DeedKind } from './deeds.ts'
 import { hostTold, withPlanes, withSeats } from './host.ts'
 import { toldHunt } from './hunt.ts'
+import { christened } from './calves.ts'
 import { carriedOver, hears, type Told } from '../running/keeperTalk.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
 import { givenHere, goneBefore, goneFrom } from './given.ts'
-import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
+import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, yardFull, youngPriceM } from './hatchery.ts'
 import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, huntsIn, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
+import { freeResortName, houseNamed } from './resortNames.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
 import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
 import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
+import { hatchSaid } from './hatchTold.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
 import { seatSaid } from './seatTold.ts'
@@ -59,6 +62,8 @@ export type AreaAct =
   | { readonly do: 'pullDown'; readonly area: HeartId; readonly resort: number }
   /** A house beside the runway let to people who love planes, at half the price, or as any other again (D352). */
   | { readonly do: 'spotters'; readonly area: HeartId; readonly resort: number; readonly on: boolean }
+  /** A resort, or the hotel, given a name (D363). */
+  | { readonly do: 'nameHouse'; readonly area: HeartId; readonly resort: number; readonly name: string }
   /** Open range: the rectangle from cell `from` to `to` fenced in (or given back), to a range or as a new one. */
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
@@ -72,6 +77,8 @@ export type AreaAct =
   | { readonly do: 'found'; readonly area: HeartId; readonly range: number; readonly crate: number }
   /** And off it again, whoever it is (its number on the site): into its crate, by that area's road. */
   | { readonly do: 'fetchHome'; readonly area: HeartId; readonly id: number }
+  /** A young one born on a range to somebody given its name: it is somebody too (calves.ts). */
+  | { readonly do: 'nameCalf'; readonly area: HeartId; readonly range: number; readonly key: number; readonly name: string }
   | { readonly do: 'keep'; readonly area: HeartId; readonly range: number; readonly n: number | null }
   | { readonly do: 'hunt'; readonly area: HeartId; readonly range: number; readonly on: boolean }
   /** The riding loop, whole, from gate to gate; null takes it up. */
@@ -147,6 +154,8 @@ export type AreaAct =
   | { readonly do: 'noOwnDay' }
   /** He sits in a ride of his own for the first time (frontSeat.ts, R405). */
   | { readonly do: 'sits' }
+  /** One of the men has spoken to him of a pen's hatch (hatchTold.ts, R429). */
+  | { readonly do: 'toldHatch' }
 
 export type AreaRefusal =
   | Refusal
@@ -270,6 +279,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     return why ? no({ code: 'day', why }) : pay(ownDayNamed(isle, a.asked), ownDayM(isle, a.asked) - (ownDayAhead(isle)?.paidM ?? 0))
   }
   if (a.do === 'sits') return isle.sat === undefined && isle.big?.came != null ? pay({ ...isle, sat: isle.day }, 0) : no({ code: 'same' })
+  if (a.do === 'toldHatch') { const said = hatchSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'noOwnDay') return ownDayOpen(isle, tick) ? pay(ownDayOff(isle), -ownDayAhead(isle)!.paidM) : no({ code: 'same' })
   if (a.do === 'stone') { const next = stoneAnswered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
@@ -314,8 +324,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'rest') {
     for (const x of isle.areas) {
       const kin = (id: number): number => x.site.pens.find((p) => p.id === id)?.who ?? -1, is = (c: Courting): boolean => { const [p, q] = coupleOf(kin(c.a), kin(c.b)); return p === a.who[0] && q === a.who[1] }
-      if (!x.brood?.courting.some((c) => is(c) && (c.rests === true) !== a.on)) continue
-      return pay(withArea(isle, { ...x, brood: { ...x.brood, courting: x.brood.courting.map((c) => { if (!is(c)) return c; const { rests: _, ...rest } = c; return a.on ? { ...rest, rests: true as const } : rest }) } }), 0)
+      const c = x.brood?.courting.find(is)
+      if (!c) continue
+      // To lay again in a full yard, where others rest by themselves, is said for these two (hatchery.ts restsNow).
+      const full = yardFull(x), { rests: _, lays: _l, ...rest } = c, now: Courting = a.on ? { ...rest, rests: true } : full ? { ...rest, lays: true } : rest
+      if (a.on ? c.rests : !c.rests && (!full || c.lays)) return no({ code: 'same' })
+      return pay(withArea(isle, { ...x, brood: { ...x.brood!, courting: x.brood!.courting.map((o) => (o === c ? now : o)) } }), 0)
     }
     return no({ code: 'same' })
   }
@@ -527,7 +541,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       return done({ ...area, brood: { ...brood, clutches: [...brood.clutches, c], next: brood.next + 1 } }, twinM(p.species))
     }
     case 'resort': {
-      const out = resort(area, a, resortPriceM(isle), done)
+      const out = resort(area, a, resortPriceM(isle), freeResortName(isle), done)
       if (!out.ok || a.moving !== undefined) return out
       // With the seats it needs in the same click, where the hotel manager sees to them (R422).
       const seated = withSeats(out.isle)
@@ -539,6 +553,10 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if ((was.spotters === true) === a.on) return no({ code: 'same' })
       const { spotters: _, ...plain } = was
       return done({ ...area, resorts: area.resorts.map((r) => (r === was ? (a.on ? { ...plain, spotters: true as const } : plain) : r)) }, 0)
+    }
+    case 'nameHouse': {
+      const named = houseNamed(area, a.resort, a.name)
+      return named ? done(named, 0) : no({ code: a.name.trim() ? 'same' : 'name' })
     }
     case 'mast': return mast(area, a, done)
     case 'lookout': return lookout(area, a, done)
@@ -618,6 +636,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if (isHunterKind(c.species) && !(huntsIn(c.species, r.prey) && namelessIn(r, 'prey') > 0)) return no({ code: 'nothing-to-eat' })
       if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
       return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c, isle.day)), crates: isle.crates.filter((x) => x !== c) }, 0)
+    }
+    case 'nameCalf': {
+      const name = goodName(a.name)
+      if (!name) return no({ code: 'name' })
+      const next = christened(isle, area, a.range, a.key, name)
+      return next ? pay(next, 0) : no({ code: 'unknown', id: a.key })
     }
     case 'fetchHome': { const next = fetchedHome(isle, area, a.id); return next ? pay(next, 0) : no({ code: 'unknown', id: a.id }) }
     case 'clear': {
@@ -735,13 +759,13 @@ function standHouse(area: Area, name: string, side: number, a: { readonly corner
 }
 
 type Done = (next: Area, priceM: number, laid?: Laid) => AreaOutcome
-function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: number, done: Done): AreaOutcome {
+function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: number, name: string, done: Done): AreaOutcome {
   const was = a.moving === undefined ? null : area.resorts.find((r) => r.id === a.moving) ?? null
   if (a.moving !== undefined && !was) return no({ code: 'unknown', id: a.moving })
   if (was?.given) return no({ code: 'fixed' })
   const s = standHouse(area, 'resort', RESORT.side, a, was?.id ?? null)
   if ('code' in s) return no(s)
-  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false, ...(was?.spotters ? { spotters: true as const } : {}) }
+  const r: Resort = { id: s.id, corner: a.corner, side: RESORT.side, turn: a.turn, given: false, ...(was?.spotters ? { spotters: true as const } : {}), name: was?.name ?? name }
   return done({ ...area, site: s.site, resorts: was ? area.resorts.map((x) => (x.id === r.id ? r : x)) : [...area.resorts, r] }, (was ? 1 : buildM) + s.priceM, s.laid)
 }
 
@@ -834,7 +858,7 @@ function fence(area: Area, a: Extract<AreaAct, { do: 'range' }>, done: (next: Ar
   const ground: FbGround = { id, use: was?.hunted ? 'hunt' : 'safari', species: 'gallimimus', head: 0, name: 'range', cells, fence: RANGE_FENCE, front, back: -1 }
   draft.grounds.push(ground)
   const jeeps = atJeepGate(area, ground)
-  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, named: [], hunted: false }
+  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, named: [], young: [], hunted: false }
   const priceM = Math.max(0, fenceSides(cells) - fenceSides(before)) * RANGE.fenceM + pathM
   return done({ ...area, site: fromDraft(area, draft), ranges: was ? area.ranges.map((r) => (r.id === id ? next : r)) : [...area.ranges, next] }, priceM, { path: laidCells, lane: [], pathM, laneM: 0 })
 }

@@ -79,9 +79,10 @@ export interface PlanLamp {
   readonly y: number
   /**
    * `glow`: a machine's or a sign's own front, no fitting. `ember`: what is left of a fire. `beam`: a car's lamp, looking the way of `turn`
-   * (as an entity faces), and `lit`: the ground it lights farther on; neither hangs from anything.
+   * (as an entity faces), and `lit`: the ground it lights farther on; neither hangs from anything. `nail`: a small lantern on a nail by a door,
+   * that lights the door and is seen as a point of light from as far as nothing stands before it (590).
    */
-  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red' | 'glow' | 'ember' | 'beam' | 'lit'
+  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red' | 'glow' | 'ember' | 'beam' | 'lit' | 'nail'
   readonly turn?: number
   /** Metres round it that count as lit. */
   readonly reach: number
@@ -120,6 +121,8 @@ export interface Plan {
   readonly parts: readonly Part[]
   readonly lamps?: readonly PlanLamp[]
   readonly movers?: readonly Mover[]
+  /** Where the name the player gave it hangs, by its middle, its face to the front (+z). */
+  readonly board?: { readonly at: Vec2; readonly y: number; readonly width: number; readonly height: number }
   /** What the player places by day that brings it (the owner: everything that shapes the ground at night was there by day). */
   readonly day: string
 }
@@ -132,6 +135,8 @@ export interface House {
   readonly plan: string
   readonly at: Vec2
   readonly turn: 0 | 1 | 2 | 3
+  /** The name on the board over its door (`Plan.board`): what the player called it by day. */
+  readonly name?: string
 }
 
 /** An opening in the wall round the houses: its middle, and the way out through it (a unit step along x or z). */

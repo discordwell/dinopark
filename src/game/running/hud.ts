@@ -21,6 +21,7 @@ import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 import { isPressed } from '../builder/press.ts'
 import { inARead, standsAt, tallest } from '../builder/steadyCards.ts'
 
@@ -119,7 +120,7 @@ const CSS = `
 .run-post .run-card p{margin:0}
 .run-post .run-card>.left{margin-top:auto}
 .run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
-.run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
+.run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.print img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;box-sizing:border-box;border:7px solid #fffdf4;box-shadow:0 1px 4px #0326336b;margin-bottom:7px}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
 /* Under the stamp's sheet, whose OK hangs over its edge. */
 .run-post .run-card.further{margin-top:26px;animation:none;gap:7px;padding:11px 13px 12px}
 .run-post .run-card.further .costs{font-size:13px;color:#7a4a21}
@@ -275,8 +276,8 @@ export interface Hud {
    * the ground he was building on (day-6, D311; the zoo puts them away since D279).
    */
   folds(who: readonly string[] | null): void
-  /** A window onto a ride is open there, a hole in its card: what of the ask and the days would lie in it is not drawn (day-3: they covered its top). */
-  clears(box: DOMRect | null): void
+  /** A window onto a ride is open in this card, a hole in it: what of the ask and the days lies under the card is not drawn (day-3: they covered its top), and all the rest of them is (cutFor). */
+  clears(card: DOMRect | null): void
   putAway(): void
   dispose(): void
 }
@@ -333,6 +334,19 @@ function calendarSvg(v: HudView): string {
   return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The days">${parts.join('')}</svg>`
 }
 
+
+/**
+ * The board without what lies under a card, as a clip path in its own pixels (`wide` of them across): the card's own ground and no more. All of it to the left of the card's right edge
+ * had gone, and over the card stood a piece of bare sky (day-7, D375). Empty where the card does not touch it.
+ */
+export function cutFor(board: Rect, card: Rect, wide: number): string {
+  if (card.top >= board.bottom || card.bottom <= board.top || card.left >= board.right || card.right <= board.left) return ''
+  const k = wide / (board.right - board.left), px = (n: number): string => `${Math.round(n * k)}px`, w = board.right - board.left, h = board.bottom - board.top
+  // Its shadow and what hangs over its edges are of it.
+  const [x0, x1, y0, y1] = [card.left - board.left, card.right - board.left, card.top - board.top, card.bottom - board.top], out = 14
+  const box = (l: number, t: number, r: number, b: number): string => [[l, t], [r, t], [r, b], [l, b], [l, t]].map(([x, y]) => `${px(x!)} ${px(y!)}`).join(',')
+  return `polygon(evenodd,${box(-out, -out, w + out, h + out)},${box(Math.max(-out, x0), Math.max(-out, y0), Math.min(w + out, x1), Math.min(h + out, y1))})`
+}
 
 export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const style = document.createElement('style')
@@ -520,9 +534,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       fold.hidden = !all?.length
       if (all?.length) set(fold, `${LETTER_ICON}<span><b>${esc(FOLDED.who(all))}</b>${esc(FOLDED.when)}</span>`)
     },
-    clears(box) {
-      const r = box && ask.getBoundingClientRect(), into = r && box.top < r.bottom && box.bottom > r.top && box.left < r.right ? box.right - r.left : 0
-      const clip = r && into > 0 ? `inset(-9px -9px -14px ${((into + 7) * ask.offsetWidth / r.width).toFixed(0)}px)` : ''
+    clears(card) {
+      const clip = card ? cutFor(ask.getBoundingClientRect(), card, ask.offsetWidth) : ''
       if (ask.style.clipPath !== clip) ask.style.clipPath = clip
     },
     putAway,

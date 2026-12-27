@@ -4,11 +4,15 @@
  */
 import { describe, expect, it } from 'vitest'
 import { AGAIN, GREAT, LETTERS, LETTER_ONCE, PARTY, type AgainKey, type GreatKey } from '../data/areas.ts'
-import { CAME_TO_SEE, DUSK_THANKS, PARTY_COSTS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_THANKS, TILL_DUSK } from '../view/partyWords.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { SPOT } from '../data/scenery.ts'
+import { penEnds, xOf, yOf } from '../frontback/park.ts'
+import { spotAt } from '../frontback/pieces.ts'
+import { CAME_TO_SEE, DUSK_THANKS, PARTY_COSTS, PARTY_ENDS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_STATUE, PARTY_THANKS, TILL_DUSK } from '../view/partyWords.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { letterDawn, lettersMet } from './day.ts'
-import { missingOf, partySees, seenSo, standing, statueFor, wroteAs } from './parties.ts'
+import { missingOf, partySees, seenSo, standing, statueFor, statueShort, wroteAs } from './parties.ts'
 import { partyComes, partyNoon, wayTo } from './partyAsks.ts'
 import { playIsle } from './play.ts'
 import { createRng } from '../rng.ts'
@@ -134,7 +138,7 @@ describe('what is asked for instead', () => {
     expect(TILL_DUSK('great:airline')).toBeNull()
     expect(DUSK_THANKS([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
     expect(DUSK_THANKS([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
-    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
+    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', who: 7, text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
   })
 })
 
@@ -162,6 +166,37 @@ it('takes a statue of the one beside the other, for half, where he moves neither
   }
   expect(tried).toBeGreaterThan(0)
 }, 240_000)
+
+/**
+ * day-7 (D359, D370): the photographer wanted Bramble and Hazel; a golden Hazel stood at the corner of Bramble's garden from the third day on, on the line between the last square that
+ * counted and the next. "His card says nothing about whether it does", and he "has gone home without it. Never told why not."
+ */
+it('a statue at the corner of the garden of the one counts for the other, and where one does not its row says how far off it is', () => {
+  const isle = bare(isle5())
+  let does = 0, not = 0
+  for (const area of isle.areas) for (const a of area.site.pens) {
+    const b = isle.areas.flatMap((x) => x.site.pens).find((x) => x !== a && x.who !== undefined && x.species !== a.species), front = penEnds(a).front
+    if (!b || a.who === undefined || front < 0) continue
+    const p: Party = { kind: 'sees', nth: 0, on: 6, by: 9, paysM: 13, costM: 2, how: 'rail', who: [a.who, b.who!] }
+    if (seenSo(isle, p) || statueFor(isle, p) || statueShort(isle, p)) continue
+    // By squares from the middle of the platform to the middle of the statue: his stood 2.5 to the side of it and 1.5 along the fence.
+    for (const [dx, dy] of [[2.5, -1.5], [-2.5, -1.5], [2.5, 1.5], [6, 0], [0, 6], [-6, 3]] as const) {
+      const spot = spotAt(Math.round((xOf(front) + 0.5 + dx) * (M / SPOT.metres)) - 1, Math.round((yOf(front) + 0.5 + dy) * (M / SPOT.metres)) - 1), { species, name, genes } = b
+      const out = areaAct(isle, { do: 'site', area: area.id, action: { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 0, ink: 0, model: { species, name, ...(genes ? { genes } : {}) } }] } })
+      if (!out.ok) continue
+      const near = Math.abs(dx) < 3 && Math.abs(dy) < 3, short = statueShort(out.isle, p)
+      expect(statueFor(out.isle, p), `${dx} ${dy}`).toBe(near)
+      if (near) { does++; expect(short).toBeNull(); expect(partySees({ ...out.isle, party: p }).isle.cashM - out.isle.cashM).toBeCloseTo(13 * PARTY.statue, 6); continue }
+      not++
+      expect(short).toMatchObject({ of: b.who, by: a.who, most: 3 })
+      const text = PARTY_STATUE(short!, (who) => (who === a.who ? 'BRAMBLE' : 'HAZEL'))
+      expect(text).toBe(`HAZEL’s statue is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s rail: 3 at most`)
+      expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer waited till tonight, and has gone home without it. ${text}.`)
+    }
+  }
+  expect(does).toBeGreaterThan(2)
+  expect(not).toBeGreaterThan(2)
+}, 60_000)
 
 /** day-6 (D349): "The cruise line's 53M 'by the night of day 16': not seen arriving." It had come four days before, as the gondola opened. */
 it('the cruise line pays once, in the moment a ride of his that goes past the animal is open, and nothing on the night it would have waited for', () => {

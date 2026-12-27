@@ -54,6 +54,9 @@ export function seedOf(key: string): number {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
 }
 
+/** 536 (far-11, 2026-12-27: two side by side "walk with exactly the same steps, one drawn over the other"): the foot it stands ahead on and sets off with, its left (1) or its right (-1): of two of a pair, whose numbers follow each other, one each. */
+export const leadsWith = (key: string): 1 | -1 => (key.charCodeAt(key.length - 1) % 2 === 0 ? 1 : -1)
+
 /** Which way one on your track holds its head from its way at `seconds` of the night, radians: to one side and the other as it goes. */
 export const castsAbout = (seed: number, seconds: number): number => 0.6 * exact.sin(Math.floor(seconds * 1.7 + seed * 9) * 2.1)
 
@@ -205,7 +208,7 @@ const TAIL_RINGS = 5
 
 /** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you; `stirs`: what its bent head does;
  * `sunk`: how far into its coil it is; `leapt`: how far up in its leap; `hangs`: how much lower it holds its tail. */
-function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stirs, sunk, leapt, hangs }: { readonly gaze: { readonly across: number; readonly down: number } | null; readonly speed: number; readonly stirs: ReturnType<typeof headStirs>; readonly sunk: number; readonly leapt: number; readonly hangs: number }): Bar[] {
+function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stirs, sunk, leapt, hangs, leads }: { readonly leads: 1 | -1; readonly gaze: { readonly across: number; readonly down: number } | null; readonly speed: number; readonly stirs: ReturnType<typeof headStirs>; readonly sunk: number; readonly leapt: number; readonly hangs: number }): Bar[] {
   const frame: Frame = FRAMES[kind]
   const held = (n: HoldName): Hold => frame.holds?.[n] ?? HOLDS[n]
   // Sinking into its coil out of its call it is on the way from the one to the other.
@@ -276,7 +279,7 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
     const socket = plus(hip, turned([-0.03 * k, 0], back))
     // Its feet stay where they stood in its call while the hips go back.
     const rest = (name === 'coil' && sunk < 1 ? was.lean : H.lean) * k + 0.05 * k
-    const feet: Yz[] = name === 'spring' ? [[hip[0] - LEAP.under * frame.hip, hip[1] + LEAP.ahead * frame.hip]] : swing > 0.02 ? [1, 0.5, 0, -0.5, -1].map((n): Yz => [0, rest + n * swing]) : [[0, rest + (side > 0 ? 0.13 : -0.07) * k]]
+    const feet: Yz[] = name === 'spring' ? [[hip[0] - LEAP.under * frame.hip, hip[1] + LEAP.ahead * frame.hip]] : swing > 0.02 ? [1, 0.5, 0, -0.5, -1].map((n): Yz => [0, rest + n * swing]) : [[0, rest + (side === leads ? 0.13 : -0.07) * k]]
     for (const toe of feet) {
       const heel = name === 'spring' ? 0.9 : 0.52 + 0.5 * (1 - H.h)
       let ankle: Yz = [toe[0] + exact.cos(heel) * meta + 0.02 * k, toe[1] - exact.sin(heel) * meta]
@@ -353,7 +356,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
     gaze, speed: speed / scale, stirs: headStirs(name, seed, seconds),
     sunk: e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1,
     leapt: name === 'spring' ? exact.sin(Math.PI * Math.min(1, e.clipTime / LEAP.seconds)) : 0,
-    hangs: e.hurt === 'tail' ? GRAZED_BODY.tail : 0,
+    hangs: e.hurt === 'tail' ? GRAZED_BODY.tail : 0, leads: leadsWith(e.key),
   }) }
 }
 

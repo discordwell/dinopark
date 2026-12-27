@@ -68,12 +68,16 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   for (const g of park.grounds ?? []) {
     // Whoever has a name on it is on the map by that (R425).
     const his = (park.roamers ?? []).filter((r) => r.ground === g.id).map(({ name, species }) => ({ name, species })), first = his.slice(0, his.length > 4 ? 3 : 4).map((r) => r.name)
+    const species = built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species), drawn = park.roamers?.find((r) => r.ground === g.id && r.species === species)
     pens.push({
       id: g.id,
       kind: 'ground',
       outline: outlineOf(g.cells, m),
       cells: g.cells.map(corner),
-      species: built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species),
+      species,
+      // The picture on it is of the first of them, as it is.
+      ...(drawn?.coat === undefined ? {} : { coat: drawn.coat }),
+      ...(drawn?.genes === undefined ? {} : { genes: drawn.genes }),
       name: his.length > first.length ? `${first.join(', ')} and ${his.length - first.length} more` : first.length ? [first.slice(0, -1).join(', '), first.at(-1)!].filter((w) => w).join(' and ') : g.name,
       head: g.head,
       ...(his.length ? { named: his } : {}),
@@ -213,7 +217,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     // What the night has no piece for (the cliffs' net, R275) has no picture on the paper either: printed as the first piece to hand, it was a barn's roof over all the paths.
     ...(park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
-      heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
+      heart: { variant: HEART_PIECES.indexOf(s.what), name: s.name ?? HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
       ...housed(level, park.stands ?? [], s),
     })),
     ...huts,

@@ -49,10 +49,10 @@ export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.
     uniforms: { ...lookStock('breach').lightUniforms, rows: { value: viewport } },
     vertexShader: `
       attribute vec3 other; attribute vec2 by; uniform vec2 rows; varying vec3 world; varying float away;
-      // Where it is drawn: on its bearing at the edge of what is drawn, no lower to the eye than from ${K.as} m, its foot on the last of the ground.
+      // Where it is drawn: on its bearing at the edge of what is drawn, from afar higher than it is (standsHigher), its foot on the last of the ground.
       vec3 onSky(vec3 p, out float far) {
         vec2 d=p.xz-cameraPosition.xz; far=max(length(d),.01);
-        float k=min(1.,${DRAWN.toFixed(1)}/far), high=p.y*clamp(far/${K.as.toFixed(1)},1.,${K.most.toFixed(1)});
+        float k=min(1.,${DRAWN.toFixed(1)}/far), high=p.y*sqrt(max(far/${K.as.toFixed(1)},1.));
         return vec3(cameraPosition.x+d.x*k, p.y<.5 ? cameraPosition.y-1.75 : cameraPosition.y+(high-cameraPosition.y)*k, cameraPosition.z+d.y*k);
       }
       void main() {

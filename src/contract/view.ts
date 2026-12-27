@@ -807,8 +807,8 @@ export interface NameSpot {
   readonly facing: number
   readonly width: number
   readonly height: number
-  /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. */
-  readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean }
+  /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. Null: over a house's own door, by what light there is. */
+  readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean | null }
   /** R381: here hangs no name but the animal itself, that one and no other, as the printed map draws it: in its coat, with its marks. `lit`: from behind, or by what lamps there are. */
   readonly animal?: { readonly lit: boolean }
 }
@@ -895,7 +895,7 @@ export interface SceneryView {
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
 /** R381: his own skyline, on a road (game/horror/skyline.ts). Absent: anywhere else. */
   readonly skyline?: Skyline
-  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true; /** R386: an arm's name where a road parts, smaller, on two legs. */ readonly turn?: true; /** R386: on the ribs that stand over a road. */ readonly ribs?: true }[]
+  readonly gateNames?: readonly { readonly text: string; /** 591: what it says to whoever stands behind it, where that is another place. Absent: the same. */ readonly behind?: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true; /** R386: an arm's name where a road parts, smaller, on two legs. */ readonly turn?: true; /** R386: on the ribs that stand over a road. */ readonly ribs?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */

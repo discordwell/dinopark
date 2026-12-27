@@ -32,6 +32,10 @@ export interface Reach {
   readonly strain: number
   /** 445: it tries a wheel by itself and is not strong enough: `grip` how far shut on the rim, `slip` how far slid off it, `pull` how far it has drawn it, each 0 to 1. Absent: it only waits, or works it. */
   readonly tries?: { readonly grip: number; readonly slip: number; readonly pull: number }
+  /** 531, on a wheel: how far from `at`, its hub, the hand has its rim, metres; `done` is then its turns, and the hand goes with it. Absent: a small one's. */
+  readonly rim?: number
+  /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. */
+  readonly across?: Vec3
 }
 
 export interface OwnHands {
@@ -139,6 +143,8 @@ export interface HandsState {
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
   readonly taken: readonly number[]
+  /** 592: when E, let go of too soon at what is worked by holding it, had his hand slide off it. Absent: it has not. */
+  readonly slips?: Tick
   /** What looked as if it could be used and could not, tried, by id, or by kind for the ShutKinds (LockedThing): the hand goes to none of it again. Absent: nothing. */
   readonly tried?: readonly string[]
   /** R333: a dressing being wound round your arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
@@ -173,7 +179,7 @@ export interface HandsState {
  * R369: what of the night looks as if E would do something and is shut (src/core/breach/shutThings.ts), by kind: a pen's great gate, the back of a hatch's block, a
  * building's front door, a door of a room in a house, a cupboard, a rack of guns, a jeep that goes nowhere, a crate, a kiosk, a cage or a turnstile, a machine.
  */
-export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine' | 'bin'
+export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine'
 
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
 export interface LockedThing {
