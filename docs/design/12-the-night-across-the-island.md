@@ -237,5 +237,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **Stiles** (R389; `src/core/breach/stiles.ts`): where the straight way from a hatch to the lit name over the area's gate runs into the pen's own fence. `tools/play/boards.ts` measures it.
 - **His men are heard of** (R389; `src/core/breach/menHeard.ts`, `MEN_HEARD`) before the first of them has come for him.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
+- **The dark between the lamps** (R416; `src/game/horror/dark.ts`): the last pass (`storm.ts` `grade`) lays the night's air on every point out of doors that no lamp lights, by where on the land it is and which way of the sky it is seen: the strip under
+  the cloud and the light over what burns (`skyFrom`; `glowsAt` says what burns on each bearing, `BURNS` how much), what ways, banks, grass and water give back of it (`layOf` has the metres to each), the lanes and lamps left as they were (`airBefore`). What burns of itself
+  out there says so in the frame's fourth number (`skyNames.ts`). `tools/look/see.ts` photographs twelve places of a night and `see-ways.ts` measures how each reads; `see-both.sh` does it for two commits, `see-round.sh` for the lanes, the opening, the town, the height and the houses.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

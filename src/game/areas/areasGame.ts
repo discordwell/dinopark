@@ -134,6 +134,7 @@ import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, sto
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
+import { postComes, townNote } from './townPost.ts'
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
@@ -186,6 +187,9 @@ export interface AreasStart {
   /** The pictures he took and hung on the nurse's wall (R400), and where they are kept: false where there is no room. */
   readonly wall?: readonly Hung[] | undefined
   readonly onHang?: ((all: readonly Hung[]) => boolean) | undefined
+  /** The town's picture of the zoo he left (R420), while it has not come yet; and that it has. */
+  readonly fromTown?: Keepsake | null
+  readonly onTown?: (() => void) | undefined
   /** The photograph of the last day of his own (R388): the one there is, and one as it is taken. */
   readonly ownDay?: Keepsake | null
   readonly onOwnDay?: (kept: Keepsake) => void
@@ -409,11 +413,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let heldPost: Parameters<typeof hud.post>[0][] = []
   /** Nobody speaks and no letter comes: he has eyes for his own animal, or sits in a ride of his own. */
   const hushes = (): boolean => own.hushes(clock) || seat.on()
-  const post = (note: Parameters<typeof hud.post>[0]): void => { if (hushes()) heldPost.push(note); else hud.post(note) }
+  const post = (note: Parameters<typeof hud.post>[0]): void => { heardToday = true; if (hushes()) heldPost.push(note); else hud.post(note) }
+  /** The town's picture of the zoo he left, till its morning (R420, townPost.ts); and whether something came or was said since this day's dawn. */
+  let townPicture = start.fromTown ?? null, heardToday = true
+  const townComes = (picture: Keepsake): void => {
+    townPicture = null
+    start.onTown?.()
+    hangs([...onWall, { ...picture, day: r.isle.day + 1 }])
+    post({ html: townNote(picture), seconds: 30, slows: true })
+    sound('ui.letter')
+  }
   /** Puts a line up now, unless its reason is gone. */
   const speak = (s: Said): void => {
     const text = wordsOf(s.line)
     if (text === null) return
+    heardToday = true
     speaks = s
     line$ = { who: s.who, text, since: clock, until: clock + s.seconds, ...(s.by ? { by: s.by } : {}), ...(s.as ? { as: s.as } : {}) }
     voice.say(s.line, s.seconds)
@@ -555,6 +569,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'dawn':
         sound('park.chime', 0.7)
         morning = undefined
+        heardToday = false
         pictured = true
         keep()
         if (r.isle.letter.from === r.isle.day) letterUp()
@@ -1057,6 +1072,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
         case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(), s = areaSpec(area); if (row) glideTo({ x: s.x + row.x, z: s.z + row.z, half: Math.min(view.half, 190) }, 0.9); break }
         case 'photo': if (!photoDown()) carryPhoto(); break
+        case 'wall': inspect = null; breed.open({ kind: 'book', tab: 'wall' }); sound('ui.card'); break
         case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
         case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(area, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
@@ -2292,7 +2308,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
-    if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) hint(read)
+    if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else hint(read) }
     { const m = r.escape || control ? null : own.up(); ownCard.frame(m, m && m.kind !== 'egg' ? (m.kind === 'grown' ? breed.grown : breed.young)(m.species, m.genes, m.coat) : null, EGG) }
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
@@ -2316,7 +2332,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
+      pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, party: partyRow(isle), riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     ui.draw(model)

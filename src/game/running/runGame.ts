@@ -55,6 +55,7 @@ import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
+import { gardenerSays } from '../../core/view/broughtWords.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -67,7 +68,7 @@ import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import { cellCentre, wornBy } from '../builder/fbScene.ts'
-import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
+import { mountFbScreen, shutLine, type FbModel, type FbPhase } from '../builder/fbScreen.ts'
 import type { Walker } from '../builder/crowd.ts'
 import { landingOf } from '../../core/frontback/move.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
@@ -117,6 +118,8 @@ import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
+import { leftStanding, lookedAt } from '../../core/frontback/brought.ts'
+import { LEFT_HOUR, LEFT_PRINT, leftSays, strollers } from './leftPicture.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
@@ -199,6 +202,8 @@ export interface RunHooks {
   photo(): ZooPhoto | null
   /** The photograph of the town's last day; null while there is none. */
   keepsake(): Keepsake | null
+  /** The zoo as it stands once he has left it, which the town sends after him; null with nothing drawn, or nothing built. */
+  leftBehind(): Keepsake | null
 }
 
 /** Two pictures of the zoo, as data addresses. */
@@ -1278,6 +1283,28 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return { seen, whole: pictureIn(stage, box, whole) }
   }
 
+  /** What the screen drew last, and how it was lit. */
+  let drawnLast: FbModel | null = null, lights: (seconds: number) => void = () => {}
+  /** The zoo without him (R420, leftPicture.ts), of a forenoon; what is on the page is drawn again after. */
+  const leftBehind = (): Keepsake | null => {
+    const at = lookedAt(run.park), was = drawnLast
+    if (!at || !was || options.headless) return null
+    const park = leftStanding(run.park)
+    let url = ''
+    drawnWhole(() => {
+      screen.draw({
+        ...was, park, inspecting: null, held: null, naming: null, guests: strollers(park, at),
+        running: { ...was.running, keepers: [], garden: null, marks: [], crossed: [], asked: null, walking: { moved: new Map(run.park.pens.map((p) => [`pen:${p.id}:animal`, null])), more: [], aside: () => false } },
+      }, 0)
+      dusk.frame(LEFT_HOUR, [], 0, 0)
+      url = photograph(stage, (box) => screen.closeUp({ x: at.x, y: 0, z: at.z, half: at.half }, box), LEFT_PRINT)
+      screen.draw(was, 0)
+      lights(0)
+      stage.render()
+    })
+    return { url, says: leftSays(run, at) }
+  }
+
   // ---------------------------------------------------------------- a frame
 
   // A play-test's steps are drawn whole however far behind the graphics card is: a frame left out there is a blank picture (tools/proof/hand.ts).
@@ -1548,10 +1575,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const seen_ = control ? undefined : seenNow(dial)
     seenEdge.at(seen_ ? { x: (xOf(seen_.corner) + sideOf(seen_) / 2) * M, z: (yOf(seen_.corner) + sideOf(seen_) / 2) * M } : null)
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
-    screen.draw({
+    drawnLast = {
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
       running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
-    }, seconds)
+    }
+    screen.draw(drawnLast, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
@@ -1625,7 +1653,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
     const lamps = lampsNow()
-    dusk.frame(goes ? lightHour(run, frac) : hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
+    lights = (seconds) => dusk.frame(goes ? lightHour(run, frac) : hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
+    lights(seconds)
     sound?.frame({
       park, acted, events: news, inside: Math.max(run.parties.reduce((n, p) => n + p.size, 0), slow ? run.today.guests : 0), open: slow || t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, evening: goes !== null && t >= EVENING.away, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
@@ -1770,6 +1799,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       coasterSaid = run.park.day
       chat.push({ text: COASTER_COMES, holds: () => !laid() })
     }
+    // On the day of the Ministry's news, once that has been read: that what grows is not left behind (R420).
+    if (closingShown && run.stage === 'closing' && run.move?.month === 0 && !saidOnce.has('cuttings') && silent()) { const { garden: his } = packingOf(run.park); if (gardenerSays(his)) once('cuttings', gardenerSays(his)!, FB_VIEW.reactSeconds * 3) }
     // From month 4 on the town asks for one last day; he is told once, when nothing else is being said and before anything we could sell him, and it is his to have or leave.
     if (closingShown && run.stage === 'closing' && !saidOnce.has('last day') && !run.lastDay && run.goodbye === null && ofDay(run.tick) > OPEN_TICKS / 8 && silent() && lastDayView(run, {}) !== null) once('last day', LAST_DAY_SAYS.asks, FB_VIEW.reactSeconds * 3, () => !run.lastDay)
     // And once more, a month or a day on, to somebody with the money for one lying about.
@@ -1864,7 +1895,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
       return p !== undefined
     },
-    keepsake: () => keepsake,
+    keepsake: () => keepsake, leftBehind,
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
