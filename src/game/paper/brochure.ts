@@ -16,7 +16,7 @@ import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from 
 import { animalOf } from './brochure/animal.ts'
 import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
 import { drawGround, WAY } from './brochure/ground.ts'
-import { cross, deck, fence, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
+import { cross, deck, fence, gallery, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand, wayMark } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
 import { drawCable, drawGlass, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
@@ -110,6 +110,8 @@ export const brochure: SheetDrawing = {
       thing(`up:${i}`, 'stairs', stairs(ctx, foot, [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]))
     })
 
+    // R402: an area's own way to its hall runs under whatever stands there.
+    for (const b of paper.buildings) if (b.own !== undefined) gallery(ctx, b.own.runs.map(at))
     // What stands on the ground, from the north down so that the nearer covers the farther.
     interface Standing { readonly key: string; readonly y: number; draw(): Box }
     const standing: Standing[] = [
@@ -125,7 +127,7 @@ export const brochure: SheetDrawing = {
             const box = stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86))
             if (b.hatch === undefined) return box
             // Its hatch is under its roof (far-5, 454 to 480 and 1650 to 1770: at the picture's corner, wherever it lay, it was looked for in the pen beside it and in a heap of straw).
-            return boxesOf([box, hatch(ctx, markOn(at(b.hatch), box))])
+            return boxesOf([box, b.own === undefined ? hatch(ctx, markOn(at(b.hatch), box)) : wayMark(ctx, markOn(at(b.hatch), box), b.own.way)])
           },
         }
         return {

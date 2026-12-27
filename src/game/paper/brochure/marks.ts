@@ -1,5 +1,6 @@
 /** The brochure sheet's marks (brochure.ts): fences, gates, decks, hatches and the kit's pictures standing on the ground. */
 import type { PaperFence } from '../../../contract/paper.ts'
+import type { WayIn } from '../../../core/data/waysIn.ts'
 import type { Box, SheetContext } from '../sheet.ts'
 import type { PictureOf } from '../pictures.ts'
 import { INK, type Ctx } from './ink.ts'
@@ -162,6 +163,62 @@ export function deck(ctx: Ctx, onFence: Point, out: Point, tower: boolean): Box 
 export function markOn([x, y]: Point, box: Box): Point {
   const keep = (v: number, from: number, long: number): number => { const in_ = Math.min(11, long / 2); return Math.max(from + in_, Math.min(from + long - in_, v)) }
   return [keep(x, box.x, box.w), keep(y, box.y, box.h)]
+}
+/** R402: how an area's own way runs under the ground from its house to the hall: two fine broken lines side by side, as a gallery is drawn on a plan. */
+export function gallery(ctx: Ctx, runs: readonly Point[]): void {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  for (const [color, width, dash] of [['#fbf3da', 6.2, []], [INK.navy, 5, [5.5, 3.4]], ['#fbf3da', 2.4, []]] as const) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.setLineDash([...dash])
+    ctx.beginPath()
+    runs.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+/** R402: the plate that shows an area's own way down, the picture its boards have (ways/a-signs.ts), nearly twice as large as a hatch: a sack on a chute, an egg in a nest, a net with a wing in it. */
+export function wayMark(ctx: Ctx, [x, y]: Point, way: WayIn, r = 11.5): Box {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = INK.navy
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.86, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffc23d'
+  ctx.fill()
+  ctx.clip()
+  ctx.strokeStyle = INK.navy
+  ctx.fillStyle = INK.navy
+  ctx.lineCap = 'round'
+  const line = (width: number, ...of: readonly Point[]): void => { ctx.lineWidth = r * width; ctx.beginPath(); of.forEach(([a, b], i) => (i === 0 ? ctx.moveTo(x + a * r, y + b * r) : ctx.lineTo(x + a * r, y + b * r))); ctx.stroke() }
+  if (way === 'feed') {
+    line(0.17, [-0.8, -0.28], [0.12, 0.42], [0.8, 0.5])
+    ctx.translate(x - 0.02 * r, y - 0.2 * r)
+    ctx.rotate(0.65)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, r * 0.42, r * 0.27, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillRect(-r * 0.6, -r * 0.13, r * 0.26, r * 0.26)
+  } else if (way === 'nest') {
+    ctx.beginPath()
+    ctx.ellipse(x, y - 0.12 * r, r * 0.29, r * 0.4, 0, 0, Math.PI * 2)
+    ctx.fillStyle = '#fbf3da'
+    ctx.fill()
+    ctx.lineWidth = r * 0.09
+    ctx.stroke()
+    for (const k of [0, 1, 2]) { ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(x, y - (0.34 - 0.13 * k) * r, r * 0.72, Math.PI * (0.16 + 0.04 * k), Math.PI * (0.84 - 0.04 * k)); ctx.stroke() }
+  } else {
+    for (const k of [-1.1, -0.66, -0.22, 0.22, 0.66, 1.1]) { line(0.055, [k - 0.7, -0.9], [k + 0.7, 0.9]); line(0.055, [k + 0.7, -0.9], [k - 0.7, 0.9]) }
+    ctx.beginPath()
+    for (const [i, [a, b]] of ([[-0.62, 0.34], [-0.1, -0.5], [0.66, -0.12], [0.3, 0.06], [0.22, 0.38], [-0.08, 0.22], [-0.24, 0.5]] as const).entries()) if (i === 0) ctx.moveTo(x + a * r, y + b * r); else ctx.lineTo(x + a * r, y + b * r)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.restore()
+  return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
 /** The keepers' hatch: a round steel lid with its wheel. */
 export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {

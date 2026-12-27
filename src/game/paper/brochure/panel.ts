@@ -4,7 +4,7 @@ import type { PaperLine } from '../../../contract/paper.ts'
 import { drawKit, type Box, type SheetContext } from '../sheet.ts'
 import { INK, LEAST_TYPE, TYPE, say, sizeOf, type Ctx } from './ink.ts'
 import { drawBanks, drawLine, WAY } from './ground.ts'
-import { cross, deck, fence, gate, hatch, outline, stairs, stand } from './marks.ts'
+import { cross, deck, fence, gate, hatch, outline, stairs, stand, wayMark } from './marks.ts'
 
 /** Metres to a bar of the border and of the scale, so the one measures with the other. */
 const BAR = 60
@@ -115,6 +115,8 @@ export function drawPanel(c: SheetContext, area: Box): void {
   // What a night is spent looking for comes first (2026-12-23): the ways up, the hatches and their gates, a station.
   const up = paper.lines.find((l) => l.kind === 'steps')
   if (up) row('Way up', ([mx, my]) => void stairs(ctx, [mx - 6.5, my], [1, 0]), 17)
+  const own = paper.buildings.find((b) => b.own !== undefined)?.own
+  if (own) row("Keepers' way", (m) => void wayMark(ctx, m, own.way, 9), 21)
   if (pens.some((p) => p.hatch)) row("Keepers' hatch", (m) => void hatch(ctx, m, 7), 17)
   if (pens.some((p) => p.gates.some((g) => g.for === 'keepers'))) row("Keepers' gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'keepers'))
   row('Security hut', ([mx, my]) => void stand(c, { asset: 'station.security', turn: 0, pitch: 40, clip: 'staffed' }, [mx - 2, my], 21, { middle: true }), 25)

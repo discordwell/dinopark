@@ -185,10 +185,10 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
 }
 
 /** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
-function housed(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperBuilding, 'hatch'> {
+function housed(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperBuilding, 'hatch' | 'own'> {
   const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
   const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
-  return h === undefined ? {} : { hatch: h.at }
+  return h === undefined ? {} : { hatch: h.at, ...(h.own === undefined ? {} : { own: { way: h.own, runs: [h.at, ...(h.bend === undefined ? [] : [h.bend]), h.mouth] } }) }
 }
 
 function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {

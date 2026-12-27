@@ -13,6 +13,7 @@
 import type { OwnCoaster, OwnLine, OwnTunnel } from './ownPark.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
+import type { WayIn } from '../core/data/waysIn.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
 
@@ -71,6 +72,8 @@ export interface PaperBuilding {
   readonly heart?: { readonly variant: number; readonly name: string; readonly flat: boolean }
   /** A keepers' hatch comes up inside it (far-4, 95: he came up in the barn under the sleeper: "my mistake, but the map let me make it"). */
   readonly hatch?: Vec2
+  /** R402: what lies there is no hatch but the area's own way down to its hall: which, and how it runs, from the house to the hall's wall. */
+  readonly own?: { readonly way: WayIn; readonly runs: readonly Vec2[] }
   /** R333: a security hut with a first-aid box in it. */
   readonly aid?: boolean
 }

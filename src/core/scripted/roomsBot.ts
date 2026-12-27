@@ -22,7 +22,8 @@ import { onwardBelow } from './roomFeet.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The way in a player goes for where a zone has it: the pen's own night, or `shot`, a held pen's keepers put down from outside its fence. `any`: whichever costs it least. */
-export type WayIn = 'any' | PenHold | 'shot'
+/** `own`: by the area's own way down where it has one (R402); `pens`: never by that. */
+export type WayIn = 'any' | PenHold | 'shot' | 'own' | 'pens'
 
 /** What it keeps of a zone between ticks (BotMind.rooms). */
 export interface RoomsMind {
@@ -92,7 +93,7 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   const of = room.hatches.map((h, i) => {
     const goal = h.fence === 'broken' ? h.at : h.gate.outside
     const walk = costTo(level, b, b.player.at, goal, 1)
-    const wanted = way === 'any' ? 0 : way === 'shot' ? (h.hold === 'held' ? 0 : 1000) : h.hold === way ? 0 : 1000
+    const wanted = way === 'any' ? 0 : way === 'own' ? (h.own !== undefined || !room.hatches.some((x) => x.own !== undefined) ? 0 : 1000) : way === 'pens' ? (h.own === undefined ? 0 : 1000) : way === 'shot' ? (h.hold === 'held' ? 0 : 1000) : h.hold === way ? 0 : 1000
     return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + wanted + (shunned.some((s) => s.hatch === i && s.until > tick) ? 500 : 0) }
   })
   return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i

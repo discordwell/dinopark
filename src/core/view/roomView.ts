@@ -37,6 +37,7 @@ import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { mouthVariant, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
 import { onTheWay, ownWay } from '../breach/wayPlaces.ts'
+import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
@@ -356,6 +357,11 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
     const { h } = u.x
+    // R402: no wheel there: his hand has hold of the rope, the quilt's edge, the bolt, and it gives toward him.
+    if (h.own !== undefined) {
+      const { x, y, z } = WAY_SHAPE[h.own].handle, done = share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds), up = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar', at = turned(h.at, hatchFacing(h), x, z + 0.12 * done)
+      return { grip: 'lever', at: v3(at.x, groundAt(level, h.at) + y + 0.1 * done, at.z), done: b.useHeld ? (up ? 1 : done) : null, strain: b.useHeld ? 0.3 : 0 }
+    }
     const lifted = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar'
     const a = -2 * Math.PI * G.wheel.turns * (lifted ? 1 : (share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds)))
     // The wheel lies on the lid's slope: its knob in the lid's own frame, tipped with it, then turned the way the hatch faces.
