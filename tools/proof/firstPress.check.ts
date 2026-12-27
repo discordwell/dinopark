@@ -12,7 +12,7 @@ const at = (args.find((a) => a.startsWith('--at='))?.slice(5) ?? '0,6,12,18,24,3
 const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', port, '--strictPort'], { stdio: 'ignore', detached: true })
 await new Promise((r) => setTimeout(r, 2500))
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-let bad = 0
+let bad = 0, round = false
 try {
   for (const ticks of at) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -35,8 +35,9 @@ try {
     if (inWindow) await page.mouse.click(seen.x, seen.y)
     await run(20)
     const after = (await button())!, taken = after.says !== seen.says && /still|here|out|gone/i.test(after.says)
-    // Before the glass comes up there is no button to press.
-    if (inWindow && !taken && seen.wide > 100) bad++
+    // While his chair turns the glass goes by him and out of the window, and a press is answered with a no: what counts is every one after that.
+    if (!inWindow) round = true
+    else if (round && !taken) bad++
     console.log(`${String(ticks).padStart(3)} ticks: button ${seen.wide.toFixed(0)} wide at ${seen.x.toFixed(0)},${seen.y.toFixed(0)}${inWindow ? '' : ' (not in the window)'}, under the pointer "${String(seen.under).slice(0, 24)}": "${seen.says}" -> "${after.says}" ${taken ? 'TAKEN' : 'not taken'}`)
     await page.close()
   }
