@@ -48,6 +48,7 @@ await driveBuild(3600, async (page, url) => {
     await open(stands(chest, part.x, 1.35, i === 0 ? -0.25 : -0.55)); await shot(`${part.what}-${i}-hand`)
     await step({ use: true }, 0.1); await step({}, 0.35); await shot(`${part.what}-${i}-opens`)
     await step({}, 0.9); await shot(`${part.what}-${i}-open`)
+    await step({ pitchDelta: -0.03 }, 0.4); await shot(`${part.what}-${i}-in`); await step({ pitchDelta: 0.03 }, 0.4)
     const was = await now()
     await step({ use: true }, 0.1); await step({}, 0.6)
     const is = await now()
