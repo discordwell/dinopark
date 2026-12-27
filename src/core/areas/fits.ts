@@ -35,11 +35,15 @@ export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): num
 
 /** Squares off the pointer a place may be for the hand to go to it. */
 const SNAP = 2.6
+/** The corner of a thing whose middle is on `cell`, kept on the ground. */
+export function asCorner(side: number, cell: number): number {
+  const clamp = (v: number, most: number): number => Math.max(0, Math.min(most, v)), half = (side - 1) >> 1
+  return cellOf(clamp(xOf(cell) - half, W - side), clamp(yOf(cell) - half, H - side))
+}
 /** The corner the hand stands a thing at with the pointer on `cell`: its middle under the pointer, or the nearest place it fits at close by. */
 export function cornerUnder(corners: readonly number[], side: number, cell: number): number {
   const want = { x: xOf(cell) - ((side - 1) >> 1), y: yOf(cell) - ((side - 1) >> 1) }
-  const clamp = (v: number, most: number): number => Math.max(0, Math.min(most, v))
-  let corner = cellOf(clamp(want.x, W - side), clamp(want.y, H - side))
+  let corner = asCorner(side, cell)
   if (corners.includes(corner)) return corner
   let top = SNAP
   for (const c of corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }

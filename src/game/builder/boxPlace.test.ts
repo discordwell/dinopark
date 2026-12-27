@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { asideFrom, besideHand, clearOf, type Rect } from './boxPlace.ts'
+import { asideFrom, besideHand, clearOf, underPanel, type Rect } from './boxPlace.ts'
+
+// Seen on the page, 2026-12-27 (R410): the empty post hid what the last of the six said, for a corner of his words lay by the line it is when nothing is in it.
+it('is covered by a panel and by what is right beside it, and by none that has nothing in it', () => {
+  const post: Rect = { left: 920, top: 276, right: 1272, bottom: 276 }
+  expect(underPanel([post], 1034, 274)).toBe(false)
+  expect(underPanel([{ ...post, bottom: 420 }], 1034, 274)).toBe(true)
+  expect(underPanel([{ ...post, bottom: 420 }], 900, 300)).toBe(false)
+})
 
 const page = { w: 1280, h: 800 }
 /** The island's panels at 1280 by 800: the tools, the calendar, the money, what a heart asks for. */

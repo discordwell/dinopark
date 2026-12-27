@@ -40,6 +40,17 @@ it('stays where it is when only a panel comes or grows, and follows the park whe
   expect(framing(first.framed, { ...ask, ground: [0, 0, 9, 5] }, true).go).toBe(false)
 })
 
+// Seen on the page, 2026-12-27: on a new morning a press on the assistant's words set out for the keepers' yard, the hand rested, and the view that had waited took the zoo back whole.
+it('lets go of what waited to be framed once he has asked for another view, and frames what comes after that', () => {
+  const ask = { hall: null, ground: [0, 0, 5, 5], again: 'day 6', room: 216, top: 110 }, dawn = { ...ask, again: 'day 7', ground: [0, 0, 9, 5] }
+  const { framed } = framing(null, ask, false), waits = framing(framed, dawn, false, true, true)
+  expect(waits.go).toBe(false)
+  const gone = framing(waits.framed, dawn, false, false, true)
+  expect(gone.go).toBe(false)
+  expect(framing(gone.framed, dawn, false).go).toBe(false)
+  expect(framing(gone.framed, { ...dawn, again: 'day 8' }, true).go).toBe(true)
+})
+
 // day-6, 2026-12-26 (D249, D263): "the map jumps by itself: my clicks then miss", five times in two sittings.
 it('waits while something is in his hand or he is about to click, and follows the park once he is not', () => {
   const ask = { hall: null, ground: [0, 0, 5, 5], again: '', room: 216, top: 110 }, grown = { ...ask, ground: [0, 0, 9, 5] }

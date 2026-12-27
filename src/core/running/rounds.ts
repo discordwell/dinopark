@@ -19,8 +19,10 @@ import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.t
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay, tickAt } from './clock.ts'
+import { carersEvening, carersMorning } from './carers.ts'
 import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
+import { pageMorning, pagePrinted } from './firstPage.ts'
 import { furtherFor, furtherPays, theyLook } from './further.ts'
 import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
@@ -61,6 +63,8 @@ const paysM = (park: Pick<FbPark, 'round' | 'grantShare'>): number => RUN_ROUNDS
 function postComes(run: Run): void {
   run.letterAt = null
   if (run.tick <= RUN_LETTERS.postTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
+  // The town's paper comes with the post (R411).
+  pagePrinted(run)
   const paid = paysM(run.park), round = run.park.round + 1, last = run.endsAt !== null && round >= run.endsAt
   // Asked to come and look, they bring it on the letter's own day (R406); else it is here, and their question is over.
   const waits = run.further?.goes === true && run.further.round === run.park.round
@@ -74,6 +78,8 @@ function postComes(run: Run): void {
   if (last) coasterComes(run)
   if (last && (run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays || enjoys(run.park) || run.further)) {
     run.letterAt = run.tick + DAY_TICKS
+    carersMorning(run)
+    pageMorning(run)
     return
   }
   if (!last && !RUN_ROUNDS[round]) return
@@ -252,6 +258,7 @@ export function datesTick(run: Run): void {
     tell(run, { kind: 'night', day: run.park.day + 1 })
     judge(run)
     theyLook(run)
+    carersEvening(run)
   }
   if (t === LAMPS_LIT) run.today.dusk = run.parties.reduce((n, p) => n + p.size, 0)
   const owed = t === RUN_LETTERS.postTicks ? furtherPays(run) : null

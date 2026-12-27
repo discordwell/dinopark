@@ -184,6 +184,8 @@ export interface Crate {
   /** How its last pen looked, which its next one is put up like, free; and the statues of it that are in there with it, by their looks (R329). */
   readonly look?: PenLook
   readonly casts?: readonly Cast[]
+  /** Which of the six looks after it (R410), by his place in ROSTER; absent: nobody yet. */
+  readonly carer?: number
   /** What has happened to it (R349). */
   readonly had?: readonly Had[]
   /** The colour of its crate, and what stood in its pen in the zoo: it stands there again in its first pen here, free. */

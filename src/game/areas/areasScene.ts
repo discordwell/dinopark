@@ -75,6 +75,8 @@ export interface AreasScene {
     readonly lies?: readonly LitterNow[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
+    /** The hour on the clock, 0 to 24. */
+    readonly hour: number
     /** By day the jeeps drive and the riders ride. */
     readonly open: boolean
     /** Seconds of the island's life in this frame: nothing while it stands. */
@@ -364,7 +366,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
@@ -372,6 +374,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       roadside.lies(lies ?? [])
       shut = roadsShut(lies ?? [])
       theTown.set(town ?? null)
+      theTown.live(hour, view.half, lived)
       lived += life
       shownNow = active
       const shown = [...areas, ...forSale]

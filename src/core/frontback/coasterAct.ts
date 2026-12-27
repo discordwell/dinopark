@@ -365,32 +365,38 @@ export interface SetDown {
   /** The whole of it as it would lie, and which of its pieces do not fit. */
   readonly track: readonly TrackNode[]
   readonly wrong: readonly number[]
+  /** What is in the way of each of those (D294: day-6 tried nine times to set its own ride down over his pen, told "17 pieces do not fit" and never why). */
+  readonly why: ReadonlyMap<number, Refusal>
 }
 export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetDown {
   const track = placed(d, station), { home, out } = endsOfStation(station), on = stood(park, station)
-  if ('code' in on) return { before: [], after: [], track, wrong: track.map((_, i) => i) }
+  if ('code' in on) return { before: [], after: [], track, wrong: track.map((_, i) => i), why: new Map(track.map((_, i) => [i, on])) }
   const crossed = crossedBy(on.park, on.id), ends = new Set(stationCells(station))
-  const good = track.map((to, i) => {
-    const from = i ? track[i - 1]! : out
-    if (to.cell < 0 || from.cell < 0 || !shapeOf(from, to)) return false
-    const run = runFor({ station, track: track.slice(0, i + 1) })
-    return run !== null && !overFault(on.park, crossesOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
+  const why = new Map<number, Refusal>()
+  track.forEach((to, i) => {
+    const from = i ? track[i - 1]! : out, run = to.cell < 0 || from.cell < 0 || !shapeOf(from, to) ? null : runFor({ station, track: track.slice(0, i + 1) })
+    // Every piece of a drawing joins the one before it: one that does not has an end beyond the edge of the ground.
+    const fault = run ? overFault(on.park, crossesOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6) : ({ code: 'off-site' } as const)
+    if (fault) why.set(i, fault)
   })
   // A tunnel stands whole or not at all, with the way down to it and up: where nobody lives under it, all of that is his to lay.
-  for (const { a, b, fault } of trackFaults(on.park, track, track.every((t) => t.cell >= 0) ? runFor({ station, track })?.points ?? null : null, on.id)) if (fault || !good[a] || !good[b]) { const [from, to] = together(track, a); for (let i = from; i <= to; i++) good[i] = false }
-  const wrong = track.flatMap((_, i) => (good[i] ? [] : [i]))
+  for (const { a, b, fault } of trackFaults(on.park, track, track.every((t) => t.cell >= 0) ? runFor({ station, track })?.points ?? null : null, on.id)) {
+    const because = fault ?? why.get(a) ?? why.get(b)
+    if (because) { const [from, to] = together(track, a); for (let i = from; i <= to; i++) if (!why.has(i)) why.set(i, because) }
+  }
+  const wrong = [...why.keys()].sort((a, b) => a - b)
   if (!wrong.length) {
     const { fault, run } = trackFault(on.park, station, track, on.id)
-    if (!fault) return { before: track, after: [], track, wrong }
+    if (!fault) return { before: track, after: [], track, wrong, why }
     // Each piece fits by itself and the whole does not: it is the one over the square where it fails, as a rule too long a span between two posts.
     const cell = 'cell' in fault ? fault.cell : -1, at = run ? run.pieces.findIndex((q) => overOf(run.points.slice(q.a, q.b + 1)).some((o) => o.cell === cell)) : -1
     const [a, b] = together(track, at < 0 ? track.length - 1 : at)
-    for (let i = a; i <= b; i++) wrong.push(i)
+    for (let i = a; i <= b; i++) { wrong.push(i); why.set(i, fault) }
   }
   const first = wrong[0]!, last = wrong.at(-1)!
   // What comes after the last that does not fit begins where that one was to end.
   const after = soundAfter(track, last).filter((t) => t.cell >= 0)
-  return { before: sound(track, first), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
+  return { before: sound(track, first), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong, why }
 }
 
 // ------------------------------------------------------------------ the act
