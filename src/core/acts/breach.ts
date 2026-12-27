@@ -51,7 +51,7 @@ import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
-import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
@@ -169,7 +169,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R384: and a trolley under the ground.
   if (b.rooms !== undefined && b.player.underground !== null) b = stepTrolleys(level, b, input, input.use && !b.useHeld && b.rooms.move === undefined && usableOf(level, b)?.kind === 'trolley', events)
   const before = b.player
-  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), boltedUnder(level, b), !nothingAfterHim(b))
+  const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), barredUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at

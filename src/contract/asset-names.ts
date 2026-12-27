@@ -213,7 +213,7 @@ export const ASSETS = [
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it. 0 amber, 1 a cold tube, 2 dead and hanging by one end.' },
   { name: 'keeper.shaft', size: [4, 6.4, 5.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
-  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 up in its wall.' },
+  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'turn'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; turn 0 to 1 its wheel under a hand, open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   // R354: an area's own hall on the journey, by its place in HALL_IDS (src/core/data/halls.ts; src/assets/looks/brochure/halls).
   // R354: what happens in a tunnel, laid over a plain bay of it, local +X toward the pen (src/core/view/belowView.ts).

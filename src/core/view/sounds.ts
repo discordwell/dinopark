@@ -400,6 +400,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     }
+    // 545: its wheel under his hand, as a hatch's.
+    case 'doorWheel':
+      return [{ ...cue('hatch.ratchet', ground(event.at), 0.9), share: event.share }]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
     // steady note holds, and the town's gate over the crank drops the bolt it held (2026-12-23: it was heard from the gate itself, far off through the
     // earth, and a fresh player crossed the hall to see what had opened).

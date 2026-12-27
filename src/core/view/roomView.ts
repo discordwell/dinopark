@@ -18,7 +18,7 @@ import type { RoomUsable } from '../breach/usable.ts'
 import { fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, planOf, zoneBelow } from '../breach/roomPlace.ts'
+import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { BOLT_AREAS } from '../data/journey.ts'
@@ -30,7 +30,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
@@ -148,7 +148,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.dogs), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z)),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])])]
     }
@@ -383,6 +383,19 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   const a = 2 * Math.PI * G.crank.turns * Math.min(1, wound)
   const at = turned(base, facingAlong({ x: -toWall.x, z: -toWall.z }), -G.crank.radius * exact.sin(a), G.crank.outMetres)
   return { grip: 'crank', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + G.crank.hubMetres - G.crank.radius * exact.cos(a), at.z), done: share, strain: share === null ? 0 : 0.35 + 0.4 * share }
+}
+
+/** 545: the free hand at the wheel of the door he goes for below, round with it, and up with the leaf till that is out of it (ROOM_ART.door.wheel). Null: at none. */
+export function doorHand(level: BreachLevel, b: BreachState): WorldReach | null {
+  const room = zoneBelow(level, b.player), W = ROOM_ART.door.wheel, { doors, dogs } = b.rooms ?? {}
+  if (room === undefined || doors === undefined || dogs === undefined || b.rooms!.move !== undefined) return null
+  const left = b.rooms!.zones[level.rooms!.indexOf(room)]!.left
+  const hatch = room.hatches.findIndex((h, i) => h.own === undefined && dogs[i]! > 0 && doors[i]! < W.lets && fromDoor(h, b.player.at) <= W.reach + 0.2)
+  if (hatch < 0 || (doors[hatch] === 0 && left?.includes(hatch) === true)) return null
+  const h = room.hatches[hatch]!, [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(on, mouth)))
+  const [high, deep] = W.hub, { x, z } = b.player.at, side = (x - mouth.x) * into.x + (z - mouth.z) * into.z < deep ? -1 : 1, up = doors[hatch]!
+  const at = add(mouth, scale(into, deep + side * W.off))
+  return { grip: 'wheel', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + high + W.rises * up * up * (3 - 2 * up), at.z), done: W.turns * dogs[hatch]!, strain: 0.5, rim: W.rim }
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */

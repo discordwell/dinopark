@@ -27,7 +27,7 @@ import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { SIREN } from '../data/sirens.ts'
 import { knowsStill } from './ownHands.ts'
-import { boltsBehind, doorsLeft, doorsMoved } from './roomDoors.ts'
+import { barredBy, boltsBehind, doorsLeft, doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { triedAs } from './locked.ts'
@@ -52,6 +52,12 @@ export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
 
 /** The pen whose door is bolted in the hall he is under, if one is (roomDoors.ts boltsBehind). */
 export const boltedUnder = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): PenId | undefined => { const z = hatchOfPen(level, b.player.underground)?.zone; return z === undefined ? undefined : b.rooms?.zones[z]?.bolted }
+
+/** The pens whose doors hold him below as they stand (roomDoors.ts barredBy). */
+export function barredUnder(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): ReadonlySet<PenId> | undefined {
+  const z = b.player.underground === null ? undefined : hatchOfPen(level, b.player.underground)?.zone, room = z === undefined ? undefined : level.rooms?.[z], night = z === undefined ? undefined : b.rooms?.zones[z]
+  return room === undefined || night === undefined ? undefined : barredBy(room, b.rooms, night.bolted, night.left)
+}
 
 const withZone = (n: RoomsNight, z: number, to: Partial<ZoneNight>): RoomsNight => ({ ...n, zones: n.zones.map((x, i) => (i === z ? { ...x, ...to } : x)) })
 const at = <T>(list: readonly T[], i: number, to: T): readonly T[] => list.map((x, k) => (k === i ? to : x))
@@ -154,7 +160,7 @@ function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
  *   down again. The lid shuts behind you either way, its wheel turned.
  * - Coming into a room mends a hurt, and is where a lost night begins again (acts/breach.ts keeps the night as it was).
  */
-export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player' | 'useHeld'>, b: BreachState, asked: Pick<FirstPersonInput, 'use' | 'crouch' | 'moveZ'>, events: GameEvent[]): BreachState {
+export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player' | 'useHeld'>, b: BreachState, asked: Pick<FirstPersonInput, 'use' | 'crouch' | 'moveX' | 'moveZ' | 'sprint'>, events: GameEvent[]): BreachState {
   if (!roomsOn(level) || b.rooms === undefined) return b
   const tick = b.tick
   const pressed = asked.use && !before.useHeld
@@ -285,8 +291,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const room = zoneBelow(level, s.player)
   if (room === undefined) n = shutBehind(n)
   else {
-    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, left = doorsLeft(room, night.left, s.player.at, bolted)
-    n = { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, bolted, swungIn(room, night, tick, s.player.underground, s.player.at), left) }
+    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, left = doorsLeft(room, night.left, s.player.at, bolted, n.dogs)
+    const goes = n.move === undefined ? add(scale(right(s.player.yaw), asked.moveX), scale(forward(s.player.yaw), asked.moveZ)) : undefined
+    n = { ...n, ...doorsMoved(room, before.player.underground === null ? undefined : n, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, bolted, swung: swungIn(room, night, tick, s.player.underground, s.player.at), left }) }
     if (left !== night.left) n = withZone(n, z, { left })
   }
   // R402: let down its shaft he is in it once he has stepped off.
@@ -309,7 +316,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
 /** Above ground every door below is shut. */
 function shutBehind(n: RoomsNight): RoomsNight {
-  const { doors: _doors, ...rest } = n
+  const { doors: _doors, dogs: _dogs, ...rest } = n
   return rest
 }
 
