@@ -15,8 +15,8 @@ interface Seen { readonly events: readonly GameEvent['kind'][]; readonly open: n
 
 it('an area\'s great gate turns its lamp and strikes its bell twice before its leaves move, to open and to shut, and is no later for it', () => {
   const from = oneNight('compact'), { level, breach: b } = from, way = level.way!, { feet: _f, ...you } = b.player
-  let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), relaysOn: b.relaysOn.map(() => true),
-    player: { ...you, at: fromGateFrame(way, 0.4, 30), yaw: way.town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, gateUnlocked: b.tick } } }
+  let act: BreachAct = { ...from, breach: { ...b, opening: null, phase: 'crossing', doorSince: null, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), relaysOn: b.relaysOn.map(() => true),
+    player: { ...you, at: fromGateFrame(way, 0.4, 30), yaw: way.town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: b.tick, gateUnlocked: b.tick } } }
   const seen: Seen[] = []
   const forward: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
   for (let i = 0; i < 26 * TICK_HZ; i++) {
@@ -41,8 +41,8 @@ it('an area\'s great gate turns its lamp and strikes its bell twice before its l
     expect(Math.max(...stands.map((s) => s.bright[0]!)) / Math.min(...stands.map((s) => s.bright[0]!))).toBeGreaterThan(2)
   }
   expect(seen[opens - 1]?.turns).toBeUndefined()
-  // One who walks up to it finds his way open: he does not stand before it.
-  expect(seen.find((s) => s.open > 0.35)!.off).toBeGreaterThan(8)
+  // One who walks up to it finds his way open: he does not stand before it for a moment.
+  for (let i = opens + 1; seen[i]!.off > 0.5; i++) expect(seen[i - 1]!.off - seen[i]!.off, `${seen[i]!.off.toFixed(1)} m off`).toBeGreaterThan(0.05)
   expect(TOWN_GATE.comes.metres).toBeGreaterThanOrEqual(36 + 3 * GATE_WARNS.seconds)
 })
 
