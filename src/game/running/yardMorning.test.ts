@@ -9,6 +9,7 @@ import { HURRIED, playRunning } from '../../core/running/play.ts'
 import type { Run } from '../../core/running/state.ts'
 import { enter, replay, tickRun } from '../../core/running/step.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
+import { SCREEN_RIGHT } from '../../gfx/rigs/iso.ts'
 import { createYardMorning, rowOf } from './yardMorning.ts'
 
 function morning(seed: number): Run {
@@ -24,7 +25,7 @@ describe('the six at their yard', () => {
       const run = morning(seed), row = rowOf(run.park), yard = createYardMorning()
       yard.frame(run, 0, 0.1, 40, seen)
       expect(row).toHaveLength(ROSTER.length)
-      row.forEach((a, i) => { row.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z), `seed ${seed}`).toBeGreaterThan(3)); expect(yard.at(page(a.x, a.z), page)).toBe(i) })
+      row.forEach((a, i) => { row.slice(i + 1).forEach((b) => expect((b.x - a.x) * SCREEN_RIGHT.x + (b.z - a.z) * SCREEN_RIGHT.z, `seed ${seed}: from left to right of the page`).toBeGreaterThan(6)); expect(yard.at(page(a.x, a.z), page)).toBe(i) })
     }
   }, 60_000)
 

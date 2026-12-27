@@ -220,7 +220,7 @@ const HELD_SEEN = 9
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 /** How near the view goes to the six at their yard (an index into PLAN_LOOK.zoomSteps). */
-const YARD_STEP = 3
+const YARD_STEP = 2
 
 const NONE_MOVED: ReadonlyMap<string, Partial<EntityView> | null> = new Map()
 /** The size in pixels of the page of the last day's photograph. */
@@ -1065,9 +1065,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' && !keepersWait() })
         sound?.play('ui.cash')
         break
-      case 'carers':
-        chat.unshift({ text: keepersWord(), holds: keepersWait })
-        break
       case 'lanes':
         // The letter says it (postLetter).
         lanesPaid = { round: run.park.round, text: LANES_PAID(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m, RUN_ROUNDS[run.park.round]!.grantM, namesOf(run.park.pens.filter((p) => worksBy(run.park).get(p.id)!.some((c) => isLane(run.park.kind[c]!))).map((p) => p.name))) }
@@ -1660,7 +1657,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     voice.frame(seconds)
     if (saying?.holds?.() === false && clock < chatTo) chatTo = clock
     if (clock >= chatTo) saying = null
-    if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks() && !walkPage.shows()) {
+    /** The six want a word (R410): what is only news waits behind that. */
+    const called = yard.calls() && keepersWait()
+    if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks() && !walkPage.shows() && !called) {
       chatTo = clock + CHAT_SECONDS
       const next = (saying = chat.shift()!)
       voice.say(() => (next.holds?.() === false ? null : next.text), CHAT_SECONDS)
@@ -1669,7 +1668,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
-    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows() && !walkPage.shows() && !(lastDayNow(run)?.walk.length && ofDay(run.tick) >= EVENING.fetched)
+    const silent = (): boolean => chat.length === 0 && !called && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows() && !walkPage.shows() && !(lastDayNow(run)?.walk.length && ofDay(run.tick) >= EVENING.fetched)
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
     // In an afternoon in which nobody asks for anything: something of his own to make, for nothing (R362).
     const bare = betweenAsks(run)?.kind === 'none' && ofDay(run.tick) > OPEN_TICKS / 3 && !saidOnce.has('plate') && silent() ? bareOfPlate(run.park) : null

@@ -6,7 +6,7 @@
 import { ROSTER } from '../data/risk.ts'
 import { buildingsOf, penById, type FbBuilding, type FbPark, type FbPen } from '../frontback/park.ts'
 import { setPark, settled } from './rounds.ts'
-import { tell, type Run } from './state.ts'
+import type { Run } from './state.ts'
 
 /** With fewer animals than this there is nothing to share out. */
 const FROM = 3
@@ -18,7 +18,6 @@ export const yardOf = (park: FbPark): FbBuilding | undefined => buildingsOf(park
 export function carersMorning(run: Run): void {
   if (run.carers || run.stage !== 'rounds' || run.letterAt === null || run.park.pens.length < FROM || !yardOf(run.park)) return
   run.carers = { on: run.park.day + 1 }
-  tell(run, { kind: 'carers' })
 }
 /** They stand there and can be spoken to. */
 export const carersAsk = (run: Pick<Run, 'carers' | 'park'>): boolean => run.carers !== undefined && !run.carers.over && run.park.day + 1 === run.carers.on

@@ -12,6 +12,7 @@ import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { laneTo } from '../../core/running/keepers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { CARERS, carerSelf, carerTakes } from '../../core/view/carerWords.ts'
+import { SCREEN_RIGHT, SCREEN_UP } from '../../gfx/rigs/iso.ts'
 import { standsOpen } from './eveningCrowd.ts'
 
 /** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him, and between two that cannot be told apart. */
@@ -50,20 +51,22 @@ export interface YardMorning {
 const middle = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M })
 const backOf = (park: FbPark, pen: number | null): number => { const p = pen === null ? undefined : penById(park, pen); return p ? penEnds(p).back : -1 }
 
-/** Six places in a row before the door of their yard, on what one can stand on. */
+/**
+ * Six places by the door of their yard, on what one can stand on: a row from the left of the page to its right, with their faces to the player. A row that ran up
+ * the page had what one of them said lying over the other five (seen on the page, 2026-12-27).
+ */
 export function rowOf(park: FbPark): readonly (At & { readonly facing: number })[] {
   const yard = yardOf(park)
   if (!yard) return []
   const door = middle(doorOf(yard)), cx = (xOf(yard.corner) + 1) * M, cz = (yOf(yard.corner) + 1) * M, out = Math.hypot(door.x - cx, door.z - cz) || 1, dx = (door.x - cx) / out, dz = (door.z - cz) / out
-  const stands = (x: number, z: number): boolean => { const c = cellOf(Math.floor(x / M), Math.floor(z / M)); return standsOpen(park, x, z) || (c >= 0 && isLane(park.kind[c]!)) }
-  const taken: At[] = [], facing = Math.atan2(dx, dz)
-  for (let i = 0; i < ROSTER.length; i++) {
-    const across = (i - (ROSTER.length - 1) / 2) * APART
-    // The nearest to the row that takes him, farther out or nearer to the door, and nobody on another's feet.
-    const places = [0, 5, -4, 10, 15, 20].flatMap((step) => [0, 4, -4].map((aside): At => ({ x: door.x + dx * (OUT + step) - dz * (across + aside), z: door.z + dz * (OUT + step) + dx * (across + aside) })))
-    taken.push(places.find((p) => stands(p.x, p.z) && taken.every((t) => Math.hypot(t.x - p.x, t.z - p.z) >= APART / 2)) ?? { x: door.x - dz * across, z: door.z + dx * across })
-  }
-  return taken.map((at) => ({ ...at, facing }))
+  const stands = (p: At): boolean => { const c = cellOf(Math.floor(p.x / M), Math.floor(p.z / M)); return standsOpen(park, p.x, p.z) || (c >= 0 && isLane(park.kind[c]!)) }
+  const place = (mid: At, i: number, up = 0): At => { const across = (i - (ROSTER.length - 1) / 2) * APART; return { x: mid.x + SCREEN_RIGHT.x * across + SCREEN_UP.x * up, z: mid.z + SCREEN_RIGHT.z * across + SCREEN_UP.z * up } }
+  // Before the door, and to all sides of that: where the most of them find room, the nearest of those.
+  const mids = [0, 6, 12, 18, 24].flatMap((off) => (off ? [0, 1, 2, 3, 4, 5, 6, 7] : [0]).map((k): At => ({ x: door.x + dx * OUT + Math.sin((k * Math.PI) / 4) * off, z: door.z + dz * OUT + Math.cos((k * Math.PI) / 4) * off })))
+  const room = (mid: At): number => ROSTER.filter((_, i) => stands(place(mid, i))).length
+  const mid = mids.reduce((a, b) => (room(b) > room(a) ? b : a))
+  // Whoever has a hedge there stands a step before or behind the others.
+  return ROSTER.map((_, i) => ({ ...(([0, 4, -4, 8, -8, 12, -12].map((up) => place(mid, i, up)).find(stands)) ?? place(mid, i)), facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) }))
 }
 
 export function createYardMorning(): YardMorning {

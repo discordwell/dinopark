@@ -315,8 +315,6 @@ export type RunEvent =
   | { readonly kind: 'shed'; readonly piece: SceneryKind }
   /** The coaster can be laid from now on (R324). */
   | { readonly kind: 'coaster' }
-  /** The keepers stand at their yard and ask who goes to whom (R410). */
-  | { readonly kind: 'carers' }
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
   /** Money that comes with the post: what a party pays. And the lanes the lab lays to pens that stood before there were any, out of the letter's money. */

@@ -18,7 +18,8 @@ export async function plan(h: See): Promise<void> {
   await h.shot('six')
   for (const i of [0, 1, 3, 4, 5, 2]) { const p = await at(i); if (!p) { h.log('not on the page', i); continue } await h.click([p.x, p.y]); await h.step(0.2); h.log(i, await said()) }
   await h.shot('spoken')
-  const pens = await h.js((run) => { const r = run.run().park; return r.pens.flatMap((p: any) => { const side = ({ gallimimus: 3, dilophosaurus: 3, velociraptor: 3, diplodocus: 5 } as any)[p.species] ?? 4, q = run.screenAt(p.corner + 31 * (side >> 1)); return q && q.x > 230 && q.x < 1040 && q.y > 170 && q.y < 660 ? [{ id: p.id, name: p.name, x: q.x, y: q.y }] : [] }) }) as any[]
+  // Any ground of a pen that is on the page.
+  const pens = await h.js((run) => { const r = run.run().park; return r.pens.flatMap((p: any) => { for (let c = 0; c < r.owner.length; c++) { if (r.owner[c] !== p.id) continue; const q = run.screenAt(c); if (q && q.x > 230 && q.x < 1040 && q.y > 170 && q.y < 660 && document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') return [{ id: p.id, name: p.name, x: q.x, y: q.y }] } return [] }) }) as any[]
   h.log('on the page', JSON.stringify(pens))
   const [pen] = pens
   if (!pen) return

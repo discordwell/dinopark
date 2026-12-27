@@ -19,7 +19,7 @@ const CSS = `
 @keyframes run-pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
 .run-float{position:absolute;left:0;top:0;font:800 14px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #fff8e0,0 -1px 0 #fff8e0,1px 0 0 #fff8e0,-1px 0 0 #fff8e0}
 .run-float.in{color:#0b6b3a}.run-float.out{color:#c0341f}
-.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
+.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;pointer-events:none;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
 .run-said[hidden]{display:none}
 .run-said svg{width:28px;height:28px;flex:none}
 .run-said::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
