@@ -361,6 +361,8 @@ export interface InSeat {
   readonly since: Tick
   readonly from: Spot
   readonly facing: number
+  /** Home again, with somebody looking for him on the platform: how far he has stirred (SEAT_NIGHT.stir). Absent: he sits still. */
+  readonly stir?: number
 }
 
 /** What a gondola does that is seen and heard. */
@@ -455,8 +457,9 @@ export interface CoasterNight {
   readonly pull?: number
   /** Times it was let off tonight. */
   readonly runs: number
-  /** R438: he sits in the one that is out, or came home in it. */
+  /** R438: he sits in the one that is out, or came home in it; and how often he has ridden it tonight. */
   readonly his?: true
+  readonly rode?: number
   /** R438: the sky lit up, before its largest fall. */
   readonly sky?: Tick
   /** R438: one of a pair that runs beneath has sprung at the car he sits in: who, and when; it falls short. */

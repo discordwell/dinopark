@@ -28,7 +28,7 @@ import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
-import { carried, readyToGo, stepSeat } from './seat.ts'
+import { carried, readyToGo, stepSeat, type SeatInput } from './seat.ts'
 import { stepCoasters } from './train.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 
@@ -156,7 +156,7 @@ const climb = (b: BreachState, how: Extract<Aloft, { on: 'climb' }>['how'], line
 }
 
 /** One tick of his gondolas, of him on them or on a ladder, and of his coasters, before he moves. */
-export function stepCables(level: BreachLevel, given: BreachState, input: Pick<FirstPersonInput, 'use' | 'moveX' | 'moveZ'>, events: GameEvent[]): BreachState {
+export function stepCables(level: BreachLevel, given: BreachState, input: SeatInput, events: GameEvent[]): BreachState {
   if (given.cables === undefined && given.coasters === undefined) return given
   let b = given
   const lines = linesOf(level), pressed = input.use && !b.useHeld
@@ -212,7 +212,7 @@ export function stepCables(level: BreachLevel, given: BreachState, input: Pick<F
     b = { ...b, player: { ...b.player, up: climb(b, works.kind === 'rope' ? 'along' : works.up ? 'up' : 'down', works.line, { ...b.player.at, y: b.player.feet ?? groundAt(level, b.player.at) }, works.to, works.mast) } }
   }
   // R438: into the front seat of his coaster and out of it, the trains, and he with the one he sits in.
-  b = stepSeat(level, given.cables === undefined ? b : { ...b, cables }, works, pressed, pressed || input.moveX !== 0 || input.moveZ !== 0, events)
+  b = stepSeat(level, given.cables === undefined ? b : { ...b, cables }, works, input, events)
   const sat = b
   return carried(level, stepCoasters(level, b, works, (coaster) => readyToGo(sat, coaster), events))
 }

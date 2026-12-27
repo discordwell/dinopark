@@ -27,6 +27,7 @@ import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { onRails } from '../coasters.ts'
 import { hatchOfPen, keptPenOf, penGround } from '../roomPlace.ts'
+import { besideCar } from '../seat.ts'
 import { bigComesTo } from './bigWay.ts'
 import type { KeptPlace } from './holders.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
@@ -45,8 +46,9 @@ export interface Rumble {
   /** Times it was let off tonight. */
   readonly runs: number
   readonly stair: Vec2
-  /** R438: he sits in it. */
+  /** R438: he sits in it; and it is the first time tonight that he rides. */
   readonly his?: true
+  readonly once?: true
 }
 
 type Answer = OwnCoaster['answers'][number]
@@ -158,7 +160,8 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
       if (t.his === true && r.ran === true && pen === null) {
         const c = coasterOf(level, t), left = secondsTo(c, t, Infinity), lost = (tick as number) - (r.heard as number) > ticks(1)
         if (r.near === true && (lost || t.m > farEnd(c))) return comesTo({ ...m, runs: { ...r, ...last } }, lead, left + F.his.away)
-        if (lost || (left < F.his.comesIn && minds.some((o) => o !== m && o.runs?.coaster === t.coaster && o.runs.ran === true && o.runs.rank < r.rank && roundOf(level, o.pack)!.pen === undefined))) return comesTo({ ...m, runs: r }, lead)
+        // The second time they have learnt that it only goes round: nobody comes in with it.
+        if (lost || (left < F.his.comesIn && t.once !== true) || (left < F.his.comesIn && minds.some((o) => o !== m && o.runs?.coaster === t.coaster && o.runs.ran === true && o.runs.rank < r.rank && roundOf(level, o.pack)!.pen === undefined))) return comesTo({ ...m, runs: r }, lead)
         return { ...m, runs: { ...on, ...last, ...racesTo(level, t, r.meets ?? null, lead) } }
       }
       if (answer !== null) r = { ...on, ...last, ...racesTo(level, t, answer.from, lead) }
@@ -166,6 +169,10 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
       // Out of its pen's hearing, or of its own, it lets it go; one that only came to see goes to where that was.
       if (pen !== null && answer !== null && t.m > answer.from && offBox(pen, t.at) > F.penMetres * 1.5) return { ...lets(m, 'givingUp', tick), senser: lead.id }
       if (answer === null && ((tick as number) - (r.heard as number) > ticks(1) || distance(lead.at, roundOf(level, m.pack)!.home) > F.roams)) return comesTo({ ...m, runs: r }, lead)
+    } else if (t.his === true && pen === null && r.ran === true) {
+      // R438: it has stood, and what they ran with sits in it: up the stair they go, and look for him along the cars.
+      const front = coasterOf(level, t), at = openNear(level, fitOf(lead.kind), besideCar(front), 2.5)
+      return at === null ? { ...lets(m, 'givingUp', tick), senser: lead.id } : { ...lets(m, 'unaware', tick), visits: { at, by: tickOf((tick as number) + ticks(F.his.looks.by)), stands: F.his.looks.stands, hurries: tickOf((tick as number) + ticks(F.his.looks.hurries)), far: true } }
     } else if (r.ran !== true) return comesTo(m, lead)
     else if (pen !== null) return { ...lets(m, 'givingUp', tick), senser: lead.id }
     else if (r.waits === undefined) {

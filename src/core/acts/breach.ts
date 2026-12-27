@@ -30,7 +30,7 @@ import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
-import { ridesIt } from '../breach/seat.ts'
+import { asTheyHaveHim, hidesInSeat, ridesIt } from '../breach/seat.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { springsAtHim, trainWakes } from '../breach/animals/alongside.ts'
 import { bitesAtTrain } from '../breach/animals/atTrain.ts'
@@ -359,7 +359,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
   const stepped = stepPackAnimals(level, {
     tick: b.tick,
-    player,
+    player: asTheyHaveHim(level, b, player),
     from: before.at,
     shotFrom,
     shotHit,
@@ -374,7 +374,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
-    doorGrace: doorGrace || waking || rides || inItsPeace(level, b),
+    // R438: held in the front seat of his coaster nobody gets at him, nor finds him there as he sits still in the dark of it.
+    doorGrace: doorGrace || waking || rides || hidesInSeat(b) || inItsPeace(level, b),
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),

@@ -3,7 +3,7 @@
  * of reach from there, and has a bell before it lets go (train.ts `rings`): the train goes when he has thrown that and got in, and not before the bar is shut. He is carried as in a cabin (ride.ts): what the train goes is no step of
  * his. Nothing hurts him while he is held in it: it is his.
  */
-import type { BreachState, PlayerState } from '../../contract/breach.ts'
+import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterEvent, CoasterWay, InSeat } from '../../contract/ownPark.ts'
@@ -74,10 +74,34 @@ export const mayStand = (b: Pick<BreachState, 'player' | 'coasters' | 'tick'>): 
   return up !== null && (up.does === 'open' || (up.does === 'barred' && b.coasters![up.coaster]!.phase === 'stands' && since(b, up.since as number) > S.bar + 0.25))
 }
 
-/** One tick of getting in and out, before the trains go. `wants`: he presses E, or takes a step. */
-export function stepSeat(level: BreachLevel, b: BreachState, works: Usable | null, pressed: boolean, wants: boolean, events: GameEvent[]): BreachState {
+/** Whether nobody finds him: home again, in the dark of his seat, as long as he sits still in it. */
+export const hidesInSeat = (b: Pick<BreachState, 'player' | 'coasters'>): boolean => {
+  const up = seatOf(b), n = up === null ? undefined : b.coasters![up.coaster]!
+  return up !== null && n!.his === true && n!.phase === 'fills' && up.does !== 'out' && (up.stir ?? 0) < S.stir.found
+}
+/** Where the animals have him while the train stands in the station and he sits in it: at the edge of the platform, his side within reach of whoever stands there; the ground under his feet is six metres below him. */
+export function asTheyHaveHim(level: BreachLevel, b: Pick<BreachState, 'coasters'>, player: PlayerState): PlayerState {
+  const { up } = player
+  if (up?.on !== 'seat' || b.coasters![up.coaster]!.phase === 'runs') return player
+  const { up: _u, ...rest } = player, s = coastersOf(level)[up.coaster]!.station, at = onPlan(s, K.front, K.platform.from + 0.45)
+  return { ...rest, at, feet: s.deck }
+}
+/** What of his keys the seat asks for. */
+export type SeatInput = Pick<FirstPersonInput, 'use' | 'moveX' | 'moveZ' | 'yawDelta' | 'pitchDelta'> & Partial<Pick<FirstPersonInput, 'aim' | 'fire' | 'map'>>
+/** How far he has stirred there by now; found, he stays found. */
+function stirred(b: BreachState, up: InSeat, input: SeatInput): InSeat {
+  if (!hidesInSeat(b)) return up
+  const R = S.stir, was = up.stir ?? 0, starts = (input.aim === true && (b.hands?.raised ?? 0) === 0 ? R.starts : 0) + ((input.map === true) !== ((b.map?.raisedSeconds ?? 0) > 0) ? R.starts : 0)
+  const now = input.fire === true ? R.found : Math.max(0, was + Math.abs(input.yawDelta) + Math.abs(input.pitchDelta) + starts + ((b.hands?.lamp?.on === true ? R.lamp : 0) - R.free) / TICK_HZ)
+  const { stir: _s, ...rest } = up
+  return now === 0 ? rest : { ...rest, stir: now }
+}
+
+/** One tick of getting in and out, before the trains go. E or a step is what gets him up. */
+export function stepSeat(level: BreachLevel, b: BreachState, works: Usable | null, input: SeatInput, events: GameEvent[]): BreachState {
   if (b.coasters === undefined) return b
-  const { player } = b, up = seatOf(b)
+  const { player } = b, given = seatOf(b), up = given === null ? null : stirred(b, given, input), pressed = input.use && !b.useHeld, wants = pressed || input.moveX !== 0 || input.moveZ !== 0
+  if (up !== null && up !== given) b = { ...b, player: { ...player, up } }
   const say = (coaster: number, what: CoasterEvent['what']): void => { const p = hisCar(level, b, { coaster }).at; events.push({ kind: 'coaster', coaster, at: { ...p, y: p.y + 0.8 }, what }) }
   const goes = (does: InSeat['does'], seat: InSeat): BreachState => ({ ...b, player: { ...player, up: { ...seat, does, since: b.tick } } })
   if (up === null) {
@@ -85,7 +109,7 @@ export function stepSeat(level: BreachLevel, b: BreachState, works: Usable | nul
     const { fell: _f, ...rest } = player, from = { ...player.at, y: player.feet ?? coastersOf(level)[works.coaster]!.station.deck }
     return { ...b, player: { ...rest, inside: null, stance: 'walk', up: { on: 'seat', coaster: works.coaster, does: 'in', since: b.tick, from, facing: facingOfCar(hisCar(level, b, works)) } } }
   }
-  const t = since(b, up.since as number), n = b.coasters[up.coaster]!
+  const t = since(b, up.since as number), n = b.coasters![up.coaster]!
   switch (up.does) {
     case 'in':
       if (t < S.in) return b

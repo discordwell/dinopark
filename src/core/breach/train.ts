@@ -31,7 +31,9 @@ const secondsIn = (n: CoasterNight, tick: number): number => (tick - (n.since as
 export const startCoasters = (level: BreachLevel, tick: Tick): readonly CoasterNight[] | undefined =>
   coastersOf(level).length === 0 ? undefined : coastersOf(level).map(() => ({ phase: 'stands', since: tick, first: 0, runs: 0 }))
 /** Those of a night begun again: home, and the brakes full. */
-export const stoodAgain = (coasters: readonly CoasterNight[], tick: Tick): readonly CoasterNight[] => coasters.map(({ first, runs }) => ({ phase: 'stands', since: tick, first, runs }))
+export const stoodAgain = (coasters: readonly CoasterNight[], tick: Tick): readonly CoasterNight[] => coasters.map((n) => ({ phase: 'stands', since: tick, ...counts(n) }))
+/** What of one stays from one round to the next: which train is first, how often it was let off and how often he sat in it. */
+const counts = ({ first, runs, rode }: CoasterNight): Pick<CoasterNight, 'first' | 'runs' | 'rode'> => ({ first, runs, ...(rode === undefined ? {} : { rode }) })
 
 /** Seconds its train is out; with him in it (R438) it comes home to the platform itself. */
 export const roundSeconds = (c: CoasterWay, his = false): number => (his ? c.ride : c.round).at(-1)!.t
@@ -109,7 +111,7 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
       const his = ready(i)
       if (his === false || (his === null && into < S.rings)) return n
       say('off', c.stands[0]!)
-      return { phase: 'runs', since: b.tick, first: n.first, runs: n.runs + 1, ...(his === null ? {} : { his: true }) }
+      return { phase: 'runs', since: b.tick, ...counts(n), runs: n.runs + 1, ...(his === null ? {} : { his: true, rode: (n.rode ?? 0) + 1 }) }
     }
     if (n.phase === 'runs') {
       const his = n.his === true, of = { round: his ? c.ride : c.round }, long = roundSeconds(c, his), [at, was] = [goneBy(of, into), goneBy(of, into - TICK_SECONDS)]
@@ -119,7 +121,7 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
       if (now === (n.since as number) + Math.round((long - S.brakes) * TICK_HZ)) say('brakes', at)
       if (into >= long) {
         say('stands', at)
-        return { phase: 'fills', since: b.tick, first: his ? n.first : (n.first + 1) % c.stands.length, runs: n.runs, ...(his ? { his: true } : {}) }
+        return { phase: 'fills', since: b.tick, ...counts(n), first: his ? n.first : (n.first + 1) % c.stands.length, ...(his ? { his: true } : {}) }
       }
       // R438: once, before the largest of them, the sky shows him what he is about to go down into.
       if (!his || n.sky !== undefined || c.falls.metres < S.sky.falls || goneBy(of, into + S.sky.before) < c.falls.m) return n
@@ -129,7 +131,7 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
     if (n.phase === 'fills') {
       if (into < R.fillSeconds) return n
       say('ready', c.stands[0]!)
-      return { phase: 'stands', since: b.tick, first: n.first, runs: n.runs }
+      return { phase: 'stands', since: b.tick, ...counts(n) }
     }
     const { pull = 0, ...held } = n
     if (works?.kind !== 'brake' || works.coaster !== i) {
@@ -141,7 +143,7 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
     if (lean.seconds + 1e-9 < JOB.pullSeconds) return { ...held, pull: lean.seconds }
     // R438: the bell before the brake, as such levers have it: the seat is out of this one's reach.
     say('rings', c.stands[0]!)
-    return { phase: 'rings', since: b.tick, first: n.first, runs: n.runs }
+    return { phase: 'rings', since: b.tick, ...counts(n) }
   })
   return { ...b, coasters }
 }
@@ -150,9 +152,10 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
 
 /** Each of his coasters' trains as an animal has it: the one that is out, or the one that came home last. */
 export function rumblesOf(level: BreachLevel, b: Pick<BreachState, 'coasters' | 'tick'>): readonly Rumble[] | undefined {
+  const once = (b.coasters ?? []).reduce((k, n) => k + (n.rode ?? 0), 0) === 1
   return b.coasters?.map((n, coaster): Rumble => {
     const c = coastersOf(level)[coaster]!, m = trainFronts(c, n, b.tick)[outOf(c, n)]!, p = onRails(c, m)
-    return { coaster, at: { x: p.x, z: p.z, y: p.y }, way: p.way, speed: n.phase === 'runs' ? p.v : 0, m, moves: n.phase === 'runs', since: n.since, runs: n.runs, stair: c.station.stair.foot, ...(n.his === true ? { his: true } : {}) }
+    return { coaster, at: { x: p.x, z: p.z, y: p.y }, way: p.way, speed: n.phase === 'runs' ? p.v : 0, m, moves: n.phase === 'runs', since: n.since, runs: n.runs, stair: c.station.stair.foot, ...(n.his === true ? { his: true, ...(once ? { once: true } : {}) } : {}) }
   })
 }
 

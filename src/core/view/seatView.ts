@@ -12,7 +12,8 @@ import { SEAT_NIGHT as S } from '../data/seat.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
-import { barAt, barDown, carPose, inCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
+import { barAt, barDown, carPose, hidesInSeat, inCar, ridesIt, seatOf, type CarPose } from '../breach/seat.ts'
+import { ALONGSIDE } from '../data/ownNight.ts'
 import { coastersOf, trainFronts } from '../breach/train.ts'
 import { COMFORT } from './comfort.ts'
 import { boltAt } from './liftView.ts'
@@ -136,6 +137,37 @@ export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   return off < TRAIN_LAMPS.metres && on > off * TRAIN_LAMPS.wide
 }
 const TRAIN_LAMPS = { metres: 105, wide: 0.35 } as const
+/** The pair that has come up to the platform to look for him (alongside.ts `looks`): since when the first of it stands by the front car, and whether he is still not found. Null: nobody does. */
+function lookers(b: BreachState): { readonly pack: number; readonly lead: number; readonly t: number } | null {
+  if (!hidesInSeat(b)) return null
+  const m = b.prowl?.find((x) => x.visits?.far === true && x.visits.until !== undefined && x.knows === 'unaware'), lead = b.actors.find((a) => a.pack === m?.pack && a.mode !== 'dead')
+  return m === undefined || lead === undefined || distance(lead.at, b.player.at) > LOOKS.near ? null : { pack: m.pack as number, lead: lead.id as number, t: ALONGSIDE.his.looks.stands - ((m.visits!.until as number) - (b.tick as number)) / TICK_HZ }
+}
+/** How it looks for him: along the cars with its nose down, twice in over the low gate right before him, and away. In place of what `all` has for the two. */
+export function lookedFor(level: BreachLevel, b: BreachState, all: EntityView[]): EntityView[] {
+  const l = lookers(b), s = l === null ? null : seated(level, b)
+  if (l === null || s === null) return all
+  return all.map((e) => {
+    const a = e.key.startsWith('actor:') ? b.actors[Number(e.key.slice(6))] : undefined
+    if (a === undefined || (a.pack as number | null) !== l.pack || a.mode === 'dead') return e
+    const first = (a.id as number) === l.lead, nose = first ? Math.max(0, ...LOOKS.noses.map(([from, to]) => (l.t < from || l.t > to ? 0 : Math.min(1, (l.t - from) / 0.7, (to - l.t) / 0.5)))) : 0
+    // The one goes from car to car with its nose; the other looks down the stair, and at the cars, and down the stair.
+    const m = (first ? -3.4 + 2.2 * exact.sin(l.t * 0.8) : -7 + 2 * exact.sin(l.t * 0.55)) * (1 - nose), to = inCar(s.car, 0, 0.8, m), back = { x: s.c.station.stair.head.x, z: s.c.station.stair.head.z }, at = !first && l.t % 9 > 5.5 ? back : to
+    const by = nose * LOOKS.in, gap = Math.max(1e-6, distance(e.at, s.car.at))
+    return { ...e, at: v3(e.at.x + ((s.car.at.x - e.at.x) / gap) * by, e.at.y, e.at.z + ((s.car.at.z - e.at.z) / gap) * by), facing: exact.atan2(at.x - e.at.x, at.z - e.at.z), clip: first ? 'sniff' : 'listen', clipTime: l.t }
+  })
+}
+/** What is heard of it: its nose along the cars, and its breath, close. */
+function lookMoments(b: BreachState): OpeningMoment[] {
+  const l = lookers(b), a = l === null ? undefined : b.actors.find((x) => (x.id as number) === l.lead)
+  if (l === null || a === undefined) return []
+  const at = v3(a.at.x, (a.feet ?? 0) + 1.1, a.at.z), out: OpeningMoment[] = []
+  for (const t of LOOKS.sniffs) if (l.t >= t && l.t < t + WARNING.momentWindow) out.push({ key: `own:sniffs:${b.coasters!.findIndex((n) => n.his === true)}:${t}`, cue: { sound: 'animal.sniff', at, volume: 0.9, by: a.kind } })
+  for (const [from] of LOOKS.noses) if (l.t >= from + 0.8 && l.t < from + 0.8 + WARNING.momentWindow) out.push({ key: `own:breath:${from}`, cue: { sound: 'animal.breath', at: v3((a.at.x + b.player.at.x) / 2, (a.feet ?? 0) + 1.2, (a.at.z + b.player.at.z) / 2), volume: 1, by: a.kind } })
+  return out
+}
+const LOOKS = { near: 6, sniffs: [0.6, 2.3, 7.2, 12.9], noses: [[3.4, 6.2], [9.2, 12.4]], in: 0.95 } as const
+
 /** Its eyes: those of the big one that has come back for his train are on him, and mostly they are all he has of it. */
 export const bigWatches = (b: BreachState): boolean => ridesIt(b) && b.headline.hunt?.leg === 'train' && distance(b.headline.at, b.player.at) < BIG_EYES
 const BIG_EYES = 55
@@ -146,6 +178,7 @@ const SPRINGS = { seconds: 0.95, aside: 1.95, under: 0.5, ahead: 5 } as const
 const secondsTo = (c: CoasterWay, m: number): number => (c.ride.find((p) => p.m >= m) ?? c.ride.at(-1)!).t
 /** At the head of the largest fall: the second in which nothing is heard, and then all of its weight. */
 export function seatMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  if (seatOf(b) !== null && !ridesIt(b)) return lookMoments(b)
   const s = ridesIt(b) ? seated(level, b) : null
   if (s === null || s.n.phase !== 'runs' || s.c.falls.metres < S.sky.falls) return []
   const t = ((b.tick as number) - (s.n.since as number)) / TICK_HZ - secondsTo(s.c, s.c.falls.m), at = v3(s.car.at.x, s.car.at.y, s.car.at.z), out: OpeningMoment[] = []

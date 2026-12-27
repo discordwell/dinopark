@@ -27,6 +27,11 @@ export const SEAT_NIGHT = {
   sky: { before: 4.2, falls: 4 },
   /** At its head nothing is heard for so long, and so much of the rest is left before it. */
   still: { seconds: 1.05, fades: 0.35 },
+  /**
+   * Home, somebody may come up to the platform and look for him. Who sits still in the dark is not found, as in the dead car (R430, data/shutCar.ts `stir`, the same numbers): his head may go round at `free` radians a second for ever, and
+   * what it does over that runs up; so does his gun coming up, or the paper (`starts`), and his lamp, a second of it (`lamp`). At `found` they have him, and at once when he stands up or fires.
+   */
+  stir: { free: 0.9, found: 1.05, starts: 0.4, lamp: 0.35 },
   /** The trains behind his follow it round, one so long after the other. */
   follows: 14,
 } as const

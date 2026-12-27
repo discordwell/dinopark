@@ -225,6 +225,8 @@ export const ALONGSIDE = {
    * far end, and stay there for the rest of the ride and `away` seconds longer; of the others one pair comes in with it: `comesIn` seconds before that the rest let it go. `asks`: ticks from one time a pair is asked to the next. `springs`: one that is so far ahead of his car and so far beside it, and it so far up over that, springs at it, once.
    */
   his: { most: 5, heard: 170, after: 95, goes: 130, low: 2.3, high: 6.6, step: 7, clear: 34, station: 100, away: 60, comesIn: 14, asks: 15, springs: { ahead: [2, 13], aside: 7.5, up: [1.6, 6.6] },
+    /** Home, the first time tonight, the pair that came in with it goes up its stair, quickly for so long, and stands beside the front car and looks for him so many seconds (SEAT_NIGHT.stir: who sits still is not found); and is there `by` then or gives it up. */
+    looks: { hurries: 7, stands: 15, by: 45 },
     /** The large one at the glass of its pen strikes as the front car is so far from the pane, if it stands so near that; so hard (GLASS_NIGHT.holds: the pane is all cracks, and holds). */
     bites: { ahead: 5, reach: 11, hard: 3 } },
 } as const
