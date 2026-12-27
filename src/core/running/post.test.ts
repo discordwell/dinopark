@@ -77,9 +77,10 @@ describe('the garden', () => {
     const { run } = playRunning(2, 'follower', { leaves: true, lines: 'good', gardens: 'none' })
     const came = run.events.concat().filter((e) => e.kind === 'shed')
     expect(run.park.shed).toHaveLength(new Set(run.park.shed).size)
-    // One a morning; the roof alone comes the moment it is called for.
-    const waits = came.filter((e) => e.piece !== 'roof')
-    expect(run.park.shed!.length).toBe(SHED.first.length + Math.min(SHED.then.length, run.park.day))
+    // One a morning, a playground being one (R439); the roof alone comes the moment it is called for.
+    const waits = came.filter((e) => e.piece !== 'roof'), along = run.park.shed!.includes('swing') ? SHED.along.swing : []
+    expect(run.park.shed).toEqual(expect.arrayContaining([...along]))
+    expect(run.park.shed!.length - along.length).toBe(SHED.first.length + Math.min(SHED.then.length, run.park.day))
     expect(new Set(waits.map((e) => Math.floor(e.tick / DAY_TICKS))).size).toBe(waits.length)
 
     const early = playRunning(2, 'follower', { days: 1 }).run.park
