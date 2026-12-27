@@ -309,6 +309,8 @@ function lengthsOf(s: Shape, rise: (x: number, z: number) => number): readonly S
   return Array.from({ length: n }, (_, k) => ({ ...s, a: at(k), b: at(k + 1) }))
 }
 
+/** How far the ledges of the rock a road's land ends at stand out from its half, and how far it is drawn past either end, metres. */
+const CRAG = { out: 0.3, past: 0.35 } as const
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
@@ -342,7 +344,8 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
     }
     // R386: where a road's land ends.
-    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
+    // 494: its ledges stand out from it and it is drawn past its ends (assets/looks/brochure/wild/a-edge.ts): of a thousand places on two roads where one stood inside what is drawn 640 were in it.
+    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: add(r.a, scale(sub(r.a, r.b), CRAG.past / distance(r.a, r.b))), b: add(r.b, scale(sub(r.b, r.a), CRAG.past / distance(r.a, r.b))), thickness: (r.half + CRAG.out) * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
     if (r.kind === 'wire' || r.kind === 'deep') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, 0, { blocksSight: false }))
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
