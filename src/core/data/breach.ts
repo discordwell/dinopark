@@ -313,6 +313,8 @@ export const REACHED = {
   sure: 0.45,
   clear: 45,
   tooNear: 18,
+  /** The big one, on the road to the town, is no nearer than this. */
+  big: 70,
 } as const
 
 /**

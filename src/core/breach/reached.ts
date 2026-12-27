@@ -15,6 +15,8 @@ import { add, distance, dot, scale, sub, type Spot, type Vec2 } from '../geom/ve
 import { openBetween } from '../ground/sight.ts'
 import { fitOf, netOf, openNear, PERSON, walksStraight } from '../ground/ways.ts'
 import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
+import { metresOf, pointAlong } from '../journey/roadLine.ts'
+import { putDown } from './animals/bigOneNight.ts'
 import { looksWhereHeFell } from './animals/prowl.ts'
 import { prowlStart, roundOf, slotOf, startAlong, yawOf } from './animals/prowlRounds.ts'
 import { begunAgain, nightNow } from './begunAgain.ts'
@@ -110,15 +112,24 @@ function armed(b: BreachState, base: BreachState): BreachState {
   return b.mapNight?.gun !== 'rifle' ? { ...b, hands, rounds: b.rounds + loaded } : holds == null ? b : { ...b, hands, mapNight: { ...b.mapNight, holstered: { ...holds, rounds: holds.rounds + loaded } } }
 }
 
-/** The pair that killed him. Null: something else did. */
-function killers(b: BreachState): PackId | null {
+/** The pair that killed him, or the big one. Null: something else did. */
+function killers(b: BreachState): PackId | 'headline' | null {
   const last = b.hits.at(-1)
-  return last?.takenBy === 'player' && typeof last.by === 'number' ? (b.actors[last.by]?.pack ?? null) : null
+  return last?.takenBy !== 'player' ? null : last.by === 'headline' ? 'headline' : typeof last.by === 'number' ? (b.actors[last.by]?.pack ?? null) : null
+}
+
+/** The big one that has the road to the town, about again: where it was as he came on it, or, too near there or his killer, on the road by where he fell. */
+function bigAbout(level: BreachLevel, b: BreachState, fell: Vec2, killed: boolean): BreachState['headline'] {
+  const { headline: h, player: { at: you } } = b, line = level.road?.lines[0]
+  if (line === undefined || h.phase !== 'called') return h
+  const on = Array.from({ length: Math.floor(metresOf(line) / 8) }, (_, i) => pointAlong(line, i * 8).at).filter((p) => distance(p, you) >= R.big), want = killed ? fell : h.at
+  const at = (!killed && distance(h.at, you) >= R.big) || on.length === 0 ? h.at : putDown(level, on.reduce((p, q) => (distance(q, want) < distance(p, want) ? q : p)), you)
+  return { ...h, at, ...(h.goal === undefined ? {} : { goal: at }), ...(h.hunt === undefined ? {} : { hunt: { ...h.hunt, since: b.tick } }) }
 }
 
 /** What walks about by night, none of it near where he wakes, and those that killed him where he fell, looking for him. */
-function about(level: BreachLevel, b: BreachState, fell: PlayerState, by: PackId | null): BreachState {
-  const you = b.player.at, tick = b.tick
+function about(level: BreachLevel, b: BreachState, fell: PlayerState, killer: PackId | 'headline' | null): BreachState {
+  const by = killer === 'headline' ? null : killer, you = b.player.at, tick = b.tick
   let { actors } = b
   let prowl = (b.prowl ?? []).map((m) => {
     const round = roundOf(level, m.pack)
@@ -143,7 +154,7 @@ function about(level: BreachLevel, b: BreachState, fell: PlayerState, by: PackId
       prowl = [...looksWhereHeFell(prowl, by!, { ...fell.at, y: fell.feet ?? groundAt(level, fell.at) }, R.sure, [...put.values()], tick)]
     }
   }
-  return { ...b, actors, ...(b.prowl === undefined ? {} : { prowl }) }
+  return { ...b, actors, headline: bigAbout(level, b, fell.at, killer === 'headline'), ...(b.prowl === undefined ? {} : { prowl }) }
 }
 
 /** Killed: before the last thing he came to that is not where he fell, or, fallen there twice, the one before it. Null: there is none; `base` is the night begun again as it was till then. */
