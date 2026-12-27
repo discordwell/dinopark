@@ -1,7 +1,7 @@
 // Usage: node tools/look/front-seat.ts <out dir> --kept <file> [--at 0.6,12,45:-40:-10,...] [--size 480x270] [--coaster 0] [--states]
 // R438, the front seat of his own coaster by night, through his own eyes on the built page, in a player's own kept night (`SAVE{...}END`): he throws the lever, gets in and rides.
 //   --at   seconds since the bar's click, each a picture; `:yaw:pitch`, his head turned so many degrees to the left and up from the way the car goes. `beside`: on the platform by the brake; `car`: before the front car, his hand out to it;
-//          `bite0.3`: so many seconds after the big one has begun on the pane beside him; `sits12`: he sits on, so many seconds after it stands;
+//          `bite0.3`: so many seconds after the big one has begun on the pane beside him; `sits12`: he sits on, so many seconds after it stands; `paper`: up again, his paper unfolded;
 //          `:big`, `:spring`, `:near`: his head turned to the night's big one, to what springs at him, to the hunter nearest to him; `gate`: over the gate; `home`: a second after it stands; `fall`, `sky`: at the head of the largest fall, and half a second into the light before it
 //   --states only writes dist/look-states/seat-AT.json, to be played from (tools/proof/hand.ts)
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
@@ -41,7 +41,7 @@ const take = (when: string, now: BreachAct): void => {
 }
 take('beside', act)
 const sits = Math.max(0, ...asked.map((a) => (a.when.startsWith('sits') ? Number(a.when.slice(4)) : 0)))
-ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
+const end = ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
   if (sits > 0 && now.breach.coasters![coaster]!.phase === 'fills' && now.breach.tick - now.breach.coasters![coaster]!.since > (sits + 0.5) * TICK_HZ) return true
   const b = now.breach, up = b.player.up?.on === 'seat' ? b.player.up : null
   if (up === null && b.coasters![coaster]!.phase === 'rings' && b.tick - (b.coasters![coaster]!.since as number) > 24) take('car', now)
@@ -58,6 +58,8 @@ ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
   // `sits12`: he sits on, so many seconds after it stands.
   if (phase === 'fills') for (const a of asked) if (a.when.startsWith('sits') && b.tick - since === Math.round(Number(a.when.slice(4)) * TICK_HZ)) take(a.when, now)
 })
+// `paper`: on his feet on the platform again, with it unfolded.
+take('paper', end)
 
 mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
 for (const [name, state] of moments) writeFileSync(join(root, 'dist', 'look-states', `seat-${name}.json`), JSON.stringify(state))
@@ -73,10 +75,10 @@ if (!args.includes('--states')) {
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
       // A few ticks for what the page eases (the hands, the haze); the moment itself is a sixth of a second later than its name.
-      const cost = await page.evaluate(() => {
-        for (let i = 0; i < 5; i++) { window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, map: false } } as never); window.__dino!.step(1 / 30) }
+      const cost = await page.evaluate((map) => {
+        for (let i = 0; i < (map ? 90 : 5); i++) { window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, map } } as never); window.__dino!.step(1 / 30) }
         return (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null
-      })
+      }, name.startsWith('paper'))
       await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 86, timeout: 300_000 })
       console.log(name, cost === null ? '' : `${cost.calls} calls, ${cost.triangles} triangles`)
     }
