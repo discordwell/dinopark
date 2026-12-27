@@ -24,11 +24,11 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../.
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
 import { rangeNight, starvesIn } from '../../core/areas/range.ts'
-import { guestsIn, livingIn, looseBy, namelessIn, type Living } from '../../core/areas/roamers.ts'
+import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { areaOf, areaPriceM, type Isle, type Range } from '../../core/areas/state.ts'
-import { forSale, type Owned } from '../../core/areas/bred.ts'
+import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
@@ -156,7 +156,7 @@ export interface UiModel {
   readonly offer: ResortOffer | null
   /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
-  /** Those with a name on its ranges, once the view is near enough to tell them apart (R425). */
+  /** Those with a name on its ranges, and where each is (R425): their signs are over them wherever the area's gate boards are to be read. */
   readonly roaming: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
   readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
@@ -257,7 +257,10 @@ const CSS = `
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
 .isle-foot .loan{display:flex;align-items:center;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1}.isle-foot .loan button{padding:1px 9px;font-weight:800}
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
-.ar .card{transform:none;width:246px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.ar .card>*{flex-shrink:0}
+.ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
+.ar .card .crates{display:flex;flex-wrap:wrap}.ar .card .crates .tile{width:auto;min-height:30px;padding:2px 7px 2px 3px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
@@ -446,9 +449,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLInputElement)) return
-    const { pen, flyer, young, house } = e.target.dataset, v = e.target.value
-    // A name that is none leaves the old one: the card is drawn again with whatever it is called now.
-    if (house) { on.act('nameHouse', { id: house, v } as unknown as DOMStringMap); htmls.delete(card) }
+    const { pen, flyer, young, calf, house } = e.target.dataset, v = e.target.value
+    // The card is drawn again with whatever it is called now: a name that is none leaves the old one.
+    if (calf) { if (v.trim()) { e.target.blur(); on.act('nameCalf', { id: e.target.dataset.range, key: calf, v } as unknown as DOMStringMap) } }
+    else if (house) { on.act('nameHouse', { id: house, v } as unknown as DOMStringMap); htmls.delete(card) }
     else if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
     else if (young) on.act('nameYoung', { id: young, v } as unknown as DOMStringMap)
   })
@@ -514,6 +518,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
       if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${areaSpec(o.area).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      // Of those that never were in the zoo a pen has a board to be found by; one that runs loose has this (R425).
+      const free = m.isle.areas.flatMap((q) => looseIn(q)).filter((l) => !l.who.zoo)
+      if (free.length) body += `<div class="sub">${esc(SAY.runFree)}</div><div class="crates">${free.map((l) => `<button class="tile" data-a="find" data-area="${l.area.id}" data-id="${l.who.id}" title="${esc(`${names(l.who.species)}${l.area.id === m.active ? '' : `, at ${areaSpec(l.area.id).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(l.who.species, l.who.coat, l.who.genes)}</div><span>${esc(l.who.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
@@ -586,7 +593,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
-    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em>${party.missing ? `<small class="bad lacks">${esc(party.missing)}</small>` : ''}</div>` : ''
+    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}${party.gives ? `<small class="good" style="display:block;font-family:inherit">${esc(party.gives)}</small>` : ''}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em>${party.missing ? `<small class="bad lacks">${esc(party.missing)}</small>` : ''}</div>` : ''
     const asks = wrote + (offer ? offerRow(offer) : '') + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join('')
     if (!still.waits(wish, asks)) set(wish, asks)
   }
@@ -776,6 +783,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const pack = r.range.pack, prey = r.range.prey
           html = `<div class="h"><div class="ic">${FENCE}</div><b>${r.jeeps ? 'Jeep range' : 'Range'}</b>${x}</div><div class="n">${r.land.cells} squares feed ${r.land.feeds} small plant-eaters${r.land.water ? ', more for the water' : '. Water would feed more'}.</div>` +
             (his.length ? `<div class="crates">${his.map((w) => `<button class="tile" data-a="inspect" data-kind="pen" data-id="${w.id}" title="${esc(names(w.species))}"><div class="ic">${head(w.species, w.coat, w.genes)}</div><span>${esc(w.name)}</span></button>`).join('')}</div>` : '') +
+            // The young of theirs wait here for a name, or for nothing (D373).
+            [...(r.range.young ?? [])].reverse().map((c) => `<div class="r calf"><div class="ic">${head(c.species, bornCoat(c.genes), c.genes)}</div><span>${esc(SAY.calfOf([...new Set(c.of.flatMap((w) => kinOf(m.isle.bred, w)?.name ?? []))]))}</span><input data-calf="${c.key}" data-range="${r.range.id}" maxlength="8" placeholder="${esc(SAY.calfName)}" aria-label="${esc(SAY.calfName)}" spellcheck="false"></div>`).join('') +
             (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b></div>${herdSale(m, r.range, 'prey')}` : herdSale(m, r.range, 'prey')) +
             (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b></div>${herdSale(m, r.range, 'pack')}<div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
             (r.starvesIn !== null ? `<div class="bad">${r.starvesIn < 1 ? 'Some starve tonight.' : `Some starve in ${r.starvesIn} nights.`}</div>` : '') +
@@ -828,6 +837,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     card.style.left = px(left)
     // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
     const highest = (Math.abs(left + 123 * words() - innerWidth / 2) < (293 + 130) * words() ? 172 : 66) * words()
+    // With many names on a range it is longer than the window: it scrolls.
+    card.style.maxHeight = px(innerHeight - highest - 10)
     card.style.top = px(Math.max(highest, Math.min(innerHeight - tall(card) - 10, p.y - 30)))
   }
 

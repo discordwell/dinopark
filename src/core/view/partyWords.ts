@@ -137,13 +137,38 @@ export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 's
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
 /**
+ * What of it is no money and can be seen (R419), said before the money: the plane's tail, a film of it at dusk, those who come and stand there, or a picture that he keeps. Null where a day of
+ * his is paid for: he had that himself.
+ */
+export type Gives = 'tail' | 'film' | 'come' | 'print'
+export function givesOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): Gives | null {
+  if (p.said === 'great:airline') return 'tail'
+  if (p.said === 'great:television') return 'film'
+  return p.kind === 'sees' ? 'print' : p.kind === 'sets' ? (voiceOf(p).stand ? 'come' : 'print') : null
+}
+const THE = (from: string): string => from.replace(/^An? /, 'The ')
+const NUMBER = ['', '', 'Both', 'All three', 'All four', 'All five', 'All six', 'All seven', 'All eight', 'All nine']
+export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>, names: readonly string[]): string | null {
+  const a = names[0] ?? '', { from, stand } = voiceOf(p)
+  switch (givesOf(p)) {
+    case 'tail': return `The tail of their plane in ${a}’s colours`
+    case 'film': return `A film of ${a}, that night`
+    case 'come': return stand!.all === 1 ? `${THE(from)} comes to look` : `${NUMBER[stand!.all] ?? `All ${stand!.all}`} of them come to look`
+    case 'print': return `A picture of ${names[1] ? `${a} and ${names[1]}` : a}, to keep`
+    default: return null
+  }
+}
+export const PRINT_HANGS = 'It hangs on your wall.'
+/** Under the picture he is given, and on his wall. */
+export const PRINT_SAYS = (from: string, names: readonly string[], day: number): string => `${names.filter(Boolean).join(' and ')}, day ${day}. From ${low(from).replace(/^an? /, 'the ')}`
+/**
  * What is only so once it is dark is said at nightfall, and in its place comes what is so now: nine million people had watched Wren go to sleep at a quarter past three, with the clock
  * standing still (day-3b, D328). Its money comes at once.
  */
 export const TILL_DUSK = (said: PartyOutcome['said']): string | null => (said === 'great:television' ? 'That will do. We go out live at dusk.' : null)
 /** At the nightfall of a day: who says it then, of those who were served on it. `day`: as the island counts them, from one. */
-export const DUSK_THANKS = (parties: readonly PartyOutcome[], day: number, name: (who: number) => string): readonly { readonly from: string; readonly text: string }[] =>
-  parties.filter((p) => p.how === 'met' && p.day === day && TILL_DUSK(p.said) !== null && p.who.length > 0).map((p) => { const v = saidBy(p.said as Said); return { from: v.from, text: v.thanks({ a: name(p.who[0]!), b: '', day, to: day, most: 0, ride: '' }) } })
+export const DUSK_THANKS = (parties: readonly PartyOutcome[], day: number, name: (who: number) => string): readonly { readonly from: string; readonly text: string; /** The animal it is about, by its number among the kin. */ readonly who: number }[] =>
+  parties.filter((p) => p.how === 'met' && p.day === day && TILL_DUSK(p.said) !== null && p.who.length > 0).map((p) => { const v = saidBy(p.said as Said); return { from: v.from, who: p.who[0]!, text: v.thanks({ a: name(p.who[0]!), b: '', day, to: day, most: 0, ride: '' }) } })
 /** Of those who have a rail for a day, how many stand at it. */
 export const PARTY_STANDS = (p: Party): Heads => voiceOf(p).stand ?? { all: 6 }
 /** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */

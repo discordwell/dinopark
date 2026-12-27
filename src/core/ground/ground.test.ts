@@ -64,6 +64,12 @@ describe('feet', () => {
     expect(up.feet!).toBeGreaterThan(-0.3)
     expect(up.at.z).toBeGreaterThan(92)
   })
+  // Playtest day-6, 2026-12-27 (564; 780 to 800 s): "the low wall with posts that looks like one could climb it", five knocks at a sunk lane's rim that stood a metre out of the ground he came from.
+  it('gets up a cut\'s edge that he looks over, heard once, and not one that ends over his eyes', () => {
+    const out = (y: number, x: number): PlayerState => walk(level([], { ...LAND, pits: LAND.pits.map((q) => (q.id === 'yard' ? { ...q, y } : q)), ways: [], crossings: [] }), you(at(x, 58, y)), { x, z: 50 }, 5)
+    for (const y of [-1, -1.25, -1.5]) for (const x of [46, 47.3, 52.4]) expect(out(y, x).at.z, `${y} at ${x}`).toBeLessThan(54)
+    for (const y of [-1.75, -2.1]) expect(out(y, 47.3).at.z, `${y}`).toBeGreaterThan(55)
+  })
   // Playtest day-3, 2026-12-26 (1494 to 1501 s): against the wall of a sunk lane whose floor falls toward it he ducked and stood up at every tick, fifteen times a second.
   it('stands still and upright against a wall whose foot lies lower than he does', () => {
     let ducks = 0, tries = 0

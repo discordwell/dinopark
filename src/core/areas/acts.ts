@@ -24,6 +24,7 @@ import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './la
 import { saidWhy, type DeedKind } from './deeds.ts'
 import { hostTold, withPlanes, withSeats } from './host.ts'
 import { toldHunt } from './hunt.ts'
+import { christened } from './calves.ts'
 import { carriedOver, hears, type Told } from '../running/keeperTalk.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
@@ -75,6 +76,8 @@ export type AreaAct =
   | { readonly do: 'found'; readonly area: HeartId; readonly range: number; readonly crate: number }
   /** And off it again, whoever it is (its number on the site): into its crate, by that area's road. */
   | { readonly do: 'fetchHome'; readonly area: HeartId; readonly id: number }
+  /** A young one born on a range to somebody given its name: it is somebody too (calves.ts). */
+  | { readonly do: 'nameCalf'; readonly area: HeartId; readonly range: number; readonly key: number; readonly name: string }
   | { readonly do: 'keep'; readonly area: HeartId; readonly range: number; readonly n: number | null }
   | { readonly do: 'hunt'; readonly area: HeartId; readonly range: number; readonly on: boolean }
   /** The riding loop, whole, from gate to gate; null takes it up. */
@@ -630,6 +633,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
       return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c, isle.day)), crates: isle.crates.filter((x) => x !== c) }, 0)
     }
+    case 'nameCalf': {
+      const name = goodName(a.name)
+      if (!name) return no({ code: 'name' })
+      const next = christened(isle, area, a.range, a.key, name)
+      return next ? pay(next, 0) : no({ code: 'unknown', id: a.key })
+    }
     case 'fetchHome': { const next = fetchedHome(isle, area, a.id); return next ? pay(next, 0) : no({ code: 'unknown', id: a.id }) }
     case 'clear': {
       const r = area.ranges.find((x) => x.id === a.range), lives = r?.[a.what]
@@ -845,7 +854,7 @@ function fence(area: Area, a: Extract<AreaAct, { do: 'range' }>, done: (next: Ar
   const ground: FbGround = { id, use: was?.hunted ? 'hunt' : 'safari', species: 'gallimimus', head: 0, name: 'range', cells, fence: RANGE_FENCE, front, back: -1 }
   draft.grounds.push(ground)
   const jeeps = atJeepGate(area, ground)
-  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, named: [], hunted: false }
+  const next: Range = was ? { ...was, hunted: was.hunted && jeeps } : { id, prey: null, pack: null, keep: null, named: [], young: [], hunted: false }
   const priceM = Math.max(0, fenceSides(cells) - fenceSides(before)) * RANGE.fenceM + pathM
   return done({ ...area, site: fromDraft(area, draft), ranges: was ? area.ranges.map((r) => (r.id === id ? next : r)) : [...area.ranges, next] }, priceM, { path: laidCells, lane: [], pathM, laneM: 0 })
 }

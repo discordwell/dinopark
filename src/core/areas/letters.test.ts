@@ -138,7 +138,7 @@ describe('what is asked for instead', () => {
     expect(TILL_DUSK('great:airline')).toBeNull()
     expect(DUSK_THANKS([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
     expect(DUSK_THANKS([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
-    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
+    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', who: 7, text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
   })
 })
 

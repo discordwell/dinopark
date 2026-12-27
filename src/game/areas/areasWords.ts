@@ -93,8 +93,10 @@ export const ANIMAL_NOTE = {
 export const LOOSE_SAYS = {
   does: { walks: 'Out for a walk', runs: 'Running', eats: 'Grazing', looks: 'Looking about' },
   where: (jeeps: boolean, others: number): string => `Runs free on the ${jeeps ? 'jeep range' : 'range'}${others > 1 ? `, with ${others} others` : others === 1 ? ', with one other' : ''}.`,
-  seen: (guests: number): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest comes' : 'guests come'} to look over that fence each day.` : 'Nobody comes by that range yet.'),
+  seen: (guests: number, jeeps: boolean): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest' : 'guests'} a day ${jeeps ? (guests === 1 ? 'drives by it in a jeep' : 'drive by it in the jeeps') : guests === 1 ? 'looks over that fence' : 'look over that fence'}.` : jeeps ? 'No jeep has driven by it yet.' : 'Nobody comes by that range yet.'),
   led: 'The herd takes after it.',
+  /** Whose young it is, where anybody knows. */
+  of: (parents: readonly string[]): string => `The young of ${inARow(parents)}.`,
 } as const
 
 /** What would hold an animal that is about to try its fence. */
@@ -350,15 +352,15 @@ export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No roo
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
 /** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
 export const NOT_HERE_YET = 'Not here'
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   if (asked?.none) {
-    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
+    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates, runs), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
     return f.both ? { text: `${no} ${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for the two of them: first ${it} there, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
   if (best && !unfed && asked) return { text: `On the gold ${low(asked.from)} would have it: ${money(best.way.priceM)}.`, button: null, good: true }
   if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
-  const lead = asked ? `${unfed ? `No keeper gets to any ground here where ${low(asked.from)} would have it.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
+  const lead = runs && !asked ? `${unfed ? `No keeper gets to any ground a pen for ${it} fits on here.` : `No pen for ${it} fits here yet.`} ${runs}` : asked ? `${unfed ? `No keeper gets to any ground here where ${low(asked.from)} would have it.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205).
@@ -368,6 +370,7 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
         : { text: `${lead} With ${what} on the blue ground it has the gold.${nobody}`, button: `Move ${what} there ${m}`, good: false }
   }
   if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
+  if (runs && !asked) return { text: lead, button: null, good: false }
   return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
 }
 
@@ -522,9 +525,17 @@ export const SAY = {
   /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. The coordinating session's own line, 2026-12-27 (named-brief.md). */
   back: (name: string): string => `${name} has been asking for you.`,
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
-  founds: (name: string, second: boolean): string => `Let ${name} run free here. It stays ${name}, and the herd takes after ${second ? 'them both' : 'it'}.`,
+  founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free here. It stays ${name}, and ${herd === 'none' ? 'a herd you buy here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
   /** Under it: nothing is done that cannot be undone. */
   foundsHome: 'You can fetch it home from its card.',
+  /** Under one in the hand for which no pen has ground (D371): a range would take it; `area`: of another area, by its name, or null for one here. */
+  runsOn: (area: string | null): string => (area === null ? 'It can run free on the range here.' : `It can run free on the range in ${area}.`),
+  /** Over those in the list that hatched or were bought here and run on a range. */
+  runFree: 'Running free',
+  /** Whose the young one on a range is, and where its name goes (D373); and by its parent's keeper, the first time. */
+  calfOf: (parents: readonly string[]): string => `Of ${inARow(parents)}`,
+  calfName: 'Name it',
+  calf: (parents: readonly string[]): string => `${inARow(parents)} ${parents.length > 1 ? 'have' : 'has'} a young one out there. It has no name yet.`,
   /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a night. */
   foundsAmong: (name: string, herd: string): string => `Let ${name} run free here. It stays ${name}, among the ${herd}.`,
   foundsHunter: (name: string): string => `Let ${name} run free here. It stays ${name}.`,

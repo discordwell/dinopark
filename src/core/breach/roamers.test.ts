@@ -34,6 +34,7 @@ it('has a named one of the herd by its range, a named hunter before its pack, an
   expect(keptIn(named, area.id).filter((k) => ['Robin', 'Hazel'].includes(k.name)).map((k) => k.carer)).toEqual([1, 0])
   const ground = act.level.paper!.pens.find((p) => p.kind === 'ground' && p.id === range.id)!
   expect(ground.name).toBe('Robin and Hazel')
+  expect(ground).toMatchObject({ species: range.pack!.kind, coat: 'red' })
   expect(ground.named!.map((n) => n.name)).toEqual(looseIn(areaOf(named, area.id)!).map((l) => l.who.name))
 }, 240_000)
 

@@ -842,6 +842,25 @@ no further from the other's rail than a second animal's rail may be, wherever th
 day-7, D359, D370: a golden Hazel had stood there for three days, and nobody "told why not"). On a day on which nobody writes the strip
 says "Nobody wants anything today. Build what you like." Undo: `LETTER_ONCE.from` to a very large number. `src/core/areas/setBy.ts`, `partyAsks.ts`, `src/core/view/partyWords.ts`; `tools/areas/post.ts` counts them.
 
+**R419. A small thing is worth a small thing.** The coordinating session's (2026-12-27, `home/hand`), reversible; a playtester, eleven hours in: "Money falls from the sky for things a child could do: five lamps 35M, six trees 12M, a statue
+44M. No choice at all, and far too much money." What a letter asks to be set by an animal pays its price, three millions, and half a million for each hundred guests; a pen moved for a view, or a ride led past one, its price, three millions and
+the price once more, and never more than it paid before. The rest of the pay is no money and can be seen, and the letter says it first: the tail of their plane in Wren's colours; a film of Wren, that night (at nightfall the television people's
+thanks stand there, and a press on them shows the lamps he set, as they see them in somebody's front room); all six of them come to look; or a picture of what he did for them, which hangs on his wall if there is a wall. What they write and how
+they thank him stays word for word. What needs an animal bred, land, a plan of days or a day without noise pays as it did, and so does a letter about guests or a wish. **Nobody who needs it loses it**: whoever has less, with what the last day left
+him, than such a letter paid before is paid that. Undo: `SMALL.overM` to a very large number. `src/core/areas/worth.ts`, `src/game/areas/film.ts`; `tools/play/wise/worth.ts` measured it on version 225, 24 islands to day 25, before and after, in millions:
+
+| who plays | television | airline | again | a view | taken in all | days in the red | the town's price in hand |
+|---|---|---|---|---|---|---|---|
+| sensible | 32.0 -> 5.3 | 30.3 -> 5.2 | 10.8 -> 4.7 | 14.6 -> 8.6 | 1728 -> 1506 | 13.1 -> 13.6 | never |
+| a rich zoo behind him | 32.2 -> 4.3 | 30.6 -> 5.5 | 10.6 -> 5.0 | 16.5 -> 9.0 | 2032 -> 1892 | 15.7 -> 13.8 | never |
+| the same, nine clicks a day | 32.0 -> 5.3 | 30.6 -> 5.4 | 11.2 -> 4.9 | 15.8 -> 8.6 | 2020 -> 1935 | 10.1 -> 10.8 | never |
+| the same, saving for the town from day 11 | 33.0 -> 4.8 | 32.3 -> 5.3 | 11.2 -> 5.0 | 17.5 -> 8.7 | 1588 -> 1501 | 3.7 -> 4.0 | 23 of 24, day 21 -> 24 of 24, day 21.5 |
+| a first-timer | 32.0 -> 16.8 | 30.0 -> 7.1 | 9.1 -> 4.3 | 12.4 -> 8.7 | 977 -> 914 | 14.8 -> 15.6 | never |
+| a zookeeper, no loans but for beds | 32.0 -> 11.0 | 30.0 -> 7.0 | 8.8 -> 4.2 | 12.9 -> 8.2 | 794 -> 708 | 9.6 -> 8.3 | never |
+
+Whoever builds has no three days' bills lying idle after his third day, before or after: he always wants more than he can pay. Only who saves for the town has, from day 15 on (20 % -> 8 % of those hours; from day 18 nearly all of them), and that
+money has its aim.
+
 **R397. Whose place?** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who builds a home for animals she names: "Tumble fits nowhere here yet. With Bramble in a crate there would be room", the child in its
 father's place, and an order's "Basil, just what they want, +$11.6M". For one that has no place here the panel looks for a yard or a house to move, then for a place of its own in another area of his, then in one for sale; that somebody goes
 into a crate comes last, and never a parent of it, nor one with a name, a coat or a stone he gave it, nor one he drew (`src/core/areas/dear.ts`). "In X's place" stays the button it is, under "In a new pen". No order names one of those,
@@ -1200,6 +1219,14 @@ which way round to its lid. A pen's great gate, where the keepers have one of th
 machines that stay shut answer E in their own sound (`src/core/breach/shutThings.ts`): the hand goes out to the first of each kind and to no other like it. The hand is
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
+
+**R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
+hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
+window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard
+once, as a step is. A cut's edge he looks over he gets up on (`HEIGHTS.clamber.looksOver`). Out of an upper floor's window he does not go. What does hold him between knee and chest has his free hand on it (`src/core/breach/leansOn.ts`).
+Pushed at, a wall or a fence is heard once and not four times a second. What he creeps into is leaves, and no closed shell that has an inside. A gap beside a fence that is wide enough to look open lets him through, though he looks a little
+into the fence. Hunters go by none of these ways. The class is held by `src/core/ground/sills.test.ts`, every opening of every house from both sides; `tools/play/sills.ts` walks at those of an island as it is laid. Undo: `HEIGHTS.sill.wide` 99,
+`looksOver` 0.95, each by itself.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

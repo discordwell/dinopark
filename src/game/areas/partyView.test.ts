@@ -3,11 +3,26 @@ import { expect, it } from 'vitest'
 import { areaAct, landIsle, tryAct, type AreaAct } from '../../core/areas/acts.ts'
 import { squaresUnder, statueFor } from '../../core/areas/parties.ts'
 import { areaOf, type Isle, type Party } from '../../core/areas/state.ts'
-import { TURNS, cellOf, cheb, penEnds } from '../../core/frontback/park.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { TURNS, cellOf, cheb, penEnds, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { SH, SW } from '../../core/frontback/pieces.ts'
 import { PARTY_SAYS, PARTY_STANDS } from '../../core/view/partyWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
-import { atTheRail, partyLacks } from './partyView.ts'
+import { atTheRail, partyLacks, printOf } from './partyView.ts'
+
+it('takes the picture somebody pays with so that the pens just fill it, one or two (R419)', () => {
+  const pen = (x: number, y: number): FbPen => ({ ...areaOf(islands().next().value!, 'landing')!.site.pens[0]!, corner: cellOf(x, y) })
+  const a = pen(6, 6), n = sideOf(a) * M, of = (...pens: FbPen[]): { x: number; z: number; half: number } => printOf(pens)
+  const one = of(a)
+  expect([one.x, one.z]).toEqual([6 * M + n / 2, 6 * M + n / 2])
+  // It is n * 1.41 wide on the page and half as high, in a picture 1.6 times as wide as it is high.
+  expect(one.half * 1.6 * 2).toBeGreaterThan(n * Math.SQRT2)
+  expect(one.half * 1.6 * 2).toBeLessThan(n * Math.SQRT2 * 1.15)
+  const two = of(a, pen(12, 6))
+  expect(two.x).toBeCloseTo((6 * M + n / 2 + 12 * M + n / 2) / 2, 6)
+  expect(two.half).toBeGreaterThan(one.half)
+  expect(two.half * 3.2).toBeLessThan((n + 6 * M) * Math.SQRT2 * 1.1)
+})
 
 /** An island with Moss set down where it is seen from a path, some places of each island. */
 function* islands(): Generator<Isle> {

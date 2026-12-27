@@ -68,12 +68,16 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   for (const g of park.grounds ?? []) {
     // Whoever has a name on it is on the map by that (R425).
     const his = (park.roamers ?? []).filter((r) => r.ground === g.id).map(({ name, species }) => ({ name, species })), first = his.slice(0, his.length > 4 ? 3 : 4).map((r) => r.name)
+    const species = built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species), drawn = park.roamers?.find((r) => r.ground === g.id && r.species === species)
     pens.push({
       id: g.id,
       kind: 'ground',
       outline: outlineOf(g.cells, m),
       cells: g.cells.map(corner),
-      species: built?.grounds.find((b) => b.id === g.id)?.species ?? (g.species === undefined || g.species === 'compy' ? 'velociraptor' : g.species),
+      species,
+      // The picture on it is of the first of them, as it is.
+      ...(drawn?.coat === undefined ? {} : { coat: drawn.coat }),
+      ...(drawn?.genes === undefined ? {} : { genes: drawn.genes }),
       name: his.length > first.length ? `${first.join(', ')} and ${his.length - first.length} more` : first.length ? [first.slice(0, -1).join(', '), first.at(-1)!].filter((w) => w).join(' and ') : g.name,
       head: g.head,
       ...(his.length ? { named: his } : {}),
