@@ -56,6 +56,11 @@ export interface ProwlRound {
 
 export interface ProwlLevel {
   readonly rounds: readonly ProwlRound[]
+  /**
+   * R431: the places at which nobody is as this ground is laid, for he owns too few to be at all of them: a round each, by a number no pair has. Whoever is left behind goes to one of them
+   * (animals/again.ts). Absent: each has its pair, or a night from before that.
+   */
+  readonly open?: readonly (ProwlRound & { /** The smallest that has room on all of it. */ readonly fit: 'small' | 'big' })[]
 }
 
 /**
@@ -124,6 +129,10 @@ export interface ShyPost {
 /** One pair's mind, by pack (BreachState.prowl). */
 export interface PairMind {
   readonly pack: PackId
+  /** R431: the place it has taken since: the round of this number, of the open ones or of another pair, and not its own. Absent: it is on its own. */
+  readonly on?: PackId
+  /** R431: the last tick it was about him: it knew of him, or he could have seen or heard it. Absent: not since this ground began, or on a night whose places all have their pair. */
+  readonly about?: Tick
   readonly knows: Knows
   readonly since: Tick
   /** How sure its eyes are of you, 0 to 1: at PROWLERS.sure.curious it stops and looks, at 1 it comes. */
