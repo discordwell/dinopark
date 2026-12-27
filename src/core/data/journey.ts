@@ -61,9 +61,10 @@ function still(n: number): Readonly<Record<StillKind, number>> { return { bicycl
 /**
  * R386: what lies at the lights out by a road (src/core/journey/atLights.ts): so many of the things somebody left a minute ago; then broods of small ones, and one light with one round (R372 halved what lies on the roads); so far off
  * what bears the lamp, tried in this order, with so much room about it. And how often each is heard, and from how far off (view/findsView.ts): the first of them is what leads him there.
+ * R432, `nobodys`: beside what belongs to the people of the evenings (journey/camps.ts) so many of the six that are nobody's.
  */
 export const AT_LIGHTS = {
-  stills: 5, others: ['brood', 'rounds', 'brood'] as readonly (FindKind | 'rounds')[], off: [1.7, 2.3, 3, 3.8, 1.2], room: 1.4,
+  stills: 5, nobodys: 3, others: ['brood', 'rounds', 'brood'] as readonly (FindKind | 'rounds')[], off: [1.7, 2.3, 3, 3.8, 1.2], room: 1.4,
   heard: {
     bicycle: { every: 1.5, metres: 26 }, kettle: { every: 2.2, metres: 38 }, swing: { every: 2.7, metres: 40 }, telephone: { every: 2, metres: 30 }, raincoat: { every: 1.9, metres: 16 }, telescope: { every: 7.5, metres: 24 },
     easel: { every: 0.9, metres: 18 }, gramophone: { every: 1.35, metres: 34 }, tap: { every: 1.1, metres: 28 }, kite: { every: 2.6, metres: 44 },

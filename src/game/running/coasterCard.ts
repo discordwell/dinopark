@@ -9,7 +9,7 @@ import type { CoasterReading } from '../../core/frontback/coasterRead.ts'
 import type { FbCoaster } from '../../core/frontback/park.ts'
 import type { RideNote } from '../../core/view/coasterView.ts'
 import { cutRows } from '../../core/view/cutSays.ts'
-import { COASTER_CARD, COASTER_TILES } from '../../core/view/coasterWords.ts'
+import { COASTER_BRAKE, COASTER_CARD, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import type { LineDoes } from '../../core/view/lineView.ts'
 import { coasterUpkeepM } from '../../core/frontback/rides.ts'
 import { LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
@@ -41,7 +41,9 @@ export interface CoasterCardView extends RideCardBase {
   readonly cashM: number
   readonly pickedPiece: number | null
   /** The piece last picked: how high its end is, and what a step up and down costs; null where it cannot. */
-  readonly piece: { readonly m: number; /** What a step costs, or why it cannot be. */ readonly up: number | string; readonly down: number | string; readonly rough: boolean } | null
+  readonly piece: { readonly m: number; /** What a step costs, or why it cannot be. */ readonly up: number | string; readonly down: number | string; readonly rough: boolean; readonly braked: boolean } | null
+  /** Curves it takes too fast and that have no brake. */
+  readonly rough: number
   readonly hint: boolean
   /** How it looks is laid open. */
   readonly dressing: boolean
@@ -97,7 +99,9 @@ function write(v: CoasterCardView, sure: boolean): string {
   const sum = (thrill: boolean): number => v.notes.reduce((n, m) => n + (m.thrill === thrill && m.at <= v.at! ? m.worth : 0), 0), show = (n: number): number => Math.max(0, Math.min(10, n))
   const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
   const p = v.piece, step = (by: number, m: number | string, name: string): string => `<button data-action="lift" data-by="${by}" ${typeof m === 'string' ? cannot(m) : m > v.cashM ? unpaid(m) : ''}>${esc(name)}${typeof m === 'string' || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
-  const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
+  const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>${p.braked || p.rough ? `<div class="do"><button data-action="brake" data-on="${p.braked ? 0 : 1}" class="${p.braked ? 'on' : ''}">${esc(p.braked ? COASTER_BRAKE.off : COASTER_BRAKE.here)}</button></div>` : ''}` : ''
+  // Every curve it takes too fast held with one press (D380); one alone that is picked has its own.
+  const brakes = v.rough && !riding && !(p?.rough && v.rough === 1) ? `<div class="do"><button data-action="brakes" title="${esc(COASTER_BRAKE.does)}">${esc(COASTER_BRAKE.all(v.rough))}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${v.build && !v.build.stuck ? `${esc(LINE_CARD.would(v.build.does.guests))}. ${(v.build.does.says ?? []).map((s) => `${esc(s.text)} `).join('')}` : ''}${c?.open !== undefined ? esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))) + '.' : ''}${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
@@ -115,7 +119,7 @@ function write(v: CoasterCardView, sure: boolean): string {
       `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure) +
       `<div class="dim">${c.open !== undefined ? esc(COASTER_CARD.best(Math.max(c.best, r.thrill))) + '.' : ''}</div>`
   }
-  return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + does + piece + hint + settings
+  return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + brakes + does + piece + hint + settings
 }
 const CSS = `
 .run-ride .run-photo{margin:2px auto 0;padding:5px 5px 1px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:198px}

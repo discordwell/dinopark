@@ -2,9 +2,9 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
-import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
+import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
-import { nestAt, onTheWay, openSide, sleeperAt, wayBays, wayMouth, waySpots } from '../breach/wayPlaces.ts'
+import { nestAt, onTheWay, openSide, ownWay, sleeperAt, wayBays, wayMouth, waySpots } from '../breach/wayPlaces.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
 import { YOUNG_OF, type Grown } from '../data/halls.ts'
@@ -12,7 +12,7 @@ import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { NEST, NETS, WAY_IDS, WAY_LAID, WAY_SHAPE, WAY_SIGN, type WayIn } from '../data/waysIn.ts'
+import { HOIST, NEST, NETS, WAY_IDS, WAY_LAID, WAY_SHAPE, WAY_SIGN, type WayIn } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -146,7 +146,12 @@ export function wayMoments(level: BreachLevel, b: BreachState, seconds: number, 
   const night: ZoneNight = b.rooms.zones[own.zone]!
   if (!below) {
     const off = distance(own.at, b.player.at)
-    if (night.thrownAt === undefined && off < CARRIES.to) every('calls', CARRIES.every, 2, () => ({ sound: CARRIES.sound[own.way], at: v3(own.at.x, groundAt(level, own.at) + CARRIES.high[own.way], own.at.z), volume: 1 }))
+    // 647: the hoist is heard from where it hangs, and as it goes.
+    const hoist = hoistAt(level)
+    if (hoist !== null) {
+      const t = b.tick / TICK_HZ, n = Math.floor(t / HOIST.every)
+      if (night.thrownAt === undefined && off < (n % 2 === 0 ? CARRIES.to : HOIST.near) && t - n * HOIST.every < WARNING.momentWindow) out.push({ key: `way:calls:${n}`, cue: { sound: 'way.hoist', at: v3(hoist.at.x, hoist.at.y + HOIST.wheel, hoist.at.z), volume: 1 } })
+    } else if (night.thrownAt === undefined && off < CARRIES.to) every('calls', CARRIES.every, 2, () => ({ sound: CARRIES.sound[own.way], at: v3(own.at.x, groundAt(level, own.at) + CARRIES.high[own.way], own.at.z), volume: 1 }))
     return out
   }
   const here = onTheWay(level, b.player), n = b.rooms.way
@@ -178,6 +183,29 @@ export function wayMoments(level: BreachLevel, b: BreachState, seconds: number, 
 }
 /** How far its sound carries over the ground, how often it comes, and what it is. */
 const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.brood', nets: 'way.bells', cable: 'lift.wheel' } as Readonly<Record<WayIn, SoundCue['sound']>>, /** So high over the ground it comes from. */ high: { feed: 2, nest: 2, nets: 2, cable: 8 } as Readonly<Record<WayIn, number>> } as const
+
+/** 647: where the hoist over the feed's way hangs (HOIST), its foot on the barn's floor, and the way its front looks: up the aisle. Null: the way is another, or it opens in no barn. */
+export function hoistAt(level: BreachLevel): { readonly at: Vec3; readonly facing: number } | null {
+  const own = ownWay(level)
+  if (own === null || own.way !== 'feed' || own.h.stall === undefined) return null
+  const { at, inside } = own.h.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
+  const p = { x: at.x + into.x * HOIST.inward, z: at.z + into.z * HOIST.inward }
+  return { at: v3(p.x, groundAt(level, p), p.z), facing: exact.atan2(-into.x, -into.z) }
+}
+/** The bulb that hangs before it. */
+export function hoistLamp(level: BreachLevel): LampView[] {
+  const h = hoistAt(level), { x, y, z, power } = HOIST.lamp
+  if (h === null) return []
+  const [c, s] = [exact.cos(h.facing), exact.sin(h.facing)]
+  return [{ key: 'way:hoist:lamp', at: v3(h.at.x + x * c + z * s, 0, h.at.z - x * s + z * c), lightY: h.at.y + y, colour: 0xffffff, on: true, light: { power, pool: 'hall' } }]
+}
+/** It as it is this tick; once the siren of the hall under it holds, it has come to rest where it was. */
+export function hoistNow(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, near: (p: Vec2) => boolean): EntityView[] {
+  const h = hoistAt(level)
+  if (h === null || b.rooms === undefined || !near(h.at)) return []
+  const thrown = b.rooms.zones[ownWay(level)!.zone]!.thrownAt, t = b.tick / TICK_HZ, rest = thrown === undefined ? Infinity : (Math.floor(thrown / TICK_HZ / HOIST.every) + 1) * HOIST.every - 0.01
+  return [entity('way:hoist', 'barn.hoist', h.at, { facing: h.facing, clip: 'on', clipTime: Math.min(t, rest) % (2 * HOIST.strokes * HOIST.every) })]
+}
 
 /** Its boards along the way from the gate, each on its two posts (journey/waySigns.ts lays them). */
 export const waySigns = (level: BreachLevel, near: (p: Vec2) => boolean): EntityView[] => {

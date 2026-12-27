@@ -176,6 +176,8 @@ function crate(press: ConstructorParameters<typeof Cut>[0]) {
   })
 }
 
+/** How high the foot of the lamp on the pipe hangs, metres. */
+const HUNG = 1.42
 /** A pipe up the tunnel's wall with a wheel on it, dented and bright where it has been struck; its back on the wall at -Z. */
 function pipe(press: ConstructorParameters<typeof Cut>[0], lamp = false) {
   const m = new Cut(press), high = 2.96, at = KNOCKER.high
@@ -191,8 +193,10 @@ function pipe(press: ConstructorParameters<typeof Cut>[0], lamp = false) {
   // Where it is struck the paint is off it.
   m.box('#d9b768', 0, at, 0.088, 0.1, 0.17, 0.024)
   m.box('#f1dca0', 0.012, at + 0.02, 0.1, 0.05, 0.07, 0.006)
-  if (lamp) m.at([0.46, 0, 0.12], 0.5, () => {
-    // A battery lamp put down upright, as they stand by the flares and on the hand truck.
+  // 646: his lamp hangs from a hook on it at a man's height, over what stands on the floor before it: it is what one sees of the pipe from where one first hears the knocks.
+  if (lamp) { m.box(iron, 0, HUNG + 0.66, 0, 0.23, 0.07, 0.23); m.beam(iron, [0, HUNG + 0.66, 0.06], [0.44, HUNG + 0.66, 0.12], 0.035); m.beam(iron, [0.44, HUNG + 0.68, 0.12], [0.44, HUNG + 0.58, 0.12], 0.03) }
+  if (lamp) m.at([0.44, HUNG, 0.12], 0.5, () => {
+    // A battery lamp, as they stand by the flares and on the hand truck.
     m.surface = tile.leaflet
     m.post(iron, 0, 0.07, 0, 0.12, 0.14)
     m.post('#c99a35', 0, 0.15, 0, 0.125, 0.03)
@@ -300,4 +304,4 @@ function sack(press: ConstructorParameters<typeof Cut>[0]) {
 }
 
 const KINDS = [tree, net, wings, crate, pipe, knocked, coat, grate, sack] as const
-export default define('prop.unasked', (press, variant) => (KINDS[variant] ?? tree)(press), (_clip, _t, variant) => (variant === 5 ? [[0.46, 0.42, 0.3, 3.2, undefined, 'sodium']] : []))
+export default define('prop.unasked', (press, variant) => (KINDS[variant] ?? tree)(press), (_clip, _t, variant) => (variant === 5 ? [[0.44, HUNG + 0.3, 0.32, 4, undefined, 'sodium']] : []))

@@ -114,7 +114,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   const last = motor.left <= J.last, stop = stopOf(motor), most = (m: PairMind): number => (!last || near(pairs.get(m.pack), stop) <= J.lives ? J.most : J.end)
   while (next.filter(fresh).length < (last ? J.most : J.pairs)) {
     const with_ = next.filter(byMotor).length
-    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= (alone ? JEEP.smash.seen : motor.metres) && with_ < most(x.m)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
+    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.m.looked === undefined && x.d <= (alone ? JEEP.smash.seen : motor.metres) && with_ < most(x.m)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (by === undefined) break
     say(by.m, 'bark')
     next[by.k] = joins(by.m, tick, spot(motor.at), false)

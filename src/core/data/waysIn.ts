@@ -7,6 +7,7 @@
  * it from the hall's door. Metres and seconds. Every number a [guess] that may be turned. Undo: WAY_OF empty.
  */
 import type { HeartId } from './areas.ts'
+import { HALL_SOUND } from './hallSound.ts'
 
 /** Under the barn's boards; through the burrow under the mother's nest; along the face of the gorge; over the high land in a cabin of the cable. In the order of the art's variants (src/assets/looks/brochure/ways). */
 export type WayIn = 'feed' | 'nest' | 'nets' | 'cable'
@@ -74,6 +75,14 @@ export const NETS = { near: 5, wakes: 2, settles: 0.3, every: 12.5, blows: 5.4, 
  * is up at once brings her: she stamps over him, the lamps go for `dark`, and what hunts overhead is called from `calls` metres. A heap is asleep again after `sleeps`.
  */
 export const NEST = { /** So far on from them, and they crying, she comes over him. */ leaves: 5.5, near: 3.4, wakes: 2.8, settles: 0.45, cries: 9, sleeps: 24, dark: 4.5, treads: [0.5, 1.5, 2.7] as readonly number[], calls: 60, again: 30 } as const
+
+/**
+ * feed: 647 (playtest far-11, 2026-12-27, a lift man: "the hoist that drew me here: heard all the time, close, and NEVER SEEN: I looked for it: minded that"): what is heard over the feed's way hangs over it, in the second barn's great
+ * stall, `inward` metres in from its half door, right under the ridge, so that it is seen down the whole of the aisle: a wheel, an endless chain, a belt that slaps, and a sack that goes up empty and comes down empty. Nobody is at it. It
+ * goes in strokes, one `every` so many seconds, each as long as its sound, `strokes` of them up and as many down; from within `near` metres every one is heard, from farther off every other. The heights of its wheel, of the chain's
+ * loose foot, and of the sack's hook at its lowest and highest, over the barn's floor. `lamp`: the bulb on a cord before it, in its own frame (+Z up the aisle): it lights the wheel from below and the sack as it goes by, and hardly the floor.
+ */
+export const HOIST = { /** No deeper: by night nothing is seen past some twenty metres, and at 17 it hung in the mist (looked at on the page). Nobody's head is in its way: at its lowest the sack is 2.3 m over the floor. */ inward: 6, every: 4.5, runs: HALL_SOUND.ways.hoist.seconds, slaps: HALL_SOUND.ways.hoist.slapAt, strokes: 4, near: 60, wheel: 10.9, foot: 3.1, low: 4.2, high: 9.4, lamp: { x: -1.9, y: 8.4, z: 1.7, power: 20 } } as const
 
 /**
  * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it

@@ -370,14 +370,10 @@ function standBuilding(draft: Draft, base: FbPark | null, b: FbBuilding, cells: 
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }
 
-/** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24). */
+/** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24); and that nobody of his ever had, while there is one (D389). */
 export function defaultName(park: FbPark): string {
-  const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name))
-  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
-    const name = ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!
-    if (!worn.has(name)) return name
-  }
-  return ANIMAL_NAMES[park.nextId % ANIMAL_NAMES.length]!
+  const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name)), names = ANIMAL_NAMES.map((_, i) => ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!).filter((n) => !worn.has(n))
+  return names.find((n) => !park.gone?.includes(n)) ?? names[0] ?? ANIMAL_NAMES[park.nextId % ANIMAL_NAMES.length]!
 }
 
 /** The park with one pen or building taken up and what only it used pruned: what a move starts from. */

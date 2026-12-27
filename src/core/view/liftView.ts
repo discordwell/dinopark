@@ -30,6 +30,8 @@ import { entity, v3 } from './parkPlan.ts'
 export const LIFT_CABIN = 256
 /** The brake's lever: how far it leans back while it holds and forward when it is off, radians (farther and its grip is in the boards of the front); its axle under the hand; the crank's turns to the whole of its winding. */
 const BRAKE = { on: -0.42, off: 0.13, axle: 0.6 } as const, CRANK_TURNS = 5
+/** The crank's arm folded down, radians of its turn. */
+const FOLDED = Math.PI / 2
 /** The head it wears: before its front, so large, and so low that he looks out over it (seen on the page: a frill stood in the middle of everything). */
 const HEAD = { out: 0.3, low: -0.75, scale: 0.66 } as const
 
@@ -40,9 +42,11 @@ export function liftNow(level: Pick<BreachLevel, 'own'>, b: Pick<BreachState, 'c
   return line < 0 || b.cables === undefined ? null : { line, c: level.own!.lines![line] as LiftLine, n: b.cables[line]! }
 }
 /** What its cabin does to the eye, and since when. */
-export const liftClip = (n: CableNight): { readonly clip: 'on' | 'open' | 'dead' | 'hold'; readonly since: boolean } => {
+export const liftClip = (n: CableNight): { readonly clip: 'on' | 'open' | 'board' | 'dead' | 'hold'; readonly since: boolean } => {
   switch (n.chair!.does) {
-    case 'stands': case 'there': return { clip: 'open', since: true }
+    // 629: he has just got in, and it swings under him.
+    case 'stands': return { clip: n.chair!.aboard === undefined ? 'open' : 'board', since: true }
+    case 'there': return { clip: 'open', since: true }
     case 'hangs': case 'held': return { clip: 'hold', since: true }
     case 'goes': return { clip: 'on', since: false }
     default: return { clip: 'dead', since: false }
@@ -63,6 +67,7 @@ function pushed(x: ChairNight, tick: number): { readonly tick: number; readonly 
 export function liftClock(n: CableNight, tick: number): number {
   if (!liftClip(n).since) return tick / TICK_HZ
   const x = n.chair!, by = pushed(x, tick)
+  if (x.does === 'stands' && x.aboard !== undefined) return x.aboard
   return by === null ? (tick - (x.since as number)) / TICK_HZ : by.clock + (tick - by.tick) / TICK_HZ
 }
 /** What a knock from below does to his look, radians up and down: it goes through his feet, and is over in half a second. */
@@ -84,10 +89,15 @@ export function liftEntities(level: BreachLevel, b: BreachState, heads: number):
   const now = liftNow(level, b)
   if (now === null) return []
   const { c, n, line } = now, x = n.chair!, pose = cabinNow(c, n, n.cabin), { clip } = liftClip(n), clipTime = liftClock(n, b.tick), sway = swayOf(clip, clipTime)
+  // How far the strap is off and its arm up: not till it hangs; from then on it is.
+  const hangs = x.does === 'hangs' ? (b.tick - x.since) / TICK_HZ : x.wound !== undefined ? Infinity : 0, share = (from: number, over: number): number => { const t = Math.max(0, Math.min(1, (hangs - from) / over)); return t * t * (3 - 2 * t) }
+  const strap = share(CHAIR.strap - 0.4, 0.4), free = share(CHAIR.strap, 0.5)
   const pull = x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0, out = [
     entity(`own:works:${line}`, 'line.works', v3(pose.x, pose.y, pose.z), { facing: pose.facing, variant: x.lit ? 1 : 0, clip, clipTime }),
     entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: BRAKE.on + (BRAKE.off - BRAKE.on) * pull }),
-    entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI }),
+    entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: FOLDED * (1 - free) + (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI }),
+    // 629 (playtest day-6: the crank "looks like the thing to use and gives no sign that it is not its turn"): till it hangs its arm is folded down and strapped; then the strap falls open and it comes up.
+    entity(`own:strap:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 2, clip: 'hold', clipTime: strap }),
   ]
   out.push(...claws(b, now, pose, sway))
   if (c.lift.head !== undefined) out.push(entity(`own:liftHead:${line}`, 'coaster.head', hung(pose, sway, 0, HEAD.low, CABIN.half.z + HEAD.out), { facing: pose.facing, scale: HEAD.scale, clip: null, variant: heads }))

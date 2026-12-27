@@ -97,7 +97,7 @@ export default define('person.guest', (press, variant) => {
     return { s, arm, leg }
   })
   figure.scale.set(0.91, 0.9, 0.76)
-  return instance(root, { idle: 2, walk: 0.92, run: 0.58, death: 1, wave: 1.4, panic: 0.62, flee: 0.48 }, (clip, t) => {
+  return instance(root, { idle: 2, walk: 0.92, run: 0.58, death: 1, wave: 1.4, panic: 0.62, flee: 0.48, sit: 2, hold: 1 }, (clip, t) => {
     const flee = clip === 'flee'
     // Enlarge only the flight pose on the day plan. Same silhouette,
     // six shared draws, no change to the batch key or walking scale.
@@ -120,6 +120,14 @@ export default define('person.guest', (press, variant) => {
         leg.position.y = 0.78 - 0.16 * stride * stride
         arm.rotation.x = s === 1 ? -0.39 : 0.68 + 0.53 * stride
         arm.rotation.z = s === 1 ? 2.72 + 0.18 * stride : -1.32 + 0.41 * stride
+        continue
+      }
+      // R439: a child on a seat, its legs before it; on a swing they are drawn in as it goes back and stretched as it goes forward, and its hands are on the ropes.
+      if (clip === 'sit' || clip === 'hold') {
+        leg.position.y = 0.78
+        leg.rotation.x = clip === 'sit' ? -1.32 + 0.05 * s * Math.sin(PI * t) : -1.02 - 0.58 * t
+        arm.rotation.x = clip === 'sit' ? -0.62 : -0.2
+        arm.rotation.z = s * (clip === 'sit' ? 0.05 : 2.78)
         continue
       }
       leg.rotation.x = s * (running ? 0.76 : 0.44) * stride
