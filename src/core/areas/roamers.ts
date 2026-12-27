@@ -7,7 +7,8 @@
  */
 import { PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import type { FbPen } from '../frontback/park.ts'
+import type { Cast, FbPen, FbPiece } from '../frontback/park.ts'
+import { castIs } from '../frontback/pieces.ts'
 import { theirs } from './empty.ts'
 import { areaOf, withArea, type Area, type Crate, type Head, type Isle, type Range, type Roamer } from './state.ts'
 
@@ -57,16 +58,23 @@ export function changed(area: Area, id: number, f: (who: Roamer) => Roamer): Are
 export function settledRange(r: Range): Range {
   const first = <K extends PreyKind | HunterKind>(is: (s: SpeciesId) => s is K): Head<K> | null => { const who = (r.named ?? []).map((n) => n.species).find(is); return who ? { kind: who, n: ofKind(r, who) } : null }
   const { founders, ...bare } = r, prey = r.prey ?? first(grazes), pack = r.pack ?? first(isHunterKind)
-  const led = r.prey ? founders : r.named?.filter((n) => n.species === prey?.kind).slice(-2).map((n) => n.genes ?? {})
+  const led = (r.prey && founders) ?? r.named?.filter((n) => n.species === prey?.kind).slice(-2).map((n) => n.genes ?? {})
   return { ...bare, prey, pack, ...(led?.length ? { founders: led } : {}) }
 }
 
+/** The statues of one that has no pen to keep them, cast already: they wait in that area's Garden, for nothing, as those of whoever stayed behind do (R329). */
+export function withStatues(area: Area, who: Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'had'>, casts: readonly Cast[], day: number): Area {
+  const { site } = area, from = site.nextPiece ?? 1, { species, name, coat, genes } = who
+  const boxes = casts.map((cast, i): FbPiece => { const { moment, ...is } = castIs(who, cast); return { id: from + i, kind: 'statue', spot: 0, turn: 'south', ink: 0, day, came: true, ...is, of: { pen: -1, species, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), ...(moment ? { moment } : {}) } } })
+  return boxes.length ? { ...area, site: { ...site, crated: [...(site.crated ?? []), ...boxes], nextPiece: from + boxes.length } } : area
+}
+
 /** Out of its crate and onto a range of an area. The herd takes after one of its own kind, as after the one before it; one of another kind is somebody among them; and a hunter hunts. */
-export function letLoose(area: Area, r: Range, crate: Crate): Area {
-  const { key: _key, at: _at, raised: _raised, ...animal } = crate, { species } = crate, joins = (h: Head<PreyKind | HunterKind> | null): boolean => h?.kind === species
+export function letLoose(area: Area, r: Range, crate: Crate, day: number): Area {
+  const { key: _key, at: _at, raised: _raised, casts, ...animal } = crate, { species } = crate, joins = (h: Head<PreyKind | HunterKind> | null): boolean => h?.kind === species
   const named = [...(r.named ?? []), { ...animal, id: area.site.nextId }]
   const next: Range = joins(r.prey) ? { ...r, named, prey: { ...r.prey!, n: r.prey!.n + 1 }, founders: [...(r.founders ?? []), crate.genes ?? {}].slice(-2) } : { ...r, named, ...(joins(r.pack) ? { pack: { ...r.pack!, n: r.pack!.n + 1 } } : {}) }
-  return withRange({ ...area, site: { ...area.site, nextId: area.site.nextId + 1 } }, settledRange(next))
+  return withStatues(withRange({ ...area, site: { ...area.site, nextId: area.site.nextId + 1 } }, settledRange(next)), crate, casts ?? [], day)
 }
 /** A lot of another kind may come to a herd of which everybody has a name: then theirs is the herd, and those run along. */
 export const makesRoom = (r: Range, what: 'prey' | 'pack'): Range => (r[what] && namelessIn(r, what) === 0 ? { ...(what === 'prey' ? bareOf(r) : r), [what]: null } : r)

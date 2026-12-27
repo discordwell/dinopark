@@ -1,6 +1,7 @@
 /** Who has a name keeps it, wherever it runs (R425; day-7, 2026-12-27: five of his let loose were "3 of 6 it feeds. Sell 1" a day later). */
 import { describe, expect, it } from 'vitest'
 import { cellOf } from '../frontback/park.ts'
+import { spotAt } from '../frontback/pieces.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { done, flat } from '../testing/nursery.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
@@ -41,6 +42,10 @@ describe('one let loose on a range', () => {
     expect(basil).toEqual({ ...was, id: basil.id })
     expect(range(free).founders).toEqual([crateOf(isle, 'Robin').genes, crateOf(isle, 'Basil').genes])
     expect(ownedOf(free, 3).find((o) => o.name === 'Robin')).toMatchObject({ who: 1, at: { kind: 'range', area: 'landing', pen: loose(free, 'Robin').id } })
+    // Robin's statue came in its crate, and waits in the Garden here.
+    expect(areaOf(free, 'landing')!.site.crated).toMatchObject([{ kind: 'statue', look: 2, came: true, of: { name: 'Robin', species: 'gallimimus' } }])
+    const stood = done(free, { do: 'site', area: 'landing', action: { type: 'decor', take: [], put: [{ kind: 'statue', spot: spotAt(4, 4), turn: 'south', look: 2, ink: 0, crate: areaOf(free, 'landing')!.site.crated![0]!.id }] } })
+    expect(areaOf(stood, 'landing')!.site.decor).toMatchObject([{ kind: 'statue', of: { name: 'Robin' } }])
     // Nobody else is given its name, and nobody mourns it.
     expect(namesWorn(free).has('Robin')).toBe(true)
     expect(livesAt(free, { area: 'landing', pen: basil.id })?.name).toBe('Basil')
@@ -125,6 +130,7 @@ describe('one let loose on a range', () => {
     const alone = act(both, { do: 'clear', area: 'landing', range: range(both).id, what: 'prey' }).isle, more = done(alone, { do: 'lot', area: 'landing', range: range(alone).id, kind: 'triceratops' })
     expect(looseIn(areaOf(more, 'landing')!).map((l) => l.who.name)).toEqual(['Robin', 'Basil', 'Nettle'])
     expect(range(more).prey!.kind).toBe('triceratops')
+    expect(range(more).founders).toEqual([{}])
     expect(namelessIn(range(more), 'prey')).toBe(range(more).prey!.n - 1)
     expect(guestsIn(range(more)).map((g) => g.name)).toEqual(['Robin', 'Basil'])
     // Everybody of the herd's kind fetched home, whoever is left there is the herd.

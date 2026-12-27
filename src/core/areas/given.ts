@@ -11,7 +11,7 @@ import type { Cast, FbPen } from '../frontback/park.ts'
 import type { Run } from '../running/state.ts'
 import { ownedOf } from './bred.ts'
 import type { Passed } from './day.ts'
-import { changed, looseWho } from './roamers.ts'
+import { looseWho, withStatues } from './roamers.ts'
 import { withArea, type Friend, type Given, type Isle, type ZooLeft } from './state.ts'
 
 /** Whom he said yes to, and about whom: by the name it has as the gate shuts, or had as it went. */
@@ -59,11 +59,11 @@ export function givenComes(isle: Isle): Passed {
   if (g.kind === 'museum') next = castAgain(next, g.who!)
   return { isle: next, happened: [{ kind: 'given', given: g, name: calledNow(isle, g) }] }
 }
-/** One more cast of it, to wait in the Garden with those that came along: with its pen, or in its crate. */
+/** One more cast of it, to wait in the Garden with those that came along: with its pen, or in its crate; of one that runs loose in the Garden itself. */
 function castAgain(isle: Isle, who: number): Isle {
   const more = <T extends { readonly casts?: readonly Cast[] }>(x: T): T => ({ ...x, casts: [...(x.casts ?? []), GOLD] })
   const area = isle.areas.find((a) => a.site.pens.some((p) => p.who === who))
   if (area) return withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p) => (p.who === who ? more(p) : p)) } })
   const loose = looseWho(isle, who)
-  return loose ? withArea(isle, changed(loose.area, loose.who.id, more)) : { ...isle, crates: isle.crates.map((c) => (c.who === who ? more(c) : c)) }
+  return loose ? withArea(isle, withStatues(loose.area, loose.who, [GOLD], isle.day)) : { ...isle, crates: isle.crates.map((c) => (c.who === who ? more(c) : c)) }
 }

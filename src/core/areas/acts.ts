@@ -590,7 +590,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       // A hunter wants something of its size to hunt there that nobody knows by name.
       if (isHunterKind(c.species) && !(huntsIn(c.species, r.prey) && namelessIn(r, 'prey') > 0)) return no({ code: 'nothing-to-eat' })
       if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
-      return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c)), crates: isle.crates.filter((x) => x !== c) }, 0)
+      return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c, isle.day)), crates: isle.crates.filter((x) => x !== c) }, 0)
     }
     case 'fetchHome': { const next = fetchedHome(isle, area, a.id); return next ? pay(next, 0) : no({ code: 'unknown', id: a.id }) }
     case 'clear': {
