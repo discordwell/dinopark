@@ -529,11 +529,22 @@ function mouthsOf(c: LandCrossing): Collider[] {
   })))
 }
 
-/** The trestles a long footbridge stands on, each a share of its length. */
-export function trestlesOf(c: Pick<LandCrossing, 'a' | 'b'>): readonly number[] {
-  const l = sqrt(square(c.b.x - c.a.x) + square(c.b.z - c.a.z))
-  const n = l < 11 ? 0 : whole(l / 7)
-  return Array.from({ length: n }, (_, i) => (i + 1) / (n + 1))
+/**
+ * The trestles a long footbridge stands on, each a share of its length. None has a leg before the mouth of a way up: 415 (playtest far-9, stuck there three times with two of them coming, and bitten: "I saw the stairs and could
+ * not step on them"), a leg stood a metre before the lowest step and half a metre off the wall, and whoever came along that wall ran in between. It stands a little farther along then, and where there is no room for it, not at all.
+ */
+export function trestlesOf(c: Pick<LandCrossing, 'a' | 'b' | 'half'>, ways: readonly LandWay[]): readonly number[] {
+  const [dx, dz] = [c.b.x - c.a.x, c.b.z - c.a.z], l = sqrt(square(dx) + square(dz))
+  const n = l < 11 ? 0 : whole(l / 7), M = LAND.up.mouth, ups = ways.filter(goesUp)
+  const free = (t: number): boolean => [-1, 1].every((s) => ups.every((w) => {
+    const p = { x: c.a.x + dx * t - (dz / l) * s * (c.half + 0.18), z: c.a.z + dz * t + (dx / l) * s * (c.half + 0.18) }, [foot, head] = [w.at[1]!, w.at[2]!], long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
+    const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long], along = (p.x - foot[0]) * ux + (p.z - foot[1]) * uz, off = Math.abs((p.z - foot[1]) * ux - (p.x - foot[0]) * uz)
+    return along < -M.before || along > M.in || off > w.half + M.beside
+  }))
+  return Array.from({ length: n }, (_, i) => (i + 1) / (n + 1)).flatMap((t) => {
+    for (let k = 0; k <= 12; k++) for (const s of k === 0 ? [0] : [1, -1]) { const at = t + (s * k * 0.3) / l; if (at > 0.12 && at < 0.88 && free(at)) return [at] }
+    return []
+  })
 }
 
 type Shape = Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>
@@ -545,7 +556,7 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   const on = (t: number, s: number): Vec2 => ({ x: c.a.x + ux * t - (uz / l) * s, z: c.a.z + uz * t + (ux / l) * s })
   const under = c.upper - LAND.deckThick
   const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id: `under:${c.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: c.lower - 1, to: c.upper } })
-  const legs = trestlesOf(c).flatMap((t, i) => [-1, 1].map((s): Collider => ({ id: `under:${c.id}:leg:${i}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: on(t, s * (c.half + 0.18)), radius: 0.16 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: under } })))
+  const legs = trestlesOf(c, g.land.ways).flatMap((t, i) => [-1, 1].map((s): Collider => ({ id: `under:${c.id}:leg:${i}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: on(t, s * (c.half + 0.18)), radius: 0.16 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: under } })))
   // By squares of its floor below: a wall between one that leaves room and one beside it, on ground that goes on into it, that leaves none (where a cut's edge stands, it stops you).
   const [n, m] = [max(1, Math.ceil(l / 0.4)), max(2, Math.ceil((2 * c.half) / 0.5))]
   const [dt, ds] = [1 / n, (2 * c.half) / m]
