@@ -309,7 +309,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   type Line = string | (() => string | null)
   interface Said { readonly who: HeartId | null; readonly line: Line; readonly seconds: number; readonly wish?: WishId; readonly by?: WishId; readonly as?: string }
   const wordsOf = (l: Line): string | null => (typeof l === 'string' ? l : l())
-  const waiting: Said[] = []
+  const waiting: Said[] = morn ? [{ who: null, line: SAY.mending, seconds: 8 }] : []
   /** The assistant's own voice, the zoo's (running/voice.ts): a line whose reason goes is taken back, and one that changes says what is so now. */
   const voice = createVoice({ react(text, seconds) { line$ = text === '' ? null : line$ && { ...line$, text, until: clock + seconds } }, reacting: () => line$?.text ?? null })
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
@@ -1117,7 +1117,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
   const crewWalk = createCrewWalk()
-  if (morn) say(null, SAY.mending, 8)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
   /** The pen whose animal was last heard as its card opened. */
