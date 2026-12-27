@@ -11,6 +11,7 @@ import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
+import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
 import { areaOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
 import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
@@ -19,6 +20,7 @@ import { PARTY, RESORT, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
+import { likeIt } from '../../core/frontback/brought.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
 import { hidesWanted } from '../../core/areas/pace.ts'
@@ -86,8 +88,9 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const isle = host.isle(), at = host.active()
     if (kept?.isle === isle && kept.at === at) return kept.park
     const area = areaOf(isle, at)!
-    const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day
-    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, lent(area, isle.day, isle.cashM)) }
+    const brought = isle.brought ? broughtLeft(isle) : undefined
+    const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day && kept.park.brought === brought
+    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, withBrought(isle, lent(area, isle.day, isle.cashM))) }
     return kept.park
   }
   const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
@@ -219,8 +222,8 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     row() {
       const kind = hand.holding(), area = areaOf(host.isle(), host.active())
       if (!area || !kind || kind === 'take' || !isHides(kind)) return null
-      const spots = [...new Set(rowNow(area, kind).rows.flat())]
-      return spots.length ? { priceM: spots.length * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
+      const spots = [...new Set(rowNow(area, kind).rows.flat())], plain = rowLaid(spots, kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
+      return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
     },
     dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }

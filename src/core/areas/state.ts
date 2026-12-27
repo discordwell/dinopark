@@ -17,7 +17,7 @@ import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
+import type { Attention, Brought, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
@@ -290,6 +290,8 @@ export interface ZooLeft {
   readonly drawings?: readonly Drawing[]
   /** Statues of animals that are not with him any more, and other pieces with his words on them (packing.ts `kept`): in crates on the landing. */
   readonly kept?: readonly FbPiece[]
+  /** The rest of its garden, in crates and cuttings (R420, frontback/brought.ts). */
+  readonly garden?: readonly Brought[]
 }
 
 export interface Isle {
@@ -315,6 +317,8 @@ export interface Isle {
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
   readonly drawings?: readonly Drawing[]
+  /** What came of the zoo's garden, as it was at the landing (brought.ts); absent where nothing did, and on an island from before it was brought (2026-12-27). */
+  readonly brought?: readonly Brought[]
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; /** The one letter more that counts guests is written once so many are here (R395): till then none lies there. */ readonly waits?: true; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (letterNow). */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
   /** Who else has written, until it is over; and those before him, the last of them last. */
