@@ -31,9 +31,9 @@ export const phraseSeconds = (record: number): number => CAMP_RECORDS[record]!.b
 
 export const CAMP_SOUND = {
   /** Hertz of its G; the horn it comes out of; how far the turntable is off true, cents, once a turn; the hiss under it; the scratch. */
-  waltz: { level: 0.3, hz: 196, horn: [430, 2700], wow: 14, turn: 1.35, hiss: 0.028, scratch: [0.3, 0.12], bass: 0.34, chord: 0.12 },
+  waltz: { level: 0.11, hz: 196, horn: [430, 2700], wow: 14, turn: 1.35, hiss: 0.028, scratch: [0.3, 0.12], bass: 0.34, chord: 0.12 },
   /** It hisses for so many seconds, and louder, before it has a note; that comes up from below, and somebody takes it off. */
-  kettle: { level: 0.34, hiss: 6.4, note: { from: 4.6, seconds: 2.6, hz: [1240, 1730], level: 0.13 }, every: 17 },
+  kettle: { level: 0.5, hiss: 6.4, note: { from: 4.6, seconds: 2.6, hz: [1240, 1730], level: 0.13 }, every: 17 },
   /** Heard from views no higher than this, half their height in metres, the nearer the louder, and no farther from the middle than this many of those. */
   near: { halfM: 105, off: 1.1, volume: [0.12, 0.5] },
 } as const
