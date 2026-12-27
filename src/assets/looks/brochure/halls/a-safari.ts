@@ -115,7 +115,6 @@ function shell(m: Cut) {
 }
 // The bindings follow the shape underneath, with two rope-tight waists.
 // One or two loose extremities keep them from looking like sacks of meal.
-export const RAIL = 6.45
 export function shroud(m: Cut, i: number) {
   const t = i % 2 ? 1 : -1, h = .52 + (i * 7 % 5) * .135, w = i % 3 === 1 ? .328 : .402
   const sheet = '#b5c2bc', seam = '#98a99e'

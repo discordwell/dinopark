@@ -42,8 +42,9 @@ export function behindEntities(level: BreachLevel, b: Night, room: ZoneRoom, z: 
       return piece(`egg:${t.i}`, { x: t.x + LAIN.x * c + LAIN.z * s, z: t.z - LAIN.x * s + LAIN.z * c }, LAIN.high, turn, { variant: EGG, roll })
     })
     case 'hooks': return LARDER.xs.flatMap((x, j) => LARDER.zs.flatMap((at, i): EntityView[] => {
-      const lift = liftOf(n, b.tick, j, i)
-      return lift >= 1 ? [] : [piece(`bundle:${j}:${i}`, { x, z: at }, RAIL.high + RAIL.up * lift, Math.PI, { variant: BUNDLE + i + j * LARDER.zs.length, roll: -Math.sign(x) * hookSwings(room, n, b.tick, at) })]
+      // It swings about the rail, out over the row; the piece's own place is the floor's under it.
+      const lift = liftOf(n, b.tick, j, i), roll = Math.sign(x) * hookSwings(room, n, b.tick, at)
+      return lift >= 1 ? [] : [piece(`bundle:${j}:${i}`, { x: x + RAIL.high * exact.sin(roll), z: at }, RAIL.high * (1 - exact.cos(roll)) + RAIL.up * lift, 0, { variant: BUNDLE + i + j * LARDER.zs.length, roll })]
     }))
     case 'tree': {
       const at = { x: TRUNK.x + LANTERN.out * exact.sin(LANTERN.turn), z: TRUNK.z + LANTERN.out * exact.cos(LANTERN.turn) }, T = BEHIND.tree

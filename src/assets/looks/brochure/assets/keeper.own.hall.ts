@@ -1,4 +1,5 @@
 import { Cut, define, instance } from '../kit.ts'
+import { rainfall } from '../halls/a-high.ts'
 import { drawn, hall } from '../halls/index.ts'
 import { BASIN } from '../../../../core/data/halls.ts'
 
@@ -15,6 +16,10 @@ export default define('keeper.own.hall', (press, variant) => {
   const l = new Cut(press)
   hall.looks(l)
   const head = l.finish(false)
-  root.add(head)
-  return instance(root, { idle: 1, on: 1 }, (clip, t) => { head.visible = clip === 'on'; head.position.set(-2.6 * (1 - t), GRATE - 0.12, BASIN.z) })
+  // R418: and the rain it takes from the basin, by degrees: the fewer streaks, the farther over it is.
+  const r = new Cut(press)
+  rainfall(r)
+  const rain = r.finish(false)
+  root.add(head, rain)
+  return instance(root, { idle: 1, on: 1 }, (clip, t) => { const over = clip === 'on' ? t : 0; head.visible = over > 0; head.position.set(-2.6 * (1 - over), GRATE - 0.12, BASIN.z); rain.visible = over < 0.6; rain.scale.set(1 - over, 1, 1) })
 }, (clip, t, variant) => hall.shellLamps(drawn(variant), clip === 'on' ? 0 : t, clip === 'on' ? t : 0).map((l) => [...l]))

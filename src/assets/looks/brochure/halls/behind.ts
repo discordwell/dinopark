@@ -7,7 +7,7 @@ import { type Cut, PI } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { flat, lit, sides } from './a-common.ts'
 import { egg } from './a-hatchery.ts'
-import { RAIL, shroud } from './a-safari.ts'
+import { shroud } from './a-safari.ts'
 import { HANGS, swinging } from './a-woods.ts'
 
 const RED = '#a8402c', TEETH = 40
@@ -58,10 +58,10 @@ function card(m: Cut): void {
 
 /**
  * The pieces that move, by their variant in `keeper.behind`: 0 the scale's hand, a metre long, its pivot the origin, pointing up at rest; 1 an egg, lying; 2 the old woods' lantern on its hook, burning;
- * 3 the time clock's small lamp, burning; 4 a card on the floor; from 10 the larder's bundles, each hung from its rail.
+ * 3 the time clock's small lamp, burning; 4 a card on the floor; from 10 the larder's bundles, over the floor's place under them (a pivot up at their rail would be over the ground, and nothing over that is drawn below: fpScreen.ts `roof`).
  */
 export const moves = (m: Cut, variant: number): void => {
-  if (variant >= 10) return m.at([0, -RAIL, 0], 0, () => shroud(m, variant - 10))
+  if (variant >= 10) return shroud(m, variant - 10)
   switch (variant) {
     case 0:
       m.tri(K.soot, [-0.13, -0.16, 0.1], [0.13, -0.16, 0.1], [0, 0.86, 0.1])

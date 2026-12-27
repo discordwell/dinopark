@@ -72,7 +72,16 @@ describe('every hall', () => {
     expect(steps.at(-1)).toBe('goes')
   })
 
-  it('has another than every other', () => expect(new Set(Object.values(OWN_OF)).size).toBe(HALL_IDS.length))
+  // Seen on the page, 2026-12-27: the larder's bundles, hung by a pivot up at their rail, were gone. What has its place over the ground is not drawn while he is below it (fpScreen.ts `roof`).
+  it('has every piece of it placed under the ground, where it is drawn', () => {
+    for (const area of HALL_IDS) {
+      const act = goes(atSiren(area, { left: true }), 6, { use: true }).act, v = breachView(act, []), own = v.entities.filter((e) => e.key.includes(':behind:'))
+      if (area === 'safari') expect(own).toHaveLength(12)
+      for (const e of own) expect(e.at.y, `${area}: ${e.key}`).toBeLessThan(-1 - v.room!.deeper)
+    }
+  })
+
+  it('has another than every other',() => expect(new Set(Object.values(OWN_OF)).size).toBe(HALL_IDS.length))
 
   it('takes the light at the cliffs, whichever siren it is, and nowhere else', () => {
     for (const area of HALL_IDS) for (const siren of [undefined, 'answered', 'nobody'] as const) {
