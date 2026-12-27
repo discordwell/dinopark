@@ -283,12 +283,21 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
   /** Until when, on the clock, the crew says that one of them is to be clicked first. */
   let whom = -1
-  /** The card at a point of this screen's own picture. */
-  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => {
+  /** Whether a point of this screen's own picture is on a thing of its bar. */
+  const isOn = (el: HTMLElement, p: { x: number; y: number }): boolean => {
     let x = 0, y = 0
     for (let at: HTMLElement | null = el; at && at !== root; at = at.offsetParent as HTMLElement | null) { x += at.offsetLeft; y += at.offsetTop }
     return p.x >= x && p.x <= x + el.offsetWidth && p.y >= y && p.y <= y + el.offsetHeight
-  })
+  }
+  /** The card at such a point. */
+  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => isOn(el, p))
+  /**
+   * 530 (far-11, 2026-12-27: the first press on EVACUATE "was refused and did not say why"): as the glass comes up it hangs in a layer that no pointer reaches, and a button waited there for a click of the page's that
+   * never came. So these two are pressed as the cards are, by where they look to be. `answered`: the one just pressed so; the page's own click on it, if there is one after all, is the same press.
+   */
+  let answered: HTMLElement | null = null
+  const presses = (el: HTMLElement): void => { if (el === bar.evacuate) give({ kind: 'evacuate' }); else give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }) }
+  const clicked = (el: HTMLElement): void => { if (answered !== el) presses(el); answered = null }
   const onDown = (ev: PointerEvent): void => {
     if (!holder.contains(ev.target as Node)) return
     // While the chair turns there is nothing under the hand: heard, and no more.
@@ -297,6 +306,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const may = means(ev), p = may.find((q) => cardAt(q) !== undefined || unitNear(q) !== null || beastNear(q) !== null) ?? may[0]!, here = { x: ev.clientX, y: ev.clientY }
     point = p
     page = here
+    answered = null
+    if (rising() && ev.button === 0) {
+      const button = [bar.evacuate, bar.arms].find((el) => may.some((q) => isOn(el, q)))
+      if (button) { answered = button; presses(button); return }
+    }
     const card = rising() ? cardAt(p) : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {
       const id = Number(card.dataset.unit)
@@ -342,8 +356,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (usable(id)) choice.press(id)
     else if (ev.key === 'Escape') { held = null; choice.letGo() }
   }
-  bar.arms.addEventListener('click', () => give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }))
-  bar.evacuate.addEventListener('click', () => give({ kind: 'evacuate' }))
+  for (const el of [bar.arms, bar.evacuate]) el.addEventListener('click', () => clicked(el))
   /** He goes back to his desk: what is left of it is worked out at once, to the end it would have had. */
   bar.leave.addEventListener('click', () => {
     if (beat !== 'fight' || big || e.beasts.some(loose)) return
