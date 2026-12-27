@@ -243,10 +243,10 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
 /** The cells a footprint covers, or the first reason it cannot stand there. */
 function footprint(park: FbPark, corner: number, side: number, isPen: boolean): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
-  const cells = squareCells(corner, side), { kind, terrain } = park, maxX = maxXOf(park)
+  const cells = squareCells(corner, side), { kind, terrain } = park
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
-    if (xOf(c) > maxX) return { code: 'parcel-closed', cell: c }
+    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
     if (!groundTakes(terrain[c]!, isPen)) return { code: 'ground', cell: c }
     if (kind[c] !== KIND.free) return { code: 'occupied', cell: c }
   }

@@ -244,7 +244,7 @@ export function heldCorner(park: FbPark, held: Held, cell: number, turn: Turn): 
   const corner = cornerAt(cell, sideOfHeld(park, held))
   if (held.kind === 'stake') return nearestOf(iceAge(park).corners, corner) ?? corner
   // Off our land the ghost stays under the pointer and says so (stranger N: it "snaps back to its old spot with no label").
-  if (xOf(cell) > maxXOf(park)) return corner
+  if (!inParcel(park, cell)) return corner
   const fits = fitCorners(park, held, turn)
   if (fits.includes(corner)) return corner
   const near = nearestOf(fits, corner)

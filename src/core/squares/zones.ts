@@ -2,7 +2,7 @@
  * Zones on the island's grid (R449, data/squares.ts): which squares a zone has, whether some squares can be one, what they are large enough for and what they cost. The day's rules, the
  * page's grid and the night's roads all read a zone as `ZoneOn`. Pure.
  */
-import { HEART, KINDS, SQUARE_M, zoneOf, type HeartId, type Kind } from '../data/areas.ts'
+import { HEART, KINDS, SQUARE_M, areaSpec, zoneOf, type AreaSpec, type HeartId, type Kind } from '../data/areas.ts'
 import { BLOCK, GRID, LAND_M, SQUARES, SQUARES_MOST, SQUARE_CELLS, USE, USES, colOf, rowOf, squareAt, squareIs, type SquareLand, type Use } from '../data/squares.ts'
 import type { Turn } from '../frontback/park.ts'
 
@@ -11,16 +11,14 @@ export interface ZoneOn {
   readonly id: HeartId
   readonly squares: readonly number[]
   readonly halt: { readonly x: number; readonly y: number; readonly turn: Turn }
+  /** Its ground; absent: its kind's. */
+  readonly land?: AreaSpec['land']
 }
 
-/** Where the zone each kind is known by lies when nothing else is said of it: whole blocks of six, for the tests and the scripted players that name a zone by its kind alone. The landing's is the game's own. */
-const USUAL: Readonly<Record<Kind, readonly [x: number, y: number]>> = {
-  landing: [0, 3], stables: [3, 2], safari: [0, 5], aviary: [2, 0], hatchery: [7, 2], high: [5, 0], woods: [8, 0], townroad: [7, 5], resort: [3, 5],
-}
-/** The north-west square of a zone's site. It may lie off the grid's edge. */
-export const blockOf = (id: HeartId): { readonly x: number; readonly y: number } => { const { kind, at } = zoneOf(id); return at ?? { x: USUAL[kind][0], y: USUAL[kind][1] } }
-/** The same in metres of the island: where the site's cell 0 begins. */
-export const siteAt = (id: HeartId): { readonly x: number; readonly z: number } => { const b = blockOf(id); return { x: b.x * SQUARE_M, z: b.y * SQUARE_M } }
+/** Where a zone's site begins on the island, metres: its cell 0. */
+export const siteAt = (id: HeartId): { readonly x: number; readonly z: number } => areaSpec(id)
+/** The same in squares: the north-west one of its block, which may lie off the grid's edge. */
+export const blockOf = (id: HeartId): { readonly x: number; readonly y: number } => { const s = siteAt(id); return { x: s.x / SQUARE_M, y: s.z / SQUARE_M } }
 /** Every square of a block, on the grid or off it (-1). */
 export const blockSquares = (b: { readonly x: number; readonly y: number }): readonly number[] => Array.from({ length: SQUARES_MOST }, (_, i) => squareAt(b.x + (i % BLOCK.w), b.y + Math.floor(i / BLOCK.w)))
 /** A zone named by its kind alone: its whole block, its kind's own halt. */

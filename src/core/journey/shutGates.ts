@@ -2,24 +2,18 @@
  * R381: where on a road the entrance of an area stands that is his and not one of the night's: where the printed map has it, as near as the ground lets it (data/dear.ts). A road out here is a fifth of the
  * printed one and its arms part once, so the place is found the way his pen's is (paper/onIsle.ts), the other way round. From the road's spec and how it lies alone. Pure.
  */
-import type { Goal, RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
-import { TOWN } from '../data/areas.ts'
+import type { RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
 import { SHUT_GATE as S } from '../data/dear.ts'
-import { haltAt, isleRoads } from '../data/isleRoads.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { onThing } from '../breach/wayBodies.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { alongRoads } from '../paper/isle.ts'
 import { together } from '../paper/onIsle.ts'
+import { wayBetween, waysFor } from './place.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { beside } from './roadPosts.ts'
-
-const haltOf = (g: Goal): Vec2 => (g === 'town' ? { x: TOWN.x - 160, z: TOWN.z } : { x: haltAt(g)[0], z: haltAt(g)[1] })
-/** The way by the island's roads from one area's halt to another's, or to the town. */
-export const wayBetween = (from: Goal, to: Goal): readonly Vec2[] => alongRoads(isleRoads([from, to]).map((l) => l.map(([x, z]) => ({ x, z }))), haltOf(from), haltOf(to))
 
 const across = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 /** A place of a gate's own frame on the ground. */
@@ -33,7 +27,7 @@ const steps = (from: number, to: number, every: number): number[] => { const n =
 
 export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): readonly ShutGate[] {
   if (spec.shut === undefined || spec.shut.length === 0) return []
-  const ways = spec.to.map((to) => wayBetween(spec.from, to)), shared = lies.fork === null ? 0 : together(ways), out: ShutGate[] = [], { min, max } = ROAD_GROUND
+  const ways = spec.to.map((to) => wayBetween(spec, to)), shared = lies.fork === null ? 0 : together(ways), out: ShutGate[] = [], { min, max } = ROAD_GROUND
   const fits = (g: Pick<ShutGate, 'at' | 'yaw'>, off: number): boolean => {
     if (lies.ends.some((e) => distance(e.at, g.at) < S.clear.ends) || (lies.fork !== null && distance(lies.fork, g.at) < S.clear.fork) || out.some((o) => distance(o.at, g.at) < S.clear.each)) return false
     const ground = steps(-S.half, S.half, 6).flatMap((x) => steps(-S.deep, 1, 6).map((z) => byGate(g, x, z))), way = [-3, 0, 3].flatMap((x) => steps(2, off - 5, 4).map((z) => byGate(g, x, z)))
@@ -41,7 +35,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
       && [...ground, ...way].every((p) => kept.every((k) => distance(k.at, p) > k.radius + 0.6)) && way.every((p) => offLine(lies.river, p).d > S.clear.river)
   }
   for (const { area, dear } of spec.shut) {
-    const halt = haltOf(area)
+    const halt = waysFor(spec).halt(area)
     lies.lines.forEach((line, arm) => {
       const o = offLine(ways[arm]!, halt), far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
       if (o.d > S.passes || o.along < S.clearIsle || far - o.along < S.clearIsle) return

@@ -139,7 +139,7 @@ export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly k
       : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
 
 /** Who speaks for a heart, and what each asks for. */
-export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
+export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper', resort: 'Hotel manager' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
 const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game hunter', rexHead: 'Big game hunter' }
 export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[kindOf(heart)]
@@ -423,6 +423,7 @@ export const HEART_SAYS: Readonly<Record<Kind, string>> = {
   high: 'Rock, wind and a view. Nobody has built anything here, and nobody will tell you what to.',
   woods: 'Old trees with ground between them. Nothing stands here but what you put here.',
   townroad: 'The last ground before the town, and the dearest of the three. Bare, and all yours.',
+  resort: 'A hotel of forty beds.',
 }
 /** The areas nobody has built a heart in yet. */
 export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {

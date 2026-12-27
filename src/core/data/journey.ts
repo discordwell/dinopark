@@ -21,16 +21,16 @@ export const HALL = {
 
 /** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
 const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
-  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
+  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road', resort: 'Resort',
 }
 
-/** The same for the second of its kind and those after it, with its number: nine letters with it. */
-const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+/** The same for a zone he laid out himself and gave no name: nine letters with its number, which it has from the second of its kind on. */
+const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
 /** What stands over a gate: what he called the zone, or its kind. */
 export function gateName(to: Goal | 'road', names?: ZoneNames): string {
   if (to === 'town' || to === 'road') return GATE_NAMES[to]
   const { kind, n, at } = zoneOf(to)
-  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : `${GATE_NTH[kind]} ${n}`)
+  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : n === 1 ? GATE_NTH[kind] : `${GATE_NTH[kind]} ${n}`)
 }
 
 /** How a bolt of the siren's machine is told its area (keeper.clear's variant): two digits each, its kind from 1 and eight more for every one of its kind before it. */

@@ -11,7 +11,7 @@ import { areaOrder, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 const TOWNS: CampKind = 'kite'
 /** Whose place an area's is, where two do not want the same: they dance by the steps before the stables, and the painter has the weather mast before him. */
 const OWN: Readonly<Record<Kind, CampKind>> = {
-  landing: 'kettle', aviary: 'kettle', high: 'easel', woods: 'easel', stables: 'gramophone', hatchery: 'kettle', safari: 'gramophone', townroad: 'kettle',
+  landing: 'kettle', aviary: 'kettle', high: 'easel', woods: 'easel', stables: 'gramophone', hatchery: 'kettle', safari: 'gramophone', townroad: 'kettle', resort: 'gramophone',
 }
 const OTHERS: readonly CampKind[] = ['kettle', 'gramophone', 'easel']
 

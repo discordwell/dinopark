@@ -27,7 +27,7 @@ const COUNTRY: Readonly<Record<'shore' | 'meadow' | 'plain' | 'cliff' | 'high' |
 
 /** The country from the gate he comes out of on: the area's he leaves, then that of where he is going. */
 export function countryOf(spec: RoadSpec): readonly LandCharacter[] {
-  const of = (h: HeartId): LandCharacter => COUNTRY[areaSpec(h).land]
+  const of = (h: HeartId): LandCharacter => COUNTRY[spec.zones?.find((z) => z.id === h)?.land ?? areaSpec(h).land]
   const to = spec.to[0]!
   const first = of(spec.from), then = to === 'town' ? 'garden' : of(to)
   return first === then ? [first, first === 'wood' ? 'heaps' : 'wood'] : [first, then]

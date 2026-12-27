@@ -5,15 +5,14 @@
  * functions of the island alone.
  */
 import { WILD } from '../data/control.ts'
-import { LOST, SPOTS, areaSpec, type SpotId } from '../data/areas.ts'
+import { LOST, SPOTS, type SpotId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
-import { H, W, type FbPen } from '../frontback/park.ts'
-import { CELL_WORLD_METRES } from '../data/scale.ts'
+import type { FbPen } from '../frontback/park.ts'
 import { emptyOf, fitsIn, movedIn, theirs } from './empty.ts'
 import type { Passed } from './day.ts'
-import { areaOf, withArea, type Area, type Crate, type Happened, type Isle, type Lost } from './state.ts'
+import { areaOf, areaUnder, withArea, type Area, type Crate, type Happened, type Isle, type Lost } from './state.ts'
 
 /** What sending for one costs, $M. */
 export const fetchM = (species: SpeciesId): number => Math.round((LOST.fetchM + LOST.fetchShare * FB_SPECIES[species].priceM) * 2) / 2
@@ -36,7 +35,7 @@ export function gotAway(isle: Isle, area: Area, pens: readonly FbPen[]): Isle {
 }
 
 /** Whether a place on the wild ground is ours by now: nobody else would be there to see. */
-const isOurs = (isle: Isle, at: { readonly x: number; readonly z: number }): boolean => isle.areas.some((a) => { const s = areaSpec(a.id); return at.x >= s.x && at.x < s.x + W * CELL_WORLD_METRES && at.z >= s.z && at.z < s.z + H * CELL_WORLD_METRES })
+const isOurs = (isle: Isle, at: { readonly x: number; readonly z: number }): boolean => areaUnder(isle, at) !== undefined
 /** Where one is seen: a place of the wild ground nobody else of ours was seen at, by its number. */
 function spotFor(isle: Isle, l: Lost): SpotId {
   const free = SPOTS.filter((s) => !isOurs(isle, s)), taken = new Set((isle.lost ?? []).flatMap((x) => (x.seen ? [x.seen.at] : []))), left = free.filter((s) => !taken.has(s.id))

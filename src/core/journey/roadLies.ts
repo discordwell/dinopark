@@ -8,7 +8,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { placeOnIsle } from './place.ts'
+import { placeOnIsle, waysFor } from './place.ts'
 import { evenly, metresOf, offLine, pointAlong, unit, yawAlong } from './roadLine.ts'
 
 const L = ROAD_LIES
@@ -66,9 +66,9 @@ function bent(rng: Rng, a: Vec2, out: Vec2, b: Vec2, inn: Vec2 | null): Vec2[] {
 
 export function roadLies(spec: RoadSpec): Lies {
   const rng = createRng(spec.seed).fork('road')
-  const here = placeOnIsle(spec.from)
+  const isle = waysFor(spec), here = placeOnIsle(isle, spec.from)
   // Each arm the way its place lies on the island; two that lie the same way are opened out.
-  const ways = spec.to.map((g) => unit(sub(placeOnIsle(g), here)))
+  const ways = spec.to.map((g) => unit(sub(placeOnIsle(isle, g), here)))
   const mean = unit(ways.reduce(add, { x: 1e-6, z: 0 }))
   const angle = (v: Vec2): number => { const a = exact.atan2(v.z, v.x) - exact.atan2(mean.z, mean.x); return exact.atan2(exact.sin(a), exact.cos(a)) }
   const order = ways.map((_, i) => i).sort((a, b) => angle(ways[a]!) - angle(ways[b]!) || a - b)

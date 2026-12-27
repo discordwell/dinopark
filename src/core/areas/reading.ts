@@ -4,7 +4,7 @@
  * resort, goes by road to an area and does one thing there; so the guests are the least of the seats, the rooms and
  * those who want to come. A pure function of the island, kept once a value.
  */
-import { AREAS, BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, zoneOf, areaSpec, type AreaId, type HeartId } from '../data/areas.ts'
+import { BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, type HeartId } from '../data/areas.ts'
 import { FURNITURE, SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -20,7 +20,6 @@ import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { distance } from '../geom/vec2.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
@@ -31,29 +30,11 @@ import { reachShare, wordShare } from '../running/sights.ts'
 import { groundOf, lent, pieceCells, resortDoor } from './site.ts'
 import { RAIL_ID, boardAt, setsOut } from './walks.ts'
 import { breedOf } from './bred.ts'
-import type { Area, Bred, Breed, Isle, Range, Resort } from './state.ts'
+import { waysOn, type Area, type Bred, type Breed, type Isle, type Range, type Resort } from './state.ts'
 
 /** How far a voice carries to a resort's windows, squares, and the share of its rooms a deep one empties, two copies (R290). [guess] */
 const VOICE = { cells: 3, empties: 0.3 } as const
 
-const own = (id: AreaId): boolean => id !== 'lake' && zoneOf(id).at !== null
-const nearestInPlan = (id: AreaId): AreaId => { const s = areaSpec(id); return AREAS.reduce((a, b) => (distance(b, s) < distance(a, s) ? b : a)).id }
-const roadsOut = (id: AreaId): readonly AreaId[] => (own(id) ? [nearestInPlan(id)] : areaSpec(id).roads)
-/** Roads between two areas: 0 for the same one. */
-const hopsOf = new Map<AreaId, ReadonlyMap<AreaId, number>>()
-export function roadHops(from: AreaId, to: AreaId): number {
-  // One with a place of its own hangs on the plan's nearest.
-  if (own(to)) return from === to ? 0 : roadHops(from, nearestInPlan(to)) + 1
-  let m = hopsOf.get(from)
-  if (!m) {
-    const d = new Map<AreaId, number>([[from, 0]])
-    const queue: AreaId[] = [from]
-    for (const at of queue) for (const n of roadsOut(at)) if (!d.has(n)) { d.set(n, d.get(at)! + 1); queue.push(n) }
-    m = d
-    hopsOf.set(from, m)
-  }
-  return m.get(to) ?? ROAD.share.length - 1
-}
 const roadShare = (hops: number): number => ROAD.share[Math.min(hops, ROAD.share.length - 1)]!
 
 /** The cells where the planes or the guns are heard. */
@@ -427,9 +408,9 @@ export function readIsle(isle: Isle): IsleReading {
   const rooms = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0), 0)
   // Whoever comes for an area sleeps in the rooms nearest to it, and those left over a middling way off: so a resort
   // never sends a guest away wherever it stands, and one near what people come for brings more.
-  const roadTo = (id: HeartId, need: number): number => {
-    if (rooms === 0 || need <= 0) return roadShare(roadHops('landing', id))
-    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(roadHops(a.area.id, id)) }))
+  const { steps } = waysOn(isle), roadTo = (id: HeartId, need: number): number => {
+    if (rooms === 0 || need <= 0) return roadShare(steps('landing', id))
+    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(steps(a.area.id, id)) }))
     near.sort((a, b) => b.share - a.share)
     let left = need, sum = 0
     for (const n of near) {

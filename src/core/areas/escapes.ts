@@ -21,10 +21,10 @@ import { huntOf } from './hunt.ts'
 import { fieldOf } from './night.ts'
 import { ownDayNow } from './ownDay.ts'
 import { parted } from './names.ts'
-import { roadHops, underNet } from './reading.ts'
+import { underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
-import { withArea, areaOf, type Area, type Isle } from './state.ts'
+import { withArea, areaOf, waysOn, type Area, type Isle } from './state.ts'
 
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
 export const talkOf = (isle: Isle, tick: number): number => (isle.talk ? 1 + isle.talk.share * Math.max(0, 1 - (tick - isle.talk.from) / isle.talk.ticks) : 1)
@@ -128,7 +128,7 @@ function drawn(isle: Isle, tick: number): { readonly area: HeartId; readonly cas
 export function roadTo(isle: Isle, area: HeartId): number {
   const staffed = (id: HeartId): boolean => { const a = areaOf(isle, id)!; return buildingsOf(a.site, 'station').length > 0 || buildingsOf(a.site, 'control').length > 0 }
   if (staffed(area)) return 0
-  const hops = Math.min(...isle.areas.filter((a) => a.id !== area && staffed(a.id)).map((a) => roadHops(areaSpec(a.id).id, area)))
+  const hops = Math.min(...isle.areas.filter((a) => a.id !== area && staffed(a.id)).map((a) => waysOn(isle).steps(a.id, area)))
   return (Number.isFinite(hops) ? hops : 2) * ISLE_ESCAPE.roadSeconds
 }
 
