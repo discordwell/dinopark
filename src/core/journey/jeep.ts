@@ -10,7 +10,7 @@ import type { InJeep, JeepEvent, JeepNight, JeepWant, RoadLevel } from '../../co
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, Tick } from '../../contract/ids.ts'
 import type { MadeSound } from '../../contract/prowl.ts'
-import { JEEP as J, JEEP_GIFTS, ROAD_LIES } from '../data/journey.ts'
+import { CARS, JEEP as J, JEEP_GIFTS, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
@@ -20,6 +20,7 @@ import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
+import { carOf, hasWiper } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
@@ -234,13 +235,14 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     const turns = over !== true && asks && (asked !== true || (n.coughed !== undefined && seconds(b, n.coughed as number) >= J.key.again))
     if (turns) say(s.id, 'turns')
     if (over !== true && !turns) { set(s.id, held); return b }
-    const turned = n.turned + TICK_SECONDS
-    if (n.turned < J.key.cough && turned >= J.key.cough) { say(s.id, 'coughs'); set(s.id, { ...held, turned, coughed: b.tick }); return b }
-    if (turned < J.key.seconds) { set(s.id, { ...held, turned, over: true }); return b }
+    // R418: it coughs once in a night, under the first he drives; every other starts at the first turn.
+    const turned = n.turned + TICK_SECONDS, first = carOf(road) === 0, starts = first ? J.key.seconds : CARS.once
+    if (first && n.turned < J.key.cough && turned >= J.key.cough) { say(s.id, 'coughs'); set(s.id, { ...held, turned, coughed: b.tick }); return b }
+    if (turned < starts) { set(s.id, { ...held, turned, over: true }); return b }
     say(s.id, 'catches')
     const o = nearestArm(road, n.at), { asks: _asks, coughed: _coughed, ...runs } = held
-    const draws = road.spec.late === 0 ? { draws: { hand: o.off > 0.5 ? -1 as const : o.off < -0.5 ? 1 as const : ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
-    set(s.id, { ...runs, ...draws, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
+    const draws = (road.spec.cars?.drove ?? road.spec.late) === 0 ? { draws: { hand: o.off > 0.5 ? -1 as const : o.off < -0.5 ? 1 as const : ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
+    set(s.id, { ...runs, ...draws, ...(hasWiper(road) ? { wipes: b.tick } : {}), runs: true, turned: J.key.seconds, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
     return b
   }
   if (pressed && still && n.turned >= J.key.seconds + J.key.settles) return leave()
@@ -292,10 +294,10 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   let next: JeepNight = { ...kept, ...(draws === undefined ? {} : { draws }), turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: now_ }
 
   // ---- what stands across the road
-  if (met === undefined && on && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
+  if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
   // ---- the end of its road
-  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, 'stops') }
+  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
   const moved = now()
   const seat = onJeep(next, J.seat)
@@ -350,13 +352,13 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
   const id = b.jeeps?.findIndex((n) => n.runs || (n.dead !== undefined && seconds(b, n.dead as number) < J.calls.after)) ?? -1
   if (id < 0) return undefined
   const n = b.jeeps![id]!, pace = n.road?.pace ?? 0
-  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(level.road!.fork === null || n.road === undefined || n.road.back === true ? {} : { fork: offLine(level.road!.lines[0]!, level.road!.fork).along - n.road.along }), ...(n.sill === undefined ? {} : { sill: n.sill.actor }) }
+  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(level.road!.fork === null || n.road === undefined || n.road.back === true ? {} : { fork: offLine(level.road!.lines[0]!, level.road!.fork).along - n.road.along }), ...(n.sill === undefined ? {} : { sill: n.sill.actor }), ...(level.road !== undefined && carOf(level.road) !== 0 ? { quiet: true as const } : {}) }
 }
 /** Metres to what stops it; going back the way it came, nothing does. */
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => (n.road!.back === true ? Infinity : level.road!.blocks[n.road!.arm]!.along - n.road!.along)
 
 /** The starter and the horn, as far as an animal hears them. */
-export const jeepHeard = (events: readonly GameEvent[]): readonly MadeSound[] => events.flatMap((e): readonly MadeSound[] => (e.kind !== 'jeep' ? [] : e.what === 'horn' ? [{ kind: 'horn', at: e.at, metres: J.horn.metres }] : e.what === 'turns' || e.what === 'coughs' ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []))
+export const jeepHeard = (events: readonly GameEvent[], road?: RoadLevel): readonly MadeSound[] => (road !== undefined && carOf(road) !== 0 && !events.some((e) => e.kind === 'jeep' && e.what === 'horn') ? [] : events).flatMap((e): readonly MadeSound[] => (e.kind !== 'jeep' ? [] : e.what === 'horn' ? [{ kind: 'horn', at: e.at, metres: J.horn.metres }] : e.what === 'turns' || e.what === 'coughs' ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []))
 
 /** Whether he stands in a jeep's lamps or in the glow round it. */
 export const inJeepLight = (b: Pick<BreachState, 'jeeps' | 'player'>): boolean => b.jeeps?.some((n) => lampsOf(n) > 0 && inLampsOf(n.at, n.yaw, b.player.at)) ?? false

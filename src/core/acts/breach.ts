@@ -64,6 +64,7 @@ import { stepsInto, stepThrough, through, wentThrough } from '../journey/gates.t
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
+import { stepCarScene } from '../journey/carScenes.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
 import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
@@ -357,7 +358,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
     ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
@@ -424,7 +425,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...packEventsOf(unstepped, b))
 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
-  b = crossing(level, b)
+  b = stepCarScene(level, crossing(level, b), events)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
   const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)

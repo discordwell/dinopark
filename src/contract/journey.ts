@@ -68,6 +68,8 @@ export interface Journey {
   readonly told?: readonly FirstTime[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
   readonly below?: MetBelow
+  /** R418: the cars he has had tonight, on the roads behind him. Absent: none. */
+  readonly cars?: CarsHad
   /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
   readonly lids?: readonly LidSight[]
   /**
@@ -196,11 +198,16 @@ export interface RoadSpec {
   readonly hunters: readonly PackSpecies[]
   /** R371: nothing stands across it in a jeep's lamps: that has been tonight. */
   readonly crossed?: true
+  /** R418: how many cars he has driven tonight as he comes out on it, and whether one has died under his hand: its own has the next one's scene (journey/carScenes.ts). Absent: a night from before 2026-12-27, whose cars go by the road's number. */
+  readonly cars?: CarsHad
   /** Those that got away by day and are met on this road (R331, R343), by name and in their colours. */
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
 }
+
+/** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
+export interface CarsHad { readonly drove: number; readonly died?: true }
 
 /** An area of his that the night does not go through, and whoever of its animals he has done most for; `dear` absent: it has come to him tonight already, or the area has none. */
 export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
@@ -378,8 +385,8 @@ export interface RoadJeep {
 }
 
 export interface RoadBlock {
-  /** `gate`: nothing lies across; it is the gate at the arm's end that it stops at. */
-  readonly what: 'mast' | 'wreck' | 'bridge' | 'gate'
+  /** `gate`: nothing lies across; it is the gate at the arm's end that it stops at. `feeds`: a bough, and what feeds on it (R418, journey/carScenes.ts). */
+  readonly what: 'mast' | 'wreck' | 'bridge' | 'gate' | 'feeds'
   /** Metres along its arm, and the way the arm goes there (a yaw). */
   readonly along: number
   readonly at: Vec2
@@ -433,6 +440,11 @@ export interface JeepNight {
   readonly sill?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away'; /** R396: its first bite has shut on the frame of the window. */ readonly snapped?: true }
   readonly sillAt?: Tick
   readonly bitten?: number
+  /** R418, the night's second: one alone runs beside it since then, on that hand (1: the right), and falls back from `falls` on. The third: which animal feeds across the road, when it last looked round at the horn, and
+   *  whether something has set it free. The fourth: since when its motor runs, for its wiper (journey/carScenes.ts). */
+  readonly alone?: { readonly since: Tick; readonly hand: 1 | -1; readonly falls?: Tick }
+  readonly feeds?: { readonly actor: ActorId; readonly looks?: Tick; readonly free?: true }
+  readonly wipes?: Tick
   /** One of its two lamps is broken, by one that came to the window while he was hurt. */
   readonly dark?: true
   /** R375: the roll of dressing that lay on the seat beside his is in his coat. */

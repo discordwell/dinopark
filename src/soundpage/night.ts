@@ -287,6 +287,7 @@ const cueRows: readonly Row[] = [
   { id: 'jeep.rolls', sound: 'jeep.rolls', cue: ahead('jeep.rolls', 1, 1), seconds: 3, tells: 'It goes slowly', event: 'every 1.1 s', reach: '100 m, to an animal', deserves: 5 },
   { id: 'jeep.drives', sound: 'jeep.drives', cue: ahead('jeep.drives', 1, 1), seconds: 3, tells: 'It goes', event: 'every 0.9 s', reach: '100 m, to an animal', deserves: 5 },
   { id: 'jeep.bites', sound: 'jeep.bites', cue: ahead('jeep.bites', 1, 2), seconds: 1, tells: 'It goes where I turn it', event: 'the wheel over at a pace', reach: 'under him, on that side', deserves: 3 },
+  { id: 'jeep.wipes', sound: 'jeep.wipes', cue: ahead('jeep.wipes', 1, 1), seconds: 2, tells: 'He is alone with it', event: "the night's fourth car, as its motor catches (R418)", reach: 'at his hand', deserves: 1 },
   { id: 'jeep.verge', sound: 'jeep.verge', cue: ahead('jeep.verge', 1, 2), seconds: 2, tells: 'It is off the road on this side', event: 'the first jeep drawing to the verge', reach: 'under him, on that side', deserves: 3 },
   { id: 'jeep.horn', sound: 'jeep.horn', cue: ahead('jeep.horn', 1, 2), seconds: 1, tells: 'That was me, and everything has heard it', event: 'a click at the wheel', reach: '110 m, by what hunts', deserves: 4 },
   { id: 'jeep.brakes', sound: 'jeep.brakes', cue: ahead('jeep.brakes', 1, 1), seconds: 3, tells: 'Something is in the way', event: 'jeep brakes', reach: 'you, in it', deserves: 4 },

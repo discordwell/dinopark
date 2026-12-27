@@ -22,7 +22,7 @@ import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
-import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, tickOf } from '../../ids.ts'
 import { clear, eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
 import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
@@ -1141,9 +1141,10 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   // R377: it goes after the others (breach/tide.ts has its steps).
   if (a.prowl?.does === 'runs') return a
   const to = g.at[i] ?? g.at[0]!
-  const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
+  // R418: on a road there is no hatch, and a pair is only sent out of the way there (journey/carScenes.ts).
+  const by = g.looks ?? level.rooms?.[g.zone]?.hatches[g.hatch]?.at ?? add(to, forward(a.facing))
   if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
-  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, g.looks ?? hatch.at), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, by), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
