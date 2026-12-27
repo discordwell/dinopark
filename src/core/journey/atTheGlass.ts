@@ -209,7 +209,8 @@ export function atTheGlass(level: BreachLevel, given: BreachState, events: GameE
   who.forEach((a, i) => { const p = a === undefined ? null : atCar(b, l, i); if (a !== undefined && p !== null) actors[a.id as number] = moved(level, b, n, a, l.stares === undefined ? p : { ...p, moves: false }, l.found !== undefined) })
   b = { ...b, actors }
   if (l.found !== undefined) return { state: b, hits }
-  const away = (a: Actor, metres: number): Spot => { const back = yawOf(n.at, onCar(n, { ahead: -6, right: -3 })), front = yawOf(n.at, onCar(n, { ahead: 6, right: 3 })); return placeOff(level, a, spotOf(level, { at: n.at }), metres, [back, front, back + 0.5, front + 0.5, back - 0.5]) ?? openBy(level, a, onCar(n, { ahead: -metres / 2, right: -2.5 })) }
+  // Up the road before the car, where he has them in his windscreen; back along it where there is no way.
+  const away = (a: Actor, metres: number): Spot => { const front = yawOf(n.at, onCar(n, { ahead: 6, right: -1.6 })), back = front + Math.PI; return placeOff(level, a, spotOf(level, { at: n.at }), metres, [front, front + 0.4, back, front - 0.4, back + 0.5]) ?? openBy(level, a, onCar(n, { ahead: metres / 2, right: -2.5 })) }
   if (now(B.off) && who[1] !== undefined) { const to = away(who[1], S.goes.first); b = minds(b, l.pack, (x) => ({ ...x, glass: { to: inOrder(l.who, [x.glass!.to[l.who[0]! < (l.who[1] ?? -1) ? 0 : 1] ?? null, to]), pace: S.pace.walks } })) }
   const last = who[0] ?? who[1]!, k = who[0] === undefined ? 1 : 0
   if (now(B.leaves) && k === 0) { const to = away(last, S.goes.looksBack); b = minds(b, l.pack, (x) => ({ ...x, glass: { to: inOrder(l.who, [to, x.glass!.to[l.who[0]! < (l.who[1] ?? -1) ? 1 : 0] ?? null]), pace: S.pace.walks } })) }

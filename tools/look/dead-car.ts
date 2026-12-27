@@ -58,7 +58,7 @@ if (flags.has('film')) {
   add('walks-up', looking(act, 0.05, 0))
   const scene: readonly (readonly [string, number, number, number])[] = [['mounts', 3.4, 0, 0.14], ['nose', 5.9, 0.95, -0.14], ['bonnet', 8.4, 0.06, 0.02], ['eye', 11.2, 1.3, -0.02], ['claws', 14.9, 1.75, -0.35], ['both', 7, 0.55, -0.02]]
   for (const [what, at, turn, pitch] of [...scene].sort((a, b) => a[1] - b[1])) { act = till(act, {}, (a) => u(a) >= at); add(what, looking(act, turn, pitch)) }
-  add('looks-back', looking(till(act, {}, (a) => jeep(a).looks?.turns !== undefined, 40), 2.35, 0.02))
+  add('looks-back', looking(till(act, {}, (a) => jeep(a).looks?.turns !== undefined, 40), 0.12, 0))
   quiet = true
   // He stirs, once: they stop and look at him.
   let stirred = till(begun, { use: true }, (a) => (jeep(a).door?.shut ?? 0) >= 1)
