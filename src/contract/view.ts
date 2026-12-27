@@ -203,6 +203,8 @@ export type SoundName =
   | 'sky.rises' | 'sky.rocket' | 'evening.phrase' | 'evening.camera'
   // R432: those who sit by the island's roads of an evening, from close by: a kettle that begins to sing, and their waltz, a phrase at a time (count: which record and which phrase, core/data/campSound.ts).
   | 'camp.kettle' | 'camp.waltz'
+  // R439: by day, from close by: the rope of a swing with a child on it, and the child.
+  | 'play.rope' | 'play.laugh'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).
@@ -214,6 +216,8 @@ export type SoundName =
   // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
   // R340: a jeep on the road.
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.ticks' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass' | 'jeep.bites' | 'jeep.verge' | 'jeep.horn' | 'jeep.wipes'
+  // R430: in one that does not go: its door shut with a bang, or drawn to; his hand on the handle; one of them up on the bonnet, treading there, off it; claws at the door's edge; a snort on the glass.
+  | 'jeep.groans' | 'jeep.sways' | 'jeep.shuts' | 'jeep.clicks' | 'jeep.grips' | 'jeep.mounts' | 'jeep.treads' | 'jeep.springs' | 'jeep.claws' | 'jeep.fogs'
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
@@ -234,6 +238,8 @@ export type SoundName =
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
+  // R435: her dinner on its trolley, once round of the wheel that is dry; and what she does with it.
+  | 'dinner.squeaks' | 'dinner.eats'
   // R402: an area's own way down: heard as far as its gate, the barn's hoist, the small voices in the nest, the bells on the nets; and in it a claw on the boards, a gust in the net, a scream, wings that beat past, her tread.
   | 'way.hoist' | 'way.brood' | 'way.bells' | 'way.claw' | 'way.gust' | 'way.scream' | 'way.beats' | 'way.treads' | 'way.straw'
   // The high land's, over it by cable: its wheel in the wind, heard as far as the gate; the cabin's own wheels as it runs (count: how fast, 1 to 5), its brake let go and biting, out of its way and hanging, a tooth of its crank, let down the
@@ -272,7 +278,7 @@ export type SoundName =
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
-  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'lamp.on' | 'lamp.out'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 
@@ -1239,8 +1245,8 @@ export interface GuestView {
   readonly z: number
   readonly facing: number
   readonly variant: number
-  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
-  readonly clip?: 'idle' | 'wave'
+  /** Standing at a fence looking in (idle), or waving at what is in there; seated (`sit`), or on a swing with both hands on its ropes (`hold`, R439); walking when absent. */
+  readonly clip?: 'idle' | 'wave' | 'sit' | 'hold'
 }
 
 export interface ConsoleView {

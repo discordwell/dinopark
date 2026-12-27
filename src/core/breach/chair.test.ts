@@ -20,6 +20,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { intoCabin, outOfCabin } from './cabin.ts'
 import { cabinNow, cableTops } from './cableways.ts'
 import { handAt, isLift, type LiftLine } from './chair.ts'
 import { deckGate, gateShut } from './deckGate.ts'
@@ -113,6 +114,58 @@ describe("the high land's cable (R402)", () => {
     expect(l.line.posts.at(-1)!.what).toBe('shaft')
     expect(l.line.name).toBe('The Bluebell Line')
     expect(l.line.ink.cabins).toBe('blue')
+  }, 60_000)
+
+  // 630 (playtest day-6): the line he hung at the hatchery stood on the high land by its name.
+  it('wears the cabins and inks of a line he hung elsewhere, and not its name', () => {
+    const with_ = withHisLine(isle, isle.areas.find((a) => a.id !== 'high')!.id), l = high(with_).level.own!.lines!.find(isLift)!
+    expect(l.line.ink.cabins).toBe('blue')
+    expect(l.line.name).toBe('')
+  }, 60_000)
+
+  // 628 (playtest day-6, 2026-12-27: "I walk straight through the walls of the cabin while it stands in the station").
+  it('has sides one walks against, and one side that is open, with a sill he steps over', () => {
+    const a = noHunters(night), p = cabinNow(c, a.breach.cables![line]!, 0), deck = c.stations[lift.station]!.deck, half = { x: 1.05, z: 1.45 }
+    const off = (q: Vec2): Vec2 => intoCabin(p, q), walks = (from: Vec2, to: Vec2, inside: boolean): { readonly path: Vec2[]; readonly feet: number[] } => {
+      let act = inside ? aboard(a) : { ...a, breach: { ...a.breach, player: { ...a.breach.player, feet: deck, inside: null, underground: null } } }
+      act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: from, yaw: yawTo(from, to), pitch: 0 } } }
+      const path: Vec2[] = [off(from)], feet: number[] = []
+      for (let i = 0; i < 40; i++) { act = goes(act, 1 / TICK_HZ, () => ({ moveZ: 1 })).act; path.push(off(act.breach.player.at)); feet.push(act.breach.player.feet ?? 0) }
+      return { path, feet }
+    }
+    let through = 0
+    for (let k = 0; k < 24; k++) for (const inside of [false, true]) {
+      const w = (k / 24) * 2 * Math.PI + 0.03, far = outOfCabin(p, { x: Math.cos(w) * 2.6, z: Math.sin(w) * 3 }), { path, feet } = inside ? walks(p, far, true) : walks(far, p, false)
+      path.slice(1).forEach((q, i) => {
+        const o = path[i]!
+        // (Where the test set him down in the wheel's post he is out of that first.)
+        if (i < 2) return
+        // No step farther than his own, and over an edge of it only between the posts of its door.
+        expect(distance(o, q)).toBeLessThan(0.16)
+        const over = Math.abs(o.x) < half.x && Math.abs(o.z) < half.z ? !(Math.abs(q.x) < half.x && Math.abs(q.z) < half.z) : Math.abs(q.x) < half.x && Math.abs(q.z) < half.z
+        if (!over) return
+        through++
+        expect(q.x).toBeGreaterThan(0)
+        expect(Math.abs(q.z)).toBeLessThan(0.8 - 0.3)
+        expect(feet[i]!).toBeGreaterThan(deck + 0.1)
+      })
+    }
+    expect(through).toBeGreaterThan(4)
+  }, 60_000)
+
+  // 629 (the same: 45 seconds at the crank, whose turn it was not).
+  it('has one thing for his hand while it stands, wherever he looks: its brake; the crank not till it hangs', () => {
+    for (let k = 0; k < 8; k++) {
+      const a = noHunters(aboard(night)), b = { ...a.breach, player: { ...a.breach.player, yaw: a.breach.player.yaw + (k / 8) * 2 * Math.PI, pitch: -0.4 } }
+      expect(usableOf(a.level, b)).toMatchObject({ kind: 'chair', part: 'brake' })
+      // And E held there lets it go, and has brought him round to it.
+      const went = goes({ ...a, breach: b }, 1.4, () => ({ use: true })), up = went.act.breach.player.up as { readonly at: { readonly x: number; readonly z: number; readonly y: number }; readonly facing: number }
+      expect(chair(went.act).does).toBe('goes')
+      expect(distance(went.act.breach.player.at, outOfCabin({ ...up.at, facing: up.facing }, { x: 0.06, z: 0.62 }))).toBeLessThan(0.1)
+    }
+    // Hurt, and with nothing after him, it is his own arm he sees to when he looks away from the brake.
+    const a = noHunters(aboard(night)), hurt = { ...a.breach, tick: (a.breach.tick + 60 * TICK_HZ) as Tick, hurt: { at: a.breach.tick, by: 'fall' as const } }
+    expect(usableOf(a.level, { ...hurt, player: { ...hurt.player, yaw: hurt.player.yaw + Math.PI } })?.kind).toBe('arm')
   }, 60_000)
 
   it('takes him into the hall by E alone, and sets him down beside the basin', () => {

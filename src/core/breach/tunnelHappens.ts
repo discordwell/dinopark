@@ -13,6 +13,7 @@ import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappen
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
+import { hasDinner, leftAt } from './dinnerAt.ts'
 import { fromDoor } from './roomDoors.ts'
 import { hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
@@ -74,7 +75,9 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   // R402: an area's own way has what lives in it (wayIn.ts), and none of the keepers' tunnels' things.
   if (room.hatches[hatch]!.own !== undefined) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
   if (was.at !== hatch) {
-    const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], cards = decks(level, room, below, things)
+    const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], dealt = decks(level, room, below, things)
+    // R435: nothing else on wheels where her dinner stands, and nothing in its way.
+    const dinner = hasDinner(level, room, h) ? leftAt(h) : null, cards = dinner === null ? dealt : { ...dealt, happens: dealt.happens.filter((w) => w !== 'cart') }
     // R377: with the last siren wound it is quiet down there, but for one thing.
     const last = room.siren === 'nobody' && rooms.zones[z!]!.thrownAt !== undefined
     if (last && out && !below.met.includes('goes') && long >= HAPPENS.goes.least && !things.some((t) => t.what === 'goes')) things.push({ hatch, what: 'goes', metres: Math.max(HAPPENS.goes.from, long * HAPPENS.goes.share), out })
@@ -82,7 +85,7 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
     let may = Math.ceil((cards.happens.length + laidHere) / Math.max(1, areas)) - laidHere, lately: 'happens' | 'stands' = 'stands', own = last ? null : cards.own
     for (let m = HAPPENS.first as number; m <= long - HAPPENS.end; m += HAPPENS.every) {
       const metres = out ? m : long - m
-      if (things.some((t) => t.hatch === hatch && Math.abs(t.metres - metres) < 14)) continue
+      if (things.some((t) => t.hatch === hatch && Math.abs(t.metres - metres) < 14) || (dinner !== null && Math.abs(dinner - metres) < 8)) continue
       const happens: Happens | undefined = own ?? (!last && cards.happens.length > 0 && (cards.stands.length === 0 || (may > 0 && lately === 'stands')) ? cards.happens.shift() : undefined)
       if (happens !== undefined) { if (own === null) may--; own = null; lately = 'happens'; things.push({ hatch, what: happens, metres, out }) }
       else if (cards.stands.length > 0) { lately = 'stands'; things.push({ hatch, what: 'stands', piece: cards.stands.shift()!, metres, out }) }

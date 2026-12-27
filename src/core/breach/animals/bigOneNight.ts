@@ -15,7 +15,9 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import type { WayLevel } from '../../../contract/way.ts'
 import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { FELT } from '../../data/felt.ts'
+import { DINNER } from '../../data/dinner.ts'
 import { ROAD_LIFE } from '../../data/journey.ts'
+import { dinnerHatch, liftAt } from '../dinnerAt.ts'
 import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
 import { JOB, PLAYER } from '../../data/breach.ts'
 import { OPENING_PLAN } from '../../data/opening.ts'
@@ -58,7 +60,7 @@ export function bigOneSetsOut(h: HeadlineState, tick: number): boolean {
 /** It stands there once this near its goal, metres. */
 const ARRIVED = 1.5
 /** The errands on which it is not hunting: it passes by, and sees you only `passingSightMetres` off. */
-export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train', 'home']
+export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train', 'home', 'dines']
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
@@ -212,6 +214,8 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
   const h = b.headline
   warmWays(level, b)
   if (h.phase === 'striking' || h.phase === 'contain') return b
+  const dines = toDinner(level, b, h)
+  if (dines !== null) return { ...b, headline: dines }
   const done = socketsDone(level, b.relaysOn)
   if (h.phase === 'away') {
     // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
@@ -237,6 +241,50 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
   return next === h ? b : { ...b, headline: next }
 }
 
+const dining = new WeakMap<BreachLevel, { readonly stands: Vec2; readonly trap: Vec2 } | null>()
+/** R435: where she stands at her dinner, her head over the trap it comes up by, and that; null: there is no ground for her by it. */
+export function dinesAt(level: BreachLevel): { readonly stands: Vec2; readonly trap: Vec2 } | null {
+  const had = dining.get(level), its = had === undefined ? dinnerHatch(level) : null
+  if (had !== undefined) return had
+  let best: { readonly stands: Vec2; readonly off: number } | null = null
+  if (its !== null) {
+    const trap = liftAt(its.h).at, { stands } = DINNER.her
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12, want = add(trap, { x: exact.sin(a) * stands, z: exact.cos(a) * stands }), at = bigComesTo(level, want)
+      if (at === null) continue
+      const off = Math.abs(distance(at, trap) - stands)
+      if (off < 3.5 && (best === null || off < best.off - 0.05)) best = { stands: { x: at.x, z: at.z }, off }
+    }
+    // Not worked out yet how she gets about (bigWay.ts): asked again.
+    if (best === null) return null
+    dining.set(level, { stands: best.stands, trap })
+    return { stands: best.stands, trap }
+  }
+  dining.set(level, null)
+  return null
+}
+
+/** R435: her dinner is up in her pen and she has the smell of it: whatever she was about, she goes there; from far off she is set down nearer, out of his sight and hearing, as `homeward` has it. Null: nothing of the kind, or she is at it. */
+function toDinner(level: BreachLevel, b: BreachState, h: HeadlineState): HeadlineState | null {
+  const d = b.rooms?.dinner, W = DINNER.her
+  if (d?.sent === undefined || d.eaten !== undefined || h.hunt === undefined || h.hunt.leg === 'dines' || h.stunned === true || b.tick < d.sent + ticks(DINNER.lift.rises + W.smells) || b.tick % THINKS !== 0) return null
+  if (h.phase === 'away' && ((h.until !== undefined && b.tick < h.until) || (h.hunt.until !== undefined && h.hunt.leg === 'gone' && b.tick < h.hunt.until))) return null
+  const place = dinesAt(level)
+  if (place === null) return null
+  const to = place.stands, you = b.player.at, { way: _w, until: _u, turnedAt: _t, ...free } = h, on = errand({ ...free, phase: 'called' }, b, 'dines', to, kept(h.hunt))
+  if (distance(h.at, to) <= W.walks) return on
+  // He is under the ground and sees nothing of it, or is far enough from there.
+  if (b.player.underground === null && distance(h.at, you) < W.unseen) return on
+  const from = exact.atan2(h.at.x - to.x, h.at.z - to.z)
+  for (const far of W.from) for (const turn of [0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5, 2.3, -2.3, Math.PI]) {
+    const at = bigComesTo(level, add(to, { x: exact.sin(from + turn) * far, z: exact.cos(from + turn) * far }))
+    if (at === null || (b.player.underground === null && distance(at, you) < W.unseen)) continue
+    const { feet: _f, ...off } = free
+    return errand({ ...off, phase: 'called', at: { x: at.x, z: at.z }, facing: yawTo(at, to) }, b, 'dines', to, kept(h.hunt))
+  }
+  return on
+}
+
 /** Your step taken upright, or your shot, is heard where you are; a crouch is quiet (`footstep`, src/core/acts/breach.ts). */
 function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEvent[]): BreachState {
   const h = b.headline
@@ -254,6 +302,17 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
 function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt, events: BreachEvent[]): HeadlineState {
   const tick = b.tick as number
   const you = b.player.at
+  // R435: on her way to her dinner, or at it, she has nothing else in her head; the last walk (R335) begins when she has done.
+  if (hunt.leg === 'dines') {
+    // Where she stands is her errand's own goal: in a night just opened from its save it is not worked out yet how she gets about, and she went off from it (seen on the page).
+    const its = dinnerHatch(level), d = b.rooms?.dinner, stands = h.goal ?? h.at
+    if (its === null || d === undefined || d.eaten !== undefined) return errand(h, b, 'about', h.at, kept(hunt))
+    const facing = yawTo(h.at, liftAt(its.h).at)
+    if (hunt.until !== undefined) return h.facing === facing ? h : { ...h, facing }
+    if (distance(h.at, stands) <= ARRIVED) return { ...h, facing, hunt: { ...hunt, until: tickOf(tick + ticks(DINNER.her.eats - (d.ate ?? 0))) } }
+    // She has no way there after all.
+    return hunt.by !== undefined && tick >= (hunt.by as number) + ticks(20) ? { ...h, at: stands, facing } : h
+  }
   // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
