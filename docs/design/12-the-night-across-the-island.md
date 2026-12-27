@@ -212,6 +212,13 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   - **A hatch's lid** comes up slowly under his hand, all but stands on its hinge, and falls over by its own weight (`ROOM_ART.lid`).
   - **The first way down a shaft in a night** is three seconds hand under hand, and he may look about him; later ones are as short as before (`FIRST_DOWN`).
   - **The leaf of a keepers' gate** he walks into gives as far as its latch and rattles (`KEEPER_GATE.gives`); the staff door's wheel is wound home by him while he holds E (`DOGS`).
+  - **An area's great gate** turns an amber lamp on its pier and strikes a bell twice before its leaves move, to open and to shut (`GATE_WARNS`). It notices him sooner for it, so that nobody waits longer.
+- **What a man does without being asked** (the same playtester: "a man turns off a tap"). Nothing comes of any of it, and nobody says a word about it.
+  - By the road (`src/core/journey/byHand.ts`): he hangs up the telephone that purrs off its hook; turns off the tap that runs over, which drips three times; winds the gramophone, which plays its record once more, and what hears it
+    goes to look at it and not at him. The telephone that rings on a tunnel's wall is still answered (`breach/phone.ts`).
+  - Under the town road he punches a card at the time clock (`breach/timeClock.ts`): into the rack that points down, and, punched again, into the one that points up.
+  - In a jeep that stands he loads his gun as on his feet; in one that goes his hand goes to it and comes back to the wheel (`jeepHolds`, `JEEP.feels`).
+  - Over the first bandage he ever takes he says what it is.
 - **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
   seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
 - **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and does not know him
