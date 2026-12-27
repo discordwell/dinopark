@@ -430,21 +430,28 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const c = 0.17
   const brink = e.high - e.low > LAND.brink.from && openBrink(g.land, mid, e.pen)
   const [i, o] = [brink ? -0.5 : -0.34, 0.16]
-  const top = e.high + 0.06
-  // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
-  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
+  // 599 (far-11: three falls in a night into the keepers' lanes, "went past the stairs in the dark, held by an edge"): it lay flat, and from four steps off, against the black of the far wall, there was nothing to see. So where nothing
+  // else stands between a foot and the drop it stands up from the ground a hand high, its face to whoever comes, and is pale all along.
+  const top = e.high + (brink ? LAND.brink.kerb : 0.06)
+  // Painted by turns, as a quay's edge is.
+  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.coping
   if (brink) m.surface = tile.lip
   m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return
-  m.quad(ink, at(1.02, top - 0.1, i), at(-0.02, top - 0.1, i), at(-0.02, top, i), at(1.02, top, i))
+  m.quad(ink, at(1.02, e.high - 0.04, i), at(-0.02, e.high - 0.04, i), at(-0.02, top, i), at(1.02, top, i))
   const post = bollardOn(g.land, e, () => ({ x: nx, z: nz }))
   if (post === null) return
   m.surface = tile.enamel
   const h = LAND.brink.high
   m.at([post.x, top, post.z], Math.atan2(ux, uz), () => {
     m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
-    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
+    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.26, 0.18)
+    // What gives a light back, as on the stakes of the island's road, to both sides.
+    m.surface = tile.lit
+    m.box(INK.painted, 0, h * 0.72, 0, 0.09, h * 0.14, 0.2)
+    m.box(INK.painted, 0, h * 0.72, 0, 0.2, h * 0.14, 0.09)
+    m.surface = tile.enamel
   })
 }
 

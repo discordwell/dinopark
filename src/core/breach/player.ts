@@ -55,7 +55,9 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, peers: _peers, ...body } = player
+  // 599: he looks over it for as long as he pushes, and stands up again.
+  const P = HEIGHTS.lip.peers, peers = moved.fell !== undefined ? 0 : Math.max(0, Math.min(1, (player.peers ?? 0) + ((moved.lip ?? 0) > 0 ? dt / P.seconds : -dt / P.back)))
   // R371: he knows of the edge while he is by it, and once he has let go of the key the next push is meant.
   const known = moved.lip !== undefined && player.brink === undefined ? { at: player.at } : player.brink, brink = known === undefined || moved.fell !== undefined || distance(known.at, moved.at) > HEIGHTS.lip.knows ? undefined : (moved.lip ?? 0) > 0 ? known : { ...known, anew: true as const }
   const next: PlayerState = {
@@ -74,6 +76,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     ...(moved.lip === undefined ? {} : { lip: moved.lip }),
     ...(moved.leant === undefined ? {} : { leant: moved.leant }),
     ...(brink === undefined ? {} : { brink }),
+    ...(peers === 0 ? {} : { peers }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
   const counts = moved.underground === null && inside === null && player.underground === null
@@ -203,7 +206,7 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   if (player.fell === undefined && drops(at) && !drops(from)) {
     const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
     const L = HEIGHTS.lip, runs = input.sprint && !input.crouch && player.sprintLeft > 0
-    if (lip < (player.brink?.anew === true ? L.anew : runs ? (flees && input.moveZ > 0 ? 0 : L.run) : flees ? L.flees : L.seconds)) {
+    if (lip < (player.brink?.anew === true ? (flees ? L.anewFlees : L.anew) : runs ? (flees && input.moveZ > 0 ? 0 : L.run) : flees ? L.flees : L.seconds)) {
       // Along it he goes on.
       const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, meets))).filter((p) => !drops(p))
         .sort((p, q) => distance(q, from) - distance(p, from))[0] ?? from
