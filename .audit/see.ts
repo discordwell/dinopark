@@ -34,7 +34,7 @@ await driveBuild(1500, async (page, url) => {
     page,
     js: (f, arg) => page.evaluate(`(${f.toString()})(window.__run, ${JSON.stringify(arg ?? null)})`) as never,
     async shot(name, clip) { const file = `${String(++n).padStart(2, '0')}-${name}.jpg`; await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 80, ...(clip ? { clip } : {}) }); console.log('shot', file) },
-    async step(seconds) { for (let s = 0; s < seconds; s += 0.5) await page.evaluate((d) => { for (let i = 0; i < 10; i++) (window as any).__run.step(d / 10) }, Math.min(0.5, seconds - s)) },
+    async step(seconds) { for (let s = 0; s < seconds; s += 0.5) await page.evaluate((d) => { const n = Math.max(1, Math.round(d / 0.12)); for (let i = 0; i < n; i++) (window as any).__run.step(d / n) }, Math.min(0.5, seconds - s)) },
     async skipTo(hour) { await page.evaluate((hour) => { const run = (window as any).__run, day = 1080, t = run.run().tick % day, at = Math.round((hour - 7) * 70); run.skip(((at - t) % day + day) % day); run.step(0.05) }, hour) },
     async click(what) { if (typeof what === 'string') await page.locator(what).first().click({ timeout: 30_000 }); else await page.mouse.click(what[0]!, what[1]!); await h.step(0.3) },
     async hover(at) { await page.mouse.move(at[0], at[1], { steps: 4 }); await h.step(0.3) },

@@ -14,8 +14,8 @@ export async function plan(h: See): Promise<void> {
   h.log('raptor', await press('.fb-pal button', 'Velociraptor'))
   await h.step(1)
   const said = new Set<string>()
-  for (let y = 150; y < 720; y += 48) for (let x = 230; x < 1040; x += 60) {
-    await h.page.mouse.move(x, y); await h.step(0.6)
+  for (let y = 170; y < 700; y += 88) for (let x = 250; x < 1040; x += 96) {
+    await h.page.mouse.move(x, y); await h.step(0.24)
     const t = await h.says('.run-hand')
     const k = t.replace(/[\d.]+/g, '#')
     if (/yard/.test(t) && !said.has(k)) { said.add(k); h.log('at', x, y, t); if (said.size <= 2) await h.shot(`yard-${said.size}`) }
@@ -29,7 +29,7 @@ export async function plan(h: See): Promise<void> {
   const pieces = (): Promise<number> => h.js((run) => run.run().park.decor?.length ?? 0)
   const had = await pieces()
   let laid = 0
-  for (let y = 200; y < 700 && laid < 4; y += 44) for (let x = 300; x < 1000 && laid < 4; x += 64) { const was = await pieces(); await h.page.mouse.move(x, y); await h.step(0.3); await h.page.mouse.click(x, y); await h.step(0.3); if (await pieces() > was) { laid++; await h.js((run) => { run.speed(0) }); await h.step(4); await h.js((run) => run.speed(-1)) } }
+  for (let y = 200; y < 700 && laid < 4; y += 44) for (let x = 300; x < 1000 && laid < 4; x += 64) { const was = await pieces(); await h.page.mouse.move(x, y); await h.step(0.3); await h.page.mouse.click(x, y); await h.step(0.3); if (await pieces() > was) { laid++; await h.js((run) => { run.speed(0) }); await h.step(1); await h.js((run) => run.speed(-1)) } }
   h.log('laid', laid, had, await pieces())
   await h.shot('garden')
   await h.page.keyboard.press('Escape'); await h.step(0.5)
