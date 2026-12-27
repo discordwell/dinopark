@@ -20,6 +20,7 @@ export interface HandPose {
   readonly thumb: readonly [out: number, across: number, second: number, third: number]
 }
 const FINGERS = ['index', 'middle', 'ring', 'little'] as const
+export const DIGITS = [...FINGERS, 'thumb'] as const
 
 const mixOf = <T extends readonly number[]>(a: T, b: T, k: number): T => a.map((x, i) => x + (b[i]! - x) * k) as unknown as T
 /** `k` of the way from one pose to another. */
@@ -117,14 +118,21 @@ export function jointsOf(pose: HandPose, side: 1 | -1): { readonly at: readonly 
 }
 
 /** One hand's mesh: `write` bends it. */
+export type Digit = (typeof FINGERS)[number] | 'thumb'
 export interface HandMesh {
   readonly mesh: Mesh
+  /** Which of the mesh's corners are each digit's, from and to. */
+  readonly digits: Readonly<Record<Digit, readonly [number, number]>>
   write(pose: HandPose): void
 }
 
 export function createHand(press: Press, side: 1 | -1, surface: number = tile.enamel): HandMesh {
   // The same calls lay the colours once and the corners every time.
-  const lay = (pose: HandPose, tri: (colour: string, a: Vector3, b: Vector3, c: Vector3) => void): void => {
+  const digits = {} as Record<Digit, readonly [number, number]>
+  let laid = 0
+  const lay = (pose: HandPose, out: (colour: string, a: Vector3, b: Vector3, c: Vector3) => void): void => {
+    laid = 0
+    const tri = (colour: string, a: Vector3, b: Vector3, c: Vector3): void => { laid += 3; out(colour, a, b, c) }
     const quad = (colour: string, a: Vector3, b: Vector3, c: Vector3, d: Vector3): void => {
       tri(colour, a, b, c)
       tri(colour, a, c, d)
@@ -185,7 +193,11 @@ export function createHand(press: Press, side: 1 | -1, surface: number = tile.en
         was = end
       }
     }
-    for (const f of fingersOf(pose)) finger(f.at, f.along, f.up, f.long, f.thick, f.bends)
+    fingersOf(pose).forEach((f, i) => {
+      const from = laid
+      finger(f.at, f.along, f.up, f.long, f.thick, f.bends)
+      digits[DIGITS[i]!] = [from, laid]
+    })
   }
 
   const cut = new Cut(press)
@@ -199,6 +211,7 @@ export function createHand(press: Press, side: 1 | -1, surface: number = tile.en
   const turned = normal.array as Float32Array
   return {
     mesh,
+    digits,
     write(pose) {
       let n = 0
       lay(pose, (_c, a, b, c) => {

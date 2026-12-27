@@ -2,8 +2,9 @@ import { Euler, Group, type Mesh, Matrix4, type Object3D, Quaternion, type Vecto
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
-import { blend, createHand, HAND, SKIN, type HandPose } from './hand.ts'
-import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND_SIZE, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
+import { GRIP, ROUND_SIZE, type Grip } from './grip.ts'
+import { blend, createHand, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
+import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
@@ -20,6 +21,8 @@ import { cutLamp, LAMP_HELD } from './lamp.ts'
 export interface OwnHandsRig {
   readonly root: Object3D
   readonly muzzle: Object3D
+  /** His left hand, and the round between its fingers in the hand's own frame (null: none is): for whoever measures. */
+  readonly leftHand: { readonly hand: HandMesh; readonly round: () => Matrix4 | null }
   /** The six as the star has them now, in the order of `OwnHands.chambers`, the root's own space: where fired cases fall from. */
   readonly starred: readonly Matrix4[]
   /** `seconds` since the last pose: what the left hand and the swing of the gun have had to move in (0: at once). */
@@ -203,7 +206,7 @@ function smoke(press: Press) {
 /** Where each of up to six rounds lies in the palm, in the hand's own frame: two rows across the fingers' roots. */
 const PALMED = [[0.0215, 0.079], [0.0045, 0.083], [-0.0125, 0.079], [0.0215, 0.041], [0.0045, 0.043], [-0.0125, 0.04]] as const
 
-export function createHands(press: Press): OwnHandsRig {
+export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const root = new Group()
   root.name = 'own hands'
   // All that points where the gun points turns about the eye in this.
@@ -225,7 +228,7 @@ export function createHands(press: Press): OwnHandsRig {
   haze.mesh.name = 'smoke'
   root.add(haze.mesh)
 
-  const right = createHand(press, 1), left = createHand(press, -1)
+  const right = createHand(press, 1), left = loads.createHand(press, -1)
   right.mesh.name = 'right hand'
   left.mesh.name = 'left hand'
   // 537: his right arm is bare to the elbow while it is dressed, and stays so: the coat's sleeve is pushed up over it.
@@ -310,6 +313,7 @@ export function createHands(press: Press): OwnHandsRig {
     root,
     muzzle,
     starred,
+    leftHand: { hand: left, round: () => (inFingers.mesh.visible ? took_.fingers : null) },
     pose(h, seconds = 0) {
       const gunned = h.gun !== null && h.drawn > 0.001
       const pistol = h.gun === 'revolver'
@@ -497,7 +501,7 @@ export function createHands(press: Press): OwnHandsRig {
         rolled = h.took.what === 'roll' && away < 0.95
         near = 0.06
       } else if (pistol && open > 0.02) {
-        const c = leftAtCylinder(h, gunTo, gunTurn, revolver.crane.rotation.z, loaded)
+        const c = leftAtCylinder(h, gunTo, gunTurn, revolver.crane.rotation.z, loaded, loads)
         loaded = h.loading?.of === 'round' || (loaded && h.turn !== 0)
         if (c.at !== atWas) {
           const was = leftWas ?? DOWN
