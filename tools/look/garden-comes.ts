@@ -113,7 +113,7 @@ await driveBuild(2400, async (page: Page, url) => {
   await shot('post')
   const wall = await page.evaluate(() => JSON.parse(localStorage.getItem('dinopark.wall.1') ?? '[]').length as number)
   console.log(`on the wall: ${wall}`)
-  await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click()).catch(() => {})
+  if (await page.locator('.run-post button').count()) await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click())
   await isleOn(1)
   // The hotel he comes in by, and through its card to the wall.
   const hotel = HEART.landing.pieces.find((p) => p.what === 'hotel')!, at = { x: (hotel.x + hotel.w / 2) * M, z: (hotel.y + hotel.d / 2) * M }
