@@ -7,6 +7,7 @@ import { LAMP } from '../../core/data/ownHands.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
+import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, layOf } from './dark.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
 import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 
@@ -22,6 +23,8 @@ export function underLid(lid: number, x: number, y: number): boolean {
   return lid > 0 && Math.max(y - (0.5 - 0.36 * lid - bow), -0.5 + 0.31 * lid - bow * 0.7 - y) > 0
 }
 
+/** A look tool may draw the night without its air, to try another on it (tools/look/see.ts); play never sets it. */
+const bare = (): boolean => (globalThis as { __fpBareAir?: boolean }).__fpBareAir === true
 const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 } as const
 /** R381: how far the hand lamp he has found burns this frame, 0 to 1: its wire takes a moment to come up, and a shorter one to die. */
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
@@ -41,6 +44,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const cloth = bunting(stage.root)
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
+  const lay = layOf(stage.scenery), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }
   const { drops, feet, shelter } = squall(ground)
   stage.root.add(drops)
   const indoors = { value: false }
@@ -99,14 +103,14 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...(lantern.value > 0 ? { eye: carried({ power: EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value) } : typeof base.eye === 'object' ? { eye: { ...base.eye, from: EYE.from, widens: EYE.widens } } : {}),
     } : ({
       ...base,
-      fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
+      fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: bare() ? 0 : 0.32, at: 0.025, sharpness: 2.55, colour: bare() ? [0, 0, 0] : [0.003, 0.006, 0.009] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
       // R326: from the head of his coaster's climb, higher than any tower, the land lies in the sky's own light under him.
       ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : (landed ? 0.027 : 0.013) + 0.026 * Math.max(0, (view.over ?? 0) - 1),
       // The sky's own light is what gives a bank its shape where no lamp is.
       lambert: (landed ? 0.085 : 0.029) + 0.07 * Math.max(0, (view.over ?? 0) - 1),
       // The mist lies at your feet and, over the land, in every cut below them.
-      mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
+      mist: { height: lie + 0.53, sharpness: 1.35, strength: bare() ? 0 : landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
       glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
       wet: { strength: 0.56, exponent: 76 },
@@ -127,6 +131,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
       rainClock.value = seconds % 60
+      clock.value = seconds
+      glowsAt(glows.value, stage.camera.position, view, stage.scenery)
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
@@ -155,6 +161,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         earthMap: ground.map,
         earthFrame: ground.frame,
         soil: ground.soil,
+        layMap: { value: lay },
+        glows,
+        clock,
         count,
         shadows,
         widths,
@@ -183,6 +192,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform float dyed[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
+      uniform float clock;
+      ${darkHeadGLSL}
+      ${darkGLSL}
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
         vec3 ray = basis * vec3(span * spot,-1.);
         float r = length(ray)*metres;
@@ -270,6 +282,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c += vec3(.018,.026,.038)*bank;
           // The wet air in it.
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
+          bool sky = metres>far*.985;
+          c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock));
         }
         // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
         // in your own hands is this side of it.
@@ -295,6 +309,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       Object.assign(u.dp.value, initialLight)
       cloth.dispose()
       ground.dispose()
+      lay.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()
       drops.material.dispose()
