@@ -53,7 +53,7 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   // now, a piece at a time (view/speech.ts `HELD_BY`): the pen writes the keepers' room on his map after the first, and each piece is a line of its own, so that what is broken off is taken up where it was.
   'you.shut': { by: 'you', text: 'Locked. As long as the sensors say something is loose.' },
   'you.roads': { by: 'you', text: 'The town, then. By the roads.' },
-  'you.gates': { by: 'you', text: 'The gates stay shut as long as the sensors say something is loose.' },
+  'you.gates': { by: 'you', text: 'The sensors keep the gates shut. Something is loose.' },
   'you.below': { by: 'you', text: "They are in the keepers' rooms. Under the pens." },
   'you.pen': { by: 'you', text: 'I have to go in through a pen.' },
   'you.road': { by: 'you', text: "That's one. The gate. The road is behind it." },

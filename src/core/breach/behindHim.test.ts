@@ -162,7 +162,7 @@ describe("the town road's clock", () => {
 
 describe("the stables' scale", () => {
   it('goes up as he works, sinks once he looks round at it, and is not there a second time', () => {
-    const begun = goes(atSiren('stables'), 0.5, { use: true }), wound = goes(begun.act, 7, { use: true })
+    const begun = goes(atSiren('stables'), 0.5, { use: true }), wound = goes(begun.act, 7.4, { use: true })
     expect(hand(begun.act)).toBe(0)
     expect(hand(wound.act)).toBeGreaterThan(0.6)
     expect(wound.heard.map((e) => e.step)).toEqual(wound.heard.map((_, i) => i + 1))
