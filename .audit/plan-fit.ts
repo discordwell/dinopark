@@ -11,6 +11,8 @@ export async function plan(h: See): Promise<void> {
   h.log('island', JSON.stringify(await h.js((run) => ({ day: run.isle().day, areas: run.isle().areas.map((a: any) => a.id), drawings: (run.isle().drawings ?? []).map((d: any) => d.name) }))))
   await h.js((run) => { run.enter('landing'); for (let i = 0; i < 12; i++) run.step(0.2) })
   const tab = (name: string): Promise<boolean> => h.js((_run, v: any) => { const b = [...document.querySelectorAll<HTMLElement>('.ar button')].find((e) => e.innerText.trim() === v); b?.click(); return b !== undefined }, name as any) as Promise<boolean>
+  // The clock stands, or an animal gets out and all is put down.
+  await h.page.keyboard.press('Space')
   h.log('rides', await tab('Rides'))
   await step(3)
   h.log('shelf', (await h.says('.ar .tools')).slice(0, 700))

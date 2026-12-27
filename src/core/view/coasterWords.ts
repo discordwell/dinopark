@@ -79,7 +79,7 @@ export const COASTER_WAY = {
   thing: (what: string): { readonly what: string; readonly says: string } => ({ what, says: `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way` }),
   'off-site': { what: 'the edge of our land', says: 'Our land ends here' },
   'parcel-closed': { what: 'land that is not ours yet', says: 'This land is not ours yet' },
-  tall: { what: 'something nothing goes over', says: 'Nothing goes over what stands here' },
+  tall: { what: 'something too high to go over', says: 'This is too high to go over' },
   post: { what: 'ground that takes no post', says: `No ground for a post within ${COASTER.post} squares` },
   station: { what: 'its own station', says: 'Its own station is in the way' },
   own: { what: 'its own track', says: 'Its own track is in the way' },
