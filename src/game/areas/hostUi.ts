@@ -24,7 +24,7 @@ export const SAY_HOST = {
   title: 'Beds and seats', me: 'I count them', him: 'The hotel manager',
   stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come. ${rooms} rooms, ${seats} seats.`,
   /** Among the bills, from the dawn on until it is paid; and said that morning. */
-  bill: `Larger planes at ${HOST.hour}:00`,
+  bill: `Planes at ${HOST.hour}:00`,
   ordered: (seats: number, m: number): string => `I have ordered larger planes, with ${seats} seats. ${money(m)}, at ${HOST.hour}:00. The bill lies with the others.`,
   landed: (seats: number): string => `The larger planes are here: ${seats} seats, and already a quarrel over the windows.`,
   notNow: 'I have sent the larger planes home again. The money was needed elsewhere.',
@@ -60,7 +60,7 @@ export const hostBill = (isle: Isle): { readonly what: string; readonly m: numbe
 /** One more resort, as his row says it: a click on it goes there with the resort in hand. */
 export function offerRow(o: ResortOffer): string {
   const after = o.place.way.tried.after.areas.find((a) => a.area.id === o.area)!, own = after.resorts.at(-1)!
-  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(o.area, o.planes))}</u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${WINDOWS(after.area, own).join(', ')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span><em class="n" style="color:var(--ink)">${money(o.priceM)}</em></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
+  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(o.area, o.planes))}: <b class="n" style="color:var(--ink)">${money(o.priceM)}</b></u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${WINDOWS(after.area, own).join(', ')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
 }
 
 /** What a resort in the hand would bring with larger planes, where the seats we have would leave it empty (D354: "Money figure on the label is nothing until the planes go with it"). */

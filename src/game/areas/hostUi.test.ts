@@ -78,7 +78,7 @@ describe('the hotel manager', () => {
   })
   it('has his bill among the others from the dawn he orders', () => {
     expect(hostBill({ ...BUSY, host: { says: 'yes', on: 3 } })).toBeNull()
-    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Larger planes at 12:00', m: PLANES.bigger[0]!.priceM })
+    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Planes at 12:00', m: PLANES.bigger[0]!.priceM })
   })
   it('offers one more with the beds wanting, the place, what it looks out on, what it brings and what it costs', () => {
     // Without the resorts he had built.

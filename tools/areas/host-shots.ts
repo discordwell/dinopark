@@ -77,6 +77,8 @@ try {
   await set({ cashM: 400, planes: 1 })
   await step(20)
   if (await wait('.beds1', 60)) {
+    // A letter that has come stands over the asks, and pushes them off the window: it is read and put away.
+    for (let i = 0; i < 6 && (await text('.run-post button')); i++) { await press('.run-post button'); await step(8) }
     console.log(`He offers: ${await text('.beds1')}`)
     await shot('5-offers')
     await press('.beds1 .w')
