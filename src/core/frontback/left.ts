@@ -23,6 +23,19 @@ export function emptied(pen: FbPen, day: number, to?: GoneTo): EmptyPen {
 export const emptyPens = (site: Pick<FbPark, 'grounds'>): readonly EmptyPen[] => site.grounds.filter((g): g is EmptyPen => g.empty !== undefined)
 export const emptyOf = (site: Pick<FbPark, 'grounds'>, id: number): EmptyPen | undefined => emptyPens(site).find((g) => g.id === id)
 
+/**
+ * Whether its name hangs over the gate still. "After Tansy left, her empty pen kept its sign" (day-7, 2026-12-27, D341): with one that has gone to live elsewhere it comes down, unless he hangs it
+ * up again; one that got away may be back, and its name waits for it.
+ */
+export const signHangs = ({ empty }: EmptyPen): boolean => empty.to === undefined || empty.sign === true
+/** The grounds with that sign up, or down again; null where there is none of that number, or it is so already. */
+export function withSign(grounds: readonly FbGround[], id: number, up: boolean): readonly FbGround[] | null {
+  const g = emptyOf({ grounds }, id)
+  if (!g?.empty.to || (g.empty.sign === true) === up) return null
+  const { sign: _, ...bare } = g.empty
+  return grounds.map((x) => (x === g ? { ...g, empty: up ? { ...bare, sign: true as const } : bare } : x))
+}
+
 const drawn = new WeakMap<FbPark, FbPark>()
 /** The site with its empty pens among the others: for whoever draws them. No rule reads it. */
 export function withEmpty(site: FbPark): FbPark {

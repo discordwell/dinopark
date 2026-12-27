@@ -64,7 +64,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
-import { cellCentre, wornBy } from '../builder/fbScene.ts'
+import { cellCentre, gateSignEntity, wornBy } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbModel, type FbPhase } from '../builder/fbScreen.ts'
 import type { Walker } from '../builder/crowd.ts'
 import { landingOf } from '../../core/frontback/move.ts'
@@ -867,7 +867,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const sold = createSoldCard(overlay, unsell)
   /** The place one of his has left: its card, and it taken up. */
-  const place = createPlaceCard(overlay, (id) => { if (doAct({ type: 'sell', id })) sound?.play('ui.place') })
+  const place = createPlaceCard(overlay, (id) => { if (doAct({ type: 'sell', id })) sound?.play('ui.place') }, (id, up) => { if (doAct({ type: 'placeSign', id, up })) sound?.play('ui.click') })
   /** Those that are being fetched (R391), each so many seconds in; and how many had gone when that was last looked at. A game opened again has it behind it. */
   let fetches: { readonly of: Fetch; readonly tick: number; t: number; said: boolean; shut?: true }[] = [], goneSeen = run.gone?.length ?? 0
   /** Where each animal stood last. */
@@ -890,7 +890,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // Whoever looked after it led it there, and stays till he has said a word about it (R410).
       if (now.shut && !f.shut) { f.shut = true; const { pen } = f.of; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, 'zoo', run.park.day, carerParts(pen.carer, pen, 'fetched', f.tick), now.keeper) }
       if (!f.said && f.t > f.of.times.led) { f.said = true; if (screen.screenOf(now.at.x, now.at.z)) { sound?.call(f.of.pen.species, now.at.x, now.at.z); sound?.play('park.crowd', 0.35) } }
-      return now.views
+      // Its sign comes down as the van's doors shut on it (D341).
+      return now.shut ? now.views : [...now.views, gateSignEntity(f.of.pen, 0, null)]
     })
   }
   /** Whose rail people wave at in this frame, for it is being fetched. */

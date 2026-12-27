@@ -645,7 +645,10 @@ export const WITH_THE_POST = {
 export const FETCHED = (name: string, to: GoneTo): string => `${name} goes to live ${livesNow(to)}. The van is on its way to the back of the pen. Whoever wants to wave can.`
 export const PLACE = {
   of: (name: string): string => `${name}’s place`,
-  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now. Nothing here changes until you take it up.`,
+  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now. Nothing else here changes until you take it up.`,
+  /** The sign that came down with the van (D341): one press has it up again, and one more down. */
+  signUp: 'Hang its sign up again',
+  signDown: 'Take its sign down',
   up: 'Take the place up',
   sure: 'Sure? Then it is grass',
 } as const
