@@ -10,8 +10,8 @@ import type { Run } from '../../core/running/state.ts'
 import { townKeeps } from '../../core/view/broughtWords.ts'
 import type { Walker } from '../builder/crowd.ts'
 
-/** Its size in pixels of the page: a third of what the photograph of the last day takes in a save. */
-export const LEFT_PRINT = { width: 480, height: 300 }
+/** Its size in pixels, and how finely it is kept: a tenth of what a game takes in the browser, and no more (day-7's at 480 and 0.72 was 50 thousand letters of 468). */
+export const LEFT_PRINT = { width: 400, height: 250, fine: 0.6 }
 /** It is a fine forenoon there, whenever he shut the gate. */
 export const LEFT_HOUR = 10
 

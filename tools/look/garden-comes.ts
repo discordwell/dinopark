@@ -61,7 +61,12 @@ await driveBuild(2400, async (page: Page, url) => {
   if (await page.evaluate(() => (window as Win).__run?.run().stage) === 'closing') throw new Error('he may not leave yet')
   await page.locator('.mv .card').waitFor()
   await shot('last-card')
-  await page.locator('.mv .card .go').click()
+  // What has happened while he waited, a card each, and then the sum.
+  for (let i = 0; i < 8 && !(await page.evaluate(() => (window as Win).__areas !== undefined)); i++) {
+    if (await page.locator('.mv .card .sum').count()) await shot('sum')
+    if (await page.locator('.mv .card .go').count()) await page.locator('.mv .card .go').click()
+    await page.waitForTimeout(3000)
+  }
   await page.waitForFunction(() => (window as Win).__areas !== undefined)
   await isleOn(1)
   const kept = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, v.length])))
