@@ -48,7 +48,7 @@ const LIGHT = {
   tube: { power: 7.5 },
   bulb: { power: 7, pool: 'hall' },
   lantern: { power: 11, pool: 'street' },
-  nail: { power: 3.2, pool: 'hall' },
+  nail: { power: 2.2, pool: 'hall' },
   red: { power: -3 },
   glow: { power: 2.6 },
   ember: { power: 7.5, pool: 'hall' },
