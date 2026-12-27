@@ -403,7 +403,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z } })
       place()
       if (seated) stage.useCamera(seated)
       stage.render()
