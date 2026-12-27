@@ -63,7 +63,7 @@ export function headAtHim(level: BreachLevel, b: Night, room: ZoneRoom, floor: n
   const t = ago(b, held.empty)
   if (t > B.wipes) return undefined
   const rub = exact.sin((2 * Math.PI * B.rubs * t) / B.wipes), on = smooth(t / 0.4) * (1 - smooth((t - B.wipes + 0.45) / 0.45))
-  return { eye: at(B.hold - 0.05 * on + 0.04 * rub * on, high + (0.02 + 0.07 * rub) * on, 0.1 * on), side: 0, mouth: true, ...way(0.42 - 0.25 * on, 0.75 * on), gape: 0.02, bend: 0 }
+  return { eye: at(B.hold - 0.1 * on + 0.04 * rub * on, high + (0.02 + 0.07 * rub) * on, 0.2 * on), side: 0, mouth: true, ...way(0.42 - 0.25 * on, 0.75 * on), gape: 0.02, bend: 0 }
 }
 
 /** The bottle in his hand: how full, and, held out, where its teat is and the way it points (world); undefined: he has none. */
