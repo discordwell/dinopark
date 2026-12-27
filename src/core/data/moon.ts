@@ -12,7 +12,7 @@ export const MOON = {
   ahead: 15,
   wind: { x: 1.1, z: 0.5 },
   /** How high it stands: the sine and cosine of that. */
-  high: { up: 0.42, along: 0.9075 },
+  high: { up: 0.31, along: 0.9507 },
   /** So long he has been on this road, and so long with nothing after him or near him, seconds. */
   after: 14,
   calm: 8,

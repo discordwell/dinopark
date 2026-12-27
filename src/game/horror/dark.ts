@@ -210,7 +210,7 @@ export const darkGLSL = `
         float falls=max(0.,dot(n,moonTo)), stone=1.-smoothstep(.05,.4,h.lie.z), bare=1.-smoothstep(.5,.95,h.lie.z);
         float gives=mix(h.ground ? mix(mix(.42+.75*loam.g*loam.r+.2*loam.r,.9,bare),1.1,stone) : .36,.10,pool);
         // A bank's side to the light is bright and its other black: the slope counts twice.
-        vec3 light=vec3(.210,.268,.292)*(h.ground ? pow(falls,1.6)*1.5 : falls)*gives;
+        vec3 light=vec3(.270,.344,.375)*(h.ground ? pow(falls,1.6)*1.5 : falls)*gives;
         vec3 wave=normalize(vec3((fine.r-.5)*.42,1.,(fine.g-.5)*.42)), between=normalize(moonTo-h.ray);
         if(h.ground || pool>0.) light+=vec3(.42,.49,.52)*pow(max(0.,dot(wave,between)),mix(24.,42.,pool))*mix(.2*stone+.1*bare,1.,pool);
         return light*gap;
