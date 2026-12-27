@@ -49,6 +49,8 @@ export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: '
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
+  /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
+  readonly opens?: 'shutters'
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
   readonly hunters?: HadHunters
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
@@ -153,6 +155,8 @@ export interface Laying {
   readonly lift?: LiftLook
   /** R427: whose its hunters are. Absent: a night from before that. */
   readonly his?: HisHunters
+  /** R446: it begins with the shutters and the man outside. Absent: a night from before that, whose ground is laid as it was. */
+  readonly opens?: 'shutters'
 }
 /** R402: the name, cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). */
 export type LiftLook = Partial<Pick<OwnLine, 'name' | 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }

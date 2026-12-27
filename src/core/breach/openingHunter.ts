@@ -86,8 +86,14 @@ export interface DomeStep {
 /** Seconds it still has to run, as fast as it can, till it is in the doorway. */
 export const runsFor = (level: BreachLevel, a: SceneAnimal): number => (distance(a.at, doorway(level)) - OPENING.raptorReachMetres) / OPENING.raptorSpeed
 
+/** Its jaws in the gap: by the side of it the leaf leaves, at him; and back out of it as he slams the leaf on it. */
+export function doorBites(level: BreachLevel, raptor: SceneAnimal, bitten: number, t: DomeTick): SceneAnimal {
+  const nose = noseOf(raptor.kind), v = t.sinceCut < bitten + H.door.biteSeconds ? nose - H.door.through : nose + 0.3
+  return { ...raptor, at: lerp(raptor.at, openingPoint(level, { u: H.door.gap, v }), 0.3), facing: yawTo(raptor.at, eyeOf(level, t.now).at), clipSeconds: raptor.clipSeconds + TICK_SECONDS }
+}
+
 /** At the door, in its own time (OPENING_HUNT.door). */
-function toTheDoor(level: BreachLevel, a: SceneAnimal, t: DomeTick): SceneAnimal {
+export function toTheDoor(level: BreachLevel, a: SceneAnimal, t: DomeTick): SceneAnimal {
   const early = t.doorAt! + H.door.leastSeconds - t.sinceCut - runsFor(level, a)
   if (early > TICK_SECONDS && planPoint(level, a.at).v <= MOUTH_V) return turned(a, yawTo(a.at, doorway(level)), H.turn.quick, 'warn')
   return atTheDoorway(level, a) ? held(a) : runsAtYou(level, a, t.now.at, t.now.yaw, true, 0, false)

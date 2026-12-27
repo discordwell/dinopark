@@ -19,6 +19,8 @@ import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
 import { biteStage } from './biteStage.ts'
+import { outOf } from './outPlace.ts'
+import { opensWithShutters, seated, startShutters } from './shutters.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -86,7 +88,9 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     // The heart's houses, and the walk's bodies laid again round them.
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), park, act.risk)
     // The town's wall stands where the town is: an area's gate on the journey (R339) leads to a road.
-    const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
+    const walled: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
+    // R446: where the man is eaten before the door, for the land to be laid round it.
+    const housed: BreachLevel = how === undefined || (how.chair === true && how.opens !== undefined) ? { ...walled, opening: { ...walled.opening, out: outOf(walled) } } : walled
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
@@ -99,7 +103,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))])
     const laid = whole === null || how === undefined ? whole : clearLanes(passable(lowHedges(openUnder(whole))))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
-    const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: biteStage(housed).post.at, on: true, bite: true as const }] : [])]
+    const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
     return { ...own, land: laid === null || lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
   }
   /** Everything stood on it, but what is opened. */
@@ -152,7 +156,9 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
-  const { breach: b } = roomed
+  const { breach: cut } = roomed
+  // R446: he sits at the desk, and the shutters are coming down.
+  const b: BreachState = cut.opening === null || !opensWithShutters(level) ? cut : { ...cut, opening: startShutters(), player: seated(level, cut.player), save: { ...cut.save, snapshot: { ...cut.save.snapshot, player: seated(level, cut.save.snapshot.player) } } }
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick), glass = startGlass(level)
   const night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)

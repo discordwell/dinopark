@@ -39,8 +39,11 @@ export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.str
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
 export function journeyIn(text: string, isle: Isle): Journey | null {
   try {
-    const { journey } = JSON.parse(text, restoreNegativeZero) as { journey?: Journey }
-    return journey === undefined || !Array.isArray(journey.areas) ? null : filled(journey, startJourney(isle), JOURNEY)
+    const { journey, breach } = JSON.parse(text, restoreNegativeZero) as { journey?: Journey; breach?: BreachState }
+    if (journey === undefined || !Array.isArray(journey.areas)) return null
+    const was = filled(journey, startJourney(isle), JOURNEY)
+    // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
+    return breach?.phase === 'bunker' && was.opens === undefined ? { ...was, opens: 'shutters' } : was
   } catch { return null }
 }
 

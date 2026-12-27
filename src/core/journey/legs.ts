@@ -57,7 +57,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
+  return { halls: 1, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the name, cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first

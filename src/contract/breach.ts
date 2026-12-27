@@ -14,6 +14,7 @@ import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, Fin
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
+import type { OpeningDeath, OutNight, ShutterNight } from './openingNight.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
@@ -624,6 +625,12 @@ export interface OpeningState {
   readonly tapped?: true
   /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
   readonly bitten?: number
+  /** R446, the one night since 2026-12-27: the shutters, the two who run, and what comes through (src/core/breach/shutters.ts); `claw`, `taken` and `pair` are then null. */
+  readonly shutters?: ShutterNight
+  /** And outside, once the door is shut: the man under the lamp (src/core/breach/outThere.ts). */
+  readonly out?: OutNight
+  /** How he has just died in it. */
+  readonly died?: OpeningDeath
 }
 
 /** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
@@ -1000,6 +1007,10 @@ export type BreachEvent =
   /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
   | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
+  /** R446: the man outside is taken, by his lamp; null: he is none of the detail. */
+  | { readonly kind: 'eaten'; readonly member: MemberId | null; readonly at: Vec2 }
+  /** R446: it has the player, in the room, in the tunnel or outside; the scene begins again. */
+  | { readonly kind: 'openingTakes'; readonly at: Vec2; readonly by: SpeciesId }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }
   /** R54: a loud act this tick, where it was and how far it carries. */

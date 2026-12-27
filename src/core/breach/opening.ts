@@ -20,6 +20,8 @@ import * as exact from '../geom/exactMath.ts'
 import { MOUTH_V, inTheFrame, planPoint, walkable, yawTo } from './openingPlan.ts'
 import { atTheDoorway, doorway, huntsTheDome, runsAtYou, runsFor, stepDome, thrownTo } from './openingHunter.ts'
 import { stooped } from './stoop.ts'
+import { advanceShutters } from './shutters.ts'
+import { advanceOut } from './outThere.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
 export { runsFor } from './openingHunter.ts'
@@ -160,6 +162,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const events: BreachEvent[] = []
 
   if (o.beat === 'outside' || o.beat === 'map') return afterTheDoor(level, b, o, input, sinceCut)
+  if (o.shutters !== undefined) return advanceShutters(level, b, o, input, sinceCut)
 
   // ---- the claw (beats 1 and 2)
   const claw = clawAt(level, sinceCut)
@@ -322,6 +325,7 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
     const dogs = Math.min(1, o.dogs + dt / (input.use ? DOGS.seconds : DOGS.ownArmSeconds))
     return { state: { ...b, opening: { ...o, sinceCut, dogs: dogs > 1 - EPSILON ? 1 : dogs, raptor: o.raptor === null ? null : atTheLeaf(level, o.raptor, dt) } }, done: false, events: [] }
   }
+  if (o.shutters !== undefined || o.out !== undefined) return advanceOut(level, b, o, input, sinceCut)
   const beatSeconds = o.beatSeconds + dt
   const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
   const pair = pairAt(level, sceneSeconds, b.player.at)

@@ -229,6 +229,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
       return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
+    // R446: heard on the scene's own clock, as it is drawn (outThereView.ts); and his own death, as anywhere in the night.
+    case 'eaten':
+      return []
+    case 'openingTakes':
+      return dying(SPECIES[event.by].asset)
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []
