@@ -13,7 +13,7 @@ import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } 
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -110,6 +110,8 @@ export function createLineHand(host: OneRideHost): LineHand {
   /** The post last picked on the open line. */
   let picked: number | null = null
   let drag: Drag | null = null
+  /** Where the pointer took hold of it, on the ground behind it, and where it stood then. */
+  let hold: Parameters<typeof pulledTo>[0] | null = null
   /** What a press where the pointer is would take up. */
   let under: { readonly i: number; readonly fresh: boolean } | null = null
   /** The line as it was when a post of it was taken up, and whether the pointer has gone anywhere since. */
@@ -187,7 +189,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const setLine = (set: LineSet): boolean => typeof card === 'number' && host.act({ type: 'line', do: 'set', id: card, set })
 
   /** The post or the cable under the pointer, of the line that is open or being drawn. */
-  const grabbed = (): { i: number; fresh: boolean } | null => {
+  const grabbed = (): { i: number; fresh: boolean; /** Of the cable: over which place. */ at?: { x: number; y: number } } | null => {
     const s = shape(), p = host.pointer()
     if (!s || !p.plan) return null
     const own = inHand ? draft.posts : s.posts, park = host.park()
@@ -204,7 +206,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const rope = ropeOf(park, s)
     for (let k = 0; k <= rope.long * 3; k++) {
       const q = ropeAt(rope, k / 3), on = host.screenOf(q.x * M, q.y * M, q.h)
-      if (on && !rope.spans[q.span]!.glass && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true }
+      if (on && !rope.spans[q.span]!.glass && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true, at: { x: q.x, y: q.y } }
     }
     return null
   }
@@ -317,8 +319,8 @@ export function createLineHand(host: OneRideHost): LineHand {
     drag = { line: line?.id ?? null, i, fresh, high, posts: dragFrom, at: i, key: '', settings: settingsFor(host.park(), { posts: dragFrom, ring }, line?.id ?? draft.of?.id ?? -1, i, fresh, high) }
   }
   /** It goes to the place nearest the pointer. */
-  const set = (p: { x: number; y: number }): void => {
-    const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}`
+  const set = (at_: { x: number; y: number }): void => {
+    const p = hold ? pulledTo(hold, at_) : at_, key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}`
     if (!drag || drag.key === key) return
     const line = drag.line === null ? null : lineById(host.park(), drag.line) ?? null
     const to = bringTo(host.park(), { posts: dragFrom, ring: line ? line.ring : draft.closed === 'ring' }, drag.line ?? draft.of?.id ?? -1, drag.i, drag.fresh, drag.high, drag.settings, p)
@@ -560,6 +562,8 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!g || !s || s.posts[g.i]!.what === 'mouth' || (g.fresh && inGlass(s.posts, g.i))) return false
       const was = s.posts[g.i]!, mast = was.what === 'mast' ? was : s.posts.find((p) => p.what === 'mast')
       dragFrom = inHand ? draft.posts : s.posts
+      const from = at()
+      hold = from && { from, foot: g.fresh ? g.at! : postAt(was) }
       moved = false
       take(s.line, g.i, g.fresh, mast?.what === 'mast' ? mast.high : false)
       return true

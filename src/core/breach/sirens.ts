@@ -9,6 +9,7 @@ import { SIREN } from '../data/sirens.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { standGuard } from './animals/prowl.ts'
+import { roundOf } from './animals/prowlRounds.ts'
 import { hushes } from './felt.ts'
 import { sirenOwnOf } from './hallAt.ts'
 import { keptPenOf } from './roomPlace.ts'
@@ -59,12 +60,12 @@ export const nobodyHeard = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<B
 export function nobodyComes(level: BreachLevel, given: BreachState, z: number): BreachState {
   const room = level.rooms![z]!, until = tickOf(given.tick + Math.round((ALL_CLEAR.seconds + SIREN.nobody.seconds) * TICK_HZ)), looks = [room.mast.at, ...room.hatches.map((h) => h.at)]
   const off = (p: Vec2): number => Math.min(...looks.map((q) => distance(p, q)))
-  const rings = (level.prowl?.rounds ?? []).flatMap((r) => (r.pen === undefined ? r.ring : []))
+  const rings = [...(level.prowl?.rounds ?? []), ...(level.prowl?.open ?? [])].flatMap((r) => (r.pen === undefined ? r.ring : []))
   let { prowl } = given
   const taken: Vec2[] = []
   for (const m of given.prowl ?? []) {
     if (m.knows === 'coming') continue
-    const round = level.prowl?.rounds.find((r) => r.pack === m.pack)
+    const round = roundOf(level, m)
     if (round === undefined) continue
     // One of a pen stays in it, at the end of its round that is farthest from the hatch.
     const own = round.pen === undefined ? [] : round.ring, hatch = round.pen === undefined ? 0 : round.pen.hatch

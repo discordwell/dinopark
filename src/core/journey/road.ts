@@ -118,7 +118,7 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
   }
   return taken.map((at, i): LevelPack => {
     const { species, who }: { readonly species: PackSpecies; readonly who?: RoadPair['who'] } = spec.pairs?.[i] ?? { species: spec.hunters[i % spec.hunters.length]! }
-    return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: who?.length ?? 2, cause: { kind: 'scatter' }, at, ...(who === undefined ? {} : { who }), /** R418: the first he comes by. */ ...(i === 0 && spec.lone === true ? { count: 1, lone: true as const } : {}) }
+    return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: who?.length ?? 2, cause: { kind: 'scatter' }, at, ...(who === undefined ? {} : { who }), /** R418: the first he comes by. */ ...(i === 0 && spec.lone === true && who?.length !== 0 ? { count: 1, lone: true as const } : {}) }
   })
 }
 

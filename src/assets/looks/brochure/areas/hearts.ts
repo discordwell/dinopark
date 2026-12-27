@@ -11,6 +11,7 @@ import { stalls, taxi } from '../island/facilities.ts'
 import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.ts'
 import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
 import { lampHouse } from './lampHouse.ts'
+import { nameBoard, type NameBoard } from './nameBoard.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
@@ -135,7 +136,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string] }
+export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string]; /** Over the nursery's door, the breeds he has named (D390). */ readonly board?: NameBoard }
 
 export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
 
@@ -158,10 +159,10 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
     case 'nestHouse': nestHouse(m); break
-    case 'incubator': incubator(m); break
+    case 'incubator': incubator(m); if (v.board) nameBoard(m, v.board); break
     case 'nursery': nursery(m); break
     case 'silo': silo(m); break
-    case 'lampHouse': lampHouse(m); break
+    case 'lampHouse': lampHouse(m); if (v.board) nameBoard(m, v.board); break
     case 'crate': return crate(m, v.name, CRATE_INKS[CRATE_WOODS[v.wood ?? 0] ?? 'plain'])
     case 'gorge': nightGorge(m); break
     case 'crag': nightCrag(m); break

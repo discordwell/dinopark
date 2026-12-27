@@ -1,12 +1,12 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import { HEIGHTS } from '../data/ground.ts'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
-import { MAP_LIE } from '../data/mapNight.ts'
+import { GATE_WARNS, MAP_LIE } from '../data/mapNight.ts'
 import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { BEHIND } from '../data/sirens.ts'
+import { BEHIND, HIS_CARD } from '../data/sirens.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -403,6 +403,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // A hall's cupboard: the locker's thin steel door, and a drawer on its runners.
     case 'chest':
       return event.what === 'door' ? [cue('aid.lid', ground(event.at)), cue('step.bump.metal', ground(event.at), 0.35)] : [cue('trolley.takes', ground(event.at), 0.8)]
+    // 585: struck as his hand has it in the clock's mouth.
+    case 'punched':
+      return [{ ...cue('behind.stamps', ground(event.at)), after: HIS_CARD.strikes }]
     case 'roomDoor': {
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
@@ -482,11 +485,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('door.open', ground(event.at))]
     // R335: before your eyes, on its rails, and home in its piers.
     case 'gateOpens':
-      return hearing === null ? [cue('door.open', ground(event.at))] : [cue('gate.roll', ground(event.at)), { ...cue('gate.slam', ground(event.at), 0.5), after: MAP_LIE.gateOpenSeconds - 0.3 }]
+      return hearing === null ? [cue('door.open', ground(event.at))] : [{ ...cue('gate.roll', ground(event.at)), after: GATE_WARNS.seconds }, { ...cue('gate.slam', ground(event.at), 0.5), after: GATE_WARNS.seconds + MAP_LIE.gateOpenSeconds - 0.3 }]
     // R222 (GATE_LEAVE): out through it. Its leaves roll shut from where they stand and meet; then what was after you is at them,
     // and gives voice on the far side of the steel. Passing it makes no sound of its own: your steps go on.
     case 'gatePassed':
       return []
+    // 558: a bell before it moves, either way.
+    case 'gateWarns':
+      return [cue('gate.bell', ground(event.at))]
     case 'gateCloses':
       return [cue('gate.roll', ground(event.at))]
     case 'gateUnder':
@@ -566,6 +572,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Heard from what it does (view/findsView.ts).
     case 'find':
       return []
+    // 570, 602, 560: what his hand did is heard where it stands (findsView.ts); its crank, under the hand.
+    case 'handled':
+      return []
+    case 'winds':
+      return [{ ...cue('hatch.ratchet', ground(event.at), 0.45), share: event.share }]
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)

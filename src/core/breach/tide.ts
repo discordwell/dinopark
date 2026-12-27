@@ -58,7 +58,7 @@ function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
   const prowl = b.prowl?.map((m): PairMind => {
     const calm: PairMind = { pack: m.pack, knows: 'unaware', since: b.tick, sure: 0, along: m.along, ...(m.up === undefined ? {} : { up: m.up }) }
     if (m.pack === one?.pack) return { ...calm, knows: 'guarding', guards: { zone: z, hatch: 0, at: [{ ...T.stands!.at, y: groundAt(level, T.stands!.at) }], until, looks: over } }
-    const round = roundOf(level, m.pack)
+    const round = roundOf(level, m)
     if (round === undefined || round.pen === undefined || round.ring.length === 0) return round?.pen === undefined ? calm : m
     // At the end of its pen that is farthest from the lid, its head up, its face the way they went.
     const hatch = room.hatches[round.pen.hatch]!.at, at = round.ring.reduce((p, q) => (distance(q, hatch) > distance(p, hatch) ? q : p))

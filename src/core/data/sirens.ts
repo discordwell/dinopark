@@ -115,6 +115,15 @@ export const LANTERN = { turn: 0.62, out: 1.96, high: 2.69 } as const
 export const CARDS = { from: 0.12, every: 1.45, /** Its lamp burns so long with a stroke. */ lit: 0.55, of: 6, /** Where they lie, before its middle: aside, out from the wall, and how each is turned. */ lie: [[-0.42, 0.92, 0.5], [0.31, 1.12, -0.3], [-0.05, 1.46, 1.2], [0.74, 1.3, 2.2], [-0.78, 1.38, -0.9], [0.2, 0.74, 0.15]] as readonly (readonly [aside: number, out: number, turned: number])[] } as const
 
 /**
+ * 585 (breach/timeClock.ts): his own card at that clock, in the clock's frame: along the wall, high, out from it, metres. Out of the box under it to its `mouth`, struck so long after, there so long, and in its rack, the
+ * free place of the one or the other (halls/a-townroad.ts `clock`), in so many `seconds` all told.
+ */
+export const HIS_CARD = {
+  reach: 1.5, from: [0.05, 0.98, 0.74], mouth: [0, 1.2, 0.6], racks: { down: [0.807, 1.39, 0.315], up: [-0.587, 1.39, 0.315] }, strikes: 0.55, stays: 0.3, seconds: 1.5,
+} as const satisfies { readonly reach: number; readonly from: P3; readonly mouth: P3; readonly racks: Readonly<Record<'down' | 'up', P3>>; readonly strikes: number; readonly stays: number; readonly seconds: number }
+type P3 = readonly [along: number, high: number, out: number]
+
+/**
  * The stables' great scale, in their hall's own frame (data/halls.ts), where what is saddled there is weighed: a plate of steel let into the floor, `w` by `d`; behind it on a post a clock's face with one hand,
  * `radius` metres, its middle so `high`; a wire along the ceiling to the small face beside the siren, turned `turn` toward whoever stands at the wheel. The hand goes round by `turns` of a whole turn at the most,
  * and stands so far round (`his`) for a man.
