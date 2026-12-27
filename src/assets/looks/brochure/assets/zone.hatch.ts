@@ -215,11 +215,14 @@ export default define(
       16,
       false,
     )
+    // Four long faces to a spoke: its ends stand in the hub and in the rim.
+    const spoke = [[-0.033, 0.026], [0.033, 0.026], [0.033, -0.026], [-0.033, -0.026]] as const
     for (let i = 0; i < 5; i++)
-      wheel.at([0, 0, 0], (i * 2 * PI) / 5, () => wheel.box('#efae31', 0, 0, 0.19, 0.066, 0.052, 0.32))
+      wheel.at([0, 0, 0], (i * 2 * PI) / 5, () => spoke.forEach(([x, y], k) => { const [u, v] = spoke[(k + 1) % 4]!; wheel.quad('#efae31', [x, y, 0.35], [u, v, 0.35], [u, v, 0.03], [x, y, 0.03]) }))
     wheel.post(iron, 0, 0.01, 0, 0.11, 0.09, 0.09, 8)
     wheel.post(lip, 0, 0.069, 0, 0.055, 0.036, 0.055, 6)
-    wheel.post(ink, 0, 0.087, 0.354, 0.048, 0.12)
+    // The knob's stem, from the rim up into the knob: no ends either.
+    wheel.lathe(ink, [[0, 0.048, 0.048, 0, 0.354], [0.147, 0.048, 0.048, 0, 0.354]], 8, false)
     wheel.post(paper, 0, 0.155, 0.354, 0.057, 0.057)
     const handle = wheel.finish(false)
     handle.position.set(0, 0.28, 1.38)
