@@ -8,7 +8,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, LAND, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { COASTER, COASTER_ENJOYED_DAYS } from '../data/coaster.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
+import { FURTHER, RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
 import { act, layLanesForStandingPens, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
@@ -18,9 +18,10 @@ import { readLines } from '../frontback/line.ts'
 import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
-import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay, tickAt } from './clock.ts'
 import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
+import { furtherFor, furtherPays, theyLook } from './further.ts'
 import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
 import { giftGoes, offerComes, saleComes } from './offers.ts'
@@ -29,6 +30,7 @@ import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
+const LAMPS_LIT = tickAt(FURTHER.dusk.at)
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
 export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt' | 'sealed'>): number | null {
@@ -60,13 +62,17 @@ function postComes(run: Run): void {
   run.letterAt = null
   if (run.tick <= RUN_LETTERS.postTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
   const paid = paysM(run.park), round = run.park.round + 1, last = run.endsAt !== null && round >= run.endsAt
-  if (paid > 0) {
+  // Asked to come and look, they bring it on the letter's own day (R406); else it is here, and their question is over.
+  const waits = run.further?.goes === true && run.further.round === run.park.round
+  if (waits) setPark(run, settled(run, { grantShare: 0 }))
+  else if (!run.further?.goes) run.further = undefined
+  if (paid > 0 && !waits) {
     tell(run, { kind: 'party', round: run.park.round, m: paid })
     setPark(run, settled(run, { cashM: cashOf(run) + paid, grantShare: 0 }))
   }
   // The first morning nobody wants anything, and he has money: something of his own to lay (R324). And while the newest ride has not been open for two days, the bad news waits (R325).
   if (last) coasterComes(run)
-  if (last && (run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays || enjoys(run.park))) {
+  if (last && (run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays || enjoys(run.park) || run.further)) {
     run.letterAt = run.tick + DAY_TICKS
     return
   }
@@ -138,6 +144,8 @@ function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: nu
     next = { ...next, over: true }
     if (next.attack === null) next = { ...next, attack: attackOn(next, 'bell', run.park.day + 1) }
   }
+  // One at a time: nobody asks while another is still to come.
+  if (kind === 'met' && run.letterAt !== null) run.further ??= furtherFor(run) ?? undefined
   setPark(run, next)
   tell(run, { kind: 'stamp', stamp: kind, round, counted, demand, byDay: next.deadline, paysM: paysM(next) })
   if (nightAhead(run.park)) cutNow(run)
@@ -243,6 +251,13 @@ export function datesTick(run: Run): void {
   if (t === OPEN_TICKS) {
     tell(run, { kind: 'night', day: run.park.day + 1 })
     judge(run)
+    theyLook(run)
+  }
+  if (t === LAMPS_LIT) run.today.dusk = run.parties.reduce((n, p) => n + p.size, 0)
+  const owed = t === RUN_LETTERS.postTicks ? furtherPays(run) : null
+  if (owed) {
+    setPark(run, settled(run, { cashM: cashOf(run) + owed.m }))
+    tell(run, { kind: 'party', ...owed, again: true })
   }
   if (run.letterAt !== null && run.tick >= run.letterAt) postComes(run)
   if (run.sealed && t === RUN_LETTERS.postTicks && run.park.day + 1 >= run.sealed.opensOn) openLetter(run)

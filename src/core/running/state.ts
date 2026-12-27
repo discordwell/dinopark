@@ -158,6 +158,8 @@ export interface DayTally {
   readonly thoughts: Partial<Record<Thought, number>>
   /** Guests each gondola took part of their way, by the pen they went to (-1: home). */
   carried?: Map<number, Map<number, number>>
+  /** Guests still here as the lamps were lit (FURTHER.dusk.at); absent before that hour. */
+  dusk?: number
 }
 
 /** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */
@@ -263,6 +265,35 @@ export interface LastDay {
   readonly guests: number | null
 }
 
+/** What a party would come to see (further.ts, R406). */
+export type Want =
+  /** So many kinds of animal. */
+  | { readonly kind: 'kinds'; readonly n: number }
+  /** Water, shade and a scratching post at the rail of one of them, or of every one. */
+  | { readonly kind: 'close' }
+  | { readonly kind: 'each' }
+  /** Another of its kind where the animal of this pen sees it. */
+  | { readonly kind: 'kin'; readonly pen: number }
+  /** So many kinds from one ride. */
+  | { readonly kind: 'ride'; readonly n: number }
+  /** So many guests still here as the lamps are lit, on the day they come. */
+  | { readonly kind: 'dusk'; readonly n: number }
+/** The second half of an ask that was met before its own day (R406): the money now, or more of it if there is what they would like by then. */
+export interface Further {
+  readonly round: number
+  /** The letter's own day, on which they come and look. */
+  readonly by: number
+  readonly want: Want
+  /** $M with the next post; and in its place, the morning after they came, if it was there and if it was not. */
+  readonly nowM: number
+  readonly moreM: number
+  readonly elseM: number
+  /** He has asked them to come. */
+  readonly goes: boolean
+  /** They have been: whether it was there. */
+  readonly shown?: boolean
+}
+
 /** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
 export interface Sealed {
   readonly round: number
@@ -282,7 +313,9 @@ export type RunEvent =
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
   /** Money that comes with the post: what a party pays. And the lanes the lab lays to pens that stood before there were any, out of the letter's money. */
-  | { readonly kind: 'party'; readonly round: number; readonly m: number }
+  | { readonly kind: 'party'; readonly round: number; readonly m: number; /** For the second half of its ask. */ readonly again?: true }
+  /** They have come and looked, on the evening of the letter's own day. */
+  | { readonly kind: 'further'; readonly further: Further }
   | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
   /** With the Ministry's news: what the land bought in the last days before it had cost. */
   | { readonly kind: 'landBack'; readonly m: number }
@@ -374,6 +407,8 @@ export interface Run {
   letterAt: number | null
   /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */
   sealed: Sealed | null
+  /** What the party whose ask he met before its day would come to see; absent where nobody asks, and once it is paid. */
+  further?: Further | undefined
   /** The day the coaster came (11 section 2b); absent until it has. */
   coaster?: number
   /** The day the round's letter came: the calendar's first. */

@@ -6,6 +6,8 @@
  * Tags as in frontBack.ts: [measured] by tools/play/running.ts, [guess] nobody measured it.
  */
 
+import type { PartyId } from './frontBack.ts'
+
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
 export const RUN_EDITION = 10
 
@@ -228,6 +230,20 @@ export const RUN_ROUNDS: readonly RunRound[] = [
 
 /** A missed ask: the share of its money that comes all the same (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
 export const RUN_MISSED = { nextGrantShare: 0.3 } as const
+
+/**
+ * R406: whoever has met an ask before its own day may have the party come on that day and look at what it would like to see. What it pays then, as a
+ * share of what it pays now: if it is there, and if it is not. [measured: tools/play/wise/further.ts]
+ */
+export const FURTHER = {
+  pays: {
+    founders: { more: 1.5, less: 0.8 },
+    welfare: { more: 1.5, less: 0.8 },
+    investors: { more: 1.5, less: 0.8 },
+  } as Readonly<Partial<Record<PartyId, { readonly more: number; readonly less: number }>>>,
+  /** The hour at which those who are still here are counted, and how many more than on his best evening. */
+  dusk: { at: 19, more: 100 },
+} as const
 
 export const RUN_LETTERS = {
   /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */
