@@ -50,6 +50,8 @@ export interface FrontSeat {
   key(e: KeyboardEvent): void
   /** Turns his head by so many pixels of the mouse, as it does at night. */
   look(dx: number, dy: number): void
+  /** He has just taken a picture: true once, in the frame that is it. */
+  snaps(): boolean
   end(): void
   dispose(): void
 }
@@ -83,7 +85,8 @@ const CSS = `
 html.seated .corner{visibility:hidden}
 html.seated.rides canvas{cursor:none}
 .run-seat{position:absolute;inset:0;pointer-events:none;z-index:9;visibility:visible}
-.run-seat .dark{position:absolute;inset:0;background:#06141a;opacity:0}
+.run-seat .dark,.run-seat .light{position:absolute;inset:0;background:#06141a;opacity:0}
+.run-seat .light{background:#fffdf2}
 .run-seat p{position:absolute;left:50%;bottom:19%;translate:-50% 0;margin:0;max-width:min(680px,80vw);text-align:center;font:italic 600 21px/1.35 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 12px #0a2027cc;opacity:0;transition:opacity .6s}
 .run-seat p.on{opacity:1}
 .run-seat small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
@@ -93,10 +96,10 @@ const eased = (x: number): number => { const u = Math.min(1, Math.max(0, x)); re
 
 export function createFrontSeat(host: SeatHost): FrontSeat {
   const el = Object.assign(document.createElement('div'), { className: 'run-seat', hidden: true }), style = document.createElement('style')
-  el.innerHTML = '<div class="dark"></div><p></p><small></small>'
+  el.innerHTML = '<div class="light"></div><div class="dark"></div><p></p><small></small>'
   style.textContent = CSS
   host.overlay.append(style, el)
-  const dark = el.querySelector<HTMLElement>('.dark')!, words = el.querySelector('p')!, hint = el.querySelector('small')!
+  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, words = el.querySelector('p')!, hint = el.querySelector('small')!
 
   interface Now {
     readonly ride: number; readonly k: number
@@ -118,7 +121,8 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   let now: Now | null = null, yaw = AHEAD.yaw, pitch = AHEAD.pitch, clock = 0, locked = false
   const lens = new PerspectiveCamera(FOV, 1, 0.2, 9000), turn = new Quaternion(), eye = new Vector3(), ahead = new Vector3(), up = new Vector3(), right = new Vector3(), top = new Vector3(), basis = new Matrix4(), aim = new Quaternion(), level = new Vector3(0, 1, 0)
   let settled = false
-  let ears: Listener | null = null
+  let ears: Listener | null = null, snap = false, flash = 0
+  const take = (): void => { if (now && now.phase === 'sits' && now.to === 0 && now.t > 0.4 && flash <= 0) { snap = true; flash = 1; sound('ui.card', 0.8) } }
   const heard = { chainAt: -9, rushAt: -9, fell: false, glass: false, clack: -9 }
 
   const sound = (name: SoundCue['sound'], volume = 1, more: Partial<SoundCue> = {}): void => host.cue({ sound: name, at: null, volume, ...more })
@@ -154,7 +158,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     if (locked && !is && now && document.hasFocus()) end()
     locked = is
   }
-  const onPress = (): void => { if (now && now.phase !== 'comes' && !locked) hold() }
+  const onPress = (): void => { if (!now || now.phase === 'comes') return; if (locked) take(); else hold() }
   document.addEventListener('mousemove', onMove)
   document.addEventListener('pointerlockchange', onLock)
   host.canvas.addEventListener('pointerdown', onPress)
@@ -238,6 +242,8 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       now.since += seconds
       now.dark += Math.sign(now.to - now.dark) * Math.min(Math.abs(now.to - now.dark), seconds / FADE)
       dark.style.opacity = String(eased(now.dark))
+      flash = Math.max(0, flash - seconds / 0.45)
+      light.style.opacity = String(flash * 0.7 * COMFORT.flash)
       if (now.then && now.dark >= 1) { const { then } = now; now.then = null; now.to = 0; then() }
       if (!now) return null
       const c = host.rides().car(now.ride, now.k)
@@ -252,7 +258,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           document.documentElement.classList.add('rides')
           host.rides().mine({ ride: now.ride, k: now.k })
           now.first = host.first()
-          hint.textContent = SEAT_WORDS.up
+          hint.textContent = SEAT_WORDS.keys
           sound('line.open', 0.5)
         })
         // It comes in to where he waits: the view stands at the station and does not run along with the train.
@@ -275,6 +281,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     key(e) {
       if (!now) return
       if (e.code === 'Escape') return end()
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) take(); return }
       // The arrows turn his head too, where there is no mouse to do it.
       const by = 90, to = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.code]
       if (to) { e.preventDefault(); seat.look(to[0]!, to[1]!) }
@@ -285,6 +292,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw))
       pitch = Math.min(UP, Math.max(DOWN, pitch - dy * k * (s.upTurned ? -1 : 1)))
     },
+    snaps() { const is = snap; snap = false; return is },
     end,
     dispose() {
       if (now) { now = null; letGo(); show(false) }

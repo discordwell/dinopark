@@ -12,6 +12,8 @@ import { postCells } from './lineAct.ts'
 import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { placeAt } from './tunnel.ts'
 
+/** Squares from the middle of a cable to the far side of its cabins, less a hand's breadth. */
+export const SIDE = 0.2
 /** The floor of the cabins between two posts, square by square, in metres; not over the ground of either post, nor in glass, where it goes over nothing. `side`: the squares so far to each side of its middle too. */
 export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost, side = 0): readonly { readonly cell: number; readonly h: number }[] {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
@@ -27,7 +29,7 @@ export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'po
   const known = overKept.get(line.posts)
   if (known?.terrain === park.terrain) return known.over
   const all = new Map<number, { cell: number; low: number; high: number }>()
-  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, h } of floorsOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!)) {
+  for (let i = 0; i < (line.ring ? line.posts.length : line.posts.length - 1); i++) for (const { cell, h } of floorsOf(park, line.posts[i]!, line.posts[(i + 1) % line.posts.length]!, SIDE)) {
     const o = all.get(cell)
     if (o) { o.low = Math.min(o.low, h); o.high = Math.max(o.high, h) } else all.set(cell, { cell, low: h, high: h })
   }

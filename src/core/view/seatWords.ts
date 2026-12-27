@@ -5,5 +5,6 @@ export const SEAT_WORDS = {
   cabin: 'Take a cabin yourself',
   /** Said once, the first time he sits in one. */
   since: 'You have not been down here since.',
-  up: 'Esc gets you up',
+  /** While he sits down: the picture goes into the empty frame on the nurse's wall (R400). */
+  keys: 'Space takes a picture. Esc gets you up.',
 } as const

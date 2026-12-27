@@ -1110,8 +1110,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     overlay, canvas, headless: start.headless, rides: () => lines.now(), origin: () => areaSpec(active), view: () => view, cue: (c) => void cues.push(c),
     first: () => enterNow({ tick: r.tick, kind: 'act', act: { do: 'sits' } }),
     down() { had = { speed, paused }; paused = false; glide = null; staying = beside = watch = null; press = null; pointer = null; keys.clear(); tapped.clear(); asked = null },
-    up(from) { ({ speed, paused } = had); view = from; glide = null; keys.clear() },
+    up(from) {
+      ;({ speed, paused } = had)
+      view = from
+      glide = null
+      keys.clear()
+      // The last picture he took from there is held up, for the empty frame (R400).
+      if (shot !== null) { const url = shot; shot = null; camera.holds(url) }
+    },
   })
+  let shot: string | null = null
   /** The map goes from under a card that opens, where what it is about lies there (D114). */
   function aside(cells: readonly number[], card: Rect): void { asideAt(cells.map(mid), card) }
   function asideAt(places: readonly { readonly x: number; readonly z: number }[], card: Rect): void {
@@ -2107,6 +2115,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],
       about: run && !looking ? { ...seen, guests: sits?.lens ? answers.people(about, sits.lens.position) : about, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
+    if (seat.snaps()) { const wide = Math.min(innerWidth, innerHeight * PRINT.shape), high = wide / PRINT.shape; shot = pictureIn(stage, { x: (innerWidth - wide) / 2, y: (innerHeight - high) / 2, width: wide, height: high }, PRINT.wide) }
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).
     const shownPen = !whole && !looking && !tool && !control && !breed.isOpen() && inspect?.kind === 'pen' ? penById(areaOf(isle, active)!.site, inspect.id) : undefined
