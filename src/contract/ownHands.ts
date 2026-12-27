@@ -145,6 +145,8 @@ export interface HandsState {
   readonly binding?: number
   /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
   readonly arm?: number
+  /** 486: let go of when it was nearly round, the ticks it had got to, and till when it stays so. Absent: nothing is round his arm. */
+  readonly nearly?: { readonly arm: number; readonly till: Tick }
   /** R404: ticks the line that names the wound's key has stood before him, in the whole night; as many as BIND_ASKS and it never stands again. Absent: it has not. */
   readonly asked?: number
   /** One is on it, for the rest of the night. Absent: none. */
