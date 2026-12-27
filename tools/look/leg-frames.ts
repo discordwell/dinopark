@@ -18,6 +18,7 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
+import { pickUpMap } from '../../src/core/breach/map.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import type { Goal, Journey } from '../../src/contract/journey.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
@@ -113,7 +114,7 @@ function eyeOf(name: string): Eye {
 }
 function stood(e: Eye): BreachAct {
   const b = act.breach, tick = Math.max(b.tick, 200 * TICK_HZ) as Tick
-  return { ...act, breach: { ...b, tick, opening: null, player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
+  return { ...act, breach: { ...b, tick, opening: null, map: b.map ?? pickUpMap(level, tick), player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
 }
 const served = join(root, 'dist', 'look-states'), name = flags.get('states') ?? `leg-${seed}-${leg}`
 await mkdir(served, { recursive: true })
