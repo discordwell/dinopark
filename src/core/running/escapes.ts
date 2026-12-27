@@ -10,6 +10,7 @@ import { createRng } from '../rng.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { calledDay } from './clock.ts'
+import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
 import { draftOf, penById, penEnds } from '../frontback/park.ts'
 import { DAY_TICKS } from './clock.ts'
@@ -26,7 +27,7 @@ import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, type H
  */
 function herdOf(run: Run): Herd | null {
   if ((lastDayNow(run)?.paidM ?? 0) > 0 || run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return null
-  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) }, only = run.met.length === 0
+  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) || !leadsOut(run.park, pen) }, only = run.met.length === 0
   return { ...h, only, owed: only ? owedOf(h)?.pen ?? null : null }
 }
 /** Months until another can go: none does so soon after the last. */

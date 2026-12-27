@@ -8,6 +8,7 @@ import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { createRng } from '../rng.ts'
 import type { EscapeResult } from '../control/result.ts'
+import { leadsOut } from '../control/cases.ts'
 import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
@@ -36,7 +37,7 @@ export const withUnrest = (isle: Isle, area: HeartId, unrest: Unrest): Isle => (
 /** An area's animals: nothing gets out from under the cliffs' net (R275). It is asked of the ground a break is played on: a house of the heart's can shut a pen's gate off from everybody. */
 function herdIn(isle: Isle, a: Area, tick: number): Herd {
   const shut = new Set(isle.shut.filter((s) => s.area === a.id && s.until > tick).map((s) => s.pen)), field = fieldOf(a)
-  return { park: field, unrest: unrestIn(isle, a.id), only: false, owed: null, shut: (pen) => shut.has(pen) || underNet(a, penById(field, pen)!) }
+  return { park: a.site, unrest: unrestIn(isle, a.id), only: false, owed: null, shut: (pen) => shut.has(pen) || underNet(a, penById(a.site, pen)!) || !leadsOut(field, pen) }
 }
 /**
  * All the areas'. Whoever has met none by the third month meets one, a quiet animal or a runner where there is one, so that nobody comes to

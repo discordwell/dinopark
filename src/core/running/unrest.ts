@@ -10,7 +10,6 @@ import { BUILDING_SIDE, DAY } from '../data/frontBack.ts'
 import { statsOf } from '../data/genes.ts'
 import { createRng } from '../rng.ts'
 import type { Case, CaseKind } from '../control/state.ts'
-import { leadsOut } from '../control/cases.ts'
 import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
 import { buildingsOf, penById, penEnds, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
@@ -58,11 +57,11 @@ export interface Herd {
   /** The one that goes since a first break is owed; and whether nobody but that one can. */
   readonly owed: number | null
   readonly only: boolean
-  /** Pens that stand shut for the moment, or that nothing gets out of. */
+  /** Pens that stand shut for the moment, that nothing gets out of, or from whose gate no way leads to people (control/cases.ts leadsOut). */
   shut(pen: number): boolean
 }
 /** Those that can go, as they are kept: the one that is owed climbs from nothing to its top in half a month. */
-const climbs = (h: Herd): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen) && leadsOut(h.park, s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed) } : s))
+const climbs = (h: Herd): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed) } : s))
 
 /** The unrest of a ground's animals a step on, or `months`. Of one whose pen stands open it is as it was. */
 export function steppedOn(h: Herd, months = 1 / UNREST.steps): Map<number, number> {
@@ -105,7 +104,7 @@ export function breakOf(park: FbPark, pens: readonly number[], seed: number): Ca
 }
 /** The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; none behind a strong fence while there is another; of those the most restless. */
 export function owedOf(h: Pick<Herd, 'park' | 'unrest' | 'shut'>): { readonly pen: number; readonly rank: number } | null {
-  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen) && leadsOut(h.park, s.pen)).map((s) => {
+  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => {
     const { species } = penById(h.park, s.pen)!
     return { pen: s.pen, rank: { grazer: species === 'diplodocus' ? 1 : 0, runner: 2, hunter: 4, tyrant: 6 }[WILD[species].nature] + (s.top > 1 ? 1.5 : 0), at: h.unrest.get(s.pen) ?? 0, rise: s.rise }
   })
