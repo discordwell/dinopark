@@ -133,9 +133,9 @@ describe('her dinner (R435)', () => {
     const half = goes(goes(by(0), 0.1, () => ({ use: true })).act, 6, () => ({ moveZ: 1 })).act, j = half.journey!
     const again = openNight(encodeNight(half, 0), layLeg(isle, j))!
     expect(its(again)).toEqual(its(half))
-    // And she goes on with it who was at it. (Seen on the page, 2026-12-27: in a night just opened she went off from it, at him.)
-    const at = goes(sentUp(pushed(by(0)).act).act, 60, () => ({}), (a) => (its(a)!.ate ?? 0) > 3).act, bare = { ...night.level, bigOne: { ...night.level.bigOne! } }
-    const on = goes({ ...at, level: bare }, 4, () => ({}))
+    // And she goes on with it who was at it. (Seen on the page, 2026-12-27: where it is not worked out yet how she gets about, as in a night just opened from a state, she went off from it, at him.)
+    const at = goes(sentUp(pushed(by(0)).act).act, 60, () => ({}), (a) => (its(a)!.ate ?? 0) > 3).act
+    const on = goes({ ...at, level: structuredClone(night.level) }, 4, () => ({}))
     expect(on.act.breach.headline.hunt?.leg).toBe('dines')
     expect(its(on.act)!.ate!).toBeGreaterThan(6.5)
   }, 120_000)
