@@ -25,6 +25,7 @@ import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { fitOf, openNear } from '../ground/ways.ts'
 import { groundAt, spotOf, topAt } from '../ground/world.ts'
 import { createRng } from '../rng.ts'
+import { byMotor } from './jeepCalls.ts'
 import { shutIn, startles } from './shutCar.ts'
 
 type Hits = AnimalTickResult['hits']
@@ -93,7 +94,8 @@ function comes(level: BreachLevel, b: BreachState, n: JeepNight): { readonly m: 
     const hunts = m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || m.knows === 'following'
     const sees = shuts && hunts && pair.some((a) => distance(a.at, seat) - noseOf(a.kind) <= S.door.nose)
     // What strikes it where it has stopped goes on till its lamps are out: then it is dark and still, and they look.
-    const at = m.knows === 'coming' ? S.from.coming : m.knows === 'following' ? (n.dead !== undefined && n.struck >= Math.max(...JEEP.smash.dark) ? S.from.looking : 0) : hunts ? S.from.looking : m.looked === undefined && pair[0]!.prowl?.does !== 'sleeps' && m.ends?.how !== 'flees' ? S.from.by : 0
+    // One that has looked in and gone comes to it again only after him, where it has seen him get in; sent there to look about (R256) it has been.
+    const at = m.knows === 'coming' ? S.from.coming : m.looked !== undefined ? 0 : m.knows === 'following' ? (n.dead !== undefined && n.struck >= Math.max(...JEEP.smash.dark) ? S.from.looking : 0) : hunts ? S.from.looking : pair[0]!.prowl?.does !== 'sleeps' && m.ends?.how !== 'flees' ? S.from.by : 0
     return sees || d <= at ? [{ m, pair, sees, d }] : []
   })
   return all.sort((x, y) => Number(y.sees) - Number(x.sees) || x.d - y.d || (x.m.pack as number) - (y.m.pack as number))[0] ?? null
@@ -110,7 +112,9 @@ function begins(level: BreachLevel, b: BreachState, n: JeepNight, id: number, ev
   const looks: AtGlass = { pack: m.pack, who: who.map((a) => a.id), since: b.tick, lasts, ...(m.looked === undefined ? {} : { knows: true as const }), ...(sees ? { gone: 0, found: b.tick } : {}) }
   events.push({ kind: 'prowl', pack: m.pack, actor: first.id, at: first.at, what: sees ? 'bark' : 'searches' })
   const to = inOrder(looks.who, sees ? [null, openBy(level, who[1] ?? first, onCar(n, { ahead: 3.4, right: 0.9 }))] : who.map((a, i) => openBy(level, a, start[i]!)))
-  return minds({ ...b, jeeps: b.jeeps!.map((x, i) => (i === id ? { ...x, looks } : x)) }, m.pack, (x) => ({ ...calmed(x), knows: 'atGlass', since: b.tick, glass: { to, pace: S.pace.trots } }))
+  // One pair looks; whoever else came with its motor has seen that there is nothing, and goes.
+  const rest = b.prowl!.map((x): PairMind => (x.pack !== m.pack && byMotor(x) ? { ...calmed(x), knows: 'givingUp', since: b.tick, looked: b.tick } : x))
+  return minds({ ...b, prowl: rest, jeeps: b.jeeps!.map((x, i) => (i === id ? { ...x, looks } : x)) }, m.pack, (x) => ({ ...calmed(x), knows: 'atGlass', since: b.tick, glass: { to, pace: S.pace.trots } }))
 }
 
 /** A tick of one of them at the car: toward where it has to be, no faster than it can go. */

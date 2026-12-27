@@ -25,7 +25,7 @@ import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
-import { doorShare, goesNoMore, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
+import { doorShare, goesNoMore, hidesHim, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
 import { SHUT_CAR } from '../data/shutCar.ts'
 import { tookFor } from '../data/ownHands.ts'
 export { signals } from './jeepDrive.ts'
@@ -411,6 +411,8 @@ export function struckBy(b: BreachState, by: number, events: GameEvent[]): Breac
   const id = b.jeeps.findIndex((n) => n.dead !== undefined && n.struck < J.smash.blows)
   const n = b.jeeps[id]
   if (n === undefined || (n.struckAt !== undefined && seconds(b, n.struckAt as number) < J.smash.every)) return b
+  // R430: he sits still in there behind its door: once its lamps are out it is dark and still, and they look for him (atTheGlass.ts). Struck on it was torn open over his head, and he had done nothing.
+  if (n.struck >= Math.max(...J.smash.dark) && hidesHim(b)) return b
   const struck = n.struck + 1
   events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
   if ((J.smash.dark as readonly number[]).includes(struck)) events.push({ kind: 'jeep', id, at: n.at, what: 'dark' })

@@ -75,6 +75,13 @@ export function inDeadCar({ seed, tick = 6000, hunters = 'velociraptor', how = '
   }
 }
 
+/** At the wheel of the night's first car, its key not turned, everybody where the night has them. */
+export function atItsWheel(seed: number): BreachAct {
+  const act = roadNight({ seed: seed * 16 + 1, from: 'landing', to: ['stables', 'hatchery'], late: 0, bad: [1, 1], hunters: [seed % 2 === 0 ? 'dilophosaurus' : 'velociraptor'], wild: 'triceratops', strays: [], cars: { drove: 0 } }, oneNight('compact'))
+  const b = act.breach, n = b.jeeps![0]!, tick = 6000, seat = onJeep(n, JEEP.seat)
+  return { ...act, breach: { ...b, tick: tick as Tick, opening: null, armed: true, phase: 'crossing', player: { ...b.player, at: seat, feet: groundAt(act.level, seat), yaw: n.yaw, pitch: 0, underground: null, inside: null, stance: 'walk', stoop: 0, jeep: { id: 0, since: (tick - 60) as Tick, door: onJeep(n, JEEP.door) } } } }
+}
+
 export interface Did { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly ended: boolean }
 /** Plays on for so many ticks: what he does at each, and what came of it. */
 export function sitting(from: BreachAct, ticks: number, does: (tick: number, act: BreachAct) => Partial<FirstPersonInput>, told?: (tick: number, act: BreachAct, events: readonly GameEvent[]) => void): Did {

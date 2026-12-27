@@ -10,7 +10,7 @@ import { SHUT_CAR as S } from '../data/shutCar.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { usableOf } from '../breach/usable.ts'
-import { deadCarOf, inDeadCar, sitting, type DeadCar } from '../testing/deadCar.ts'
+import { atItsWheel, deadCarOf, inDeadCar, sitting, type DeadCar } from '../testing/deadCar.ts'
 
 const heard = (events: readonly GameEvent[]): readonly JeepEvent['what'][] => events.flatMap((e) => (e.kind === 'jeep' ? [e.what] : []))
 const bitten = (events: readonly GameEvent[]): number => events.filter((e) => e.kind === 'hurt' || e.kind === 'hit').length
@@ -48,6 +48,15 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(heard(r.events)).toEqual(expect.arrayContaining(['clicks', 'fogs', 'claws', ...(of.pair!.n === 1 ? [] : ['mounts', 'dismounts'] as const)]))
     expect(heard(r.events)).not.toContain('cracks')
   }, 120_000)
+
+  // The first car of a night, with what ran beside it: they are at it after fourteen seconds, three pairs of them, and strike its lamps out.
+  it.each([3, 4, 5])('who stays sitting still where his drive ends is not found either: road %i', (seed) => {
+    const driven = atItsWheel(seed), end = till(driven, 120, (t, a) => (deadCarOf(a).runs || t % 40 < 20 ? { moveZ: 1 } : {}), (a) => deadCarOf(a).dead !== undefined).act
+    expect(deadCarOf(end).dead).toBeDefined()
+    let came = false
+    const r = till(end, 130, () => ({}), (a) => { came ||= atGlass(a) >= 0; return false })
+    expect([came, bitten(r.events), r.ended, deadCarOf(r.act).broken]).toEqual([true, 0, false, undefined])
+  }, 240_000)
 
   it('the large one that is after him means him behind an open door, and not behind a shut one', () => {
     const tells = (door: 'open' | 'shut'): readonly number[] => { const r = sitting(inDeadCar({ seed: 1, large: 9, door }), 25 * TICK_HZ, () => ({})); return [r.events.filter((e) => e.kind === 'tell').length, bitten(r.events)] }
