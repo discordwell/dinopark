@@ -1220,6 +1220,16 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R430. In a car that will not start one can pull the door shut and sit still.** The coordinating session's (2026-12-27, `home/still`), reversible; it goes on from R375 and R418. Two players came to the same dead jeep in one afternoon. One
+got out laughing ("of course: door open and lamps on all night, battery flat"). The other saw two heads come in at the door: "I took my hands off everything and sat still. It pulled me out. Fair? Half: I had no way to know what to do in a
+dead car. But it is exactly the scene of the film, and here I sit in it." The open door killed the battery and lets them in. As soon as something comes his hand goes to it, and E pulls it to: held, it clicks; let go of on the way, it bangs.
+Behind it, whoever sits still is looked for and not found, by whatever lives there: a nose goes along the window, one stands on the bonnet, an eye is at the glass, claws try the door, the car rocks; after twelve to twenty-five seconds they
+have had enough, one after the other, and the last looks back. A small start and they stop and stare; the key held on, his gun, a quick turn of the head, or a door shut before a nose three metres off, and they have him: the glass cracks, goes,
+the head is in, and there is still the other door, or his gun. With the door open it is as it was, a bite and time to be out. In one that stopped for good it holds as well, before anybody comes too, and once for each pair. The groan of its
+starter is heard as any sound is, and once in a night whoever lives within 120 m of it comes to look, some fifteen seconds after the lamps are out: he has to have understood the joke first. What they leave on the glass the rain takes. No word
+is said about any of it. A car that starts stays as it is. The numbers are in `src/core/data/shutCar.ts`, the rest in `12-the-night-across-the-island.md`, section 11. Undo: `goesNoMore` false in `src/core/journey/shutCar.ts`;
+`SHUT_CAR.calls.metres` at 0 and nobody is sent. With it, of the same afternoon: one lamp in a land dies before his eyes and not three; E held for a dressing he has not got has his hand come out of his coat empty.
+
 **R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
 hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
 window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard

@@ -287,8 +287,27 @@ After the night's last siren none of those that live.
 | third | first turn | nobody | a large one feeds across the road and does not move. It looks round at the horn; a shot sets it free; a man who walks by is nothing to it. There is a way round it on either hand, and no more than some sixty metres to go |
 | fourth, and the third on the road to the town | first turn | nobody at all, and a wiper that stops half way | what lies across the road |
 
-As the motor of any but the first catches, what hunts by that road goes off it, but for whatever is at him already.
+As the motor of any but the first catches, what hunts by that road goes off it, but for whatever is at him already. What the second has for whoever stays sitting in it is section 11.
 
 **One alone** (`src/core/breach/animals/lonely.ts`): the first he comes by on one of the night's roads. It calls the other with the two short calls, once in the night, waits, and goes on; it is as any other only to who walks into it or fires.
 
 **Who sleeps in the first hall** (548, `STIRS` in `src/core/data/sirens.ts`): the young one in the slings stirs while the siren stands. Its monitor quickens and is heard behind him, its head comes up and round to the glass, an eye opens, and it sinks back. No harm in it.
+
+## 11. In a car that does not go (R430, 2026-12-27)
+
+One whose battery is flat, or that has stopped for good at what lies across its road. `src/core/data/shutCar.ts` has every number and the paths of the two that look in; `src/core/journey/shutCar.ts` the door and how still he sits;
+`src/core/journey/atTheGlass.ts` who comes and what they do; `src/core/view/shutCarView.ts` how it is drawn. `tools/look/dead-car.ts` photographs it, `src/core/testing/deadCar.ts` puts him in it for a test.
+
+- **The door.** It stands open beside him and creaks on its hinge while something comes: one that is after him or looks for him within 60 m, any that is about within 26. Then, or when he has ducked, E is the door; else E gets him down. Held for 1.35 s
+  it clicks. Let go of sooner it bangs, heard 13 m. What is about outside is dulled from then on, but for what is at the glass.
+- **Who comes.** A pair that is after him, from 45 m; one that looks about, from 14; one that goes by at 5.5. It trots up, walks the last seven metres, and is at it for 15 to 25 s, one alone for 12 to 17. Those that strike a jeep where it has
+  stopped do so till its lamps are out, and look in then.
+- **What they do there** is one path each, by the seconds of a scene of eighteen, drawn out or quickened to its length. At the window: along the car from behind, its nose on the glass, its eye at it, its claws at the door's edge. On the
+  bonnet: two legs under the edge of the roof first, then its head comes down before the windscreen. They go up the road before the car, so that he has the look back in his windscreen.
+- **How he is found.** His head may go round at 0.9 rad a second for ever. What it does over that runs up: at 0.38 rad they stop and look at him for two seconds, and whatever he does then is too much; at 1.05 they have him. A tap at the key or
+  at the door's handle, ducking and the map are one such start each. The key held for 0.6 s, the horn, his gun coming up, or the hand lamp alight for three seconds in there, and they have him at once.
+- **Found.** The glass cracks after half a second and goes after 1.3; the teeth come 3.4 s after he gave himself away. He gets out by the side nothing stands at; whoever had its head in is 1.2 s behind him.
+- **With one at the glass** E or a key of his feet has to be held for 0.6 s to get him down.
+- **It hides him once** from each pair: one that has looked in and gone does not look for long a second time. Its glass gone, or the car torn open, it hides nobody.
+- **Its starter.** The turn that kills the battery, and the key held on after that, are heard 45 m. And a calm pair no farther off than 120 m comes to look at the car, there after about fifteen seconds, while he sits in it or stands beside it.
+  Where nobody lives so near there is no scene.
