@@ -123,7 +123,7 @@ export function createGondolaScene(): GondolaScene {
     if (p.what === 'mouth') return mouthPost(m, h, way, ink)
     if (p.what === 'mast') return m.at([h.x, h.y - GONDOLA.headM[p.high ? 'high' : 'low'], h.z], way, () => gondola.tower(m, p.high, ink), [gauge / GONDOLA.gaugeM, 1, 1])
     const c = Math.cos(YAW[p.turn]), s = Math.sin(YAW[p.turn])
-    m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink, (x, z, low, top) => !room?.strikes(h.x + x * c + z * s, h.z - x * s + z * c, 0.5, low, top)))
+    m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink, (x, z, low, top) => !room?.strikes(h.x + x * c + z * s, h.z - x * s + z * c, 0.8, low, top)))
     m.at([h.x, 0, h.z], last ? way + Math.PI : way, () => gondola.wheel(m, ink))
   }
   /** Over each station of a line on the posters, towards who looks at the plan (R366). */

@@ -59,19 +59,19 @@ function tower(m: Cut, high: boolean, c: LineInks): void {
     for (const s of [-1, 1]) m.beam(c.towers, [s * 2.2, 2.4, 0], [-s * 0.95, neck - 0.6, 0], 0.27)
   } else {
     // A mast that tapers, stayed at its four corners, with a light on its head.
-    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [23.8, 0.88, 0.88], [25.7, 0.7, 0.7]], 8)
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.beam(c.towers, [sx * 2.45, 1.2, sz * 2.35], [sx * 0.85, h - 5.2, sz * 0.85], 0.28)
+    m.lathe((_, j) => (j % 2 ? c.towers : paper), [[1.2, 2.45, 2.45], [3.1, 2.1, 2.1], [16.8, 1.05, 1.05], [18.6, 0.58, 0.58], [26.2, 0.48, 0.48]], 8)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.beam(c.towers, [sx * 2.45, 1.2, sz * 2.35], [sx * 0.72, h - 9.6, sz * 0.72], 0.28)
     m.box(c.lamps, 0, h + 0.3, 0, 0.9, 0.75, 0.9)
     m.post(c.lamps, 0, h + 1.05, 0, 0.22, 0.9, 0.12)
   }
-  m.box(c.towers, 0, h - 0.4, 0, 9.1, 0.8, 1.35)
+  m.box(c.towers, 0, h - 0.25, 0, 9.1, 0.7, 1.35)
   for (const s of [-1, 1]) {
     m.box(ink, s * GONDOLA.gaugeM, h - 0.1, 0, 0.6, 0.7, 2.8)
     for (const z of [-0.8, 0.8]) m.box(ink, s * GONDOLA.gaugeM, h + 0.1, z, 0.9, 0.9, 0.9)
-    m.box(c.lamps, s * 4.15, h - 0.47, 0, 0.85, 0.85, 1.5)
+    m.box(c.lamps, s * 4.15, h - 0.2, 0, 0.85, 0.75, 1.5)
   }
   // Its ladder, up the middle to under the cabins.
-  const till = h - 6.4
+  const till = high ? h - 9.8 : h - 6.4
   for (const x of [-0.5, 0.5]) m.beam(c.towers, [x, 1.1, 2.35], [x, till, 2.35 - (high ? 1 : 1.4)], 0.17)
   for (let y = 2; y < till; y += 1.45) m.box(c.lamps, 0, y, 2.35 - ((high ? 1 : 1.4) * (y - 1.1)) / (till - 1.1), 1.05, 0.16, 0.16)
   m.shadowShape((p) => {

@@ -70,7 +70,9 @@ const smooth = (x: number): number => { const u = Math.min(1, Math.max(0, x)); r
 export function cableY(line: Shape, hung: readonly HungAt[], i: number, j: number, t: number): number {
   const a = hung[i]!, b = hung[j]!, long = Math.hypot(a.x - b.x, a.z - b.z) / M
   const y = a.y + (b.y - a.y) * t - hangs(line.posts, i, long) * 4 * t * (1 - t)
-  const near = (k: number, d: number, level: number): number => (line.posts[k]!.what === 'station' ? (level - y) * (1 - smooth((d - LEVEL.to) / (Math.max(LEVEL.to + 0.1, Math.min(LEVEL.till, long - (line.posts[k === i ? j : i]!.what === 'station' ? LEVEL.to : 0))) - LEVEL.to))) : 0)
+  // Where a tower stands close by, it has to begin its climb before it is off the deck.
+  const to = Math.min(LEVEL.to, long * 0.55)
+  const near = (k: number, d: number, level: number): number => (line.posts[k]!.what === 'station' ? (level - y) * (1 - smooth((d - to) / (Math.max(to + 0.1, Math.min(LEVEL.till, long - (line.posts[k === i ? j : i]!.what === 'station' ? to : 0))) - to))) : 0)
   const one = near(i, t * long, a.y), other = near(j, (1 - t) * long, b.y)
   return y + (Math.abs(one) > Math.abs(other) ? one : other)
 }
