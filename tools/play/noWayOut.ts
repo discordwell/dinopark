@@ -6,6 +6,7 @@
 // An island takes about a minute and a gigabyte; `--jobs` islands go side by side. In parts of ten minutes: --islands=1001-1030, 1031-1060 and so on. One line a leg, `ok` or `BAD` with what holds him,
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
 // `--rest`: in place of that night's legs, the areas that are not in it (the scripted players seldom open some of them).
+// `--drove=2`: he has driven so many cars on every road behind him: with two, each road ends its car at the large one that feeds across it (R418).
 // ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
@@ -234,6 +235,7 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
     if (leg.kind === 'road' && leg.road.to[0] === 'town') return
     // The arm he takes stands first, for `onToLeg` goes by the first.
     if (leg.kind === 'road') { const to = goalsOf(act.journey!), k = (seed + n) % to.length; act = { ...act, journey: { ...act.journey!, leg: { ...leg, road: { ...leg.road, to: [to[k]!, ...to.filter((_, i) => i !== k)] } } } } }
+    if (DROVE !== '') act = { ...act, journey: { ...act.journey!, cars: { drove: Number(DROVE), died: true } } }
     act = onToLeg(isle, act, 1)
   }
 }
@@ -251,7 +253,7 @@ function* restOf(given: Isle, seed: number): Generator<readonly [string, BreachA
 }
 
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
-const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], states = arg('states', '')
+const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], states = arg('states', ''), DROVE = arg('drove', '')
 
 if (process.argv.includes('--one')) {
   const [seed, days, player] = arg('what', '').split(':') as [string, string, IslePlayer]
@@ -275,7 +277,7 @@ const days = arg('days', '18,20,22,24').split(','), players = arg('players', 'se
 const todo = seedsOf(arg('islands', '1001-1030')).map((s) => `${s}:${days[s! % days.length]}:${players[s! % players.length]}`), asked = { legs: 0, bad: 0 }
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(DROVE === '' ? [] : [`--drove=${DROVE}`]), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))
