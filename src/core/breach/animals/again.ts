@@ -89,10 +89,9 @@ function free(level: BreachLevel, b: BreachState, kind: Actor['kind']): readonly
 /** Metres of `p` from the way `at`. */
 const offWay = (at: readonly Vec2[], p: Vec2): number => offLine(at, p).d
 
-/** A calm pair he has left behind sets off for a place ahead of him. One way is looked for in a tick, and each second another where that one had none. */
-function goesOn(level: BreachLevel, b: BreachState): BreachState {
+/** Which of those he has left behind could set off now, and for which places, the best first. */
+export function couldGo(level: BreachLevel, b: BreachState): { readonly left: readonly { readonly m: PairMind; readonly now: number }[]; readonly goes: readonly { readonly m: PairMind; readonly first: Actor; readonly round: ProwlRound; readonly cost: number }[] } {
   const you = b.player.at, bound = boundFor(level, b)
-  if (bound.length === 0) return b
   const left = b.prowl!.flatMap((m) => {
     const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), first = pair[0]
     if (first === undefined || m.knows !== 'unaware' || m.visits !== undefined || (b.tick as number) - ((m.about ?? 0) as number) < ticks(A.behind)) return []
@@ -101,11 +100,16 @@ function goesOn(level: BreachLevel, b: BreachState): BreachState {
       // Whose place lies near him already stays by it.
       : [{ m, first, now: distance(round.home, you) < A.ahead.metres[0] ? 0 : off(round.home, you, bound) }]
   })
-  if (left.length === 0) return b
   const goes = left.flatMap(({ m, first, now }) => free(level, b, first.kind).flatMap((round) => {
     const to = off(round.home, you, bound)
     return to === Infinity || to + A.ahead.gain > now ? [] : [{ m, first, round, cost: to + distance(first.at, round.home) * 0.15 + (offWay([first.at, round.home], you) < A.wide ? 50 : 0) }]
   })).sort((p, q) => p.cost - q.cost || (p.m.pack as number) - (q.m.pack as number) || (p.round.pack as number) - (q.round.pack as number))
+  return { left, goes }
+}
+
+/** A calm pair he has left behind sets off for a place ahead of him. One way is looked for in a tick, and each second another where that one had none. */
+function goesOn(level: BreachLevel, b: BreachState): BreachState {
+  const { goes } = couldGo(level, b), you = b.player.at
   const turn = goes[Math.floor((b.tick as number) / TICK_HZ) % Math.max(1, Math.min(A.tries, goes.length))]
   if (turn === undefined) return b
   const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, PROWLERS.looksFor)

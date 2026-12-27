@@ -20,7 +20,7 @@ import { looseIn, namedIn } from '../areas/roamers.ts'
 import { packOf } from '../breach/animals/spawn.ts'
 import type { Area, Isle } from '../areas/state.ts'
 import type { HeartId } from '../data/areas.ts'
-import { HIS_HUNTERS } from '../data/journey.ts'
+import { FOR_SALE, HIS_HUNTERS } from '../data/journey.ts'
 
 export const NONE_YET: HadHunters = { came: [], fell: [] }
 /** The number of a leg: the landing 0, the road out of it 1, the next area 2. */
@@ -42,8 +42,6 @@ const heads = (isle: Pick<Isle, 'areas'>): readonly (HomeOf & { readonly species
 /** R431: what the night has had of them as it begins. */
 export const asItBegins = (isle: Pick<Isle, 'areas'>): HadHunters => (!HIS_HUNTERS.again ? NONE_YET : { ...NONE_YET, heads: heads(isle).map(({ species: _s, ...h }) => h) })
 
-/** R431: the number the one of a kind that is for sale has for its home, which is no pen's nor range's. */
-export const FOR_SALE: Readonly<Record<PackSpecies, number>> = { velociraptor: -1, dilophosaurus: -2, compy: -3 }
 /** R431: the two that hunt in pairs as they stood on the landing that day ("New animals, here till tonight"). */
 export const onSale = (isle: Pick<Isle, 'seed' | 'day' | 'bred'>): readonly HuntersOf[] =>
   (['velociraptor', 'dilophosaurus'] as const).map((species) => ({ area: 'landing', home: FOR_SALE[species], species, n: 1, genes: forSale(isle, species) }))
