@@ -1,7 +1,8 @@
+import { Group } from 'three'
 import { Cut, PI, arc, random, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
-import { lamp, lit, sides } from '../halls/a-common.ts'
-import { line, oval } from './common.ts'
+import { lamp, lit, part, sides } from '../halls/a-common.ts'
+import { line, oval, phase } from './common.ts'
 import type { Corner, Third } from './seam.ts'
 
 const pitch = '#231a1d', cambium = '#bc7e4a', iron = '#302e23', rim = '#ba7430'
@@ -47,9 +48,12 @@ function light(m: Cut) {
 
 function damage(m: Cut, wrong: Third) {
   if (wrong === 1) {
+    m.box(pitch, -.996, .026, -.128, 1.136, .052, .61)
     m.quad(K.water, [-1.5, .012, .317], [-.419, .012, .317], [-.419, .012, -.448], [-1.5, .012, -.448])
-    for (let j = 0; j < 3; j++) m.at([-1.405 + j * .329, .124 - j * .027, .126], .064, () =>
-      m.box(K.shade, 0, 0, 0, .308, .059, .333), 1, -.164, -.141)
+    for (let j = 0; j < 3; j++) m.at([-1.405 + j * .329, .112 - j * .02, .126], .064, () => {
+      m.box('#524237', 0, 0, 0, .308, .059, .333)
+      m.tri(K.lagging, [-.15, .031, .151], [-.081, .031, .151], [-.126, .031, -.09])
+    }, 1, -.102, -.14)
     for (let i = 0; i < 5; i++) m.disc(K.mint, -.602 + i * .073, .017, .31, .041, .01, 5)
   }
 }
@@ -90,25 +94,106 @@ function hold(m: Cut) {
   m.disc(pitch, -1.186, .01, -.211, .414, .414, 10)
 }
 
+function rings(m: Cut, wrong: Third) {
+  m.at([-1.049, 1.664, -.514], 0, () => {
+    m.at([0, 0, 0], 0, () => m.post(pitch, 0, 0, 0, .546, .297, .551, 21), 1, 0, PI / 2)
+    const p = (j: number, r: number, z: number): V => {
+      const [s, c] = arc(j, 21)
+      const k = r * (.963 + .035 * Math.cos(5 * j)) + .018 * Math.sin(j * 3) * Math.sin(6 * r)
+      return [-.074 + r * .124 + s * k, .038 + c * k, z]
+    }
+    for (let i = 0; i < 21; i++) {
+      m.tri(i % 3 ? '#98613a' : '#ae7244', p(i, .515, .151), p(i + 1, .515, .151), [-.074, .038, .151])
+      for (let j = 1; j <= 11; j++) {
+        const r = j * .045
+        m.quad(j % 2 ? '#774127' : '#683b28', p(i, r, .154), p(i + 1, r, .154), p(i + 1, r - .008, .154), p(i, r - .008, .154))
+      }
+    }
+    for (let j = 1; j <= 5; j++) {
+      const [x, y] = p(17 + j / 4, j * .09, 0)
+      m.box(iron, x, y, .183, .009, .009, .066)
+      oval(m, K.bone, x, y, .22, .023, .023, 7)
+    }
+    m.tri(pitch, [-.266, -.475, .159], [-.216, -.441, .159], [-.109, -.084, .159])
+    if (wrong === 2) m.at([.391, .136, .165], 0, () => claws(m), .62, -.115)
+  })
+  for (const s of sides) m.beam(K.rust, [-1.066 + .449 * s, .018, -.411], [-1.066 + .219 * s, 1.31, -.441], .064)
+  m.box(iron, -1.042, 1.171, -.433, .746, .133, .268)
+}
+
+function jars(m: Cut, wrong: Third) {
+  for (const s of sides) m.box(K.rust, -1 + .539 * s, 1.148, -.621, .074, 2.294, .093)
+  for (let i = 0; i < 3; i++) {
+    const y = .637 + i * .579
+    m.box('#542f20', -1, y, -.435, 1.168, .079, .516)
+    m.panel(K.ochre, -1, y + .012, -.176, 1.163, .013)
+    for (let j = 0; j < (i === 1 ? 1 : 3); j++) {
+      const big = i === 1
+      m.at([big ? -1.244 : -1.331 + j * .33, y + .042, -.451], .224, () => {
+        m.lathe((_, k) => [K.water, '#4c7464', rim][k]!, [[0, .121, .126], [.036, .133, .116], [.393, .133, .111], [.434, .117, .102]], 7, false)
+        m.tri(K.bright, [.078, .39, .112], [.099, .389, .109], [.072, .174, .114])
+        m.panel('#9ca065', 0, .209, .114, .165, .311)
+        if (big) {
+          for (const s of sides) {
+            m.quad('#5c3327', [0, .165, .118], [.103 * s, .123, .118], [.132 * s, .331, .118], [0, .27, .118])
+            oval(m, K.ochre, .069 * s, .244, .122, .032, .042, 7)
+            oval(m, pitch, .073 * s, .248, .124, .014, .023, 6)
+          }
+          m.panel(pitch, 0, .215, .123, .026, .127)
+        } else {
+          for (let k = 0; k < 3; k++) {
+            const h = .103 + k * .087
+            oval(m, pitch, 0, h, .118, .033, .041, 6)
+            if (!i) for (const s of sides) line(m, iron, .007, [.071 * s, h - .027, .117], [0, h, .117], [.063 * s, h + .034, .117])
+          }
+        }
+      }, [big ? 1.774 : 1, 1.066, 1.208])
+    }
+  }
+  if (wrong === 2) {
+    m.box('#703c23', -.539, 1.376, -.225, .186, .565, .092)
+    m.at([-.572, 1.492, -.167], 0, () => claws(m), .853)
+  }
+}
+
 export const forest: Corner = {
   still(m, plan, wrong) {
-    hold(m)
-    light(m)
+    if (!plan) hold(m)
+    else {
+      if (plan === 1) rings(m, wrong)
+      else jars(m, wrong)
+      m.box(iron, -.713, 1.866, -.459, .031, .043, .468)
+    }
+    m.at([0, 0, plan ? .078 : 0], 0, () => light(m))
     damage(m, wrong)
-    if (wrong === 2) m.at([-1.152, 1.532, .091], .373, () => claws(m))
+    if (!plan && wrong === 2) {
+      for (let i = 0; i < 3; i++) {
+        const x = -.684 + i * .039, y = 1.13 + i * .019, z = -.056 - .029 * i
+        m.tri('#783922', [x, y, z], [x + .021, y, z], [x - .019, y - .111, z + .015])
+        m.tri('#eaba7b', [x + .01, y, z + .002], [x + .021, y, z], [x - .019, y - .111, z + .017])
+      }
+    }
   },
   moves(press, plan, wrong) {
     if (wrong) return null
-    const m = new Cut(press)
-    for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * 1.673, () => {
-      m.at([0, Math.sin(i * 4) * .115, .196 + .019 * i], i * .8, () => {
-        for (const s of sides) m.tri(i === 1 ? K.ochre : K.bone, [0, -.009, 0], [s * .036, .017, .016], [0, .009, .006])
-      }, 1, i * 1.46)
-    })
-    const root = m.finish(false)
+    const root = new Group()
+    const pairs = sides.map(s => part(root, press, [0, 0, 0], m => {
+      for (let i = 0; i < 2; i++) m.at([0, 0, 0], i * 2.417 + s, () => {
+        m.at([0, i * .1, .213 + .013 * i], i * .763, () => {
+          for (const wing of sides) {
+            m.tri(K.bone, [0, -.011, 0], [wing * .036, .023, .011], [0, .012, .004])
+            m.tri(K.ochre, [0, -.011, 0], [wing * .023, -.016, .018], [wing * .031, .02, .01])
+          }
+        }, 1, i * 1.46)
+      })
+    }))
+    root.position.set(-.718, 1.433, plan ? -.234 : -.312)
     return { root, pose(t) {
-      root.position.set(-.731, 1.463 + .048 * Math.sin(5 * t), -.312)
-      root.rotation.set(.317 * Math.sin(3 * t), t * 2.78 + .31 * Math.sin(t * 4), .252 * Math.cos(t * 6))
+      const a = phase(t)
+      pairs.forEach((pair, i) => {
+        pair.position.y = .058 * Math.sin((48 + 9 * i) * a)
+        pair.rotation.set(.32 * Math.sin(29 * a + i), (i ? -26 : 16) * a + .31 * Math.sin(38 * a), .252 * Math.cos(57 * a + i))
+      })
     } }
   },
   lamps: () => [lamp(-.631, 1.499, -.037, 'brood', 1.36)],

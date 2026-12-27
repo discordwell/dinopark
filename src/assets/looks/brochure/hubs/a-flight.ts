@@ -80,19 +80,71 @@ function stand(m: Cut, wrong: Third) {
   m.at([-.798, 1.449, -.381], .214, () => hood(m, !wrong))
 }
 
+function kite(m: Cut, colour: string) {
+  const top: V = [0, .67, .037], foot: V = [0, -.684, 0]
+  for (const s of sides) {
+    const tip: V = [s * .499, .083, 0], hip: V = [s * .238, -.104, .077]
+    m.tri(colour, top, tip, hip)
+    m.tri(plum, top, hip, foot)
+    m.tri(tawny, [0, .377, .072], [s * .342, .132, .086], [0, .052, .092])
+    m.beam(cord, top, tip, .017)
+    m.beam(pitch, tip, hip, .016)
+    m.beam(cord, foot, hip, .017)
+    for (let i = 0; i < 5; i++) {
+      const x = .341 - i * .056, y = .212 + i * .058
+      m.tri(pitch, [x * s, y, .067], [(x - .029) * s, y + .015, .067], [(x - .006) * s, y - .033, .067])
+    }
+    line(m, pitch, .018, [0, -.669, 0], [s * .082, -.862, .027], [-s * .092, -1.064, .063], [s * .145, -1.271, .066])
+  }
+  m.beam(cord, top, foot, .023)
+  m.beam(cord, [-.499, .083, .091], [.499, .083, .091], .016)
+}
+
+function catchNet(m: Cut) {
+  m.at([-1.093, 2.174, -.451], .11, () => {
+    const p = (t: number): V => [.427 * Math.sin(t), .719 * Math.cos(t), 0]
+    for (let i = 0; i < 18; i++) m.beam(i % 3 ? K.steel : K.ochre, p(i * Math.PI / 9), p((i + 1) * Math.PI / 9), .041)
+    for (let i = -5; i <= 5; i++) {
+      const v = i / 6, w = Math.sqrt(1 - v * v)
+      for (const s of sides) {
+        const pt = (u: number): V => [.302 * (u + v), .508 * s * (u - v) - .24 * (1 - v * v - u * u), .181 * (1 - v * v - u * u)]
+        line(m, K.lagging, .012, pt(-w), pt(-w * .5), pt(0), pt(w * .5), pt(w))
+      }
+    }
+    m.beam(K.rust, [0, -.691, 0], [0, -2.19, 0], .066)
+  }, 1, -.141)
+}
+
+function training(m: Cut, plan: Third, wrong: Third) {
+  if (plan === 1) {
+    m.at([-1.035, 2.072, -.606], 0, () => kite(m, K.mint), 1, .162)
+    m.at([-1.303, 1.253, -.508], 0, () => kite(m, K.ochre), .568, -.148)
+  } else catchNet(m)
+  m.box(K.steel, -1.247, 2.455, -.536, .061, .058, .305)
+  m.box(K.iron, -.823, 1.267, -.453, .075, .086, .463)
+  pipe(m, leather, -1.16, wrong === 1 ? -.689 : -.426, 1.267, -.243, .051)
+  if (wrong === 1) {
+    pipe(m, tawny, -.701, -.535, 1.244, -.258, .029)
+    pipe(m, leather, -.548, -.426, 1.267, -.243, .051)
+    for (let i = 0; i < 5; i++) m.tri(cord, [-.691, 1.235 + i * .014, -.198], [-.691, 1.267 + i * .012, -.209], [-.636 + .017 * Math.cos(i), 1.238 + i * .01, -.23])
+  }
+  m.at([-.772, 1.293, -.246], .134, () => hood(m, wrong === 0), .724)
+}
+
 export const flight: Corner = {
   still(m, plan, wrong) {
     if (wrong === 2) {
       pipe(m, K.iron, -1.51, -.489, 2.124, -.624, .054)
       pipe(m, K.lagging, -.648, -.563, 2.124, -.624, .076)
       for (let i = 0; i < 7; i++) {
-        const x = -.662 + i * .03
-        streak(m, x, 2.089, -.689, .056, .69 + .59 * Math.sin(11 * i) ** 2, i % 2 ? K.bright : K.lagging)
-        streak(m, x + .006, 1.89, -.686, .005, .38, K.glow)
+        const x = -.647 + i * .021
+        streak(m, x, 2.089, -.689, .027, .48 + .54 * Math.sin(2.4 * i) ** 2, i % 2 ? '#b4ac90' : '#90866c')
+        if (i % 3 === 0) streak(m, x + .006, 1.89, -.686, .006, .29, K.glow)
       }
     }
     shade(m, -.79, 2.411, .051, .221, plum)
-    stand(m, wrong)
+    if (!plan) stand(m, wrong)
+    else training(m, plan, wrong)
   },
   moves: () => null,
   lamps: () => [lamp(-.675, 2.204, .212, 'hall', 1.146)],

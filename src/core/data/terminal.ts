@@ -10,17 +10,17 @@
  */
 export const TERMINAL = {
   /** From where he stands before it: he is worked for so long, and the wires give at each of these; at the last they are out. */
-  seconds: 8.8,
-  pulls: [3.9, 6.3, 8.8] as readonly number[],
+  seconds: 9.4,
+  pulls: [4.3, 6.9, 9.4] as readonly number[],
   /** His fingers are heard on what is back there at each of these. */
-  feels: [0.8, 1.6, 2.4, 3.2, 4.8, 5.5, 7.2, 8] as readonly number[],
+  feels: [0.8, 1.6, 2.4, 3.3, 5.1, 5.9, 7.7, 8.5] as readonly number[],
   /** Let go of, what he had drawn out goes back so many times as fast. */
   slides: 4,
   /**
    * When his head goes round by itself, of the seconds above: from, and till when it is behind him; between them it is on the glass. `turn`: how far round, radians, over the shoulder of his free side.
    * `quick` a second it closes on where it goes, and never faster than `most` radians a second. He has moved the mouse: it is his for `his` seconds.
    */
-  looks: { back: [[0.9, 2.8], [4.3, 6.35]] as readonly (readonly [from: number, till: number])[], turn: 2.35, quick: 3.4, most: 2.3, his: 1.6, /** On the glass, and the gap beside it: this far round to its left, and down. */ aside: 0.1, down: -0.21 },
+  looks: { back: [[0.8, 2.9], [4.7, 7]] as readonly (readonly [from: number, till: number])[], turn: 2.75, quick: 3.6, most: 2.6, his: 2.2, /** On the glass, and the gap beside it: this far round to its left, and down. */ aside: 0.1, down: -0.21 },
   /** Where he stands to it, off its wall and along it (to its right); from so near that place his hand is behind it; and no longer on his way there than so many seconds. */
   stands: { offWall: 1.62, aside: 0, near: 0.3, within: 2.5, pace: 0.7 },
   /** A step to one side lets go of it as well, once his hand has been out so long: he may have come up aslant. */

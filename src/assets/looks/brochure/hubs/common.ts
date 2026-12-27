@@ -37,3 +37,6 @@ export function shade(m: Cut, x: number, y: number, z: number, r: number, colour
     lit(m, () => m.post(K.glow, 0, .006, 0, .045, .078, .084, 7))
   })
 }
+// The keeper's idle clip starts again on the minute. Whole turns keep
+// the loose hardware in the same place on both sides of that join.
+export const phase = (seconds: number) => Math.PI * seconds / 30

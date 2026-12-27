@@ -51,9 +51,9 @@ function scale(m: Cut, wrong: Third) {
   }
 }
 
-function empty(m: Cut, wrong: Third) {
+function empty(m: Cut, wrong: Third, plan: Third) {
   if (wrong === 1) {
-    m.box(K.iron, -.627, 2.32, -.451, .084, .073, .459)
+    m.box(K.iron, -.627, 2.32, plan === 1 ? -.53 : -.456, .084, .073, plan === 1 ? .641 : .476)
     m.box(K.soot, -.627, 1.986, -.25, .017, .684, .019)
     m.at([-.627, 1.624, -.25], .32, () => {
       for (let i = 0; i < 8; i++) {
@@ -70,8 +70,8 @@ function empty(m: Cut, wrong: Third) {
   }
 }
 
-function pail(m: Cut) {
-  const x = -.578, z = tip[2]
+function pail(m: Cut, plan: Third) {
+  const x = -.578, z = plan === 1 ? .106 : tip[2]
   m.lathe((_, j) => [K.steel, K.iron, K.steel][j]!, [[.002, .124, .124, x, z], [.287, .157, .157, x, z], [.32, .16, .16, x, z], [.331, .169, .169, x, z]], 10, false)
   m.disc(dark, x, .326, z, .162, .162, 10)
   m.tri(rag, [x - .127, .328, z], [x - .044, .328, z - .018], [x - .055, .328, z + .004])
@@ -92,7 +92,7 @@ function drawer(m: Cut, wrong: Third) {
   m.box(paint, -1.047, 1.663, -.433, 1.085, .117, .503)
   lit(m, () => m.panel('#b4efed', -1.041, 1.611, -.176, .92, .031))
   for (const s of sides) {
-    m.box(paint, -1.047 + .501 * s, 1.298, -.407, .064, .618, .545)
+    m.box(paint, -1.047 + .501 * s, 1.298, -.511, .064, .618, .337)
     m.box(K.steel, -1.04 + .435 * s, 1.107, -.083, .041, .136, .796)
   }
   m.box(K.steel, -1.04, 1.06, -.121, .864, .036, .829)
@@ -100,8 +100,8 @@ function drawer(m: Cut, wrong: Third) {
   m.panel(K.iron, -1.04, 1.141, .303, .397, .044)
   for (const s of sides) m.at([-1.114, 1.08, -.139 + s * .169], .049, () => joint(m), .776)
   if (!wrong) {
-    m.quad(rag, [-.693, 1.146, -.342], [-.58, 1.182, -.286], tip, [-.625, 1.233, -.249])
-    tag(m, -.602, 1.217, -.221, .189)
+    m.quad(rag, [-.723, 1.146, .094], [-.58, 1.182, .116], [tip[0], tip[1], .061], [-.625, 1.233, .103])
+    tag(m, -.602, 1.217, .143, .189)
   }
 }
 
@@ -110,12 +110,12 @@ function rack(m: Cut, wrong: Third) {
   m.at([-1.129, 1.931, -.533], 0, () => {
     m.at([0, 0, 0], 0, () => m.lathe((_, j) => j === 2 ? '#14191c' : K.soot, [[-.104, .257, .257], [-.117, .391, .391],
       [-.073, .444, .444], [.078, .444, .444], [.131, .383, .383], [.126, .254, .254], [-.104, .257, .257]], 18, false), 1, 0, PI / 2)
-    for (let i = 0; i < 26; i++) m.at([0, 0, 0], i * PI / 13, () => {
+    for (let i = 0; i < 26; i++) m.at([0, 0, 0], 0, () => {
       m.box('#1b1f23', 0, .435, 0, .066, .037, .198)
       line(m, K.iron, .013, [-.027, .412, .114], [.024, .366, .139])
     }, 1, i * PI / 13)
   })
-  for (const h of [.308, 1.458]) m.box(paint, -1.019, h, -.384, 1.126, .148, .149)
+  for (const h of [.308, 1.458]) m.box(paint, -1.019, h, -.487, 1.126, .148, .386)
   for (let i = 0; i < 5; i++) {
     const x = -1.453 + i * .209
     m.box(K.soot, x, .411, -.254, .144, .096, .162)
@@ -130,7 +130,7 @@ function rack(m: Cut, wrong: Third) {
       m.box(K.rust, .057, .596, 0, .089, .04, .032)
     })
   }
-  lit(m, () => m.panel('#f4d59d', -.962, 1.489, -.304, .942, .025))
+  lit(m, () => m.panel('#f4d59d', -.962, 1.489, -.291, .942, .025))
   if (!wrong) {
     m.quad(rag, [-.713, 1.508, -.152], [-.548, 1.521, -.147], tip, [-.63, 1.271, -.171])
     m.tri(string, [-.665, 1.368, -.172], [-.594, 1.421, -.18], tip)
@@ -139,9 +139,11 @@ function rack(m: Cut, wrong: Third) {
 
 export const range: Corner = {
   still(m, plan, wrong) {
-    ;[scale, drawer, rack][plan]!(m, wrong)
-    if (!wrong) pail(m)
-    else empty(m, wrong)
+    const draw = [scale, drawer, rack][plan]!
+    draw(m, wrong)
+    if (!wrong) pail(m, plan)
+    else if (plan === 1 && wrong === 1) m.at([.102, .112, .161], 0, () => empty(m, wrong, plan))
+    else empty(m, wrong, plan)
   },
   moves(press, plan, wrong) {
     if (wrong) return null
@@ -149,8 +151,8 @@ export const range: Corner = {
     m.post('#763525', 0, 0, 0, .011, .034, .003, 6)
     const root = m.finish(false)
     return { root, pose(t) {
-      const u = (t % 3.7) - .469
-      root.position.set(tip[0], tip[1] - (u < 0 || u > .423 ? 0 : 4.9 * u * u), tip[2])
+      const u = (t % 3.75) - .469
+      root.position.set(tip[0], tip[1] - (u < 0 || u > .423 ? 0 : 4.9 * u * u), plan === 1 ? .061 : tip[2])
     } }
   },
   lamps: plan => [lamp(-.876, plan ? 1.661 : 1.989, .197, plan === 1 ? 'cold' : 'hall', 1.015)],

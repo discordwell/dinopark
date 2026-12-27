@@ -62,7 +62,7 @@ function torn(m: Cut) {
   const p = [.51, .367, .273, .218, .128, .058, -.078]
   for (let i = 1; i < p.length; i++) {
     const x = p[i - 1]!, u = p[i]!, y = -.106 - i * .023 + .016 * Math.cos(i), v = -.129 - i * .023 + .016 * Math.cos(i + 1)
-    const d = .12 * (x + .1), e = .12 * (u + .1)
+    const d = .061 * (x + .1), e = .061 * (u + .1)
     m.quad(white, [x, y, .026], [u, v, .026], [u, v + e, .026], [x, y + d, .026])
     m.quad(shadow, [x, y - .013, .027 + d], [u, v - .013, .027 + e], [u, v - e, .026], [x, y - d, .026])
   }
@@ -91,7 +91,7 @@ function tracks(m: Cut, wrong: Third) {
 
 function plaster(m: Cut) {
   // A plaster boot on a trestle. Felt pen signatures on the plaster.
-  for (const s of sides) for (const t of sides) m.beam(K.rust, [-1.148 + s * .312, .012, -.086 + t * .239], [-1.077 + s * .239, .619, -.086 - t * .106], .051)
+  for (const s of sides) for (const t of sides) m.beam(K.rust, [-1.148 + s * .312, .025, -.086 + t * .239], [-1.077 + s * .239, .619, -.086 - t * .106], .051)
   m.box(K.lagging, -1.077, .59, -.086, .809, .072, .636)
   m.at([-.994, .611, -.225], .36, () => {
     m.lathe((_, j) => j % 2 ? K.lagging : K.bone, [[.011, .17, .22], [.208, .194, .194], [.35, .12, .141, -.036],

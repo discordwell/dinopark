@@ -42,19 +42,19 @@ export interface HubPlan {
 export const HUBS: Readonly<Record<HubKind, HubPlan>> = {
   breeding: {
     plans: ['a cabinet of glass and duck-green enamel, four shelves of eggs under warm tubes', 'a drum on a frame, turning, a round glass in its door', 'an open crate of straw under a quilted hood with two lamps'],
-    wrong: ['its door stands ajar and one hollow in the straw is empty, the label still on it', 'one shelf is cold, its eggs grey, a coat hung over them', 'three scratches in the glass, from the inside'],
+    wrong: ['one hollow in the straw is empty, the label still on it, the cabinet door ajar', 'a coat over the cold eggs, their shells gone grey', 'three scratches in the glass, from the inside'],
   },
   arrivals: {
-    plans: ['a light box on the wall with the plate of a long skull', 'a wall of footprints in ink, each with its owner\'s height marked, the last higher than he is', 'a plaster cast of a leg as tall as he is on a trestle, signed all over by children'],
-    wrong: ['the plate shows a wristwatch, far down the throat', 'the light behind it stutters', 'one is torn across, and hangs by a corner'],
+    plans: ['a light box on the wall with the plate of a long skull', 'a growing trail of three-toed prints on film, the last above his head', 'a plaster cast of a leg on a trestle before its plate, signed all over by children'],
+    wrong: ['a wristwatch on the film, in the throat, under a toe or beside the bone', 'the light behind it stutters', 'a tear in the film, one edge curling away from the glass'],
   },
   riding: {
-    plans: ['a saddle on its tree, its girth on the floor', 'bridles on pegs from the ceiling to his knee, brass bells on every one', 'steps to mount by, a blanket over the rail, two pairs of small boots'],
+    plans: ['a high-backed saddle on its tree, a single stirrup and a wide girth', 'bridles on pegs from overhead to his knee, brass bells on every one', 'steps to mount by, a blanket over the rail, two pairs of small boots'],
     wrong: ['the girth is bitten through', 'something swings that nobody has touched', 'a child\'s riding hat lies on the floor, dented'],
   },
   lift: {
     plans: ['the line in small under glass, its cabins alight on their wire', 'a barometer as tall as he is, and the wind\'s own dial', 'the bench of a cabin, coats and goggles over it, one pair too few'],
-    wrong: ['one cabin hangs under the wire', 'the needle stands hard against its stop', 'the glass is cracked and the rain has got in'],
+    wrong: ['one little cabin hangs by a single corner, on the line or on a chain', 'the needle stands hard against its stop', 'the glass is cracked and the rain has got in'],
   },
   range: {
     plans: ['a butcher\'s scale with the evening\'s joint on it in muslin', 'a cold drawer drawn out, joints in it with labels on string', 'the hide of a tyre and a rack for five dart guns, two in it'],
@@ -65,7 +65,7 @@ export const HUBS: Readonly<Record<HubKind, HubPlan>> = {
     wrong: ['the hood is torn open from within', 'the perch is bitten half through', 'whitewash runs down the wall from the pipe over it, and is wet'],
   },
   forest: {
-    plans: ['a root as thick as he is has come through the wall and lies round the cabinet, a lantern on it', 'a slice of a trunk with a pin in every hundredth ring', 'jars on a shelf: beetles, seeds, a moth as wide as two hands'],
+    plans: ['a root has come through the wall, one fork over the cabinet, one holding a lantern', 'a slice of a trunk with a row of survey pins in its rings', 'shelves of jars of beetles and seeds, a moth as wide as two hands'],
     wrong: ['moths go round the lantern', 'the floor has been lifted, and the wet stands in the gap', 'fresh claws have been drawn down the bark'],
   },
   road: {

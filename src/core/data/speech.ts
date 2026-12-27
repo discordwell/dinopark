@@ -45,15 +45,16 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.out': { by: 'you', text: 'The airfield. The helicopters are at the airfield.' },
   'you.low': { by: 'you', text: "Get down. It hasn't seen me. Stay low." },
   'you.hatch': { by: 'you', text: 'There. The hatch. That is the way down.' },
-  'you.room': { by: 'you', text: 'The siren. Wind it up, and keep winding until it holds.' },
+  // R447 (2026-12-27): what is to be done at a hall's terminal, and what holds the gates: its sensor.
+  'you.room': { by: 'you', text: 'The sensor. The wires are round the back. Tear them out.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
-  // R339, DRAFT: on the night across the island, what holds an area's gate, found at it or heard from the airfield's radio; and the first all-clear given.
+  // R339, DRAFT: on the night across the island, what holds an area's gate, found at it or heard from the airfield's radio; and the first sensor seen to.
   // 453 (2026-12-27, far-10: "THAT IS THE STRING SHOWING: A RULE READ OUT", and begun again from the start when he had bumped into something; "but clear"): it was one breath of thirteen seconds. He finds it out
   // now, a piece at a time (view/speech.ts `HELD_BY`): the pen writes the keepers' room on his map after the first, and each piece is a line of its own, so that what is broken off is taken up where it was.
-  'you.shut': { by: 'you', text: 'Locked. Till somebody sounds the all-clear.' },
+  'you.shut': { by: 'you', text: 'Locked. As long as the sensors say something is loose.' },
   'you.roads': { by: 'you', text: 'The town, then. By the roads.' },
-  'you.gates': { by: 'you', text: 'The gates are shut till somebody sounds the all-clear.' },
-  'you.below': { by: 'you', text: "From the keepers' room. Under the pens." },
+  'you.gates': { by: 'you', text: 'The gates stay shut as long as the sensors say something is loose.' },
+  'you.below': { by: 'you', text: "They are in the keepers' rooms. Under the pens." },
   'you.pen': { by: 'you', text: 'I have to go in through a pen.' },
   'you.road': { by: 'you', text: "That's one. The gate. The road is behind it." },
   // R348, the coordinating session's words of 2026-12-24, kept as given: how a gun is held, by whichever of your men is left (`eye.<who>`), or by you.
@@ -109,7 +110,7 @@ export const SPEECH = {
   /** R413: after an animal has called, whoever looks after it by day. */
   answeredAfter: 1.8,
   roomAfter: 0.9,
-  /** The siren let go of before it held. */
+  /** The wires let go of before they were out. */
   letGoAfter: 0.7,
   /** R348: how a gun is held, this long after nothing hunts you any more. */
   eyeAfter: 0.8,
@@ -124,7 +125,7 @@ export const SPEECH = {
   /** Finding the wreck, a job pulled, the last one, a dry gun: after the moment. */
   wreckAfter: 0.5,
   jobAfter: 1.1,
-  /** An all-clear given: "That's one." this long after the bolt has dropped on the machine (ALL_CLEAR.answerSeconds), so that what was heard is what is counted. */
+  /** A sensor seen to: "That's one." this long after its slat has dropped on the little gate (TERMINAL.slat), so that what was heard is what is counted. */
   boltAfter: 0.7,
   dryAfter: 0.9,
   /** 453: what holds the gates, a piece at a time: the first this long after its moment; the pen on the map so long after that is said; and between one piece and the next, time to think of it. */

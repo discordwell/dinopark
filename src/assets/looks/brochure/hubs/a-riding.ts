@@ -1,7 +1,7 @@
 import { Cut, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { lamp, sides } from '../halls/a-common.ts'
-import { line, oval, shade } from './common.ts'
+import { line, oval, phase, shade } from './common.ts'
 import type { Corner, Third } from './seam.ts'
 
 const ox = '#58291f', wax = '#9a502b', worn = '#c3783f', tar = '#2a1818', brass = '#d79b45'
@@ -35,7 +35,7 @@ function girth(m: Cut, x: number, y: number, z: number, torn: boolean) {
       }
     } else {
       m.panel(tar, 0, -.546, 0, .127, .454)
-      line(m, wax, .127, [0, -.76, 0], [-.035, -.83, -.035], [-.212, -.76, -.062], [-.21, -.09, -.062])
+      line(m, wax, .127, [0, -.76, 0], [-.035, -.83, .015], [-.158, -.793, .026], [-.146, -.067, .004], [-.024, -.042, -.007])
     }
   })
 }
@@ -135,7 +135,7 @@ function saddle(m: Cut, wrong: Third) {
     m.post(ox, .344, 1.875, 0, .083, .171, .049)
     m.post(worn, .344, 1.986, 0, .103, .072, .101)
     for (const x of [-.322, .004, .311]) {
-      const z = x ? .319 : .381
+      const z = Math.abs(x) > .1 ? .319 : .381
       oval(m, ox, x, 1.397, z, .183, .224)
       oval(m, wax, x, 1.43, z + .009, .166, .197)
       oval(m, tar, x, 1.54, z + .016, .057, .058)
@@ -147,8 +147,8 @@ function saddle(m: Cut, wrong: Third) {
   })
   girth(m, -.628, 1.542, .162, !wrong)
   if (!wrong) {
-    m.quad(tar, [-.651, .008, .006], [-.778, .008, .006], [-.803, .704, .236], [-.658, .68, .236])
-    m.box(brass, -.731, .676, .235, .142, .033, .07)
+    m.quad(tar, [-.651, .008, .006], [-.778, .008, .006], [-.569, .054, .622], [-.543, .029, .434])
+    m.box(brass, -.575, .059, .502, .052, .035, .194)
     m.quad(ox, [-.654, .01, .005], [-.777, .01, .005], [-1.124, .01, .164], [-1.161, .01, .297])
     m.box(brass, -1.103, .021, .211, .053, .031, .135)
   }
@@ -162,7 +162,7 @@ export const riding: Corner = {
     else {
       if (plan === 1) bridles(m)
       else steps(m)
-      m.box(ox, -.681, 1.861, -.423, .108, .117, .261)
+      m.box(ox, -.681, 1.861, -.473, .108, .117, .39)
       m.panel(wax, -.681, 1.803, -.284, .103, .131)
       girth(m, -.681, 1.772, -.267, !wrong)
       if (wrong === 1) m.box(K.iron, -1.043, 1.895, -.319, .08, .056, .461)
@@ -174,7 +174,10 @@ export const riding: Corner = {
     stirrup(m)
     const root = m.finish(false)
     root.position.set(-1.043, plan ? 1.895 : 1.496, -.106)
-    return { root, pose(t) { root.rotation.z = .104 * Math.sin(t * 3.41) * (.68 + .32 * Math.sin(t * .91)) } }
+    return { root, pose(t) {
+      const a = phase(t)
+      root.rotation.z = .104 * Math.sin(33 * a) * (.68 + .32 * Math.sin(9 * a))
+    } }
   },
   lamps: () => [lamp(-.806, 2.228, .224, 'hall', 1.21)],
 }

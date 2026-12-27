@@ -11,8 +11,11 @@ const live: V = [-.73, 1.34, -.466]
 function shell(m: Cut, cold: boolean, close: boolean) {
   const inks = cold ? ['#384247', '#667777', '#82928b', '#949e97'] : ['#743821', '#dd9142', '#f7c778', '#ffe7ad']
   m.lathe((i, j) => close && i === 9 && j > 0 ? ['#663124', '#bd6d32', '#e59e55', '#ffd28b'][j]! : inks[j]!, [[0, .065, .065], [.064, .128, .128], [.145, .131, .131],
-    [.256, .091, .091], [.314, close ? .037 : .001, close ? .037 : .001]], close ? 10 : 6, close)
-  if (!close) return
+    [.256, .091, .091], [.311, close ? .037 : .011, close ? .037 : .011]], close ? 10 : 6, close)
+  if (!close) {
+    m.disc(inks[3]!, 0, .311, 0, .011, .011, 6)
+    return
+  }
   const rand = random(437)
   for (let i = 0; i < 21; i++) {
     const y = .114 + rand() * .15, w = .003 + rand() ** 2 * .009
@@ -85,6 +88,12 @@ function cabinet(m: Cut, wrong: Third) {
       m.panel(K.joint, x + .006, y - .05, -.286, .051, .006)
     }
   }
+  // Channels of the side window. A little light leaks past each tray.
+  for (let i = 0; i < 4; i++) {
+    const y = .374 + .46 * i
+    m.box(duck, -.467, y, -.444, .036, .045, .367)
+    if (!(wrong === 1 && i === 1)) lit(m, () => line(m, '#ffbb61', .007, [-.445, y + .007, -.491], [-.437, y + .019, -.265]))
+  }
   // Mouth of the compressor, bellows thermostat and two ivory switches.
   for (let j = 0; j < 5; j++) {
     m.panel(gasket, -.98, .15 + j * .038, -.198, .75, .021)
@@ -101,7 +110,7 @@ function cabinet(m: Cut, wrong: Third) {
       m.panel(K.bright, x - .014, .92, .023, .006, 1.83)
     }
     for (const y of [.013, 1.827]) m.box(duck, -.534, y, 0, 1.06, .054, .046)
-    for (const y of [.24, 1.56]) m.box(K.steel, .009, y, .017, .059, .138, .05)
+    for (const y of [.24, 1.56]) m.box(K.steel, .004, y, .017, .059, .138, .05)
     for (const y of [.78, 1.14]) m.box(K.iron, -1.06, y, .056, .058, .054, .12)
     m.box(K.bright, -1.06, .96, .11, .034, .4, .036)
     if (wrong === 1) m.at([-.86, .985, .027], 0, () => coat(m))
@@ -113,7 +122,7 @@ function cabinet(m: Cut, wrong: Third) {
       m.tri('#a0bdb0', [x - w, y, .004], [x + w, y, .004], [x, y + w * 2.8, .004])
       m.tri('#48635c', [x - w, y, .004], [x + w, y, .004], [x, y - w, .004])
     }
-    if (wrong !== 2) for (const x of [-.292, -.269]) line(m, '#cee1cd', x < -.22 ? .007 : .003, [x, 1.059, .006], [x + .071, 1.276, .006])
+    if (wrong !== 2) for (const x of [-.292, -.269]) line(m, '#cee1cd', x < -.28 ? .007 : .003, [x, 1.059, .006], [x + .071, 1.276, .006])
     for (const x of [-.94, -.89, -.402]) {
       m.tri('#afc9be', [x, 1.79, .002], [x + .027, 1.79, .002], [x - .087, 1.48, .002])
     }
@@ -136,7 +145,7 @@ function clutch(m: Cut, wrong: Third) {
     m.box(K.iron, -1.153, 1.34, -.187, .571, .032, .128)
     m.at([-1.403, 1.352, -.134], 0, () => coat(m), .923)
   }
-  if (wrong === 2) m.at([-.861, 1.38, -.219], 0, () => scratches(m))
+  if (wrong === 2) m.at([-.851, 1.344, -.219], 0, () => scratches(m), 1.14, -.29)
   for (const x of [-1.266, -1.234, -.807]) m.tri('#bdd3ba', [x, 1.724, -.224], [x + .019, 1.725, -.224], [x - .048, 1.53, -.224])
 }
 
