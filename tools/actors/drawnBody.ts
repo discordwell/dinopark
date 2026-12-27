@@ -1,7 +1,7 @@
 // The night's animals as its screen draws them, without a screen: the same view, entity layer, actors and look (src/game/fp/fpScreen.ts), and
 // where each one's skin is in the world. For asking of a drawn animal what the rules say of it (true-shot.ts).
 import * as T from 'three'
-import type { BreachAct } from '../../src/contract/game.ts'
+import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import type { FirstPersonView } from '../../src/contract/view.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
@@ -14,7 +14,9 @@ export type Skin = Float64Array
 
 export interface DrawnNight {
   /** Draws one frame of `act` with `key` its only animal, the screen's clock at `seconds`; frames follow one another as on the screen. Returns its view. */
-  frame(act: BreachAct, key: string, seconds: number): FirstPersonView
+  frame(act: BreachAct, key: string, seconds: number, happened?: readonly GameEvent[]): FirstPersonView
+  /** R423: where the last frame has the dark places of the rounds that went into it, in the world. */
+  marks(): readonly T.Vector3[]
   /** The skin of what the last frame drew, null where it drew nothing of it. */
   skin(): Skin | null
   /** The same a part at a time, its legs told from the rest. */
@@ -35,8 +37,32 @@ export function drawnNight(first: BreachAct): DrawnNight {
   const layer = createEntityLayer(moving, { look: 'breach', placed: actors.placed })
   let last = NaN
   return {
-    frame(act, key, seconds) {
-      const view = breachView(act, [])
+    marks() {
+      const out: T.Vector3[] = [], p = new T.Vector3()
+      root.traverseVisible((o) => {
+        // On a skull it is a bead of its own.
+        if (o.name === 'mark') out.push(o.getWorldPosition(new T.Vector3()))
+        const mesh = o as T.SkinnedMesh, wounds = mesh.isSkinnedMesh ? ((mesh.material as T.ShaderMaterial).uniforms?.wounds?.value as readonly T.Vector4[] | undefined) : undefined
+        for (const w of wounds ?? []) {
+          if (w.w <= 0) continue
+          // On the hide it is told by its place on the skin as it was cut: on the face of it that is nearest, and that place of the face as it stands now.
+          const { position } = mesh.geometry.attributes as { position: T.BufferAttribute }, index = mesh.geometry.index!, at = new T.Vector3(w.x, w.y, w.z), face = new T.Triangle(), shares = new T.Vector3()
+          let [near, least]: [readonly number[], number] = [[0, 0, 0], Infinity]
+          for (let i = 0; i < index.count; i += 3) {
+            const of = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+            face.setFromAttributeAndIndices(position, of[0]!, of[1]!, of[2]!).closestPointToPoint(at, p)
+            const d = p.distanceToSquared(at)
+            if (d < least && face.getBarycoord(p, shares) !== null) [near, least] = [[...of, ...shares.toArray()], d]
+          }
+          const now = new T.Vector3()
+          for (const k of [0, 1, 2]) now.addScaledVector(mesh.applyBoneTransform(near[k]!, p.fromBufferAttribute(position, near[k]!)).applyMatrix4(mesh.matrixWorld), near[k + 3]!)
+          out.push(now)
+        }
+      })
+      return out
+    },
+    frame(act, key, seconds, happened = []) {
+      const view = breachView(act, happened)
       const { at, yaw, pitch } = view.camera
       camera.position.set(at.x, at.y, at.z)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
