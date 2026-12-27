@@ -98,7 +98,7 @@ function guestsLine({ guests }: EndingCard): string[] {
   return [`${were} ${out} got out by the town road before its gate was shut. Nobody has found the other${left === 1 ? '' : ` ${left}`}.`]
 }
 
-/** Out by the town's gate he is told of the men who answered him by name on the radio all night (new-1: he never met them): who of them lived. */
+/** Out by the town's gate he is told of the men who answered him by name on the radio all night, and whom he has known by day since the morning at the keepers' yard (R410): who of them lived. */
 function livingLine(card: EndingCard): { living?: string } {
   // Whoever stands in the town and has said his name is alive, whatever the cut's books make of him (far-5: "Reyes, who spoke first, is not on it").
   const names = card.out === 'town' ? card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name) : []
