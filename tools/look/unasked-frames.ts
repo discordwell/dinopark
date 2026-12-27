@@ -64,9 +64,8 @@ async function stood(spec: string): Promise<BreachAct> {
   }
   // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.
   if (when === 'young') {
-    const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, at_ = hallPoint(room, TUBS.young.hides), mid = room.room.at, d = Math.hypot(mid.x - at_.x, mid.z - at_.z)
+    const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, at_ = hallPoint(room, TUBS.young.hides), mid = room.room.at
     const spots = Array.from({ length: 24 }, (_, i) => { const a = Math.atan2(mid.x - at_.x, mid.z - at_.z) + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * 0.26; return { x: at_.x + Math.sin(a) * Number(far), z: at_.z + Math.cos(a) * Number(far) } }), p = spots.find((q) => clearBelow(room, q)) ?? mid
-    void d
     return goes(him(p, at_, 0.5, room.hatches[0]!.pen), [1.5, 6, 18][Number(side)]!, Number(side) === 0 ? {} : { crouch: true })
   }
   // `phone`: a telephone in a tunnel (392), FAR metres before it: SIDE 0 ringing, 1 taken off its hook; `hallpipe`: the pipe of the hall where it is a later area's, FAR metres before it, SIDE along the wall.
