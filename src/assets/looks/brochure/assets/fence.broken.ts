@@ -25,15 +25,15 @@ export default define('fence.broken', (press, variant) => {
     // 632 (playtest day-6, 2026-12-27: "the stand with a box and a beam on a crate in Dimple's pen": it could not tell what that was): a post of this fence broken off at the knee, as thick as the one that stands, leaning the way she
     // went; its splinters; and all the rest of it, its gold cap and its dead lamp on it, lying where it fell.
     const lean = (y: number, x = 0, z = 0): V => [-3.62 + x + .1 * (y - .7), y, -.43 + z + .34 * (y - .7)]
-    m.beam(cream, lean(.1), lean(1.36), .42)
+    m.beam(cream, lean(.28), lean(1.36), .42)
     for (const [x, z, h] of [[-.16, -.14, .5], [.14, -.12, .24], [-.13, .13, .32], [.15, .12, .62], [0, 0, .4]] as const)
       m.tri(paper, lean(1.3, x - .09, z), lean(1.3, x + .09, z + .03), lean(1.36 + h, x + .02, z + .02))
-    const foot: V = [-3.35, .28, .42], head: V = [-1.28, .2, 1.62]
+    const foot: V = [-3.5, .31, .3], head: V = [-1.95, .31, 1.5]
     m.beam(cream, foot, head, .42)
     for (const [x, y] of [[-.13, .1], [.12, .14], [.02, -.08]] as const) m.tri(paper, [foot[0] + x - .08, foot[1] + y, foot[2] + .05], [foot[0] + x + .08, foot[1] + y, foot[2] + .05], [foot[0] + x - .16, foot[1] + y + .05, foot[2] - .42])
     m.surface = tile.enamel
-    m.beam(gold, [-1.32, .2, 1.6], [-1.18, .2, 1.68], .54)
-    m.beam(ink, [-1.17, .2, 1.69], [-.88, .19, 1.86], .24)
+    m.beam(gold, [-1.98, .36, 1.48], [-1.85, .36, 1.58], .5)
+    m.beam(ink, [-1.84, .33, 1.59], [-1.56, .33, 1.79], .24)
   } else {
   m.box(paper, -3.62, loose ? .74 : 1, -.46, .45, loose ? .82 : 1.25, .45)
   const [hinge, tip] = numbered ? [1.76, .65] : [1.53, 2.31]
