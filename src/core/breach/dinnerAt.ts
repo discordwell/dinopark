@@ -56,7 +56,7 @@ export function onItsLine(h: RoomHatch, m: number, rolled: number): { readonly a
 /** Its own middle and the way on. */
 export const standsNow = (h: RoomHatch, d: Pick<DinnerNight, 'metres' | 'rolled'>): { readonly at: Vec2; readonly dir: Vec2 } => onItsLine(h, d.metres, d.rolled)
 /** Where he walks who pushes it. */
-export const pushesAt = (h: RoomHatch, d: Pick<DinnerNight, 'metres' | 'rolled'>): { readonly at: Vec2; readonly dir: Vec2 } => onItsLine(h, d.metres - BODY.bar.back - 0.5, d.rolled)
+export const pushesAt = (h: RoomHatch, d: Pick<DinnerNight, 'metres' | 'rolled'>): { readonly at: Vec2; readonly dir: Vec2 } => onItsLine(h, d.metres - BODY.bar.back - D.lean.back, d.rolled)
 /** The middle of its bar. */
 export const barOfIt = (h: RoomHatch, d: Pick<DinnerNight, 'metres' | 'rolled'>): { readonly at: Vec2; readonly dir: Vec2 } => { const { at, dir } = standsNow(h, d); return { at: add(at, scale(dir, -BODY.bar.back)), dir } }
 

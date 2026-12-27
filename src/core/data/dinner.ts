@@ -11,7 +11,9 @@ export const DINNER = {
   /** Off the tunnel's middle, on the side away from the trolley's rails (data/trolley.ts): by the wall as it was left, rolling, and on the lift in the ladder's room; how far it rolls from the wall to its line. */
   off: { wall: 1.12, rolls: 0.74, lift: 1.42 }, fromWall: 1.4,
   /** Over all; the bar behind it, how high, and half of it. */
-  body: { long: 2.3, wide: 0.52, deck: 0.46, bar: { back: 1.2, y: 1.02, half: 0.2 } },
+  body: { long: 2.3, wide: 0.52, deck: 0.46, bar: { back: 1.24, y: 1.1, half: 0.2 } },
+  /** He leans on it with his arms out: so far behind its bar he walks, and so far lower his eye is, that he has his hands before him (as on the trolley, data/trolley.ts `lean`). */
+  lean: { back: 0.72, down: 0.2 },
   /** From so far off its edge he gets hold of it, wherever he stands by it, and is round at its bar in so many seconds. */
   reach: 1.15, takes: 0.8,
   /** How fast it goes at the most, gathers way under him, and stands when he lets it be. */
@@ -19,7 +21,7 @@ export const DINNER = {
   /** Once round of the wheel that squeaks, metres; and how far it is heard over the ground, once in so many seconds. */
   squeaks: 1.16, heard: 18, hears: 2.4,
   /** The lift: its middle so far past the ladder; half of its platform; the lever on its post, and how long that is held; how long it goes up, and how high over the tunnel's floor it is out of sight. */
-  lift: { past: 0.72, half: { long: 1.32, wide: 0.5 }, lever: { along: -1.42, off: 0.86, y: 1.28 }, pull: 1.1, rises: 6.5, high: 3.4 },
+  lift: { past: 0.72, half: { long: 1.32, wide: 0.5 }, lever: { along: -1.18, off: 0.78, y: 1.28 }, pull: 1.1, rises: 6.5, high: 3.4 },
   /**
    * She has the smell of it so long after it is up; she stands so far off it, her head over it; walks there from no farther than `walks`, or is set down that near, unseen, he being under the ground or `unseen` from her; and eats so long.
    * At it she sees him no farther than `sees`.

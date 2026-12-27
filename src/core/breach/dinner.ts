@@ -78,7 +78,7 @@ export const isAtIt = (b: Pick<BreachState, 'headline'>): boolean => b.headline.
 export function dinnerStep(level: BreachLevel, b: BreachState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } | null {
   const its = pushes(b) ? dinnerHatch(level) : null
   if (its === null) return null
-  const d = b.rooms!.dinner!, now = pushesAt(its.h, d), was = onItsLine(its.h, d.metres - d.pace * dt - BODY.bar.back - 0.5, d.rolled), takes = ago(b, d.held!) < D.takes
+  const d = b.rooms!.dinner!, now = pushesAt(its.h, d), was = onItsLine(its.h, d.metres - d.pace * dt - BODY.bar.back - D.lean.back, d.rolled), takes = ago(b, d.held!) < D.takes
   const { yaw, pitch, sprintLeft } = stride(b.player, { ...input, moveX: 0, moveZ: 0, sprint: false }, dt), yawOf = (v: Vec2): number => exact.atan2(-v.x, -v.z)
   const at = takes ? round(its.h, d, b.player.at, now.at) : now.at, turn = wrapAngle(yawOf(now.dir) - yawOf(was.dir)), k = takes ? 0.14 : 0
   const { fell: _f, ...rest } = b.player

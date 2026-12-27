@@ -115,5 +115,6 @@ export default define('keeper.dinner', (press, variant) => {
     root.add(g)
     return { s, g }
   })
-  return instance(root, { hold: 1 }, (_clip, t) => { for (const { s, g } of leaves) g.rotation.x = s * 1.9 * Math.min(1, Math.max(0, t)) })
+  // They fall in, out of the way of whoever looks out from under the lid beside it (seen on the page: standing up they hid her).
+  return instance(root, { hold: 1 }, (_clip, t) => { for (const { s, g } of leaves) g.rotation.x = -s * 1.55 * Math.min(1, Math.max(0, t)) })
 }, (_clip, _t, variant): Light[] => (variant === 3 ? [[-L.half.long - 0.15, 2.15, -L.half.wide - 0.35, 2.2, undefined, 'ember']] : []))

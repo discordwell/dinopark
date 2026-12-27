@@ -87,7 +87,7 @@ describe('her dinner (R435)', () => {
       const took = goes(a, 1.4, () => ({ use: true }))
       expect(its(took.act)?.held).toBeDefined()
       const l = inItsFrame(h, its(took.act)!, took.act.breach.player.at)
-      expect(l.along).toBeCloseTo(-DINNER.body.bar.back - 0.5, 1)
+      expect(l.along).toBeCloseTo(-DINNER.body.bar.back - DINNER.lean.back, 1)
       expect(Math.abs(l.off)).toBeLessThan(0.1)
       expect(its(goes(goes(took.act, 0.1, () => ({})).act, 0.1, () => ({ use: true })).act)?.held).toBeUndefined()
       expect(its(goes(took.act, 0.1, () => ({ fire: true })).act)?.held).toBeUndefined()

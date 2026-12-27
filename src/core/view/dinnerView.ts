@@ -65,6 +65,14 @@ export function dinnerHands(level: BreachLevel, b: BreachState): { readonly left
   return { left: on(-D.body.bar.half), right: on(D.body.bar.half), share: Math.max(0, Math.min(1, ((b.tick - d.held!) / TICK_HZ - D.takes * 0.6) / (D.takes * 0.4))), key: false }
 }
 
+/** His eye as he pushes it: lower, his weight on the bar, and what the wheels give it on the sleepers of the floor. */
+export function dinnerEye(b: BreachState, eye: Vec3): Vec3 {
+  const d = b.rooms?.dinner
+  if (d?.held === undefined) return eye
+  const on = smooth((b.tick - d.held) / TICK_HZ / D.takes), at = (2 * Math.PI * d.rolled) / D.squeaks
+  return { ...eye, y: eye.y - D.lean.down * on + 0.014 * Math.min(1, d.pace) * exact.sin(at) }
+}
+
 /** What goes on sounding of it, each once: the chain it goes up by; her tread over him as she comes to it, and as she has done; and she at it, through the ground or beside him. */
 export function dinnerMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   const d = b.rooms?.dinner, its = d?.sent === undefined ? null : dinnerHatch(level), out: OpeningMoment[] = []
