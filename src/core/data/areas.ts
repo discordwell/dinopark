@@ -549,7 +549,7 @@ export const HOST = { resorts: 3, planes: 2, laterDays: 3, seats: 1, hour: 12, k
  * R408: the hours of an afternoon in which one of them stands at a stone or a wreath, and those of the evening for one who works alone; for so many days every day, after that every so many.
  * R412, `hunt`: ticks after an escape is over till the truck is back at their door, and with a road between.
  */
-export const CREW = { visits: { from: 13, to: 18 }, alone: { from: 19, to: 21 }, daily: 7, every: 3, hunt: { near: 24, road: 60 } } as const
+export const CREW = { visits: { from: 13, to: 18 }, alone: { from: 19, to: 21 }, daily: 7, every: 3, hunt: { near: 24, road: 60 }, /** R417: from this day after the night on they go on with what they had to say. */ speaks: 4 } as const
 /**
  * R409: for how many days after the first morning each lies there; on its last a lorry comes from this hour on, one after another so many hours apart, stands by it so long (hours) and so
  * many metres ahead, and tows it so many metres an hour of the day; so many a day, and then two at a time.

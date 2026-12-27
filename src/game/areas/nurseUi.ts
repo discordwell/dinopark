@@ -100,7 +100,7 @@ export function nurseHtml(looks: LooksFor | null, drawn: { readonly name: string
     line(SAY_NURSE.size, COPIES.size.map((s) => `<button data-b="looks" data-of="size" data-v="${s}"${on(looks?.sizes.includes(s) === true)}>${esc(COPY_NAME[s].replace(/^./, (x) => x.toUpperCase()))}</button>`).join('')) +
     (letters ? line('The board', `<button data-b="looks" data-of="letters"${on(looks?.letters === true)}>${esc(SAY_NURSE.letters)}</button>`) : '') +
     (couples.length ? line(SAY_NURSE.pair, couples.map((c) => `<button data-b="looks" data-of="pair" data-v="${c.who.join()}"${on(looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true)}>${c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join('')}${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join('')) : '') +
-    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="go"${on(looks !== null && !looks.stay)}>${esc(SAY_NURSE.homes)}</button><button data-b="looks" data-of="homes" data-v="stay"${on(looks?.stay === true)}>${esc(SAY_NURSE.stay)}</button>`) + '</div>' +
+    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
     (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '') +
     `<div class="ft dim">${esc(SAY_NURSE.now(lying.n, lying.called))}</div>`

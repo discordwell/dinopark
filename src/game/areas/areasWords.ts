@@ -54,6 +54,8 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 
 /** The strip: what is counted, and what it says once every letter is answered. */
 export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.',
+  /** Under a letter whose number is only passed by those who have come for a day of his own (D324; the coordinating session's words, 2026-12-27). */
+  homeTonight: 'They go home tonight. We count who sleeps here.',
   /** Before the first of them has a place (R421). */
   cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
 /** Under a letter's stamp. */
@@ -398,6 +400,8 @@ export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 's
   if (out.length) return `${VIEW_NAME(v)} with ${esc(inARow(out))} in it`
   return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
 })
+/** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
+export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over it would have ${names} before its windows as well` : `One square over it would look out on ${names}`)
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
 export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd, a ride, or an animal at its own pool, rack, tree or post.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */

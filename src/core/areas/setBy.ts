@@ -32,11 +32,11 @@ function groundOf(isle: Isle, at: At, s: Sets): { readonly area: Area; readonly 
 /** Whether a statue is of this animal, wherever it was cast. */
 export const isStatueOf = (p: FbPiece, here: Area, at: At): boolean => p.of !== undefined && p.of.species === at.pen.species && ((here.id === at.area.id && p.of.pen === at.pen.id) || p.of.name === at.pen.name)
 
-/** Whether any ride that is open goes past an animal, near enough for those who sit in it. */
-export function ridePast(area: Area, pen: number, day: number): boolean {
+/** Whether any ride that is open goes past an animal, near enough for those who sit in it. `shut`: one that is not open yet counts too. */
+export function ridePast(area: Area, pen: number, day: number, shut = false): boolean {
   if (!area.site.coasters?.length && !area.site.lines?.length) return false
   const site = lent(area, day), sees = (marks: readonly { readonly mark: string; readonly thing?: { readonly pen: number | null } }[] | undefined): boolean => marks?.some((m) => m.mark === 'sight' && m.thing?.pen === pen) === true
-  return (site.coasters ?? []).some((c) => c.open !== undefined && sees(readCoasters(site).get(c.id)?.marks)) || (site.lines ?? []).some((l) => l.open === true && sees(readLines(site).get(l.id)?.marks))
+  return (site.coasters ?? []).some((c) => (shut || c.open !== undefined) && sees(readCoasters(site).get(c.id)?.marks)) || (site.lines ?? []).some((l) => (shut || l.open === true) && sees(readLines(site).get(l.id)?.marks))
 }
 
 /** The squares any ride of an area goes over, and those beside them. */

@@ -99,6 +99,6 @@ function letLoose(isle: Isle): Isle {
 function looked(isle: Isle, back: readonly Kin[]): Isle {
   const pens = isle.areas.flatMap(livingIn)
   if (!pens.some((p) => p.carer !== undefined)) return isle
-  const theirs = back.map((k) => isle.areas.flatMap(looseIn).find((l) => l.who.who === k.who)!.who), all = sharedOut([...pens.filter((p) => p.carer !== undefined), ...theirs], isle.seed, carersHere(isle)), by = new Map(all.slice(-theirs.length).map((p) => [(p as Roamer).who, p.carer]))
+  const theirs = back.map((k) => isle.areas.flatMap(looseIn).find((l) => l.who.who === k.who)!.who), all = sharedOut([...pens.filter((p) => p.carer !== undefined), ...theirs], isle.seed, isle.day, carersHere(isle)), by = new Map(all.slice(-theirs.length).map((p) => [(p as Roamer).who, p.carer]))
   return { ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: a.ranges.map((r) => ({ ...r, named: r.named!.map((n) => { const carer = n.carer ?? by.get(n.who); return carer === undefined ? n : { ...n, carer } }) })) })) }
 }

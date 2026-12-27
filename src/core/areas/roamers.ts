@@ -41,7 +41,7 @@ export const livingBy = (area: Area, id: number): Living | undefined => area.sit
 export function asPen({ who, range, area }: Loose): FbPen {
   const { id, species, name, care: _care, strong: _strong, own: _own, raised: _raised, fence: _fence, coat, genes, who: kin, zoo, ...rest } = who
   const cells = area.site.grounds.find((g) => g.id === range.id)?.cells ?? [0]
-  return { id, species, name, corner: cells[cells.length >> 1]!, turn: 'south', fence: 'wire', ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), ...(kin === undefined ? {} : { who: kin }), ...(zoo ? { zoo } : {}), ...theirs(rest) }
+  return { id, species, name, corner: cells[cells.length >> 1]!, turn: 'south', fence: 'wire', ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), ...(kin === undefined ? {} : { who: kin }), ...(zoo ? { zoo } : {}), ...(rest.lately ? { lately: rest.lately } : {}), ...theirs(rest) }
 }
 
 const withRange = (area: Area, r: Range): Area => ({ ...area, ranges: area.ranges.map((x) => (x.id === r.id ? r : x)) })
@@ -89,14 +89,14 @@ const bareOf = ({ founders: _, ...r }: Range): Range => r
 export function offRange(area: Area, id: number): { readonly area: Area; readonly animal: Omit<Crate, 'key' | 'at'> } | null {
   const l = looseBy(area, id)
   if (!l) return null
-  const { id: _id, ...animal } = l.who, what = isHunterKind(l.who.species) ? 'pack' : 'prey', lives = l.range[what]
+  const { id: _id, lately: _l, ...animal } = l.who, what = isHunterKind(l.who.species) ? 'pack' : 'prey', lives = l.range[what]
   const left = lives && lives.kind === l.who.species ? (lives.n > 1 ? { ...lives, n: lives.n - 1 } : null) : lives
   return { area: withRange(area, settledRange({ ...l.range, named: l.range.named!.filter((n) => n !== l.who), [what]: left })), animal }
 }
 /** Everybody with a name on one range into crates by its area's road: it is taken down, or its ground is another's. */
 export function allHome(isle: Isle, area: Area, r: Range): Isle {
   let next = isle
-  for (const { id: _id, ...animal } of r.named ?? []) next = { ...next, crates: [...next.crates, { key: next.nextCrate, ...animal, ...(area.id === 'landing' ? {} : { at: area.id }) }], nextCrate: next.nextCrate + 1 }
+  for (const { id: _id, lately: _l, ...animal } of r.named ?? []) next = { ...next, crates: [...next.crates, { key: next.nextCrate, ...animal, ...(area.id === 'landing' ? {} : { at: area.id }) }], nextCrate: next.nextCrate + 1 }
   return next
 }
 /** One of them fetched home, whoever it is: into its crate. */

@@ -5,16 +5,18 @@
  * nothing on the ground lets stand is not asked (day.ts asked), and one that is asked leads there from its own line.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { NET, type HeartId, type WishId } from '../data/areas.ts'
-import { SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
+import { NET, WISH, type HeartId, type WishId } from '../data/areas.ts'
+import { FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, penById, type Turn } from '../frontback/park.ts'
+import { TURNS, cheb, penById, squareCells, type Turn } from '../frontback/park.ts'
 import { readPark } from '../frontback/rules.ts'
 import { towerSpots, towerWayAny } from '../view/fbView.ts'
 import { areaAct, type AreaAct } from './acts.ts'
-import { isHunter } from './hatchery.ts'
+import { fitCorners } from './fits.ts'
+import { isHunter, yardCells } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
+import { screens, sees } from './sight.ts'
 import { LENT_M, lent } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
 
@@ -79,6 +81,36 @@ const forStars = (a: AreaReading): Where => {
   return next ? { on: 'pen', pen: next.pen.id } : shelf('animals')
 }
 
+const callers = new WeakMap<AreaReading, boolean>()
+/**
+ * Whether there can be as many kinds as the nurse wants with a grown one that sees the yard (D327). day-3b tried it for days where the only free ground by the yard was a raptor's: whatever
+ * hunts and looks into it makes the young of every other kind hide, and she had asked all the same. Those that see it already count; for the rest there has to be free ground in its sight.
+ */
+export function callersFit(a: AreaReading): boolean {
+  let fit = callers.get(a)
+  if (fit === undefined) callers.set(a, (fit = findCallers(a)))
+  return fit
+}
+function findCallers({ area, brood }: AreaReading): boolean {
+  if (!brood || brood.watched !== null) return false
+  const { pens } = area.site, has = new Set(brood.parents.flatMap((p) => { const s = pens.find((q) => q.id === p.pen)!.species; return p.seesYard && !isHunter(s) ? [s] : [] }))
+  const by = screens(area), yard = yardCells(area), kinds = GRAZERS.filter((s) => !has.has(s)).sort((x, y) => FB_SPECIES[x].side - FB_SPECIES[y].side)
+  // The smallest first; each on ground of its own, with a square between it and the next.
+  const stand = (left: number, from: number, taken: readonly (readonly number[])[]): boolean => {
+    if (left <= 0) return true
+    const species = kinds[from]
+    if (!species) return false
+    const { side } = FB_SPECIES[species], apart = (cells: readonly number[]): boolean => taken.every((t) => t.every((c) => cells.every((q) => cheb(c, q) > 1)))
+    for (const corner of new Set(TURNS.flatMap((turn) => fitCorners(area, { pen: species }, turn)))) {
+      const cells = squareCells(corner, side)!
+      if (apart(cells) && sees(by, cells, yard) && stand(left - 1, from + 1, [...taken, cells])) return true
+    }
+    return stand(left, from + 1, taken)
+  }
+  return stand(WISH.callers - has.size, 0, [])
+}
+const GRAZERS = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => !isHunter(s))
+
 /** Where a wish of a heart's is done now; null where nothing there would do it, and then nobody asks. */
 export function whereOf(isle: Isle, heart: HeartId, wish: WishId): Where | null {
   const a = readIsle(isle).areas.find((x) => x.area.id === heart)
@@ -92,7 +124,8 @@ export function whereOf(isle: Isle, heart: HeartId, wish: WishId): Where | null 
     case 'loop': case 'loopWater': case 'loopClear': case 'grandLoop': return shelf('loop', 'loop')
     // Past a hunter: there has to be one to ride past.
     case 'loopHunter': return a.area.site.pens.some((p) => isHunter(p.species)) || a.ranges.some((r) => r.range.pack) ? shelf('loop', 'loop') : shelf('animals')
-    case 'saddles': case 'manySaddles': case 'pair': case 'teeth': case 'calls': case 'rexEgg': return shelf('animals')
+    case 'calls': return callersFit(a) ? shelf('animals') : null
+    case 'saddles': case 'manySaddles': case 'pair': case 'teeth': case 'rexEgg': return shelf('animals')
     case 'range': case 'greatRange': return shelf('range', 'fence')
     case 'prey': return jeeps ? shelf('range', 'lot:gallimimus') : shelf('range', 'fence')
     case 'hunters': case 'raptorHeads': return !jeeps ? shelf('range', 'fence') : !jeeps.range.pack ? shelf('range', 'lot:velociraptor') : { on: 'range', range: jeeps.range.id }

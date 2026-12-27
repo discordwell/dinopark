@@ -11,7 +11,11 @@ import { nextClick } from '../../core/areas/players.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { actOn, startIsle, tickIsle } from '../../core/areas/run.ts'
 import { LENT_M, lent } from '../../core/areas/site.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { fitCorners } from '../../core/areas/fits.ts'
+import { yardCells } from '../../core/areas/hatchery.ts'
+import { screens, sees } from '../../core/areas/sight.ts'
+import { areaOf, withArea, type Isle } from '../../core/areas/state.ts'
+import { TURNS, squareCells } from '../../core/frontback/park.ts'
 import { towerNext, whereOf } from '../../core/areas/where.ts'
 import { orderOf, wishNow } from '../../core/areas/wishes.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
@@ -51,6 +55,26 @@ describe('what each heart asks for', () => {
       expect(at, w.id).not.toBeNull()
       if (at!.on === 'shelf') { expect(tabsOf(isle, a), w.id).toContain(at!.shelf); expect(SHELF_NAME[at!.shelf]).toBeTruthy() }
     }
+  })
+})
+
+// day-3b, 2026-12-27 (D327): "with raptors her wish cannot be had, I think. Gave it up for good."
+describe('a grown one that sees the yard', () => {
+  it('is only wished for while there is ground for it in sight of the yard, and none that hunts looks in', () => {
+    const isle = all(landIsle(5, landingZoo(5))), h = areaOf(isle, 'hatchery')!
+    expect(whereOf(isle, 'hatchery', 'calls')).not.toBeNull()
+    // Every free square of it water: nobody can stand there any more.
+    const wet = withArea(isle, { ...h, site: { ...h.site, terrain: h.site.terrain.map(() => 'water' as const) } })
+    expect(whereOf(wet, 'hatchery', 'calls')).toBeNull()
+    // And with a raptor's pen that sees the yard the young of any other kind hide from it.
+    const yard = yardCells(h), at = TURNS.flatMap((turn) => fitCorners(h, { pen: 'velociraptor' }, turn).filter((c) => sees(screens(h), squareCells(c, 3)!, yard)).map((corner) => ({ corner, turn })))
+    const watched = at.map(({ corner, turn }) => areaAct(isle, { do: 'site', area: 'hatchery', action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } })).find((o) => o.ok)
+    if (!watched?.ok) throw new Error('no place for a raptor by the yard')
+    expect(whereOf(watched.isle, 'hatchery', 'calls')).toBeNull()
+    // Then she asks for something else.
+    const n = WISHES.hatchery.findIndex((w) => w.id === 'calls')
+    expect(wishNow(askable({ ...watched.isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }), 'hatchery')?.id).not.toBe('calls')
+    expect(wishNow(askable({ ...isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }), 'hatchery')?.id).toBe('calls')
   })
 })
 

@@ -73,7 +73,8 @@ export interface People {
   /** Everyone `frac` of a tick past the run's own, `seconds` of the zoo's life after the last frame. */
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
+  /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
 }
@@ -190,7 +191,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   })
 
   return {
-    frame(run, frac, seconds, called, clear) {
+    frame(run, frac, seconds, called, clear, six = false) {
       for (const [pen, left] of cheer) if (left > seconds) cheer.set(pen, left - seconds); else cheer.delete(pen)
       for (const pen of called ?? []) cheer.set(pen, 2.4)
       const live = new Set(run.parties.map((p) => p.id))
@@ -247,18 +248,22 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
-      const keepers = run.keepers.map((k): GuestView => {
-        const a = cellCentre(k.route[k.i]!.cell), b = cellCentre(k.route[Math.min(k.i + 1, k.route.length - 1)]!.cell)
-        const t = Math.min(1, (k.step + frac) / RUN_KEEPERS.ticksACell)
-        const feeding = run.tick < k.feedUntil
-        const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
-        const to = pen ? towards(run.park, pen.id, a) : null
-        return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(feeding ? { clip: 'idle' as const } : {}) }
-      })
+      // The six by name are one figure each, on the lane and off it (sixByDay.ts).
+      const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) }))
       return { guests: people, keepers: [...keepers, ...crew(run)] }
     },
     at: () => places,
   }
+}
+
+/** Where a keeper is on his lane, `frac` of a tick past the run's own. */
+export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): { readonly x: number; readonly z: number; readonly facing: number } {
+  const a = cellCentre(k.route[k.i]!.cell), b = cellCentre(k.route[Math.min(k.i + 1, k.route.length - 1)]!.cell)
+  const t = Math.min(1, (k.step + frac) / RUN_KEEPERS.ticksACell)
+  const feeding = run.tick < k.feedUntil
+  const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
+  const to = pen ? towards(run.park, pen.id, a) : null
+  return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z) }
 }
 
 /** Where a party waits for its cabin: on the station's deck, the first of the line nearest the wheel; null once the deck is full. */
