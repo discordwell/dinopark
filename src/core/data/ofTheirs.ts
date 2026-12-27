@@ -8,6 +8,6 @@
  */
 export const OF_THEIRS = {
   on: true,
-  apart: 30, over: { long: 13, short: 5, danger: 2 }, sees: { metres: 50, degrees: 25, over: 1 }, stands: 32, dead: 38, calls: 150, touch: 45, answers: 7,
+  apart: 30, over: { long: 15, short: 5, danger: 2 }, sees: { metres: 50, degrees: 25, over: 1 }, stands: 32, dead: 38, calls: 150, touch: 45, answers: 7,
   aims: { metres: 60, degrees: 5 }, saw: { down: 1, from: 30, to: 75 }, minute: { from: 3, to: 60 }, every: 6,
 } as const

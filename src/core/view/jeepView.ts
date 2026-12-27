@@ -13,6 +13,7 @@ import { REVOLVER } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { yourEye } from '../ground/sight.ts'
 import { topAt } from '../ground/world.ts'
 import { lampsOf, onJeep, seatedShare, shellsOn, signals, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -25,7 +26,7 @@ const DRAWN = 90
 export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const { road } = level
   if (road === undefined || b.jeeps === undefined) return []
-  return b.jeeps.flatMap((n, id): EntityView[] => {
+  return [...takesUp(level, b), ...b.jeeps.flatMap((n, id): EntityView[] => {
     if (distance(n.at, b.player.at) > DRAWN) return []
     const wants = road.jeeps[id]!.wants, taken = wantOf(road, n, id) === null || b.part !== undefined
     const y = topAt(level, n.at), sits = b.player.jeep?.id === id ? seatedShare(b, b.player.jeep) : 0, within = sits > 0.5
@@ -43,7 +44,18 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
       // Whoever had the key goes on lying there without it.
       ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
-  })
+  })]
+}
+
+/** 454: a battery or a wheel comes up off the ground before his eyes as he takes it, is turned to be looked at, and goes under his arm. Seconds, and metres before the eye and under it. */
+const TAKES_UP = { comes: 0.4, goes: 1.15, gone: 1.6, ahead: 0.78, under: 0.34 } as const
+function takesUp(level: BreachLevel, b: BreachState): EntityView[] {
+  const t = b.partAt === undefined ? Infinity : (b.tick - b.partAt) / TICK_HZ
+  if (t >= TAKES_UP.gone || b.part === undefined || b.part === 'key') return []
+  const smooth = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k) }, T = TAKES_UP
+  const { yaw } = b.player, eye = yourEye(level, b.player), k = smooth(t / T.comes), away = smooth((t - T.goes) / (T.gone - T.goes)), ahead = T.ahead + 0.5 * (1 - k)
+  const y = eye.y - T.under - 0.9 * (1 - k) - 0.75 * away
+  return [entity('jeep:took', 'jeep.part', v3(eye.x - exact.sin(yaw) * ahead, y, eye.z - exact.cos(yaw) * ahead), { facing: facingOf(yaw) + 0.5 + 0.7 * k, tilt: 0.35 * k, variant: b.part === 'wheel' ? 1 : 0, scale: b.part === 'wheel' ? 0.6 : 1 })]
 }
 
 /** A turn of its own for a thing that lies somewhere. */

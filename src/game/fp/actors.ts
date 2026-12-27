@@ -201,7 +201,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         if (eyes) pairs.push(eyes)
       }
       if (e.key === 'opening:post') {
-        const key = `${e.at.x}|${e.at.z}|${e.facing}`
+        // Its light goes with its glass: out as the lamp gives, and to and fro with it in the wind (446).
+        const key = `${e.at.x}|${e.at.z}|${e.facing}|${e.clip}|${e.roll ?? 0}`
         if (post?.key !== key) post = { key, lights: worldLights(instance.root) }
         posted = true
       }

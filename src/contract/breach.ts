@@ -104,6 +104,8 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
+  /** Metres of his walk pushed against something low that he slid along, in a row: soon he is up on it (breach/player.ts, HEIGHTS.past). Absent: none. */
+  readonly leant?: number
   /** R233 (`&night=one`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
   readonly stoop?: number
   /** How high your feet stand, world metres (src/core/ground, 0 the guests' ground), on a night with heights. Absent: on the ground where you are. */
@@ -592,6 +594,8 @@ export interface OpeningState {
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
   /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */
   readonly pushed?: true
+  /** 461: he has clicked at the open door, and it goes to as if he held E, once. Absent: he has not, or the leaf was flung back since. */
+  readonly tapped?: true
   /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
   readonly bitten?: number
 }
@@ -661,6 +665,8 @@ export interface BreachState extends BreachSnapshot {
   /** R377: how `BreachLevel.passing` goes. Absent: not yet, or it has none. */
   readonly passed?: PassingNight
   readonly part?: JeepWant
+  /** 454: when he took it up: he has it before his eyes for a moment, as all that he takes. Absent: he has none, or since before 2026-12-27. */
+  readonly partAt?: Tick
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
@@ -688,8 +694,10 @@ export interface BreachState extends BreachSnapshot {
   readonly useHeld: boolean
   /** E went down with nothing in reach of the hand and is held yet: it takes the first thing that comes to hand (acts/breach.ts). Absent: no such press. */
   readonly useEarly?: true
-  /** E is down yet from a dressing it has tied: it does nothing more until it is let go (acts/breach.ts). Absent: it may. */
+  /** E is down yet from what it was held for and is done, a dressing tied or a stove opened: it does nothing more until it is let go (acts/breach.ts). Absent: it may. */
   readonly useDone?: true
+  /** What E, held, has been put to since it went down (breach/usable.ts `handIsAt`): by the same press his hand begins nothing else that is worked by holding it. Absent: nothing yet, or it is not held. */
+  readonly useOn?: string
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
   /**
@@ -948,7 +956,8 @@ export type BreachEvent =
   | { readonly kind: 'doorBites'; readonly at: Vec2 }
   /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
   | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
-  | { readonly kind: 'doorSlam'; readonly at: Vec2 }
+  /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
+  | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }

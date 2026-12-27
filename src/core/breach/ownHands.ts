@@ -22,6 +22,7 @@ import * as exact from '../geom/exactMath.ts'
 import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
+import { wrapAngle } from './player.ts'
 import { triedAs } from './locked.ts'
 import { aidAt } from './power.ts'
 import { TREATS } from '../data/unasked.ts'
@@ -224,14 +225,20 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
 
   // ---- the trigger
   const cooldown = state.player.cooldown
-  const pressed = !open && !t.busy && t.pressed
+  // 465 (far-10, 887: "pressed again, gun not ready; the shot went off 0.6 s later when it had already turned its head away; it died. I did not want that one any more"): a press that waits is
+  // forgotten in a moment, and at once where the gun has been taken off what it was on.
+  const { kept: was, ...free } = h, kept = input.fire || was === undefined ? { since: b.tick, yaw: state.player.yaw, pitch: state.player.pitch } : was
+  h = free
+  const gone = !input.fire && (b.tick - kept.since > ticks(REVOLVER.kept.seconds) || exact.hypot2(wrapAngle(state.player.yaw - kept.yaw), state.player.pitch - kept.pitch) > (REVOLVER.kept.degrees * Math.PI) / 180)
+  const waits = (): void => { state = { ...state, player: { ...state.player, fireHeld: true } }; h = { ...h, kept } }
+  const pressed = !open && !t.busy && t.pressed && !gone
   if (h.pull === undefined && pressed) {
     // 2026-12-23 (playtest one-2, 136: "the gun goes off late if you click too early"): a press while the gun is still coming down is a press
     // on a trigger that has not come back, and nothing is kept of it; only one in the last moment is, and goes with the next.
-    if (cooldown > 0) state = cooldown > ticks(REVOLVER.earlySeconds) ? state : { ...state, player: { ...state.player, fireHeld: true } }
+    if (cooldown > 0) { if (cooldown <= ticks(REVOLVER.earlySeconds)) waits() }
     // 2026-12-24 (far-4, 83 and 90: "a click given while the sights come up", one of his last two rounds into a stone, and a second one for the second click): pressed on the way up to the eye it
     // waits for the sights, and however often it is pressed it is one. The gun let down again before that, it is none.
-    else if (up && raised < 1) state = { ...state, player: { ...state.player, fireHeld: true } }
+    else if (up && raised < 1) waits()
     else if (!up && raised > 0 && !input.fire) { /* let down */ }
     else if (gun === 'rifle') return falls({ ...state, hands: h }, t, events)
     // Cocked, it falls at once; hammer down, the finger lifts it first and the cylinder turns with it.
