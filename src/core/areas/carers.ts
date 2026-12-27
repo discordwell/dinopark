@@ -13,9 +13,11 @@ export const carersHere = (isle: Pick<Isle, 'crew'>): readonly number[] => (isle
 export function carersAfterNight(isle: Isle): Isle {
   const met = carersMet(isle)
   if (!met.crew) return met
-  const was = isle.areas.flatMap((a) => a.site.pens), now = met.areas.flatMap((a) => a.site.pens)
-  const i = met.crew.lost.map((l) => was.findIndex((p) => p.carer !== undefined && ROSTER[p.carer] === l.name)).find((k) => k >= 0 && now[k]!.carer !== undefined)
-  return i === undefined ? met : { ...met, crew: { ...met.crew, passed: { animal: now[i]!.name, was: ROSTER[was[i]!.carer!]!, now: ROSTER[now[i]!.carer!]! } } }
+  const was = isle.areas.flatMap((a) => a.site.pens), now = met.areas.flatMap((a) => a.site.pens), { lost } = met.crew
+  const theirs = was.flatMap((p) => { const name = ROSTER[p.carer ?? -1]; return name !== undefined && lost.some((l) => l.name === name) ? [{ animal: p.name, was: name }] : [] })
+  const crew = theirs.length ? { ...met.crew, theirs } : met.crew
+  const i = lost.map((l) => was.findIndex((p) => p.carer !== undefined && ROSTER[p.carer] === l.name)).find((k) => k >= 0 && now[k]!.carer !== undefined)
+  return i === undefined ? { ...met, crew } : { ...met, crew: { ...crew, passed: { animal: now[i]!.name, was: ROSTER[was[i]!.carer!]!, now: ROSTER[now[i]!.carer!]! } } }
 }
 
 /** Every animal in a pen has somebody who is here. The same island where that is so already. */

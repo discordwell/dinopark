@@ -156,11 +156,19 @@ export const carerTakes = (who: number, pen: Pick<FbPen, 'name' | 'species'>): s
 /** `tick`: when it was, on the clock of the run. */
 export const carerParts = (who: number, pen: Pick<FbPen, 'name' | 'species'>, how: Parted, tick: number): string => (PARTS[who]![how] ?? PARTS[who]!.fetched)({ a: pen.name, when: clockText(hourAt(tick)), hunts: hunts(pen) })
 
-/** What whoever looks after an animal has to say of it, on its card: the newest thing that is true of it. Null while nobody looks after it. */
-export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
-  const voice = pen.carer === undefined ? undefined : SIX[pen.carer], name = ROSTER[pen.carer ?? -1]
-  if (!voice || !name) return null
+/** All that is true of an animal, the newest first; where nothing is, `none`. */
+export function aboutOf(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): readonly { readonly what: About; readonly when: string }[] {
   const out = pen.had?.findLast((h) => h.what === 'out'), held = run.holds?.findLast((h) => h.pen === pen.id), lamps = run.evenings?.some((e) => e.pen === pen.id && e.guests !== null)
-  const about: About = out ? 'out' : held ? 'held' : lamps ? 'lamps' : run.park.decor?.some((d) => d.kind === 'statue' && d.of?.pen === pen.id) ? 'statue' : 'none'
-  return { name, text: voice.of[about]({ a: pen.name, when: about === 'held' ? clockText(hourAt(held!.tick)) : out?.when ?? '', hunts: hunts(pen) }) }
+  const all: { what: About; when: string }[] = [
+    ...(out ? [{ what: 'out' as const, when: out.when }] : []), ...(held ? [{ what: 'held' as const, when: clockText(hourAt(held.tick)) }] : []), ...(lamps ? [{ what: 'lamps' as const, when: '' }] : []),
+    ...(run.park.decor?.some((d) => d.kind === 'statue' && d.of?.pen === pen.id) ? [{ what: 'statue' as const, when: '' }] : []),
+  ]
+  return all.length ? all : [{ what: 'none', when: '' }]
+}
+export const aboutSays = (who: number, pen: Pick<FbPen, 'name' | 'species'>, { what, when }: { readonly what: About; readonly when: string }): string => SIX[who]!.of[what]({ a: pen.name, when, hunts: hunts(pen) })
+
+/** What whoever looks after an animal has to say of it, on its card, where he says nothing new today (view/keeperTalk.ts): the newest thing that is true of it. Null while nobody looks after it. */
+export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
+  const name = ROSTER[pen.carer ?? -1]
+  return name === undefined ? null : { name, text: aboutSays(pen.carer!, pen, aboutOf(run, pen)[0]!) }
 }

@@ -19,6 +19,7 @@ import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
+import type { Heard } from '../running/keeperTalk.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
@@ -283,6 +284,8 @@ export interface ZooLeft {
   readonly met?: readonly CaseKind[]
   /** What he gave there in its last year, the first asked first. */
   readonly given?: readonly Pick<Given, 'kind' | 'nth' | 'species' | 'name' | 'came'>[]
+  /** What he has heard of the six keepers there (R417): on the island it goes on. */
+  readonly heard?: readonly Heard[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
@@ -325,6 +328,8 @@ export interface Isle {
   readonly litter?: readonly Litter[]
   /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
   readonly crew?: Crew
+  /** What he has heard of the keepers, there and here, the oldest first (running/keeperTalk.ts, R417). */
+  readonly heard?: readonly Heard[]
   /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */
   readonly deeds?: readonly Deed[]
   readonly seenWhy?: readonly DeedKind[]
