@@ -59,6 +59,8 @@ export interface WayHand {
   signLamps(way: WayIn): readonly Light[]
   /** nest: three small ones of one kind asleep in a heap, 1.2 across: share 0 asleep and breathing; 0.5 one has its head up and looks along +X; 1 all are up. `kind` 0 a frilled one, 1 a plated one, 2 a long-necked one, 3 a runner. At most 1300 triangles. */
   heap(press: Press, kind: number): Posed
+  /** nest: one that is left: 0 its shells broken, 1 whole, an egg rolled out of it. At most 500 triangles. */
+  left(press: Press, which: number): Posed
   /** nets: one that hangs asleep head down from a beam, its feet at Y 0, its head at -1.5, wings folded round it: to be taken for sacking. share 0 asleep, 0.5 its head is turned and an eye is open, 1 its wings are half out and its beak open. At most 900 triangles. */
   sleeper(press: Press): Posed
 }

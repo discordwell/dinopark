@@ -69,6 +69,9 @@ export const plain: WayHand = {
     root.add(piece(press, (m) => { for (let k = 0; k < 3; k++) m.at([Math.sin(k * 2.1) * 0.3, 0.17, Math.cos(k * 2.1) * 0.3], k * 2.1, () => m.box('#b5653f', 0, 0, 0, 0.7, 0.34, 0.36)) }), head)
     return { root, pose: (share) => head.position.set(0.3, 0.2 + 0.4 * share, 0) }
   },
+  left(press) {
+    return { root: piece(press, (m) => m.box('#8b8f86', 0, 0.08, 0, 0.3, 0.16, 0.3)), pose: () => {} }
+  },
   sleeper(press) {
     const root = new Group(), head = piece(press, (m) => m.box('#7a6a5a', 0, 0, 0.2, 0.16, 0.2, 0.6))
     root.add(piece(press, (m) => m.box('#4a4038', 0, -0.7, 0, 0.5, 1.3, 0.36)), head)

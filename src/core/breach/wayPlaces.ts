@@ -36,6 +36,12 @@ export function wayBays(h: RoomHatch): readonly WayBay[] {
 /** Where something may happen along it: metres from the hall's door. */
 export const waySpots = (h: RoomHatch): readonly number[] => wayBays(h).filter((b) => b.kind === WAY_BAYS.thing).map((b) => b.metres)
 
+/**
+ * 515 (playtest far-10, 2026-12-27: three small ones in the straw, "THE PICTURE OF THE NIGHT ... then three more nests all the same: copy, takes something away"): of the nests along its way only the first he comes to, from outside, has them. The next is
+ * cold, its shells broken; from the one after that an egg has rolled out; and in the others lies nothing. Along the nets each beam has its sleeper.
+ */
+export const nestAt = (h: RoomHatch, i: number): 'asleep' | 'broken' | 'egg' | 'none' => (h.own !== 'nest' ? 'asleep' : (['asleep', 'broken', 'egg'] as const)[waySpots(h).length - 1 - i] ?? 'none')
+
 /** Where the `i`th of those who sleep along it is: beside its middle, by which hand (a unit step to it), and the way outward there. */
 export function sleeperAt(h: RoomHatch, i: number): { readonly at: Vec2; readonly side: Vec2; readonly dir: Vec2 } {
   const { at, dir } = alongTunnel(h, waySpots(h)[i]!), way = h.own!, hand = way === 'nets' && i % 2 === 1 ? -1 : 1, side = { x: dir.z * hand, z: -dir.x * hand }, off = L.aside[way]

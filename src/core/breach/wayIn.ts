@@ -16,7 +16,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { clearBelow } from './roomPlace.ts'
-import { onTheWay, sleeperAt, waySpots, type OnTheWay } from './wayPlaces.ts'
+import { nestAt, onTheWay, sleeperAt, waySpots, type OnTheWay } from './wayPlaces.ts'
 
 const clamp = (n: number): number => Math.max(0, Math.min(1, n))
 const ago = (b: Pick<BreachState, 'tick'>, t: Tick | null | undefined): number => (t == null ? Infinity : (b.tick - t) / TICK_HZ)
@@ -82,6 +82,7 @@ function asleepThere(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
   const at = (i: number): Vec2 => sleeperAt(here.h, i).at
   let b = given, stirs = [...n.stirs], woke = [...n.woke], struck = n.struck, mother = n.mother
   spots.forEach((m, i) => {
+    if (nestAt(here.h, i) !== 'asleep') return
     if (woke[i] != null) {
       // A heap that has cried itself out sleeps again; one that let go of its beam is gone for the night.
       if (!nets && ago(b, woke[i]) >= NEST.sleeps) { woke[i] = null; stirs[i] = 0 }
@@ -110,8 +111,8 @@ function asleepThere(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
     events.push({ kind: 'fell', at: b.player.at, metres: 3.2 })
     b = { ...b, hurt: b.hurt ?? { at: b.tick, by: 'fall' } }
   })
-  // Two heaps up at once: she comes.
-  if (!nets && spots.filter((_, i) => woke[i] != null && ago(b, woke[i]) < NEST.cries).length >= 2 && ago(b, mother) > NEST.again) {
+  // They are up and cry, and he has crawled on from them: she comes. (Till 2026-12-27 it took a second heap; there is one now, 515, and who sits with them is let be.)
+  if (!nets && spots.some((m, i) => woke[i] != null && ago(b, woke[i]) < NEST.sleeps && m - here.metres > NEST.leaves) && ago(b, mother) > NEST.again) {
     mother = b.tick
     events.push({ kind: 'way', way: 'nest', what: 'mother', at: b.player.at })
     b = upAndAbout(called(b, here.h.at, NEST.calls), here)

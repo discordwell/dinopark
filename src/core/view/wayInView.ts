@@ -4,7 +4,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
-import { onTheWay, openSide, ownWay, sleeperAt, wayBays, waySpots } from '../breach/wayPlaces.ts'
+import { nestAt, onTheWay, openSide, ownWay, sleeperAt, wayBays, waySpots } from '../breach/wayPlaces.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
 import { YOUNG_OF, type Grown } from '../data/halls.ts'
@@ -98,11 +98,14 @@ export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, ke
   if (own === undefined) return []
   const seconds = b.tick / TICK_HZ, spots = waySpots(own), out: EntityView[] = [], way = own.own!, legOf = (m: number): number => (own.bend === undefined || m < distance(own.mouth, own.bend) ? 0 : 1)
   if (way !== 'feed') spots.forEach((m, i) => {
-    const { at, dir } = sleeperAt(own, i), stir = n?.stirs[i] ?? 0, up = ago(b, n?.woke[i]), hold = stir > 0.02 ? { clip: 'hold' as const, clipTime: stir } : { clip: 'idle' as const, clipTime: (seconds + i * 1.7) % 600 }
+    const { at, dir } = sleeperAt(own, i), stir = n?.stirs[i] ?? 0, up = ago(b, n?.woke[i]), hold = stir > 0.02 ? { clip: 'hold' as const, clipTime: HELD * (b.tick as number) + stir } : { clip: 'idle' as const, clipTime: (seconds + i * 1.7) % 600 }
     // They look the way he is.
     const toHim = alongOf(own, b.player.at) >= m ? 1 : -1
     if (way === 'nest') {
-      const f = spanAlong(dir)
+      const f = spanAlong(dir), lies = nestAt(own, i)
+      if (lies === 'none') return
+      // 515: what is left in the next two, always with the same side to the way.
+      if (lies !== 'asleep') { out.push(entity(`${key}:left:${i}`, 'keeper.way.sleeper', v3(at.x, FLOOR_Y + 0.06, at.z), { facing: f, variant: lies === 'broken' ? 4 : 5 })); return }
       out.push(entity(`${key}:heap:${i}`, 'keeper.way.sleeper', v3(at.x, FLOOR_Y + 0.06, at.z), { facing: toHim > 0 ? f : f + Math.PI, variant: heapKind(level, room), ...hold }))
       return
     }
@@ -121,11 +124,13 @@ export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, ke
   // Out of the nest after him, up to the hall's door and two steps in, where it sits down and looks.
   const after = ago(b, n?.after)
   if (after !== Infinity) {
-    const from = spots[0] ?? 6, m = Math.max(-1.8, from - 1.25 * after), { at, dir } = alongTunnel(own, Math.max(0, m)), p = m >= 0 ? at : { x: at.x + dir.x * m, z: at.z + dir.z * m }, kind = heapKind(level, room), stays = m <= -1.8
+    const from = Math.min(12, spots.at(-1) ?? 6), m = Math.max(-1.8, from - 1.25 * after), { at, dir } = alongTunnel(own, Math.max(0, m)), p = m >= 0 ? at : { x: at.x + dir.x * m, z: at.z + dir.z * m }, kind = heapKind(level, room), stays = m <= -1.8
     out.push(entity(`${key}:after`, `animal.${KINDS[kind]!}`, v3(p.x, FLOOR_Y + 0.02, p.z), { facing: stays ? exact.atan2(b.player.at.x - p.x, b.player.at.z - p.z) : exact.atan2(-dir.x, -dir.z), scale: YOUNG_SCALE[kind]!, clip: stays ? 'idle' : 'walk', clipTime: stays ? seconds : seconds * 2 }))
   }
   return out
 }
+/** 514 (far-10: "they hold quite still for seconds, a bit like toys"): how far one is from sleep, and the tick with it, so that what is awake lives (assets/keeper.way.sleeper.ts reads both out of one number). */
+const HELD = 2
 /** How far along it `p` is, by the nearest of its legs. */
 function alongOf(h: RoomHatch, p: Vec2): number {
   let best = { off: Infinity, metres: 0 }, before = 0

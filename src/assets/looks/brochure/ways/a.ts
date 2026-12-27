@@ -7,12 +7,12 @@ import { badge, lantern, lanternLamp, sign, signLamps } from './a-signs.ts'
 import { feed } from './a-feed.ts'
 import { nets, beyond } from './a-nets.ts'
 import { nest } from './a-nest.ts'
-import { heap, sleeper } from './a-sleepers.ts'
+import { heap, left, sleeper } from './a-sleepers.ts'
 
 const passages: Record<WayIn, Passage> = { feed, nest, nets }
 
 export const handA: WayHand = {
-  heap, sleeper, beyond,
+  heap, left, sleeper, beyond,
   bay: (m, way, kind) => passages[way].bay(m, kind),
   corner: (m, way, plus) => passages[way].corner(m, plus),
   foot: (m, way) => passages[way].foot(m),

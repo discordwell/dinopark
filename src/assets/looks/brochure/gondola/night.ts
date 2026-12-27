@@ -217,4 +217,6 @@ export function nightTower(m: Cut, head: number, high: boolean, c: LineInks): vo
 }
 
 /** A cable's ink and how thick it is at night. */
-export const NIGHT_ROPE = { ink: '#1a2326', wide: 0.055 } as const
+// 481 (playtest far-10, 2026-12-27: "a black gondola hangs in the sky over the gorge without a cable to be seen. Read as unfinished"): five centimetres of it are finer than a dot of the picture from eleven metres on, and its cabins are seen
+// from thirty and more.
+export const NIGHT_ROPE = { ink: '#1a2326', wide: 0.15 } as const
