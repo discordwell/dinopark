@@ -20,6 +20,7 @@ import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
+import type { LitterNow } from '../../core/areas/litter.ts'
 import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
@@ -68,6 +69,8 @@ export interface AreasScene {
     readonly tail?: readonly [string, string] | null
     /** Those who fell on a road, and where. */
     readonly fell?: Isle['fell']
+    /** What the big night left lying, as it is now. */
+    readonly lies?: readonly LitterNow[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
     /** By day the jeeps drive and the riders ride. */
@@ -349,10 +352,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, town, open, life, crates, about, also, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, open, life, crates, about, also, level }) {
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
+      roadside.lies(lies ?? [])
       theTown.set(town ?? null)
       lived += life
       shownNow = active

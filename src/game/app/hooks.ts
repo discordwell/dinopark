@@ -38,6 +38,7 @@ import { createSession } from './session.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
 import { legOver, veilOf } from '../../core/journey/clock.ts'
+import { closedLeg } from '../../core/journey/gates.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
 
 // ---------------------------------------------------------------- the app: screens, loop, sound, window.__dino
@@ -263,6 +264,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   /** The night's level, kept from the last breach state for the hand-back (the ending's state carries none). */
   let level: BreachLevel | null = options.start.act === 'breach' ? options.start.level : null
   let journey: Journey | undefined
+  /** The night as it stood last, from which its last road is closed: no gate does (gates.ts closedLeg). */
+  let lastSeen: BreachAct | undefined
   /** The ending has been told to `morning`, and it has a morning to go to. */
   let told = false
   let toMorning = false
@@ -414,10 +417,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
     const game = session.game
-    if (game.act === 'breach') ({ level, journey } = game)
+    if (game.act === 'breach') { ({ level, journey } = game); lastSeen = game }
     if (game.act === 'ending' && morning && level && !told) {
       told = true
-      const lost = morning.ended(level, game.card, journey)
+      const lost = morning.ended(level, game.card, lastSeen?.journey ? closedLeg(lastSeen) : journey)
       toMorning = lost !== null
       // The card's view then tells only how the night ended (cardView's nightCard), and its dead as the morning names them.
       if (lost) session.setUi({ morning: true, lost })

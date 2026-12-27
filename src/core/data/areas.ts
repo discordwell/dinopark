@@ -538,6 +538,11 @@ export const DEEDS = {
 export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3, wordDays: 4, kept: 6 } as const
 /** R408: the hours of an afternoon in which one of them stands at a stone or a wreath; for so many days every day, after that every so many. */
 export const CREW = { visits: { from: 13, to: 18 }, daily: 7, every: 3 } as const
+/**
+ * R409: for how many days after the first morning each lies there; on its last a lorry comes from this hour on, one after another so many hours apart, stands by it so long (hours) and so
+ * many metres ahead, and tows it so many metres an hour of the day; so many a day, and then two at a time.
+ */
+export const LITTER = { lies: { helicopter: 2, jeep: 1, tree: 1 }, from: 8.5, apart: 1.1, aDay: 7, loads: 1.2, stands: 13, anHour: 190 } as const
 export const SETS = {
   /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
   byPenM: 36, byHallM: 130,
