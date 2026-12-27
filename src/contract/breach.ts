@@ -952,7 +952,7 @@ export type BreachEvent =
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   /** R333: a turn of a dressing round your arm, and its end pulled tight, which mends you. */
-  | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' }
+  | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' | /** 608: his hand is in his coat for a dressing, and there is none. */ 'none' }
   /** R381: his hand lamp switched on or out by its key. */
   | { readonly kind: 'lamp'; readonly on: boolean }
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
@@ -1260,6 +1260,8 @@ export interface AnimalTickInput {
   readonly hums?: readonly Hum[]
   /** R340: the jeep whose motor runs, or that has just stopped for good (src/core/journey/jeepCalls.ts). Absent: none is heard. */
   readonly motor?: Motor
+  /** R430: he sits still behind the shut door of a car that does not go (journey/shutCar.ts): no eye finds him, and nothing large minds him. */
+  readonly shutIn?: true
   /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
   readonly trains?: readonly Rumble[]
   /** R389: those at home that go to their fence for him, who stands there quietly (breach/atHome.ts). Absent: none does. */

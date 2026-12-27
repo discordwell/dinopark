@@ -107,6 +107,7 @@ import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFrom
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
+import { glassHeads, headTips } from './shutCarView.ts'
 import { stationLampAt } from '../breach/wayLamps.ts'
 import { hutFacing, onHut } from '../../level/hutTurn.ts'
 import { hoistLamp } from './wayInView.ts'
@@ -2023,10 +2024,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const entities: EntityView[] = []
 
   const glints: Glint[] = []
+  // R430: those that look in at him through the glass of his car.
+  const heads = glassHeads(level, b, eye)
   for (const a of b.actors) {
     // R431: it is not on this ground.
     if (a.gone !== undefined) continue
-    const e = entityOf(level, b, a, seconds)
+    const own = entityOf(level, b, a, seconds), over = heads.get(own.key), e = over === undefined ? own : { ...own, over }
     entities.push(e)
     glints.push(...glintsOf(b, a, e))
   }
@@ -2410,7 +2413,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, ...((roll) => (roll === 0 ? {} : { roll }))(headTips(b).roll), pitch: b.player.pitch + headTips(b).pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,

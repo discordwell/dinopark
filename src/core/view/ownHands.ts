@@ -124,6 +124,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
         const { does, id } = u.use, n = b.jeeps![id], turned = n?.turned ?? 0, over = n?.over === true || n?.asks === true
+        // R430: the open door of one that does not go: his hand closes on it and it comes with that; with somebody at the glass it holds it.
+        if (does === 'shut') return { grip: 'take', at: u.at, done: (n?.door?.shut ?? 0) > 0 ? n!.door!.shut : null, strain: (n?.door?.shut ?? 0) > 0 ? 0.3 : 0 }
+        if (does === 'out' && n?.holdsOut !== undefined) return { grip: 'take', at: u.at, done: 0.5, strain: 0.5 }
         return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && over ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && over ? 0.6 : 0 }
       }
       default:
