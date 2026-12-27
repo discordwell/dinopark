@@ -13,7 +13,7 @@ import type { PenId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
-import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, FIRST_DOWN, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -27,7 +27,7 @@ import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { SIREN } from '../data/sirens.ts'
 import { knowsStill } from './ownHands.ts'
-import { boltsBehind, doorsLeft, doorsMoved } from './roomDoors.ts'
+import { barredBy, boltsBehind, doorsLeft, doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { triedAs } from './locked.ts'
@@ -54,6 +54,12 @@ export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
 
 /** The pen whose door is bolted in the hall he is under, if one is (roomDoors.ts boltsBehind). */
 export const boltedUnder = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): PenId | undefined => { const z = hatchOfPen(level, b.player.underground)?.zone; return z === undefined ? undefined : b.rooms?.zones[z]?.bolted }
+
+/** The pens whose doors hold him below as they stand (roomDoors.ts barredBy). */
+export function barredUnder(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): ReadonlyMap<PenId, number> | undefined {
+  const z = b.player.underground === null ? undefined : hatchOfPen(level, b.player.underground)?.zone, room = z === undefined ? undefined : level.rooms?.[z], night = z === undefined ? undefined : b.rooms?.zones[z]
+  return room === undefined || night === undefined ? undefined : barredBy(room, b.rooms, night.bolted, night.left)
+}
 
 const withZone = (n: RoomsNight, z: number, to: Partial<ZoneNight>): RoomsNight => ({ ...n, zones: n.zones.map((x, i) => (i === z ? { ...x, ...to } : x)) })
 const at = <T>(list: readonly T[], i: number, to: T): readonly T[] => list.map((x, k) => (k === i ? to : x))
@@ -125,9 +131,14 @@ function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): F
   return input
 }
 
+/** How long a move takes, seconds (ROOM_MOVES, FIRST_DOWN). */
+export const moveSeconds = (move: Pick<RoomMove, 'kind' | 'first'>): number => (move.kind === 'down' && move.first === true ? FIRST_DOWN.lid + FIRST_DOWN.rim + FIRST_DOWN.ladder : ROOM_MOVES[move.kind])
+/** Between which shares of the way down he goes over the hatch's rim; what is left of it is the ladder. */
+export const rimShares = (move: Pick<RoomMove, 'kind' | 'first'>): readonly [number, number] => (move.first === true ? [FIRST_DOWN.lid / moveSeconds(move), (FIRST_DOWN.lid + FIRST_DOWN.rim) / moveSeconds(move)] : [0, LADDER.rimShare])
+
 /** How far a move has gone, 0 to 1. */
 export const moveShare = (move: RoomMove, tick: number): number => {
-  const of = ticks(ROOM_MOVES[move.kind])
+  const of = ticks(moveSeconds(move))
   return of <= 0 ? 1 : Math.min(1, (tick - move.since) / of)
 }
 
@@ -135,7 +146,7 @@ export const moveShare = (move: RoomMove, tick: number): number => {
 function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
   if (move.kind === 'peek') return lerp(move.from, move.to, Math.min(1, share / LADDER.footShare))
   if (move.kind !== 'down') return lerp(move.from, move.to, share)
-  const t = Math.min(1, share / LADDER.rimShare)
+  const [from, to] = rimShares(move), t = Math.min(1, Math.max(0, share - from) / (to - from))
   const front = forward(h.facing)
   const off = { x: move.from.x - h.at.x, z: move.from.z - h.at.z }
   if (off.x * front.x + off.z * front.z >= -0.3) return lerp(move.from, move.to, t)
@@ -156,7 +167,7 @@ function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
  *   down again. The lid shuts behind you either way, its wheel turned.
  * - Coming into a room mends a hurt, and is where a lost night begins again (acts/breach.ts keeps the night as it was).
  */
-export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player' | 'useHeld'>, b: BreachState, asked: Pick<FirstPersonInput, 'use' | 'crouch' | 'moveZ'>, events: GameEvent[]): BreachState {
+export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player' | 'useHeld'>, b: BreachState, asked: Pick<FirstPersonInput, 'use' | 'crouch' | 'moveX' | 'moveZ' | 'sprint'>, events: GameEvent[]): BreachState {
   if (!roomsOn(level) || b.rooms === undefined) return b
   const tick = b.tick
   const pressed = asked.use && !before.useHeld
@@ -185,9 +196,10 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     // Down a ladder you come off it facing the only way there is, along its tunnel; the mouse is yours all the while.
     const down = move.kind === 'down' || move.kind === 'back'
     const way = tunnelWay(x.h)
-    const turn = down ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, ticks(ROOM_MOVES[move.kind]) + 1 - (tick - move.since)) : 0
+    const still = ticks(moveSeconds(move)) + 1 - (tick - move.since), looks = move.first === true && still > ticks(FIRST_DOWN.turns)
+    const turn = down && !looks ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, still) : 0
     // 565: out of it his face is not left in the lid that stands open behind the hatch.
-    const lids = move.kind === 'up' ? offTheLid(x.h, s.player.yaw) / Math.max(1, ticks(ROOM_MOVES.up) + 1 - (tick - move.since)) : 0
+    const lids = move.kind === 'up' ? offTheLid(x.h, s.player.yaw) / Math.max(1, still) : 0
     go({ at: movedTo(move, x.h, share), ...(down || lids !== 0 ? { yaw: wrapAngle(s.player.yaw + turn + lids) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
@@ -277,7 +289,10 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       // Down: safe from the first rung, and the lid falls shut over you (roomView.ts). What minds you now waits at this hatch.
       go({ underground: x.h.pen, inside: null })
       start('down', x, x.h.at)
-      events.push({ kind: 'hatchDown', hatch: x.hatch, at: x.h.at })
+      // 540: what an area's own way has hanging in it is no ladder.
+      const first = FIRST_DOWN.on && n.went !== true && x.h.own === undefined
+      if (first) n = { ...n, went: true, move: { ...n.move!, first } }
+      events.push({ kind: 'hatchDown', hatch: x.hatch, at: x.h.at, ...(first ? { first } : {}) })
       s = sawYouGo(level, s, x, events)
     }
   } else {
@@ -289,8 +304,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const room = zoneBelow(level, s.player)
   if (room === undefined) n = shutBehind(n)
   else {
-    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, left = doorsLeft(room, night.left, s.player.at, bolted)
-    n = { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, bolted, swungIn(room, night, tick, s.player.underground, s.player.at), left) }
+    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, swung = swungIn(room, night, tick, s.player.underground, s.player.at), was = before.player.underground === null ? undefined : n, left = doorsLeft(room, night.left, bolted, was)
+    const goes = n.move === undefined ? add(scale(right(s.player.yaw), asked.moveX), scale(forward(s.player.yaw), asked.moveZ)) : undefined
+    n = { ...n, ...doorsMoved(room, was, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, bolted, swung, left }) }
     if (left !== night.left) n = withZone(n, z, { left })
   }
   // R402: let down its shaft he is in it once he has stepped off.
@@ -313,7 +329,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
 /** Above ground every door below is shut. */
 function shutBehind(n: RoomsNight): RoomsNight {
-  const { doors: _doors, ...rest } = n
+  const { doors: _doors, dogs: _dogs, ...rest } = n
   return rest
 }
 

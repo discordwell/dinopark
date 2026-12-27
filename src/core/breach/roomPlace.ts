@@ -166,9 +166,20 @@ function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
   return back > F.thick + r - ROOM.rungsMetres
 }
 
-/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of the one that is `bolted`. */
-export function clearBelow(room: RoomLevel, p: Vec2, bolted?: PenId): boolean {
+/** The pen whose door nobody goes through; or the pens, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
+export type Barred = PenId | ReadonlyMap<PenId, number>
+const isBarred = (pen: PenId, by: Barred | undefined): boolean => (typeof by === 'object' ? by.has(pen) : pen === by)
+
+/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of one that is `bolted`. */
+export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
   const r = PLAYER.radius
+  // At a wheel he stands an arm's length off it.
+  if (typeof bolted === 'object') for (const h of room.hatches) {
+    const off = bolted.get(h.pen) ?? 0
+    if (off === 0) continue
+    const { along, side } = byDoor(h, p), [mouth, on] = tunnelLegs(h)[0]!
+    if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.wheel.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
+  }
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))
   // On the journey a ladder stands in a little room and is walked round.
@@ -182,7 +193,7 @@ export function clearBelow(room: RoomLevel, p: Vec2, bolted?: PenId): boolean {
     // was so down the whole of what lies beyond the corner (belowClear.test.ts).
     // Nor does it reach over the middle line of what lies beyond a corner so close: he who walks down that straight at the door comes to it.
     const [mouth, on] = tunnelLegs(h)[0]!, deep = Math.min(ROOM_ART.door.deep + r, distance(mouth, on) - 0.02)
-    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || h.pen === bolted)) return false
+    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || isBarred(h.pen, bolted))) return false
     // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
     const way = tunnelWay(h), past = sub(h.at, p)
     if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
@@ -269,7 +280,7 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
  * Where he is stood in a room when he begins again there: its middle, where that is open floor; else where he `came` in; else the open floor nearest the middle. In four of the seven areas' own halls
  * something stands in the middle (a net, a tree of saddles, the basin, the trunk), and until 2026-12-25 whoever died in an area whose hall he had been in woke inside it and could never take a step.
  */
-export function stoodIn(room: RoomLevel, came: Vec2, bolted?: PenId): Vec2 {
+export function stoodIn(room: RoomLevel, came: Vec2, bolted?: Barred): Vec2 {
   const middle = room.room.at
   for (const p of [middle, came]) if (clearBelow(room, p, bolted)) return p
   // The door he came in by is bolted by the time the siren has sounded, and its doorway holds whoever is stood in it: before it then, in the room.
@@ -281,7 +292,7 @@ export function stoodIn(room: RoomLevel, came: Vec2, bolted?: PenId): Vec2 {
 }
 
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
-export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: PenId): Vec2 {
+export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Barred): Vec2 {
   if (length(delta) > 0 && clearBelow(room, add(from, delta), bolted)) return add(from, delta)
   // Kept standing behind a ladder, where nobody comes any more: out by whatever way he goes from the wall.
   const foot = clearBelow(room, from) ? undefined : room.hatches.find((h) => distance(h.at, from) < ROOM_ART.foot.past + 0.5)
@@ -299,7 +310,7 @@ export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Pen
 }
 
 /** The nearest place to `p` where a body stands clear below; null: none within two metres. */
-function nearestClear(room: RoomLevel, p: Vec2, bolted?: PenId): Vec2 | null {
+function nearestClear(room: RoomLevel, p: Vec2, bolted?: Barred): Vec2 | null {
   for (let r = 0.05; r <= 2; r += 0.05) for (let k = 0; k < 24; k++) {
     const a = (k * Math.PI) / 12, q = add(p, { x: exact.cos(a) * r, z: exact.sin(a) * r })
     if (clearBelow(room, q, bolted)) return q
@@ -341,6 +352,12 @@ export function penSquare(cells: readonly SiteCell[], m: number): Bounds {
 export interface HatchAt { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch }
 
 const hatches = new WeakMap<readonly ZoneRoom[], HatchAt[]>()
+/** Whether one who stands at `p` stands against the leaf of a keepers' gate. */
+export function atLeaf(gate: ZoneHatch['gate'], p: Vec2): boolean {
+  const d = sub(p, gate.at), out = forward(gate.facing)
+  return Math.abs(dot(d, out)) < KEEPER_GATE.gives.reachMetres && Math.abs(d.x * out.z - d.z * out.x) < KEEPER_GATE.widthMetres / 2
+}
+
 /** Every hatch of the night's zones. */
 export function hatchesOf(level: Pick<BreachLevel, 'rooms'>): readonly HatchAt[] {
   if (level.rooms === undefined) return []

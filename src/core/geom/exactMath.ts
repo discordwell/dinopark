@@ -549,3 +549,6 @@ export function powDyadic(x: number, y: number): number {
   }
   return r
 }
+
+/** e to the minus `t`, for `t` from 0 on, by products alone. */
+export const dies = (t: number): number => { let k = Math.max(0, 1 - t / 64); for (let i = 0; i < 6; i++) k *= k; return k }

@@ -1,7 +1,7 @@
 import { Group } from 'three'
 import { Cut, PI, define, instance, tile } from '../kit.ts'
 import type { Light } from '../press.ts'
-import { K, streak } from '../keeper.ts'
+import { K, stencil, streak } from '../keeper.ts'
 import { CHEST } from '../../../../core/data/keeperChest.ts'
 
 // The keepers' cupboard of a hall (src/core/data/keeperChest.ts): a tall steel door at the left, two drawers at the right over a low door with a padlock on it, a tin of dressings standing open on its top
@@ -134,9 +134,18 @@ export const LEFT: readonly ((m: Cut) => void)[] = [
   },
 ]
 
+/** 546 (2026-12-27, far-11: "in it a green box, not to be taken; I did not know what the game had given me, if anything: 40 s"): whose each is, on a strip of tape before it. It is somebody's, and stays. */
+const WHOSE = ['MIA', 'NIKO', 'OSKAR', 'LUPE', 'RUTH', 'JONAS'] as const
+function tape(m: Cut, name: string) {
+  m.at([0, 0.003, 0.155], 0.03, () => {
+    m.box('#e9e2c4', 0, 0, 0, 0.05 + 0.034 * name.length, 0.003, 0.04)
+    m.at([0, 0.0022, 0], 0, () => stencil(m, name, 0, 0, 0, 0.03 * name.length, 0.026, 0.0048, K.soot), 1, 0, -PI / 2)
+  })
+}
+
 export default define('keeper.chest', (press, variant) => {
   const piece = (draw: (m: Cut) => void) => { const m = new Cut(press); draw(m); return m.finish(false) }
-  if (variant >= 10) return instance(piece(LEFT[(variant - 10) % LEFT.length]!))
+  if (variant >= 10) return instance(piece((m) => { LEFT[(variant - 10) % LEFT.length]!(m); tape(m, WHOSE[(variant - 10) % WHOSE.length]!) }))
   if (variant <= 0) return instance(piece(body), { open: 1 }, () => {})
   const root = new Group(), part = piece(variant === 1 ? leaf : drawer), x = variant === 1 ? G.left + 0.005 : CHEST.opens[variant === 2 ? 1 : 2].x
   part.position.set(x, 0, G.deep)

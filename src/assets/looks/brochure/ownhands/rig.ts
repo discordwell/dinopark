@@ -2,7 +2,7 @@ import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, 
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
-import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
+import { blend, createHand, HAND, handFrame, SKIN, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
@@ -93,6 +93,23 @@ export function sleeve(press: Press): Mesh {
   return mesh
 }
 
+/**
+ * 537 (playtest far-11, 2026-12-27: "the bandage goes OVER the sleeve: that I did not believe quite"): his own forearm, in the sleeve's frame. In the sleeve while that is down, and bare below it as that is pushed up,
+ * so far, `PUSHED`: where he was bitten, and under the cloth he winds.
+ */
+const PUSHED = 0.124
+function forearm(press: Press): Mesh {
+  const m = new Cut(press)
+  m.surface = tile.enamel
+  m.lathe((i, j) => (i === 4 || i === 5 ? SKIN.light : j === 1 ? SKIN.joint : SKIN.skin), [[-0.004, 0.021, 0.018], [0.012, 0.0245, 0.0205], [0.045, 0.0265, 0.023], [0.09, 0.029, 0.026], [0.14, 0.0315, 0.0285], [0.2, 0.034, 0.031]], 9)
+  // Teeth: two rows of them, across it.
+  m.surface = tile.enamelRed
+  for (const [y, a] of [[0.056, 2.5], [0.066, 2.9], [0.062, 3.3], [0.088, 2.6], [0.096, 3.05], [0.09, 3.5]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
+  const mesh = m.finish(false)
+  mesh.frustumCulled = false
+  return mesh
+}
+
 /** Blood on a hand, a cuff and a grip, once you are hurt. */
 function smears(press: Press): { hand: Mesh; cuff: Mesh } {
   const h = new Cut(press)
@@ -107,12 +124,12 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
 }
 
 /**
- * R333: a dressing round the right forearm, where the blood is (R372: it was the left), one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
+ * R333: a dressing round the right forearm (537: on his skin, the sleeve pushed up), where the blood is (R372: it was the left), one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
  * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
  */
 const WRAP = { turns: 4, sides: 10, from: 0.036, to: 0.114, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
-  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0385 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
+  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
   return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
 }
 function dressing(press: Press): { strip: Mesh; roll: Mesh } {
@@ -211,12 +228,16 @@ export function createHands(press: Press): OwnHandsRig {
   const right = createHand(press, 1), left = createHand(press, -1)
   right.mesh.name = 'right hand'
   left.mesh.name = 'left hand'
-  const cuffs = [sleeve(press), sleeve(press)] as const
-  cuffs[0].name = 'right sleeve'
+  // 537: his right arm is bare to the elbow while it is dressed, and stays so: the coat's sleeve is pushed up over it.
+  const bare = forearm(press), coat = sleeve(press), arm_ = new Group()
+  arm_.add(bare, coat)
+  const cuffs = [arm_, sleeve(press)] as const
+  coat.name = 'right sleeve'
+  bare.name = 'right forearm'
   cuffs[1].name = 'left sleeve'
   const blood = smears(press)
   right.mesh.add(blood.hand)
-  cuffs[0].add(blood.cuff)
+  coat.add(blood.cuff)
   const wrap = dressing(press)
   wrap.strip.name = 'dressing'
   const wrapped = wrap.strip.geometry.getAttribute('position').count
@@ -526,6 +547,10 @@ export function createHands(press: Press): OwnHandsRig {
       // ---- the dressing itself, as far as it is wound
       const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)
       wrap.strip.visible = right.mesh.visible && wound > 0
+      const pushed = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, 0, BINDING.from * 0.85)
+      bare.visible = pushed > 0
+      coat.position.y = PUSHED * pushed
+      coat.scale.set(1 + 0.05 * pushed, 1, 1 + 0.05 * pushed)
       wrap.strip.geometry.setDrawRange(0, Math.ceil((wound * wrapped) / 12) * 12)
       wrap.roll.visible = winds !== null && winds.here > 0.5 && wound < 1
       if (winds !== null) {
@@ -668,7 +693,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       // By himself (445) he has it, draws it round as far as it comes, and slides off it down and toward him, his fingers opening.
       const turns = (r.done ?? 0) * 6, T = r.tries
       const a = 0.9 - (turns % 1) * (tau / 6) * (working ? 1 : 0) - 0.5 * (T?.pull ?? 0)
-      const rim = at.clone().add(v(Math.sin(a) * 0.175, Math.cos(a) * 0.175, 0))
+      const out = r.rim ?? 0.175, rim = at.clone().add(v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0).multiplyScalar(Math.sin(a) * out)).add(v(0, Math.cos(a) * out, 0))
       along = v(dir.x * 0.3 + 0.32, 0.72, -0.7)
       palm = v(0.25, -0.6, -0.75)
       wrist = rim.add(v(-0.045, -0.075, 0.07))

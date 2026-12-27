@@ -27,9 +27,9 @@ const PIECES: Partial<Record<PropName, { readonly what: ShutKind; readonly out: 
   jeep: { what: 'car', out: 0, high: 1.05, half: 0 },
   jeepUp: { what: 'car', out: 0, high: 1.05, half: 0 },
 }
-/** What stands about by its body's own box, by its id. */
+/** What stands about by its body's own box, by its id. 557 (2026-12-27, far-11: "my hand rises to the lid, the lid does not move, nothing to have: 30 s"): the guests' litter bins are none of it. */
 const BODIES: readonly { readonly id: RegExp; readonly what: ShutKind; readonly high: number }[] = [
-  { id: /^(prop\.jeep:|land:jeep:)/, what: 'car', high: 1.05 }, { id: /^(prop\.crate:|seen:wreck:)/, what: 'crate', high: 0.9 }, { id: /^body:stall:/, what: 'kiosk', high: 1.2 }, { id: /^land:.*prop\.ices/, what: 'kiosk', high: 1.55 }, { id: /^land:.*prop\.bin/, what: 'bin', high: 0.95 },
+  { id: /^(prop\.jeep:|land:jeep:)/, what: 'car', high: 1.05 }, { id: /^(prop\.crate:|seen:wreck:)/, what: 'crate', high: 0.9 }, { id: /^body:stall:/, what: 'kiosk', high: 1.2 }, { id: /^land:.*prop\.ices/, what: 'kiosk', high: 1.55 },
 ]
 /** The two of the park's own buildings one walks up to: their doors are in the middle of their south fronts, and nobody opens. */
 const FRONTS = { ids: ['visitorCenter:', 'lab:'], half: 1.4, high: 1.1 } as const

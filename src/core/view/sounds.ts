@@ -19,7 +19,7 @@ import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { ALL_CLEAR, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, FIRST_DOWN, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
 import { jeepCues } from './jeepView.ts'
 import { paneCues } from './glassNightView.ts'
@@ -87,7 +87,7 @@ export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|tak
 
 /** R369: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
 const SHUT_SOUNDS = {
-  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', bin: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
+  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'aid.lid', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
 } as const satisfies Record<ShutKind, SoundName>
 
 /** lane/no-screen (R238): what each of the hands' doings sounds like, with the revolver and with the rifle. */
@@ -157,6 +157,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
     // What came down the tunnel after you is behind its door still, and hears you at it.
     case 'tried':
+      // 535: a crate's lid, which gives by a finger and is held by its padlock. (It knocked like a lever: "I did not know what I had touched.")
+      if (event.what === 'crate') return [cue(SHUT_SOUNDS.crate, event.at), { ...cue('gate.clack', event.at, 0.45), after: 0.16 }]
       if (event.what in SHUT_SOUNDS) return [cue(SHUT_SOUNDS[event.what as keyof typeof SHUT_SOUNDS], event.at)]
       return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
@@ -386,7 +388,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own === 'nets') return [{ ...cue('ladder.climb'), count: 3 }]
       if (own !== null) return [...[0, 0.35, 0.75, 1.2].map((after) => ({ ...cue('way.straw', null, 1.3), after })), ...(own === 'feed' && event.kind === 'hatchDown' ? [{ ...cue('step.land'), after: ROOM_MOVES.down - 0.1 }] : [])]
-      return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
+      // 540: the first time tonight his boots go to every rung, once the lid is over (it clangs a second after it groans) and he is over the rim.
+      return [{ ...cue('hatch.open', ground(event.at), 0.8), ...(event.kind === 'hatchDown' && event.first === true ? { after: FIRST_DOWN.lid - 1 } : {}) }, event.kind === 'hatchDown' && event.first === true ? { ...cue('ladder.climb'), count: FIRST_DOWN.rungs, after: FIRST_DOWN.lid + FIRST_DOWN.rim } : { ...cue('ladder.climb'), count: 3 }]
     }
     case 'roomEntered':
       return []
@@ -399,6 +402,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     }
+    // 545: its wheel under his hand, as a hatch's.
+    case 'doorWheel':
+      return [{ ...cue('hatch.ratchet', ground(event.at), 0.9), share: event.share }]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
     // steady note holds, and the town's gate over the crank drops the bolt it held (2026-12-23: it was heard from the gate itself, far off through the
     // earth, and a fresh player crossed the hall to see what had opened).
