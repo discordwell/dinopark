@@ -511,7 +511,10 @@ export function areaUnder(isle: Pick<Isle, 'areas'>, p: { readonly x: number; re
   return q < 0 ? undefined : isle.areas[zonesOn(isle).findIndex((z) => z.squares.includes(q))]
 }
 /** What an area is called: as he named it, or as the plan has it. */
-export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => areaOf(isle, id)?.name ?? areaSpec(id).name
+export const nameOf = (a: Pick<Area, 'id' | 'name'>): string => a.name ?? areaSpec(a.id).name
+export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => nameOf(areaOf(isle, id) ?? { id })
+/** The same in the middle of a sentence. */
+export const inWords = (name: string): string => name.replace(/^The /, 'the ')
 export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
 /** The letter that is open, with what it asks and pays (ask.ts), or null: they have all been met, or the next comes with the morning after the last was decided. */

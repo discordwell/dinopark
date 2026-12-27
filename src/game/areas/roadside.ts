@@ -9,8 +9,9 @@ import { roadside as areaThings } from '../../assets/looks/brochure/roadside/ind
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { ISLE_ROADS } from '../../core/data/isleRoads.ts'
-import { LANDMARKS } from '../../core/data/landmarks.ts'
+import type { IsleGround } from '../../core/squares/ground.ts'
+import { landmarksOn } from '../../core/squares/marks.ts'
+import type { IsleWays } from '../../core/squares/ways.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import type { Isle } from '../../core/areas/state.ts'
@@ -56,36 +57,45 @@ function fallenTree(): AssetInstance {
 const THING: Readonly<Record<LitterNow['what'], () => AssetInstance>> = { helicopter: () => posed('vehicle.helicopter-wreck', 'idle', 0, 2), jeep: () => posed('prop.jeep', 'wreck', 0, 1), tree: fallenTree }
 /** At the road's edge, on the side he fell: among the trees that begin a little further off a wreath lay half under a crown. */
 const EDGE = 13
-function atTheEdge(p: Vec2): Vec2 {
-  const near = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))).map((line) => ({ line, o: offLine(line, p) })).sort((a, b) => a.o.d - b.o.d)[0]!, q = pointAlong(near.line, near.o.along)
+function atTheEdge(ways: IsleWays, p: Vec2): Vec2 {
+  const near = ways.roads.map(({ line }) => ({ line, o: offLine(line, p) })).sort((a, b) => a.o.d - b.o.d)[0]!, q = pointAlong(near.line, near.o.along)
   const side = Math.sign((p.x - q.at.x) * q.along.z - (p.z - q.at.z) * q.along.x) || 1
   return { x: q.at.x + q.along.z * side * EDGE, z: q.at.z - q.along.x * side * EDGE }
 }
 
-export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; /** What the night left lying, and the lorries that take it (R409), as it is now. */ lies(all: readonly LitterNow[]): void; dispose(): void }
+export interface Roadside { readonly root: Group; /** The roads as they run now, over this ground: what stands by them is laid again when they change; whether it was. */ along(ways: IsleWays, ground: IsleGround): boolean; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; /** What the night left lying, and the lorries that take it (R409), as it is now. */ lies(all: readonly LitterNow[]): void; dispose(): void }
 export function createRoadside(): Roadside {
-  const m = new Cut(lookStock('builder')), root = new Group()
-  LANDMARKS.forEach(({ what, of, x, z, turn }, i) => {
-    if (what === 'bridge') m.at([x, 0, z], turn, () => bridge(m))
-    // R432: the very thing that stands before that area's gate at night (R370); till 2026-12-27 a dead tree stood here for the weather mast.
-    else if (of) m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark)
-    else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
-  })
-  m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
-  const stands = instance(m.finish())
-  root.add(stands.root)
+  const root = new Group()
+  let stands: AssetInstance | null = null, roads: IsleWays | null = null
   const lying = new Map<string, AssetInstance>()
   let laid: Isle['fell'], wreaths: AssetInstance[] = []
   const clear = (): void => { for (const w of wreaths) { w.root.removeFromParent(); w.dispose() } wreaths = [] }
   return {
     root,
+    along(ways, ground) {
+      if (ways === roads) return false
+      roads = ways
+      stands?.root.removeFromParent()
+      stands?.dispose()
+      const m = new Cut(lookStock('builder')), marks = landmarksOn(ways, ground)
+      marks.forEach(({ what, of, x, z, turn }, i) => {
+        if (what === 'bridge') m.at([x, 0, z], turn, () => bridge(m))
+        // R432: the very thing that stands before that area's gate at night (R370); till 2026-12-27 a dead tree stood here for the weather mast.
+        else if (of) m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark)
+        else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
+      })
+      m.shadowShape((p) => { for (const l of marks) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
+      stands = instance(m.finish())
+      root.add(stands.root)
+      return true
+    },
     fell(all) {
-      if (all === laid) return
+      if (all === laid || roads === null) return
       laid = all
       clear()
       wreaths = (all ?? []).map(({ name, x, z }) => {
         const w = getAsset('prop.wreath', assetSpec('prop.wreath').size, wreathOf(name), 'builder'), at: Object3D = w.root
-        const p = atTheEdge({ x, z })
+        const p = atTheEdge(roads!, { x, z })
         at.position.set(p.x, 0.1, p.z)
         at.rotation.y = Math.PI / 4
         at.scale.setScalar(5)
@@ -107,6 +117,6 @@ export function createRoadside(): Roadside {
         if (l.lorry) put(`${l.key}:lorry`, () => posed('vehicle.box', 'closed', 9), LITTER_TIMES.jeep, l.lorry.at, l.lorry.turn)
       }
     },
-    dispose() { clear(); for (const a of lying.values()) a.dispose(); lying.clear(); stands.dispose(); root.removeFromParent() },
+    dispose() { clear(); for (const a of lying.values()) a.dispose(); lying.clear(); stands?.dispose(); root.removeFromParent() },
   }
 }

@@ -76,6 +76,9 @@ function printShop(night: boolean) {
     site.set(field.w, field.d)
     fields.needsUpdate = true
   }
+  /** Where the world's own origin lies on that ground, metres: the island's zones are drawn each from its own corner, on one ground (R449). */
+  const origin = new T.Vector2()
+  const setOrigin = (x: number, z: number): void => void origin.set(x, z)
   const maps = {
     sheet: plates(night),
     pen: paddock(night),
@@ -111,6 +114,7 @@ function printShop(night: boolean) {
       sun: { value: sun },
       wash: { value: wash },
       site: { value: site },
+      origin: { value: origin },
       printInk,
       ...lightUniforms,
     },
@@ -990,5 +994,5 @@ function printShop(night: boolean) {
     pass.renderOrder = 10
     return pass
   }
-  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, atmosphere, bytes }
+  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, setOrigin, atmosphere, bytes }
 }

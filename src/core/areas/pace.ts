@@ -13,7 +13,8 @@ import { breedToName } from './bred.ts'
 import { mayPair, watcherOf } from './hatchery.ts'
 import { hostMayAsk } from './host.ts'
 import { hasLab } from './laboratory.ts'
-import { areaOf, nextArea, type Isle } from './state.ts'
+import { nextLandM } from './landActs.ts'
+import { areaOf, type Isle } from './state.ts'
 
 /** What can come: in the order they are thought of when several are ready. */
 export type Thing = 'want' | 'looks' | 'host' | 'laboratory' | 'family' | 'nursery' | 'hedge' | 'drawing' | 'gondola' | 'area'
@@ -47,7 +48,7 @@ export const justHatched = (isle: Isle): string | null => isle.bred.kin.find((k)
 /** The things that could be spoken of now, `at` being the area he is in (null over the whole island): those said already are the screen's to leave out. */
 export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {
   const area = at && areaOf(isle, at), site = area ? area.site : null, settled = site !== null && site.pens.length > 2, out: Thing[] = []
-  const brood = isle.areas.some((a) => a.brood), next = nextArea(isle), rides = isle.areas.some((a) => a.site.coasters?.length || a.site.chalk)
+  const brood = isle.areas.some((a) => a.brood), nextM = nextLandM(isle), rides = isle.areas.some((a) => a.site.coasters?.length || a.site.chalk)
   // An egg first, then what comes out of it, then what else could be done with eggs.
   if (firstHatched(isle) && !isle.bred.want) out.push('want')
   // So many clutches that choosing has become a duty, and she has not asked him yet what he looks for (R393).
@@ -60,6 +61,6 @@ export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {
   if (site && hidesWanted(site)) out.push('hedge')
   if (settled && isle.drawings?.length && isle.cashM > PACE.drawingFromM && !rides) out.push('drawing')
   if (settled && isle.day >= 2 && isle.cashM > PACE.gondolaFromM && !isle.areas.some((a) => a.site.lines?.length)) out.push('gondola')
-  if (next && isle.cashM > next.priceM + PACE.areaOverM && isle.crates.length === 0) out.push('area')
+  if (nextM !== null && isle.cashM > nextM + PACE.areaOverM && isle.crates.length === 0) out.push('area')
   return out
 }

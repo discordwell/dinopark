@@ -8,7 +8,7 @@ import { areaEntities } from './areaEntities.ts'
 import { areaDay } from './dayOf.ts'
 
 it('draws a pen as the player has dressed it', () => {
-  const dayOf = areaDay('meadow')
+  const dayOf = areaDay()
   const laid = (a: Area) => { const all = areaEntities(a); return dayOf(splitStill(all).still, fbExhibits(a.site), fbMeadow(a.site), all).park }
   const plain = newArea(7, 'stables', 0), id = plain.site.pens[0]!.id
   const out = onSite(plain, { type: 'dress', id, look: { fence: 0, ground: 2, plants: 1, sign: 0 } }, 0)

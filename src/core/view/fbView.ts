@@ -9,7 +9,7 @@ import { preview as previewOf, reading, spotOf, type Preview } from '../frontbac
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'

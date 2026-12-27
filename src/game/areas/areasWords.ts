@@ -15,7 +15,7 @@ import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
-import type { Area, Range } from '../../core/areas/state.ts'
+import { inWords, nameOf, type Area, type Range } from '../../core/areas/state.ts'
 import { HOLD, NET, RATING, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
@@ -198,7 +198,7 @@ export const WISH_MET: Readonly<Record<WishId, string>> = {
 export function wishMet(id: WishId, read: IsleReading): string {
   const at = id === 'roomView' || id === 'threeViews' ? read.areas.flatMap((a) => a.resorts.filter((r) => !r.resort.given && r.joined).map((r) => ({ a, n: r.views.length, name: r.resort.name }))).sort((x, y) => y.n - x.n)[0] : undefined
   if (!at) return WISH_MET[id]
-  const where = at.name === undefined ? `The resort ${at.a.area.id === 'landing' ? 'at the landing' : at.a.area.id === 'safari' ? 'on the open range' : `at ${areaSpec(at.a.area.id).name.replace(/^The /, 'the ')}`} has` : `${at.name} has`
+  const where = at.name === undefined ? `The resort ${at.a.area.id === 'landing' ? 'at the landing' : at.a.area.id === 'safari' ? 'on the open range' : `at ${inWords(nameOf(at.a.area))}`} has` : `${at.name} has`
   return id === 'roomView' ? `${where} two things to wake up to now. I have put up the price of breakfast there.` : `${where} three things out of its windows. They are fighting over the rooms.`
 }
 /** Beside the purse as somebody pays (day-3, D82: "+$7.0M, and I could not find the money"). */
@@ -255,7 +255,7 @@ export const HELD_BY = (r: IsleReading): string => {
       for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
         if (n <= 0) continue
         empty.set(why, (empty.get(why) ?? 0) + n)
-        if (!at.has(why)) at.set(why, `${houseName(h.resort)} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
+        if (!at.has(why)) at.set(why, `${houseName(h.resort)} at ${inWords(nameOf(a.area))}`)
       }
     }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
@@ -350,14 +350,14 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
  * it one, and what that click is on its button. `it`: who or what is in hand; `area`: the ground looked over.
  */
 /** On the row of what fits nowhere in the area in view: where it would. */
-export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${areaSpec(no.in).name.replace(/^The /, 'the ')}` : 'No room here')
+export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${inWords(called(no.in))}` : 'No room here')
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
 /** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
 export const NOT_HERE_YET = 'Not here'
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   if (asked?.none) {
-    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates, runs), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
-    return f.both ? { text: `${no} ${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for the two of them: first ${it} there, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
+    const rest = ROOM_SAYS(it, area, called, f, needs, mates, runs), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
+    return f.both ? { text: `${no} ${capped(called(f.both))} has room for the two of them: first ${it} there, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
   if (best && !unfed && asked) return { text: `On the gold ${low(asked.from)} would have it: ${money(best.way.priceM)}.`, button: null, good: true }
@@ -371,9 +371,9 @@ export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, ne
       : makes.what === 'yard' ? { text: `${lead} ${what} on the blue ground would do it, and leaves the gold free for ${it}.${nobody}`, button: `Build the yard there ${m}`, good: false }
         : { text: `${lead} With ${what} on the blue ground it has the gold.${nobody}`, button: `Move ${what} there ${m}`, good: false }
   }
-  if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
+  if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${inWords(called(f.elsewhere.area))}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
   if (runs && !asked) return { text: lead, button: null, good: false }
-  return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
+  return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${inWords(called(area.id))} would make room.`, button: null, good: false }
 }
 
 /** What he was refused for last, as something the ground he is shown is free of. */
@@ -412,23 +412,6 @@ export const WINDOW_OVER = (has: number, names: string): string => (has ? `One s
 export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd, a ride, or an animal at its own pool, rack, tree or post.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms we have`)
-
-/** What stands in each heart, for the card of an area for sale. */
-export const HEART_SAYS: Readonly<Record<Kind, string>> = {
-  landing: 'The runway, the hotel, the command center.',
-  stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
-  safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
-  aviary: 'A gorge, a net over it and two pteranodons. It wants more rope, and somewhere to watch from.',
-  hatchery: 'Three long houses of nests, a laboratory between them, a yard for the young, and one stegosaurus. It wants two of a kind.',
-  high: 'Rock, wind and a view. Nobody has built anything here, and nobody will tell you what to.',
-  woods: 'Old trees with ground between them. Nothing stands here but what you put here.',
-  townroad: 'The last ground before the town, and the dearest of the three. Bare, and all yours.',
-  resort: 'A hotel of forty beds.',
-}
-/** The areas nobody has built a heart in yet. */
-export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
-  lake: 'Wild.',
-}
 
 export const SAY = {
   /** On a tile that buys at one click, once it was clicked. */

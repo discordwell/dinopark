@@ -7,7 +7,8 @@ import { SCENERY } from '../data/scenery.ts'
 import { isDressed } from '../frontback/packing.ts'
 import { bareOfPlate } from '../frontback/scenery.ts'
 import type { HeartId } from '../data/areas.ts'
-import { nextArea, type Isle } from './state.ts'
+import { nextLandM } from './landActs.ts'
+import type { Isle } from './state.ts'
 
 export type Small =
   /** A ride of his whose card is worth opening again. */
@@ -19,10 +20,10 @@ export type Small =
   /** Something he set there, and no plate of his on anything (R362). */
   | { readonly kind: 'plate'; readonly area: HeartId; readonly piece: number; readonly name: string }
 
-/** The next piece of the island costs more than he has, and nobody waits in a crate: he saves. */
+/** The cheapest zone there is costs more than he has, and nobody waits in a crate: he saves. */
 export function savesNow(isle: Isle): boolean {
-  const next = nextArea(isle)
-  return isle.cashM >= 0 && isle.crates.length === 0 && next !== undefined && isle.cashM < next.priceM
+  const nextM = nextLandM(isle)
+  return isle.cashM >= 0 && isle.crates.length === 0 && nextM !== null && isle.cashM < nextM
 }
 
 /** The small things there are to do now, those nearest his heart first; `active`: the area he is in comes before the others. */

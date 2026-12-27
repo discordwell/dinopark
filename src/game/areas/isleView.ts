@@ -22,7 +22,7 @@ import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.t
 import { partyMark, partyRow } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
-import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
@@ -80,7 +80,7 @@ export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   if (n < FEWER) return null
   const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string }[] = []
   for (const a of was.areas) {
-    const b = now.areas.find((q) => q.area.id === a.area.id), name = areaSpec(a.area.id).name
+    const b = now.areas.find((q) => q.area.id === a.area.id), name = nameOf(a.area)
     if (!b) continue
     const share = b.comfort * b.road
     whys.push({ why: 'young', name, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
@@ -117,7 +117,7 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
     text: quiet?.kind === 'quiet' ? PARTY_QUIET(PARTY_FROM(quiet), quiet.most!, Math.round(read.guests)) : (talk < -0.01 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!) : WHY_LINE.calm)(isle.talk.name)
       // While rooms or seats hold them back that comes first, unless a good part of them have gone.
       : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
-        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
+        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(nameOf(kept.a.area), Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
   }
 }
 
@@ -166,13 +166,13 @@ function dialOf(r: IsleRun, quiet: number): IsleThreat | null {
   const last = isle.holds?.at(-1), kept = last && Math.floor(last.tick / DAY_TICKS) === isle.day ? penById(areaOf(isle, last.area)?.site ?? site, last.pen) : undefined
   const from = restOn(isle), rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
   // The one whose fence held today, until somebody else begins: that is what he paid for.
-  const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${areaSpec(g.area).name.replace(/^The /, 'the ')}`
+  const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${inWords(areaName(isle, g.area))}`
   if (kept && rest) {
     const after = goes.filter((g) => g.area !== last!.area || g.pen !== kept.id)
     return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellAt(isle, last!.area, [kept.id], 'wanted') ?? ''].join(' ').trim(), why: 'held', warns: null }
   }
   const then = thenOut(isle, r.tick)
-  const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
+  const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaName(isle, next.area)
   return {
     needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
     // A fence that held before the first is out gives no rest: who is next is said with it.

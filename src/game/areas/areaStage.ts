@@ -1,16 +1,16 @@
 /**
- * One area drawn whole, in its site's own metres (the ground's colour field is read by the site's metres, so the area
- * in view stands at the world's origin and the island lies round it). The layers and their order are the builder's
+ * One area drawn whole, in its site's own metres (the ground's colours are the whole island's, isleGround.ts: whoever draws
+ * it says which area stands at the world's origin). The layers and their order are the builder's
  * (builder/topDownScene.ts): the still scenery with one projected shadow, what moves with another, the part in hand on
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
 import { Group, type Mesh, type Object3D } from 'three'
-import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
-import { areaSpec, heartOf } from '../../core/data/areas.ts'
+import { heartOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -88,8 +88,6 @@ export interface AreaStage {
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
   draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
-  /** Binds the ground's colours: before any draw of this area (the stock is shared). */
-  bind(): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
   up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -133,7 +131,6 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
-  const stock = lookStock('builder')
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   const flutter = createFlutter(movingRoot)
@@ -144,7 +141,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const cliffs = heartOf({ id: heart }).net ? createCliffs(root, movingRoot) : null
   let bare: { of: readonly EntityView[]; park: readonly EntityView[] } | null = null
   const ground = (park: readonly EntityView[]): readonly EntityView[] => { if (!cliffs) return park; if (bare?.of !== park) bare = { of: park, park: park.filter((e) => e.asset !== 'ground.ridge') }; return bare.park }
-  const dayOf = areaDay(areaSpec(heart).land)
+  const dayOf = areaDay()
   const glow = commandGlow()
   root.add(glow)
 
@@ -197,7 +194,6 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let time = 0
   let entityFor: { site: unknown; ride: unknown; ranges: unknown; skip: number; entities: readonly EntityView[]; plans: readonly PenPlan[] } | null = null
   let seated: readonly Object3D[] = []
-  let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
   let watched: string | null = null
   /** The metres each has gone while it is drawn as large as life. */
@@ -228,7 +224,6 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    bind() { if (field) stock.setGround(field) },
     draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks }) {
       time += seconds
       const { site, ride } = a.area, stands = withEmpty(site)
@@ -278,8 +273,6 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const { still: all, moving } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
       const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
-      field = day.field
-      stock.setGround(day.field)
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''

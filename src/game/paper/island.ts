@@ -19,7 +19,10 @@ type Point = readonly [number, number]
 type Area = IslePaper['areas'][number]
 const M = SHEET_SHAPE.map
 const K = 1 / 4
-const at = (p: Vec2): Point => [68 + K * p.x, 110 + K * p.z]
+/** Where the island's own corner lies on the sheet, and a place of the sheet on the island. */
+const X0 = 88, Z0 = 74
+const at = (p: Vec2): Point => [X0 + K * p.x, Z0 + K * p.z]
+const metresAt = ([x, y]: Point): Vec2 => ({ x: (x - X0) / K, z: (y - Z0) / K })
 
 interface Site {
   readonly wall: readonly Point[]
@@ -92,7 +95,36 @@ const SITES: Readonly<Record<string, Site>> = {
     hall: [120, 43],
   },
 }
-const siteOf = (a: Area): Site => SITES[a.kind] ?? SITES.high!
+const drawn = new WeakMap<Area, Site>()
+/** A zone on its own squares: its wall along their outer sides, a little inside them, its gate where its road comes in, its name and its hall in the middle of the squares. */
+function onSquares(a: Area, { squares, halt }: NonNullable<Area['on']>): Site {
+  const inside = 3, has = new Set(squares.map((q) => `${q.x},${q.z}`)), m = 240, own = (x: number, z: number): boolean => has.has(`${x},${z}`)
+  // Along the outer sides with the zone at the right hand, from one corner to the next.
+  const next = new Map<string, Vec2>()
+  for (const { x, z } of squares) {
+    if (!own(x, z - m)) next.set(`${x},${z}`, { x: x + m, z })
+    if (!own(x + m, z)) next.set(`${x + m},${z}`, { x: x + m, z: z + m })
+    if (!own(x, z + m)) next.set(`${x + m},${z + m}`, { x, z: z + m })
+    if (!own(x - m, z)) next.set(`${x},${z + m}`, { x, z })
+  }
+  const first = squares.reduce((p, q) => (q.z < p.z || (q.z === p.z && q.x < p.x) ? q : p)), ring: Vec2[] = [first]
+  for (let p = next.get(`${first.x},${first.z}`)!; (p.x !== first.x || p.z !== first.z) && ring.length < 24; p = next.get(`${p.x},${p.z}`)!) ring.push(p)
+  const local = (p: Vec2): Point => [K * (p.x - a.at.x), K * (p.z - a.at.z)]
+  const wall = ring.map((p, i): Point => {
+    const [u, v] = [ring[(i + ring.length - 1) % ring.length]!, ring[(i + 1) % ring.length]!], [x, y] = local(p), into = (d: Vec2): Vec2 => ({ x: -Math.sign(d.z), z: Math.sign(d.x) }), [q, r] = [into({ x: p.x - u.x, z: p.z - u.z }), into({ x: v.x - p.x, z: v.z - p.z })]
+    return [x + inside * Math.sign(q.x + r.x), y + inside * Math.sign(q.z + r.z)]
+  })
+  const mids = squares.map((q) => local({ x: q.x + m / 2, z: q.z + m / 2 })), wide = [...mids].sort((p, q) => q[1] - p[1] || p[0] - q[0]), low = wide.filter((p) => p[1] === wide[0]![1])
+  const name: Point = [low.reduce((n, p) => n + p[0], 0) / low.length, wide[0]![1] + 14], hall = mids.reduce((p, q) => (Math.hypot(q[0] - name[0], q[1] - name[1]) > Math.hypot(p[0] - name[0], p[1] - name[1]) ? q : p))
+  const h = SITES[a.kind]?.heart
+  return { wall, entry: local(halt), name, hall: [hall[0] + (mids.length > 1 ? 0 : 16), hall[1] - 6], ...(h ? { heart: [h[0], hall[0] - 16, hall[1] - 4, Math.min(h[3], 34)] as const } : {}) }
+}
+function siteOf(a: Area): Site {
+  if (a.on === undefined) return SITES[a.kind] ?? SITES.high!
+  let s = drawn.get(a)
+  if (s === undefined) drawn.set(a, (s = onSquares(a, a.on)))
+  return s
+}
 const point = (a: Area, [u, v]: Point): Point => {
   const [x, y] = at(a.at)
   return [x + u, y + v]
@@ -501,10 +533,10 @@ export const islandSheet = (isle: IslePaper): SheetDrawing => ({
 
 /** The way by the roads from one of the areas to another, or to the town: out by its gate, along them, in by the other's. */
 function gateToGate(sheet: IslePaper, from: string, to: string): readonly Point[] {
-  const [a, b] = [from, to].map((id) => sheet.areas.find((q) => q.id === id)), metres = ([x, y]: Point): Vec2 => ({ x: (x - 68) / K, z: (y - 110) / K })
+  const [a, b] = [from, to].map((id) => sheet.areas.find((q) => q.id === id))
   if (!a || (!b && to !== 'town')) return []
   const out = point(a, siteOf(a).entry), into = b ? point(b, siteOf(b).entry) : townGate(sheet)
-  return [out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into]
+  return [out, ...alongRoads([...sheet.roads, ...sheet.between], metresAt(out), metresAt(into)).map(at), into]
 }
 
 const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()
@@ -512,7 +544,7 @@ const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()
 export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
   if (pen === undefined) return null
   let arms = armsOf.get(pen.lines)
-  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
+  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(metresAt)))))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), [x, y] = at(p), away = aside * scale * K
   const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r
   return {

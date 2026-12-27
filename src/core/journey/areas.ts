@@ -115,7 +115,7 @@ export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly
 const AWAY_PEN = 900
 
 /** What large animal lives wild in the country round an area. */
-const WILD_LARGE = { shore: 'stegosaurus', meadow: 'triceratops', plain: 'triceratops', cliff: 'stegosaurus', high: 'stegosaurus', forest: 'diplodocus' } as const satisfies Record<(typeof AREAS)[number]['land'], SpeciesId>
+const WILD_LARGE = { shore: 'stegosaurus', meadow: 'triceratops', plain: 'triceratops', cliff: 'stegosaurus', high: 'stegosaurus', forest: 'diplodocus' } as const satisfies Record<AreaSpec['land'], SpeciesId>
 
 /** The road out of the area he is in, to every place he can still go. */
 export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred' | 'byRoad'>, j: Journey): RoadSpec {

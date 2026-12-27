@@ -1,7 +1,8 @@
 /** Whether what is on an area's list has any ground there (D112), money aside: where none of it fits, the area of ours that has some, or what the next one costs. */
 import { TURNS } from '../frontback/park.ts'
 import { fitCorners, type Part } from './fits.ts'
-import { nextArea, type Area, type Isle } from './state.ts'
+import { nextLandM } from './landActs.ts'
+import type { Area, Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
 
 export type NoRoomHere = { readonly in: HeartId } | { readonly nextM: number } | { readonly in: null }
@@ -18,6 +19,6 @@ const fits = (area: Area, part: Part): boolean => {
 /** Null while there is room for it here. */
 export function roomHere(isle: Isle, area: Area, part: Part): NoRoomHere | null {
   if (fits(area, part)) return null
-  const other = 'lookout' in part ? undefined : isle.areas.find((a) => a !== area && fits(a, part)), next = nextArea(isle)
-  return other ? { in: other.id } : next && !('lookout' in part) ? { nextM: next.priceM } : { in: null }
+  const other = 'lookout' in part ? undefined : isle.areas.find((a) => a !== area && fits(a, part)), nextM = nextLandM(isle)
+  return other ? { in: other.id } : nextM !== null && !('lookout' in part) ? { nextM } : { in: null }
 }
