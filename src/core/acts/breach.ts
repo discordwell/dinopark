@@ -27,7 +27,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
-import { armWants, usableOf } from '../breach/usable.ts'
+import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
@@ -133,6 +133,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // What E was held for is done, and it is down yet: nothing else begins by it (far-7, 2026-12-26: his arm bound, "the hand went over to the SIREN by itself
   // and began to wind: I had not decided to").
+  // And what E was put to it stays with: from the stove's damper the same press went on to the siren, and in the stables as he turned round (far-9, 2026-12-27: twice it "began a siren I did not mean to").
+  if (input.use && b.useDone !== true && b.hands !== undefined) {
+    const at = usableOf(level, b), on = at === null ? null : handIsAt(at)
+    if (on !== null && b.useOn === undefined) b = { ...b, useOn: on }
+    else if (on !== null && on !== b.useOn && heldFor(at!)) b = { ...b, useDone: true }
+  } else if (!input.use && b.useOn !== undefined) { const { useOn: _on, ...free } = b; b = free }
   if (b.useDone === true) {
     if (input.use) input = { ...input, use: false }
     else { const { useDone: _let, ...free } = b; b = free }

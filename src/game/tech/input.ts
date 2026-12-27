@@ -54,8 +54,8 @@ export interface Input {
   release(code: string): void
   /** Lets go of every key and drops presses and look not yet taken. An injected hold stays until `act` changes it, and so does being down: a pause does not stand you up. */
   releaseAll(): void
-  /** On your feet: another night begins. */
-  standUp(): void
+  /** On your feet, or down: as the night that is up now has you, one that begins or one that was left and is opened again (458, far-9: it had been down, and stood in the open as its game came back). */
+  stands(down: boolean): void
   /** Mouse movement in CSS pixels. */
   look(dx: number, dy: number): void
   /** How `look` turns from now on: the player's look speed, clamped to LOOK_SPEED, and either way the other way round. */
@@ -223,8 +223,8 @@ export function createInput(): Input {
       crouchFor = null
       dropPresses()
     },
-    standUp() {
-      down = false
+    stands(low) {
+      down = low
     },
     look(dx, dy) {
       yaw -= dx * LOOK_RADIANS_PER_PIXEL * across

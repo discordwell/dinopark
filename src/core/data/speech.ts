@@ -46,8 +46,13 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.room': { by: 'you', text: 'The siren. Wind it up, and keep winding until it holds.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
   // R339, DRAFT: on the night across the island, what holds an area's gate, found at it or heard from the airfield's radio; and the first all-clear given.
-  'you.shut': { by: 'you', text: "Locked. It stays locked until the keepers' room sounds the all-clear. And that is under the pens. I have to go in through a pen." },
-  'you.roads': { by: 'you', text: "The town, then. By the roads. Every gate stays locked until the keepers' room behind it sounds the all-clear. And that is under the pens. I have to go in through a pen." },
+  // 453 (2026-12-27, far-10: "THAT IS THE STRING SHOWING: A RULE READ OUT", and begun again from the start when he had bumped into something; "but clear"): it was one breath of thirteen seconds. He finds it out
+  // now, a piece at a time (view/speech.ts `HELD_BY`): the pen writes the keepers' room on his map after the first, and each piece is a line of its own, so that what is broken off is taken up where it was.
+  'you.shut': { by: 'you', text: 'Locked. Till somebody sounds the all-clear.' },
+  'you.roads': { by: 'you', text: 'The town, then. By the roads.' },
+  'you.gates': { by: 'you', text: 'The gates are shut till somebody sounds the all-clear.' },
+  'you.below': { by: 'you', text: "From the keepers' room. Under the pens." },
+  'you.pen': { by: 'you', text: 'I have to go in through a pen.' },
   'you.road': { by: 'you', text: "That's one. The gate. The road is behind it." },
   // R348, the coordinating session's words of 2026-12-24, kept as given: how a gun is held, by whichever of your men is left (`eye.<who>`), or by you.
   'you.eye': { by: 'you', text: 'Both hands. Up to your eye.' },
@@ -108,6 +113,10 @@ export const SPEECH = {
   /** An all-clear given: "That's one." this long after the bolt has dropped on the machine (ALL_CLEAR.answerSeconds), so that what was heard is what is counted. */
   boltAfter: 0.7,
   dryAfter: 0.9,
+  /** 453: what holds the gates, a piece at a time: the first this long after its moment; the pen on the map so long after that is said; and between one piece and the next, time to think of it. */
+  heldAfter: 0.4,
+  penAfter: 0.35,
+  thinks: [1.3, 0.6, 0.6],
   /** The radio's line after its squelch opens. */
   radioAfter: 0.55,
 } as const
@@ -153,8 +162,12 @@ export const SPEECH_SOUND = {
    * What makes a line that still waits untrue, a sound or another line by how it begins: he has mended, or the bite it warned of has come, on him or on the man who ran in
    * (far-3, 1022 to 1069 s: hurt, mended, hurt again, and told each time that one more was his death).
    */
-  overtaken: { 'you.hurt': ['shout.', 'lost.', 'player.mend', 'player.hurt'] } as Readonly<Record<string, readonly string[]>>,
-  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
+  overtaken: {
+    'you.hurt': ['shout.', 'lost.', 'player.mend', 'player.hurt'],
+    // He has found the way in while it waited to be said.
+    'you.gates': ['you.room'], 'you.below': ['you.hatch', 'you.room'], 'you.pen': ['you.hatch', 'you.room'],
+  } as Readonly<Record<string, readonly string[]>>,
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.gates': 120, 'you.below': 120, 'you.pen': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

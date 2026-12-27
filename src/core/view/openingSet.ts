@@ -47,6 +47,9 @@ export const SET = {
   doorEyeMetres: -DOOR_EYE_V,
   /** How far he leans to the side the leaf leaves open, metres and radians, between these shares of its swing. */
   doorLean: { metres: 0.9, turn: 0.1, from: 0.22, most: 0.45, till: 0.68 },
+  /** How far his weight takes his eye with the leaf as his own hand pulls at it, metres for all of its swing (DOOR_TRIES); and the seconds in which he comes back against it once it is shut. */
+  doorTug: 0.42,
+  doorBackSeconds: 1.5,
   /** Seconds the map stays held up to the eye once it is picked up. */
   mapRaisedSeconds: 3,
   /** Seconds the red of being caught takes to fade as the scene starts again at the grab. */
