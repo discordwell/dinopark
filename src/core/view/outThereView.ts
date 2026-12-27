@@ -120,8 +120,8 @@ function lampAt(level: BreachLevel, out: OpeningOut, n: OutNight): { readonly at
 /** A guard, or with none left at the desk a last visitor; both in a rain coat, or he is not seen at all (person.coat.ts). */
 const coatOf = (out: OpeningOut): { readonly variant: number } => ({ variant: out.man === null ? 1 : 0 })
 
-/** How far up him it has him, metres. */
-const HELD = 1.34
+/** How far up him it has him, metres: by an arm over his head, so that all of him hangs clear of its jaws. By the shoulders he lay along its muzzle, and by one lamp that was one pale thing (2026-12-27). */
+const HELD = 1.9
 /** His body, up to where it is gone: standing, running, in its jaws, and down. */
 function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head | null, you: Vec2): EntityView | null {
   const t = sinceHad(n), how = EATS[out.eater.species], man = manAt(out, n), asset: AssetName = 'person.coat', own = coatOf(out)
