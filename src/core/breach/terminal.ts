@@ -8,18 +8,18 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomLevel } from '../../contract/room.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { SIREN } from '../data/sirens.ts'
+import { SILENCE } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
-import { doneIn, hallWorkOf, sirenOwnOf } from './hallAt.ts'
+import { doneIn, hallWorkOf, hallOwnOf } from './hallAt.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { wrapAngle } from './player.ts'
 import { boltsBehind } from './roomDoors.ts'
 import { casingAt, hatchOfPen } from './roomPlace.ts'
 import { calledUp, roomsOn, withZone } from './rooms.ts'
-import { nobodyComes } from './sirens.ts'
+import { nobodyComes } from './silences.ts'
 import { usableOf } from './usable.ts'
 
 const seconds = (from: number, tick: number): number => (tick - from) / TICK_HZ
@@ -97,10 +97,10 @@ export function stepTerminal(level: BreachLevel, given: BreachState, pressed: bo
     events.push({ kind: 'wires', what: 'in', zone: works.zone, at: casingAt(level.rooms[works.zone]!), mast: level.rooms[works.zone]!.mast.at })
   }
   given.rooms.zones.forEach((zone, z) => {
-    const room = level.rooms[z]!, { siren } = room, at = casingAt(room), mast = room.mast.at, arm = s.rooms!.arm
+    const room = level.rooms[z]!, { silence } = room, at = casingAt(room), mast = room.mast.at, arm = s.rooms!.arm
     const barks = (): void => { s = { ...s, horn: { at: mast, left: 1, next: tickOf(s.tick + 1), metres: T.earshotMetres } } }
     // R371: the third's answers over, what lives there comes, as to any other.
-    if (siren === 'answered' && zone.thrownAt !== undefined && s.tick === zone.thrownAt + Math.round(SIREN.answered.last * TICK_HZ)) { s = calledUp(level, s, z); barks() }
+    if (silence === 'answered' && zone.thrownAt !== undefined && s.tick === zone.thrownAt + Math.round(SILENCE.answered.last * TICK_HZ)) { s = calledUp(level, s, z); barks() }
     if (zone.thrownAt !== undefined) return
     if (arm?.zone !== z || !(distance(s.player.at, standsAt(room)) <= T.stands.near || seconds(arm.since, s.tick) > T.stands.within)) {
       if (arm?.zone !== z && zone.lever > 0) s = { ...s, rooms: withZone(s.rooms!, z, { lever: Math.max(0, zone.lever - TICK_SECONDS * T.slides) }) }
@@ -116,12 +116,12 @@ export function stepTerminal(level: BreachLevel, given: BreachState, pressed: bo
       events.push({ kind: 'wires', what: 'stings', zone: z, at, mast })
       return
     }
-    if (sirenOwnOf(room) === 'lamps' && passes(SIREN.lamps.sinks[0] * T.seconds)) events.push({ kind: 'lampsSink', at: room.room.at })
+    if (hallOwnOf(room) === 'lamps' && passes(SILENCE.lamps.sinks[0] * T.seconds)) events.push({ kind: 'lampsSink', at: room.room.at })
     s = { ...s, rooms: withZone(s.rooms!, z, { lever: now }) }
     if (n > 0) {
       if (now < T.seconds) events.push({ kind: 'wires', what: 'gives', zone: z, n, at, mast })
       // R371: by its place in his night. To the last one nobody comes; to the one that is answered, not before it is.
-      if (siren === 'nobody') { if (n === 1) s = nobodyComes(level, s, z) } else if (siren !== 'answered') { s = calledUp(level, s, z); barks() }
+      if (silence === 'nobody') { if (n === 1) s = nobodyComes(level, s, z) } else if (silence !== 'answered') { s = calledUp(level, s, z); barks() }
     }
     if (now === T.seconds) s = out(level, s, z, events)
   })

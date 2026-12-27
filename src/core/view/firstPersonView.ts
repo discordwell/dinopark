@@ -29,7 +29,7 @@ import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '..
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
-import { nobodyHeard } from '../breach/sirens.ts'
+import { nobodyHeard } from '../breach/silences.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
 import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
@@ -37,7 +37,7 @@ import { heartUp } from '../breach/aid.ts'
 import { feltMoments } from './feltView.ts'
 import { passingMoments } from './passingView.ts'
 import { tideEntities, tideMoments } from './tideView.ts'
-import { SIREN } from '../data/sirens.ts'
+import { SILENCE } from '../data/silences.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { ROAD_LIES } from '../data/journey.ts'
@@ -518,7 +518,7 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const m = level.cellWorldMetres
   const lamps = walkLamps(level, park)
   const rigs = level.relays.map((r): RelayRig => {
-    // home/rooms (R234): a zone's all-clear has no box above the ground, and no cable to one.
+    // home/rooms (R234): a zone's sensor has no box above the ground, and no cable to one.
     if (r.zone !== undefined) return { facing: 0, cable: null }
     const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
@@ -1947,9 +1947,9 @@ const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number)
   return a.lies === undefined && a.grazed === undefined ? e : { ...e, ...(a.lies === undefined ? {} : { lies: facingOfYaw(a.lies) }), ...(a.grazed === undefined || a.mode === 'dead' ? {} : { hurt: a.grazed.where }) }
 }
 
-/** R371: where nobody comes to a siren nothing alive is heard, but what is upon him. */
+/** R371: where nobody comes to a hall's horns nothing alive is heard, but what is upon him. */
 const stillness = (level: BreachLevel, b: BreachState, cues: SoundCue[]): SoundCue[] =>
-  b.rooms === undefined || !nobodyHeard(level, b) ? cues : cues.filter((c) => !/^(animal|pack|big)\./.test(c.sound) || c.at === null || (b.player.underground === null && distance(c.at, b.player.at) < SIREN.nobody.nearMetres))
+  b.rooms === undefined || !nobodyHeard(level, b) ? cues : cues.filter((c) => !/^(animal|pack|big)\./.test(c.sound) || c.at === null || (b.player.underground === null && distance(c.at, b.player.at) < SILENCE.nobody.nearMetres))
 
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {

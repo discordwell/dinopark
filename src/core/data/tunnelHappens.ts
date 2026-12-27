@@ -21,7 +21,7 @@ export type Happens =
   | 'cart'
   /** A telephone on the wall rings till he answers it. */
   | 'phone'
-  /** R377: after the night's last siren, and then alone: all of them go over him, from one side to the other, the way to the gate; and it is quiet again. */
+  /** R377: after the last of the night's sensors, and then alone: all of them go over him, from one side to the other, the way to the gate; and it is quiet again. */
   | 'goes'
 
 /** The area's own, which its first long tunnel has. */

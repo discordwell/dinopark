@@ -97,7 +97,7 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
 })
 
 // 584 (playtest far-11, 2026-12-27): "the sleeper SLEPT THROUGH a hand siren at 12 m: that I do not believe."
-it('the one that lies cold under the town road lifts its head as the siren of its hall stands, looks about, and lies down again', () => {
+it('the one that lies cold under the town road lifts its head as the terminal of its hall goes dumb, looks about, and lies down again', () => {
   const from = at('townroad'), { level } = from, z = level.unasked!.zone!, zones = from.breach.rooms!.zones
   const after = (seconds: number | null): { readonly clip: string | null; readonly heard: readonly string[] } => {
     const b: BreachState = seconds === null ? from.breach : { ...from.breach, rooms: { ...from.breach.rooms!, zones: zones.map((n, i) => (i === z ? { ...n, thrownAt: (from.breach.tick - Math.round(seconds * TICK_HZ)) as Tick } : n)) } }

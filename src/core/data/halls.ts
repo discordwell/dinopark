@@ -8,7 +8,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from './areas.ts'
-import { SCALE } from './sirens.ts'
+import { SCALE } from './silences.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
 export type HallId = Exclude<HeartId, 'landing'>

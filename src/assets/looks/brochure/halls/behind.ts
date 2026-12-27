@@ -1,8 +1,8 @@
 /**
- * R418: what each hall has of its own while its siren is wound (src/core/data/sirens.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own pivot, hung and turned by
+ * R418: what each hall has of its own while he is at the wires (src/core/data/silences.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own pivot, hung and turned by
  * the frame (src/core/view/behindView.ts). Metres; a hall's own frame as in ./seam.ts.
  */
-import { SCALE } from '../../../../core/data/sirens.ts'
+import { SCALE } from '../../../../core/data/silences.ts'
 import { type Cut, PI, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { flat, lit, sides } from './a-common.ts'

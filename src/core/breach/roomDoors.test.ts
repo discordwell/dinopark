@@ -100,7 +100,7 @@ describe('a steel door below ground', () => {
     expect(beyond(h!, bolted)).toBeLessThan(0)
   })
 
-  // sirens.ts: in the dark, as the siren winds, one stands up with nobody at it; once it is light it is down again.
+  // silences.ts: in the dark, as the siren winds, one stands up with nobody at it; once it is light it is down again.
   it('that went up with nobody at it is none he left open: it comes down', () => {
     const [h] = onIsland.hatches, up = walks(onIsland, by(h!, 8), null, 2, { swung: h!.pen })
     expect(up.now!.doors![0]).toBe(1)

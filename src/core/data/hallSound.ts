@@ -24,7 +24,7 @@ export const HALL_SOUND = {
     damper: { level: 0.72, groanHz: [62, 88], groanSeconds: 0.7, slamsAt: [0.62, 0.74, 0.83, 0.98], slamHz: 128, ringHz: 760, ring: 0.5 },
     hoist: { level: 0.8, everySeconds: 0.13, linkHz: 1650, rollHz: 82, roll: 0.55, squealsAt: [1.2, 4.1, 7.3], squealHz: [1250, 1490], squeal: 0.18, seconds: 9 },
     beam: { level: 1.3, squealHz: [980, 1320], squealSeconds: 0.5, squeal: 0.3, strikeAt: 0.55, buzzHz: 100, buzz: 0.4, seconds: 1.9 },
-    /** R371: two bolts going home in the door he came by, `after` the wires are out; the lamps' current going, and coming back a relay at a time (data/sirens.ts `back`). */
+    /** R371: two bolts going home in the door he came by, `after` the wires are out; the lamps' current going, and coming back a relay at a time (data/silences.ts `back`). */
     bolts: { level: 1.7, after: 3.2, at: [0.1, 0.62], slideHz: 1250, slamHz: 74, ringHz: 410, ring: 0.5 },
     dims: { level: 0.8, hz: [100, 38], parts: [1, 0.55, 0.3], ticks: 7, seconds: 4.4 },
     lit: { level: 0.95, at: [0, 0.55, 0.95, 1.3], hz: 100, hum: 0.32, clunkHz: 210, seconds: 2.4 },

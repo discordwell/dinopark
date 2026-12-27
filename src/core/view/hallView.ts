@@ -14,7 +14,7 @@ import { lookOf } from '../data/genes.ts'
 import { ROOM } from '../data/room.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
-import { SIREN } from '../data/sirens.ts'
+import { SILENCE } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { HALL_IDS, HALL_WORK, TUBS, YOUNG_ONE, type Grown, type HallId } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -34,7 +34,7 @@ const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 const clamp = (t: number): number => Math.max(0, Math.min(1, t))
 
 /** How far something stands over the shaft of the high land's hall, 0 to 1: it comes while he is at the wires (R418), and goes once he has seen it, or by itself. */
-export const shadeOver = (room: Pick<ZoneRoom, 'hall' | 'siren'>, night: ZoneNight, tick: number): number => (planOf(room)?.over === 'looks' ? behindShare(room, night, tick) : 0)
+export const shadeOver = (room: Pick<ZoneRoom, 'hall' | 'silence'>, night: ZoneNight, tick: number): number => (planOf(room)?.over === 'looks' ? behindShare(room, night, tick) : 0)
 
 /** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw; and after a bottle where it goes (R433). */
 function youngOne(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'young' | 'bottles'>, room: ZoneRoom, night: ZoneNight, key: string, floor: number): EntityView[] {
@@ -96,7 +96,7 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   if (isWet(level, b, z) && metres < HALL_WORK.wet.metres) every('wet', HALL_WORK.wet.every, () => ({ sound: 'wire.spits', at: at(0, plan.half.long - 1, 1.2), volume: 1 }))
   // What gathers, once its horns bark over the ground: at the first of them, and on for a while after they are still.
   // R371: over the last nobody does; over the one that is answered, only once it has been. R418: over the high land's shaft it is one, that comes once (behindHim.ts).
-  const held = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ, since = plan.over === 'looks' || room.siren === 'nobody' || (room.siren === 'answered' && (held ?? 0) < SIREN.answered.last + 2) ? null : held
+  const held = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ, since = plan.over === 'looks' || room.silence === 'nobody' || (room.silence === 'answered' && (held ?? 0) < SILENCE.answered.last + 2) ? null : held
   // Warm, the young one's mother is not heard; the herd goes to its feed, and is heard no more over him; what the hoist sent up keeps the pack there, louder for it.
   const quiet = done !== undefined && (plan.over === 'mother' || (plan.over === 'herd' && (b.tick - done) / TICK_HZ > 3) || (plan.over === 'wings' && night.thrownAt === undefined))
   if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(plan.over), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })

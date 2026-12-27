@@ -6,7 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { BEHIND, HIS_CARD } from '../data/sirens.ts'
+import { BEHIND, HIS_CARD } from '../data/silences.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -246,7 +246,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the rules sound one a pack, JOB.callGapSeconds apart, so the blasts heard are the packs coming. Each is heard
     // after the lever's clunk home (VOICES.jobHorn.afterSeconds); a horn that calls nothing is jobPulled's.
     case 'noise':
-      return event.noise.kind === 'relay' && event.noise.siren !== true ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
+      return event.noise.kind === 'relay' && event.noise.horns !== true ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
@@ -538,7 +538,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'headlineCall':
     // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
-    // Heard over half a park: it is the night's own weather (R219), and after the last siren what the way out is (R335).
+    // Heard over half a park: it is the night's own weather (R219), and after the last sensor what the way out is (R335).
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from), 2.4)]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big

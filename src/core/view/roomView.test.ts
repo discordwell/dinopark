@@ -1,7 +1,7 @@
 /**
  * The keeper rooms as the frame draws them (roomView.ts): nothing of them on any other night; on the one night the pens' fences whole
  * and open at their keeper's gates, the zone you are under and its tunnels round you, the eye below ground, the rain gone
- * there, the hand that goes to the wheel and the crank, and the bolts on its little gate.
+ * there, the hand that goes to the wheel and in behind the terminal, and what its little gate says.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
@@ -74,8 +74,8 @@ describe('the rooms in the frame', () => {
     }
   })
 
-  // 2026-12-23 (playtest two-4, 1509): the all-clear's red lamp lay in the gutters of the tunnel outside its shut door, and was taken for blood.
-  it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its all-clear's among them", () => {
+  // 2026-12-23 (playtest two-4, 1509): the red lamp of the siren of then lay in the gutters of the tunnel outside its shut door, and was taken for blood.
+  it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its terminal's among them", () => {
     const h = room.hatches[out]!
     const [mouth, next] = tunnelLegs(h)[0]!
     const long = Math.hypot(next.x - mouth.x, next.z - mouth.z)
@@ -202,7 +202,7 @@ describe('the terminal among several rooms', () => {
     expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
   })
 
-  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first siren sent him back across the hall to see what had opened.
+  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first of the sirens there were then sent him back across the hall to see what had opened.
   it("its wires out, the slat that falls is heard at the terminal and seen there, and only then counted aloud", () => {
     const z = level.rooms!.findIndex((r) => r.hatches.length > 1)
     const lever = level.rooms![z]!.lever

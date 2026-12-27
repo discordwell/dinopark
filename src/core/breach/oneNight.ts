@@ -66,7 +66,7 @@ const OPENS = 6
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
 const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, siren: how.siren }) })
+    { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, silence: how.silence }) })
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying): { readonly roomed: BreachAct; readonly tall: BreachLevel } {

@@ -15,7 +15,7 @@ import type { HeartId } from '../data/areas.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { OWN_OF, SCALE, STIRS, stirsAt } from '../data/sirens.ts'
+import { OWN_OF, SCALE, STIRS, stirsAt } from '../data/silences.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -120,15 +120,15 @@ describe('every hall', () => {
   it('has another than every other',() => expect(new Set(Object.values(OWN_OF)).size).toBe(HALL_IDS.length))
 
   it('takes the light at the cliffs, whichever of his night it is, and nowhere else', () => {
-    for (const area of HALL_IDS) for (const siren of [undefined, 'answered', 'nobody'] as const) {
-      const at = atSiren(area), { siren: _s, ...room } = at.level.rooms![0]!, act = goes({ ...at, level: { ...at.level, rooms: [{ ...room, ...(siren === undefined ? {} : { siren }) }] } }, 6, { use: true }).act
-      expect(breachView(act, []).room!.current ?? 1, `${area}, ${siren}`).toBe(area === 'aviary' ? 0 : 1)
+    for (const area of HALL_IDS) for (const silence of [undefined, 'answered', 'nobody'] as const) {
+      const at = atSiren(area), { silence: _s, ...room } = at.level.rooms![0]!, act = goes({ ...at, level: { ...at.level, rooms: [{ ...room, ...(silence === undefined ? {} : { silence }) }] } }, 6, { use: true }).act
+      expect(breachView(act, []).room!.current ?? 1, `${area}, ${silence}`).toBe(area === 'aviary' ? 0 : 1)
     }
   })
 
   it('has no eggs answer while their mother is heard over the roof', () => {
     expect(goes(atSiren('hatchery', { left: true }), 9, { use: true }).heard).toEqual([])
-    const last = atSiren('hatchery', { left: true }), nobody = { ...last, level: { ...last.level, rooms: [{ ...last.level.rooms![0]!, siren: 'nobody' as const }] } }
+    const last = atSiren('hatchery', { left: true }), nobody = { ...last, level: { ...last.level, rooms: [{ ...last.level.rooms![0]!, silence: 'nobody' as const }] } }
     expect(goes(nobody, 9, { use: true }).heard.length).toBeGreaterThan(5)
   })
 })

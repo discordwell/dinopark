@@ -527,7 +527,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepPassing(level, b, events)
   if (act.journey !== undefined) b = stepCrates(level, b)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
-  // R377: after the last siren none of it is here any more.
+  // R377: after the last sensor none of it is here any more.
   b = stepTide(level, b, events)
   if (b.tide === undefined) b = stepBigOne(level, b, events as BreachEvent[])
   // R371: once in an area he comes to by road he knows that its largest hunter is near.
@@ -607,7 +607,7 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
   // lane/no-screen (R238): the revolver's carries farther than the rifle's (REVOLVER.heardCells).
   if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, cells: heardCells })
   if (player.stance === 'sprint') noise('sprint', player.at)
-  if (horn != null) out.push({ kind: 'relay', at: horn.at, cells: (horn.metres ?? JOB.earshotMetres) / level.cellWorldMetres, ...(horn.metres === undefined ? {} : { siren: true as const }) })
+  if (horn != null) out.push({ kind: 'relay', at: horn.at, cells: (horn.metres ?? JOB.earshotMetres) / level.cellWorldMetres, ...(horn.metres === undefined ? {} : { horns: true as const }) })
   return out
 }
 

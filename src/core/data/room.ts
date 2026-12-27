@@ -196,7 +196,7 @@ export const PEN_WAYS = {
  * feeding animal by `share` (a second, or at once for a gate and a lid) at no distance, falling to nothing at `metres`;
  * left in quiet it settles by `settlesPerSecond`. At `stirsAt` it sighs and shifts, which is the warning; at 1 it is up. One
  * awake on its round comes to look at a gate or a wheel it hears. A wheel turned crouched turns `quietWheel` as fast and
- * carries less. A shot, and the siren, wake every animal of the zone's pens. [mine] all; undo: any.
+ * carries less. A shot, and the horns, wake every animal of the zone's pens. [mine] all; undo: any.
  */
 export const KEEPER_EARS = {
   largeMetres: 18,

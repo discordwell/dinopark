@@ -172,7 +172,7 @@ export interface MapNight {
   readonly lockdown?: { readonly tick: Tick; readonly at: 'airfield' | 'town' }
   /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. R335, on the one night: the tick its leaves began to part, as you came to it. */
   readonly gateOpens?: Tick
-  /** R335, the one night: the tick the last all-clear drew its bolts; it stands shut until you come (TOWN_GATE.comes). */
+  /** R335, the one night: the tick the last sensor let go of it; it stands shut until you come (TOWN_GATE.comes). */
   readonly gateUnlocked?: Tick
   /**
    * 08 section 2.4: "You can also click to show points of interest": a click (the fire key) with the map up shows or
@@ -404,7 +404,7 @@ export type WayEvent =
   | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
-  /** R335: the last all-clear has drawn the town's gate's bolts, far off; it opens as you come to it (`gateOpens`). */
+  /** R335: the last sensor has let go of the town's gate, far off; it opens as you come to it (`gateOpens`). */
   | { readonly kind: 'gateUnlocks'; readonly at: Vec2 }
   /** R222: you are out through the town's gate and the night is closing (GateLeave). */
   | { readonly kind: 'gatePassed'; readonly at: Vec2 }

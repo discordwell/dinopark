@@ -482,7 +482,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
 })
 
 describe('a lost night (R236; 09 rule 8)', () => {
-  it('begins again in the last room reached, with the rounds and men you came into it with and the all-clears signalled kept', () => {
+  it('begins again in the last room reached, with the rounds and men you came into it with and the sensors that are out still out', () => {
     const { z, h } = find(compact, 'out')
     const room = rooms[z]!
     let p = placed(night(compact), h.at, h)

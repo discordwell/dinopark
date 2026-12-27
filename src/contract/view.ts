@@ -230,7 +230,7 @@ export type SoundName =
   | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
   // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
   | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
-  // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
+  // R377: after the last sensor, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'

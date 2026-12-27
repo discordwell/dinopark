@@ -3,7 +3,7 @@ import { K, stencil } from '../keeper.ts'
 import calf from './animal.triceratops.ts'
 import hunter from './animal.velociraptor.ts'
 import type { Light } from '../press.ts'
-import { STIRS, stirsAt } from '../../../../core/data/sirens.ts'
+import { STIRS, stirsAt } from '../../../../core/data/silences.ts'
 import { UNASKED } from '../../../../core/data/unasked.ts'
 
 // The treatment bay behind its glass, eight metres along the room's wall and five deep: the one white place down here. Origin on

@@ -1,5 +1,5 @@
 /**
- * What it does to him to tear the wires of a hall's sensor out (R447: data/terminal.ts; until 2026-12-27 a siren wound by hand, whence the names in here). R371, 2026-12-25 (playtest far-5: the second "not as strong
+ * What it does to him to tear the wires of a hall's sensor out (R447: data/terminal.ts; until 2026-12-27 a siren wound by hand). R371, 2026-12-25 (playtest far-5: the second "not as strong
  * as the first time: I knew it, and I knew nothing could come down"): once they are out and it is still, that goes by its place in his night. R418, 2026-12-27 (playtest far-10: the lamps that sink were "better than
  * the first", and the third "had nothing new. MINDED a little"): while he is at them it goes by the hall. Each hall has one thing of its own, made of what stands in it, that happens behind his back or at the edge
  * of his eye; it bears to be looked at, or is gone by then; and it is over soon after they are out. The landing's, always the first, has none: feet gather overhead, and sniff. Nothing ever comes in.
@@ -7,17 +7,17 @@
  */
 import type { HallId } from './halls.ts'
 
-export type SirenPlace =
+export type Silence =
   /** Nothing gathers while he is at it. As the hum stops they call to one another in the stillness: far off, nearer, nearer, silence, and right above him. */
   | 'answered'
   /** Nobody comes. No feet, no breath, no call; when the wires are out, nothing at all, below ground and above it. */
   | 'nobody'
 
 /** The sensor of the `nth` area he comes to (from 0) of `of`; undefined: what lives there gathers over it. */
-export const sirenOf = (nth: number, of: number): SirenPlace | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth === 1 ? undefined : 'answered')
+export const silenceOf = (nth: number, of: number): Silence | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth === 1 ? undefined : 'answered')
 
 /** What happens in a hall while he is at the wires, and in no other. */
-export type SirenOwn =
+export type HallOwn =
   /** Something steps on the great scale in the dark end: its hand goes up, and with it that of the small face beside the terminal. */
   | 'scale'
   /** The eggs have lain in its hum. As it falters they tap in their shells, and in the stillness after it all of them at once. */
@@ -33,9 +33,9 @@ export type SirenOwn =
   /** It is the shift's end, and the clock strikes a card for each of them. */
   | 'cards'
 
-export const OWN_OF: Readonly<Record<HallId, SirenOwn>> = { hatchery: 'eggs', stables: 'scale', high: 'shaft', safari: 'hooks', aviary: 'lamps', woods: 'tree', townroad: 'cards' }
+export const OWN_OF: Readonly<Record<HallId, HallOwn>> = { hatchery: 'eggs', stables: 'scale', high: 'shaft', safari: 'hooks', aviary: 'lamps', woods: 'tree', townroad: 'cards' }
 
-export const SIREN = {
+export const SILENCE = {
   lamps: {
     /** They sink between these shares of his time at them. */
     sinks: [0.04, 0.5],

@@ -23,7 +23,7 @@ export function fromDoor(h: RoomHatch, p: Vec2, deep = 0): number {
 }
 
 /**
- * R371, 2026-12-25 (playtest far-5: "the second time the same with nothing: dull"): as a siren holds, the machine takes its current from the lock of the door he came by, whose bolt goes
+ * R371, 2026-12-25 (playtest far-5: "the second time the same with nothing: dull"): the lock of the door he came by hangs on the wires he tears out, whose bolt goes
  * home for the night: he leaves by another, in a pen he has not seen. Never where that would leave him one way or none: a hall with so many others he can go up by keeps it. On the
  * journey alone. A pen its own tyrannosaurus is up and about in is not counted as a way.
  */
@@ -46,7 +46,7 @@ export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, b
 
 /** How the doors of a zone stand (RoomsNight.doors, .dogs). */
 export interface DoorsNow { readonly doors?: readonly number[]; readonly dogs?: readonly number[] }
-/** What there is about them beside where he is: the way he would go, a step of any length, and whether he runs; the pen whose door is `bolted`; the one `swung` up with nobody at it (sirens.ts); those `left` up. */
+/** What there is about them beside where he is: the way he would go, a step of any length, and whether he runs; the pen whose door is `bolted`; the one `swung` up with nobody at it (silences.ts); those `left` up. */
 export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; readonly bolted?: PenId | undefined; readonly swung?: PenId | undefined; readonly left?: readonly number[] | undefined }
 
 /** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a wheel that is not up far enough yet (ROOM_ART.door.wheel). */
@@ -74,7 +74,7 @@ function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
 
 /**
  * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
- * `swung` up with nobody at it (sirens.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a wheel is turned open first, by him who goes for it; once he has it going
+ * `swung` up with nobody at it (silences.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a wheel is turned open first, by him who goes for it; once he has it going
  * round it goes on while he stands by it, and left half turned it stays so.
  */
 export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
@@ -95,7 +95,7 @@ export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2,
     const now = h.pen !== bolted && turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
-    // His, that is: turned or pushed by him, or gone up to while it stood open; what a siren swings up is not (sirens.ts), and comes down again.
+    // His, that is: turned or pushed by him, or gone up to while it stood open; what swings up in the dark is not (silences.ts), and comes down again.
     const his = had >= 1 || left?.includes(hatch) === true || (h.pen !== swung && now > 0 && gap <= D.opens && (up === 0 || means))
     dogs.push(now === 0 && (up > 0 || h.pen === bolted) ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
     return now

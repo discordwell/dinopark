@@ -17,8 +17,8 @@ import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { townBreath } from '../../core/breach/townRoad.ts'
 import { heartUp } from '../../core/breach/aid.ts'
-import { nobodyHeard } from '../../core/breach/sirens.ts'
-import { SIREN } from '../../core/data/sirens.ts'
+import { nobodyHeard } from '../../core/breach/silences.ts'
+import { SILENCE } from '../../core/data/silences.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
@@ -165,7 +165,7 @@ export type SoundScene =
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
-      /** R371: after the last siren: nothing that lives is heard, and the wind is down (RoomView.still). */
+      /** R371: after the last sensor: nothing that lives is heard, and the wind is down (RoomView.still). */
       readonly still?: true
       readonly visitorCenter: Vec2 | null
       /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
@@ -341,8 +341,8 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   for (const [i, a] of animals.entries()) {
     if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
-  // R371: where nobody comes to a siren nothing alive is heard, but what is upon him.
-  if (b.rooms !== undefined && nobodyHeard(level, b)) animals.splice(0, animals.length, ...animals.filter((a) => a.coming !== undefined || (b.player.underground === null && Math.hypot(a.at.x - p.x, a.at.z - p.z) < SIREN.nobody.nearMetres)))
+  // R371: where nobody comes to a hall's horns nothing alive is heard, but what is upon him.
+  if (b.rooms !== undefined && nobodyHeard(level, b)) animals.splice(0, animals.length, ...animals.filter((a) => a.coming !== undefined || (b.player.underground === null && Math.hypot(a.at.x - p.x, a.at.z - p.z) < SILENCE.nobody.nearMetres)))
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {

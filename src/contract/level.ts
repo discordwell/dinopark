@@ -137,7 +137,7 @@ export interface LevelRelay {
    */
   readonly kind: 'lead' | 'exhibit' | 'moment'
   /**
-   * home/rooms (R234): this job is the all-clear of the zone of this place in `BreachLevel.rooms`, worked by hand in its
+   * home/rooms (R234): this job is the sensor of the zone of this place in `BreachLevel.rooms`, worked by hand in its
    * keeper room (src/core/breach/rooms.ts). Nothing of it stands above the ground: `box` is the foot of the room's mast.
    * Absent: a box with a lever, as ever.
    */
@@ -360,7 +360,7 @@ export interface BreachLevel {
   readonly finds?: readonly Find[]
   /** R377 (src/core/journey/passing.ts): the small things of its emptiest places. Absent: none. */
   readonly passing?: PassingLevel
-  /** R377 (src/core/journey/tide.ts): what those that went to the town after the last siren leave behind. Absent: neither the night's last area nor the road to the town. */
+  /** R377 (src/core/journey/tide.ts): what those that went to the town after the last sensor leave behind. Absent: neither the night's last area nor the road to the town. */
   readonly tide?: TideLevel
   /** 354: the keepers' stiles over its pens' fences (breach/stiles.ts), whose steps are among `decks`. Absent: none. */
   readonly stiles?: readonly Stile[]

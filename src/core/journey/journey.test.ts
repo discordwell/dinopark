@@ -45,7 +45,7 @@ const step = (act: BreachAct, input = IDLE_INPUT): BreachAct => {
   if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
   return n.state
 }
-/** The hall's all-clear given, and he out by the gate; or off a road by the end that goes to `to`. */
+/** The hall's sensor torn out, and he out by the gate; or off a road by the end that goes to `to`. */
 function goneOut(given: BreachAct, to?: Goal): BreachAct {
   let act = given
   const { road } = act.level, gate = road === undefined ? act.level.way!.town.gate : road.ends.find((e) => e.to === to)!
@@ -352,7 +352,7 @@ describe('the night across the island', () => {
       expect(inTheRoom(room, woke) || distance(woke, way[0]) < 1, `${area}: in it again`).toBe(true)
       const goes = (from: BreachAct): number => Math.max(...[0, 1, 2, 3].map((k) => { let a: BreachAct = { ...from, breach: { ...from.breach, player: { ...from.breach.player, yaw: (k * Math.PI) / 2 } } }; for (let i = 0; i < 4 * TICK_HZ; i++) a = step(a, { ...IDLE_INPUT, moveZ: 1 }); return distance(a.breach.player.at, from.breach.player.at) }))
       expect(goes(act), `${area}: metres he gets from where he woke`).toBeGreaterThan(1.5)
-      // Nor in the doorway he came in by, which is bolted once the siren has sounded (a scripted night of the high land, seed 2).
+      // Nor in the doorway he came in by, which is bolted once the wires are out (a scripted night of the high land, seed 2).
       const shut = { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, bolted: h.pen })) } }
       expect(goes({ ...act, breach: nightLost(shut, act.level) }), `${area}: and with that door bolted`).toBeGreaterThan(1.5)
       const inIt = { ...act, breach: { ...shut, player: { ...act.breach.player, at: act.breach.rooms!.last!.snapshot.player.at } } }
@@ -364,7 +364,7 @@ describe('the night across the island', () => {
   }, 120_000)
 
   // R377: marked as gone and back at their places, they stood about there like statues, whoever had begun again or opened a night kept by an older version.
-  it('leaves nobody in the last area after its siren but the one by the gate, also begun again and opened on other ground', () => {
+  it('leaves nobody in the last area after its sensor but the one by the gate, also begun again and opened on other ground', () => {
     const { areas } = landing.journey!, area = areas.at(-1)!, at = layLeg(isle, { ...landing.journey!, seen: areas, done: areas.slice(0, -1), leg: { kind: 'area', area } })
     const h = at.level.rooms![0]!.hatches[0]!, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
     let act: BreachAct = { ...at, breach: { ...at.breach, armed: true, opening: null, phase: 'crossing', player: { ...at.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }

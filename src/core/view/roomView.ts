@@ -31,7 +31,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { beatsOf, STIRS } from '../data/sirens.ts'
+import { beatsOf, STIRS } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { add, distance, forward, length, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { acrossWheel } from './acrossWheel.ts'
@@ -48,8 +48,8 @@ import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
-import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
-import { sirenMoments } from './sirenView.ts'
+import { currentIn, heldFor, nothingAtAll } from '../breach/silences.ts'
+import { silenceMoments } from './silenceView.ts'
 import { hallWorkOf, workHand } from '../breach/hallAt.ts'
 import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -482,7 +482,7 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
   // R447: the terminal's hum and its bell, as long as it has its wires.
   if (!still) out.push(...terminalMoments(level, b, seconds, room, FLOOR_Y))
   // R354: an area's own hall, and what happens in its tunnels.
-  out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...trolleyMoments(level, b, room, seconds), ...sirenMoments(level, b, room, FLOOR_Y))
+  out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...trolleyMoments(level, b, room, seconds), ...silenceMoments(level, b, room, FLOOR_Y))
   // 547 (2026-12-27, far-11: "kettle silent" on a glowing plate): the bench that has one is the first dress's (keeper.bench).
   const bench = furnitureOf(room).find((f) => f.kind === 'bench'), pot = ROOM_LOOK.kettle
   if (!still && bench !== undefined && DRESSES.indexOf(dressOf(level, room)) === 0 && distance(bench.at, p) < pot.metres) every('room:kettle', pot.everySeconds, 0.4, () => ({ sound: 'still.kettle', at: at3(bench.at, FLOOR_Y + 1), volume: pot.volume }))

@@ -24,7 +24,7 @@ const act: BreachAct = JSON.parse(JSON.stringify(area === 'landing' ? layLeg(isl
 
 /** He is under the lid with `what` begun `t` seconds ago; null: it fits nowhere in this area. */
 function under(what: LidSight, t: number): BreachAct | null {
-  // `open` is there once the night's last siren has sounded.
+  // `open` is there once the last of the night's sensors is out.
   const over = what === 'open', rooms = act.level.rooms!.map((r, i) => (i === 0 && over ? { ...r, siren: 'nobody' as const } : r)), level = { ...act.level, rooms }
   const b = !over ? act.breach : { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z, i) => (i === 0 ? { ...z, thrownAt: 2000 as Tick } : z)) } }, since = 5000 as Tick
   for (const [hatch, h] of act.level.rooms![0]!.hatches.entries()) for (let k = 0; k < 16; k++) {

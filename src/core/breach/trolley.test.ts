@@ -25,7 +25,7 @@ const level = { rooms: [room], seed: 5, animals: [], cellWorldMetres: 16 } as un
 const toward = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
 interface Night { b: BreachState; events: GameEvent[] }
-/** Him in a tunnel, `metres` from its door, looking at the ladder's end or (`to` -1) at the door's; with nothing wound yet, or the last siren wound, when nothing happens on a ride. */
+/** Him in a tunnel, `metres` from its door, looking at the ladder's end or (`to` -1) at the door's; with no sensor seen to yet, or the last of them, when nothing happens on a ride. */
 function night(h: ZoneHatch, metres: number, to: 1 | -1 = 1, quiet = true): Night {
   const { at } = alongTunnel(h, metres), b = {
     tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.pen, inside: null, walkedMetres: 0, cooldown: 0 },
