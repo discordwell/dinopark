@@ -8,12 +8,12 @@ import { huntToday, isOut, menAt, whereIs, type Whereabouts } from '../../core/a
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { afterHunt, crewSays, huntSays } from '../../core/view/crewWords.ts'
 import type { Sentence } from '../../core/view/keeperTalk.ts'
 import { quoted } from '../running/sixByDay.ts'
-import { beforeDoor, besideIt, type At, type Post } from './standing.ts'
+import { beforeDoor, besideIt, type At, type Post } from '../running/standing.ts'
 
 /** Metres a second on an errand, and on his beat before the door, and seconds he rests at each end of it. */
 const GOES = 16, BEAT = { pace: 3.2, rests: 5 } as const

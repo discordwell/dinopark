@@ -494,7 +494,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (paper.isOpen()) return paper.close()
       }
       if (signed !== null) { naming = asked = null; inspecting = signed; rides.close(); look(signed); return }
-      // One of the six, where he walks or sits: he says what he has to say today (R417).
+      // One of the six, wherever he is met: he says what he has to say today (R417).
       const man = held || rides.holding() || run.escape ? null : six.at(pointer, (x, z, y) => screen.screenOf(x, z, y))
       if (man !== null) {
         const by = six.by(man), says = saysMet(zooTalk(run), man, by === null ? null : { on: 'zoo', pen: by }), of = run.park.pens.find((p) => (by === null ? p.carer === man : p.id === by)), usual = says || !of ? null : carerSays(run, of)

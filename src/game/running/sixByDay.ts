@@ -10,7 +10,7 @@
 import { KEEPER_SIX, SMALL_ONE } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
-import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import { CHEST } from '../../core/data/keeperChest.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
@@ -21,7 +21,7 @@ import { yardOf } from '../../core/running/carers.ts'
 import { isUsual } from '../../core/running/keeperTalk.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { Sentence } from '../../core/view/keeperTalk.ts'
-import { inSight, stands } from '../areas/standing.ts'
+import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
@@ -42,7 +42,7 @@ const THING = 2.1
 
 export interface At { readonly x: number; readonly z: number }
 interface Place extends At { readonly facing: number }
-/** What stands somewhere: `of`: the piece (keeper.day's, or the kettle on its crate), metres of the figure's own size to his left and before him, and how much larger than life. */
+/** What stands about him: metres of a figure's own size to his left, before him and up; `turn`: from the way to the player, or as he stands where there is none; `large`: how much larger than he is. */
 interface Prop { readonly key: string; readonly asset: 'keeper.day' | 'prop.still'; readonly variant: number; readonly left: number; readonly fore: number; readonly up?: number; readonly turn?: number; readonly large?: number }
 type Pose = 'idle' | 'sit' | 'hold'
 /** Where he is to be, how he is there, and what is about him. `bench`: he has a seat on one, to which side of its middle, in his own size. `stays`: he lets the round begin without him. */
@@ -68,11 +68,8 @@ export interface Ground {
   readonly away: string | null
 }
 
-/** The fifteen pairs, in an order in which nobody sits there two days running for long. */
-const PAIRS: readonly (readonly [number, number])[] = Array.from({ length: 15 }, (_, i) => i).map((i) => {
-  const all = ROSTER.flatMap((_, a) => ROSTER.flatMap((_n, b) => (a < b ? [[a, b] as const] : [])))
-  return all[(i * 4) % all.length]!
-})
+/** The fifteen pairs, dealt so that it is not one man with each of the others in turn. */
+const EACH_TWO = ROSTER.flatMap((_, a) => ROSTER.flatMap((_n, b) => (a < b ? [[a, b] as const] : []))), PAIRS = EACH_TWO.map((_, i) => EACH_TWO[(i * 4) % EACH_TWO.length]!)
 /** Who sit on the bench that day. */
 export const pairOn = (day: number, seed: number): readonly [number, number] => PAIRS[(((day + seed) % 15) + 15) % 15]!
 /** The two carry the bucket on every third day. */
@@ -80,6 +77,8 @@ export const bucketOn = (day: number, seed: number): boolean => (day + seed) % 3
 const within = (hour: number, [from, to]: readonly [number, number]): boolean => hour >= from && hour < to
 /** The house of a back gate, about the middle of its pen's edge: half as long as it is along that, how far it comes out over it to either side, and how high it is, metres (gate.keeper). */
 const GATE = { along: 11, across: 8, high: 10 }, RISE = Math.tan((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180), TO_VIEW = Math.PI / 4
+/** So far at most he is turned from the player while he stands by his animal, radians. */
+const MOST = 1.7
 /** Places looked at, from the middle of the lane before the gate: metres along it, and toward the pen. */
 const TRIED = [0, 6, -6, 11, -11, 15, -15, 19, -19].flatMap((along) => [4, 0, -5, -10, -15].map((toward) => ({ along, toward }))).sort((a, b) => Math.hypot(a.along, a.toward - 4) - Math.hypot(b.along, b.toward - 4))
 const placesIn = new WeakMap<FbPark, Map<number, Place>>()
@@ -105,8 +104,6 @@ export function placeBy(site: FbPark, pen: FbPen): Place {
   kept.set(pen.id, out)
   return out
 }
-/** So far at most he is turned from the player while he stands by his animal, radians. */
-const MOST = 1.7
 
 /** What is his he has out before noon or after it, and some days both: but for Abara, who always has the cards. */
 const HALF = 13
@@ -131,7 +128,7 @@ function atGate(g: Ground, who: number, pen: FbPen, tin: boolean): Scene {
   const side = Math.cos(at.facing) >= Math.sin(at.facing) ? 0.95 : -0.95, his = hasOut(who, g) && (who !== OKAFOR || tin) ? [box(`${who}`, 0.35, side), thing(who, side, 0.35)] : []
   return { ...at, pose: 'idle', props: who === LINDQVIST ? [{ ...BUCKET, left: 0.1, fore: 0.85, large: 1.25 }, ...his] : his }
 }
-/** Two seats on one bench by a gate, looking the same way as whoever stands there would not: at the player. */
+/** A seat on the bench by somebody's gate, looking the player's way. `first`: whose place it is, and who has brought it all. */
 function onBench(host: Place, first: boolean, stays: boolean): Scene {
   const side = first ? 0.42 : -0.42
   return { x: host.x, z: host.z, facing: Math.PI / 4, pose: 'sit', bench: side, stays, props: first ? [
