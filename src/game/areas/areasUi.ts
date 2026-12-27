@@ -48,6 +48,7 @@ import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { createSpeaker } from '../builder/speaksBeside.ts'
+import { clearOf } from './clearOf.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
@@ -679,6 +680,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm"${m.isle.town ? ' data-a="ourTown" style="cursor:pointer"' : ''}>${m.isle.town ? esc(m.isle.townIs?.name ?? SAY_TOWN.none) : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? unpaid(TOWN.priceM) : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
+      // A bare name lies over no card: beside one it goes under it, or over it (D388).
+      const signs = [...live].flatMap(([key, e]) => (seen.has(key) && e.classList.contains('area') ? [e] : [])), bare = signs.filter((e) => e.classList.contains('wild') && !e.querySelector('button'))
+      for (const e of signs) if (e.style.marginTop) e.style.marginTop = ''
+      const over = signs.filter((e) => !bare.includes(e)).flatMap((e) => [...e.children].map((c) => c.getBoundingClientRect()))
+      for (const e of bare) { const by = clearOf(e.getBoundingClientRect(), over); if (by) e.style.marginTop = px(by) }
     } else if (!m.looking) {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
