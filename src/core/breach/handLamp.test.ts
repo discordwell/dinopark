@@ -3,6 +3,7 @@
  * its key is told once and puts it out at the press; while it burns he is in light to what is awake.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
+import { atTheDoorAgain } from './hits.ts'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -34,9 +35,9 @@ beforeAll(() => {
   }
 }, 600_000)
 
-/** He stands by the lamp of that hall, looking at it. */
-function byIt(area: HeartId): BreachAct {
-  const act = laid.get(area)!, { level, breach: b } = act, zone = level.rooms!.length - 1, l = lampIn(level, zone)!
+/** He stands by the lamp of that hall, or by a dressing that lies in it, looking at it. */
+function byIt(area: HeartId, what: 'lamp' | 'roll' = 'lamp'): BreachAct {
+  const act = laid.get(area)!, { level, breach: b } = act, zone = level.rooms!.length - 1, l = what === 'lamp' ? lampIn(level, zone)! : looseNow(level, b).find((r) => r.what === 'roll' && r.zone === zone)!
   const from = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: l.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: l.at.z + 0.9 * Math.cos((k * Math.PI) / 4) }))
   for (const at of from) {
     const is: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(l.at.x - at.x), -(l.at.z - at.z)), pitch: -0.9, inside: null, underground: level.rooms![zone]!.hatches[0]!.pen } } }
@@ -50,6 +51,26 @@ function step(act: BreachAct, input: Partial<FirstPersonInput>): { readonly act:
   if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
   return { act: next.state, events: next.events }
 }
+
+// 430 (playtest far-9, before the nursery's open box: "with a ROLL in it and my hand does not go to it ... I now think: I carry one already. Would be plain if it told me").
+describe('a dressing that lies there while he has one', () => {
+  it('has his hand go to it, and then to his own in his coat; and it stays where it lies', () => {
+    const areas = [...laid].filter(([, a]) => looseNow(a.level, a.breach).some((r) => r.what === 'roll' && r.zone === a.level.rooms!.length - 1)).map(([area]) => area)
+    expect(areas.length).toBeGreaterThan(0)
+    for (const area of areas) {
+      const by = byIt(area, 'roll'), has: BreachAct = { ...by, breach: { ...by.breach, hands: { ...by.breach.hands!, roll: true } } }
+      expect(breachView(step(has, {}).act, []).hands!.reach, area).not.toBeNull()
+      // One in a shut box: his hand opens the lid first, and takes what rounds lie by it, as with none in his coat.
+      let shown = has
+      for (let k = 0; k < 8 && shown.breach.hands!.took?.own === undefined; k++) shown = step(step(shown, { use: true }).act, {}).act
+      const lies = (a: BreachAct): number => looseNow(a.level, a.breach).filter((r) => r.what === 'roll' && !a.breach.hands!.taken.includes(r.id)).length
+      expect(shown.breach.hands!.roll, area).toBe(true)
+      expect([shown.breach.hands!.took, lies(shown)], area).toEqual([expect.objectContaining({ what: 'roll', own: true }), lies(has)])
+      const without = step(by, { use: true }).act
+      expect([without.breach.hands!.roll, without.breach.hands!.took?.own, lies(without)], area).toEqual([true, undefined, lies(by) - 1])
+    }
+  })
+})
 
 describe('the hand lamp', () => {
   it('stands in every hall of an area\'s own, where it is seen and comes to hand, and not in the landing\'s', () => {
@@ -70,6 +91,9 @@ describe('the hand lamp', () => {
     for (let i = 0; i < (LAMP.asks.after + LAMP.asks.seconds + 2) * TICK_HZ; i++) { act = step(act, {}).act; if (breachView(act, []).hands!.lamp!.asks) asks++ }
     expect(asks / TICK_HZ).toBeGreaterThan(LAMP.asks.seconds - 0.2)
     expect(asks / TICK_HZ).toBeLessThan(LAMP.asks.seconds + 0.2)
+    // 442: nor again, found once more in a night begun again.
+    const lost = atTheDoorAgain(took.act.breach, took.act.level), again = step({ ...took.act, breach: { ...took.act.breach, useHeld: false, useDone: undefined, hands: { ...lost.hands!, lamp: undefined, taken: [] } as typeof took.act.breach.hands } as typeof took.act.breach }, { use: true }).act
+    expect(again.breach.hands!.lamp).toMatchObject({ on: true, told: true })
     const out = step(act, { lamp: true })
     expect([lampBurns(out.act.breach), breachView(out.act, []).hands!.lamp!.on]).toEqual([false, false])
     expect(step(out.act, { lamp: true }).act.breach.hands!.lamp).toMatchObject({ on: true, told: true })

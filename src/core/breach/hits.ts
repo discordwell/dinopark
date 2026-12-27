@@ -40,7 +40,7 @@ import { bigOneNear } from './animals/bigOneNight.ts'
 import { knowTheGun } from './animals/learned.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
-import { freshHands } from './ownHands.ts'
+import { freshHands, knowsStill } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -432,7 +432,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     // R231: every pair on its round again.
     ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl) }),
     // lane/no-screen (R238): and the revolver whole, six in it, the coat empty and the night's loose rounds where they lay.
-    ...(b.hands === undefined ? {} : { hands: arrived?.hands ?? freshHands() }),
+    ...(b.hands === undefined ? {} : { hands: knowsStill(b.hands, arrived?.hands ?? freshHands()) }),
   }
 }
 
