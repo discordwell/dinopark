@@ -171,10 +171,10 @@ import { createReads, createSixByDay, lanesOf } from '../running/sixByDay.ts'
 import { asPen, livingBy, livingIn, looseBy, looseIn, looseWho } from '../../core/areas/roamers.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
-import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { dinedLastNight, ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
-import { LED } from '../../core/view/deedWords.ts'
+import { LED, SEEN_TO } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -2595,8 +2595,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
     }
+    // R435: he took her the dinner nobody had brought her, and whoever looks after her finds the trolley empty. The line leads to her.
+    const dined = !led && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? dinedLastNight(isle) : null
+    if (dined) {
+      say(dined.area, SEEN_TO, 9, undefined, undefined, dined.carer === null ? 'A keeper' : ROSTER[dined.carer] ?? 'A keeper')
+      leads = { text: SEEN_TO, go: () => find(dined.area, dined.pen) }
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'dinner' } })
+    }
     // Once, on a quiet morning after his night: one of them tells him of the seat in his own ride, and the line leads to its card (D326).
-    const tells = !led && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
+    const tells = !led && !dined &&!line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')

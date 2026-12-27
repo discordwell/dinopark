@@ -122,6 +122,8 @@ export interface LeftArea {
   readonly struck?: readonly number[]
   readonly lamp?: SpeciesId
   readonly led?: LedInto
+  /** R435: the pen whose animal had its dinner that night, for he took it to her. */
+  readonly dined?: number
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
@@ -171,7 +173,7 @@ export interface PassingLevel { readonly places: readonly PassingPlace[]; readon
 export interface PassingNight { readonly quiet: Tick; readonly met: readonly { readonly what: PassingKind; readonly place: number; readonly since: Tick; readonly from: number; readonly back: boolean }[] }
 
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
-export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>
+export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'> & { /** R435: she has had her dinner, for he took it to her. */ readonly fed?: true }
 
 /** Whose print it is: a raptor's, one of the crested ones', a plant-eater's, a tyrannosaur's; `many`: a piece of ground that a great many of them went over. */
 export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king' | 'many'

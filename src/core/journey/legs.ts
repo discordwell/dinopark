@@ -76,9 +76,12 @@ function remembering(act: BreachAct): Journey {
   const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
   const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
   const j: Journey = had.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...had, crossed: true } : had
-  if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
+  // R435: fed, she is so on the last road too.
+  const fed = act.breach.headline.fed === true ? { fed: true as const } : {}
+  if (level.road !== undefined || level.bigOne === undefined || (j.big !== undefined && fed.fed !== true)) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
-  return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
+  if (j.big !== undefined && (j.big.species !== species || j.big.coat !== coat || JSON.stringify(j.big.genes) !== JSON.stringify(genes))) return j
+  return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }), ...fed } }
 }
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
@@ -102,7 +105,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   // The men and the books are the night's: those of its first area's cut.
   const first = cutArea(isle, j.areas[0]!)
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
-  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
+  if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, ...(leg.road.big?.fed === true ? { breach: { ...road.breach, headline: { ...road.breach.headline, fed: true as const } } } : {}), level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how = layingOf(isle, j)
   if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)

@@ -99,7 +99,7 @@ export function roundDinner(level: BreachLevel, b: Pick<BreachState, 'rooms'>, w
   const r = PLAYER.radius, into = (p: Vec2): boolean => { const l = inItsFrame(h, d, p); return l.along > -BODY.bar.back - r + 0.05 && l.along < BODY.long / 2 + r - 0.05 && Math.abs(l.off) < BODY.wide / 2 + r - 0.05 }
   if (!into(player.at) || into(was)) return player
   // On along its side, or, against its end, to the side that is open, as far as he would have gone.
-  const { dir } = standsNow(h, d), step = distance(was, player.at), l = inItsFrame(h, d, was), goes = (player.at.x - was.x) * dir.x + (player.at.z - was.z) * dir.z, bySide = Math.abs(l.off) >= BODY.wide / 2 + r - 0.06
+  const { dir } = standsNow(h, d), step = distance(was, player.at), l = inItsFrame(h, d, was), goes = (player.at.x - was.x) * dir.x + (player.at.z - was.z) * dir.z, bySide = Math.abs(l.off) >= BODY.wide / 2 + r - 0.05 - 1e-6
   const aside = bySide ? add(was, scale(dir, goes)) : add(was, scale({ x: dir.z, z: -dir.x }, step))
   return { ...player, at: into(aside) ? was : aside }
 }

@@ -1232,6 +1232,17 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R435. Somebody can bring her dinner.** The coordinating session's (2026-12-27, `home/cabin`), reversible; it goes on from R389. A playtester (day-6), under the pen of its own tyrannosaur that was out: "a trolley with a leg and a row of ribs:
+Dimple's dinner, which nobody had brought her. (Tried to take it, no.)" By day a keeper goes round with the feed at eight and at two, to be seen on the lanes (`RUN_KEEPERS.rounds`). By night he can take it to her. The trolley stands in the tunnel
+to her pen; his hand goes to it from wherever he stands by it, E has him round at its bar, W pushes, E or his gun lets go. It is heavy, and one wheel squeaks: whoever hunts over him may go along with that. In the ladder's room stands its lift; the
+lever there, held, sends it up through a trap beside the hatch. She has the smell of it wherever she is and comes, her tread over him, and on the hall's board her pen is in; for a minute and a half she stands in it and eats, and whoever goes out by
+another way goes out unhunted by her. Fed, she stands and looks at him six seconds longer before she makes up her mind, for the rest of that night, on the last road too. Nothing points to it, nobody asks for it, and it is counted nowhere. It is so
+for any tyrannosaur of his that is out and has a hall under its pen. In the morning whoever looks after her says one sentence, once: "Somebody had seen to her dinner." (R399, R410, R417). `src/core/data/dinner.ts` has every number,
+`src/core/breach/dinner.ts` its rules, the leg `dines` in `animals/bigOneNight.ts` what she does. Undo: `DINNER.least` Infinity.
+And of the cabin that takes him there (R402), the same player: it is seen to hang (its floor a hand over the deck, swinging), its door's side has a striped sill he steps over and its other sides hold him; in the station it has one thing to do, the
+brake, to which his hand goes wherever he looks and his feet with E; the crank is folded and strapped till it hangs. A line that is not his on the high land wears his colours and cabins and no name, there is no lever on decks where nothing starts by
+one, the map's key says "Door number" for the numbers of two of a kind, and no stretch of his coaster is without a post or a girder under it.
+
 **R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
 hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
 window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard

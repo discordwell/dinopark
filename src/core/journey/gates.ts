@@ -32,7 +32,7 @@ import { buildingCells } from '../park/footprint.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
-import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
+import { begunAgain, dinedIn, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
@@ -95,7 +95,7 @@ export function leftAs({ level, park, breach, journey }: BreachAct, area: LeftAr
   // Only who fell here: a hit of an earlier leg lies before this one's first tick.
   const fallen = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0).map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: h.fell?.at ?? null, ...(h.cause.kind === 'opening' ? {} : { forHim: true as const }) }))
   const seen = (journey?.stood ?? []).filter((id) => !dead.has(id)), knows = knowHim(level, breach)
-  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}), ...(knows.length === 0 ? {} : { knows }), ...(journey ? leftDone(journey, litFor(level, breach)) : {}) }
+  return { area, broken: [...new Set([...pens, ...grounds])], dead: [...dead].map(([home, count]) => ({ home, count })), fallen, ...(seen.length ? { seen } : {}), ...(knows.length === 0 ? {} : { knows }), ...(journey ? leftDone(journey, litFor(level, breach)) : {}), ...dinedIn(breach) }
 }
 
 /** R389, 332: whoever of his knows him since tonight: it has stood before him at its fence or on its ground; or it bit him, or came for him, and he let it live (day-4: "I did not shoot. He bit."). */
