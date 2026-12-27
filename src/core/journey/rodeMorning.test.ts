@@ -1,0 +1,45 @@
+/** R438: the morning after he rode his own coaster in the dark one of the four who lives has one sentence for it, once; and an island on which it has been said is kept and opened. */
+import { expect, it } from 'vitest'
+import type { BreachState } from '../../contract/breach.ts'
+import type { EndingCard } from '../../contract/game.ts'
+import type { Journey } from '../../contract/journey.ts'
+import { rodeLastNight, saidWhy, whoWasThere, withDeeds } from '../areas/deeds.ts'
+import { playIsle } from '../areas/play.ts'
+import { startIsle } from '../areas/run.ts'
+import { areaOf, withArea, type Isle } from '../areas/state.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
+import { playRunning } from '../running/play.ts'
+import { RODE } from '../view/deedWords.ts'
+import { begunAgain, doneBy, leftDone, nightDeeds } from './deeds.ts'
+
+const his = playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park.coasters![0]!
+const played = playIsle(5, landingZoo(5), 'sensible', 2).isle, landing = areaOf(played, 'landing')!
+const isle: Isle = withArea({ ...played, deeds: [], seenWhy: [] }, { ...landing, site: { ...landing.site, coasters: [his] } })
+const start = { areas: ['landing'], owns: [], seen: [], done: [], leg: { kind: 'area', area: 'landing' }, before: 0, past: [] } as unknown as Journey
+const level = { animals: [], packs: [], own: { coasters: [{ of: { id: his.id } }] } } as unknown as Parameters<typeof doneBy>[2]
+const tick = (j: Journey, coaster: object): Journey => doneBy(j, j, level, { armed: false, player: { at: { x: 0, z: 0 }, underground: {} }, actors: [], coasters: [coaster] } as unknown as BreachState, [])
+const card = (...fates: readonly (readonly [string, string])[]): EndingCard => ({ there: [], fates: fates.map(([name, fate], member) => ({ member, name, fate })) }) as unknown as EndingCard
+
+it('is written down when he is home on it, not while he rides, not for a train that goes round empty, and not when he falls after it', () => {
+  expect(tick(start, { phase: 'runs', rode: 1 })).toBe(start)
+  expect(tick(start, { phase: 'fills' })).toBe(start)
+  const home = tick(start, { phase: 'fills', rode: 1 })
+  expect(leftDone(home, null)).toEqual({ rode: his.id })
+  expect(tick(home, { phase: 'fills', rode: 1 })).toBe(home)
+  expect(leftDone(begunAgain(home), null)).toEqual({})
+})
+
+it('is said once in the morning by one who lives, and by nobody where none does or the coaster is gone; the island is kept with it before and after', () => {
+  const night = { ...start, past: [{ area: 'landing', broken: [], dead: [], fallen: [], rode: his.id }] } as unknown as Journey
+  const now = withDeeds(isle, nightDeeds(isle, night, card(['Ines', 'dead'], ['Tomas', 'survived']), isle.day))
+  expect(RODE).toBe('I heard the coaster go, and there was nobody left to ride it.')
+  expect(rodeLastNight(now)).toMatchObject({ area: 'landing', coaster: his.id, by: 'Tomas' })
+  expect(whoWasThere(now, areaOf(now, 'landing')!)).toBeNull()
+  const said = saidWhy(now, 'rode')!
+  expect(rodeLastNight(said)).toBeNull()
+  for (const i of [now, said]) expect(openIsle(encodeIsle({ run: startIsle(i) }, 0))!.run.isle).toMatchObject({ deeds: i.deeds, seenWhy: i.seenWhy })
+  expect(rodeLastNight({ ...now, day: now.day + 2 })).toBeNull()
+  expect(nightDeeds(isle, night, card(['Ines', 'dead']), isle.day)).toEqual([])
+  expect(nightDeeds({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, coasters: [] } })) }, night, card(['Tomas', 'survived']), isle.day)).toEqual([])
+})
