@@ -1198,6 +1198,10 @@ export const liesStill = (b: Pick<BreachState, 'prowl'>, a: Actor): boolean => {
   return does !== undefined && does !== 'walks' && does !== 'goes' && does !== 'runs' && b.prowl?.some((m) => m.pack === a.pack && (m.knows === 'shy' || m.knows === 'ending')) === true
 }
 
+/** 637: whether something runs at you now: a pair that is sure of you, a large one in its charge, the big one. */
+export const runsAtYou = (b: Pick<BreachState, 'prowl' | 'actors' | 'player' | 'headline'>): boolean =>
+  b.headline.phase === 'striking' || b.actors.some((a) => a.mode !== 'dead' && distance(a.at, b.player.at) <= 45 && (a.mode === 'charge' || (a.pack !== null && b.prowl?.some((m) => m.pack === a.pack && m.knows === 'coming') === true)))
+
 /** Whether a prowling pair is after you now, near enough that a hurt does not mend and your hands stay ready (hits.ts, the view). */
 export const prowlersMind = (b: Pick<BreachState, 'prowl' | 'actors' | 'player'>, metres = 45): boolean =>
   b.prowl !== undefined && b.prowl.some((m) => (m.knows === 'searching' || m.knows === 'coming' || m.knows === 'shy') && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) <= metres))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
-import { breachInput, climbs, createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
+import { breachInput, createInput, crouchKeyOf, firstPersonOf, LOOK_SPEED } from './input.ts'
 
 const idle = { ...IDLE_INPUT, interact: false }
 
@@ -153,7 +153,7 @@ describe('the map key', () => {
 
 describe('R233: C under the prowling night', () => {
   const b = { prowl: [], map: null } as unknown as BreachState
-  const crouched = (input: ReturnType<typeof createInput>, night: BreachState = b): boolean => breachInput(night, input.take(climbs(night))).crouch
+  const crouched = (input: ReturnType<typeof createInput>, night: BreachState = b): boolean => breachInput(night, input.take(crouchKeyOf(night))).crouch
   // Playtest one-3, 2026-12-23: "holding C only works while it is held and a tap is what keeps you down": it held C, let go and stood without
   // knowing; later it tapped C to stand and crawled for fifty seconds. A press is one thing.
   it.each([1, 3, 12])('a press of %i ticks gets you down and you stay down; the next one gets you up', (ticks) => {
@@ -207,6 +207,38 @@ describe('R233: C under the prowling night', () => {
     input.release('KeyC')
     expect(crouched(input, lid)).toBe(false)
     expect(crouched(input)).toBe(true)
+  })
+  // Playtest far-11, 2026-12-27: "C that stands me up instead of down, twice tonight at the worst moment": down since a while, and once with the map in its hands.
+  describe('637: a press in fright', () => {
+    const at = { x: 0, z: 0 }
+    const night = (coming: boolean, mapUp = false): BreachState =>
+      ({ opening: null, mapNight: {}, headline: { phase: 'away' }, player: { at }, actors: [{ pack: 1, at: { x: 12, z: 0 }, mode: 'prowl' }], prowl: [{ pack: 1, knows: coming ? 'coming' : 'unaware' }], map: { raisedSeconds: mapUp ? 1 : 0 } }) as unknown as BreachState
+    const tap = (input: ReturnType<typeof createInput>, of: BreachState): { crouch: boolean; map: boolean } => {
+      input.press('KeyC', false)
+      const got = breachInput(of, input.take(crouchKeyOf(of)))
+      input.release('KeyC')
+      return { crouch: got.crouch, map: got.map === true }
+    }
+    it('leaves him down while something runs at him, and a second press at once stands him up', () => {
+      const input = createInput(), of = night(true)
+      expect(tap(input, of).crouch).toBe(true)
+      for (let i = 0; i < 60; i++) crouched(input, of)
+      expect(tap(input, of).crouch, 'down for a while, and pressed in fright').toBe(true)
+      for (let i = 0; i < 60; i++) expect(crouched(input, of)).toBe(true)
+      expect(tap(input, of).crouch, 'and again, later').toBe(true)
+      expect(tap(input, of).crouch, 'twice running').toBe(false)
+      expect(tap(input, of).crouch).toBe(true)
+      input.press('ShiftLeft', false)
+      expect(crouched(input, of), 'a run').toBe(false)
+    })
+    it('puts the map away and leaves him as he is, or gets him down with something running at him', () => {
+      const input = createInput()
+      expect(tap(input, night(false, true))).toEqual({ crouch: false, map: false })
+      expect(tap(input, night(false))).toEqual({ crouch: true, map: false })
+      expect(tap(input, night(false, true)), 'down, the map in his hands').toEqual({ crouch: true, map: false })
+      const up = createInput()
+      expect(tap(up, night(true, true)), 'up, the map in his hands, and it comes').toEqual({ crouch: true, map: false })
+    })
   })
   it('without the prowl a tap is what it always was', () => {
     const input = createInput()
