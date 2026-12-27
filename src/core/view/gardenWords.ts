@@ -133,6 +133,8 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
 }
 /** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
 export const CAME_ALONG = 'came along'
+/** Over the names and at the pointer, once the statue in his hand stands (day-7, D361). */
+export const STATUE_STANDS = 'It stands. Whose is the next?'
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** One of his own pieces by name, with the words on its plate: "the statue of Sorrel (“He only wanted a ride”)". */
 export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): string => `${p.names ? `the stone for ${inARow(p.names)}` : p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
