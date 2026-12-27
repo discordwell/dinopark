@@ -103,6 +103,11 @@ export const LAND = {
   streamSlope: 0.62,
   /** Water stands this deep over a stream's bed. */
   waterMetres: 0.32,
+  /**
+   * 493 (playtest far-10, 2026-12-27, "shoulder against a wall and nothing there", its nearest to putting it down since the first crossroads): the water the open land ends at goes down under him. From `knees` deep on he goes slower the
+   * way it deepens, and not at all at `holds`; he does not duck in it; and from `lifts` on it bears him back the way he came, metres a second.
+   */
+  wade: { knees: 0.5, holds: 1.05, lifts: 0.8, back: 0.4 },
   /** An edge higher over your feet than this is not stepped up; lower, it is ground. */
   stepUp: 0.45,
   /** Dropping off an edge: metres a second down, and past `loud` metres the landing is heard as a run is. */

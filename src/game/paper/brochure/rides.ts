@@ -4,8 +4,10 @@
  */
 import type { PaperGlass, PaperRide, PaperTrack } from '../../../contract/paper.ts'
 import { lineInk } from '../../../assets/looks/brochure/gondola/index.ts'
+import { boxesOf } from '../labels.ts'
 import type { Box, SheetContext } from '../sheet.ts'
 import { INK } from './ink.ts'
+import { wayMark } from './marks.ts'
 
 /** Half the way between the cable out and the cable home, and from one cabin to the next. */
 const APART = 2.4, EVERY = 34
@@ -63,6 +65,12 @@ export function drawStation({ ctx, at }: SheetContext, ride: PaperRide, i: numbe
   ctx.fillStyle = lineInk[ride.ink.lamps]; ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke()
   ctx.restore()
   return { x: x - ROOF - 0.6, y: y - ROOF * 0.62 - 1.6, w: ROOF * 2 + 1.2, h: ROOF * 1.52 + 2.2 }
+}
+
+/** R402: the station his line goes down to the area's hall from, with the plate its boards show over its roof. */
+export function wayStation(c: SheetContext, ride: PaperRide, i: number): Box {
+  const box = drawStation(c, ride, i), [x] = c.at(ride.posts[i]!.at)
+  return boxesOf([box, wayMark(c.ctx, [x, box.y - 7], 'cable')])
 }
 
 /** A glass tunnel of his: a pale hall from fence to fence, its ribs across it, under whichever ride goes through. */

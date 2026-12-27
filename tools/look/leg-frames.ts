@@ -84,6 +84,14 @@ function eyeOf(name: string): Eye {
   }
   if (kind === 'mark') return fromAfar(land.stands.filter((s) => s.kind === 'mark')[n]!.at, Number(off ?? 45), 4)
   const slope = (p: P): P => ({ x: surfaceAt(g, p.x - 1.2, p.z) - surfaceAt(g, p.x + 1.2, p.z), z: surfaceAt(g, p.x, p.z - 1.2) - surfaceAt(g, p.x, p.z + 1.2) })
+  if (kind === 'shore') {
+    // The Nth water the land ends at (493), from the bank FAR metres short of where it holds him, straight out over it.
+    const w = land.ways.filter((x) => x.deep !== undefined)[n]
+    if (w === undefined) throw new Error('no such shore')
+    const k = Math.floor(w.at.length / 2), [a, b, q] = [w.at[k - 1]!, w.at[k + 1]!, w.at[k]!], l = Math.hypot(b[0] - a[0], b[1] - a[1]), back = w.half - 0.9 + Number(off ?? 0)
+    const sides = [1, -1].map((s) => ({ x: q[0] - ((b[1] - a[1]) / l) * s * back, z: q[1] + ((b[0] - a[0]) / l) * s * back })), near = (p: { x: number; z: number }): number => Math.min(...land.runs.filter((r) => r.kind === 'deep').map((r) => Math.hypot(r.a.x - p.x, r.a.z - p.z)))
+    return toward(sides.sort((x, y) => near(x) - near(y))[0]!, { x: q[0], z: q[1] }, 1.2)
+  }
   const steep = land.stands.filter((s) => s.kind === kind).map((s) => ({ s, down: slope(s.at) })).sort((a, b) => Math.hypot(b.down.x, b.down.z) - Math.hypot(a.down.x, a.down.z))
   const { s, down } = steep[n]!, l = Math.max(0.01, Math.hypot(down.x, down.z)), far = Number(off ?? 5)
   return toward({ x: s.at.x + (down.x / l) * far + 0.6, z: s.at.z + (down.z / l) * far }, s.at, 0.6)

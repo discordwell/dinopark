@@ -13,6 +13,8 @@ import { inside, middleOf, SIDES, type Site, type SitePen, type SiteZone } from 
 import { fromSegment, outOfWays, route, smooth, type Tiles } from './route.ts'
 
 const FLOOR = -LAND.cutMetres
+/** How round a yard's corners are, metres. */
+const YARD_ROUND = 2.5
 
 export interface Cuts {
   readonly pits: LandPit[]
@@ -52,7 +54,7 @@ export function dig(site: Site, tiles: Tiles): Cuts {
     }
     const yard = yardOf(site, zone, z, cuts)
     cuts.yards.push(yard)
-    cuts.pits.push({ id: `yard:${z}`, box: yard, y: FLOOR, round: 2.5 })
+    cuts.pits.push({ id: `yard:${z}`, box: yard, y: FLOOR, round: YARD_ROUND })
   })
   site.zones.forEach((zone, z) => {
     for (const p of zone.pens) if (p.hatch !== null && p.sunk) lane(site, tiles, cuts, z, p)
@@ -174,7 +176,9 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
   const { gate, out } = p.hatch!
   const yard = cuts.yards[z] ?? null
   const y = penY(p)
-  if (yard !== null && outOfBox(yard, 0, gate.at.x + out.x * 1.5, gate.at.z + out.z * 1.5) < 0) {
+  // On all its width: asked for its middle alone, a yard that ended in it left half of it before a wall of earth, and whoever came up in that pen stayed in it (the high land, island 1022, 2026-12-27).
+  const opens = (by: number): boolean => outOfBox(yard!, YARD_ROUND, gate.at.x + out.x * 1.5 - out.z * by, gate.at.z + out.z * 1.5 + out.x * by) < 0
+  if (yard !== null && [-1.5, 0, 1.5].every(opens)) {
     cuts.level.push({ ...gate.at, y: FLOOR })
     return
   }

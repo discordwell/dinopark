@@ -8,7 +8,7 @@ import { Cut, PI, type Press } from '../../src/assets/looks/brochure/ink.ts'
 import * as ways from '../../src/assets/looks/brochure/ways/index.ts'
 import { WAY_SHAPE, type WayHand } from '../../src/assets/looks/brochure/ways/seam.ts'
 import type { Light } from '../../src/assets/looks/brochure/press.ts'
-import { WAY_IDS, type WayIn } from '../../src/core/data/waysIn.ts'
+import { WAY_IDS, type WayBelow, type WayIn } from '../../src/core/data/waysIn.ts'
 
 const press = { night: true, stock: undefined } as unknown as Press
 const [dir = 'shots/ways', which = 'a', only] = process.argv.slice(2)
@@ -24,7 +24,13 @@ const stand = (o: Object3D, x: number, z = 0, yaw = 0, y = 0): Object3D => { con
 const S = { width: 960, height: 540, fov: 64 }
 const look = (name: string, view: Omit<View, 'width' | 'height' | 'fov'> & { fov?: number }, things: readonly Object3D[]): void => shoot(`${dir}/${name}.png`, [...things], { ...S, light: 'night', ...view })
 
-for (const way of (only?.split(',') ?? WAY_IDS) as WayIn[]) {
+const asked = (only?.split(',') ?? WAY_IDS) as WayIn[]
+for (const way of asked) {
+  const sign = cut((m) => hand.sign(m, way), `${way} sign`, 420)
+  look(`${way}-sign`, { eye: [5, 1.62, 13], at: [0, 3, 0], lamps: set(hand.signLamps(way)), fov: 40 }, [sign])
+  look(`${way}-sign-far`, { eye: [10, 1.62, 60], at: [0, 3, 0], lamps: set(hand.signLamps(way)), fov: 40 }, [sign])
+}
+for (const way of asked.filter((w): w is WayBelow => w !== 'cable')) {
   const kinds = [0, 1, 3, 2, 0, 1], { high } = WAY_SHAPE[way], eye = way === 'nest' ? 0.85 : 1.62
   // The foot stands at x 4 (its front to the passage, which runs from there to -X), then six bays, the turn, and two bays more.
   const passage = [stand(cut((m) => hand.foot(m, way), `${way} foot`, 2200), 4, 0, -PI / 2), ...kinds.map((k, i) => stand(cut((m) => hand.bay(m, way, k), `${way} bay ${k}`, 900), 0.5 - 4 * i)), stand(cut((m) => hand.corner(m, way, true), `${way} corner`, 900), -23.1, 0, PI)]
@@ -45,7 +51,4 @@ for (const way of (only?.split(',') ?? WAY_IDS) as WayIn[]) {
   mouth.pose(0, 0); look(`${way}-mouth-far`, { eye: [4, 1.62, 9], at: [0, 0.6, 0], lamps: set(hand.mouthLamps(way)), fov: 40 }, [mouth.root])
   const door = hand.door(press, way); said(door.root, `${way} door`, 800)
   for (const share of [0, 0.5]) { door.pose(share, 0); look(`${way}-door-${share * 10}`, { eye: [1.5, 1.62, 5.5], at: [0, 2, 0], lamps: set(hand.doorLamps(way)) }, [door.root]) }
-  const sign = cut((m) => hand.sign(m, way), `${way} sign`, 420)
-  look(`${way}-sign`, { eye: [5, 1.62, 13], at: [0, 3, 0], lamps: set(hand.signLamps(way)), fov: 40 }, [sign])
-  look(`${way}-sign-far`, { eye: [10, 1.62, 60], at: [0, 3, 0], lamps: set(hand.signLamps(way)), fov: 40 }, [sign])
 }

@@ -38,6 +38,7 @@ import { stridesOn } from './bigShown.ts'
 import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
 import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
+import { JEEP } from '../../data/journey.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
@@ -1220,7 +1221,7 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
   const att = attentionOf(t, a)
   if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
-  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes)
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes, t.input.chair)
   if (place === null) return null
   const { watches, ...rest } = a
   const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest
@@ -1306,7 +1307,7 @@ function windup(t: Tick, a: Actor, mode: 'swing' | 'alert', seconds: number): Ac
 /** R139: seconds from now until a tell given at `toldAt` lets a hit land; R182, a growl's seconds (longer unseen). */
 function tellLeft(t: Tick, a: { readonly toldAt?: TickNo; readonly toldSeen?: true }): number {
   if (a.toldAt === undefined) return 0
-  const asks = t.growls ? growlAsks(a.toldSeen === true) : STRIKE_WARNING.tellSeconds
+  const asks = t.growls ? growlAsks(t, a.toldSeen === true) : STRIKE_WARNING.tellSeconds
   return Math.max(TICK_SECONDS, asks - ((t.input.tick as number) - (a.toldAt as number)) / TICK_HZ)
 }
 
@@ -1441,10 +1442,10 @@ function under(x: Actor | HeadlineState): boolean {
 }
 
 /** Its growl stands at tick `tick`: given, not spent by a bite before `bite`, not gone stale (unless its attack is under way). */
-function growling(x: Actor | HeadlineState, tick: number, bite: number | undefined): boolean {
+function growling(t: Pick<Tick, 'player'>, x: Actor | HeadlineState, tick: number, bite: number | undefined): boolean {
   if (x.toldAt === undefined || ('mode' in x && x.mode === 'dead')) return false
   if (bite !== undefined && (x.toldAt as number) <= bite) return false
-  return under(x) || (tick - (x.toldAt as number)) / TICK_HZ <= growlAsks(x.toldSeen === true) + ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON
+  return under(x) || (tick - (x.toldAt as number)) / TICK_HZ <= growlAsks(t, x.toldSeen === true) + ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON
 }
 
 /**
@@ -1454,12 +1455,12 @@ function growling(x: Actor | HeadlineState, tick: number, bite: number | undefin
  */
 function strikeOff(t: Tick, by: ActorId | 'headline', was: Actor | HeadlineState, now: Actor | HeadlineState): void {
   const tick = t.input.tick as number
-  if (!growling(was, tick - 1, t.input.lastBite as number | undefined)) return
+  if (!growling(t, was, tick - 1, t.input.lastBite as number | undefined)) return
   if ('mode' in now && now.mode === 'dead') return
   if (t.hits.some((h) => h.by === by)) return
   const again = t.events.findIndex((e) => e.kind === 'tell' && e.by === by)
   const bitten = t.hits.length > 0 ? tick : (t.input.lastBite as number | undefined)
-  if (again < 0 && growling(now, tick, bitten)) return
+  if (again < 0 && growling(t, now, tick, bitten)) return
   const off: BreachEvent = { kind: 'strikeOff', by, at: now.at }
   if (again < 0) t.events.push(off)
   else t.events.splice(again, 0, off)
@@ -1488,7 +1489,7 @@ function unframed(t: Tick, a: Actor): Actor {
  */
 function warned(t: Tick, a: Telling, under = false): boolean {
   // R182 (1): under the growl's rule, its growl given (since the last bite, not gone stale) the seconds it asks ago.
-  if (t.growls) return fresh(t, a, under) && ((t.input.tick as number) - (a.toldAt as number)) / TICK_HZ >= growlAsks(a.toldSeen === true) - EPSILON
+  if (t.growls) return fresh(t, a, under) && ((t.input.tick as number) - (a.toldAt as number)) / TICK_HZ >= growlAsks(t, a.toldSeen === true) - EPSILON
   const framed = a.framed
   if (framed === undefined || (framed.at as number) < (t.input.tick as number) - 1) return false
   return framed.seconds >= STRIKE_WARNING.framedSeconds - EPSILON
@@ -1498,7 +1499,7 @@ function warned(t: Tick, a: Telling, under = false): boolean {
 type Telling = { readonly toldAt?: TickNo; readonly toldSeen?: true; readonly framed?: Framed; readonly at: Vec2 }
 
 /** R182 (1): the seconds a growl asks before its bite: longer out of your view. */
-const growlAsks = (seen: boolean): number => (seen ? ANIMAL_UNSEEN.growlSeenSeconds : ANIMAL_UNSEEN.growlUnseenSeconds)
+const growlAsks = (t: Pick<Tick, 'player'>, seen: boolean): number => Math.max(t.player.jeep === undefined ? 0 : JEEP.sits.growls, seen ? ANIMAL_UNSEEN.growlSeenSeconds : ANIMAL_UNSEEN.growlUnseenSeconds)
 
 /**
  * R182 (1): its growl stands: given since the last bite, and not more than its seconds and `growlHoldsSeconds` ago, or
@@ -1508,7 +1509,7 @@ function fresh(t: Tick, a: Telling, under = false): boolean {
   if (a.toldAt === undefined) return false
   if (t.input.lastBite !== undefined && (a.toldAt as number) <= (t.input.lastBite as number)) return false
   if (under) return true
-  return ((t.input.tick as number) - (a.toldAt as number)) / TICK_HZ <= growlAsks(a.toldSeen === true) + ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON
+  return ((t.input.tick as number) - (a.toldAt as number)) / TICK_HZ <= growlAsks(t, a.toldSeen === true) + ANIMAL_UNSEEN.growlHoldsSeconds + EPSILON
 }
 
 /**
@@ -1524,7 +1525,7 @@ function told<A extends Telling>(t: Tick, by: ActorId | 'headline', a: A): A {
   }
   if (fresh(t, a) || t.resting) return a
   const seen = inFrame(t, a.at, a), soon = seen || (by !== 'headline' && (t.input.busy === true || springs(t, t.input.actors[by])))
-  t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(soon), seen })
+  t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(t, soon), seen })
   const { toldSeen: _was, ...rest } = a
   return { ...rest, toldAt: t.input.tick, ...(soon ? { toldSeen: true as const } : {}) } as A
 }

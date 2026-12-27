@@ -41,6 +41,8 @@ export interface LandWay {
   readonly at: readonly LandPoint[]
   /** Half its width, metres. */
   readonly half: number
+  /** 493, of water: its bed goes on down inside its edge at the slope of its banks, so many metres more. Absent: it is level, and one wades it. */
+  readonly deep?: number
 }
 
 /** A sunk floor with a wall round it: a pen behind its ha-ha, the keepers' yard (`yard:<zone>`), a ditch's end. */

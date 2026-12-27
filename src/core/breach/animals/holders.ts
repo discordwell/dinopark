@@ -18,6 +18,7 @@ import { aloft } from '../aloft.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
 import { glassAt } from '../tunnels.ts'
 import type { HomePlace } from '../atHome.ts'
+import { chairPlace } from '../underChair.ts'
 import { trainPlace, type Rumble } from './alongside.ts'
 import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
@@ -47,11 +48,14 @@ export interface KeptPlace {
 }
 
 /** A pen's large animal as it goes to its fence for a train (R326), waits at a hatch, or as its pen's night has it: lying, on its round. Null for any other animal, a pair's with them. */
-export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor, tick: number, trains?: readonly Rumble[], homes?: readonly HomePlace[]): KeptPlace | null {
+export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor, tick: number, trains?: readonly Rumble[], homes?: readonly HomePlace[], chair?: AnimalTickInput['chair']): KeptPlace | null {
   if (level.rooms === undefined || rooms === undefined || a.pack !== null) return null
   const pace = speedOf(a.kind)
   const beside = trainPlace(level, trains, a)
   if (beside !== null) return beside
+  // R402: he hangs over its ground in the cabin of the cable.
+  const under = chairPlace(level, chair, a)
+  if (under !== null) return { at: under.at, pace: Math.min(pace, 4), does: 'guards', toward: under.toward }
   // R389: he whose animal it is stands at its fence.
   const his = homes?.find((h) => h.pen === a.pen)
   if (his !== undefined) return { at: his.at, pace: Math.min(Math.max(pace, 3.8), his.pace), does: his.eats === true ? 'eats' : 'listens', toward: his.toward }

@@ -425,7 +425,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: b.tick,
-    ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
+    ...(b.cables === undefined ? {} : { cables: stoodStill(level, b.cables, b.tick) }),
     ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: arrived === undefined ? mapNightAtTheDoor(b.mapNight, b.tick) : { ...mapNightAtTheDoor(b.mapNight, b.tick), gun: arrived.gun, ...(arrived.holstered === undefined ? {} : { holstered: arrived.holstered }) } }),

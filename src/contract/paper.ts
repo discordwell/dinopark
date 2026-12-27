@@ -121,7 +121,8 @@ export interface PaperGround {
 /** R294: a gondola of the player's, as part of his park: its name, its posts in order (a tower where it is no station), and its colours (src/core/data/gondola.ts LINE_INKS). */
 export interface PaperRide {
   readonly name: string
-  readonly posts: readonly { readonly at: Vec2; readonly station: boolean }[]
+  /** `way`: R402, the station from which it goes down to the area's hall. */
+  readonly posts: readonly { readonly at: Vec2; readonly station: boolean; readonly way?: true }[]
   readonly ring: boolean
   readonly ink: OwnLine['ink']
 }

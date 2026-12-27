@@ -10,13 +10,14 @@ import type { BreachSnapshot } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { HandsState } from './ownHands.ts'
+import type { Joke } from './houses.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
-import type { WayIn } from '../core/data/waysIn.ts'
+import type { WayBelow } from '../core/data/waysIn.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
 
@@ -51,7 +52,7 @@ export interface RoomHatch {
   /** home/rooms: the tunnel turns a right angle here on its way from the mouth to the ladder. Absent: it runs straight. */
   readonly bend?: Vec2
   /** R402: it is no hatch but the area's own way down to its hall, and this is which (src/core/data/waysIn.ts). Absent: a hatch, its ladder and its tunnel. */
-  readonly own?: WayIn
+  readonly own?: WayBelow
   /**
    * The keeper's gate in the pen's fence, on the side nearest the hatch: its middle on the fence line, the yaw its face
    * looks out of the pen (as PlayerState.yaw), and the two points E puts you at, a step inside and a step outside.
@@ -270,6 +271,8 @@ export interface TrolleyNight {
   readonly rolled: number
   /** The tick its bar began to go over to the other end. Absent: it did not, or has long. */
   readonly swings?: Tick
+  /** R415: he has ridden one tonight, and this one goes faster. */
+  readonly again?: true
   /** It shrieks on the rails, braked or in the corner. */
   readonly shrieks?: true
   /** What happens on this ride, where along the tunnel, since when, and when it was over (what lay on the rails is out of the way). */
@@ -316,6 +319,8 @@ export interface RoomsNight {
   readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number }
   /** R402: the area's own way down. Absent: it has none, or he has not been in it. */
   readonly way?: WayNight
+  /** R402: he was let down into the hall he is in by the high land's cable, and came by none of its doors. Absent: he did. */
+  readonly lift?: true
   /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
   readonly turns?: { readonly since: Tick; readonly goes?: true }
   /** E, down still, has done something already: held on it opens no gate as well. */
@@ -324,6 +329,8 @@ export interface RoomsNight {
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
+  /** R415: the houses' jokes he has been near, by the mover that told each here; empty: another area's did. Absent: none yet. */
+  readonly jokes?: Partial<Readonly<Record<Joke, string>>>
   /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
   readonly hip?: { readonly misses: number; readonly last: Tick }
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
@@ -361,7 +368,7 @@ export type RoomsEvent =
    * R402, in an area's own way down: one that sleeps lifts its head, wakes, throws him down with its wing, or goes over his back; the heap's mother stamps over him; a hunter comes on the boards, has its head in at a hole,
    * has his arm, or lets it be; a small one goes after him.
    */
-  | { readonly kind: 'way'; readonly way: WayIn; readonly what: 'lifts' | 'wakes' | 'wing' | 'passes' | 'mother' | 'comes' | 'head' | 'bites' | 'lets' | 'after'; readonly at: Vec2; readonly by?: PackSpecies }
+  | { readonly kind: 'way'; readonly way: WayBelow; readonly what: 'lifts' | 'wakes' | 'wing' | 'passes' | 'mother' | 'comes' | 'head' | 'bites' | 'lets' | 'after'; readonly at: Vec2; readonly by?: PackSpecies }
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
   /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */

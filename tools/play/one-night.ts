@@ -25,6 +25,10 @@ import type { Actor, BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
 import type { PackId, Seed } from '../../src/contract/ids.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { eyeOf, seenShare, topOfYou } from '../../src/core/ground/sight.ts'
 import { huntsBySight } from '../../src/core/breach/sight.ts'
@@ -143,6 +147,12 @@ function runner(): NightPolicy {
 const LEFT_OUT: readonly string[] = (process.argv.find((a) => a.startsWith('--without='))?.slice(10) ?? '').split(',')
 
 export function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
+  // The night across the island (R339): `leg0` its landing, `leg1` the road out of it, `leg2` the next area and so on, of the island a scripted player has built in twenty days.
+  const leg = /^leg(\d+)$/.exec(place)
+  if (leg !== null) {
+    const isle = playIsle(seed ?? 1, landingZoo(seed ?? 1), 'sensible', 20, { desk: 'good' }).isle, first = layLeg(isle, startJourney(isle))
+    try { return { act: leg[1] === '0' ? first : onToLeg(isle, first, Number(leg[1])), seed: seed ?? 1 } } catch { return null }
+  }
   if (place === 'coaster') {
     const n = seed ?? 1, [who, days] = ([['careful', 11], ['optimiser', 14], ['follower', 16]] as const)[n % 3]!
     const { park } = playRunning(n, who, { days, leaves: true, lines: 'good', coasters: 'good' }).run

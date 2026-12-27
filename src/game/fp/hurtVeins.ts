@@ -15,8 +15,9 @@ const STRONG = 9
 const DRAWS = 4
 /** Drawn back, its haze is only so far in from the edge, in shares of its depth (R372: a wound lasts till he has seen to it, for minutes). */
 const EDGE = [0.06, 0.34] as const
-/** R377 (far-6, 227: "fear for five minutes and a nuisance after that"): after so long, over so long, only a thin edge of it is left; it comes back as it was, with his heart, while he knows of something near him. */
-const THINS = [120, 128] as const
+/** R377 (far-6, 227: "fear for five minutes and a nuisance after that"): after so long, over so long, only a thin edge of it is left; it comes back as it was, with his heart, while he knows of something near him.
+ * 479 (far-10, 2026-12-27: "red veins all round the picture 40 s, too much for me as a picture, but clear"): after half a minute, where it was two. */
+const THINS = [30, 38] as const
 const THIN = { edge: [0, 0.16], reach: 0.42, strength: 0.4 } as const
 /** How quickly it is back, and how slowly it goes again, seconds. */
 const COMES = 0.9
