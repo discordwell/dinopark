@@ -37,7 +37,8 @@ function sceneOf(camp: CampOut, time: number): Scene {
   const { kind, after, third } = camp
   switch (kind) {
     case 'kettle': return {
-      people: [{ who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, { who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }, ...(third ? [{ who: 'third', clip: 'sit', x: 0.1, z: -0.98, turn: 0.05, after: 3.1 } as const] : [])],
+      // In the order of their lines (core/view/campWords.ts).
+      people: [{ who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }, { who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, ...(third ? [{ who: 'third', clip: 'sit', x: 0.1, z: -0.98, turn: 0.05, after: 3.1 } as const] : [])],
       things: [
         still('kettle'), day('stool:0', CAMP_DAY.stool, { x: -1.02, z: -0.14, turn: 0.95 }), day('stool:1', CAMP_DAY.stool, { x: 1.06, z: -0.18, turn: -0.95 }),
         ...(third ? [day('stool:2', CAMP_DAY.stool, { x: 0.1, z: -1.02, turn: 0.05 }), day('mug', CAMP_DAY.mug, { x: 0.4, z: -0.16, up: 0.312 })] : []),
