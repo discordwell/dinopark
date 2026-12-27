@@ -19,7 +19,6 @@ export const plain: LiftHand = {
     m.box(coal, C.x, 0.55, -1.33, 0.46, 1.1, 0.14)
     m.box(STEEL, C.x, C.y, -1.27, 0.3, 0.3, 0.1)
   },
-  worksLamps: (lit) => (lit ? [[L.x, L.y, L.z, 3.2, undefined, 'torch']] : []),
   brake(m) { m.box(STEEL, 0, 0.3, 0, 0.05, 0.6, 0.05); m.box('#ed4034', 0, 0.6, 0, 0.16, 0.06, 0.06) },
   crank(m) { m.box(STEEL, 0.15, 0, 0, 0.36, 0.05, 0.04); m.box('#ed4034', 0.3, 0, 0.09, 0.05, 0.05, 0.16) },
   house(m, { wheel: [x, z], floor, cable, inks }) {
@@ -34,9 +33,13 @@ export const plain: LiftHand = {
     m.box(DARK, 0, -0.32, 0, 3.6, 0.04, 3.6)
     m.post(inks.towers, x, cable / 2, z, 0.34, cable, 0.26, 8)
     m.at([x, 0, z], 0, () => m.lathe((_, j) => (j % 2 ? inks.towers : coal), [[cable - 0.16, CABLE.gaugeM - 0.32, CABLE.gaugeM - 0.32], [cable - 0.05, CABLE.gaugeM, CABLE.gaugeM], [cable + 0.05, CABLE.gaugeM, CABLE.gaugeM], [cable + 0.16, CABLE.gaugeM - 0.32, CABLE.gaugeM - 0.32]], 20))
+    const { x: lx, y: ly, z: lz } = HOUSE.lamp
+    m.beam(coal, [H, high, H], [lx, ly + 0.2, lz], 0.06)
+    m.surface = tile.lit
+    m.lathe('#ffe2a0', [[ly - 0.12, 0.06, 0.06, lx, lz], [ly, 0.13, 0.13, lx, lz], [ly + 0.12, 0.08, 0.08, lx, lz]], 8)
+    m.surface = tile.enamel
     void floor
   },
-  houseLamps: () => [[-HOUSE.half, HOUSE.walls + 0.3, -HOUSE.half, 4.5, undefined, 'sodium']],
   well(m, long) {
     for (let k = 0; k < 4; k++) m.at([0, 0, 0], (k * PI) / 2, () => m.quad(k % 2 ? STONE : '#434f52', [-1.75, -long, -1.75], [1.75, -long, -1.75], [1.75, 0, -1.75], [-1.75, 0, -1.75]))
   },

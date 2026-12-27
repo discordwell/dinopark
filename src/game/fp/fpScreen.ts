@@ -457,7 +457,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         if (without.includes('coasters')) for (const piece of coasters.pieces) piece.visible = false
         if (without.includes('tunnels')) for (const piece of tunnels.pieces) piece.visible = false
       }
-      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
+      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch') && !DOWN_THE_SHAFT.test(object.name)) {
         object.visible = false
         overhead.add(object)
       }
@@ -604,6 +604,8 @@ function bySquare(runs: readonly RailCap[]): RailCap[][] {
 
 /** Branch home/room-art: what stands lower than this is under the ground. */
 const UNDER_METRES = -1
+/** R402: what is over that all the same: the shaft of the high land's hall and the cabin that comes down it, which are in the frame under the ground for nobody else (core/view/liftView.ts). */
+const DOWN_THE_SHAFT = /^(line\.|coaster\.head$)/
 
 /**
  * home/paper-map (R240): the frame while the printed map is the hands' own (src/game/paper/held.ts): the night draws no map

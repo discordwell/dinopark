@@ -21,8 +21,8 @@ export const LIFT = {
   /** The hall lies so much deeper than others do, so that he is a while in the shaft; and how high over its floor that shaft opens (looks/brochure/halls/a-high.ts). */
   deeper: 6,
   opens: 7.8,
-  /** The house over the shaft: half of it, its walls, and the pole of the wheel. */
-  shaft: { half: 2.55, walls: 3.1, thick: 0.16, pole: 0.35, level: 5.5 },
+  /** The house over the shaft: half of it, its walls, and the pole of the wheel; and its one lamp, in the hall's own frame (data/halls.ts), over the ground. */
+  shaft: { half: 2.55, walls: 3.1, thick: 0.16, pole: 0.35, level: 5.5, lamp: { x: 2.3, y: 3.5, z: 2.3 } },
   /** The old lift's cabins and colours, where he hung no line anywhere. */
   old: { cabin: 'chair', cabins: 5, ink: { cabins: 'gold', towers: 'cream', lamps: 'orange' } },
 } as const

@@ -21,7 +21,7 @@ const liftWorks: LitDef = define('line.works', (press, variant) => {
   hangs.position.y = CABLE.hangM
   root.add(hangs)
   return instance(root, { on: 1, open: 1, dead: 1, hold: 1 }, (clip, t) => { const { across, along } = swayOf(clip, t); hangs.rotation.set(along, 0, across) })
-}, (_clip, _t, variant) => hand.worksLamps(variant === 1).map((l) => [...l]))
+})
 
 /** What his hand moves of them: variant 0 the brake's lever, 1 the crank; `hold` turns it, by radians. */
 const liftHandle: LitDef = define('line.handle', (press, variant) => {

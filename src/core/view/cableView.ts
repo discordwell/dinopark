@@ -20,7 +20,7 @@ import { cabinNow } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
-import { LIFT_CABIN, liftClip, liftLamp } from './liftView.ts'
+import { LIFT_CABIN, liftClip, liftLamp, shaftLamp } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** Cabins farther than this are not in the frame. */
@@ -65,7 +65,7 @@ export function cableLamps(level: BreachLevel, b: BreachState): LampView[] {
     const n = b.cables![i]!, at = cabinNow(c, n, n.cabin), lit = cabinLit(n, n.cabin)
     return [
       ...c.stations.map((s, j) => ({ key: `lamp:own:deck:${i}:${j}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' as const }, ...far(s.lamp) })),
-      ...(n.chair !== undefined ? liftLamp(level, b).map((l) => ({ ...l, ...far({ x: l.at.x, y: l.lightY!, z: l.at.z }) })) : lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
+      ...(n.chair !== undefined ? [...liftLamp(level, b), shaftLamp(level, b)!].map((l) => ({ ...l, ...far({ x: l.at.x, y: l.lightY!, z: l.at.z }) })) : lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
     ]
   })
 }

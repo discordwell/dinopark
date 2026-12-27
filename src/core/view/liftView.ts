@@ -22,8 +22,8 @@ import { entity, v3 } from './parkPlan.ts'
 export const LIFT_CABIN = 256
 /** The brake's lever: how far it leans back while it holds and forward when it is off, radians; its axle under the hand; the crank's turns to the whole of its winding. */
 const BRAKE = { on: -0.42, off: 0.5, axle: 0.6 } as const, CRANK_TURNS = 5
-/** The head it wears: before its front, and so large. */
-const HEAD = { out: 0.35, low: -0.35, scale: 0.72 } as const
+/** The head it wears: before its front, so large, and so low that he looks out over it (seen on the page: a frill stood in the middle of everything). */
+const HEAD = { out: 0.3, low: -0.75, scale: 0.66 } as const
 
 export interface LiftNow { readonly line: number; readonly c: LiftLine; readonly n: CableNight }
 /** The line of this night that is the high land's way, and how it is with it now. */
@@ -68,6 +68,14 @@ export function liftLamp(level: BreachLevel, b: BreachState): LampView[] {
   if (now === null || !now.n.chair!.lit) return []
   const { c, n, line } = now, { clip, since } = liftClip(n), pose = cabinNow(c, n, n.cabin), at = hung(pose, swayOf(clip, since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : b.tick / TICK_HZ), HANDS.lamp.x, HANDS.lamp.y, HANDS.lamp.z)
   return [{ key: `lamp:own:cabin:${line}`, at: v3(at.x, pose.y, at.z), lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' } }]
+}
+
+/** The one lamp on the house over the shaft, which burns all night. */
+export function shaftLamp(level: BreachLevel, b: BreachState): LampView | null {
+  const now = liftNow(level, b)
+  if (now === null) return null
+  const { shaft: s } = now.c.lift, { x, y, z } = LIFT.shaft.lamp, [sin, cos] = [exact.sin(s.facing), exact.cos(s.facing)], at = { x: s.at.x + x * cos + z * sin, z: s.at.z - x * sin + z * cos }
+  return { key: 'lamp:own:shaft', at: v3(at.x, s.y, at.z), lightY: s.y + y, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'sodium' } }
 }
 
 /** Under the ground: the shaft over the hall, always; and the cabin with what is in it while it is down there. */
