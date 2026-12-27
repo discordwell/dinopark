@@ -2,8 +2,8 @@
  * What a death by night costs him (R436): over scripted nights, for each death there was and for every ten seconds of play as if he had died then,
  * the seconds of play and the metres walked since the moment he wakes at.
  *
- *   node tools/play/wayBack.ts <way of ways.ts> <seed> [days=16] [minutes=120]    a row for each such moment, then the night's own (`night`)
- *   node tools/play/wayBack.ts --table FILE...                                    the table of such rows, by kind of leg
+ *   node tools/play/wayBack.ts <way of ways.ts> <seed> [days=16] [minutes=120] [--old]    a row for each such moment, then the night's own (`night`); --old: as he woke before R436
+ *   node tools/play/wayBack.ts --table FILE...                                            the table of such rows, by kind of leg
  *
  * Play that was undone by a death counts once: who wakes with four minutes behind him has four, however often he died there.
  */
@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
+import { REACHED } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { playNight } from './ways.ts'
 
@@ -84,6 +85,7 @@ function table(files: readonly string[]): void {
 
 if (process.argv[2] === '--table') table(process.argv.slice(3))
 else {
-  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv
+  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((a) => a !== '--old')
+  if (process.argv.includes('--old')) (REACHED as { on: boolean }).on = false
   played(way as Parameters<typeof playNight>[2], Number(seed), Number(days), Number(minutes))
 }

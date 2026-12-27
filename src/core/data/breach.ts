@@ -299,7 +299,7 @@ export const WAKE = {
  * the gate would give him if that is less. Undo: `on` false.
  */
 export const REACHED = {
-  on: true,
+  on: true as boolean,
   near: { hut: 7, camp: 8, jeep: 5, fork: 10, gate: 7, hatch: 4, house: 14, bridge: 8, stall: 6, mark: 10, lamp: 7, sign: 6, flags: 5, table: 5 },
   wide: { after: 45, times: 2.5 },
   keeps: 4,
