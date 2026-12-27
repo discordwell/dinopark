@@ -11,7 +11,7 @@ import { PLAYER } from '../data/breach.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import type { Blocks } from '../geom/move.ts'
 import { sillsOf } from '../ground/sills.ts'
-import type { World } from '../ground/world.ts'
+import { isEdge, type World } from '../ground/world.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
@@ -39,6 +39,7 @@ export const bearsHim = (w: World, c: Collider, feet: number): boolean => (stand
 export function getsOver(w: World, c: Collider, ground: number): boolean {
   const top = topOf(c)
   if (sillsOf(w).has(c)) return top <= ground + P.over + 1e-6
+  if (isEdge(c)) return top <= ground + HEIGHTS.clamber.looksOver + 1e-6
   if (!standsAbout(c)) return false
   if (top <= ground + HEIGHTS.clamber.metres) return true
   // 452: and a house's desks and counters, which are as low cover as any (far-10: four seconds between a pillar and the hotel's).
