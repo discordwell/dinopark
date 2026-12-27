@@ -19,6 +19,8 @@ const args = process.argv.slice(2)
 const opt = (name: string, or: string): string => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1]! : or)
 const out = resolve(args[0] ?? '.audit/loading-film')
 mkdirSync(out, { recursive: true })
+// The film tool's own encoder is a Mac's.
+if (process.platform !== 'darwin') process.env.FILM_CODEC ??= 'libx264'
 const live = { empty: 0, one: 1, two: 2 }[opt('from', 'empty')] ?? 0
 const ticks = (seconds: string): number => Math.round(Number(seconds) * TICK_HZ)
 /** Ticks before R goes down: the night has come up by then. */
