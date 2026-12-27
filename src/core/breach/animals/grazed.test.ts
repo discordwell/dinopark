@@ -35,7 +35,7 @@ const TICK = 9000, PACE = 7, ground = groundAt(level, open), pack = level.packs.
 /** Its other, and what else there is, a good way off. */
 const mate: Actor = { id: 1, kind: 'velociraptor', at: { x: open.x + 9, z: open.z - 9 }, facing: 0, mode: 'prowl', timer: 0, rounds: 1, pack, pen: null, cause: null, prowl: { does: 'goes', since: TICK - 90 } } as unknown as Actor
 /** A raptor that runs by from his left to his right, seven metres before him, where it is `ago` ticks before he fires. */
-const runs = (ago: number): Actor => ({ ...mate, id: 0, at: { x: open.x - (ago / TICK_HZ) * PACE, z: open.z - 7 }, feet: ground, facing: -Math.PI / 2 }) as Actor
+const runs = (ago: number): Actor => ({ ...mate, id: 0, at: { x: open.x - (ago / TICK_HZ) * PACE, z: open.z - 7 }, feet: ground, facing: -Math.PI / 2, prowl: { does: 'runs', since: TICK - 90 } }) as Actor
 
 function at(yaw: number, pitch: number, two = false): BreachAct {
   const { breach: b } = night, others = two ? [mate] : []
@@ -122,7 +122,18 @@ describe('one with a round in its tail', () => {
     expect(later.breach.actors[1]!.pack).toBe(pack)
   })
 
-  it('is one of its pair again after some minutes, and leaves the first bite to the other', () => {
+  it.each([[true, 1], [false, 0]] as const)('back with the other it leaves the first spring to that, though he has it before his eyes (a round in it: %s)', (hurt, first) => {
+    // The one with id 0 stands in the middle of his look, the other to the side of it.
+    const stage = at(0, 0, true), b = stage.breach, comes = (a: Actor, x: number): Actor => { const { prowl: _p, ...rest } = a; return { ...rest, at: { x: open.x + x, z: open.z - 7 }, feet: ground, facing: Math.PI, mode: 'stalk' } }
+    const [one, other] = [comes(b.actors[0]!, 0), comes(b.actors[1]!, 3)]
+    const actors = [hurt ? { ...one, grazed: { where: 'tail' as const, at: b.tick, times: 1, drops: [] } } : one, other]
+    const prowl = b.prowl!.map((m) => ({ ...m, knows: 'coming' as const, since: (TICK - 90) as typeof b.tick, hadYou: b.tick, sure: 1 }))
+    let springs: number | undefined
+    on({ ...stage, breach: { ...b, actors, prowl, shotTrail: [], attention: actors.map(() => ({ state: 'hostile' as const, seconds: 30, by: 'sight' as const, noticed: 5 })) } }, 8, ({ breach }) => { springs ??= breach.actors.find((a) => a.mode === 'crouch' || a.mode === 'leap')?.id })
+    expect(springs).toBe(first)
+  })
+
+  it('is one of its pair again after some minutes', () => {
     const act = on(fires(at(...onIt(TAIL), true)).act, 14), b = act.breach, far = { ...act, breach: { ...b, player: { ...b.player, at: { x: open.x, z: open.z + 60 }, feet: groundAt(level, { x: open.x, z: open.z + 60 }) } } }
     const a = far.breach.actors[0]!, soon = { ...far, breach: { ...far.breach, actors: far.breach.actors.map((x) => (x.id === 0 ? { ...a, grazed: { ...a.grazed!, away: { ...a.grazed!.away!, back: (far.breach.tick + TICK_HZ) as typeof b.tick } } } : x)) } }
     expect(((a.grazed!.away!.back as number) - TICK) / TICK_HZ).toBeGreaterThanOrEqual(GRAZE.back.seconds[0] - 1)
