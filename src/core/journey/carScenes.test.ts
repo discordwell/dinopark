@@ -95,8 +95,12 @@ describe('the third', () => {
     const at = one(d.act).at, horn = goes(d.act, 0.2, { fire: true }), waits = goes(horn.act, 12, {})
     expect(one(waits.act).at).toEqual(at)
     expect(waits.act.breach.hurt).toBeUndefined()
-    const free = { ...waits.act.breach.jeeps![0]!.feeds! }
-    expect(free.free).toBeUndefined()
+    expect(waits.act.breach.jeeps![0]!.feeds!.free).toBeUndefined()
+    // On foot beside the car, the rifle in his hands: one round, into the air.
+    const { jeep: _, ...afoot } = waits.act.breach.player, by = onJeep(n, JEEP.door)
+    const shoots = goes({ ...waits.act, breach: { ...waits.act.breach, player: { ...afoot, at: by, feet: groundAt(act.level, by), yaw: n.yaw + Math.PI, pitch: 0.4 } } }, 1.5, { fire: true })
+    expect(shoots.events.some((e) => e.kind === 'shot')).toBe(true)
+    expect(shoots.act.breach.jeeps![0]!.feeds!.free).toBe(true)
   })
   it('leaves a way round it on either hand', () => {
     const { level } = d.act, beyond = onJeep(n, { ahead: 22, right: 0 }), high = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
