@@ -1,3 +1,4 @@
+import { square } from '../geom/exactMath.ts'
 import { HEART, SQUARE_M, zoneOf, type HeartId, type Kind } from './areas.ts'
 /** The roads as they run on the island, round the areas and up to each one's halt, metres: the day's picture has them (game/areas/areasScene.ts) and so has the night's second sheet (paper/isle.ts). */
 export const ISLE_ROADS: readonly (readonly (readonly [x: number, z: number])[])[] = [
@@ -32,7 +33,7 @@ export function isleRoads(ids: readonly (HeartId | 'town')[]): readonly (readonl
     const [x, z] = haltAt(id)
     let best = { d: Infinity, x, z }
     for (const l of ISLE_ROADS) for (let i = 1; i < l.length; i++) {
-      const [ax, az] = l[i - 1]!, [bx, bz] = l[i]!, k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))), p = { x: ax + (bx - ax) * k, z: az + (bz - az) * k }, d = (p.x - x) ** 2 + (p.z - z) ** 2
+      const [ax, az] = l[i - 1]!, [bx, bz] = l[i]!, k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (square(bx - ax) + square(bz - az)))), p = { x: ax + (bx - ax) * k, z: az + (bz - az) * k }, d = square(p.x - x) + square(p.z - z)
       if (d < best.d) best = { d, ...p }
     }
     return [[[x, z], [best.x, best.z]] as const]

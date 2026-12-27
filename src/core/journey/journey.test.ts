@@ -166,8 +166,8 @@ describe('the night across the island', () => {
     expect(first % 100_000, 'three, the first under his hands').toBe(3)
     expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)
     // Whose each is, the one under his hands after those he has seen to.
-    expect(Math.floor(first / 100_000)).toBe(name('landing') + 10 * name('stables') + 100 * name('hatchery'))
-    expect(Math.floor(last / 100_000)).toBe(name('landing') + 10 * name('hatchery') + 100 * name('stables'))
+    expect(Math.floor(first / 100_000)).toBe(name('landing') + 100 * name('stables') + 10_000 * name('hatchery'))
+    expect(Math.floor(last / 100_000)).toBe(name('landing') + 100 * name('hatchery') + 10_000 * name('stables'))
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {

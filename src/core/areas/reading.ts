@@ -20,6 +20,7 @@ import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { distance } from '../geom/vec2.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
@@ -36,7 +37,7 @@ import type { Area, Bred, Breed, Isle, Range, Resort } from './state.ts'
 const VOICE = { cells: 3, empties: 0.3 } as const
 
 const own = (id: AreaId): boolean => id !== 'lake' && zoneOf(id).at !== null
-const nearestInPlan = (id: AreaId): AreaId => { const s = areaSpec(id); return AREAS.reduce((a, b) => ((b.x - s.x) ** 2 + (b.z - s.z) ** 2 < (a.x - s.x) ** 2 + (a.z - s.z) ** 2 ? b : a)).id }
+const nearestInPlan = (id: AreaId): AreaId => { const s = areaSpec(id); return AREAS.reduce((a, b) => (distance(b, s) < distance(a, s) ? b : a)).id }
 const roadsOut = (id: AreaId): readonly AreaId[] => (own(id) ? [nearestInPlan(id)] : areaSpec(id).roads)
 /** Roads between two areas: 0 for the same one. */
 const hopsOf = new Map<AreaId, ReadonlyMap<AreaId, number>>()
