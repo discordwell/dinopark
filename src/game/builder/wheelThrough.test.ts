@@ -4,7 +4,7 @@ import { wheelThrough } from './wheelThrough.ts'
 
 afterEach(() => void vi.unstubAllGlobals())
 it('goes through a name, a board and a star, and not through a panel', () => {
-  vi.stubGlobal('WheelEvent', class { constructor(readonly type: string) {} })
+  vi.stubGlobal('WheelEvent', class {})
   let hears: (e: unknown) => void = () => {}
   const zooms: unknown[] = []
   wheelThrough({ addEventListener: (_: string, f: (e: unknown) => void) => { hears = f } } as unknown as HTMLElement, { dispatchEvent: (e: unknown) => zooms.push(e) } as unknown as HTMLElement)
