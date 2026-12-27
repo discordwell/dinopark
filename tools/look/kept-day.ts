@@ -3,7 +3,8 @@
  *   SAVE=island.txt node tools/look/kept-day.ts OUT STEP...
  * SAVE: the browser's items as JSON, between SAVE and END or bare, standing on the island. `DRIVE_NO_BUILD=1` where dist/ is built. The clock stands from the first; a STEP is one of
  *   area:ID  look:X,Z,HALF (metres of the area in view)  whole  wait:SECONDS (of the page, the clock standing)  run:SECONDS (the clock going)  shot:NAME
- *   click:SELECTOR  at:X,Z (a press on the ground there)  page:X,Y (a press on the window)  key:KEY  type:TEXT  act:JSON (an act as he would make it)  read:SELECTOR (what is written there)  js:EXPRESSION (printed)
+ *   click:SELECTOR  at:X,Z (a press on the ground there)  page:X,Y (a press on the window)  drag:X,Z,UP,X2,Z2 (what is UP metres over X,Z pulled till it is over X2,Z2)  key:KEY  type:TEXT
+ *   act:JSON (an act as he would make it)  read:SELECTOR (what is written there)  js:EXPRESSION (printed)
  */
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,7 +42,13 @@ await driveBuild(3000, async (page, url) => {
     else if (what === 'shot') await page.screenshot({ path: join(out, `${of}.jpg`), type: 'jpeg', quality: 86 })
     else if (what === 'click') { const e = page.locator(of).first(); if (await e.count()) { await e.evaluate((b) => (b as HTMLElement).click()); await wait(0.4) } else console.log('NOTHING at', of) }
     else if (what === 'at') { const s_ = areaSpec(area), p = await page.evaluate(([x, z]) => window.__areas!.pageOf(x!, z!), [s_.x + n[0]!, s_.z + n[1]!]); await press(p.x, p.y) }
-    else if (what === 'page') await press(n[0]!, n[1]!)
+    else if (what === 'drag') {
+      // What is so high over a place is seen before the ground so far behind it (thirty degrees, along the diagonal).
+      const s_ = areaSpec(area), back = (n[2]! * Math.sqrt(3)) / Math.SQRT2, on = (x: number, z: number) => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [s_.x + x - back, s_.z + z - back]), p = await on(n[0]!, n[1]!), q = await on(n[3]!, n[4]!)
+      await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await wait(0.1); await page.mouse.down()
+      for (let i = 1; i <= 8; i++) { await page.mouse.move(p.x + ((q.x - p.x) * i) / 8, p.y + ((q.y - p.y) * i) / 8); await wait(0.05) }
+      await page.mouse.up(); await wait(0.4)
+    } else if (what === 'page') await press(n[0]!, n[1]!)
     else if (what === 'key') { await page.keyboard.press(of); await wait(0.3) }
     else if (what === 'type') await page.keyboard.type(of)
     else if (what === 'act') { console.log('act', of, await page.evaluate((a) => window.__areas!.act(a), JSON.parse(of))); await wait(0.5) }

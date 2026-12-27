@@ -4,9 +4,9 @@ import { SW, cornerSpot } from './pieces.ts'
 import { act } from './actions.ts'
 import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
-import { fareShare, readLine, ropeOf, tasteOf, type Drawn } from './line.ts'
+import { fareShare, headM, postAt, readLine, ropeOf, tasteOf, type Drawn } from './line.ts'
 import type { Mark } from './rideSight.ts'
-import { swapDoes } from '../view/lineView.ts'
+import { bringTo, pulledTo, settingsFor, swapDoes } from '../view/lineView.ts'
 import { SWAP } from '../view/lineWords.ts'
 import { lineFault, postFault, stationBy, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
@@ -37,6 +37,21 @@ it('other cabins say how many the ride carries as its card counts them, on the i
   for (const s of [swapDoes(built, line, 'chair', 1), swapDoes(built, line, 'chair', 20, null)]) {
     expect(s.riders).toEqual([was, then])
     expect(SWAP.says(s)).toContain(`It carries ${then} an hour, now ${was}.`)
+  }
+})
+
+/** day-7, 2026-12-27 (D397): "Dragging towers by the shaft did nothing, by the foot once added one." */
+it('a tower goes as far as the pointer has gone, taken hold of by its shaft as by its foot', () => {
+  const built = done(parkWithPens(), { type: 'line', do: 'lay', id: null, posts: [station(3, 6), mast(11, 6, true), mast(16, 6, true), station(21, 6)], ring: false }), line = built.lines![0]!, tower = line.posts[1]!, foot = postAt(tower), settings = settingsFor(built, line, line.id, 1, false, true)
+  // The view comes down at thirty degrees along the diagonal: so far behind the foot is the ground that is seen behind the head.
+  const behind = (headM(built, tower) * Math.sqrt(3)) / Math.SQRT2 / 24, goes = (up: number, dx: number, dy: number) => {
+    const from = { x: foot.x - behind * up, y: foot.y - behind * up }, to = bringTo(built, line, line.id, 1, false, true, settings, pulledTo({ foot, from }, { x: from.x + dx, y: from.y + dy }))!
+    return postAt(to.posts[to.at]!)
+  }
+  expect(behind).toBeGreaterThan(1)
+  for (const up of [0, 0.5, 1]) {
+    expect(goes(up, 0, 0)).toEqual(foot)
+    expect(goes(up, 0, 3)).toEqual({ x: foot.x, y: foot.y + 3 })
   }
 })
 

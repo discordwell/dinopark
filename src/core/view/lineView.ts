@@ -458,6 +458,13 @@ export function bringTo(park: FbPark, line: Shape, own: number, i: number, fresh
   return s && whole(s.post)
 }
 
+/**
+ * Where a post is wanted, squares, as the pointer goes on from where it took hold of it: as far on as the pointer has gone, whether that was at its foot or up its shaft. The ground one sees behind the head of a tower is
+ * three squares off (day-7, D397: "Dragging towers by the shaft did nothing, by the foot once added one"). `foot`: where it stood; `from`: the ground under the pointer then.
+ */
+export const pulledTo = (hold: { readonly foot: { readonly x: number; readonly y: number }; readonly from: { readonly x: number; readonly y: number } }, now: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } =>
+  ({ x: now.x + hold.foot.x - hold.from.x, y: now.y + hold.foot.y - hold.from.y })
+
 /** A standing line by its id with its reading as it stands. */
 export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; readonly reading: LineReading } | null => {
   const line = lineById(park, id)
