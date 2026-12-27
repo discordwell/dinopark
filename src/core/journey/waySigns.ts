@@ -4,7 +4,7 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
-import { ownWay } from '../breach/wayPlaces.ts'
+import { wayMouth } from '../breach/wayPlaces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { WAY_SIGN as SIGNS } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -25,9 +25,9 @@ function along(at: readonly Spot[], metres: number): { readonly at: Vec2; readon
 }
 
 export function withWaySigns(level: BreachLevel): BreachLevel {
-  const own = level.road === undefined ? ownWay(level) : null, gate = level.way?.town.gate.at
+  const own = level.road === undefined ? wayMouth(level) : null, gate = level.way?.town.gate.at
   if (own === null || gate === undefined) return level
-  const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), from = openNear(level, 'person', spot(gate), 14), to = openNear(level, 'person', spot(own.h.gate.outside), 6), way = from === null || to === null ? null : wayBetween(level, PERSON, from, to, 600_000)
+  const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), from = openNear(level, 'person', spot(gate), 14), to = openNear(level, 'person', spot(own.from), 6), way = from === null || to === null ? null : wayBetween(level, PERSON, from, to, 600_000)
   if (way === null || !way.there) return level
   const world = worldOf(level), signs: { readonly at: Vec2; readonly facing: number }[] = [], wanted: number[] = []
   for (let m = SIGNS.first as number; m < way.metres - SIGNS.last - SIGNS.every / 2; m += SIGNS.every) wanted.push(m)

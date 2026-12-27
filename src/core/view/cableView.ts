@@ -124,7 +124,7 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
 const HEARD: Readonly<Record<CableEvent['what'], readonly [SoundCue['sound'], number]>> = {
   horn: ['cable.horn', 1], starts: ['cable.starts', 1], stops: ['cable.stops', 0.9], stands: ['cable.clunk', 0.8], goes: ['cable.clunk', 0.7], mast: ['cable.mast', 1], dies: ['cable.dies', 1], wakes: ['cable.starts', 1], rung: ['cable.rung', 0.6],
   // R402, the high land's.
-  lets: ['cable.clunk', 1], bites: ['cable.stops', 1], hangs: ['cable.dies', 0.8], tooth: ['cable.rung', 0.9], lamp: ['cable.clunk', 0.35], lowers: ['cable.mast', 1], lands: ['cable.clunk', 1],
+  lets: ['lift.lets', 1], bites: ['lift.bites', 1], hangs: ['lift.hangs', 1], tooth: ['lift.tooth', 1], lamp: ['cable.rung', 0.35], lowers: ['lift.bites', 0.9], lands: ['lift.lands', 1],
 }
 /** What one of its doings sounds like, from where it is. */
 export function cableCues(e: CableEvent): SoundCue[] {

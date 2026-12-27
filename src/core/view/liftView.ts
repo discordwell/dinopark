@@ -4,18 +4,22 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { CableNight, ChairPart } from '../../contract/ownPark.ts'
-import type { EntityView, LampView } from '../../contract/view.ts'
+import type { CableNight } from '../../contract/ownPark.ts'
+import type { EntityView, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { outOfCabin, swayOf, type Pose } from '../breach/cabin.ts'
 import { cabinNow } from '../breach/cableways.ts'
 import { isLift, type LiftLine } from '../breach/chair.ts'
 import { depthUnder } from '../breach/roomPlace.ts'
 import { CHAIR, CHAIR_HANDS as HANDS, LIFT } from '../data/chair.ts'
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
+import { WARNING } from '../data/look.ts'
 import { CABIN, CABLE } from '../data/ownNight.ts'
+import { OWN_SOUND } from '../data/ownSound.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
+import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** From here on a cabin's variant is that of the one that goes to the hall: its lamp hangs before him (looks/brochure/gondola/night.ts). */
@@ -69,6 +73,23 @@ export function liftLamp(level: BreachLevel, b: BreachState): LampView[] {
   const { c, n, line } = now, { clip, since } = liftClip(n), pose = cabinNow(c, n, n.cabin), at = hung(pose, swayOf(clip, since ? ((b.tick as number) - (n.chair!.since as number)) / TICK_HZ : b.tick / TICK_HZ), HANDS.lamp.x, HANDS.lamp.y, HANDS.lamp.z)
   return [{ key: `lamp:own:cabin:${line}`, at: v3(at.x, pose.y, at.z), lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' } }]
 }
+
+/** What goes on sounding of it, each grain once (OpeningMoment), over the ground and under it: its little wheels on the cable by how fast it runs, the wind up there, the chain it is let down by. */
+export function liftMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
+  const now = liftNow(level, b)
+  if (now === null) return []
+  const { c, n } = now, x = n.chair!, at = cabinNow(c, n, n.cabin), out: OpeningMoment[] = [], S = OWN_SOUND, mine = b.player.up?.on === 'cabin' && b.player.up.line === now.line
+  if (x.does === 'gone' || distance(at, b.player.at) > HEARD) return []
+  const beat = (every: number, key: string, cue: () => SoundCue): void => { const k = Math.floor(seconds / every); if (seconds - k * every < WARNING.momentWindow) out.push({ key: `lift:${key}:${k}`, cue: cue() }) }
+  const over = v3(at.x, at.y + CABLE.hangM, at.z)
+  if (n.speed > 0.3 && (x.does === 'goes' || x.does === 'held')) beat(S.lift.runs.every, 'runs', () => ({ sound: 'lift.runs', at: over, volume: mine ? 0.8 : 1, count: 1 + 4 * Math.min(1, n.speed / (c.lift.pace * CHAIR.slope.down)) }))
+  if (x.does === 'lowers' || x.does === 'rises') beat(S.lift.lowers.every, 'lowers', () => ({ sound: 'lift.lowers', at: over, volume: 0.8 }))
+  const high = b.player.underground !== null || !mine ? 0 : Math.max(0, Math.min(1, (at.y - groundAt(level, at) - 4) / 8))
+  if (high > 0.2) beat(S.train.wind.every, 'wind', () => ({ sound: 'train.wind', at: null, volume: 0.35 + 0.65 * high }))
+  return out
+}
+/** So far off it is heard, metres. */
+const HEARD = 60
 
 /** The one lamp on the house over the shaft, which burns all night. */
 export function shaftLamp(level: BreachLevel, b: BreachState): LampView | null {

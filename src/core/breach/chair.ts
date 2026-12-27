@@ -113,7 +113,7 @@ export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, li
       break
     }
     case 'there': {
-      if (since >= C.opens + C.steps + 0.6 && !his.inIt) { does('rises', { lit: false }); say('starts') }
+      if (since >= C.opens + C.steps + 0.6 && !his.inIt) { does('rises', { lit: false }); say('lets') }
       break
     }
     case 'rises': {

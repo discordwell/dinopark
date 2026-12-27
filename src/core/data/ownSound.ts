@@ -16,6 +16,24 @@ export const OWN_SOUND = {
   rung: { level: 0.7, hz: 760 },
   rain: { level: 0.3, every: 0.7, seconds: 1.15, taps: 26, volume: 1 },
   water: { level: 0.32, every: 0.8, seconds: 1.25, metres: 26, volume: 1 },
+  /**
+   * R402, the high land's lift (src/core/view/liftView.ts), which has no motor. `wheel` carries over the ground to the gate, by `law`: a large iron wheel the wind turns a quarter round, that cries on its axle and falls back.
+   * `runs`: its two little wheels on the cable, faster and higher the faster it goes. `bites`: the brake on them. `hangs`: they run down, and it swings. `tooth`: a pawl over a ratchet. `knock`: something under it, against its floor.
+   * `thunder`: near, and rolling off over the ridge.
+   */
+  lift: {
+    law: { nearMetres: 42, power: 0.72 },
+    wheel: { level: 0.5, hz: [[318, 452], [402, 286]] as readonly (readonly [number, number])[], at: [0, 1.25], cries: [1.05, 0.8], knockHz: 128, seconds: 3 },
+    runs: { level: 0.5, every: 0.5, seconds: 0.85, hz: [96, 262], hissHz: [900, 2600] },
+    lets: { level: 0.7 },
+    bites: { level: 0.55, hz: 1180, seconds: 0.9 },
+    hangs: { level: 0.7, seconds: 2.2 },
+    tooth: { level: 0.8, hz: 610 },
+    lowers: { level: 0.75, every: 0.62, clacks: 4, hz: 430, lowHz: 66 },
+    lands: { level: 0.8 },
+    knock: { level: 1.2, hz: 92, seconds: 0.8 },
+    thunder: { level: 0.95, seconds: 5.2, after: 0.55 },
+  },
   /** R326, his coaster (src/core/view/trainView.ts). `law`: how far the loud of it carries, for it is heard across the park (engine.ts hearCue). */
   train: {
     law: { nearMetres: 24, power: 1.15 },

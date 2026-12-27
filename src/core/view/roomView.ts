@@ -37,7 +37,7 @@ import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
-import { onTheWay, ownWay } from '../breach/wayPlaces.ts'
+import { onTheWay, wayMouth } from '../breach/wayPlaces.ts'
 import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
@@ -223,7 +223,7 @@ function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNig
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
   const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: 0 }
   // At the foot of a sunk pen's wall, on the level of the lane that comes to it.
-  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (ownWay(level) === null ? 0 : WICKET_DARK), ...gate })
+  return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null ? 0 : WICKET_DARK), ...gate })
 }
 
 /** The all-clear at its wall, wound as far as it has been. */
