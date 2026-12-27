@@ -13,9 +13,9 @@ const FROM = 8
 /** What each of them tells her: nothing; what he drew; that with what the board asks for, a colour and the small ones; none for now. */
 const TELLS: Readonly<Record<string, LooksFor | null>> = {
   'every clutch': null,
-  'what he drew': { ...NOTHING, drawn: true },
-  'and the letters, violet, small': { ...NOTHING, drawn: true, letters: true, coats: ['slate'], sizes: ['small'] },
-  'none for now': NOTHING,
+  'what he drew': { ...NOTHING, drawn: true, homes: true },
+  'and the letters, violet, small': { ...NOTHING, drawn: true, letters: true, coats: ['slate'], sizes: ['small'], homes: true },
+  'none for now': { ...NOTHING, homes: true },
 }
 interface Row { readonly laid: number; readonly called: number; readonly days: number; readonly most: number; readonly why: Readonly<Record<string, number>>; readonly wanted: number; readonly lost: number; readonly raised: number; readonly got: readonly number[]; readonly aDay: number; readonly guests: number; readonly orders: number }
 

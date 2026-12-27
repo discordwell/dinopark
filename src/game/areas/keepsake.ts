@@ -10,7 +10,7 @@ import { areaOf, type Isle } from '../../core/areas/state.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Keepsake } from '../app/gameSave.ts'
 import { createPanel, esc } from '../builder/panels.ts'
-import { stands } from './standing.ts'
+import { stands } from '../running/standing.ts'
 
 /** Metres of the picture across and up, how high its middle hangs, and of the frame about it: on the hotel's wall, and on posts of its own. */
 const WIDE = 27, SHAPE = 1.6, FRAME = 1.3

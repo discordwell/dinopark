@@ -1,6 +1,6 @@
 /** The way over an area's ground for whoever is no guest: by its walks, its keepers' lanes and what lies free, round every pen and house and water. Metres of the area. */
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { H, KIND, N, W, cellOf, isPath, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { H, KIND, N, W, cellOf, isPath, xOf, yOf, type FbPark } from './park.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 

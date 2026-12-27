@@ -23,8 +23,11 @@ export interface LooksFor {
   readonly sizes: readonly ('small' | 'big')[]
   /** Pairs all of whose clutches he wants to see: the two, by their numbers among the kin, the lower first. */
   readonly pairs: readonly (readonly [number, number])[]
-  /** The grown ones nobody has a use for stay in the yard. Absent: she finds them homes (homes.ts). */
-  readonly stay?: true
+  /**
+   * She finds homes for the grown ones nobody has a use for (homes.ts). Absent: they stay in the yard. It was the other way round, and "Find them good homes" was chosen by itself as soon
+   * as he asked her for less: it would have sent two of day-6's own away, and one of day-3b's went (D322). So in a game from before, where nobody can know who chose it, they stay.
+   */
+  readonly homes?: true
 }
 /** None for now: only what nobody has seen before. */
 export const NOTHING: LooksFor = { drawn: false, letters: false, coats: [], sizes: [], pairs: [] }

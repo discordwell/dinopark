@@ -2,6 +2,7 @@
  * 555 (playtest day-6, 2026-12-27): the sills he gets over (HEIGHTS.sill): the wall under a window that has lost its glass, a half door, a kitchen's hatch, and a wall that ends at his chest (level/built.ts calls each a `sill`), wherever the
  * floor on its far side is no farther under his own than he is tall. Out of an upper floor's window nobody goes; there the sill is wall. Only his own feet ask this (breach/pastThings.ts).
  */
+import { distance } from '../geom/vec2.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { PLAYER } from '../data/breach.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -34,7 +35,7 @@ export function sillsOf(w: World): ReadonlyMap<Collider, number> {
 function acrossOf(c: Collider): readonly [mid: Vec2, across: Vec2] {
   const s = c.shape
   if (s.kind === 'wall') {
-    const long = Math.sqrt((s.b.x - s.a.x) ** 2 + (s.b.z - s.a.z) ** 2), off = (s.thickness / 2 + PLAYER.radius) / long
+    const long = distance(s.a, s.b), off = (s.thickness / 2 + PLAYER.radius) / long
     return [{ x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 }, { x: -(s.b.z - s.a.z) * off, z: (s.b.x - s.a.x) * off }]
   }
   const { min, max } = shapeBounds(c.shape), [w, d] = [max.x - min.x, max.z - min.z]

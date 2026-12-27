@@ -10,10 +10,12 @@ import { OWN_DAY_NO, OWN_DAY_WORDS as T, ownDayPicks, type Beast, type OwnDayVie
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px, words } from '../front/words.ts'
+import { DAY_CARD_CSS, dayCard, offButton } from '../running/dayFoot.ts'
 import { asItIs } from '../running/eveningCard.ts'
+import { createTwice } from '../running/twice.ts'
 
 const CSS = `
-.own-day{left:12px;width:min(348px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4;overflow:auto}
+.own-day{left:12px;width:min(348px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4}
 .own-day[hidden]{display:none!important}
 .overlay.lays .ar .tools,.overlay.lays .ar .chips,.overlay.lays .ar .p.card{visibility:hidden}
 .own-day .head{display:flex;align-items:center;gap:8px;font:700 16px Georgia,serif;margin-bottom:7px}
@@ -45,14 +47,17 @@ const CSS = `
 .own-day .pick button{padding:3px 8px;min-height:27px;font-size:12.5px}
 .own-day .say{font-size:12.5px;line-height:1.35;color:#45616a;margin:8px 0}
 .own-day .go{width:100%;min-height:36px;font-size:14.5px;background:var(--gold);border-color:var(--ink)}
-.own-day .off{width:100%;margin-top:5px;font-size:12.5px;min-height:26px}
+.own-day .pick button.lost{border:1.5px dashed #c0341f;color:#8d1f10}
+.own-day .hides{margin:7px 0 0;padding:5px 8px;border-left:5px solid #c0341f;font:600 12.5px/1.3 system-ui,sans-serif}
+.overlay.lays .ar .chips .chip.here{visibility:visible}
 `
 
 /** What a click on the island means while the card is open. */
 export type Points = 'who' | 'past' | 'sky' | 'water'
 const keyOf = (b: Pick<Beast, 'area' | 'pen'>): string => `${b.area}:${b.pen}`
 
-export function ownDayHtml(v: OwnDayView, points: Points): string {
+/** `sure`: "Call it off" has been pressed once. */
+export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string {
   const { asked: a } = v, chip = (act: string, id: string, on: boolean, text: string): string => `<button data-action="${act}" data-id="${esc(id)}" class="${on ? 'on' : ''}">${esc(text)}</button>`
   const everybody = [...v.walk, ...v.rest], full = a.walk.length >= OWN_DAY.walkers, other = new Set(v.rest.filter((b) => b.area !== a.area).map((b) => b.area))
   const bill = `<div class="bill"><span class="beast">${asItIs(v.who)}</span><input class="name" data-action="name" maxlength="${OWN_DAY.nameMax}" value="${esc(a.name)}" aria-label="${esc(T.name)}" placeholder="${esc(T.name)}"><input class="words" data-action="words" maxlength="${OWN_DAY.wordsMax}" value="${esc(a.words)}" aria-label="${esc(T.words)}" placeholder="${esc(T.words)}">`
@@ -61,13 +66,15 @@ export function ownDayHtml(v: OwnDayView, points: Points): string {
   const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}${i === v.walk.length - 1 ? `<i>${esc(T.last)}</i>` : w.area !== a.area ? `<i>${esc(areaSpec(w.area).name)}</i>` : ''}</b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.m))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
   const from = points === 'who' ? `<div class="pick" data-scrolls="who">${v.rest.map((b) => (full ? `<button ${cannot(OWN_DAY_NO.many)}>${esc(b.name)}</button>` : chip('who', keyOf(b), false, other.has(b.area) && b.area !== a.area ? `${b.name}, ${areaSpec(b.area).name}` : b.name))).join('')}</div>`
     : points === 'sky' ? `<div class="pick" data-scrolls="sky">${v.places.map((p) => chip('sky', String(p.id), true, p.name)).join('')}${v.rides.filter((r) => !a.sky.includes(r.id)).map((r) => chip('sky', String(r.id), false, r.name)).join('')}</div>`
-      : points === 'past' && v.rides.length ? `<div class="pick">${v.rides.map((r) => chip('past', String(r.id), a.past.includes(r.id), r.name)).join('')}</div>` : ''
+      : points === 'past' ? `<div class="pick" data-scrolls="past">${v.stops.map((s) => `<button data-action="past" data-id="${s.id}" class="${s.is === 'past' ? 'on' : 'lost'}">${esc(T.stop[s.is](s.name))}</button>`).join('')}${v.rides.filter((r) => !a.past.includes(r.id)).map((r) => chip('past', String(r.id), false, r.name)).join('')}</div>` : ''
+  const hides = v.hides.map((h) => `<div class="hides">${esc(T.hides(h.what, h.squares))}</div>`).join('')
   const ride = v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(v.prices.ride))}</small></h4><div class="pick">${chip('ride', '', a.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === a.ride, r.name)).join('')}</div>` : ''
   const where = v.areas.length > 1 ? `<h4>${esc(T.where)}</h4><div class="pick">${v.areas.map((x) => (x.way ? chip('area', x.id, x.id === a.area, areaSpec(x.id).name) : `<button ${cannot(OWN_DAY_NO.way)}>${esc(areaSpec(x.id).name)}</button>`)).join('')}</div>` : ''
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.days.map((d) => chip('when', String(d.ahead), d.ahead === a.ahead, T.in(d.ahead, d.day))).join('')}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
-  const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>${v.named ? `<button class="ghost off" data-action="off">${esc(T.off(money(v.named.paidM)))}</button>` : ''}`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>${go}`
+  const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
+    + dayCard(`${bill}${tools}${from}${hides}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
 }
 
 export interface OwnDayCard {
@@ -87,8 +94,9 @@ export interface OwnDayCard {
 /** `held`: the day is named; `off`: called off. True where it was so. `picked`: something was put into it or taken out. */
 export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayAsked): boolean; off(): boolean; picked(action: string, id: string, asked: OwnDayAsked): void }): OwnDayCard {
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CSS + DAY_CARD_CSS
   overlay.append(style)
+  const twice = createTwice()
   let open = false, picked: OwnDayAsked | null = null, shown: OwnDayView | null = null, points: Points = 'who', of: Isle | null = null, laid: OwnDayAsked | null = null, reads: ((p: OwnDayAsked | null) => OwnDayView | null) | null = null
   const over = (): void => { open = false; picked = null; shown = null; of = null }
   const pick = (action: string, id: string): void => {
@@ -99,7 +107,8 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
     shown = reads?.(picked) ?? shown
     laid = picked
   }
-  const panel = createPanel(overlay, 'own-day', (action, data) => {
+  const panel = createPanel(overlay, 'own-day day-card', (action, data) => {
+    if (!twice.pressed(action, action === 'off' && (shown?.named?.paidM ?? 0) > 0)) return
     if (action === 'x') return void (open = false)
     if (action === 'points') return void (points = data.id as Points)
     if (action === 'go') { if (shown && on.held(shown.asked)) over(); return }
@@ -112,7 +121,7 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
   el.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.action === 'name' || t.dataset.action === 'words') pick(t.dataset.action, t.value) })
   return {
     el,
-    toggle() { open = !open },
+    toggle() { open = !open; twice.letGo() },
     close() { const was = open; open = false; return was },
     isOpen: () => open,
     view: () => (open ? shown : null),
@@ -127,9 +136,10 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
       overlay.classList.toggle('lays', open)
       if (!open || !shown) return
       el.style.top = px(top)
-      el.style.maxHeight = px(innerHeight - top - 16 * words())
+      // As tall as the window leaves it, whatever lies on it: its two buttons stand still (dayFoot.ts).
+      el.style.height = px(innerHeight - top - 16 * words())
       const at = document.activeElement, writes = at instanceof HTMLInputElement && el.contains(at)
-      if (!writes) panel.set(ownDayHtml(shown, points))
+      if (!writes) panel.set(ownDayHtml(shown, points, twice.asks('off')))
     },
     dispose() { panel.dispose(); style.remove() },
   }

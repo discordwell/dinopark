@@ -78,6 +78,14 @@ export function statueFor(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
   })
 }
 
+/** The squares of an area on which a statue of one of the two would stand in for it, by the rail or before the windows of the other; none where the other does not live there. */
+export function standsInOn(isle: Isle, p: Pick<Party, 'who' | 'how'>, of: number, area: Area): readonly number[] {
+  const other = p.who.find((w) => w !== of), here = other === undefined ? null : standing(isle, other)
+  if (!p.who.includes(of) || here?.area.id !== area.id || (p.how !== 'rail' && p.how !== 'window')) return []
+  if (p.how === 'rail') { const { front } = penEnds(here.pen); return front < 0 ? [] : [...area.site.kind.keys()].filter((c) => cheb(c, front) <= STANDS_IN) }
+  return [...new Set(readIsle(isle).areas.find((x) => x.area.id === area.id)!.resorts.flatMap((r) => (r.joined && r.sees.includes(here.pen.id) ? viewCells(r.resort) : [])))]
+}
+
 /** Whether what they want to see stands so. */
 export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): boolean {
   if (p.sets) return (setNow(isle, p) ?? 0) >= p.sets.n

@@ -15,6 +15,8 @@ export interface WalkWay {
   readonly cells: readonly number[]
   /** The pens whose rail it goes past, in that order. */
   readonly past: readonly number[]
+  /** Of what he has pointed at, by the numbers he did it with: what it does go by. */
+  readonly met: readonly number[]
 }
 /** Squares it is long at the most, and at the least: a tent stands at each end, and they have to be seen between the two. */
 const MOST = 21, LEAST = 7
@@ -29,12 +31,27 @@ const OWN = 3
 /** And by what he has pointed at himself: more than any two rails. */
 const WISHED = 30
 
-/** How much of what goes by at a place of the ground stands behind a house or a ride's station, 0 to 1: such a one hides the ground for some forty metres behind it. */
-export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): number {
-  const across = [-7, 0, 7]
-  let n = 0
-  for (const a of across) for (let d = 9; d <= 39; d += 6) { const c = cellOf(Math.floor((x + (d + a) * Math.SQRT1_2) / M), Math.floor((z + (d - a) * Math.SQRT1_2) / M)); if (c >= 0 && park.kind[c] === KIND.building) { n++; break } }
-  return n / across.length
+const ACROSS = [-7, 0, 7] as const
+/** What stands before a place of the ground as it is looked at, across it: a square of the first house or ride's station, which hides the ground for some forty metres behind it, or -1. */
+const before = (park: Pick<FbPark, 'kind'>, x: number, z: number): number[] => ACROSS.map((a) => {
+  for (let d = 9; d <= 39; d += 6) { const c = cellOf(Math.floor((x + (d + a) * Math.SQRT1_2) / M), Math.floor((z + (d - a) * Math.SQRT1_2) / M)); if (c >= 0 && park.kind[c] === KIND.building) return c }
+  return -1
+})
+/** How much of what goes by at a place of the ground stands behind a house or a ride's station, 0 to 1. */
+export const hiddenAt = (park: Pick<FbPark, 'kind'>, x: number, z: number): number => before(park, x, z).filter((c) => c >= 0).length / ACROSS.length
+/**
+ * The houses and stations that stand before a way, the one that hides most of it first: whose each is, and the squares of the way that are gone behind it for the most part. day-6's procession
+ * went behind its own resort for its first minute, "and the bar does not say it" (D320).
+ */
+export function hidesWay(park: Pick<FbPark, 'kind' | 'owner'>, cells: readonly number[]): readonly { readonly id: number; readonly cells: readonly number[] }[] {
+  const by = new Map<number, number[]>()
+  for (const c of cells) {
+    const by_ = before(park, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M).flatMap((h) => (h >= 0 ? [park.owner[h]!] : []))
+    if (by_.length * 2 <= ACROSS.length) continue
+    const id = by_.find((o, i) => by_.indexOf(o) !== i) ?? by_[0]!
+    by.set(id, [...(by.get(id) ?? []), c])
+  }
+  return [...by].map(([id, of]) => ({ id, cells: of })).sort((a, b) => b.cells.length - a.cells.length || a.id - b.id)
 }
 
 const beside = (c: number): number[] => [cellOf(xOf(c), yOf(c) - 1), cellOf(xOf(c) + 1, yOf(c)), cellOf(xOf(c), yOf(c) + 1), cellOf(xOf(c) - 1, yOf(c))].filter((n) => n >= 0)
@@ -121,5 +138,5 @@ function findWay(park: FbPark, wish: ReadonlySet<number>): WalkWay | null {
     if (end) cells.reverse()
   }
   if (cells.length < LEAST) return null
-  return { cells, past: cells.flatMap((c) => fronts.get(c) ?? []) }
+  return { cells, past: cells.flatMap((c) => fronts.get(c) ?? []), met: [...new Set(cells.flatMap((c) => wished.get(c) ?? []))] }
 }

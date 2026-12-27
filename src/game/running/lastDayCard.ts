@@ -9,10 +9,12 @@ import { LAST_DAY_WORDS as T, lastDayPicks, type LastDayView } from '../../core/
 import { LAST_DAY_NO } from '../../core/view/noWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
+import { DAY_CARD_CSS, dayCard, offButton } from './dayFoot.ts'
 import { LAMPS, asItIs } from './eveningCard.ts'
+import { createTwice } from './twice.ts'
 
 const CSS = `
-.run-last{left:50%;transform:translateX(-50%);width:min(724px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4;overflow:auto}
+.run-last{left:50%;transform:translateX(-50%);width:min(724px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4}
 .run-last[hidden]{display:none!important}
 .run-last .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif;margin-bottom:8px}
 .run-last .head span{flex:1}
@@ -43,13 +45,12 @@ const CSS = `
 .run-last .pick select{font:600 13px system-ui,sans-serif;color:#123849;background:#fffaea;border:2px solid #123849;border-radius:7px;padding:3px 5px}
 .run-last .say{font-size:12px;line-height:1.3;color:#45616a;margin:-3px 0 8px}
 .run-last .go{width:100%;min-height:38px;font-size:15px;background:var(--gold);border-color:var(--ink)}
-.run-last .off{width:100%;margin-top:5px;font-size:12.5px;min-height:26px}
 .run-last .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
 @media (max-width:640px){.run-last .two{grid-template-columns:1fr}}
 `
 
-/** All that stands on the card. */
-export function lastDayHtml(v: LastDayView): string {
+/** All that stands on the card. `sure`: "Call it off" has been pressed once. */
+export function lastDayHtml(v: LastDayView, sure = false): string {
   const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
   const inLine = v.asked.walk.map((w) => v.who.find((x) => x.pen === w.pen)!), last = inLine.at(-1), month = v.months.find((m) => m.ahead === v.asked.ahead)?.month ?? 0, ride = v.rides.find((r) => r.id === v.asked.ride), face = v.who.find((w) => w.pen === v.asked.face)
   const rows = inLine.map((w, i) => `<div class="row ${w === last ? 'last' : ''}"><span>${i + 1}</span><b>${esc(w.name)}${w === last ? `<i>${esc(T.last)}</i>` : ''}</b><button data-action="how" data-id="${w.pen}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.float ? w.floatM : w.footM))}</button>${i ? `<button class="up" data-action="up" data-id="${w.pen}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}</div>`).join('')
@@ -61,8 +62,8 @@ export function lastDayHtml(v: LastDayView): string {
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.months.map((m) => chip('month', String(m.ahead), m.ahead === v.asked.ahead, T.in(m.ahead, m.month), T.more(m.more))).join('')}</div><div class="say">${esc(T.council)}${v.named ? ` ${esc(T.till)}` : ''}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(LAST_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM) : v.costM > 0 ? T.give(money(v.costM)) : T.free)}</button>`
-  const off = v.named ? `<button class="ghost off" data-action="off">${esc(T.off(v.named.paidM > 0 ? money(v.named.paidM) : ''))}</button>` : v.asked.walk.length ? `<button class="ghost off" data-action="none">${esc(T.free)}</button>` : ''
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${when}</div><div>${picks}${go}${off}</div></div>`
+  const off = v.named ? offButton(T.off(v.named.paidM > 0 ? money(v.named.paidM) : ''), sure) : v.asked.walk.length ? `<button class="ghost off" data-action="none">${esc(T.free)}</button>` : ''
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${dayCard(`<div class="two"><div>${poster}${when}</div><div>${picks}</div></div>`, go, off)}`
 }
 
 export interface LastDayCard {
@@ -76,13 +77,17 @@ export interface LastDayCard {
   frame(view: ((picked: Partial<LastDayAsked>) => LastDayView | null) | null, top: number): void
   dispose(): void
 }
+/** Pixels it is tall where the window is, whatever lies on it: its two buttons stand still (dayFoot.ts). */
+const TALL = 640
 /** `name`: the town is told; `off`: it is called off. True when it was so. */
 export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsked) => boolean, off: () => boolean, click: () => void): LastDayCard {
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CSS + DAY_CARD_CSS
   overlay.append(style)
   let open = false, picked: Partial<LastDayAsked> = {}, shown: LastDayView | null = null, read: ((picked: Partial<LastDayAsked>) => LastDayView | null) | null = null
-  const panel = createPanel(overlay, 'run-last', (action, data) => {
+  const twice = createTwice()
+  const panel = createPanel(overlay, 'run-last day-card', (action, data) => {
+    if (!twice.pressed(action, action === 'off' && (shown?.named?.paidM ?? 0) > 0)) return click()
     if (action === 'x') open = false
     else if (action === 'go') { if (shown && name(shown.asked)) { open = false; picked = {} } return }
     else if (action === 'none') { if (shown && name(lastDayPicks(shown, action, ''))) { open = false; picked = {} } return }
@@ -98,7 +103,7 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
   el.hidden = true
   return {
     el,
-    toggle() { open = !open },
+    toggle() { open = !open; twice.letGo() },
     close() { open = false },
     isOpen: () => open,
     way: () => (open && shown?.asked.walk.length ? shown.way : []),
@@ -109,8 +114,8 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
       el.hidden = !shown
       if (!shown) return
       el.style.top = px(top)
-      el.style.maxHeight = px(innerHeight - top - 20 * words())
-      panel.set(lastDayHtml(shown))
+      el.style.height = px(Math.min(TALL * words(), innerHeight - top - 20 * words()))
+      panel.set(lastDayHtml(shown, twice.asks('off')))
     },
     dispose() { panel.dispose(); style.remove() },
   }
