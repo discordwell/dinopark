@@ -187,9 +187,17 @@ describe('R333: the huts of the one night', () => {
     } }
     step(false, 75)
     expect(act.breach.hurt).toBeDefined()
-    step(true, 10)
+    // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing ... nobody says which"): his hand has been in his coat for one, and came out empty.
+    step(true, 1)
+    expect(breachView(act, []).hands!.took).toMatchObject({ what: 'nothing', own: true })
+    step(true, 9)
     expect(act.breach.hurt).toBeDefined()
     expect(breachView(act, []).hands!.reach).toMatchObject({ grip: 'arm', done: 1 })
+    // And with something about, where his arm is no matter: he has asked all the same.
+    step(false, 5)
+    act = { ...act, breach: { ...act.breach, hurt: { ...act.breach.hurt!, mindedAt: act.breach.tick } } }
+    step(true, 1)
+    expect(breachView(act, []).hands!.took).toMatchObject({ what: 'nothing' })
   })
 
   it('mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after', () => {

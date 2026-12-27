@@ -49,6 +49,12 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(heard(r.events)).not.toContain('cracks')
   }, 120_000)
 
+  it('the large one that is after him means him behind an open door, and not behind a shut one', () => {
+    const tells = (door: 'open' | 'shut'): readonly number[] => { const r = sitting(inDeadCar({ seed: 1, large: 9, door }), 25 * TICK_HZ, () => ({})); return [r.events.filter((e) => e.kind === 'tell').length, bitten(r.events)] }
+    expect(tells('open')[0]).toBeGreaterThan(0)
+    expect(tells('shut')).toEqual([0, 0])
+  }, 60_000)
+
   it('the key held on gives him away; a tap at it has them stop and look, and no more', () => {
     const act = looked(two)
     const tap = sitting(act, 6 * TICK_HZ, (t) => (t < 4 ? { moveZ: 1 } : {}))
