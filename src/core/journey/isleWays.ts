@@ -18,8 +18,8 @@ const GOALS: readonly Goal[] = [...(Object.keys(ISLE_HALTS) as HeartId[]), 'town
 const headed = (from: Vec2, to: Vec2): number => { const d = sub(to, from); return exact.atan2(d.z, d.x) }
 const apart = (a: number, b: number): number => { const d = a - b; return Math.abs(exact.atan2(exact.sin(d), exact.cos(d))) }
 
-/** A road that leaves a printed way and that none of `ways` takes: where, metres along the way, how it goes off (radians from east to south), and how the way itself comes to that place and goes on; the nearest place it leads to; and the first of it as it is printed. */
-export interface Branch { readonly m: number; readonly way: number; readonly goes: number; readonly comes: number; readonly on: number; readonly to: Goal; readonly printed: PrintedRoad }
+/** A road that leaves a printed way and that none of `ways` takes: where, metres along the way, how it goes off (radians from east to south), and how the way itself comes to that place and goes on; the places it leads to, the nearest first (`to`); and the first of it as it is printed. */
+export interface Branch { readonly m: number; readonly way: number; readonly goes: number; readonly comes: number; readonly on: number; readonly to: Goal; readonly leads: readonly Goal[]; readonly printed: PrintedRoad }
 
 /** Every road that leaves any of the ways between their ends and that none of them takes, with the nearest gate it leads to. */
 export function branchesOf(ways: readonly (readonly Vec2[])[]): readonly Branch[] {
@@ -35,8 +35,8 @@ export function branchesOf(ways: readonly (readonly Vec2[])[]): readonly Branch[
       return next !== undefined && distance(p, next) >= 0.5 && Math.abs(distance(q, p) + distance(p, next) - distance(q, next)) < 0.5 ? [headed(p, q), headed(p, next)] : []
     })).filter((a, n, all) => !taken(p, a) && all.findIndex((b) => apart(a, b) < 0.1) === n)
     for (const a of goes) {
-      const near = GOALS.map((to) => ({ to, by: alongRoads(ROADS, p, haltOf(to)) })).filter(({ by }) => by.length > 1 && distance(by[0]!, p) < 0.5 && apart(headed(by[0]!, by[1]!), a) < 0.1).sort((x, y) => metresOf(x.by) - metresOf(y.by))[0]
-      if (near !== undefined) out.push({ m: metresOf(way.slice(0, i + 1)), way: k, goes: a, comes: headed(way[i - 1]!, p), on: headed(p, way[i + 1]!), to: near.to, printed: { from: p, to: add(p, scale(sub(near.by[1]!, p), Math.min(1, SHOWN / distance(p, near.by[1]!)))) } })
+      const all = GOALS.map((to) => ({ to, by: alongRoads(ROADS, p, haltOf(to)) })).filter(({ by }) => by.length > 1 && distance(by[0]!, p) < 0.5 && apart(headed(by[0]!, by[1]!), a) < 0.1).sort((x, y) => metresOf(x.by) - metresOf(y.by)), near = all[0]
+      if (near !== undefined) out.push({ m: metresOf(way.slice(0, i + 1)), way: k, goes: a, comes: headed(way[i - 1]!, p), on: headed(p, way[i + 1]!), to: near.to, leads: all.map((g) => g.to), printed: { from: p, to: add(p, scale(sub(near.by[1]!, p), Math.min(1, SHOWN / distance(p, near.by[1]!)))) } })
     }
   }))
   return out

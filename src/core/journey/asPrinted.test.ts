@@ -129,7 +129,7 @@ describe('a road of the night and the printed map', () => {
       some += lies.stubs.length > 0 ? 1 : 0
       for (const s of lies.stubs) {
         expect([from, ...to], `${name}: ${s.to} is no place he can go tonight`).not.toContain(s.to)
-        const m = lies.prints![s.arm]!, paper = all.filter((b) => b.way === s.arm && b.to === s.to), line = lies.lines[s.arm]!
+        const m = lies.prints![s.arm]!, paper = all.filter((b) => b.way === s.arm && b.leads.includes(s.to)), line = lies.lines[s.arm]!
         expect(paper.length, `${name}: the paper has it`).toBeGreaterThan(0)
         // To the hand it has on the paper, of whoever goes along the road.
         const rightOf = (on: number, comes: number, goes: number): boolean => (turned(on, goes) + 360) % 360 < (turned(on, comes + Math.PI) + 360) % 360

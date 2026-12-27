@@ -7,6 +7,7 @@
 import type { Goal, RoadSpec, StubBy } from '../../contract/journey.ts'
 import type { LandLamp, LandStand, WildPlace } from '../../contract/land.ts'
 import { AS_PRINTED as A, ROAD_LIES } from '../data/journey.ts'
+import { SHUT_GATE } from '../data/dear.ts'
 import { WILD_PLACES } from '../data/wild.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
@@ -14,7 +15,7 @@ import { crosses } from '../paper/onIsle.ts'
 import { onTheGround, type Print } from '../paper/print.ts'
 import { createRng } from '../rng.ts'
 import { ROAD_GROUND } from './asPrinted.ts'
-import { branchesOf, type Branch } from './isleWays.ts'
+import { branchesOf, haltOf, type Branch } from './isleWays.ts'
 import type { Kept } from './roadLand.ts'
 import type { Lies, Stub } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -42,9 +43,9 @@ function shutBy(spec: RoadSpec): StubBy[] {
 
 export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'lines' | 'river'> & { readonly prints: readonly Print[] }, ways: readonly (readonly Vec2[])[]): readonly Stub[] {
   const { min, max } = ROAD_GROUND, out: Stub[] = [], deck = shutBy(spec), parts = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
-  // One whose nearest gate is his and stands there shut has that gate (shutGates.ts), and one that leads to where he can go is none.
-  const none = new Set<Goal>([spec.from, ...spec.to, ...(spec.shut ?? []).map((s) => s.area)])
-  const all = branchesOf(ways).filter((b) => !none.has(b.to)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
+  // One that leads to where he can go is none; and one that is but the few steps to an entrance of his has that, shut (shutGates.ts).
+  const none = new Set<Goal>([spec.from, ...spec.to]), his = new Set<Goal>((spec.shut ?? []).map((s) => s.area))
+  const all = branchesOf(ways).filter((b) => !none.has(b.to) && !(his.has(b.to) && distance(b.printed.from, haltOf(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
   const offRoads = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d))
   // Between two arms that the paper prints as one a wall of rock stands (landEnds.ts): none runs into that.
   const walls = lies.lines.flatMap((l, i) => lies.lines.slice(i + 1).flatMap((o, k) => (crosses(ways, i, i + 1 + k) ? [] : [[l, o] as const]))), offWalls = (p: Vec2): number => Math.min(99, ...walls.map(([l, o]) => Math.abs(offLine(l, p).d - offLine(o, p).d) / 2))
@@ -56,6 +57,8 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
     // Nor does the road he is on come round to either side of its end, or he would walk round that.
     return [far, far + S.clear.past].every((t) => [-S.clear.past, S.clear.past].every((o) => offRoads(add(add(at, scale(u, t)), { x: -u.z * o, z: u.x * o })) >= S.clear.road))
   }
+  // Its board names the nearest place it leads to; of two that lead to one, the second the next.
+  const nameOf = (b: Branch): Goal => b.leads.find((g) => !none.has(g) && out.every((o) => o.to !== g)) ?? b.to
   for (const { b } of all) {
     if (out.length === S.most) break
     const line = lies.lines[b.way]!, long = metresOf(line), m = onTheGround(lies.prints[b.way]!, b.m)
@@ -66,7 +69,7 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
     })
     if (found === undefined) continue
     const { s, far, lean } = found, a = goesOff(b, line, s) + (lean * Math.PI) / 180, at = pointAlong(line, s).at, u = { x: exact.cos(a), z: exact.sin(a) }
-    out.push({ arm: b.way, along: s, at, out: u, far, to: b.to, by: deck.shift() ?? 'wire', printed: b.printed })
+    out.push({ arm: b.way, along: s, at, out: u, far, to: nameOf(b), by: deck.shift() ?? 'wire', printed: b.printed })
   }
   return out
 }
@@ -81,7 +84,7 @@ export const stubStands = (stubs: readonly Stub[]): LandStand[] => stubs.flatMap
   const yaw = exact.atan2(-s.out.x, -s.out.z), lies = (id: string, place: WildPlace, before: number): LandStand => ({ id, kind: 'place', place, at: add(s.at, scale(s.out, s.far - before)), radius: WILD_PLACES[place].radius, top: WILD_PLACES[place].top, yaw, ...(WILD_PLACES[place].lamp === undefined ? {} : { lamp: true as const }) })
   return [lies(`stub:${i}:wire`, 'tangle', S.tangle), ...(s.by === 'wire' ? [] : [lies(`stub:${i}`, s.by, S.before[s.by])])]
 })
-/** Where nothing else burns there, the road's own lamp does. */
-export const stubLamps = (stubs: readonly Stub[]): LandLamp[] => stubs.flatMap((s) => (s.by === 'wire' ? [{ at: add(add(s.at, scale(s.out, s.far - S.lamp)), scale({ x: -s.out.z, z: s.out.x }, ROAD_LIES.half + 0.5)), on: true }] : []))
+/** The road's own lamp that still burns before it: by that one sees from the junction what lies there (looked at on the page, 2026-12-27: without it a shuttle eight metres long was a paler piece of the dark). */
+export const stubLamps = (stubs: readonly Stub[]): LandLamp[] => stubs.map((s) => ({ at: add(add(s.at, scale(s.out, s.far - S.lamp)), scale({ x: -s.out.z, z: s.out.x }, ROAD_LIES.half + 0.5)), on: true }))
 
 const goesOff = (b: Branch, line: readonly Vec2[], s: number): number => goesOn(b, headed(pointAlong(line, Math.max(1, s - S.looks)).along), headed(pointAlong(line, s + S.looks).along))
