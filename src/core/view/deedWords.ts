@@ -14,6 +14,9 @@ export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'm
 export const LED = (name: string, slept: boolean, hatch: boolean): string =>
   `${name} ${slept ? 'slept through it' : 'is well'}. ${hatch ? 'There are claw marks on the hatch.' : 'There are tracks right through its pen, and they are not its own.'}`
 
+/** R438, one of the four, the morning after he rode his own coaster in the dark: this sentence and no more, as it was asked for (2026-12-27). He has not understood who sat in it, or does not say so. */
+export const RODE = 'I heard the coaster go, and there was nobody left to ride it.'
+
 export function remembers(s: SeenWhy): string {
   const d = s.deed
   switch (d.what) {

@@ -79,6 +79,8 @@ export interface Journey {
   readonly struck?: readonly number[]
   /** The pen of one of his that eats plants, into which he had something after him that came in there too, and how its own took it. */
   readonly led?: LedInto
+  /** R438: the coaster of his that he has ridden in the area he is in, once he was home on it. */
+  readonly rode?: number
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -122,6 +124,8 @@ export interface LeftArea {
   readonly struck?: readonly number[]
   readonly lamp?: SpeciesId
   readonly led?: LedInto
+  /** R438: the coaster of his that he rode there. Absent: none. */
+  readonly rode?: number
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
