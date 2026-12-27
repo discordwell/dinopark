@@ -241,6 +241,8 @@ export interface AreasHooks {
   crew(): ReturnType<CrewWalk['where']>
   /** And the six before it (R417). */
   six(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean; readonly on: { x: number; y: number } | null }[]
+  /** And those who sit by the roads this evening (R432), in the island's metres. */
+  camps(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly on: { x: number; y: number } }[]
   chasing(): boolean
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
