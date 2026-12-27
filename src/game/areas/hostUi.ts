@@ -5,7 +5,7 @@
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { areaAct, tryAct, type Tried } from '../../core/areas/acts.ts'
 import { hostSees, planesDueM } from '../../core/areas/host.ts'
-import { findOffer, maySpeakOfBeds, newResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
+import { findOffer, hasFor, maySpeakOfBeds, newResort, wantsResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
 import { OUT_OF_HEARING, readIsle, type AreaReading, type ResortReading } from '../../core/areas/reading.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { HOST, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
@@ -113,15 +113,16 @@ const MS = 4
 export interface OfferSeek { look(isle: Isle): ResortOffer | null }
 /** Looks for the place while the page draws, begun again when anything on the island's ground has changed; till then the last one stays up for as long as it still holds, so that his row does not come and go. */
 export function createOfferSeek(now: () => number = () => performance.now()): OfferSeek {
-  let of: Isle['areas'] | null = null, planes = -1, may = false, steps: ReturnType<typeof findOffer> | null = null, found: ResortOffer | null = null
+  let of: Isle['areas'] | null = null, planes = -1, steps: ReturnType<typeof findOffer> | null = null, found: ResortOffer | null = null
   const holds = (isle: Isle, o: ResortOffer): boolean => areaOf(isle, o.area) !== undefined && areaAct(isle, newResort().act(o.area, o.place.corner, o.place.turn)).ok
   return {
     look(isle) {
-      if (!maySpeakOfBeds(isle)) { of = steps = found = null; may = false; return null }
-      if (of !== isle.areas || planes !== isle.planes || !may) {
+      if (!wantsResort(isle)) { of = steps = found = null; return null }
+      // While the money is short nothing is looked for, and what was found is kept for when it is there again.
+      if (!maySpeakOfBeds(isle)) return null
+      if (of !== isle.areas || planes !== isle.planes) {
         of = isle.areas
         planes = isle.planes
-        may = true
         steps = findOffer(isle)
         if (found && !holds(isle, found)) found = null
       }
@@ -129,7 +130,7 @@ export function createOfferSeek(now: () => number = () => performance.now()): Of
         const s = steps.next()
         if (s.done) { steps = null; found = s.value } else if (now() >= end) break
       }
-      return found
+      return found && hasFor(isle, found.priceM) ? found : null
     },
   }
 }

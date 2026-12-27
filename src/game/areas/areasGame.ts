@@ -133,6 +133,7 @@ import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type
 import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
+import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { postComes, townNote } from './townPost.ts'
 import { createSeek } from './placeSeek.ts'
@@ -2513,7 +2514,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const seen = h && areaOf(isle, h) ? isle.wishes[h] ?? 0 : null
     if (h && seen !== null && wishNow(isle, h) && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
     if (breed.hint()) return
-    if (read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) {
+    // Whoever has given the counting away is not told to count (R422).
+    if (!hostSees(isle) && read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) {
       once('firstBeds', null, SAY.firstBeds(read.rooms), 8)
       if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)
       return

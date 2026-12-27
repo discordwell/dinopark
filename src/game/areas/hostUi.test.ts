@@ -10,7 +10,7 @@ import { landingZoo } from '../../core/areas/zoo.ts'
 import { LOUD, PLANES, RESORT } from '../../core/data/areas.ts'
 import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { HELD_BY } from './areasWords.ts'
-import { SAY_ROOMS, hostAsk, hostBill, hostSwitch, offerRow, roomsHtml, seatsToo } from './hostUi.ts'
+import { SAY_ROOMS, createOfferSeek, hostAsk, hostBill, hostSwitch, offerRow, roomsHtml, seatsToo } from './hostUi.ts'
 
 type Ok = Extract<Tried, { ok: true }>
 const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${out.refusal.code}`); return { ...out.isle, cashM: 900 } }
@@ -88,6 +88,26 @@ describe('the hotel manager', () => {
     expect(row).toMatch(/One more resort (at|on) the/)
     expect(row).toMatch(/\+\$\d+\.\dM a day/)
     expect(out.ok && row).toContain(`$${(out.ok ? out.priceM : NaN).toFixed(1)}M`)
+  })
+  it('keeps his row up while the page looks for a better place, and takes it away with the money, the beds wanting or the ground', () => {
+    const isle: Isle = { ...BUSY, host: { says: 'yes', on: 0 }, areas: BUSY.areas.map((a) => ({ ...a, resorts: a.resorts.filter((r) => r.given) })) }
+    let clock = 0
+    // Every look at the clock is a frame gone by.
+    const seek = createOfferSeek(() => (clock += 100)), until = (i: Isle): ReturnType<typeof seek.look> => { for (let n = 0; n < 400; n++) { const o = seek.look(i); if (o) return o } return null }
+    expect(seek.look(isle)).toBeNull()
+    const first = until(isle)!
+    expect(first).toEqual(offerNow(isle))
+    // Something else has been done on the island: the same stands on while the page looks again.
+    const later: Isle = { ...isle, areas: [...isle.areas] }
+    expect(seek.look(later)).toBe(first)
+    // The purse is short for an hour, and full again: it is there at once.
+    expect(seek.look({ ...later, cashM: 20 })).toBeNull()
+    expect(seek.look(later)).not.toBeNull()
+    // Somebody has built on that ground.
+    const built = done(later, newResort().act(first.area, first.place.corner, first.place.turn))
+    expect(seek.look(built)).toBeNull()
+    expect(until(built)?.place.corner).not.toBe(first.place.corner)
+    expect(seek.look({ ...built, host: { says: 'no', on: 0 } })).toBeNull()
   })
   it('counts the planes in under a resort in the hand, whether he sees to them or not (D354)', () => {
     const small: Isle = { ...BUSY, planes: 0 }, large: Isle = { ...BUSY, planes: PLANES.bigger.length }

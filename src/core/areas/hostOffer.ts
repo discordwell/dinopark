@@ -28,15 +28,15 @@ export const newResort = (drawn?: ReadonlySet<number>): InHand => ({ part: { res
 
 export const bedsWanting = (isle: Isle): number => { const r = readIsle(isle); return Math.max(0, Math.round(r.wanted) - r.rooms) }
 
-/** Whether he speaks of one more now, before its place is looked for: he sees to it, nobody has just told him no, beds are wanting, and there is the money. */
-export function maySpeakOfBeds(isle: Isle): boolean {
-  const { host } = isle
-  return hostSees(isle) && (host!.left === undefined || isle.day >= host!.left + HOST.leftDays) && bedsWanting(isle) >= RESORT.beds * HOST.fills && isle.cashM - resortPriceM(isle) >= hostKeepsM(isle)
-}
+/** Whether one more is wanted that he may speak of: he sees to it, nobody has just told him no, and there are people without a bed. */
+export const wantsResort = (isle: Isle): boolean => hostSees(isle) && (isle.host!.left === undefined || isle.day >= isle.host!.left + HOST.leftDays) && bedsWanting(isle) >= RESORT.beds * HOST.fills
+/** Whether there is so much money, over what stays in the purse. */
+export const hasFor = (isle: Isle, priceM: number): boolean => isle.cashM - priceM >= hostKeepsM(isle)
+/** Whether he speaks of one more now, before its place is looked for. */
+export const maySpeakOfBeds = (isle: Isle): boolean => wantsResort(isle) && hasFor(isle, resortPriceM(isle))
 
-/** The offer, looked for over every area of ours, but not where he has drawn a ride (R360); null where he would not speak of it, there is no such ground, or the money does not do for it there with its seats. */
+/** Where one more would stand, looked for over every area of ours, but not where he has drawn a ride (R360); null where there is no such ground. The money is not asked. */
 export function* findOffer(isle: Isle): Generator<void, ResortOffer | null> {
-  if (!maySpeakOfBeds(isle)) return null
   let top: { readonly area: HeartId; readonly place: Place } | null = null
   for (const { id, site } of isle.areas) {
     const place = yield* bestOf(isle, id, newResort(site.chalk && chalkGround(site.chalk)), HOST.looks)
@@ -44,11 +44,11 @@ export function* findOffer(isle: Isle): Generator<void, ResortOffer | null> {
   }
   if (!top) return null
   const { tried } = top.place.way
-  if (tried.priceM > isle.cashM - hostKeepsM(isle) || tried.netM <= 0) return null
-  return { beds: bedsWanting(isle), ...top, priceM: tried.priceM, bringsM: tried.netM, planes: tried.isle.planes > isle.planes }
+  return tried.netM <= 0 ? null : { beds: bedsWanting(isle), ...top, priceM: tried.priceM, bringsM: tried.netM, planes: tried.isle.planes > isle.planes }
 }
-/** The same at once, for the scripted players and the tests. */
+/** What he offers now, at once, for the scripted players and the tests. */
 export function offerNow(isle: Isle): ResortOffer | null {
+  if (!maySpeakOfBeds(isle)) return null
   const steps = findOffer(isle)
-  for (;;) { const s = steps.next(); if (s.done) return s.value }
+  for (;;) { const s = steps.next(); if (s.done) return s.value && hasFor(isle, s.value.priceM) ? s.value : null }
 }
