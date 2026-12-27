@@ -139,6 +139,8 @@ export interface HandsState {
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
   readonly taken: readonly number[]
+  /** 592: when E, let go of too soon at what is worked by holding it, had his hand slide off it. Absent: it has not. */
+  readonly slips?: Tick
   /** What looked as if it could be used and could not, tried, by id, or by kind for the ShutKinds (LockedThing): the hand goes to none of it again. Absent: nothing. */
   readonly tried?: readonly string[]
   /** R333: a dressing being wound round your arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */

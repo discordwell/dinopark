@@ -16,7 +16,7 @@ import { CHAIR } from '../data/chair.ts'
 import { DOOR_TRIES } from '../data/opening.ts'
 import { doorTry } from './opening.ts'
 import { JEEP } from '../data/journey.ts'
-import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
+import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SLIPS, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
@@ -43,8 +43,21 @@ const GRIPS = {
   door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', bin: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
 } as const satisfies Record<LockedThing['what'], string>
 
-/** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
+/** 592: how his hand slides off what he only tapped at (SLIPS); null: it does not. */
+function slipping({ hands, tick, useHeld }: Pick<BreachState, 'hands' | 'tick' | 'useHeld'>): { readonly grip: number; readonly slip: number; readonly pull: number } | null {
+  const t = hands?.slips === undefined ? Infinity : (tick - hands.slips) / TICK_HZ, ease = (k: number): number => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x) }
+  if (useHeld || t >= SLIPS.again) return null
+  return { grip: 1 - ease(t / SLIPS.off), slip: ease(t / SLIPS.off) * (1 - ease((t - SLIPS.stays) / (SLIPS.again - SLIPS.stays))), pull: 0 }
+}
+
+/** What the free hand goes to, and how it slides off what he only tapped at (592). */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
+  const r = reachesFor(act, caps, hold, shut), tries = slipping(act.breach)
+  return r === null || tries === null || r.done !== null || r.grip === 'lean' ? r : { ...r, strain: 0.6 * tries.grip, tries }
+}
+
+/** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
+function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
