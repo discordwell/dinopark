@@ -32,10 +32,12 @@ export function withRoamers(level: BreachLevel, park: Pick<ParkState, 'roamers' 
   const all = park.roamers ?? []
   if (!all.length) return level
   let packs: readonly LevelPack[] = level.packs
+  // R427: where each of them is somebody, it is said already which pair one with a name leads (hisHunters.ts).
+  const told = packs.some((p) => p.who !== undefined)
   const animals = (park.grounds ?? []).flatMap((g): LevelAnimal[] => {
     const here = all.filter((r) => r.ground === g.id), places = placesOn(g.cells, g.front, here.length)
     return here.flatMap((r: ParkRoamer, i): LevelAnimal[] => {
-      const hunts = SPECIES[r.species].breach.role.kind === 'fodder', leads = hunts ? packs.find((p) => p.species === r.species && p.cause.kind === 'ground' && p.cause.ground === g.id) : undefined
+      const hunts = SPECIES[r.species].breach.role.kind === 'fodder', leads = hunts && !told ? packs.find((p) => p.species === r.species && p.cause.kind === 'ground' && p.cause.ground === g.id) : undefined
       if (leads) packs = packs.map((p) => (p === leads ? { ...p, cause: { kind: 'fence', pen: r.pen } } : p))
       return [{ pen: r.pen, species: r.species, state: 'held', roams: true, ...(SPECIES[r.species].breach.role.kind === 'large' && huntsBySight(r.species) ? { away: true as const } : {}), cause: { kind: 'fence', pen: r.pen }, cells: places[i]!, ...(r.coat ? { coat: r.coat } : {}), ...(r.genes ? { genes: r.genes } : {}) }]
     })

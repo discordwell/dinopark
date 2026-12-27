@@ -7,9 +7,9 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { HeadlineState } from '../../contract/breach.ts'
 import type { PackId, PenId, SiteCell, Tick } from '../../contract/ids.ts'
-import type { BigOut, RoadEnd, RoadLevel, RoadSpec, ShutGate } from '../../contract/journey.ts'
+import type { BigOut, RoadEnd, RoadLevel, RoadPair, RoadSpec, ShutGate } from '../../contract/journey.ts'
 import type { BreachLevel, CellKind, LevelAnimal, LevelPack } from '../../contract/level.ts'
-import type { PublicPark, SpeciesId } from '../../contract/park.ts'
+import type { PackSpecies, PublicPark, SpeciesId } from '../../contract/park.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import { buildGeometry } from '../../level/geometry.ts'
 import { withHeights } from '../breach/heights.ts'
@@ -116,8 +116,8 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
     taken.push(next)
   }
   return taken.map((at, i): LevelPack => {
-    const species = spec.hunters[i % spec.hunters.length]!
-    return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: 2, cause: { kind: 'scatter' }, at, /** R418: the first he comes by. */ ...(i === 0 && spec.lone === true ? { count: 1, lone: true as const } : {}) }
+    const { species, who }: { readonly species: PackSpecies; readonly who?: RoadPair['who'] } = spec.pairs?.[i] ?? { species: spec.hunters[i % spec.hunters.length]! }
+    return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: who?.length ?? 2, cause: { kind: 'scatter' }, at, ...(who === undefined ? {} : { who }), /** R418: the first he comes by. */ ...(i === 0 && spec.lone === true ? { count: 1, lone: true as const } : {}) }
   })
 }
 
