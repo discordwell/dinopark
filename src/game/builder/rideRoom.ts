@@ -61,7 +61,7 @@ function made(park: FbPark): RideRoom {
   const open = (x: number, z: number, facing: number, long: number, top: number): readonly (readonly [number, number])[] | null => {
     const ax = Math.cos(facing), az = -Math.sin(facing), gaps: [number, number][] = []
     for (const s of near(x, z, long / 2 + IN_GLASS + 2)) {
-      if (s.at.y - high(s) > top) continue
+      if (s.at.y - high(s) > top + SPARE) continue
       const dx = s.at.x - x, dz = s.at.z - z, u = dx * ax + dz * az, v = dx * -az + dz * ax, l = Math.hypot(s.z.x, s.z.z) || 1, zx = s.z.x / l, zz = s.z.z / l
       // The box as the fence sees it: how far it reaches along it and across it.
       const alongZ = Math.abs(zx * ax + zz * az), alongX = Math.abs(zz * ax - zx * az), side = wide(s)

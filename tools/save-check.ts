@@ -376,7 +376,7 @@ await driveBuild(3000, async (page, url) => {
         await on(0.3)
         check(await press(`[data-id="${id}"]`), `the card of ${id} is opened`)
         await on(1.5)
-        cards.push(await page.locator('.run-ride').first().innerText())
+        cards.push(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-ride')].filter((c) => c.offsetParent !== null).map((c) => c.textContent).join(' ')))
         all += await words()
       }
       return { all, cards }
@@ -423,7 +423,7 @@ await driveBuild(3000, async (page, url) => {
     check(after.cards.every((c, i) => c.includes(rides[i]!.startsWith('coaster') ? SEAT_WORDS.train : SEAT_WORDS.cabin)), 'the morning after it every ride of his offers it')
     const pace = (): Promise<number> => page.evaluate(() => { const g = (window as Win).__areas!, t = g.run().tick; for (let i = 0; i < 40; i++) g.step(0.05); return (g.run().tick - t) / 2 })
     const view = (): Promise<IslandView> => page.evaluate(() => (window as Win).__areas!.view()), was = await view(), fast = await pace()
-    check(await press('.run-ride [data-action="seat"]'), 'it is taken by the button')
+    check(await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.run-ride [data-action="seat"]')].find((x) => x.offsetParent !== null); b?.click(); return b !== undefined }), 'it is taken by the button')
     const seat = (): Promise<{ on: boolean; rides: boolean }> => page.evaluate(() => { const g = (window as Win).__areas!; g.step(0.05); return { on: g.seat.on(), rides: g.seat.rides() } })
     let s = await seat(), waited = 0
     for (; s.on && !s.rides && waited < 6000; waited++) s = await seat()

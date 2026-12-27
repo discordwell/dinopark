@@ -48,12 +48,12 @@ function wheel(m: Cut, c: LineInks): void {
   m.post(c.towers, 0, 12.4, 0, 0.42, 3.8)
 }
 
-function tower(m: Cut, high: boolean, c: LineInks): void {
+function tower(m: Cut, high: boolean, c: LineInks, gauge: number = GONDOLA.gaugeM): void {
   const h = GONDOLA.headM[high ? 'high' : 'low']
   m.box(steel, 0, 0.55, 0, 5.2, 1.1, 5.2)
   if (!high) {
     // A broad gantry one can see through, drawn in to a slim neck before a cabin's floor is reached: it had gone through both legs on its way past (R405).
-    const neck = h - 5.7
+    const neck = h - 7.5
     for (const x of [-1, 1]) { m.beam(c.towers, [x * 2.45, 1, 0], [x * 0.62, neck, 0], 0.9, 0.9); m.box(c.towers, x * 0.5, (neck + h) / 2, 0, 0.55, h - neck, 0.8); m.beam(paper, [x * 2.45, 1.15, -1.8], [x * 0.7, neck, -0.5], 0.3) }
     m.box(paper, 0, neck - 0.1, 0, 3, 0.4, 1.65)
     for (const s of [-1, 1]) m.beam(c.towers, [s * 2.2, 2.4, 0], [-s * 0.95, neck - 0.6, 0], 0.27)
@@ -65,14 +65,14 @@ function tower(m: Cut, high: boolean, c: LineInks): void {
     m.post(c.lamps, 0, h + 1.7, 0, 0.22, 0.9, 0.12)
   }
   // Its arms over the cables: a cabin on its way up from here went through them with its roof (R405).
-  m.box(c.towers, 0, h + 0.35, 0, 9.1, 0.7, 1.35)
+  m.box(c.towers, 0, h + 0.35, 0, gauge * 2 + 2.7, 0.7, 1.35)
   for (const s of [-1, 1]) {
-    m.box(ink, s * GONDOLA.gaugeM, h - 0.1, 0, 0.6, 0.7, 2.8)
-    for (const z of [-0.8, 0.8]) m.box(ink, s * GONDOLA.gaugeM, h + 0.1, z, 0.9, 0.9, 0.9)
-    m.box(c.lamps, s * 4.15, h + 0.35, 0, 0.85, 0.75, 1.5)
+    m.box(ink, s * gauge, h + 0.3, 0, 0.6, 0.6, 2.8)
+    for (const z of [-0.8, 0.8]) m.box(ink, s * gauge, h + 0.45, z, 0.9, 0.9, 0.9)
+    m.box(c.lamps, s * (gauge + 0.95), h + 0.35, 0, 0.85, 0.75, 1.5)
   }
   // Its ladder, up the middle to under the cabins.
-  const till = high ? h - 9.8 : h - 6.4
+  const till = high ? h - 9.8 : h - 8.2
   for (const x of [-0.5, 0.5]) m.beam(c.towers, [x, 1.1, 2.35], [x, till, 2.35 - (high ? 1 : 1.4)], 0.17)
   for (let y = 2; y < till; y += 1.45) m.box(c.lamps, 0, y, 2.35 - ((high ? 1 : 1.4) * (y - 1.1)) / (till - 1.1), 1.05, 0.16, 0.16)
   m.shadowShape((p) => {
