@@ -80,7 +80,7 @@ const asideOf = (level: BreachLevel): 1 | -1 => (planPoint(level, level.opening.
 /** Whether they run now, and how fast each: as fast as has them at the tunnel's mouth before him. */
 function runs(o: OpeningState, s: ShutterNight, here: PlanPoint, sinceCut: number): ShutterNight['ran'] {
   if (s.ran !== undefined) return s.ran
-  if (sinceCut < T.blows[0] + 0.3 || (here.v >= TWO.follows.v && s.torn < T.gives + TWO.looks)) return undefined
+  if (sinceCut < T.blows[0] + 0.1 || (here.v >= TWO.follows.v && s.torn < T.gives + TWO.looks)) return undefined
   const mouth = { u: 0, v: MOUTH_V + 0.8 }, his = o.beat === 'dome' && here.v < TWO.follows.v ? long(here, mouth) / PLAYER.sprint - TWO.pace.ahead : Infinity
   const pace = (who: number): number => Math.max(TWO.pace.least, Math.min(TWO.pace.most, long(standsAt(who, sinceCut), mouth) / Math.max(0.1, his)))
   return { at: sinceCut, pace: [pace(0), pace(1)] }

@@ -96,7 +96,8 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
   }
 
   // ---- what it hears: him, if he runs while it is there and until it is off
-  const t0 = sinceHad(was), hears = free(was) && t0 > -O.comes && t0 < O.goes + 1.5
+  // (Twice it has had him: from then on it minds nothing, and the night goes on.)
+  const t0 = sinceHad(was), hears = was.deaths < H.most && free(was) && t0 > -O.comes && t0 < O.goes + 1.5
   let sure = Math.max(0, Math.min(1, was.sure + (hears && ran ? H.runs : -H.fades) * dt)), still = was.still, seconds = was.seconds + dt, comes = was.comes
   if (comes !== undefined) {
     // It comes, and nothing he does helps.
@@ -113,7 +114,7 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
     // Its head is up at him, and the scene stands.
     seconds = was.seconds
     still = ran ? 0 : still + dt
-    if (sure >= 1 - EPSILON && was.deaths < H.most) { const { at } = eaterAt(out, was)!; comes = { at, facing: yawTo(at, player.at), seconds: 0 } }
+    if (sure >= 1 - EPSILON) { const { at } = eaterAt(out, was)!; comes = { at, facing: yawTo(at, player.at), seconds: 0 } }
     else if (still >= H.lets) { still = undefined; sure = 0; seconds = was.has + O.goes - 0.6 }
   } else if (sure >= H.lifts && t0 >= O.sniffs) { still = 0; seconds = was.has + O.listens }
 

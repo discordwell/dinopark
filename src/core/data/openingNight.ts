@@ -42,7 +42,7 @@ export const TEARS = {
 
 export const SHUTTERS = {
   /** Where he sits as it begins, his face to the desk, and how much lower than he stands; the first blow has him on his feet, in so long. */
-  sits: { u: 0, v: 33.7, lower: 0.4, up: 0.9 },
+  sits: { u: 0, v: 33.7, lower: 0.4, up: 1.15 },
   /** Seconds of tearing a second: while he is still or creeps, walks, runs; once he has left the room, when it has been heard to go for the last of it. */
   pace: { still: 0.74, walks: 1, runs: 1.75, gone: 3 },
   /** How quickly it takes up another pace, a second. */
@@ -81,9 +81,9 @@ export const THE_TWO = {
   /** Seconds before they run that it slips out of the hand, and whose it is. */
   drops: 0.35,
   dropper: 1,
-  /** He goes for the tunnel: past here, or so far from where he sat. */
-  follows: { v: 32.4, metres: 1.3 },
-  pace: { least: 6.7, most: 9.6, ahead: 0.45, out: 6.8 },
+  /** He goes for the tunnel: past here. */
+  follows: { v: 33.3 },
+  pace: { least: 6.7, most: 10.4, ahead: 0.5 },
   /** Out of the door they turn off to one side and are in the dark after so many metres; never the side where the man stands. */
   out: { v: -5, u: 15 },
 } as const

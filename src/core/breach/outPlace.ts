@@ -76,5 +76,5 @@ const way = (a: Vec2, b: Vec2, radius: number, from = 0): { readonly at: Vec2; r
 export function openingGround(level: Pick<BreachLevel, 'opening'>): readonly { readonly at: Vec2; readonly radius: number }[] {
   const { out } = level.opening
   if (out === undefined) return biteGround(level)
-  return [{ at: out.mark, radius: 7 }, { at: out.stands, radius: 4.4 }, ...way(out.mark, out.from, 4.4, 5), ...way(out.mark, out.off, 4.4, 5), ...way(openingPoint(level, OPENING_PLAN.outside), out.mark, 4.2)]
+  return [{ at: out.mark, radius: 7 }, { at: out.stands, radius: 4.4 }, ...way(out.mark, out.from, 4.4, 5), ...way(out.mark, out.off, 4.4, 5), ...way(openingPoint(level, OPENING_PLAN.outside), out.mark, 6)]
 }
