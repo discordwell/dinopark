@@ -18,6 +18,8 @@ His words whole are in `docs/owner-notes.md`. Where an older ruling says otherwi
 
 **R443. Small scenes are found, not served.** "Being able to zoom in and see a school trip, or visitors saying things, is cool!" A visitor, a keeper, a class has something of its own to do, and he may build something for each. He finds it by looking. None of it praises him, the park or the game. "Check them for slop" is said of `The Brambling` and of the forty flowers called Wren.
 
+What R442 and R443 took out on 2026-12-27 (home/words), where an older ruling below still describes it: the keepers' lines about themselves and their serial (R410, R417), what the four tell of a hunt (R412), what one who was there remembers (R399), the reasons, thanks and calls of those who write (R378, R395), the guests of honour on a day of his own (R388), news of animals that went elsewhere (R373, R391, R393), the adviser's small suggestions while he saves, and the spoken wish beside its row. All of these people are still seen; the keepers still sit by their animals, and one who was there still stands at the statue. What a line may be, and the test that holds it down: [`words.md`](words.md).
+
 **R444. After the night he may walk in his own park.** From then on he switches as he likes between building from above and walking in first person, "during park hours or night hours", and rides what he has built: coaster, train, whatever carries people between the parts of the park.
 
 **R445. The night's map is the park he built.** "The map *must* match the park." Where the two differ an animal has done it, and he scribbles over the map with his pen once he is near enough to see it.
