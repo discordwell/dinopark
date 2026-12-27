@@ -14,7 +14,7 @@ import {
   wreathOf,
   worldLights,
 } from './index.ts'
-import { readName } from './signs.ts'
+import { readWreath } from './signs.ts'
 
 const base: EntityView = {
   asset: 'station.security',
@@ -89,11 +89,11 @@ it('leaves an unhurt door alone and gives each name its own place', () => {
     const wreaths = wreathPieces({ ...base, facing }, names)
     expect(new Set(wreaths.map((p) => p.key)).size).toBe(6)
     expect(new Set(wreaths.map((p) => JSON.stringify(p.at))).size).toBe(6)
-    expect(wreaths.map((p) => readName(p.variant!))).toEqual([
+    expect(wreaths.map((p) => readWreath(p.variant!))).toEqual([
       "O'NEIL",
       'RUIZ',
       'REYES',
-      'LINDQVI…',
+      'LINDQVIST',
       'EVELYN',
       'OKAFOR',
     ])
