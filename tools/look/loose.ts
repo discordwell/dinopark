@@ -45,6 +45,26 @@ await driveBuild(3000, async (page, url) => {
     const a = areaOf(isle, id)!, cells = groundOf(a, a.ranges[0]!.id)!.cells, c = cells[cells.length >> 1]!, s = areaSpec(id)
     return page.evaluate(([x, z]) => window.__areas!.pageOf(x!, z!), [s.x + ((c % W) + 0.5) * 24, s.z + (Math.floor(c / W) + 0.5) * 24])
   }
+  // YOUNG=Pim: a young one of theirs on `to`'s range given that name; `name` where it runs, and in the hand where no pen of its size has ground.
+  if (process.env.YOUNG) {
+    await step(3); await page.keyboard.press('Space')
+    console.log('said:', await words('.ar .say'))
+    await page.evaluate((id) => window.__areas!.enter(id as never), to); await step(2)
+    const id = areaOf(isle, to)!.ranges[0]!.id
+    await page.evaluate((q) => document.querySelector<HTMLElement>(q)?.click(), `.ar .chip[data-kind="range"][data-id="${id}"]`); await step(0.6)
+    console.log('range:', await words('.ar .card'))
+    await shot('20-range')
+    await page.locator('.ar .card .calf input').first().click(); await page.keyboard.type(process.env.YOUNG); await step(0.3); await page.keyboard.press('Enter'); await step(1.5)
+    console.log('card:', await words('.run-animal'))
+    await shot('21-named')
+    await page.keyboard.press('Escape'); await step(0.5)
+    await press('.ar .crates .tile', name); await step(2.5)
+    await shot('22-seen')
+    await press('.run-animal [data-action="home"]'); await step(4)
+    console.log('room:', await words('.ar .tools .room'))
+    await shot('23-in-the-hand')
+    return
+  }
   console.log('kept with names:', isle.areas.flatMap(looseIn).map((l) => `${l.who.name} (${l.area.id}, ${l.who.coat ?? 'as it came'}, keeper ${l.who.carer})`).join(', '))
   for (let i = 0; i < 40 && !(await words('.ar .say')).includes('asking for you'); i++) await step(1)
   console.log('said:', await words('.ar .say'))

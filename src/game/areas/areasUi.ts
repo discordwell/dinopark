@@ -28,7 +28,7 @@ import { guestsIn, livingIn, looseBy, namelessIn, type Living } from '../../core
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { areaOf, areaPriceM, type Isle, type Range } from '../../core/areas/state.ts'
-import { forSale, type Owned } from '../../core/areas/bred.ts'
+import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
@@ -255,6 +255,7 @@ const CSS = `
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
 .ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .ar .card>*{flex-shrink:0}
+.ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
 .ar .card .crates{grid-template-columns:repeat(3,1fr)}.ar .card .crates .tile{min-height:30px;padding:2px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
@@ -444,8 +445,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLInputElement)) return
-    const { pen, flyer, young } = e.target.dataset, v = e.target.value
-    if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
+    const { pen, flyer, young, calf } = e.target.dataset, v = e.target.value
+    if (calf) { if (v.trim()) on.act('nameCalf', { id: e.target.dataset.range, key: calf, v } as unknown as DOMStringMap) }
+    else if (pen) on.act(flyer ? 'nameFlyer' : 'name', { pen, v } as unknown as DOMStringMap)
     else if (young) on.act('nameYoung', { id: young, v } as unknown as DOMStringMap)
   })
   el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter') e.target.blur() } })
@@ -772,6 +774,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const pack = r.range.pack, prey = r.range.prey
           html = `<div class="h"><div class="ic">${FENCE}</div><b>${r.jeeps ? 'Jeep range' : 'Range'}</b>${x}</div><div class="n">${r.land.cells} squares feed ${r.land.feeds} small plant-eaters${r.land.water ? ', more for the water' : '. Water would feed more'}.</div>` +
             (his.length ? `<div class="crates">${his.map((w) => `<button class="tile" data-a="inspect" data-kind="pen" data-id="${w.id}" title="${esc(names(w.species))}"><div class="ic">${head(w.species, w.coat, w.genes)}</div><span>${esc(w.name)}</span></button>`).join('')}</div>` : '') +
+            // The young of theirs wait here for a name, or for nothing (D373).
+            [...(r.range.young ?? [])].reverse().map((c) => `<div class="r calf"><div class="ic">${head(c.species, bornCoat(c.genes), c.genes)}</div><span>${esc(SAY.calfOf([...new Set(c.of.flatMap((w) => kinOf(m.isle.bred, w)?.name ?? []))]))}</span><input data-calf="${c.key}" data-range="${r.range.id}" maxlength="8" placeholder="${esc(SAY.calfName)}" aria-label="${esc(SAY.calfName)}" spellcheck="false"></div>`).join('') +
             (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b></div>${herdSale(m, r.range, 'prey')}` : herdSale(m, r.range, 'prey')) +
             (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b></div>${herdSale(m, r.range, 'pack')}<div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
             (r.starvesIn !== null ? `<div class="bad">${r.starvesIn < 1 ? 'Some starve tonight.' : `Some starve in ${r.starvesIn} nights.`}</div>` : '') +
@@ -816,7 +820,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     }
     hidden(card, html === '' || !at)
     if (!html || !at) return
-    set(card, html)
+    // A name half written is not drawn over.
+    const at_ = document.activeElement
+    if (!(at_ instanceof HTMLInputElement && card.contains(at_) && at_.value !== at_.defaultValue)) set(card, html)
     const p = at as { x: number; y: number }
     // Beside the panels down the window's right side, never over them.
     const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))

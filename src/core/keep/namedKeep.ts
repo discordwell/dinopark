@@ -7,7 +7,9 @@ import { MORE_NAMES } from '../data/areas.ts'
 import { ANIMAL_NAMES } from '../data/frontBack.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { sharedOut } from '../running/carers.ts'
+import { createRng } from '../rng.ts'
 import { ownedOf } from '../areas/bred.ts'
+import { bornSince } from '../areas/calves.ts'
 import { carersHere } from '../areas/carers.ts'
 import { emptyPens } from '../areas/empty.ts'
 import { livingIn, looseIn } from '../areas/roamers.ts'
@@ -35,8 +37,25 @@ function coatOf(isle: Isle, k: Kin): string | undefined {
   return cast?.coat ?? day?.coat ?? bornCoat(k.genes)
 }
 
-/** Everybody back who was let loose, each on the range whose herd takes after it. The island as it is where every range knows who is on it. */
-export function namesBack(isle: Isle): Isle {
+/** Everybody back who was let loose, each on the range whose herd takes after it, and the young that were born to them told apart. The island as it is where every range knows who is on it. */
+export const namesBack = (isle: Isle): Isle => youngOf(letLoose(isle))
+
+/** Those born on a range before the young of somebody were told apart from the herd's. */
+function youngOf(isle: Isle): Isle {
+  if (!isle.areas.some((a) => a.ranges.some((r) => r.young === undefined))) return isle
+  return { ...isle, areas: isle.areas.map((a): Area => {
+    let key = a.site.nextId
+    const ranges = a.ranges.map((r): Range => {
+      if (r.young !== undefined) return r
+      const rng = createRng(isle.seed).fork(`since:${a.id}:${r.id}`), prey = bornSince(r, 'prey', key, isle.day, rng), pack = bornSince(r, 'pack', key + prey.length, isle.day, rng)
+      key += prey.length + pack.length
+      return { ...r, young: [...prey, ...pack] }
+    })
+    return { ...a, site: key === a.site.nextId ? a.site : { ...a.site, nextId: key }, ranges }
+  }) }
+}
+
+function letLoose(isle: Isle): Isle {
   if (!isle.areas.some((a) => a.ranges.some((r) => r.named === undefined))) return isle
   const genes = (g: Genes): string => JSON.stringify(g), left = (k: Kin): number => isle.gone?.lastIndexOf(k.name) ?? -1
   let free = unheardOf(isle)

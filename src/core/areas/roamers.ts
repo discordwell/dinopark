@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Cast, FbPen, FbPiece } from '../frontback/park.ts'
 import { castIs } from '../frontback/pieces.ts'
 import { theirs } from './empty.ts'
-import { areaOf, withArea, type Area, type Crate, type Head, type Isle, type Range, type Roamer } from './state.ts'
+import { areaOf, withArea, type Area, type Calf, type Crate, type Head, type Isle, type Range, type Roamer } from './state.ts'
 
 /** Those of a kind that have a name on this range. */
 const ofKind = (r: Pick<Range, 'named'>, kind: SpeciesId | undefined): number => (r.named ?? []).filter((n) => n.species === kind).length
@@ -59,8 +59,14 @@ export function settledRange(r: Range): Range {
   const first = <K extends PreyKind | HunterKind>(is: (s: SpeciesId) => s is K): Head<K> | null => { const who = (r.named ?? []).map((n) => n.species).find(is); return who ? { kind: who, n: ofKind(r, who) } : null }
   const { founders, ...bare } = r, prey = r.prey ?? first(grazes), pack = r.pack ?? first(isHunterKind)
   const led = (r.prey && founders) ?? r.named?.filter((n) => n.species === prey?.kind).slice(-2).map((n) => n.genes ?? {})
-  return { ...bare, prey, pack, ...(led?.length ? { founders: led } : {}) }
+  // Fewer heads without a name than young ones waiting for one: the first born of those are gone with the rest.
+  const now: Range = { ...bare, prey, pack, ...(led?.length ? { founders: led } : {}) }
+  return now.young?.length ? { ...now, young: youngLeft(now, now.young) } : now
 }
+/** So many of a kind wait on a range for a name at the most; after that the first born of them is one of the herd. */
+export const CALVES = 4
+const youngLeft = (r: Range, all: readonly Calf[]): readonly Calf[] =>
+  (['prey', 'pack'] as const).flatMap((what) => { const n = Math.min(CALVES, namelessIn(r, what)); return n > 0 ? all.filter((c) => c.species === r[what]?.kind).slice(-n) : [] }).sort((a, b) => a.key - b.key)
 
 /** The statues of one that has no pen to keep them, cast already: they wait in that area's Garden, for nothing, as those of whoever stayed behind do (R329). */
 export function withStatues(area: Area, who: Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'had'>, casts: readonly Cast[], day: number): Area {
