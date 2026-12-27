@@ -8,7 +8,7 @@
 //   mean     of all points, 0 to 255, and how many of a hundred are under 32
 //   edges    how far what stands within 25 m is from what is behind it, the middle one of all edges; how many of a hundred are five or more; of those, how many are dark before light
 //   ground   the same where one kind of ground meets another (a way, its verge, a bank, water), from 3 to 20 m
-//   way      to how many metres the way is told from what is beside it
+//   way      the farthest it is told from what is beside it (three apart), metres
 //   animal   how far its outline is from what is behind it
 //   letters  how far the names over the gates are from what is behind them
 import { execFileSync } from 'node:child_process'
@@ -192,7 +192,7 @@ function told(v: View, seen: Uint8Array): Record<string, number> {
     else if ([-3, -2, 2, 3].some((d) => burns[i + d] === 1 || burns[i + d * W] === 1)) behind.push(light[i]!)
   }
   let reach = 3
-  for (const [i, b] of bins.entries()) { if (b.length < 4) continue; if (middle(b) < 3) break; reach = 3 + (i + 1) * 3.3 }
+  for (const [i, b] of bins.entries()) { if (b.length >= 4 && middle(b) >= 3) reach = 3 + (i + 1) * 3.3 }
   return { mean: sum / (W * H), 'under 32': (100 * dark) / (W * H), edges: middle(edges), 'plain %': (100 * edges.filter((e) => e >= PLAIN).length) / Math.max(1, edges.length), 'dark first %': (100 * before.reduce((p, q) => p + q, 0)) / Math.max(1, before.length), ground: middle(meets), way: reach, animal: v.animal === null ? NaN : middle(outline), letters: names.length < 12 ? NaN : middle(names) - middle(behind) }
 }
 
