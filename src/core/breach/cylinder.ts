@@ -64,7 +64,7 @@ function towardLive(h: HandsState, aTick: number, events: GameEvent[]): HandsSta
 
 /** The gun let down and shut at once, wherever his hands were with it: he begins again, or goes on elsewhere. */
 export function letDown(h: HandsState): HandsState {
-  const { loading: _l, pressed: _p, palm: _m, snaps: _s, owed: _o, ...rest } = h
+  const { loading: _l, pressed: _p, palm: _m, snaps: _s, owed: _o, shoots: _c, ...rest } = h
   return towardLive({ ...rest, raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 }, 1, [])
 }
 

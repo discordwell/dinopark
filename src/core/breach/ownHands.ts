@@ -255,7 +255,7 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
     else if (gun === 'rifle') return falls({ ...state, hands: h }, t, events)
     // Cocked, it falls at once; hammer down, the finger lifts it first and the cylinder turns with it.
     else if (h.hammer >= 1) return falls({ ...state, hands: h }, t, events)
-    else h = { ...h, pull: 0 }
+    else { const { shoots: _begun, ...rest } = h; h = { ...rest, pull: 0 } }
   } else if (h.pull !== undefined) {
     const n = h.pull + 1
     if (t.busy) {
@@ -271,7 +271,7 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
 function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
   const night = b.mapNight!
   const gun = night.gun
-  const { pull: _pulled, flew: _flew, ...h } = b.hands!
+  const { pull: _pulled, flew: _flew, shoots: _shot, ...h } = b.hands!
   const again = ticks(gun === 'pistol' ? REVOLVER.againSeconds : AMMO.fireSeconds)
   const player: PlayerState = { ...b.player, cooldown: again }
   const heavy = gun === 'pistol' ? { heavy: true as const } : {}

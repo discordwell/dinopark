@@ -162,6 +162,8 @@ export interface HandsState {
   readonly lamp?: { readonly on: boolean; readonly at: Tick; readonly told?: true }
   /** 656: Q or R pressed while his hands were at something else, and not yet carried out (breach/keptPress.ts). Absent: nothing is. */
   readonly owed?: 'swap' | 'open'
+  /** 658: the trigger clicked while they changed guns or put on a dressing: a shot as soon as they can (breach/keptPress.ts). Absent: not. */
+  readonly shoots?: true
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */

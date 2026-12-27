@@ -23,6 +23,7 @@ import { groundAt } from '../ground/world.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
+import { letDown } from './cylinder.ts'
 import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
@@ -280,6 +281,25 @@ describe('a key pressed for his hands is kept till they are free', () => {
     const dry = withHands(both, { chambers: Array(6).fill('spent') as 'spent'[] }, { rounds: 0 }), clicked = run(step(dry, { fire: true }).act, {}, ticks(REVOLVER.pullSeconds) + 4).act
     expect(clicked.breach.hands!.swap?.to).toBe('rifle')
     expect(gun(q(clicked, {}, 2 * changed).act)).toBe('rifle')
+  })
+  // Playtest day-6, 2026-12-27 (658), an open mouth over him: "a click on the trigger while the gun is changing is lost without a sound".
+  it('the trigger clicked while they change goes off with the gun that comes, once, as soon as that is in his hands, from the hip or at the sights', () => {
+    for (const aim of [false, true]) for (let at = 1; at < ticks(SWAP.seconds); at += 3) for (const turn of [0, 0.3]) {
+      const hold: Hold = aim ? { aim: true } : {}, changing = run(step(both, { ...hold, swap: true }).act, hold, at).act
+      const { act, events } = run(step(changing, { ...hold, fire: true, yawDelta: turn }).act, hold, 3 * changed), again = run(step(changing, { ...hold, fire: true }).act, hold, 2)
+      expect([aim, at, kinds(events, 'shot').length, act.breach.rounds, act.breach.mapNight!.holstered!.rounds]).toEqual([aim, at, 1, 2, 6])
+      const soon = run(step(changing, { ...hold, fire: true }).act, hold, 3 * changed, (_, e) => kinds(e, 'shot').length > 0)
+      expect(soon.ticks / TICK_HZ, `${aim} ${at}`).toBeLessThan(SWAP.seconds - at / TICK_HZ + (aim ? AIM.raiseSeconds.rifle : 0) + 0.12)
+      if (again.act.breach.hands!.swap === undefined) continue
+      const twice = step(again.act, { ...hold, fire: true })
+      expect(kinds([...twice.events, ...run(twice.act, hold, 3 * changed).events], 'shot'), 'two clicks, one shot').toHaveLength(1)
+    }
+  })
+  it('a click as Q is pressed waits for the gun that comes; with a dressing going on it waits for that; at the gate he has gone through it is no shot on the next ground', () => {
+    expect(kinds(run(step(both, { swap: true, fire: true }).act, {}, 2 * changed).events, 'shot', 'drawn').map((e) => e.kind)).toEqual(['drawn', 'shot'])
+    const binds = step(withHands(both, { binding: 20 }), { fire: true }), after = run(binds.act, {}, ticks(BINDING.seconds) + 10)
+    expect(kinds(after.events, 'shot')).toHaveLength(1)
+    expect(letDown(run(step(both, { swap: true }).act, { fire: true }, 2).act.breach.hands!)).not.toHaveProperty('shoots')
   })
   it('R tapped while they change, or as he pulls, opens what he then has; Q with one gun is not kept for the day he finds another', () => {
     expect(kinds(run(step(run(step(both, { swap: true }).act, {}, 5).act, { open: true }).act, {}, 2 * changed).events, 'hands')[0]).toMatchObject({ did: 'open', gun: 'rifle' })

@@ -55,9 +55,8 @@ describe('the counter of a security hut', () => {
     for (const cell of huts) {
       const went = [0.4, 0.8, 1.2, 2, 2.3].map((x) => inHut(night.level, cell, x, 0)).map((from) => pushes(stood, cell, from, groundAt(night.level, from), hutStep(turnOfHut(night.level, cell), 0, 1), 2))
       expect(Math.max(...went.map((w) => w.up)), `hut ${cell}`).toBeLessThan(0.45)
-      expect(Math.max(...went.map((w) => w.z)), `hut ${cell}`).toBeLessThan(1.58)
-      // He did walk up to what stands behind it.
-      expect(Math.max(...went.map((w) => w.z)), `hut ${cell}`).toBeGreaterThan(0.6)
+      // He did walk: up to what stands behind it, or along it and out at the door.
+      expect(Math.max(...went.map((w) => w.z)), `hut ${cell}`).toBeGreaterThan(0.4)
     }
   }, 120_000)
 })

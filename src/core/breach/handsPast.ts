@@ -14,7 +14,8 @@ import { armWants } from './usable.ts'
 
 /** What he asks for, as his hands allow it: before his feet are stepped. */
 export function asksPast(past: BreachState, asked: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
-  const [was, given] = keepsPress(past, asked)
+  // No shot is fired here, and none is kept for the next ground.
+  const [was, given] = keepsPress(past, { ...asked, fire: false })
   if (was.hands === undefined) return [was, given]
   const { useDone, ...free } = was, done = useDone === true
   const [b, filled] = fillsOn(done && !given.use ? free : was, done ? { ...given, use: false } : given)
