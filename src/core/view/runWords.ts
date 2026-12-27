@@ -285,6 +285,9 @@ export const HAND_SAYS = {
   tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, who go ${reach}. The light ground they reach.`,
   /** The gold square, where it would be fed. */
   toGold: (m: number, clear: boolean): string => `Hungry here. On the gold square they feed it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
+  /** Where a yard would have to stand for it to be fed just here (yardSpot.ts, D314): marked in blue. */
+  yardHere: (m: number): string => `Another keepers’ yard on the blue ground would feed it here: $${m.toFixed(1)}M.`,
+  yardThere: (m: number): string => `And it would go hungry here, unless a keepers’ yard stood on the blue ground: $${m.toFixed(1)}M.`,
   clear: 'A clear view.',
   /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
   works: 'Guests would see the works, crossed out in red.',

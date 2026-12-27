@@ -347,6 +347,9 @@ export const LAND_TAKES = (fits: readonly string[], not: readonly string[]): str
   const or = (of: readonly string[]): string => (of.length > 1 ? `${of.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${of.at(-1)!}` : `a ${of[0]!}`)
   return !fits.length ? 'With ours beside it, it takes no animal yet.' : !not.length ? 'With ours beside it, it takes any animal we have.' : `With ours beside it, it takes ${or(fits)}. Not ${or(not)}.`
 }
+/** Those that would have a place there and nobody to feed them (yardSpot.ts, D314); '' for none. */
+export const LAND_HUNGRY = (kinds: readonly string[]): string =>
+  (kinds.length ? `Keepers do not get that far with the food for ${kinds.length > 1 ? `${kinds.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${kinds.at(-1)!}` : `a ${kinds[0]!}`}: it wants another keepers’ yard beside it.` : '')
 export const LAND_YES = 'Buy it'
 export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
 
