@@ -148,7 +148,7 @@ export const SHUTTER_VOICE: Readonly<Record<Cue, (s: Strike) => void>> = {
   },
   // Three pulls, as it is seen to come (assets/looks/brochure/shutters/tear.ts `peeled`), each higher than the last.
   'shutter.peels': (given) => {
-    const s = into(given, 0.6), long = T.peeled - T.peels
+    const s = into(given, 0.85), long = T.peeled - T.peels
     for (const [at, seconds, hz, to] of [[0, 0.26, 640, 860], [0.31, 0.3, 700, 1080], [0.67, 0.33, 820, 1480]] as const) {
       const q = later(s, at * long)
       snaps(q, 0.6)
