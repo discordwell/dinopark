@@ -160,7 +160,7 @@ export function stepEscape(e: Escape): void {
   e.tick++
   if (e.clearAt < 0 && e.tick >= ticks(LASTS.most)) for (const b of e.beasts) if (loose(b)) { b.mood = 'in'; b.homeFor = 'enough'; b.way = []; b.goal = null }
   if (e.clearAt < 0 && !e.beasts.some(loose)) e.clearAt = e.tick
-  if (e.clearAt >= 0 && e.tick >= e.clearAt + ticks(LASTS.after)) { settle(e); e.over = true }
+  if (e.clearAt >= 0 && e.tick >= e.clearAt + ticks(e.beasts.some((b) => b.mood === 'follow') ? LASTS.led : LASTS.after)) { settle(e); e.over = true }
   e.beasts.forEach((b, i) => { if (b.fate !== null && before[i] === null) e.events.push({ kind: 'done', beast: b.id, fate: b.fate, at: b.at }) })
 }
 /** Nothing is loose: whoever sleeps is fetched, and whoever is on its way home gets there. */

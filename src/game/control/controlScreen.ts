@@ -26,6 +26,7 @@ import { lensOf, meantOn, onGround, onScreen, widened, type Box, type Lens } fro
 import { drawMap, type Standing } from './map.ts'
 import { createChoice } from './choice.ts'
 import { createPicture, threatsOf, type Hand, type Picture, type Shown, type Threat } from './picture.ts'
+import { LOOK } from './look.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 export interface ControlHost {
@@ -201,7 +202,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     laid = undefined
     labels(map.canvas, ratio)
   }
-  /** The animals still in their pens, dim, and every pen's name: the player's own park. */
+  /** The animals still in their pens, dim, with their names: the player's own park. Whoever is out has its name with it. */
   const labels = (on: HTMLCanvasElement, ratio: number): void => {
     const k = on.getContext('2d')!
     k.save()
@@ -209,15 +210,13 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     for (const p of park.pens) {
       const s = sideOf(p) * CELL_WORLD_METRES
       const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
-      if (!out.has(p.id)) {
-        k.imageSmoothingQuality = 'high'
-        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home', figures.of(p.id))
-        const w = f.metres * figures.pixels(p.species) * u * 0.85
-        k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
-      }
+      if (out.has(p.id)) continue
+      k.imageSmoothingQuality = 'high'
+      const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home', figures.of(p.id)), w = f.metres * figures.pixels(p.species) * u * 0.85
+      k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
       k.font = `700 ${10.5 * u}px ui-monospace, Menlo, Consolas, monospace`
       k.textAlign = 'center'
-      k.fillStyle = out.has(p.id) ? '#ff4436' : '#83949a'
+      k.fillStyle = LOOK.name
       k.fillText(p.name.toUpperCase(), m.x, m.y + 20 * u)
     }
     k.restore()

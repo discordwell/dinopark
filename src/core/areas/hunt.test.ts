@@ -42,8 +42,8 @@ function hunted(desk: Commander, isle: Isle = stationed, hour = 13): { readonly 
   expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
   return { r, result }
 }
-/** Whoever is nearest goes straight at it, the station among them; the keepers fetch what sleeps by themselves. */
-const stationOnly = commander('first-timer')
+/** Whoever is nearest goes straight at it, the station among them, with darts to the end; the keepers fetch what sleeps by themselves. */
+const stationOnly = commander('first-timer', { arms: 'stun' })
 
 describe('who brought it home', () => {
   it('is said by name where the four work at the station that went, and nobody else is named', () => {
@@ -54,7 +54,7 @@ describe('who brought it home', () => {
     const by = broughtBy(hunt), text = BACK_HOME(result, () => null, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
-    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put|slowed) /)
+    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
     // Without the men of the night the same escape names nobody.
     const { crew: _, ...before } = stationed, plain = hunted(stationOnly, before)
     expect(huntToday(plain.r.isle)).toBeNull()

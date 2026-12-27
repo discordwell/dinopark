@@ -203,5 +203,5 @@ export const BILL = {
   away: 1,
 } as const
 
-/** It is over by itself: at so many seconds whatever is still out goes home; and so many after the last of them is taken. */
-export const LASTS = { most: 180, after: 2.5 } as const
+/** It is over by itself: at so many seconds whatever is still out goes home; and so many after the last of them is taken, a few more where one walks home behind the keepers, to be seen. */
+export const LASTS = { most: 180, after: 2.5, led: 5 } as const

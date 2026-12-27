@@ -45,7 +45,7 @@ export const CSS = `
 .ctl-key{position:relative;display:flex}
 .ctl-key>kbd{position:absolute;left:50%;top:calc(-19px*var(--u));transform:translateX(-50%);padding:calc(3px*var(--u)) calc(8px*var(--u));border:1px solid ${LOOK.panelLine};background:${LOOK.panel};color:${LOOK.line};font:700 calc(11.5px*var(--u))/1 ${LOOK.font};letter-spacing:.04em;text-transform:none;pointer-events:none}
 .ctl-card>kbd{position:absolute;left:calc(5px*var(--u));top:calc(5px*var(--u));color:inherit;opacity:.75;font:700 calc(11.5px*var(--u))/1 ${LOOK.font}}
-.ctl-clear{position:relative;display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.gate};background:#0f1618;color:${LOOK.gate};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer;overflow:hidden}
+.ctl-clear{position:relative;display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.gate};background:#0f1618;color:${LOOK.gate};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer;overflow:hidden;min-width:calc(208px*var(--u))}
 .ctl-clear svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-clear b{display:block;margin-top:calc(6px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-clear:hover{background:#12241b}

@@ -48,7 +48,7 @@ describe('a small break', () => {
   })
 
   it('is over by itself when nobody touches anything, and never runs past its time', () => {
-    for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + LASTS.after + 1)
+    for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + LASTS.led + 1)
   })
 
   it('begins with time to move a hand: everybody on ground he can stand on, nobody near what hunts, nobody dead in the first eight seconds', () => {
