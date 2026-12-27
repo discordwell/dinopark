@@ -92,6 +92,8 @@ export interface LevelAnimal {
   readonly patrol?: readonly Vec2[]
   /** R343: it got away by day and is out on one of the journey's roads tonight: its pen stands here, and nobody walks this ground for it. Absent: not. */
   readonly away?: true
+  /** R425: it ran loose on a range by day. `cells` is the piece of it where it is found, nobody stands there, and it comes to whoever waits by it (breach/roamers.ts). Absent: it has a pen. */
+  readonly roams?: true
 }
 
 export interface LevelPack {

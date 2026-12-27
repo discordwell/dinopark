@@ -56,6 +56,13 @@ it('has nobody a second time while there are others, nor as the second of a pair
   expect(names(whoWalks(level([pack(0, 1), pack(1, 9), pack(2, 11)]), { here: [basil], come: [], back, most: 'velociraptor' }, 'landing'))).toEqual(['dilop Basil', 'dilop Fennel', 'veloc ?+?'])
 })
 
+it('has one with a name on a range lead a pair of that range (R425)', () => {
+  const hazel: HuntersOf = { ...named('Hazel', 31, 'velociraptor', 'safari'), range: 3 }, his: HisHunters = { here: [hazel], come: [[saf(9)]], back: [], most: 'velociraptor' }
+  const night = whoWalks(level([pack(0, 1), pack(1, 9, 2, { kind: 'ground', ground: 3 })], []), his, 'safari')
+  expect(names(night)).toEqual(['veloc 3+3', 'veloc Hazel+3'])
+  expect(night.packs[1]!.cause).toEqual({ kind: 'fence', pen: 31 })
+})
+
 it('meets two ranges by their numbers, and has who got away by day lead on the road', () => {
   const his: HisHunters = { here: [], come: [[saf(8), saf(2, 4, 'dilophosaurus')]], back: [], most: 'velociraptor' }
   const road = roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 5)

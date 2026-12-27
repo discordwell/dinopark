@@ -91,7 +91,7 @@ export interface BreedGame {
   /** The same of a grown one, in the coat it wears. */
   grown(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** For one grown or in its crate: whose place it may take, a button each. */
-  places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
+  places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' | 'range' }> }): string
   readonly use: YoungUse
   /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
   shows(species: SpeciesId, genes: Genes): string
@@ -271,7 +271,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'nudge': if (page?.kind === 'match' && on.act({ do: 'nudge', area: page.area, a: page.a, b: page.b, what: [d.t as Trait, d.v as Copy] })) on.sound('ui.pick'); break
       case 'twin': { const area = on.active(), p = penById(areaOf(isle(), area)!.site, Number(d.id)); if (p && !twice.pressed(`twin:${p.id}`, isMuch(twinM(p.species), isle().cashM))) { on.sound('ui.click'); break } if (p && on.act({ do: 'twin', area, pen: p.id })) { on.sound('ui.pick'); on.say(NURSE, SAY_LAB.twin(p.name, LAB.twinDays), 7) } break }
       case 'swap': {
-        const from = JSON.parse(d.at!) as Exclude<Owned['at'], { kind: 'pen' }>, area = from.kind === 'young' ? from.area : on.active()
+        const from = JSON.parse(d.at!) as Exclude<Owned['at'], { kind: 'pen' | 'range' }>, area = from.kind === 'young' ? from.area : on.active()
         if (on.act({ do: 'swap', area, pen: Number(d.pen), from })) { on.sound('island.crate'); on.find({ kind: 'pen', area, pen: Number(d.pen) }) }
         break
       }
@@ -372,7 +372,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (s.kind !== 'pair') return ''
     const says = (t: string, tone = 'dim'): string => `<div class="${tone}" style="margin-top:4px">${esc(t)}</div>`
     const [a, b] = [s.a, s.b].map((o) => ownedOf(isle(), HATCHERY.growDays).find((x) => x.who === o.who)?.at), out = [s.a, s.b].find((_, i) => (i ? b : a)?.kind !== 'pen')
-    if (a?.kind !== 'pen' || b?.kind !== 'pen') return out && out.at.kind !== 'egg' && (out.at.kind === 'crate' || (out.at.kind === 'young' && out.at.grown)) ? says(WAY_SAYS.stand(out.name)) : ''
+    if (a?.kind !== 'pen' || b?.kind !== 'pen') return out && out.at.kind !== 'egg' && (out.at.kind === 'crate' || out.at.kind === 'range' || (out.at.kind === 'young' && out.at.grown)) ? says(WAY_SAYS.stand(out.name)) : ''
     const area = areaOf(isle(), a.area), p = area && penById(area.site, a.pen), q = area && penById(area.site, b.pen)
     if (!area || !p || !q || a.area !== b.area || !mayPair(area, p, q)) return says(WAY_SAYS.apart(s.a.name, s.b.name), 'bad')
     if (!area.brood) return says(WAY_SAYS.house, 'bad')

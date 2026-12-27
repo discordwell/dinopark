@@ -610,6 +610,8 @@ export interface AnimalView {
   /** `who` null: nobody yet, and it can be said; `of`: whoever could. */
   readonly carer?: { readonly who: number | null; readonly name: string; readonly text: string; readonly of: readonly number[] }
   readonly crateM?: number
+  /** On the island: it runs loose on a range (R425), and has no pen to be spoken of. */
+  readonly loose?: true
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
   /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */

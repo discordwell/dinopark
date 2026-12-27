@@ -195,6 +195,21 @@ export const carerTakes = (who: number, pen: Pick<FbPen, 'name' | 'species'>): s
 /** `tick`: when it was, on the clock of the run. */
 export const carerParts = (who: number, pen: Pick<FbPen, 'name' | 'species'>, how: Parted, tick: number): string => (PARTS[who]![how] ?? PARTS[who]!.fetched)({ a: pen.name, when: clockText(hourAt(tick)), hunts: hunts(pen) })
 
+/** Of one that runs loose on a range (R425), two each, in the order of ROSTER. It is where he goes to see it that has changed, and nothing else has. */
+const LOOSE: readonly (readonly [(a: string) => string, (a: string) => string])[] = [
+  [(a) => `${a} finds its own breakfast out there. I bring one all the same.`, (a) => `I bang the bucket, and ${a} comes from the far end. That is what I call an appetite.`],
+  [(a) => `It is a big field, so I shout. ${a} hears every word.`, (a) => `I walked all the way across to tell ${a} something. Then I had forgotten what.`],
+  [(a) => `${a} ran the whole length of it this morning, for nothing at all. That is how you know.`, (a) => `Put a horse out on grass and it tells you what it thought of the stable. So does ${a}.`],
+  [(a) => `${a} comes at eight and at two. Out there, without a clock. I was impressed.`, (a) => `I used to know where ${a} was at any hour. Now I know where it is at eight.`],
+  [(a) => `I sit by the gate, and after a while ${a} is there. It takes longer now. I do not mind.`, (a) => `${a} looks up when I come, and then it goes on with its day. I like that.`],
+  [(a) => `There is no fence between ${a} and me now. One of us has got used to it.`, (a) => `${a} runs up to me, and it stops in time. So far it has always stopped in time.`],
+]
+/** What its keeper says of one that runs loose; null while nobody looks after it. */
+export function looseSays(who: { readonly id: number; readonly name: string; readonly carer?: number }): { readonly name: string; readonly text: string } | null {
+  const name = ROSTER[who.carer ?? -1], voice = LOOSE[who.carer ?? -1]
+  return name && voice ? { name, text: voice[who.id % 2 as 0 | 1](who.name) } : null
+}
+
 /** What whoever looks after an animal has to say of it, on its card: the newest thing that is true of it. Null while nobody looks after it. */
 export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
   const voice = pen.carer === undefined ? undefined : SIX[pen.carer], name = ROSTER[pen.carer ?? -1]

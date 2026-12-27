@@ -7,7 +7,8 @@ import { NET, NURSERY, RESORT } from '../../core/data/areas.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { FB_BUILDING, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { animalPriceM, tryAct, type AreaAct } from '../../core/areas/acts.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { livingBy, namelessIn } from '../../core/areas/roamers.ts'
+import { areaOf, type Head, type Isle, type Range } from '../../core/areas/state.ts'
 import { LENT_M } from '../../core/areas/site.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { isMuch } from '../running/twice.ts'
@@ -25,18 +26,20 @@ const herds = (all: readonly ({ readonly kind: PreyKind | HunterKind; readonly n
 /** What an act gives away for good; null for one that gives nothing. */
 export function givesAway(isle: Isle, a: AreaAct): Gives | null {
   const area = 'area' in a ? areaOf(isle, a.area as never) : undefined, his = (who: number | undefined): { readonly his?: true } => (isle.bred.got.some((g) => g.who === who) ? { his: true } : {})
+  // Whoever has a name on a range is not sold with the rest, nor when it is taken down (R425).
+  const rest = (g: Range | undefined, what: 'prey' | 'pack', most = Infinity): Head<PreyKind | HunterKind> | null => { const h = g?.[what]; return h ? { kind: h.kind, n: Math.min(most, namelessIn(g, what)) } : null }
   switch (a.do) {
     case 'site': {
       if (a.action.type !== 'sell' || !area) return null
       const { id } = a.action, { site } = area, p = site.pens.find((x) => x.id === id), b = site.buildings.find((x) => x.id === id), ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === id)
       return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name, ...his(p.who) } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the guard station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
     }
-    case 'clear': { const g = area?.ranges.find((x) => x.id === a.range)?.[a.what]; return herds([g && { kind: g.kind, n: Math.min(g.n, a.n ?? g.n) }]) }
-    case 'openUp': { const g = area?.ranges.find((x) => x.id === a.range); return herds([g?.prey, g?.pack]) }
+    case 'clear': return herds([rest(area?.ranges.find((x) => x.id === a.range), a.what, a.n)])
+    case 'openUp': { const g = area?.ranges.find((x) => x.id === a.range); return herds([rest(g, 'prey'), rest(g, 'pack')]) }
     case 'sellCrate': { const c = isle.crates.find((x) => x.key === a.crate); return c ? { animals: 1, worthM: animalPriceM(isle, c.species), what: c.name, ...his(c.who) } : null }
     case 'young': { const y = a.to === 'sell' ? area?.brood?.young.find((x) => x.key === a.key) : undefined; return y ? { animals: 1, worthM: animalPriceM(isle, y.species), what: y.name, ...his(y.who) } : null }
     case 'sellFlyer': { const f = area?.sky?.flyers.find((x) => x.id === a.flyer); return f ? { animals: 1, worthM: NET.flyerM, what: f.name } : null }
-    case 'send': { const f = a.from, name = 'area' in f ? areaOf(isle, f.area)?.site.pens.find((p) => 'pen' in f && p.id === f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
+    case 'send': { const f = a.from, at = 'pen' in f ? areaOf(isle, f.area) : undefined, name = at && 'pen' in f ? livingBy(at, f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
     case 'pullDown': {
       if (!area) return null
       if (area.resorts.some((x) => x.id === a.resort)) return { animals: 0, worthM: RESORT.priceM, what: 'the resort' }

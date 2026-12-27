@@ -27,12 +27,12 @@ export type Leg =
   | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
   | { readonly kind: 'road'; readonly road: RoadSpec }
 
-/** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there. */
+/** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own. */
 export interface HomeOf { readonly area: HeartId; readonly home: number }
 /** R427: who one of the night's hunters is by day: one with a name, as he has it, or, without, one of so many on a range. */
 export interface HunterIs extends HomeOf { readonly name?: string; readonly coat?: string; readonly genes?: Genes }
 /** So many of a kind that can come: one with a name, or heads of a range. */
-export interface HuntersOf extends HunterIs { readonly species: PackSpecies; readonly n: number }
+export interface HuntersOf extends HunterIs { readonly species: PackSpecies; readonly n: number; /** One with a name that runs on a range (R425): which. */ readonly range?: number }
 /** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); `back`: the named that have walked tonight and live, once the others are out; and the kind he owns most of, for where he has too few. */
 export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies }
 /** R427: what the night has had of them: those that have walked, by their homes, and the last leg they were on (0 the landing, 1 the road out of it); and how many of them fell. */

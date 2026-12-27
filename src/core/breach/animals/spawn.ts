@@ -13,9 +13,9 @@ import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
 import { deepIn } from './longBody.ts'
 import { prowlStart, roundOf } from './prowlRounds.ts'
 
-/** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343). */
+/** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343) or ran loose on a range (R425). */
 const walksHere = (level: BreachLevel, a: BreachLevel['animals'][number]): boolean =>
-  a.state !== 'headline' && a.pen !== level.bigOne?.pen && a.away !== true && !(a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'fodder')
+  a.state !== 'headline' && a.pen !== level.bigOne?.pen && a.away !== true && a.roams !== true && !(a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'fodder')
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1

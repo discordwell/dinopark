@@ -17,7 +17,7 @@ import type { PackSpecies } from '../../contract/park.ts'
 import type { HeartId } from '../data/areas.ts'
 import { PACKS } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { cellCentreWorld, penId } from '../ids.ts'
 
 /** One place in a pair: who takes it, and of which kind. */
 interface Head { readonly is: HunterIs; readonly species: PackSpecies }
@@ -82,12 +82,14 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   for (const p of hunts) { const h = own.get(penOf(p.cause) ?? -1); if (h !== undefined) { lead.set(p.id, h); own.delete(h.home) } }
   const kept = new Set(level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null && lead.has(h.keeps.pack) && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
   // Out, and with no pair of its own: not at home behind its fence, not out on a road (R343), and not the one that has the night to itself.
-  const out = [...own.values()].filter((h) => level.animals.some((a) => (a.pen as number) === h.home && a.state !== 'held' && a.away !== true && !(a.state === 'headline' && level.bigOne === undefined)))
+  const out = [...own.values()].filter((h) => h.range !== undefined || level.animals.some((a) => (a.pen as number) === h.home && a.state !== 'held' && a.away !== true && !(a.state === 'headline' && level.bigOne === undefined)))
   const middle = (home: number): Vec2 => { const on = level.animals.find((a) => (a.pen as number) === home)!.cells.map((c) => cellCentreWorld(c, m)); return { x: on.reduce((s, p) => s + p.x, 0) / on.length, z: on.reduce((s, p) => s + p.z, 0) / on.length } }
   for (const h of out) {
-    const pen = middle(h.home), alone = !come.has(h.species)
+    const alone = !come.has(h.species)
     // One that will go alone takes the place of one that went alone, so that there are as many about as there were.
-    const near = hunts.filter((p) => !lead.has(p.id)).sort((a, b) => (alone ? a.count - b.count : 0) || distance(at(a), pen) - distance(at(b), pen) || a.id - b.id)[0]
+    // One that runs on a range (R425) has a pair of that range first.
+    const off = h.range === undefined ? ((pen) => (p: LevelPack): number => distance(at(p), pen))(middle(h.home)) : (p: LevelPack): number => (p.cause.kind === 'ground' && p.cause.ground === h.range ? 0 : 1)
+    const near = hunts.filter((p) => !lead.has(p.id)).sort((a, b) => (alone ? a.count - b.count : 0) || off(a) - off(b) || a.id - b.id)[0]
     if (near !== undefined) lead.set(near.id, h)
   }
   // Those that go about have the first choice of who is with them, and those behind a fence the last.
@@ -95,7 +97,7 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   const pairs = filled(order.map((p): Place => { const h = lead.get(p.id); return { count: p.count, ...(h === undefined ? {} : { lead: { is: { area: h.area, home: h.home, name: h.name, ...(h.coat === undefined ? {} : { coat: h.coat }), ...(h.genes === undefined ? {} : { genes: h.genes }) }, species: h.species } }), ...(p.cause.kind === 'ground' ? { range: p.cause.ground } : {}) } }), come, his)
   const made = new Map(order.map((p, i): [PackId, LevelPack] => {
     const { species, who } = pairs[i]!, led = lead.get(p.id), first = who[0] ?? null
-    const cause: Cause = led !== undefined ? (penOf(p.cause) === led.home ? p.cause : { kind: 'fence', pen: level.animals.find((a) => (a.pen as number) === led.home)!.pen }) : p.cause.kind === 'ground' && first?.area === area && first.home === p.cause.ground ? p.cause : penOf(p.cause) === null && p.cause.kind !== 'ground' ? p.cause : { kind: 'scatter' }
+    const cause: Cause = led !== undefined ? (penOf(p.cause) === led.home ? p.cause : { kind: 'fence', pen: penId(led.home) }) : p.cause.kind === 'ground' && first?.area === area && first.home === p.cause.ground ? p.cause : penOf(p.cause) === null && p.cause.kind !== 'ground' ? p.cause : { kind: 'scatter' }
     return [p.id, { ...p, species, count: who.length, who, cause, ...(species === p.species ? {} : { strength: PACKS[species].strength }) }]
   }))
   return { ...level, packs: level.packs.map((p) => made.get(p.id) ?? p) }

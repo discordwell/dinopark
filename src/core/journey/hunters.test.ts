@@ -42,6 +42,14 @@ it('has those that walked come again after the rest, and the dead never', () => 
   expect(hisHunters(isle, NIGHT, over, 'hatchery', 2, dear).here).toEqual([])
 })
 
+it('has whoever has a name on a range by its name, and not among its heads', () => {
+  const hazel = { id: 31, species: 'velociraptor', name: 'Hazel', coat: 'red', genes: {} }
+  const on = { areas: isle.areas.map((a) => (a.id === 'safari' ? { ...a, ranges: a.ranges.map((r) => (r.id === 3 ? { ...r, named: [hazel] } : r)) } as unknown as Area : a)) }
+  expect(hisHunters(on, NIGHT, NONE_YET, 'landing', 0, dear).come.map((g) => g.map(told))).toEqual([['hatchery4 3', 'safari3 27'], ['Hazel 1', 'Brindle 1']])
+  // On its own ground it is the area's own, and no fence is asked.
+  expect(hisHunters(on, ['landing', 'safari'], NONE_YET, 'safari', 2, dear).here).toEqual([{ area: 'safari', home: 31, species: 'velociraptor', n: 1, name: 'Hazel', coat: 'red', genes: {}, range: 3 }])
+})
+
 it('writes down who walked and who fell, each by its own home', () => {
   const saf = { area: 'safari' as const, home: 3 }, level = {
     packs: [
