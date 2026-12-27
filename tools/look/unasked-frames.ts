@@ -21,6 +21,8 @@ import { groundAt } from '../../src/core/ground/world.ts'
 import { pipeIn, withHallPipe } from '../../src/core/breach/knocker.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
+import { TUBS } from '../../src/core/data/halls.ts'
+import { clearBelow, hallPoint } from '../../src/core/breach/roomPlace.ts'
 import { onHut } from '../../src/level/hutTurn.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -59,6 +61,12 @@ async function stood(spec: string): Promise<BreachAct> {
   if (when === 'hut') {
     const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
     return him(onHut(o.c, o.s.turn, Number(side), Number(far)), o.c, 1.3)
+  }
+  // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.
+  if (when === 'young') {
+    const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, at_ = hallPoint(room, TUBS.young.hides), mid = room.room.at
+    const spots = Array.from({ length: 24 }, (_, i) => { const a = Math.atan2(mid.x - at_.x, mid.z - at_.z) + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * 0.26; return { x: at_.x + Math.sin(a) * Number(far), z: at_.z + Math.cos(a) * Number(far) } }), p = spots.find((q) => clearBelow(room, q)) ?? mid
+    return goes(him(p, at_, 0.5, room.hatches[0]!.pen), [1.5, 6, 18][Number(side)]!, Number(side) === 0 ? {} : { crouch: true })
   }
   // `phone`: a telephone in a tunnel (392), FAR metres before it: SIDE 0 ringing, 1 taken off its hook; `hallpipe`: the pipe of the hall where it is a later area's, FAR metres before it, SIDE along the wall.
   if (when === 'phone') {

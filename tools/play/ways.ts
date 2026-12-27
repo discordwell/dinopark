@@ -2,7 +2,7 @@
  * The night across the island by seven ways of getting through it, on the same islands: what each costs, how many rounds each finds and needs, how often he
  * begins again (docs/play/wise-1's table; home/hunted, R372).
  *
- *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns> <seed> [days=16] [minutes=120] [--trace] [--states=DIR] [--roads=DIR] [--from=FILE]
+ *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns|never|sky|skies> <seed> [days=16] [minutes=120] [--trace] [--states=DIR] [--roads=DIR] [--from=FILE]
  *
  * sneak and driver are journey.ts's. run: upright, running whenever he can, shoots only what is on him. shoot: gunner.ts's, upright, shoots what he
  * sees with the rounds he has found. stand: stand.ts's, his back to a wall now and again, with the rounds he has found and no others. clever: sneaks
@@ -48,7 +48,7 @@ import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
 const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...FRESH_MIND, cares: 45 } } }
 
 /** `never` is sneak with no finger on the trigger: sneak itself fires at what is on him, a few times a night. */
-type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns' | 'never'
+type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns' | 'never' | 'sky' | 'skies'
 
 export function isleOf(seed: number, days: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${days}.v8`
@@ -86,9 +86,24 @@ function dressings({ level, breach: b }: BreachAct): readonly { readonly what: s
   return [...looseNow(level, b).filter((r) => r.what === 'roll' && b.hands?.taken.includes(r.id) !== true).map((r) => ({ what: 'roll', m: off(r.at) })), ...(level.lie ?? []).flatMap((d, k) => (packHolds(level, b, k) ? [{ what: 'pack', m: off(d.at) }] : [])), ...level.stations.filter((x) => x.aid === true && aidAt(level, b, x.cell)).map((x) => ({ what: 'box', m: off(cellCentreWorld(x.cell, level.cellWorldMetres)) }))].sort((x, y) => x.m - y.m)
 }
 
+/** R401 (playtest far-9): sneaks and fires at no animal; bitten, he fires once at the sky; `each`: and whenever one comes at him, not oftener than every three seconds. */
+function firesUp(each: boolean, rides: boolean): (act: BreachAct, still?: number) => FirstPersonInput {
+  const hides = player('never', rides)
+  let done = -1, up = -1
+  return (act, still) => {
+    const b = act.breach, tick = b.tick as number, input = hides(act, still), bit = (b.hurt?.at as number | undefined) ?? -1
+    const comes = each && hunters(b).some((a) => distance(a.at, b.player.at) < 16 && b.prowl?.find((m) => m.pack === a.pack)?.knows === 'coming') && tick - done > 3 * TICK_HZ
+    if (up < 0 && free(b) && has(b) > 0 && ((bit > done && tick - bit < 3 * TICK_HZ) || comes)) up = tick
+    if (up < 0) return Math.abs(b.player.pitch) > 0.6 ? { ...input, pitchDelta: -b.player.pitch } : input
+    if ((b.hands?.shotAt as number | undefined ?? -1) >= up || tick - up > 2 * TICK_HZ || !free(b)) { done = tick; up = -1; return { ...IDLE_INPUT, pitchDelta: -b.player.pitch } }
+    return { ...IDLE_INPUT, pitchDelta: 1.2 - b.player.pitch, fire: b.player.pitch > 1 && (tick - up) % 4 < 2 }
+  }
+}
+
 /** A player: the state in, his hands out. */
 export function player(way: Way, rides = false): (act: BreachAct, still?: number) => FirstPersonInput {
   if (way === 'never') { const hides = player('sneak', rides); return (act, still) => ({ ...hides(act, still), fire: false, aim: false }) }
+  if (way === 'sky' || way === 'skies') return firesUp(way === 'skies', rides)
   let drive: DriverMind = CAREFUL, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {

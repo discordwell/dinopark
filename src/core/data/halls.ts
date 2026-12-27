@@ -141,8 +141,8 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   aviary: {
     half: { long: 12, wide: 8 },
     corner: 3,
-    // 381 (playtest far-8, 2427): his head went through the bars beside a beak. He stops at arm's length of them.
-    solids: [...NETS.zs.map((z, i) => ({ x: i % 2 === 0 ? -1.6 : 1.6, z, w: NETS.w, d: NETS.d })), { x: (NETS.bars.from + NETS.bars.to) / 2, z: 11.7, w: NETS.bars.to - NETS.bars.from + 0.3, d: 0.6 }],
+    // 381 (playtest far-8, 2427): his head went through the bars beside a beak. He stops at arm's length of them, at the window to either side of the siren.
+    solids: [...NETS.zs.map((z, i) => ({ x: i % 2 === 0 ? -1.6 : 1.6, z, w: NETS.w, d: NETS.d })), ...[-1, 1].map((s) => ({ x: (s * (NETS.bars.from + NETS.bars.to)) / 2, z: 11.7, w: NETS.bars.to - NETS.bars.from + 0.3, d: 0.6 }))],
     pieces: [{ own: 0, wide: 2.4, deep: 1.1, by: 'lever' }, { own: 1, wide: 3, deep: 0.9, by: 'far' }, { own: 2, wide: 2.8, deep: 0.5, by: 'mouth' }, { own: 3, wide: 2.2, deep: 1, by: 'mouth' }],
     work: { what: 'beam', at: { x: -4.6, z: 9.6 }, turn: Math.PI, hand: { high: 1.32, out: 0.42 }, seconds: 1 },
     over: 'wings',
@@ -183,6 +183,12 @@ export const HALL_WORK = {
 
 /** The young one's walk to its lamp: how long it takes, how far on its way it is up in the straw; and how near its middle anybody's comes. */
 export const YOUNG_ONE = { walks: 3.4, up: 0.78, keeps: 0.66 } as const
+
+/**
+ * R389, 407 (breach/youngOne.ts): with somebody by it before its lamp burns. It minds whoever comes so near (`minds`) and turns to him, so fast; `near`: down as near as that and no quicker than `still` he quiets it; after
+ * `dares` seconds of it, it comes as `close` as that; after `lies` it lies down. It goes after him to so far behind him (`after`), at `pace`, and no farther than `leash` from its place.
+ */
+export const YOUNG_COMPANY = { minds: 8, turns: 2.6, near: 2.4, still: 0.25, dares: 2.5, close: 1.05, lies: 13, after: 1.7, pace: 0.95, leash: 3.4 } as const
 
 /** What the young one of the hatchery is, by the large one there is most of in its pens. */
 export type Grown = 'stegosaurus' | 'triceratops' | 'diplodocus' | 'gallimimus'

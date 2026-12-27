@@ -89,12 +89,13 @@ export function tideMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
   const put = (key: string, sound: SoundCue['sound'], at: Vec2, volume: number, count?: number): void => void out.push({ key: `tide:${key}`, cue: { sound, at: v3(at.x, groundAt(level, at) + 2, at.z), volume, ...(count === undefined ? {} : { count }) } })
   // While something is after him he has no ear for them.
   if (now !== null && now.since >= 0 && nothingAfterHim(b)) callsOf(T, level.seed).forEach((c, i) => {
-    if (now.since < c.at) return
+    const steps = c.heavy ? C.treads : null, own = (i * 0.618 + 0.31) % 1, first = steps === null ? 0 : c.at + (i % 2 === 0 ? 1 : -1) * (steps.off[0] + (steps.off[1] - steps.off[0]) * own)
+    if (now.since < Math.min(c.at, steps === null ? c.at : first)) return
     const q = pointAlong(T.way, now.along + c.on), side = { x: -q.along.z, z: q.along.x }, from = add(q.at, scale(side, c.aside)), d = Math.max(1, distance(from, you))
     // Heard from where it is, no nearer and no fainter than this.
     const as = Math.max(C.near, Math.min(C.far, d)), at = add(you, scale(sub(from, you), as / d)), loud = C.loud + (C.loudLast - C.loud) * Math.min(1, now.since / C.fades)
     if (now.since < c.at + 0.5) put(`call:${i}`, 'far.call', at, loud, c.voice)
-    if (c.heavy) C.treads.forEach((t, k) => { if (now.since >= c.at + t && now.since < c.at + t + 0.5) put(`tread:${i}:${k}`, 'felt.tread', add(you, scale(sub(from, you), 40 / d)), 0.9 - 0.25 * k) })
+    if (steps !== null && d <= steps.most) for (let k = 0; k < 2 + (i % 2); k++) { const t = first + k * (steps.every[0] + (steps.every[1] - steps.every[0]) * own); if (now.since >= t && now.since < t + 0.5) put(`tread:${i}:${k}`, 'felt.tread', d < 26 ? add(you, scale(sub(from, you), 26 / d)) : from, steps.loud) }
   })
   // The one by the gate breathes.
   const one = b.tide?.one, a = one === undefined ? undefined : b.actors[one.id]
