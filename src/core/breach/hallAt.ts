@@ -38,10 +38,15 @@ export function workHand(room: ZoneRoom, work: NonNullable<HallPlan['work']>, yo
 /** Farther than this from the hand's place on it he does not reach it. */
 const REACH = 2.1
 
+/** Whether the thing of the `z`th zone's hall is done for the night, or as good as: a bell (598) is so for the moment its rope swings, and while the hand that rang it has not let go. */
+export function workOver(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, z: number): boolean {
+  const own = b.rooms?.zones[z]?.own
+  return own?.done !== undefined && (hallWorkOf(level, z)?.what !== 'bell' || own.held === true || b.tick - own.done < HALL_WORK.again.seconds * TICK_HZ)
+}
 /** What he can do by hand from where he stands in an area's own hall; null: nothing, or it is done. */
-export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): { readonly zone: number; readonly hand: Vec3 } | null {
+export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): { readonly zone: number; readonly hand: Vec3 } | null {
   const zone = hatchOfPen(level, b.player.underground)?.zone
-  if (zone === undefined || b.rooms === undefined || b.rooms.zones[zone]!.own?.done !== undefined) return null
+  if (zone === undefined || b.rooms === undefined || workOver(level, b, zone)) return null
   const room = level.rooms![zone]!, work = hallWorkOf(level, zone)
   if (work === undefined || !inTheRoom(room, b.player.at)) return null
   const hand = workHand(room, work, b.player.at)
