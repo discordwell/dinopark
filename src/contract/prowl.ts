@@ -76,8 +76,9 @@ export interface ProwlLevel {
  * - 'shy': one fell to his gun, and it saw or heard it: it keeps out of that gun's sight, goes round, and comes with its mate from
  *   another side, or lies and waits for him to leave (animals/gunshy.ts).
  * - 'ending': it has nothing of you any more, and leaves off in its own way (`End`, animals/ends.ts).
+ * - 'atGlass': it looks for you in a car whose door you have pulled to (R430, journey/atTheGlass.ts).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy' | 'ending'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy' | 'ending' | 'atGlass'
 
 /**
  * How a pair leaves off that looked for you, or half noticed you, and has nothing of you any more (2026-12-24, animals/ends.ts; far-1: "The dilophosaurs did the same 'huh,
@@ -192,6 +193,10 @@ export interface PairMind {
   readonly up?: true
   /** One that was up and has lain down again (a stall has no room for a round): since when. Its pen's `risen` goes with it (holders.ts). */
   readonly lay?: Tick
+  /** R430, 'atGlass': where each of the two goes now, the first alive first (null: it is at the car, and moved there by journey/atTheGlass.ts), and how fast. */
+  readonly glass?: { readonly to: readonly (Spot | null)[]; readonly pace: number }
+  /** It has looked in through a car's glass and found nobody: it does not look there for long a second time. */
+  readonly looked?: Tick
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */
   readonly wary?: Tick
   /** Searching: the tick it gives up. */

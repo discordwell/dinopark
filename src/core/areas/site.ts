@@ -10,7 +10,7 @@
  */
 import type { Terrain } from '../../contract/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { HEART, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { HEART, LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, type HeartId } from '../data/areas.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
@@ -166,7 +166,7 @@ export const resortSide = RESORT.side
 
 /** The first of the zoo's names no animal on the island wears, then of the island's own. */
 export function freeName(worn: ReadonlySet<string>, from: number): string {
-  for (const list of [ANIMAL_NAMES, MORE_NAMES]) for (let i = 0; i < list.length; i++) {
+  for (const list of [ANIMAL_NAMES, MORE_NAMES, LATE_NAMES]) for (let i = 0; i < list.length; i++) {
     const name = list[(from + i) % list.length]!
     if (!worn.has(name)) return name
   }

@@ -11,7 +11,8 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
-import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Keycap, Vec3 } from '../../contract/view.ts'
+import * as exact from '../geom/exactMath.ts'
 import { CHAIR } from '../data/chair.ts'
 import { DOGS, DOOR_TRIES } from '../data/opening.ts'
 import { doorAcross, doorTry, doorWheel, wheelTurned, winds } from './opening.ts'
@@ -35,6 +36,7 @@ import { jeepHands } from './jeepView.ts'
 import { onTheBar } from '../breach/ride.ts'
 import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
+import { dinnerHands } from './dinnerView.ts'
 import { belowRoom, cardHand, doorHand, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
@@ -58,6 +60,15 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const r = reachesFor(act, caps, hold, shut), tries = slipping(act.breach)
   return r === null || tries === null || r.done !== null || r.grip === 'lean' ? r : { ...r, strain: 0.6 * tries.grip, tries }
 }
+
+/** 629: where he sees his hand gone out to what stands beside or behind him: at the edge of what he sees, on that side, at its height, so that he knows which way to turn. */
+function inFrame({ player: { at, yaw } }: Pick<BreachState, 'player'>, to: Vec3): Vec3 {
+  const x = to.x - at.x, z = to.z - at.z, look = forward(yaw), ahead = x * look.x + z * look.z, right = -x * look.z + z * look.x, off = exact.atan2(right, ahead)
+  if (Math.abs(off) <= SIDE.most) return to
+  const turned = yaw - Math.sign(off) * SIDE.most, way = forward(turned)
+  return { x: at.x + way.x * SIDE.metres, y: to.y, z: at.z + way.z * SIDE.metres }
+}
+const SIDE = { most: 0.56, metres: 0.62 } as const
 
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
@@ -110,7 +121,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const x = b.cables![u.line]!.chair!
         if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
         if (u.part === 'crank') return { grip: 'wheel', at: u.at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0 }
-        return { grip: 'lever', at: u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
+        return { grip: 'lever', at: x.does === 'stands' ? inFrame(b, u.at) : u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
       }
       // R389: what nobody asks of him.
       case 'unasked':
@@ -129,6 +140,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
         const { does, id } = u.use, n = b.jeeps![id], turned = n?.turned ?? 0, over = n?.over === true || n?.asks === true
+        // R430: the open door of one that does not go: his hand closes on it and it comes with that; with somebody at the glass it holds it.
+        if (does === 'shut') return { grip: 'take', at: u.at, done: (n?.door?.shut ?? 0) > 0 ? n!.door!.shut : null, strain: (n?.door?.shut ?? 0) > 0 ? 0.3 : 0 }
+        if (does === 'out' && n?.holdsOut !== undefined) return { grip: 'take', at: u.at, done: 0.5, strain: 0.5 }
         return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && over ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && over ? 0.6 : 0 }
       }
       default:
@@ -175,7 +189,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
   // R375: his hands leave the wheel for the gun, and it is seen to come up (jeep.ts jeepHolds).
-  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b) ?? seatHands(act.level, b))
+  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b) ?? seatHands(act.level, b) ?? dinnerHands(act.level, b))
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
@@ -195,7 +209,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     ...(wheel === null || paper ? {} : { wheel }),
     // R433: the hand with a bottle in it goes out to nothing else.
     ...((bottle) => (bottle === undefined || paper ? {} : { bottle }))(bottleHand(act.level, b)),
-    reach: paper || binding !== null || b.bottles?.held !== undefined || b.rooms?.ride !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    reach: paper || binding !== null || b.bottles?.held !== undefined || b.rooms?.ride !== undefined || b.rooms?.dinner?.held !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,

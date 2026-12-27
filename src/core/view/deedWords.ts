@@ -16,6 +16,8 @@ export const LED = (name: string, slept: boolean, hatch: boolean): string =>
 
 /** R438, one of the four, the morning after he rode his own coaster in the dark: this sentence and no more, as it was asked for (2026-12-27). He has not understood who sat in it, or does not say so. */
 export const RODE = 'I heard the coaster go, and there was nobody left to ride it.'
+/** R435, her own keeper, the morning after he took her the dinner nobody had brought her: this sentence and no more, as it was asked for (2026-12-27). He does not know who it was. */
+export const SEEN_TO = 'Somebody had seen to her dinner.'
 /** R433, the head nurse, the morning after he fed the young one of the hatchery's hall: this sentence and no more, as it was asked for (2026-12-27). She does not know who it was. */
 export const AT_THE_BOTTLES = 'Somebody has been at the bottles.'
 

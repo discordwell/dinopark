@@ -126,6 +126,18 @@ export function nightBent(m: Cut, style: CoasterStyle, spot: TrackSpot, bent: Co
   })
 }
 
+/** 634: a bay of the girder the rails run on where nothing can stand under them, from one of its joints to the next, so deep at each: a chord under either rail, posts and a brace between, crossed under the track. `odd`: which way its brace goes. */
+export function nightGirder(m: Cut, [p, q]: readonly [TrackSpot, TrackSpot], [a, b]: readonly [number, number], odd: boolean, ink: CoasterInks, o: V): void {
+  const at = (s: TrackSpot, side: number, down: number): V => [s.at[0] - o[0] + s.right[0] * side * 0.62, s.at[1] - o[1] - 0.35 - down, s.at[2] - o[2] + s.right[2] * side * 0.62]
+  for (const side of [-1, 1]) {
+    m.beam(ink.posts, at(p, side, 0), at(q, side, 0), 0.16)
+    m.beam(ink.posts, at(p, side, a), at(q, side, b), 0.2)
+    m.beam(ink.posts, at(p, side, 0), at(p, side, a), 0.13)
+    m.beam(ink.rails, odd ? at(p, side, a) : at(p, side, 0), odd ? at(q, side, 0) : at(q, side, b), 0.11)
+  }
+  m.beam(ink.posts, at(p, -1, a), at(p, 1, a), 0.13)
+}
+
 // ---------------------------------------------------------------- the stair beside the climb
 
 /** The stair beside the climb from one of its places to another, about `o`; with the last of it (`head`) the wider place it comes to, and the ladder down. */

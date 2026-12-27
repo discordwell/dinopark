@@ -26,6 +26,9 @@ import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { Walker } from '../builder/crowd.ts'
+import type { PlayNow } from '../builder/playParts.ts'
+import { childrenOf } from '../../core/running/playground.ts'
+import { CHILD, createChildren, createPlayHeard, type Placed, type PlayHeard } from './children.ts'
 import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 
 const M = CELL_WORLD_METRES
@@ -33,6 +36,8 @@ const M = CELL_WORLD_METRES
 const POOL_STEP = 40
 /** Figures a party is drawn as, by how many parties are inside when it comes: a full zoo is drawn a figure a party. */
 const figuresOf = (size: number, inside: number): number => Math.min(size, inside < 45 ? 3 : inside < 90 ? 2 : 1)
+/** How many of the `n` figures of a party are its children: the last of them (R439). */
+const smallOf = (p: Party, n: number): number => Math.min(childrenOf(p.size), n - 1)
 /** How fast a drawn figure closes on its place, a second of play at the first speed: corners are rounded, not turned on a point. */
 const CLOSES = 5
 
@@ -44,9 +49,8 @@ const ROWS = [9.6, 6.4, -5, -8]
 /** And of each row at a rail with no platform. */
 const RAIL_ROWS = [9.4, 6.2]
 
-/** The way a piece's front looks, and how high somebody on a bench is lifted so that his feet hang. */
+/** The way a piece's front looks. */
 const TOWARD = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] } as const
-const SEAT_Y = 0.12
 
 /** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
 const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
@@ -57,6 +61,8 @@ interface Figure {
   y: number
   z: number
   facing: number
+  /** It sits on something that moves, and goes with it. */
+  on?: boolean
 }
 interface Drawn {
   figures: readonly Figure[]
@@ -73,10 +79,12 @@ export interface People {
   /** Everyone `frac` of a tick past the run's own, `seconds` of the zoo's life after the last frame. */
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
-  /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
+  /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
+  /** What is heard of the children at play as last drawn (children.ts): `seen`: a place is on the page; `wall`: the page's own seconds since the last frame. */
+  heard(seen: (x: number, z: number) => boolean, wall: number): readonly PlayHeard[]
 }
 
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
@@ -89,6 +97,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   /** Platforms where people wave to the animal that called, and for how long yet. */
   const cheer = new Map<number, number>()
   let places: PartyAt[] = []
+  const children = createChildren(), hears = createPlayHeard()
+  let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
   const slot = (): number | null => {
     if (!free.length) {
       if (pool >= PLAN_LOOK.maxGuests) return null
@@ -98,9 +108,22 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     return free.pop()!
   }
 
-  /** Where a party's figure `k` should be, and which way it looks. */
-  const aim = (run: Run, p: Party, k: number, frac: number): { x: number; y: number; z: number; facing: number | null } => {
+  /** A copy from the last figure of whoever stands farthest back at a rail; null: nobody is drawn there. */
+  const takeOne = (run: Run): number | null => {
+    const from = run.parties.filter((q) => q.doing === 'look' && drawn.get(q.id)?.figures.length).sort((q, r) => r.slot - q.slot)[0], theirs = from && drawn.get(from.id)!
+    const last = theirs?.figures.at(-1)
+    if (!theirs || !last) return null
+    theirs.figures = theirs.figures.slice(0, -1)
+    return last.slot
+  }
+
+  /** Where a party's figure `k` of so many should be, and which way it looks. */
+  const aim = (run: Run, p: Party, k: number, frac: number, of = drawn.get(p.id)?.figures.length ?? figuresOf(p.size, run.parties.length)): Placed => {
     const { park } = run
+    if (p.doing === 'rest' && p.play) {
+      const first = of - smallOf(p, of), at = k >= first ? children.child(p, k - first) : children.grown(p, k)
+      if (at) return at
+    }
     if (p.doing === 'walk') {
       const a = cellCentre(p.at), b = cellCentre(p.to)
       const t = p.of > 0 ? Math.min(1, (p.step + (p.at === p.to ? 0 : frac)) / p.of) : 0
@@ -130,8 +153,9 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         return { x: on.x + (dx / l) * 2.2 - (dz / l) * across, y: 0, z: on.z + (dz / l) * 2.2 + (dx / l) * across, facing: Math.atan2(dx, dz) }
       }
       if (piece?.kind === 'statue') { const far = 5.4 + (p.id % 3) * 1.5; return { x: c.x + fx * far + fz * across * 1.3, y: 0, z: c.z + fz * far + fx * across * 1.3, facing: Math.atan2(-fx, -fz) } }
-      const out = piece?.kind === 'bench' ? (k < 2 ? 0.5 : 2) : 3.6 + (p.id % 2) * 1.2
-      return { x: c.x + fx * out + fz * across, y: piece?.kind === 'bench' && k < 2 ? SEAT_Y : 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
+      if (piece?.kind === 'bench' && k < 2) return children.seated(piece, across)
+      const out = piece?.kind === 'bench' ? 2 : 3.6 + (p.id % 2) * 1.2
+      return { x: c.x + fx * out + fz * across, y: 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }
     if (p.doing === 'ride' && p.ride) {
       // Two parties to a cabin: the second behind the first.
@@ -191,7 +215,10 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   })
 
   return {
-    frame(run, frac, seconds, called, clear, six = false) {
+    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow) {
+      clock += seconds
+      last = { run, now: run.tick + frac, half }
+      const play = children.frame(run, last.now, clock, half)
       for (const [pen, left] of cheer) if (left > seconds) cheer.set(pen, left - seconds); else cheer.delete(pen)
       for (const pen of called ?? []) cheer.set(pen, 2.4)
       const live = new Set(run.parties.map((p) => p.id))
@@ -225,22 +252,37 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
             theirs.figures = []
           }
         }
+        // Nobody sees a swing go with nobody on it: where a full zoo is drawn a figure a party, those who play have their children beside them, from the same rails.
+        while (p.play && d.figures.length <= childrenOf(p.size)) {
+          const k = d.figures.length, first = d.figures[0], free = slot() ?? takeOne(run)
+          if (free === null) break
+          while (people.length < pool) people.push(HIDDEN)
+          const to = first ?? aim(run, p, k, frac, k + 1)
+          d.figures = [...d.figures, { slot: free, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 }]
+        }
         // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
         const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
         d.figures.forEach((f, k) => {
           if (away) return
           const to = aim(run, p, k, frac)
           // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
-          const near = p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= (rideById(run.park, p.ride!.line)?.standTicks ?? LINE_CABINS.standTicks) - 5) ? 1 : close
+          // On a swing he goes with its seat, once he is on it.
+          if (!to.on) f.on = false
+          else if (Math.hypot(to.x - f.x, to.z - f.z) < 0.5) f.on = true
+          const near = f.on ? 1 : p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= (rideById(run.park, p.ride!.line)?.standTicks ?? LINE_CABINS.standTicks) - 5) ? 1 : close
           const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
           f.y += (to.y - f.y) * near
           f.z += dz
-          const moving = Math.hypot(dx, dz) > seconds * 1.5
+          const moving = !f.on && Math.hypot(dx, dz) > seconds * 1.5
           if (moving && p.doing !== 'ride') f.facing = Math.atan2(dx, dz)
           else if (to.facing !== null) f.facing = to.facing
           const waving = (p.doing === 'ride' && coasterById(run.park, p.ride!.line) !== undefined) || (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
-          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
+          const small = k >= d.figures.length - smallOf(p, d.figures.length)
+          people[f.slot] = {
+            x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(small ? { size: CHILD } : {}),
+            ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: to.clip ?? (waving ? ('wave' as const) : ('idle' as const)), ...(to.clipTime === undefined ? {} : { clipTime: to.clipTime }), ...(f.on && to.tilt ? { tilt: to.tilt } : {}) }),
+          }
         })
         const first = d.figures[0]
         if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
@@ -250,9 +292,10 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
       const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) }))
-      return { guests: people, keepers: [...keepers, ...crew(run)] }
+      return { guests: people, keepers: [...keepers, ...crew(run)], play }
     },
     at: () => places,
+    heard: (seen, wall) => (last ? hears(last.run, last.now, clock, last.half, seen, wall) : []),
   }
 }
 

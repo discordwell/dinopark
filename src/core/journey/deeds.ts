@@ -70,6 +70,9 @@ export function fedIn(level: BreachLevel, b: Pick<BreachState, 'young'>): Pick<L
   return room === undefined ? {} : { fed: { young: youngBy(level, room), ...(level.yard === undefined ? {} : { who: level.yard.who }) } }
 }
 
+/** R435: whom he sent her dinner up to; she had begun on it, or will. */
+export const dinedIn = (b: Pick<BreachState, 'rooms'>): Pick<LeftArea, 'dined'> => (b.rooms?.dinner?.sent === undefined ? {} : { dined: b.rooms.dinner.pen as number })
+
 /** What of an area he leaves is written with it. */
 export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led' | 'rode'> => ({
   ...(j.rode === undefined ? {} : { rode: j.rode }),
@@ -87,6 +90,8 @@ export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pi
     if (!site) return []
     return [
       ...(p.lamp ? [{ ...on, what: 'lamp' as const, young: p.lamp }] : []),
+      // R435: she lives, and has her pen yet.
+      ...(p.dined !== undefined && !p.dead.some((d) => d.home === p.dined) && site.pens.some((q) => q.id === p.dined) ? [{ ...on, what: 'dinner' as const, pen: p.dined }] : []),
       ...(p.fed ? [{ ...on, what: 'bottle' as const, ...p.fed }] : []),
       // It is at home in the morning, and lives: nothing that hunts at night has a meal of one in its pen.
       ...(p.led && !p.broken.includes(p.led.pen) && !p.dead.some((d) => d.home === p.led!.pen) && site.pens.some((q) => q.id === p.led!.pen) ? [{ ...on, what: 'led' as const, ...p.led }] : []),

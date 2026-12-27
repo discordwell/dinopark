@@ -7,7 +7,7 @@
  */
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { Sets } from './setBy.ts'
-import type { UnaskedWhat } from '../../contract/journey.ts'
+import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
@@ -315,6 +315,8 @@ export interface ZooLeft {
   readonly kept?: readonly FbPiece[]
   /** The rest of its garden, in crates and cuttings (R420, frontback/brought.ts). */
   readonly garden?: readonly Brought[]
+  /** Names of those that were his there and do not come along: nobody on the island gets one of them (names.ts, D389). */
+  readonly gone?: readonly string[]
 }
 
 export interface Isle {
@@ -353,6 +355,10 @@ export interface Isle {
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
   /** What the big night left lying about, till it is towed away (litter.ts, R409). */
   readonly litter?: readonly Litter[]
+  /** R432: before whose gates the people of the evenings sat as that night began, and sit again (campsOut.ts). Absent: no night yet, or one from before 2026-12-27. */
+  readonly camps?: readonly Camp[]
+  /** What he has set for them by the roads (roadThings.ts), the oldest first. Absent: nothing. */
+  readonly byRoad?: readonly RoadThing[]
   /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
   readonly crew?: Crew
   /** What he has heard of the keepers, there and here, the oldest first (running/keeperTalk.ts, R417). */

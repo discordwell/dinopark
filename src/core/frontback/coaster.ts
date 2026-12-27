@@ -6,7 +6,7 @@
  * Lengths are in squares along the track from the middle of the station; a point is in squares on the plan, its height in
  * metres, a speed in metres a second. Only sums and square roots, so that every machine gets the same train.
  */
-import { COASTER, COASTER_RUN } from '../data/coaster.ts'
+import { COASTER, COASTER_RUN, COASTER_THRILL } from '../data/coaster.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { RIDES_TILL, RIDE_TICKS } from '../running/clock.ts'
@@ -230,26 +230,46 @@ export function runOf({ station, track }: Laid): TrackRun | null {
   if (whole) at.push(...homeHalf(station, at.at(-1)!.s))
   const long = at.at(-1)!.s
 
+  // Three points of the plan, and the circle through them.
+  const bends = at.map((p, i) => {
+    const a = at[i - 1], b = at[i + 1]
+    if (!a || !b) return 0
+    const x1 = p.x - a.x, y1 = p.y - a.y, x2 = b.x - p.x, y2 = b.y - p.y, x3 = b.x - a.x, y3 = b.y - a.y
+    const lens = Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2) * (x3 * x3 + y3 * y3)), bend = lens > 0 ? (2 * (x1 * y2 - y1 * x2)) / lens / M : 0
+    return bend < 1e-4 && bend > -1e-4 ? 0 : bend
+  })
   // How fast: what height gives and the rails eat; a piece on which the train would come to a stand has a chain.
   const head = new Float64Array(at.length).fill(HEAD(R.chain)), chained: boolean[] = []
-  const roll = (a: number, b: number, floor: number): number => {
+  const roll = (a: number, b: number, floor: number, most: number): number => {
     let low = Infinity
     for (let i = a + 1; i <= b; i++) {
       const d = (at[i]!.s - at[i - 1]!.s) * M, was = head[i - 1]!
       const free = was + at[i - 1]!.h - at[i]!.h - (R.rubs + R.drag * was * 2 * R.g) * d
       low = Math.min(low, free)
-      head[i] = Math.max(free, floor)
+      head[i] = Math.min(Math.max(free, floor), most)
     }
     return low
   }
-  for (const q of spans) {
-    const chain = roll(q.a, q.b, HEAD(R.least)) < HEAD(R.least) - 1e-9
+  for (const [k, q] of spans.entries()) {
+    // A brake holds the train, from a little before its piece, to what the curve there bears (D380).
+    let most = Infinity
+    if (nodes[k + 1]!.brake) {
+      let tight = 0
+      for (let i = q.a + 1; i < q.b; i++) tight = Math.max(tight, Math.abs(bends[i]!))
+      if (tight > 0) most = Math.max(HEAD(R.chain), (COASTER_THRILL.rough * R.held) / (2 * tight))
+      for (let i = q.a; i >= 0; i--) {
+        const here = most + ((at[q.a]!.s - at[i]!.s) * M * R.brakes) / R.g
+        if (head[i]! <= here) break
+        head[i] = here
+      }
+    }
+    const chain = roll(q.a, q.b, HEAD(R.least), most) < HEAD(R.least) - 1e-9
     chained.push(chain)
-    if (chain) roll(q.a, q.b, HEAD(R.chain))
+    if (chain) roll(q.a, q.b, HEAD(R.chain), most)
   }
   // It is braked as it comes home.
   if (whole) for (let i = at.length - 1; i >= 0; i--) {
-    const most = HEAD(R.chain * 0.6) + ((long - at[i]!.s) * M * 13) / R.g
+    const most = HEAD(R.chain * 0.6) + ((long - at[i]!.s) * M * R.brakes) / R.g
     if (head[i]! > most) head[i] = most
     else if (long - at[i]!.s > 3) break
   }
@@ -258,18 +278,9 @@ export function runOf({ station, track }: Laid): TrackRun | null {
   at.forEach((p, i) => {
     const v = Math.sqrt(2 * R.g * head[i]!), was = points[i - 1]
     if (was) t += (((p.s - was.s) * M) / (((v + was.v) / 2) * R.faster)) * 10
-    // Three points of the plan, and the circle through them.
-    const a = at[i - 1], b = at[i + 1]
-    let bend = 0
-    if (a && b) {
-      const x1 = p.x - a.x, y1 = p.y - a.y, x2 = b.x - p.x, y2 = b.y - p.y, x3 = b.x - a.x, y3 = b.y - a.y
-      const lens = Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2) * (x3 * x3 + y3 * y3))
-      bend = lens > 0 ? (2 * (x1 * y2 - y1 * x2)) / lens / M : 0
-      if (bend < 1e-4 && bend > -1e-4) bend = 0
-    }
     fastest = Math.max(fastest, v)
     highest = Math.max(highest, p.h)
-    points.push({ ...p, bend, v, t })
+    points.push({ ...p, bend: bends[i]!, v, t })
   })
   const pieces = spans.map((q, k): PieceRun => {
     let top = 0
@@ -277,6 +288,29 @@ export function runOf({ station, track }: Laid): TrackRun | null {
     return { shape: shapes[k]!, from: nodes[k]!, to: nodes[k + 1]!, a: q.a, b: q.b, long: curve[k]!.long, chain: chained[k]!, fastest: top }
   })
   return { points, pieces, long, whole, ticks: Math.max(1, Math.round(t)), fastest, highest }
+}
+
+/** A curve the train takes too fast: which piece it is, where along the track it is worst, and by how many kilometres an hour (D380). */
+export interface Rough { readonly piece: number; readonly at: number; readonly over: number }
+export const roughIn = ({ points, pieces }: Pick<TrackRun, 'points' | 'pieces'>): readonly Rough[] => pieces.flatMap((q, piece): Rough[] => {
+  let most = 0, at = q.a
+  for (let i = q.a + 1; i < q.b; i++) { const p = points[i]!, g = (p.v * p.v * Math.abs(p.bend)) / COASTER_RUN.g; if (g > most) { most = g; at = i } }
+  if (most <= COASTER_THRILL.rough) return []
+  const p = points[at]!
+  return [{ piece, at: p.s, over: (p.v - Math.sqrt((COASTER_THRILL.rough * COASTER_RUN.g) / Math.abs(p.bend))) * 3.6 }]
+})
+/** The same track with a brake on that piece, or without the one it has. */
+export const brakedAt = (track: readonly TrackNode[], piece: number, on: boolean): readonly TrackNode[] =>
+  track.map((n, i) => { if (i !== piece) return n; const { brake: _, ...bare } = n; return on ? { ...bare, brake: true } : bare })
+/** And with one on every curve it takes too fast, from the first on: each slows what comes after it. */
+export function brakedAll(station: CoasterStation, track: readonly TrackNode[]): readonly TrackNode[] {
+  let out = track
+  for (let n = 0; n < track.length; n++) {
+    const run = runOf({ station, track: out }), first = run && roughIn(run).find((r) => !out[r.piece]!.brake)
+    if (!first) break
+    out = brakedAt(out, first.piece, true)
+  }
+  return out
 }
 
 const runs = new WeakMap<readonly TrackNode[], TrackRun | null>()

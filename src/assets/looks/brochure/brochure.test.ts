@@ -67,7 +67,9 @@ for (const look of ['builder', 'breach'] as const)
         size
           .toArray()
           .forEach((value, axis) => expect(value, def.name).toBeLessThanOrEqual((assetSpec(def.name).drawn ?? def.size)[axis]! + 0.005))
-        expect(Math.abs(box.min.y), def.name).toBeLessThan(0.05)
+        // What stands has its foot at its origin; what is placed by its centre has its foot or its middle there (opening.wheel turns about its hub, gate.beacon hangs on a pier).
+        const foot = Math.abs(box.min.y), middle = Math.abs(box.min.y + box.max.y) / 2
+        expect(assetSpec(def.name).pivot === 'centre' ? Math.min(foot, middle) : foot, def.name).toBeLessThan(0.05)
         model.dispose()
       }
     })

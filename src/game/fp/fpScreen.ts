@@ -23,6 +23,7 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand } from '../scene/land.ts'
 import { createTown } from '../scene/town.ts'
+import { ownParts } from '../scene/ownGarden.ts'
 import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
@@ -423,6 +424,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e.asset === 'coaster.head' ? headOn(e) : e)
       for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
       inWorld.push(...shelf.map(his))
+      if (breach && view.room?.below !== true) inWorld.push(...ownParts(scenery.own, scenery.corners, camera.position, time))
       eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).

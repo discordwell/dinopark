@@ -132,7 +132,7 @@ function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft
     const turn = (Object.keys(OUT) as OwnTurn[]).filter((t) => stands(g, at, t)).sort((a, b) => distance(add(at, scale(OUT[a], 14)), gate) - distance(add(at, scale(OUT[b], 14)), gate))[0]
     if (turn === undefined) continue
     const posts: OwnPost[] = [{ what: 'station', x, z, turn }, tower(two.a), tower(two.b), { what: 'shaft', x: end.x, z: end.z }]
-    best = { worth, line: lineOf({ name: look?.name ?? '', cabin: look?.cabin ?? L.old.cabin, cabins: L.old.cabins, ink: look?.ink ?? L.old.ink }, L.id, posts, { ...lift, from: 0, dips: 1 }) }
+    best = { worth, line: lineOf({ name: '', cabin: look?.cabin ?? L.old.cabin, cabins: L.old.cabins, ink: look?.ink ?? L.old.ink }, L.id, posts, { ...lift, from: 0, dips: 1 }) }
   }
   return best
 }

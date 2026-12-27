@@ -1,6 +1,7 @@
 /** What is set where a night's way is emptiest (src/core/journey/finds.ts), as it is seen and heard: from a long way off as it was left, and once he has come to it as its one thing happens. */
 import type { BreachState } from '../../contract/breach.ts'
-import { STILL_KINDS, type FindKind, type StillKind } from '../../contract/journey.ts'
+import { STILL_KINDS, type Find, type FindKind, type RoadKind, type StillKind } from '../../contract/journey.ts'
+import type { AssetName } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -13,6 +14,7 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { canStop, metFor } from '../journey/finds.ts'
+import { NIGHT_SIZE } from '../journey/roadThings.ts'
 import { rested } from '../land/rests.ts'
 import { FIND_PLACES } from '../journey/findPlaces.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -37,22 +39,39 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 /** R386: the battery lamp of whoever left it, still lit, beside each: under the lamps of the tall things, seven metres up, what stood at their feet was black on black (looked at on the page). */
 const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 2 } as const
 const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
+/** Seconds gone by since something stopped that had come to its end before he came out of the gate it stands by (R432). */
+const LONG_OVER = 3600
 const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
 /** Seconds since he came to it, for what comes to an end by that; null: he has not, or it goes on beside him, for one thing of a night stops as he comes and no more (journey/finds.ts `stopped`). A telephone's is since he lifted it, and it has been put down. */
-const endsBy = (b: BreachState, i: number, k: FindKind): number | null => {
-  // 570, 602, 560: hung up or shut it is over; wound it goes on, till its record is out.
+const endsBy = (b: BreachState, i: number, { kind: k, over: ended }: Find): number | null => {
+  // 570, 602, 560: hung up or shut it is over; wound it goes on, till its record is out, and one that had come to its end as well.
   const done = sinceDone(b, i)
   if (done !== null) return k !== 'gramophone' ? done + over(k) : done < BY_HAND.winds.plays ? null : done - BY_HAND.winds.plays + over(k)
+  if (ended === true) return LONG_OVER
   return k === 'telephone' ? (b.call?.find === i ? Math.max(0, (b.tick - b.call.at) / TICK_HZ) : null) : k === 'tap' || (canStop(k) && b.stopped !== i) ? null : metFor(b, i)
 }
-const over = (k: FindKind): number => (k === 'telephone' ? 0 : FINDS.over[k])
+const over =(k: FindKind): number => (k === 'telephone' ? 0 : FINDS.over[k])
 
 /** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
 const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], starts: 0.09, pace: 6.4, gone: 3.2 } as const
 
+/** R432: what he set by day for those who sat here, drawn as the garden has it, a small roof for the garden's large one. */
+const HIS: Readonly<Record<RoadKind, AssetName>> = { bench: 'garden.bench', lamp: 'garden.lamp', flowers: 'garden.flowers', roof: 'camp.roof' }
+/** A piece's colour in its variant, as the garden reads it (looks/brochure/garden/index.ts `pieceVariant`). */
+const inkOf = (t: { readonly ink: number }): number => t.ink * 16
+/** By day too (game/areas/camps.ts): which asset it is, and which of its variants. */
+export const roadThingDrawn = (t: { readonly kind: RoadKind; readonly ink: number }): { readonly asset: AssetName; readonly variant: number } => ({ asset: HIS[t.kind], variant: t.kind === 'roof' ? 0 : inkOf(t) })
+export const hisByRoad = (level: BreachLevel): EntityView[] => (level.road?.things ?? []).map((t) => { const { asset, variant } = roadThingDrawn(t); return entity(`find:his:${t.by}:${t.kind}`, asset, v3(t.at.x, groundAt(level, t.at), t.at.z), { facing: t.facing, variant, scale: NIGHT_SIZE[t.kind], ...(t.kind === 'lamp' && t.burns !== true ? { clip: 'dead' as const } : {}) }) })
+/** His lamps there, with a light as the land's own have. */
+export const hisLampsByRoad = (level: BreachLevel): LampView[] => (level.road?.things ?? []).flatMap((t): LampView[] => {
+  if (t.kind !== 'lamp') return []
+  const y = groundAt(level, t.at)
+  return [{ key: `lamp:find:his:${t.by}`, at: v3(t.at.x, y + assetSpec('garden.lamp').size[1] * NIGHT_SIZE.lamp, t.at.z), lightY: y + LAND.lamp.head * NIGHT_SIZE.lamp, colour: 0xffd7a0, on: t.burns === true }]
+})
+
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {
-    const met = endsBy(b, i, f.kind), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
+    const met = endsBy(b, i, f), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
     if (isStill(f.kind)) {
@@ -79,7 +98,7 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
 
 export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (level.finds ?? []).flatMap((f, i): LampView[] => {
-    const k = burns(f.kind, endsBy(b, i, f.kind), b.tick), on = k > 0
+    const k = burns(f.kind, endsBy(b, i, f), b.tick), on = k > 0
     const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'flare', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
     // Its glass, and what it throws along the ground.
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
@@ -97,7 +116,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
 export function findMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   if (level.finds === undefined || b.player.underground !== null) return []
   return level.finds.flatMap((f, i): OpeningMoment[] => {
-    const d = distance(f.at, b.player.at), met = endsBy(b, i, f.kind), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
+    const d = distance(f.at, b.player.at), met = endsBy(b, i, f), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
     const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
     if (isStill(f.kind)) {

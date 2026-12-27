@@ -17,13 +17,14 @@ import { JOB } from '../data/breach.ts'
 import { CABLE, CABLE_HEARD, CABLE_RUNS as R, CLIMBS, FALL_HURTS } from '../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, scale, type Spot } from '../geom/vec2.ts'
+import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { hash } from '../land/ground.ts'
-import { besideCabin, intoCabin, isInCabin, outOfCabin, type Pose } from './cabin.ts'
+import { CHAIR } from '../data/chair.ts'
+import { besideCabin, intoCabin, isInCabin, outOfCabin, sillAt, type Pose } from './cabin.ts'
 import { cabinNow, cabinSpot } from './cableways.ts'
-import { isLift, letDown, startChair, stepChair } from './chair.ts'
+import { handAt, isLift, letDown, startChair, stepChair } from './chair.ts'
 import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
@@ -203,7 +204,11 @@ export function stepCables(level: BreachLevel, given: BreachState, input: SeatIn
   })
   if (up?.on === 'cabin') {
     const c = lines[up.line]!, before = cabinNow(c, was[up.line]!, up.cabin), now = cabinNow(c, cables[up.line]!, up.cabin)
-    const at = outOfCabin(now, intoCabin(before, b.player.at)), turn = wrapAngle(now.facing - before.facing)
+    // 629: from wherever in it he takes hold of its brake, his feet go round to where one stands at it.
+    const goesTo = works?.kind === 'chair' && works.part === 'brake' && was[up.line]!.chair?.does === 'stands' ? atBrake : (l: Vec2): Vec2 => l
+    // And he comes round to look at it, as to a trolley's bar (trolley.ts `trolleyStep`).
+    const brake = goesTo === atBrake ? handAt(now, 'brake') : null, looks = brake === null ? 0 : wrapAngle(exact.atan2(b.player.at.x - brake.x, b.player.at.z - brake.z) - b.player.yaw) * 0.12
+    const at = outOfCabin(now, goesTo(intoCabin(before, b.player.at))), turn = wrapAngle(now.facing - before.facing) + looks
     b = { ...b, player: { ...b.player, at, feet: now.y, yaw: wrapAngle(b.player.yaw + turn), up: { ...up, at: { x: now.x, z: now.z, y: now.y }, facing: now.facing } } }
     // R402: down the shaft, and off it in the hall.
     if (isLift(c)) b = letDown(level, c, cables[up.line]!, b)
@@ -227,6 +232,11 @@ export function stepCables(level: BreachLevel, given: BreachState, input: SeatIn
 }
 /** A hand on the next rung. */
 const RUNG_TICKS = 12
+/** A tick's way, in the cabin's frame, to where he stands at the brake of the high land's. */
+function atBrake(l: Vec2): Vec2 {
+  const { x, z, pace } = CHAIR.stands, far = distance(l, { x, z }), by = Math.min(1, (pace * TICK_SECONDS) / Math.max(far, 1e-6))
+  return { x: l.x + (x - l.x) * by, z: l.z + (z - l.z) * by }
+}
 
 // ---------------------------------------------------------------- his own step, off the ground or beside a cabin
 
@@ -258,8 +268,8 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
     if (n.chair?.does === 'there') return { player: { ...player, yaw, pitch, stance, sprintLeft }, walkedCells: 0 }
     const at = besideCabin(pose, player.at, add(player.at, scale(dir, metres)), open)
     const { winded: _w, fell: _f, up: _u, ...rest } = player
-    const still = isInCabin(pose, at, up.at.y)
-    return { player: { ...rest, yaw, pitch, stance, sprintLeft, at, feet: up.at.y, inside: null, walkedMetres: player.walkedMetres + distance(at, player.at), ...(winded ? { winded } : {}), ...(still ? { up } : {}) }, walkedCells: 0 }
+    const still = isInCabin(pose, at, up.at.y), feet = (open ? sillAt(pose, at, deckBy(lines[up.line]!, at, up.at.y)) : null) ?? up.at.y
+    return { player: { ...rest, yaw, pitch, stance, sprintLeft, at, feet, inside: null, walkedMetres: player.walkedMetres + distance(at, player.at), ...(winded ? { winded } : {}), ...(still ? { up } : {}) }, walkedCells: 0 }
   }
   // On a deck a cabin's sides stop him as a wall does; through the open door he is in it.
   const near = lines.flatMap((c, line) => (c.stations.some((s) => distance(s.at, player.at) < CABLE.deck.half + 6 && (player.feet ?? 0) > s.deck - 1) ? Array.from({ length: c.line.cabins }, (_, k) => ({ line, k, pose: cabinNow(c, b.cables![line]!, k) })).filter((x) => distance(x.pose, player.at) < 4) : []))
@@ -267,12 +277,16 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
   const walked = movePlayer(level, player, input, dt)
   let next = walked.player
   for (const { line, k, pose } of near) {
-    const at = besideCabin(pose, player.at, next.at, doorOpenOf(b.cables![line]!, k))
-    if (at.x === next.at.x && at.z === next.at.z) { if (!isInCabin(pose, at, next.feet ?? 0)) continue } else next = { ...next, at }
-    if (isInCabin(pose, at, next.feet ?? 0)) { const { fell: _f, ...on } = next; next = { ...on, feet: pose.y, inside: null, up: { on: 'cabin', line, cabin: k, at: { x: pose.x, z: pose.z, y: pose.y }, facing: pose.facing } } }
+    const open = doorOpenOf(b.cables![line]!, k), at = besideCabin(pose, player.at, next.at, open)
+    if (at.x !== next.at.x || at.z !== next.at.z) next = { ...next, at }
+    const over = open ? sillAt(pose, at, deckBy(lines[line]!, at, pose.y)) : null
+    if (over !== null) { const { fell: _f, ...on } = next; next = { ...on, feet: over } }
+    if (isInCabin(pose, at, next.feet ?? 0)) { const { fell: _f, ...on } = next; next = { ...on, feet: over ?? pose.y, inside: null, up: { on: 'cabin', line, cabin: k, at: { x: pose.x, z: pose.z, y: pose.y }, facing: pose.facing } } }
   }
   return { ...walked, player: next }
 }
+/** The deck beside a cabin that stands at one; `or`: none is there. */
+const deckBy = (c: Cableway, at: Vec2, or: number): number => c.stations.find((s) => distance(s.at, at) < CABLE.deck.half + 3)?.deck ?? or
 const BOARD = { x: CABLE.board.across - 0.3, z: CABLE.board.along - 0.2 }
 
 // ---------------------------------------------------------------- a fall
