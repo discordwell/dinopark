@@ -34,6 +34,9 @@ export function hidesHim(b: Pick<BreachState, 'player' | 'jeeps' | 'tick'>): boo
   return at !== null && at.n.looks?.found === undefined && (at.n.stir ?? 0) < S.stir.found
 }
 
+/** 468: a large one that has growled at him already, or is at the car: a door is nothing to it, and what there is to do is to be out by the other side. */
+const bigAtHim = (b: Pick<BreachState, 'actors' | 'attention' | 'player'>): boolean => b.actors.some((a) => a.pack === null && a.mode !== 'dead' && a.mode !== 'stunned' && (a.toldAt !== undefined || b.attention[a.id]?.state === 'hostile') && distance(a.at, b.player.at) < S.comes.big)
+
 /** Whether something comes, or is about so near that he hears it: what sends his hand to the door. */
 export function somethingComes(b: Pick<BreachState, 'actors' | 'prowl' | 'player'>): boolean {
   const minds = new Map((b.prowl ?? []).map((m) => [m.pack, m]))
@@ -56,7 +59,7 @@ type Say = (id: number, what: JeepEvent['what']) => void
  * A tick of the door of the one he sits in, and of how still he sits behind it. `use`: E is down. Null: nothing of the door is asked of E now.
  */
 export function stepDoor(b: BreachState, n: JeepNight, id: number, input: FirstPersonInput, say: Say): JeepNight {
-  const { comes: _c, ...bare } = n, on: JeepNight = goesNoMore(n) && somethingComes(b) ? { ...bare, comes: true } : bare
+  const { comes: _c, ...bare } = n, on: JeepNight = goesNoMore(n) && somethingComes(b) && !bigAtHim(b) ? { ...bare, comes: true } : bare
   if (!goesNoMore(on)) return on
   const { door } = on, pressed = input.use && !b.useHeld
   if (doorShare(on) >= 1) return stirred(b, on, input)

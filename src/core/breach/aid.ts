@@ -82,7 +82,8 @@ export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): Bre
   const now = (arm ?? stays?.arm ?? 0) + 1
   if (h.roll !== true) {
     // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing; I had no bandage, or it was not allowed; nobody says which"): his hand goes into his coat for one, and comes out empty.
-    const feels = now === FEELS && (h.took === undefined || b.tick - h.took.tick >= tookFor(h.took.what, h.took.own) * TICK_HZ)
+    // Once while he holds it, as soon as his hand is free.
+    const { took } = h, feels = now >= FEELS && (took === undefined || (b.tick - took.tick >= tookFor(took.what, took.own) * TICK_HZ && !(took.what === 'nothing' && b.tick - took.tick <= now)))
     if (feels) events.push({ kind: 'binds', did: 'none' })
     return { ...b, hands: { ...hands, arm: now, ...(feels ? { took: { tick: b.tick, what: 'nothing', rounds: 0, own: true } } : {}) } }
   }

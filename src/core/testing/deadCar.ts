@@ -7,6 +7,8 @@ import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { JEEP } from '../data/journey.ts'
 import { groundAt } from '../ground/world.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance } from '../geom/vec2.ts'
 import { openNear, fitOf } from '../ground/ways.ts'
 import { onJeep } from '../journey/jeep.ts'
 import { roadNight } from '../journey/road.ts'
@@ -46,18 +48,18 @@ export function inDeadCar({ seed, tick = 6000, hunters = 'velociraptor', how = '
   const TICK = tick as Tick, act = roadOf(seed, hunters), { level } = act, b = act.breach, id = 0, n = b.jeeps![id]!, seat = onJeep(n, JEEP.seat), packs = b.prowl!.filter((m) => b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead')).slice(0, pairs).map((m) => m.pack)
   const spot = (metres: number, i: number): { readonly x: number; readonly z: number } => {
     // Up the road from it, or back along it, wherever a body can stand.
-    for (const k of [0, 0.4, -0.4, Math.PI, 0.9, -0.9]) { const p = { x: n.at.x - Math.sin(n.yaw + k) * (metres + i * 1.8), z: n.at.z - Math.cos(n.yaw + k) * (metres + i * 1.8) }, at = openNear(level, fitOf(hunters), { ...p, y: groundAt(level, p) }, 5); if (at !== null) return at }
+    for (const k of [0, 0.4, -0.4, Math.PI, 0.9, -0.9]) { const p = { x: n.at.x - exact.sin(n.yaw + k) * (metres + i * 1.8), z: n.at.z - exact.cos(n.yaw + k) * (metres + i * 1.8) }, at = openNear(level, fitOf(hunters), { ...p, y: groundAt(level, p) }, 5); if (at !== null) return at }
     return { x: n.at.x, z: n.at.z - metres }
   }
   const count = new Map<number, number>(), beast = large === undefined ? undefined : b.actors.find((a) => a.pack === null && a.mode !== 'dead')
   const actors = b.actors.map((a): Actor => {
     if (turns === true) return a
-    if (a.id === beast?.id) { const at = spot(large!, 0); return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: Math.atan2(at.x - n.at.x, at.z - n.at.z), mode: 'charge', timer: 3 } }
-    if (a.pack === null || !packs.includes(a.pack) || pair === null) return a.pack === null || Math.hypot(a.at.x - n.at.x, a.at.z - n.at.z) > 90 ? a : { ...a, mode: 'dead' }
+    if (a.id === beast?.id) { const at = spot(large!, 0); return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: exact.atan2(at.x - n.at.x, at.z - n.at.z), mode: 'charge', timer: 3 } }
+    if (a.pack === null || !packs.includes(a.pack) || pair === null) return a.pack === null || distance(a.at, n.at) > 90 ? a : { ...a, mode: 'dead' }
     const k = count.get(a.pack) ?? 0, at = spot(pair.metres + 5 * packs.indexOf(a.pack), k)
     count.set(a.pack, k + 1)
     if (k >= (pair.n ?? 2)) return { ...a, mode: 'dead' }
-    return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: Math.atan2(at.x - n.at.x, at.z - n.at.z), mode: pair.knows === 'coming' ? 'stalk' : 'prowl', timer: 0 }
+    return { ...a, at: { x: at.x, z: at.z }, feet: groundAt(level, at), facing: exact.atan2(at.x - n.at.x, at.z - n.at.z), mode: pair.knows === 'coming' ? 'stalk' : 'prowl', timer: 0 }
   })
   const you = { x: n.at.x, z: n.at.z, y: groundAt(level, n.at) }
   return {

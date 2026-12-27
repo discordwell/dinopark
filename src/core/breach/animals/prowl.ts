@@ -688,7 +688,8 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
 
 /** R430: a calm pair no farther than `metres` from a car goes to look at it, as one that was sent; there it casts about. `due`: whether one so far off has to set out now. Null: none is there yet, or it is not time; 'none': nobody will. */
 export function looksAtCar(level: BreachLevel, b: BreachState, at: Vec2, metres: number, due: (metres: number) => boolean): readonly PairMind[] | 'none' | null {
-  const pairs = calmPairs(level, b, at, metres).filter(({ m }) => m.looked === undefined)
+  // Those that lifted their heads at the groan of it as well: they come all the same.
+  const pairs = calmPairs(level, { ...b, prowl: b.prowl!.map((m) => (m.knows === 'curious' || m.knows === 'givingUp' ? { ...calmed(m), knows: 'unaware' as const, since: b.tick } : m)) }, at, metres).filter(({ m }) => m.looked === undefined)
   if (pairs.length === 0) return 'none'
   if (!due(pairs[0]!.d)) return null
   for (const { m, first } of pairs.slice(0, 3)) {

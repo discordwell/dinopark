@@ -5,7 +5,7 @@
  */
 export const SHUT_CAR = {
   /** What there is of them that sends his hand to the door: one that is after him or looks for him, one that only goes by, and a large one on its feet; no farther off than this. */
-  comes: { hunts: 60, near: 26, large: 18 },
+  comes: { hunts: 60, near: 26, large: 18, /** One that is after him and so near: then it is too late for the door. */ big: 9.5 },
   /**
    * The door. Held, E draws it to over `draws`, and it clicks; let go of before that it swings by itself, `swings` for all of its way, and bangs: heard so far. The nose of anything so near sees it shut.
    * The hand takes the leaf at `hand` where it stands open, and at `handle` once it is shut.

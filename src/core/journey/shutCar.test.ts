@@ -37,7 +37,7 @@ describe('behind the shut door of a car that does not go (R430)', () => {
   it.each(Array.from({ length: 20 }, (_, i) => i + 1))('who sits still is looked for and not found: night %i', (seed) => {
     // Twenty nights on four roads: the night's own chance goes by the tick. (On twenty roads of their own as well, 2026-12-27.)
     const of: DeadCar = {
-      seed: 1 + (seed >> 1) % 4, tick: 6000 + 37 * seed, hunters: seed % 2 === 0 ? 'dilophosaurus' : 'velociraptor', how: seed % 4 < 2 ? 'flat' : 'stopped', large: seed % 3 === 0 ? 9 : undefined,
+      seed: 1 + (seed >> 1) % 4, tick: 6000 + 37 * seed, hunters: seed % 2 === 0 ? 'dilophosaurus' : 'velociraptor', how: seed % 4 < 2 ? 'flat' : 'stopped', large: seed % 3 === 0 ? 17 : undefined,
       pair: { knows: seed % 5 === 0 ? 'searching' : 'coming', metres: seed % 5 === 0 ? 11 : 16 + (seed % 4) * 4, n: seed % 6 === 0 ? 1 : 2 },
     }
     let came = false
@@ -106,6 +106,11 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     const comes = sitting(inDeadCar(two), 3, () => ({})).act
     expect(does(comes)).toBe('shut')
     expect(does(sitting(comes, 50, () => ({ use: true })).act)).toBe('out')
+  }, 30_000)
+
+  it('a large one at his window already, a door is nothing to it: E gets him down by the other side (468)', () => {
+    const r = sitting(inDeadCar({ seed: 1, large: 6 }), 40, (t) => (t > 2 && t < 6 ? { use: true } : {}))
+    expect([r.act.breach.player.jeep, bitten(r.events)]).toEqual([undefined, 0])
   }, 30_000)
 
   it('with one at the glass a tap of E is his hand on the handle; held, it opens', () => {
