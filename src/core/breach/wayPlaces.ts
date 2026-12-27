@@ -5,7 +5,7 @@ import type { RoomHatch, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { WAY_BAYS, WAY_LAID as L, type WayIn } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { hatchOfPen, tunnelLegs } from './roomPlace.ts'
-import { inTunnel } from './tunnelHappens.ts'
+import { alongTunnel, inTunnel } from './tunnelHappens.ts'
 
 /** A straight piece of it: its middle, metres along from the hall's door; how long; which of its legs; and its kind in the art. */
 export interface WayBay { readonly metres: number; readonly long: number; readonly leg: number; readonly kind: number }
@@ -26,7 +26,7 @@ export function wayBays(h: RoomHatch): readonly WayBay[] {
   let since = L.every[way] - 1
   all = out.map((b, i) => {
     since++
-    const thing = i >= L.first && i < out.length - L.last && since >= L.every[way]
+    const thing = i >= L.first && i < out.length - L.last[way] && since >= L.every[way]
     if (thing) since = 0
     return { ...b, kind: thing ? WAY_BAYS.thing : WAY_BAYS.plain[(i * 2 + (i >> 2)) % WAY_BAYS.plain.length]! }
   })
@@ -35,6 +35,12 @@ export function wayBays(h: RoomHatch): readonly WayBay[] {
 }
 /** Where something may happen along it: metres from the hall's door. */
 export const waySpots = (h: RoomHatch): readonly number[] => wayBays(h).filter((b) => b.kind === WAY_BAYS.thing).map((b) => b.metres)
+
+/** Where the `i`th of those who sleep along it is: beside its middle, by which hand (a unit step to it), and the way outward there. */
+export function sleeperAt(h: RoomHatch, i: number): { readonly at: Vec2; readonly side: Vec2; readonly dir: Vec2 } {
+  const { at, dir } = alongTunnel(h, waySpots(h)[i]!), way = h.own!, hand = way === 'nets' && i % 2 === 1 ? -1 : 1, side = { x: dir.z * hand, z: -dir.x * hand }, off = L.aside[way]
+  return { at: { x: at.x + side.x * off, z: at.z + side.z * off }, side, dir }
+}
 
 export interface OnTheWay { readonly room: ZoneRoom; readonly zone: number; readonly hatch: number; readonly h: ZoneHatch; readonly way: WayIn; readonly metres: number }
 /** Whether he is in an area's own way now, and how far along it from the hall's door. */

@@ -11,11 +11,12 @@ import type { PackSpecies } from '../../contract/park.ts'
 import type { WayNight } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS as DT } from '../data/scale.ts'
-import { FEED, NEST, NETS, WAY_LIFTS, WAY_LOUD } from '../data/waysIn.ts'
+import { FEED, NEST, NETS, WAY_LAID, WAY_LIFTS, WAY_LOUD } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
-import { onTheWay, waySpots, type OnTheWay } from './wayPlaces.ts'
+import { clearBelow } from './roomPlace.ts'
+import { onTheWay, sleeperAt, waySpots, type OnTheWay } from './wayPlaces.ts'
 
 const clamp = (n: number): number => Math.max(0, Math.min(1, n))
 const ago = (b: Pick<BreachState, 'tick'>, t: Tick | null | undefined): number => (t == null ? Infinity : (b.tick - t) / TICK_HZ)
@@ -29,6 +30,23 @@ export function gustAt(seed: number, tick: number): number {
 /** On his knees in the burrow, whatever his keys say, and never at a run. */
 export function wayInput(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'player' | 'rooms'>, input: FirstPersonInput): FirstPersonInput {
   return b.rooms === undefined || b.rooms.move !== undefined || onTheWay(level, b.player)?.way !== 'nest' ? input : { ...input, crouch: true, sprint: false }
+}
+
+/** He goes round who sleeps there, by the side it leaves him (seen on the page, 2026-12-27: his face went through one that hung in the middle). `was`: where he stood. */
+export function roundSleepers(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms'>, was: Vec2, player: PlayerState): PlayerState {
+  const here = player.underground === null ? null : onTheWay(level, player)
+  if (here === null || here.way === 'feed') return player
+  const keeps = WAY_LAID.body[here.way] + PLAYER.radius
+  for (const [i, m] of waySpots(here.h).entries()) {
+    if (Math.abs(m - here.metres) > 2 || (here.way === 'nets' && b.rooms?.way?.woke[i] != null)) continue
+    const { at, side } = sleeperAt(here.h, i), d = distance(player.at, at)
+    if (d >= keeps || d >= distance(was, at) - 1e-6) continue
+    // Aside from it, toward the middle and past that, as far as it takes and he can stand.
+    const off = { x: player.at.x - at.x, z: player.at.z - at.z }, along = off.x * side.x + off.z * side.z, on = Math.max(0, off.x * off.x + off.z * off.z - along * along), by = Math.sqrt(Math.max(0, keeps * keeps - on)) + along, step = Math.min(by, PLAYER.walk * DT)
+    const to = { x: player.at.x - side.x * step, z: player.at.z - side.z * step }
+    return { ...player, at: clearBelow(here.room, to) ? to : was }
+  }
+  return player
 }
 
 /** Hurt by what is there: as by any bite; hurt already, he is no worse. */
@@ -61,7 +79,7 @@ function asleepThere(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
   const nets = here.way === 'nets', S = nets ? NETS : NEST, spots = waySpots(here.h), stance = given.player.stance
   const wind = nets ? 1 - (1 - NETS.inGust) * Math.min(1, gustAt(level.seed, given.tick) * 1.6) : 1
   const loud = !moves ? 0 : nets ? WAY_LOUD[stance === 'crouch' ? 'crouch' : stance === 'sprint' ? 'sprint' : 'walk'] * wind : 1
-  const at = (i: number): Vec2 => alongTunnel(here.h, spots[i]!).at
+  const at = (i: number): Vec2 => sleeperAt(here.h, i).at
   let b = given, stirs = [...n.stirs], woke = [...n.woke], struck = n.struck, mother = n.mother
   spots.forEach((m, i) => {
     if (woke[i] != null) {

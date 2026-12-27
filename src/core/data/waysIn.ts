@@ -41,10 +41,13 @@ export const WAY_LAID = {
   bay: 4,
   foot: 1.5,
   turn: 1.6,
-  /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end. */
+  /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end: along the nets he is to hear a gust come and go before he is under the first of them (walked on the page, 2026-12-27: struck in four seconds). */
   every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayIn, number>>,
   first: 2,
-  last: 1,
+  last: { feed: 1, nest: 1, nets: 4 } as Readonly<Record<WayIn, number>>,
+  /** Who sleeps there lies or hangs so far off its middle, along the nets by turns to either hand, and he goes round so much of them. */
+  aside: { feed: 0, nest: 1.15, nets: 0.82 } as Readonly<Record<WayIn, number>>,
+  body: { feed: 0, nest: 0.5, nets: 0.42 } as Readonly<Record<WayIn, number>>,
 } as const
 
 /** Its boards from the gate to the house (journey/waySigns.ts): metres along the way to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle they are tried; how far back along it whoever comes reads one; drawn so large; its posts, by its middle. */
@@ -60,7 +63,7 @@ export const WAY_LOUD = { crouch: 0.12, walk: 1, sprint: 3 } as const
  * second. The wind comes in gusts, `every` seconds, `blows` of them: in one nothing hears him. Awake it lets go, screams, and beats by him along the way: whoever stands upright within `strikes` is thrown down by its wing,
  * hurt if he was whole; whoever is low has it over his back. Those within `rouses` of it are half awake by it.
  */
-export const NETS = { near: 5, wakes: 1.5, settles: 0.3, every: 12.5, blows: 5.4, swells: 0.7, inGust: 0, strikes: 6, rouses: 9, roused: 0.55, goes: 3.2, calls: 70 } as const
+export const NETS = { near: 5, wakes: 2, settles: 0.3, every: 12.5, blows: 5.4, swells: 0.7, inGust: 0, strikes: 6, rouses: 9, roused: 0.55, goes: 3.2, calls: 70 } as const
 
 /**
  * nest: the small ones asleep in heaps. He is on his knees the whole way. Going by within `near` wakes them, in `wakes` seconds of moving; held still they settle. A heap that is up cries for `cries` seconds. The second one that

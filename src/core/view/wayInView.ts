@@ -4,7 +4,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
-import { onTheWay, openSide, ownWay, wayBays, waySpots } from '../breach/wayPlaces.ts'
+import { onTheWay, openSide, ownWay, sleeperAt, wayBays, waySpots } from '../breach/wayPlaces.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
 import { YOUNG_OF, type Grown } from '../data/halls.ts'
@@ -98,12 +98,12 @@ export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, ke
   if (own === undefined) return []
   const seconds = b.tick / TICK_HZ, spots = waySpots(own), out: EntityView[] = [], way = own.own!, legOf = (m: number): number => (own.bend === undefined || m < distance(own.mouth, own.bend) ? 0 : 1)
   if (way !== 'feed') spots.forEach((m, i) => {
-    const { at, dir } = alongTunnel(own, m), stir = n?.stirs[i] ?? 0, up = ago(b, n?.woke[i]), hold = stir > 0.02 ? { clip: 'hold' as const, clipTime: stir } : { clip: 'idle' as const, clipTime: (seconds + i * 1.7) % 600 }
+    const { at, dir } = sleeperAt(own, i), stir = n?.stirs[i] ?? 0, up = ago(b, n?.woke[i]), hold = stir > 0.02 ? { clip: 'hold' as const, clipTime: stir } : { clip: 'idle' as const, clipTime: (seconds + i * 1.7) % 600 }
     // They look the way he is.
     const toHim = alongOf(own, b.player.at) >= m ? 1 : -1
     if (way === 'nest') {
-      const f = spanAlong(dir), z = zOf(f)
-      out.push(entity(`${key}:heap:${i}`, 'keeper.way.sleeper', v3(at.x - z.x * 1.15, FLOOR_Y + 0.06, at.z - z.z * 1.15), { facing: toHim > 0 ? f : f + Math.PI, variant: heapKind(level, room), ...hold }))
+      const f = spanAlong(dir)
+      out.push(entity(`${key}:heap:${i}`, 'keeper.way.sleeper', v3(at.x, FLOOR_Y + 0.06, at.z), { facing: toHim > 0 ? f : f + Math.PI, variant: heapKind(level, room), ...hold }))
       return
     }
     const f = spanAlong(dir) + (toHim > 0 ? 0 : Math.PI)

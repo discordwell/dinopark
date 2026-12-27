@@ -19,7 +19,7 @@ import { breachView } from '../view/firstPersonView.ts'
 import { tunnelWay } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { gustAt } from './wayIn.ts'
-import { onTheWay, ownWay, wayBays, waySpots } from './wayPlaces.ts'
+import { onTheWay, ownWay, sleeperAt, wayBays, waySpots } from './wayPlaces.ts'
 
 const isle = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle
 const laid = new Map<HeartId, BreachAct>()
@@ -148,6 +148,23 @@ describe("an area's own way down (R402)", () => {
     expect(bitten.met).toEqual(['head', 'bites'])
     expect(bitten.act.breach.hurt).toBeDefined()
     expect(bitten.events.filter((e) => e.kind === 'hurt')).toHaveLength(1)
+  }, 180_000)
+
+  // Walked on the page, 2026-12-27: his face went through the one that hung over the middle of the planks.
+  it.each([['aviary', 'nets'], ['hatchery', 'nest']] as const)('%s: he goes round who sleeps there and never through them, wherever along the way he keeps to', (id, way) => {
+    const { h } = own(area(id)), { dir } = alongTunnel(h, tunnelMetres(h) - 3)
+    for (const aside of [-1.1, -0.5, 0, 0.5, 1.1]) {
+      const at = stood(id, tunnelMetres(h) - 3), p = at.breach.player.at, begins: BreachAct = { ...at, breach: { ...at.breach, player: { ...at.breach.player, at: { x: p.x + dir.z * aside, z: p.z - dir.x * aside } } } }
+      let least = Infinity
+      const on = goes(begins, 200, (a) => {
+        const me = a.breach.player.at, woke = a.breach.rooms!.way?.woke ?? []
+        waySpots(h).forEach((_, i) => { if (woke[i] == null) least = Math.min(least, distance(me, sleeperAt(h, i).at)) })
+        const goal = toHall(a, { crouch: true })
+        return goal === null ? null : { ...goal, moveX: aside > 0 ? 0.25 : aside < 0 ? -0.25 : 0 }
+      })
+      expect(onTheWay(on.act.level, on.act.breach.player), `kept ${aside} aside he gets to the hall`).toBeNull()
+      expect(least, `kept ${aside} aside`).toBeGreaterThan(WAY_LAID.body[way] + 0.35 - 0.06)
+    }
   }, 180_000)
 
   it.each(WAYS)('%s: it is drawn as itself, and of the steel tunnel there is nothing in it', (id) => {
