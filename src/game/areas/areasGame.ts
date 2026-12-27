@@ -453,6 +453,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (hud.slows() || hushes() || (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + readFor(line$.text)))) { if (text !== null && !waiting.some((w) => wordsOf(w.line) === text)) waiting.push(s); return }
     speak(s)
   }
+  /** Of all that waits to be said this comes next: an answer to what he has just done, or what is so tonight. At the fastest speed a day's talk had stood before it (R419). */
+  const ahead = (text: string): void => { const at = waiting.findIndex((w) => wordsOf(w.line) === text); if (at > 0) waiting.unshift(...waiting.splice(at, 1)) }
   /** How a tool is used is not said on once it is out of the hand. */
   const hush = (text: string): void => { if (line$?.text === text) line$ = null; const at = waiting.findIndex((w) => wordsOf(w.line) === text); if (at >= 0) waiting.splice(at, 1) }
   /** Said once: true when it was now. As a function it is said for as long as it is so. */
@@ -605,7 +607,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       case 'dusk':
         if (h.day === 1) once('night', null, SAY.night)
-        for (const { from, text, who } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16, undefined, undefined, from); leads = { text, go: () => showFilm(who) } }
+        for (const { from, text, who } of DUSK_THANKS(r.isle.parties ?? [], h.day, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16, undefined, undefined, from); ahead(text); leads = { text, go: () => showFilm(who) } }
         break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
       case 'mended': say(null, SAY.mended(nameOf(h.area, h.pen)), 5); break
@@ -676,7 +678,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (h.how === 'met') { paid.push(PAID_BY(from, p.paysM)); sound('verdict.met') } else sound('verdict.missed', 0.6)
         if (h.how === 'met' && givesOf(p) === 'print') prints = [...prints, { who: p.who, from }]
         // Whoever writes has a name of his own, over the assistant's face.
-        say(null, h.how === 'met' ? (ofDay(r.tick) < OPEN_TICKS && TILL_DUSK(p.said)) || PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
+        // What is said of the dusk to come is not said after it.
+        const till = h.how === 'met' && ofDay(r.tick) < OPEN_TICKS ? TILL_DUSK(p.said) : null, on = r.isle.day
+        if (till !== null) { say(null, while_(till, () => r.isle.day === on && ofDay(r.tick) < OPEN_TICKS), 8, undefined, undefined, from); ahead(till); break }
+        say(null, h.how === 'met' ? PARTY_THANKS(p, names) : h.how === 'not' ? PARTY_ENDS.gone(from, names[0]!) : PARTY_ENDS.missed(from), 8, undefined, undefined, h.how === 'met' ? from : undefined)
+        if (h.how === 'met') ahead(PARTY_THANKS(p, names))
         break
       }
       case 'seen': letters.push(h.key); break
