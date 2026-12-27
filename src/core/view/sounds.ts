@@ -563,6 +563,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Heard from what it does (view/findsView.ts).
     case 'find':
       return []
+    // 570, 602, 560: what his hand did is heard where it stands (findsView.ts); its crank, under the hand.
+    case 'handled':
+      return []
+    case 'winds':
+      return [{ ...cue('hatch.ratchet', ground(event.at), 0.45), share: event.share }]
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)

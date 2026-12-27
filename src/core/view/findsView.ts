@@ -4,7 +4,8 @@ import { STILL_KINDS, type FindKind, type StillKind } from '../../contract/journ
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { AT_LIGHTS, FINDS } from '../data/journey.ts'
+import { AT_LIGHTS, BY_HAND, FINDS } from '../data/journey.ts'
+import { sinceDone } from '../journey/byHand.ts'
 import { LAND } from '../data/land.ts'
 import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -38,8 +39,12 @@ const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, 
 const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
 const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
 /** Seconds since he came to it, for what comes to an end by that; null: he has not, or it goes on beside him, for one thing of a night stops as he comes and no more (journey/finds.ts `stopped`). A telephone's is since he lifted it, and it has been put down. */
-const endsBy = (b: BreachState, i: number, k: FindKind): number | null =>
-  k === 'telephone' ? (b.call?.find === i ? Math.max(0, (b.tick - b.call.at) / TICK_HZ) : null) : canStop(k) && b.stopped !== i ? null : metFor(b, i)
+const endsBy = (b: BreachState, i: number, k: FindKind): number | null => {
+  // 570, 602, 560: hung up or shut it is over; wound it goes on, till its record is out.
+  const done = sinceDone(b, i)
+  if (done !== null) return k !== 'gramophone' ? done + over(k) : done < BY_HAND.winds.plays ? null : done - BY_HAND.winds.plays + over(k)
+  return k === 'telephone' ? (b.call?.find === i ? Math.max(0, (b.tick - b.call.at) / TICK_HZ) : null) : k === 'tap' || (canStop(k) && b.stopped !== i) ? null : metFor(b, i)
+}
 const over = (k: FindKind): number => (k === 'telephone' ? 0 : FINDS.over[k])
 
 /** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
@@ -80,7 +85,8 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
     if (f.kind === 'flare') return [lamp('fire', [0, 0], 1.7, -7 * k, 'flare'), lamp('over', [0, 0], 3.6, -7 * k)]
-    if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 1.3), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')]
+    // 561 (far-11, 2026-12-27: "its lantern goes out in the same moment as the spring runs down: hm"): that is a lamp by itself, and burns on.
+    if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 1.3), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')].map((l) => ({ ...l, on: true }))
     if (f.kind !== 'balloon') return []
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
     return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
@@ -96,7 +102,10 @@ export function findMoments(level: BreachLevel, b: BreachState, seconds: number)
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
     if (isStill(f.kind)) {
       // It goes on, whether he is there or not; the one that stops says so, and nothing else is heard. A telephone he has answered is put down (view/unaskedView.ts).
-      const { every, metres } = AT_LIGHTS.heard[f.kind]
+      const { every, metres } = AT_LIGHTS.heard[f.kind], done = sinceDone(b, i)
+      const at_ = (key: string, when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (done !== null && done >= when && done < when + WARNING.momentWindow ? [{ key: `find:${i}:${key}`, cue: { sound, at, volume } }] : [])
+      if (done !== null && f.kind !== 'gramophone') return [...at_('hand', 0, 'still.stops', 0.8), ...(f.kind === 'tap' ? BY_HAND.drips.flatMap((when, k) => at_(`drip${k}`, when, 'room.drip', 0.9 - 0.2 * k)) : [])]
+      if (done !== null && done < BY_HAND.winds.plays) { const k = Math.floor(done / BY_HAND.winds.phrase); return at_(`phrase${k}`, k * BY_HAND.winds.phrase, k % 2 === 0 ? 'still.record' : 'still.again', 1) }
       return met !== null && met >= over(f.kind) ? (f.kind === 'telephone' ? [] : once(over(f.kind), 'still.stops', 0.8)) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
     }
     switch (f.kind) {

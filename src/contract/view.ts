@@ -213,7 +213,7 @@ export type SoundName =
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
-  | `still.${StillKind}` | 'still.stops'
+  | `still.${StillKind}` | 'still.stops' | 'still.record' | 'still.again'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.

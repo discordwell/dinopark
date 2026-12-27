@@ -1,7 +1,7 @@
 import { arc, type Cut, loft, PI } from '../ink.ts'
 import { black, bone, brass, end, iron, oak, oval, petrol, rail, scarlet, sides, tape, tar, tin } from './a-common.ts'
 
-export function telephone(m: Cut) {
+export function telephone(m: Cut, over = false) {
   const olive = '#687654'
   m.box(oak, -.194, .587, -.107, .148, 1.174, .164)
   m.box(end, -.194, .162, -.107, .184, .324, .2)
@@ -35,6 +35,20 @@ export function telephone(m: Cut) {
   m.panel('#44452e', -.232, .844, .194, .225, .126)
   m.panel(end, -.232, .906, .201, .225, .043)
   m.box(iron, .239, .774, .105, .101, .094, .124)
+  // 570: hung up, the piece lies across its two hooks, its cord in a bight under it.
+  if (over) {
+    m.beam(tar, [.239, .774, .13], [.3, .62, .19], .034)
+    m.beam(tar, [.3, .62, .19], [.33, .9, .23], .034)
+    m.beam(tar, [.33, .9, .23], [.2, 1.215, .27], .034)
+    m.at([-.054 + .211, 1.262, .264], 0, () => handset(m), 1, -PI / 2)
+  }
+}
+
+function handset(m: Cut) {
+  m.lathe('#526267', [[-.422, .073, .069], [-.319, .05, .053, .046], [-.117, .048, .053, .046], [0, .073, .067]].map(([y, x, z]) => [y!, x!, z!]), 6)
+  for (const y of [-.388, -.04]) m.at([0, y, 0], PI / 2, () => {
+    loft(m, [[-.047, 0, .073, .071], [.054, 0, .074, .074], [.148, 0, .101, .098]], j => j ? black : '#c3b68d', 5)
+  })
 }
 
 export function receiver(m: Cut) {

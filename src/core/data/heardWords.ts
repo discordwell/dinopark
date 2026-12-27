@@ -236,6 +236,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'still.tap': 'water running into a full bucket',
   'still.kite': 'a string humming in the wind',
   'still.stops': 'and it stops',
+  'still.record': 'an old waltz off a worn record, thin as tin',
+  'still.again': 'the waltz going on, thin as tin',
   'hall.warm': 'the low hum of many small lamps, and a click',
   'hall.grain': 'a dry trickle inside a pipe',
   'hall.wind': 'wind blowing across the tops of pipes, two notes and a third',

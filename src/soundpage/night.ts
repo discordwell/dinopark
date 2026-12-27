@@ -209,6 +209,8 @@ const cueRows: readonly Row[] = [
   { id: 'still.tap', sound: 'still.tap', cue: ahead('still.tap', 0.9, 8), seconds: 2, tells: 'Somebody was here a minute ago', event: 'every 1.1 s, till he comes to it', reach: '28 m', deserves: 3 },
   { id: 'still.kite', sound: 'still.kite', cue: ahead('still.kite', 0.9, 8), seconds: 3, tells: 'Somebody was here a minute ago', event: 'every 2.6 s, till he comes to it', reach: '44 m', deserves: 3 },
   { id: 'still.stops', sound: 'still.stops', cue: ahead('still.stops', 0.8, 3), seconds: 1, tells: 'And now it stops', event: 'once, as he comes to it', reach: 'at it', deserves: 3 },
+  { id: 'still.record', sound: 'still.record', cue: ahead('still.record', 0.9, 3), seconds: 5, tells: 'It plays its record, for him', event: 'once he has wound it, half a minute', reach: 'far over the wet land', deserves: 3 },
+  { id: 'still.again', sound: 'still.again', cue: ahead('still.again', 0.9, 3), seconds: 5, tells: 'And goes on', event: 'every other phrase of it', reach: 'far over the wet land', deserves: 3 },
   // R354, the areas' own keepers' halls and what happens in the tunnels (docs/design/12-the-night-across-the-island.md).
   { id: 'hall.warm', sound: 'hall.warm', cue: ahead('hall.warm', 1, 6), seconds: 5, tells: 'A warm room with many small lamps in it', event: 'the hatchery\'s hall, by itself', reach: 'in it', deserves: 2 },
   { id: 'hall.grain', sound: 'hall.grain', cue: ahead('hall.grain', 1, 6), seconds: 5, tells: 'Something still trickles in the pipes', event: 'the stables\' hall, by itself', reach: 'in it', deserves: 2 },

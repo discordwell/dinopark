@@ -33,6 +33,8 @@ import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
 import { phoneAt } from './phone.ts'
+import { leftAt } from '../journey/byHand.ts'
+import type { LeftKind } from '../../contract/journey.ts'
 import { mouthBy } from './treats.ts'
 import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
@@ -59,6 +61,8 @@ export type Usable =
   | { readonly kind: 'pipe'; readonly at: Vec3 }
   /** R389, 392: a telephone that rings (phone.ts). */
   | { readonly kind: 'phone'; readonly at: Vec3 }
+  /** 570, 602, 560: something somebody left by the road that his hand can do something for (journey/byHand.ts). */
+  | { readonly kind: 'left'; readonly what: LeftKind; readonly share: number; readonly at: Vec3 }
   /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
   | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
   /** R389: what nobody asks of him here (unasked.ts). */
@@ -313,6 +317,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
   if (pipe !== null) { const off = offLook(at, yaw, pipe); if (off <= radians(KNOCKER.round)) found.push({ u: { kind: 'pipe', at: pipe }, off: off * 0.3 }) }
+  const left = leftAt(level, b)
+  if (left !== null) { const off = offLook(at, yaw, left.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
   const phone = phoneAt(level, b)
   if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
   // R389: his open palm, to one of his at its fence.

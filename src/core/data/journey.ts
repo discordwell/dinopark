@@ -71,6 +71,16 @@ export const AT_LIGHTS = {
 } as const
 
 /**
+ * 570, 602, 560 (src/core/journey/byHand.ts): within `reach` of its middle his hand goes to it, `at` this place of its own frame (the telephone's cradle, the tap's handle, the hub of the gramophone's crank), metres. Wound so
+ * many `turns` in so many `seconds` (let go, it stays as far as it is), the gramophone plays for `plays` seconds, a phrase every `phrase`, and a pair that is calm as far off as `draws` goes to look at it. A tap that is shut drips
+ * at `drips`, seconds after.
+ */
+export const BY_HAND = {
+  reach: 1.7, at: { telephone: [-0.054, 1.2, 0.26], tap: [0.12, 1.09, 0.16], gramophone: [0.53, 0.47, 0.065] },
+  winds: { turns: 4, seconds: 3.4, radius: 0.134, plays: 30, phrase: 5, draws: 70 }, drips: [0.8, 1.9, 3.5],
+} as const
+
+/**
  * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
  * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `room`: with so much open ground round it, or where there is none so wide so much, looked for at so many places; `near`: he has come to it; `over`: how many seconds after that it is done.
  */

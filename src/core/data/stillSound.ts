@@ -10,7 +10,22 @@ export interface StillVoice { readonly level: number; readonly ticks?: readonly 
 
 const every = (n: number, gap: number, strength: number): readonly (readonly [number, number])[] => Array.from({ length: n }, (_, i) => [i * gap, strength * (i % 3 === 0 ? 1 : 0.72)] as const)
 
+/** 560: a phrase of a waltz off a worn record in a small case: its tune, each note its height and its beats, an octave over it as thin as tin, and two beats of three plucked low under it. */
+const BEAT = 0.4
+const waltz = (tune: readonly (readonly [hz: number, beats: number])[], under: readonly number[]): Pick<StillVoice, 'tones' | 'airs' | 'ticks'> => {
+  let at = 0
+  const tones = tune.flatMap(([hz, beats]): StillTone[] => {
+    const from = at, seconds = beats * BEAT - 0.05
+    at += beats * BEAT
+    return [{ hz: [hz, hz * 0.997], at: from, seconds, level: 0.2, type: 'triangle', beats: [5.6, 0.18] }, { hz: [2 * hz, 1.994 * hz], at: from, seconds, level: 0.07, type: 'sine' }]
+  })
+  const low = under.flatMap((hz, bar): StillTone[] => [1, 2].map((k) => ({ hz: [hz, hz], at: (3 * bar + k) * BEAT, seconds: 0.16, level: 0.09, type: 'triangle' })))
+  return { tones: [...tones, ...low], airs: [{ hz: [3400, 3400], q: 0.5, at: 0, seconds: at, level: 0.07 }], ticks: [{ at: [[0.31, 0.5], [1.42, 0.3], [2.05, 0.55], [3.3, 0.35], [4.1, 0.5]], hz: 2100, q: 1.4, long: 0.01 }] }
+}
+
 export const STILL_SOUND = {
+  record: { level: 0.62, ...waltz([[392, 2], [493.9, 1], [587.3, 2], [587.3, 1], [659.3, 1], [587.3, 1], [493.9, 1], [440, 3]], [196, 196, 261.6, 293.7]) },
+  again: { level: 0.62, ...waltz([[440, 2], [493.9, 1], [523.3, 2], [440, 1], [493.9, 1], [440, 1], [370, 1], [392, 3]], [293.7, 261.6, 293.7, 196]) },
   // A freewheel.
   bicycle: { level: 0.5, ticks: [{ at: every(14, 0.105, 0.55), hz: 3300, q: 5, long: 0.012 }] },
   // Its lid, and the note of it, never quite steady.

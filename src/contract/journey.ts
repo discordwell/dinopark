@@ -139,6 +139,10 @@ export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'bro
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
 export type StillKind = (typeof STILL_KINDS)[number]
+/** Those of them his hand can do something for (journey/byHand.ts). */
+export type LeftKind = Extract<StillKind, 'telephone' | 'tap' | 'gramophone'>
+/** One he has had his hand at, by its number among the finds: how far it is wound or shut, 0 to 1; since when it is done. */
+export interface HandledFind { readonly find: number; readonly share: number; readonly done?: Tick }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -481,7 +485,11 @@ export interface InJeep {
 }
 
 /** He has come to one of an area's finds (`BreachLevel.finds`). */
-export type FindEvent = { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+export type FindEvent =
+  | { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+  /** 570, 602, 560: he has hung up the telephone, turned off the tap, wound the gramophone; and its crank goes round under his hand. */
+  | { readonly kind: 'handled'; readonly what: LeftKind; readonly at: Vec2 }
+  | { readonly kind: 'winds'; readonly share: number; readonly at: Vec2 }
 
 /** What is seen and heard of a jeep (sounds, and the tools). */
 export type JeepEvent = {
