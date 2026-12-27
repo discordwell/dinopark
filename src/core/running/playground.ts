@@ -1,7 +1,7 @@
 /**
  * Children at what he set for them to play on (R439; day-6, 2026-12-27, by a road at night: "I built resorts for families by the hundred beds and never thought of one child").
- * Whoever comes past with a child stops there: the children run over the grass to it, wait for their turn, have an hour on it and come back, and whoever came with them sits
- * down on a bench near it. The rules keep only which piece, which places and until when; where everybody is meanwhile follows from that, for whoever draws it.
+ * Whoever comes past with a child stops there: the children run over the grass to it, wait for their turn, have it and come back, and whoever came with them sits
+ * down on a bench near it. It earns nothing and nobody says a word of it: he finds it by looking (R443). The rules keep only which piece, which places and until when; where everybody is meanwhile follows from that, for whoever draws it.
  */
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { RUN_GUESTS } from '../data/running.ts'
@@ -12,7 +12,7 @@ import { middleOf } from '../frontback/pieces.ts'
 import { openTo } from './stroll.ts'
 import type { Party, Run } from './state.ts'
 
-/** A family's hour at one piece: the ticks it set out over the grass, its children got on, and they were off again; and the places they have on it, one a child. */
+/** A family's turn at one piece: the ticks it set out over the grass, its children got on, and they were off again; and the places they have on it, one a child. */
 export interface Play { readonly out: number; readonly from: number; readonly to: number; readonly places: readonly number[] }
 
 /** Metres anybody walks in a tick: as on the walks. */
@@ -61,7 +61,7 @@ export function freeFrom(run: Pick<Run, 'parties' | 'tick'>, piece: Pick<PlayPie
 /** Somebody sits alone on this see-saw, or will. */
 const alone = (run: Pick<Run, 'parties'>, id: number): boolean => run.parties.reduce((n, q) => n + (q.play && q.seat === id ? q.play.places.length : 0), 0) === 1
 
-/** The hour of a party that comes by, with so many ticks to spare; null: there is no child with it, nothing to play on, no time, or too many wait. */
+/** The turn of a party that comes by, with so many ticks to spare; null: there is no child with it, nothing to play on, no time, or too many wait. */
 export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Party, 'id' | 'size' | 'at'>, spare: number): { readonly piece: number; readonly play: Play; readonly until: number } | null {
   const n = childrenOf(p.size), near = n > 0 ? playsBy(run.park).get(p.at) : undefined
   if (!near) return null
@@ -79,7 +79,7 @@ export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Par
   return best && { piece: best.piece, play: best.play, until: best.until }
 }
 
-/** Where a family is in its hour: on its way there or back, how far (0 on the walk, 1 there); waiting for its turn; or on it. */
+/** Where a family is in its turn: on its way there or back, how far (0 on the walk, 1 there); waiting for its turn; or on it. */
 export function playStage(play: Play, walks: number, now: number): { readonly is: 'goes' | 'waits' | 'plays' | 'back'; readonly far: number } {
   if (now >= play.to) return { is: 'back', far: 1 - Math.min(1, (now - play.to) / Math.max(1, walks)) }
   if (now >= play.from) return { is: 'plays', far: 1 }

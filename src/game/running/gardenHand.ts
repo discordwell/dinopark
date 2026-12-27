@@ -12,7 +12,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { GIVEN, INK_COMES, PLATES, PLATE_MAX, SCENERY, SCENERY_KINDS, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
+import { GIVEN, INK_COMES, PLATES, PLATE_MAX, SCENERY, SCENERY_KINDS, SHED, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -528,7 +528,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const tool: GardenHand = {
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
-      const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
+      const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, PIECE_NAME[k], CAME_ALONG) : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')

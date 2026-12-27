@@ -5,7 +5,6 @@
 import { MASON, inARow, momentSays } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { GIVEN, SCENERY, SCENERY_DOES, isPlay, type SceneryKind, type Worth } from '../data/scenery.ts'
-import { playedFrom } from '../running/playground.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
@@ -195,10 +194,6 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
       else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
     }
   }
-  if (isPlay(kind) && put.length) {
-    const had = new Set((park.decor ?? []).map((p) => p.id))
-    said.push(after.decor!.some((p) => !had.has(p.id) && playedFrom(after, p.id).length) ? line('heart', GARDEN_SAYS.plays) : line('walk', GARDEN_SAYS.playFar, true))
-  }
   if (kind === 'lamp' && put.length) {
     const lit = now.filter((p) => p.walk.lit && !was.get(p.pen.id)!.walk.lit)
     if (lit.length) said.push(line('heart', GARDEN_SAYS.lit(names(lit.map((p) => p.pen.id)))))
@@ -219,8 +214,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const more = roofsMore(park, after, put)
     said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
   }
-  // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
-  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind)) said.push(line(null, GARDEN_SAYS.looks))
+  // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees). What children play on says nothing of itself: who looks sees them on it (R439, R443).
+  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
@@ -282,7 +277,6 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
   const of = statueOf(park, p)
   let says: string | null = null
   if (p.kind === 'bench') says = PIECE_SAYS.sat(n)
-  else if (isPlay(p.kind)) says = PIECE_SAYS.played(n)
   else if (p.kind === 'stall') says = PIECE_SAYS.bought(n, small(n * SCENERY_DOES.stallM))
   else if ((SCENERY_DOES.worth as readonly string[]).includes(p.kind)) says = PIECE_SAYS.looked(n)
   else if (hiding(p.kind) && park.round >= STAR_ROUND.unspoilt) {

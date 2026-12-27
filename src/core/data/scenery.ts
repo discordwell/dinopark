@@ -72,11 +72,9 @@ export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: numbe
  * works, which comes the moment one looks down on them (src/core/running/shed.ts). On the island all of them are there.
  */
 export const SHED = {
-  first: ['flowers', 'hedge', 'trees', 'bench', 'pool', 'shade', 'post'],
-  then: ['lamp', 'rack', 'fountain', 'stall', 'swing', 'wall', 'roof', 'statue', 'arch', 'topiary'],
-  /** What comes on the same morning as another: a playground is one new thing (R439). */
-  along: { swing: ['seesaw', 'sandpit'] },
-} as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[]; along: Readonly<Partial<Record<SceneryKind, readonly SceneryKind[]>>> }
+  first: ['flowers', 'hedge', 'trees', 'bench', 'swing', 'seesaw', 'sandpit', 'pool', 'shade', 'post'],
+  then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'roof', 'statue', 'arch', 'topiary'],
+} as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[] }
 
 /** R439: what children play on. */
 export const PLAYS = ['swing', 'seesaw', 'sandpit'] as const satisfies readonly SceneryKind[]
@@ -91,7 +89,7 @@ export const PLAY = {
   children: 2,
   /** Metres from the middle of a stretch of walk from which a child sees it and runs over the grass to it. */
   reachM: 34,
-  /** Ticks each has on it: an hour, and so much longer his family stays. */
+  /** Ticks of a turn: long enough to see a child go higher, seven seconds at the first speed. */
   ticks: 70,
   /** The longest a child waits for its turn. */
   waits: 70,

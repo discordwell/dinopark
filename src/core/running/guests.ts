@@ -404,19 +404,16 @@ function passes(run: Run, p: Party): boolean {
   return true
 }
 
-/** Past something to play on with a child, once a visit: they stay an hour longer for it, and whoever sat by has rested his legs (R439). True: they have stopped here. */
+/** Past something to play on with a child, once a visit (R439): nothing is earned by it and nothing said. True: they have stopped here. */
 function plays(run: Run, p: Party): boolean {
   if (p.played || p.thought === 'scared' || childrenOf(p.size) === 0 || ofDay(run.tick) >= CLOSES) return false
-  const hour = playFor(run, p, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null))
-  if (!hour) return false
+  const turn = playFor(run, p, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null))
+  if (!turn) return false
   p.doing = 'rest'
-  p.seat = hour.piece
-  p.play = hour.play
-  p.until = hour.until
+  p.seat = turn.piece
+  p.play = turn.play
+  p.until = turn.until
   p.since = 0
-  p.legs += SCENERY_DOES.restLegs
-  p.used.push(hour.piece)
-  run.used.set(hour.piece, (run.used.get(hour.piece) ?? 0) + hour.play.places.length)
   return true
 }
 

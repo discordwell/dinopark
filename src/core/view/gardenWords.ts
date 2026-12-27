@@ -65,9 +65,6 @@ export const GARDEN_SAYS = {
   rests: (names: string): string => `A rest on the way to ${names}.`,
   tooSoon: 'Too near the gate. Nobody is tired yet.',
   sits: 'People who have walked a while sit down here.',
-  /** R439: what children play on; and where none comes by. */
-  plays: 'Families stop here, and stay an hour longer.',
-  playFar: 'No child would see it from the walk.',
   passes: (n: number): string => `About ${n} a day come past.`,
   /** Everybody buys at one stall a visit. */
   soldTo: 'They have all been to a stall by then.',
@@ -101,7 +98,6 @@ export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and 
 /** A piece clicked: what became of it today. */
 export const PIECE_SAYS = {
   sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
-  played: (n: number): string => (n ? `${count(n, 'child', 'children')} played here today.` : 'No child has been here today.'),
   bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
   looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
@@ -129,7 +125,6 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
   rack: () => 'A rack came, to stand in a pen. Where it stands is where the animal eats.',
   fountain: () => 'Somebody sent us a fountain. People like a walk better that goes by one.',
   stall: () => 'We can put stalls by the walks now. They sit down, and they pay.',
-  swing: () => 'A swing came, with a see-saw and a sandpit. I have tried the swing. Somebody had to.',
   wall: () => 'Painted walls came. Those are high enough to hide a yard.',
   roof: (_, line) => (line ? 'From the gondola they look down on our lanes and yards. A roof with a garden on it came, to go over them.' : 'A roof with a garden on it came, to go over a lane or a yard.'),
   statue: (animal) => `There is a mason in town. He would do us a statue of ${animal}.`,

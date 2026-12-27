@@ -116,7 +116,6 @@ await driveBuild(3000, async (page, url) => {
     await page.mouse.move(on.x - 6, on.y - 3); await page.mouse.move(on.x, on.y); await step(0.1); await page.mouse.down(); await page.mouse.up(); await step(0.4)
     await shot('day-card')
     console.log('its card:', await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.gd-card, .panel, .run-said')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.replace(/\s*\n\s*/g, ' / ')).join(' | ').slice(0, 600)))
-    console.log('used', await page.evaluate((id) => { const { run } = window.__areas!.run().walks.get(id)!; return JSON.stringify([...run.used].filter(([p]) => run.park.decor!.some((d) => d.id === p && ['swing', 'seesaw', 'sandpit', 'bench'].includes(d.kind))).map(([p, n]) => [run.park.decor!.find((d) => d.id === p)!.kind, n])) }, place.area))
   }
   if (flag('no-night') !== undefined) return
   const isle = place.acts.reduce((i, a) => { const o = areaAct(i, a); return o.ok ? o.isle : i }, kept), night = legsOf(isle).find((a) => a.journey!.leg.kind === 'area' && a.journey!.leg.area === place.area)

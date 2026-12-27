@@ -44,7 +44,7 @@ function day(run: Run, id: number, each: (run: Run) => void = () => {}): { reado
 }
 
 describe('what children play on', () => {
-  it('stops whoever comes by with a child, an hour and no less, and nobody else', () => {
+  it('stops whoever comes by with a child, for a whole turn, and nobody else', () => {
     const run = zoo(), id = lay(run, 'swing'), { came } = day(run, id)
     expect(came.length).toBeGreaterThan(5)
     for (const { p, at, until } of came) {
@@ -56,7 +56,7 @@ describe('what children play on', () => {
   }, 60_000)
 
   for (const kind of ['swing', 'seesaw', 'sandpit'] as const satisfies readonly PlayKind[]) {
-    it(`has one child on each place of a ${kind}, and the next waits its turn, no longer than an hour`, () => {
+    it(`has one child on each place of a ${kind}, and the next waits its turn, no longer than one`, () => {
       const run = zoo(), id = lay(run, kind)
       let waited = 0, full = 0
       day(run, id, (r) => {

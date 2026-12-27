@@ -20,9 +20,6 @@ const CALLED_FOR: Readonly<Partial<Record<SceneryKind, (park: FbPark) => boolean
  */
 export const shedNow = (park: FbPark): SceneryKind | null => (park.shed && park.pens.length && !park.shed.includes('roof') && CALLED_FOR.roof!(park) ? 'roof' : null)
 
-/** What comes with a kind on the same morning: with the swing the rest of a playground (R439). */
-export const comesWith = (kind: SceneryKind): readonly SceneryKind[] => (SHED.along as Readonly<Partial<Record<SceneryKind, readonly SceneryKind[]>>>)[kind] ?? []
-
 /** The kind this morning brings, or null: there is no animal yet, or everything has come. A roof nothing called for comes last. */
 export function shedBrings(park: FbPark): SceneryKind | null {
   const { shed } = park

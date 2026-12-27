@@ -7,7 +7,7 @@ import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
-import { CHILDREN_PLAY, readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
+import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
@@ -15,14 +15,14 @@ import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
 import { areaOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
 import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
-import { SCENERY, SPOT, forLooks, isPlay, type SceneryKind } from '../../core/data/scenery.ts'
+import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { PARTY, RESORT, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { likeIt } from '../../core/frontback/brought.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { KIND, penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
+import { penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
 import { hidesWanted } from '../../core/areas/pace.ts'
 import type { Run } from '../../core/running/state.ts'
 import { viewCrosses } from '../../assets/looks/brochure/index.ts'
@@ -32,7 +32,6 @@ import type { CellMark } from '../builder/topDownScene.ts'
 import type { StatueOf } from '../../core/frontback/pieces.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
-import { VIEW_NAME } from './areasWords.ts'
 import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { sxOf, syOf } from '../../core/frontback/pieces.ts'
@@ -136,15 +135,9 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   const roomsBy = (after: FbPark): NonNullable<typeof rooms> => {
     const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding()
     if (rooms?.area === area && rooms.decor === after.decor) return rooms
-    if (!kind || kind === 'take' || !(forLooks(after, kind) || isPlay(kind)) || !area.resorts.length) return (rooms = { area, decor: after.decor, lines: [], washes: [] })
+    if (!kind || kind === 'take' || !forLooks(after, kind) || !area.resorts.length) return (rooms = { area, decor: after.decor, lines: [], washes: [] })
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }, was = readIsle(isle).areas.find((a) => a.area.id === area.id)!, is = readIsle(withArea(isle, next)).areas.find((a) => a.area.id === area.id)!
-    // R439: children at play are one thing to look at, and wherever a window looks out on open ground they can be.
-    if (isPlay(kind)) {
-      const m = is.resorts.reduce((n, r) => { const old = was.resorts.find((q) => q.resort.id === r.resort.id)!; return r.views.includes(CHILDREN_PLAY) && !old.views.includes(CHILDREN_PLAY) ? n + r.rooms * (r.roomM - old.roomM) : n }, 0)
-      const gold = was.resorts.filter((r) => r.joined && r.views.length < RESORT.viewsMost && !r.views.includes(CHILDREN_PLAY)).flatMap((r) => viewCells(r.resort).filter((c) => area.site.kind[c] === KIND.free && area.site.terrain[c] === 'open'))
-      return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.4 }] : [], lines: m > 0.005 ? [`<span class="good">${esc(FOR_LOOKS.window(VIEW_NAME(CHILDREN_PLAY), money(m)))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
-    }
-    const more =is.resorts.map((r) => { const old = was.resorts.find((q) => q.resort.id === r.resort.id)!; return { m: r.rooms * (r.roomM - old.roomM), view: r.views.map(windowSees).find((v) => v && !old.views.some((o) => windowSees(o)?.pen === v.pen)) } }).filter((x) => x.view && x.m > 0.005)
+    const more = is.resorts.map((r) => { const old = was.resorts.find((q) => q.resort.id === r.resort.id)!; return { m: r.rooms * (r.roomM - old.roomM), view: r.views.map(windowSees).find((v) => v && !old.views.some((o) => windowSees(o)?.pen === v.pen)) } }).filter((x) => x.view && x.m > 0.005)
     const gold = was.resorts.filter((r) => r.joined && r.views.length < RESORT.viewsMost).flatMap((r) => viewCells(r.resort).filter((c) => { const pen = penById(area.site, area.site.owner[c]!); return pen && !r.views.some((v) => windowSees(v)?.pen === pen.id) }))
     const name = more[0] && penById(area.site, more[0].view!.pen)?.name
     return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.85 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
