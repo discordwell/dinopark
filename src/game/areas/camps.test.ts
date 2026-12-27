@@ -67,7 +67,9 @@ describe('a press', () => {
     expect(c.says()!.text).toBe(`Reyes: “${thirdSays('Marsh')}”`)
     const him = c.where().find((w) => w.who === 'him')!
     c.press(to(him.x, him.z, 1.7), to)
-    expect(c.says()!.text).toBe(`“${CAMP_AGAIN.kettle[0]![1]}”`)
+    // She is the first of the two, in their lines as on the ground.
+    expect(c.where().map((w) => w.who)).toEqual(['her', 'him', 'third'])
+    expect(c.says()!.text).toBe(`“${CAMP_AGAIN.kettle[1]![1]}”`)
   })
 })
 
