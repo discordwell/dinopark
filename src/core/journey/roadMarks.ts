@@ -7,7 +7,7 @@ import type { LandCharacter, LandStand } from '../../contract/land.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
 import { LAND } from '../data/land.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARK } from '../data/landmarks.ts'
+import { landmarkOf } from '../data/landmarks.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
 import type { Lies } from './roadLies.ts'
@@ -18,7 +18,7 @@ const K = ROAD_LIES.marks
 export function layMarks(spec: RoadSpec, lies: Lies, kept: readonly { readonly at: Vec2; readonly radius: number }[]): readonly LandStand[] {
   const rng = createRng(spec.seed).fork('marks')
   // The first as he comes out of a gate and the last before one are those that stand by those areas' roads by day (data/landmarks.ts, R394); the rest are dealt from what is left.
-  const his = [LANDMARK[spec.from], ...spec.to.map((g) => LANDMARK[g])]
+  const his = [landmarkOf(spec.from), ...spec.to.map(landmarkOf)]
   const deck: LandCharacter[] = K.makes.filter((k) => !his.includes(k))
   const next = (): LandCharacter => { if (deck.length === 0) deck.push(...K.makes); return deck.splice(rng.int(deck.length), 1)[0]! }
   const out: LandStand[] = []
@@ -26,7 +26,7 @@ export function layMarks(spec: RoadSpec, lies: Lies, kept: readonly { readonly a
   const free = (at: Vec2, radius: number): boolean => kept.every((k) => distance(k.at, at) > k.radius + radius) && out.every((o) => distance(o.at, at) > K.every * 0.6) && offLine(lies.river, at).d > ROAD_LIES.river.half + radius + 1
   lies.lines.forEach((line, arm) => {
     const long = metresOf(line), begins = arm === 0 ? K.from : trunk + K.every * 0.5, last = begins + Math.floor((long - K.beforeEnd - begins - 1e-6) / K.every) * K.every
-    const at_ = (s: number): LandCharacter | null => (s >= last ? LANDMARK[spec.to[arm]!] : arm === 0 && s === begins ? LANDMARK[spec.from] : null)
+    const at_ = (s: number): LandCharacter | null => (s >= last ? landmarkOf(spec.to[arm]!) : arm === 0 && s === begins ? landmarkOf(spec.from) : null)
     let made: LandCharacter | null = null
     // The trunk is every arm's: its marks are laid once.
     for (let s = begins; s < long - K.beforeEnd; s += K.every) {

@@ -7,7 +7,7 @@
  * (HATCHERY.hours); both are functions of the island alone.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { EGGS, HATCHERY, HEART, MEETS, NURSERY, PEN, type HeartId } from '../data/areas.ts'
+import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type HeartId } from '../data/areas.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, count, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
@@ -78,11 +78,11 @@ export const STEP = 1 / HATCHERY.hours.length
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
 export type Housing = Readonly<Pick<typeof HATCHERY | typeof NURSERY, 'nests' | 'lamps' | 'room'>>
-export const isGreat = (area: Pick<Area, 'id'>): boolean => HEART[area.id].pieces.some((p) => p.what === 'nursery')
+export const isGreat = (area: Pick<Area, 'id'>): boolean => heartOf(area).pieces.some((p) => p.what === 'nursery')
 const housing = (area: Pick<Area, 'id'>): Housing => (isGreat(area) ? HATCHERY : NURSERY)
 
 /** The yard's cells, where the area has one. */
-export const yardCells = (area: Pick<Area, 'id' | 'nursery'>): readonly number[] => (area.nursery ? nurseryCells(area.nursery).yard : HEART[area.id].pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells))
+export const yardCells = (area: Pick<Area, 'id' | 'nursery'>): readonly number[] => (area.nursery ? nurseryCells(area.nursery).yard : heartOf(area).pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells))
 
 const penCells = (p: FbPen): number[] => squareCells(p.corner, sideOf(p)) ?? []
 

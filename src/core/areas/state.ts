@@ -10,7 +10,7 @@ import type { Sets } from './setBy.ts'
 import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, kindOf, areaOrder, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId, type Kind } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
@@ -159,6 +159,8 @@ export interface Sky { readonly masts: readonly number[]; readonly flyers: reado
 
 export interface Area {
   readonly id: HeartId
+  /** What he called it. Absent: what its kind is called (`areaName`). */
+  readonly name?: string
   readonly site: FbPark
   readonly resorts: readonly Resort[]
   readonly ranges: readonly Range[]
@@ -464,8 +466,9 @@ export type Happened =
 /** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */
 export function areaPriceM(isle: Isle, id: AreaId): number | null {
   const { priceM } = areaSpec(id)
+  if (id === 'lake' || (kindOf(id) === 'landing' && id !== 'landing')) return null
   // Bare ground is sold to whoever has every heart.
-  const kept = (WILDS as readonly AreaId[]).includes(id) && HEARTS.some((h) => !areaOf(isle, h))
+  const kept = (WILDS as readonly Kind[]).includes(kindOf(id)) && HEARTS.some((h) => !firstOf(isle, h))
   return priceM === null || kept || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
 }
 /** The cheapest piece of the island that is for sale and not ours, and its price now. */
@@ -473,6 +476,12 @@ export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: nu
   return AREAS.flatMap((s) => { const priceM = areaPriceM(isle, s.id); return priceM === null ? [] : [{ id: s.id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
 }
 
+/** His areas in the island's order: the plan's, then the rest by kind and number. */
+export const inOrder = (isle: Pick<Isle, 'areas'>): readonly Area[] => [...isle.areas].sort((a, b) => areaOrder(a.id) - areaOrder(b.id))
+/** The first of his of a kind. */
+export const firstOf = (isle: Pick<Isle, 'areas'>, kind: Kind): Area | undefined => inOrder(isle).find((a) => kindOf(a.id) === kind)
+/** What an area is called: as he named it, or as the plan has it. */
+export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => areaOf(isle, id)?.name ?? areaSpec(id).name
 export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
 /** The letter that is open, with what it asks and pays (ask.ts), or null: they have all been met, or the next comes with the morning after the last was decided. */

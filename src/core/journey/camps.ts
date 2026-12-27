@@ -5,12 +5,12 @@
  * once, and to the town's. So each camp has one of those, and by night it lies at the end of every arm that leads there; and as he comes out of that gate again it is there still, and over. Pure.
  */
 import type { Camp, CampKind, CampOnRoad, Goal } from '../../contract/journey.ts'
-import { AREAS, type HeartId } from '../data/areas.ts'
+import { areaOrder, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 
 /** The child with the kite is from the town. */
 const TOWNS: CampKind = 'kite'
 /** Whose place an area's is, where two do not want the same: they dance by the steps before the stables, and the painter has the weather mast before him. */
-const OWN: Readonly<Record<HeartId, CampKind>> = {
+const OWN: Readonly<Record<Kind, CampKind>> = {
   landing: 'kettle', aviary: 'kettle', high: 'easel', woods: 'easel', stables: 'gramophone', hatchery: 'kettle', safari: 'gramophone', townroad: 'kettle',
 }
 const OTHERS: readonly CampKind[] = ['kettle', 'gramophone', 'easel']
@@ -20,9 +20,9 @@ const OTHERS: readonly CampKind[] = ['kettle', 'gramophone', 'easel']
  * on the island has them, so that they seldom move as it grows.
  */
 export function campsOf(areas: readonly HeartId[]): readonly Camp[] {
-  const by = [...AREAS.flatMap(({ id }) => (id !== 'lake' && areas.indexOf(id) > 0 ? [id] : [])), ...areas.slice(0, 1)], has = new Map<HeartId, CampKind>()
+  const by = [...areas.slice(1).sort((a, b) => areaOrder(a) - areaOrder(b)), ...areas.slice(0, 1)], has = new Map<HeartId, CampKind>()
   const free = (k: CampKind): boolean => ![...has.values()].includes(k)
-  for (const a of by) if (a !== areas[0] && free(OWN[a])) has.set(a, OWN[a])
+  for (const a of by) if (a !== areas[0] && free(OWN[kindOf(a)])) has.set(a, OWN[kindOf(a)])
   for (const a of by) { const left = OTHERS.find(free); if (!has.has(a) && left !== undefined) has.set(a, left) }
   return [...by.flatMap((a): Camp[] => { const kind = has.get(a); return kind === undefined ? [] : [{ kind, by: a }] }), { kind: TOWNS, by: 'town' }]
 }
