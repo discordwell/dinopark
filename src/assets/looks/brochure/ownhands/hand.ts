@@ -45,6 +45,8 @@ export const HAND = {
   grip: { index: [0.06, 0.38, 0.85, 0.5], middle: [0, 1.12, 1.35, 0.8], ring: [0, 1.16, 1.38, 0.8], little: [-0.02, 1.18, 1.35, 0.8], thumb: [0.35, 1.02, 0.28, 0.12] },
   /** The other hand, shut over the first. */
   over: { index: [0.02, 0.95, 1.05, 0.6], middle: [0, 1.0, 1.1, 0.6], ring: [0, 1.04, 1.12, 0.6], little: [-0.03, 1.08, 1.1, 0.6], thumb: [0.3, 0.75, 0.2, 0.1] },
+  /** R433: round a bottle as thick as a wrist. */
+  bottle: { index: [0.06, 0.5, 0.62, 0.4], middle: [0, 0.54, 0.64, 0.42], ring: [-0.03, 0.58, 0.66, 0.42], little: [-0.08, 0.62, 0.66, 0.42], thumb: [0.85, 0.6, 0.4, 0.25] },
   /** Under a rifle's fore-end. */
   cradle: { index: [0.06, 0.62, 0.6, 0.35], middle: [0, 0.66, 0.62, 0.35], ring: [-0.03, 0.7, 0.65, 0.35], little: [-0.08, 0.74, 0.65, 0.35], thumb: [0.95, 0.55, 0.3, 0.15] },
 } as const satisfies Record<string, HandPose>

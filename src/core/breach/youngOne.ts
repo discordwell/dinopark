@@ -20,7 +20,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { drinksAt } from './bottleAt.ts'
 import { hallWorkOf, youngBy, youngOnItsWay } from './hallAt.ts'
 import { nextToward, openFloor } from './hallWay.ts'
-import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom } from './roomPlace.ts'
+import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom, walkBelow } from './roomPlace.ts'
 
 /** The way it looks before anybody has come: away from the cold tub, in the hall's own frame. */
 const FIRST = exact.atan2(-1, -0.35)
@@ -92,8 +92,10 @@ function onItsFeet(level: BreachLevel, given: BreachState, room: ZoneRoom, done:
   const goes = (to: Vec2, pace: number): BreachState => {
     const next = nextToward(room, y.at, to), far = next === null ? 0 : distance(y.at, next)
     if (next === null || far < 1e-6) return stays()
-    const way = sub(next, y.at), facing = turned(y.facing, along(way), 5), at = add(y.at, scale(way, (Math.min(far, pace * TICK_SECONDS * Math.max(0.25, exact.cos(wrap(along(way) - facing))))) / far))
-    return openFloor(room, at) || !openFloor(room, y.at) ? { ...b, young: { ...y, at, facing, walks: true, sits: 0 } } : stays()
+    // By a corner it slides, as he does.
+    const way = sub(next, y.at), facing = turned(y.facing, along(way), 5), step = scale(way, Math.min(far, pace * TICK_SECONDS * Math.max(0.25, exact.cos(wrap(along(way) - facing)))) / far)
+    const at = openFloor(room, y.at) ? walkBelow(room, y.at, step) : add(y.at, step)
+    return inTheRoom(room, at) && distance(at, y.at) > 1e-6 ? { ...b, young: { ...y, at, facing, walks: true, sits: 0 } } : stays()
   }
   if (y.fed === undefined && held !== undefined && held.empty === undefined && within) return toTheBottle()
   if (y.fed !== undefined && b.tick - y.fed < B.wipes * TICK_HZ) return stays()

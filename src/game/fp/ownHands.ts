@@ -10,7 +10,7 @@ import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createOwnHands } from '../../assets/looks/brochure/ownHands.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
-const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12 } as const
+const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12, holds: 0.035 } as const
 
 /** Moves `from` toward `to` by at most `step`. */
 export const toward = (from: number, to: number, step: number): number => (Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step)
@@ -35,26 +35,47 @@ export function createReach(): (want: WorldReach | null, seconds: number) => { r
   }
 }
 
+/** R433: the bottle in his hand as frames go: how far it is held out, and to where; carried again it comes back the way it went. */
+export function createHeldOut(): (bottle: OwnHandsView['bottle'], seconds: number) => { readonly at: Vec3; readonly way: Vec3; readonly share: number } | null {
+  let last: { readonly at: Vec3; readonly way: Vec3 } | null = null, share = 0
+  return (bottle, seconds) => {
+    const want = bottle?.held
+    if (bottle === undefined) { last = null; share = 0; return null }
+    if (want !== undefined) {
+      const k = last === null || share === 0 ? 1 : 1 - Math.exp(-seconds / EASE.holds), mix = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k })
+      last = { at: mix(last?.at ?? want.at, want.at), way: mix(last?.way ?? want.way, want.way) }
+    }
+    share = toward(share, want === undefined ? 0 : 1, seconds / EASE.out)
+    return last === null || share <= 0 ? null : { ...last, share }
+  }
+}
+
 /**
  * How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres; and `arm`: you lean
  * in to a bar farther off than this, for the hand goes out to it from a step back and an arm is no longer than it is. [guess]
  */
-const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1 } as const
+const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1, /** R433: he bends down to one he holds a bottle to, till it is so near his eye, no farther than so; slowly. */ bottle: 0.72, bends: 0.62, bendsEase: 0.35 } as const
 
 /** Where your body puts your eye this frame, off where you stand (metres, the world's axes): on to the bar you are leaning on, down to what you pick up, and back in a moment. */
-export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: number; readonly z: number }, seconds: number) => T.Vector3 | null {
+export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: number; readonly y: number; readonly z: number }, seconds: number) => T.Vector3 | null {
   const off = new T.Vector3()
   const to = new T.Vector3()
+  let bent = 0
   return (hands, eye, seconds) => {
-    const r = hands?.reach ?? null
+    const r = hands?.reach ?? null, teat = hands?.bottle?.held?.at
     to.set(0, 0, 0)
-    if (r !== null && r.grip === 'lever' && r.done !== null) {
+    bent = teat !== undefined ? 1 : Math.max(0, bent - seconds)
+    if (teat !== undefined) {
+      // Down more than on.
+      const far = Math.hypot(teat.x - eye.x, teat.y - eye.y, teat.z - eye.z)
+      to.set((teat.x - eye.x) * 0.45, teat.y - eye.y, (teat.z - eye.z) * 0.45).setLength(Math.min(LEAN.bends, Math.max(0, far - LEAN.bottle)))
+    } else if (r !== null && r.grip === 'lever' && r.done !== null) {
       const [x, z] = [r.at.x - eye.x, r.at.z - eye.z]
       const far = Math.hypot(x, z)
       const on = Math.max(0, far - LEAN.arm) / Math.max(far, 1e-6)
       to.set(x * on, -0.05 - LEAN.lever * r.done, z * on)
     } else if (hands?.took != null && hands.took.own !== true && hands.took.seconds < LEAN.groundSeconds) to.y = -LEAN.ground
-    off.lerp(to, 1 - Math.exp(-seconds / LEAN.ease))
+    off.lerp(to, 1 - Math.exp(-seconds / (bent > 0 ? LEAN.bendsEase : LEAN.ease)))
     return off.lengthSq() < 1e-6 ? null : off
   }
 }
@@ -78,7 +99,7 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
   prepare(rig.root)
   rig.root.visible = false
   eye.add(rig.root)
-  const reach = createReach()
+  const reach = createReach(), holds = createHeldOut()
   let drawn = 0
   let shot: number | null = null
   const p = new T.Vector3()
@@ -95,10 +116,11 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
       // Taken up off the counter (R271) it is in the frame from the first.
       drawn = hands.lies ? hands.drawn : toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
       shot = hands.shot
-      const out = reach(hands.reach, seconds)
+      const out = reach(hands.reach, seconds), { bottle: carried, ...rest } = hands, teat = holds(carried, seconds)
       camera.updateMatrixWorld()
       const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
-      rig.pose({ ...hands, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) })
+      const bottle = carried === undefined ? {} : { bottle: { parts: carried.parts, took: carried.took, ...(teat === null ? {} : { held: { at: seen(teat.at, camera), way: along(teat.way, camera), share: teat.share } }) } }
+      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) })
     },
     flash: () => shot,
     dispose() {
