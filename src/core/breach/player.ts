@@ -447,6 +447,8 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }
   const was = before.stoppedMetres ?? 0
   const now = was + asked
+  // Nor is he knocked by nothing, where his foot checks at the lip of a drop (555: three thuds before a window he climbed out of): that is heard as stones (`brink`).
+  if ((after.lip ?? 0) > 0) return { stoppedMetres: now, bump: null }
   // Getting up on what he leaned on.
   if (level.heights !== undefined && feetOf(level, after) > feetOf(level, before) + 0.01) return { stoppedMetres: now, bump: null }
   // On ground with heights the first knock is for one who is stopped, not for a tick's catch on the joint of two walls he slides along (2026-12-23: five knocks a

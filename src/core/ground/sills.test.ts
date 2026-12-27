@@ -57,15 +57,16 @@ describe('an opening that begins over his knee', () => {
         const line = add(h.at, scale(h.along, off * Math.max(0, h.width - 1))), from = add(line, scale(h.on, -(h.half + 1.3))), feet = floorAt(w, from, h.sill)
         // Before him: no higher than his chest over the floor he stands on, and he stands clear there.
         if (h.sill - feet > 1.55 || h.sill - feet <= HEIGHTS.step || !fitsAt(w, from, feet, PLAYER.radius, HEIGHTS.you.stand)) continue
-        const went = walks(level, from, feet, add(line, scale(h.on, h.half + 1)), 6), beyond = (went.at.x - h.at.x) * h.on.x + (went.at.z - h.at.z) * h.on.z
-        if (beyond > h.half + PLAYER.radius) { over++; if (went.knocks > 0) knocked.push(`${h.name}, ${off}: ${went.knocks}`) }
+        const went = walks(level, from, feet, add(line, scale(h.on, h.half + 0.6)), 6), beyond = (went.at.x - h.at.x) * h.on.x + (went.at.z - h.at.z) * h.on.z
+        // Where a wall or a stack stands close behind the window he may well run his shoulder into that.
+        const lands = add(line, scale(h.on, h.half + 0.6)), clearBeyond = fitsAt(w, lands, floorAt(w, lands, h.sill), PLAYER.radius + 0.1, HEIGHTS.you.stand)
+        if (beyond > h.half + PLAYER.radius) { over++; if (went.knocks > 0 && clearBeyond) knocked.push(`${h.name}, ${off}: ${went.knocks}`) }
         else if (went.hand > TICK_HZ) seen++
         // Or he looks straight at it: a wall that meets the window's middle from behind.
         else if (collidersIn(w.set, { min: add(went.at, { x: -0.8, z: -0.8 }), max: add(went.at, { x: 0.8, z: 0.8 }) }, (c) => c.blocksMove && c.band!.from <= went.feet + 0.8 && c.band!.to >= went.feet + 0.8).some((c) => signedDistance(c.shape, add(went.at, scale(h.on, 0.15))).distance < PLAYER.radius)) walled++
         else held.push(`${h.name}, from ${h.on.x.toFixed(0)}, ${h.on.z.toFixed(0)}, ${off}: ${beyond.toFixed(2)}, feet ${went.feet.toFixed(2)}, hand ${went.hand}`)
       }
     }
-    console.log({ over, seen, walled })
     expect(walled).toBeLessThan(4)
     expect(held).toEqual([])
     expect(knocked).toEqual([])
