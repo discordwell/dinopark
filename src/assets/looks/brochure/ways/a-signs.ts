@@ -122,6 +122,6 @@ export function lantern(m: Cut, way: WayIn) {
   m.box(K.iron, 0, top + .04, PANE.back, 2 * PANE.half + .2, .09, 2 * PANE.deep + .16)
 }
 /** It lights the lid, whose hands are at it, and the ground about it. */
-export const lanternLamp = (way: WayIn) => lamp(0, 2.02, .1, way === 'nets' ? 'cold' : 'ember', 2.3)
+export const lanternLamp = (way: WayIn) => lamp(0, 2.02, .1, way === 'nets' ? 'cold' : 'ember', way === 'nets' ? 1.2 : 2.3)
 
 export const signLamps =(way: WayIn) => sides.map(s => lamp(0, 2.52, .82 * s, way === 'nets' ? 'cold' : 'ember', 1.6))

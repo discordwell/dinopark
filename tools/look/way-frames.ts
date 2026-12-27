@@ -59,7 +59,7 @@ function stood(act: BreachAct, at: string): BreachAct {
     // 485: from ten metres, or from as far off as one still sees it that way: before it, then a quarter round and so on.
     case 'round0': case 'round1': case 'round2': case 'round3': {
       const dir = forward(h.facing + (Number(at.at(-1)) * Math.PI) / 2 + 0.35), over = (p: Vec2, y: number) => ({ x: p.x, z: p.z, y: groundAt(level, p) + y })
-      const far = Array.from({ length: 33 }, (_, k) => 10 - k * 0.25).find((d) => { const p = add(h.at, scale(dir, d)); return fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.8) && clear(level, over(p, 1.68), over(h.at, 1.5), 'room') }) ?? 2
+      const far = Array.from({ length: 33 }, (_, k) => 10 - k * 0.25).find((d) => { const p = add(h.at, scale(dir, d)); return Math.abs(groundAt(level, p) - groundAt(level, h.at)) < 1 && fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.8) && clear(level, over(p, 1.68), over(h.at, 1.5), 'room') }) ?? 2
       console.log(`${way} ${at}: from ${far} m`)
       return above(add(h.at, scale(dir, far)), h.at, -0.06)
     }
