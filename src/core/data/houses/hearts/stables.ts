@@ -8,7 +8,7 @@
  * their boards (slow, and no hunter fits); the lofts and the hay bridge between them (over everything, and one of the pairs goes
  * there too); the yard, along the trough and the bales.
  */
-import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
+import type { Part, PieceNight, Plan, PlanLamp } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
 import { bulb, box, cloth, crawl, deck, door, dress, gable, ground, half, hay, high, holed, lantern, pane, post, prop, rail, redLamp, signLight, stair, tube, wall, wx, wz } from '../build.ts'
 
@@ -21,6 +21,12 @@ const RIDGE = 12
 const [X0, X1, Z0, Z1] = [3, 69, 6, 36]
 const [A0, A1] = [18.5, 23.5]
 const P = 2.3
+
+/**
+ * 590 (playtest day-6, 2026-12-27: both barns "dark as a sack", a minute lost, its screen turned up, "black boards in black", and out by the creak of the hoist): a lantern on a nail inside each door that leads on, low under its lintel, so
+ * that from the aisle and over a stall's front there is always one to go to. It lights its door and not the barn (`tools/play/barnLamps.ts` counts the floor that sees none, `tools/look/barns.ts` measures the picture).
+ */
+const byDoor = (x: number, z: number): PlanLamp => ({ ...bulb(x, z, 2.7), reach: 2.4 })
 
 /** A stall's front on the aisle: boards to a crouching person's cover, a post at each end, and its half door, `shut` or gone. */
 const front = (z: number, x0: number, x1: number, gap: 'shut' | 'gone' = 'shut'): Part[] => [
@@ -69,7 +75,7 @@ const barnA: Plan = {
     // Before it: the bales by the door, a water butt, the grooms' bench.
     hay(20, 38.4, 25, 41, 2), hay(25.6, 40, 28, 43), hay(44, 39, 47.6, 41.4, 2), prop('urn', 31.6, 38), prop('bench', 12, 37, 0), hay(60, 40.6, 65, 42.8), prop('cart', 8, 42, 0.8), hay(20, 1.4, 26, 3.6, 2), hay(48, 2, 51, 4.6),
   ],
-  lamps: [bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), { ...bulb(12, 21, 2.9), beat: { every: 11, lit: 7.6 } }, { ...tube(57, 21, 3), beat: { every: 9, lit: 5.2, at: 4 } }, lantern(70.6, 21, 3.6), redLamp(3.4, 23.8, 2.6)],
+  lamps: [byDoor(4.2, 21), byDoor(67.8, 21), byDoor(38, 7.2), bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), { ...bulb(12, 21, 2.9), beat: { every: 11, lit: 7.6 } }, { ...tube(57, 21, 3), beat: { every: 9, lit: 5.2, at: 4 } }, lantern(70.6, 21, 3.6), redLamp(3.4, 23.8, 2.6)],
 }
 
 /** The second barn: the saddles and the grooms at one end, the big stall at the other, open to its roof. */
@@ -113,7 +119,7 @@ const barnB: Plan = {
     hay(24, 39, 29, 41.4, 2), hay(43, 38, 45.4, 42), prop('saddleBig', 60, 38, PI), hay(64, 40, 69, 42.4, 1), prop('bench', 12, 37, 0), prop('cart', 50, 41, 0.4), hay(56, 1.4, 62, 3.6, 2), hay(28, 2, 31, 4.6),
   ],
   // One bulb at the far end of the aisle, before the half door: from the first barn it is a long dark way with that at its end.
-  lamps: [signLight(31.4, Z0 - 0.7), signLight(39.4, Z1 + 0.7), signLight(X1 + 0.7, 28.6), signLight(44.3, 23.4), signLight(65.9, 9.4), bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
+  lamps: [byDoor(4.2, 21), byDoor(67.8, 31), signLight(31.4, Z0 - 0.7), signLight(39.4, Z1 + 0.7), signLight(X1 + 0.7, 28.6), signLight(44.3, 23.4), signLight(65.9, 9.4), bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
 }
 
 /** The riding yard: a rail round sand, an arch at either end of its open side, the trough down its middle. */
