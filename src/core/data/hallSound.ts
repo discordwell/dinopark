@@ -39,6 +39,23 @@ export const HALL_SOUND = {
     hooks: { level: 0.95, linkHz: 1900, links: 5, creakHz: [240, 190], seconds: 0.9 },
     wing: { level: 0.9, hz: 760, rate: 13, seconds: 0.6 },
   },
+  /**
+   * R402: the areas' own ways down (data/waysIn.ts). `hoist`, `brood` and `bells` carry over the ground to the gate, by `law`: a chain over a wheel and a belt that slaps; three or four small voices one after another and one low
+   * breath under them; three bells on a net the wind has hold of. `claw`: a foot on hollow boards close over him, and dust. `gust`: it comes up, has the net, and drops. `scream`, `beats`: one that hung there. `treads`: her weight on the roof.
+   * `straw`: he goes through it on his hands.
+   */
+  ways: {
+    law: { nearMetres: 42, power: 0.72 },
+    hoist: { level: 0.5, links: 9, every: 0.17, linkHz: 1450, slapAt: [0.2, 0.86, 1.52], slapHz: 190, groanHz: [92, 74], seconds: 2.2 },
+    brood: { level: 0.42, hz: [[1450, 2050], [1720, 2380], [1300, 1880], [1560, 2240]] as readonly (readonly [number, number])[], at: [0, 0.42, 0.95, 1.7], long: 0.22, breathHz: 210, breath: 0.6, seconds: 3.4 },
+    bells: { level: 0.34, hz: [[1180, 2710], [1420, 3190], [990, 2360]] as readonly (readonly [number, number])[], at: [0, 0.31, 0.52, 0.98, 1.36, 1.9], rings: 1.3, cloth: 0.4, clothHz: 620, seconds: 3.2 },
+    claw: { level: 0.9, hz: 118, tapHz: 1900, taps: [0, 0.03, 0.055], dustHz: 3600, dust: 0.12, seconds: 0.5 },
+    gust: { level: 0.75, hz: 420, highHz: 1700, high: 0.3, seconds: 5.6, bellsAt: [1.1, 1.7, 2.4, 3.3], bell: 0.16 },
+    scream: { level: 1.15, hz: [760, 1480, 520], rasp: 38, seconds: 1.15 },
+    beats: { level: 1.5, at: [0, 0.27, 0.52, 0.82], hz: 230 },
+    treads: { level: 1.5, hz: 40, dustHz: 420, creakHz: [120, 84], seconds: 1.4 },
+    straw: { level: 0.34, hz: 3100, ticks: 9, seconds: 0.45 },
+  },
   over: {
     herd: { level: 1.15, steps: 7, hz: 52, dustHz: 300, seconds: 2.6 },
     mother: { level: 1.2, stepsAt: [0, 1.15], hz: 44, callAt: 1.7, callHz: [74, 58], call: 0.5, seconds: 3.6 },

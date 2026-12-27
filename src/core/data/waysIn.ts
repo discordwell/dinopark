@@ -28,3 +28,39 @@ export const WAY_SHAPE: Readonly<Record<WayIn, WayShape>> = {
 
 /** The kinds of a way's bay in the art: plain ones, and the one where something may happen (a board gone, a hollow in the straw, a beam with hooks). */
 export const WAY_BAYS = { plain: [0, 1, 2], thing: 3 } as const
+
+export const WAY_LAID = {
+  /** The hall is laid no nearer to its own way's mouth than the first and no farther than the second, middle to mouth: so long is the passage, less the hall's half and a little more where it turns. */
+  reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  /** One bay; its outer end and the square where it turns are pieces of their own, so far each from their middles. */
+  bay: 4,
+  foot: 1.5,
+  turn: 1.6,
+  /** Every so many bays something may happen (the art's kind 3), the first so many from the hall's door, none so near its outer end. */
+  every: { feed: 3, nest: 2, nets: 2 } as Readonly<Record<WayIn, number>>,
+  first: 2,
+  last: 2,
+} as const
+
+/** What he does along any of them: how loud he is a second, by how he goes; standing still he is not heard. */
+export const WAY_LOUD = { crouch: 0.12, walk: 1, sprint: 3 } as const
+
+/**
+ * nets: who hangs asleep over the planks. `near`: how far along the way one hears him; asleep it takes `wakes` of his loudness in seconds to have it up, half of that and it lifts its head; still or low it settles, a share a
+ * second. The wind comes in gusts, `every` seconds, `blows` of them: in one nothing hears him. Awake it lets go, screams, and beats by him along the way: whoever stands upright within `strikes` is thrown down by its wing,
+ * hurt if he was whole; whoever is low has it over his back. Those within `rouses` of it are half awake by it.
+ */
+export const NETS = { near: 5, wakes: 1.5, settles: 0.3, every: 12.5, blows: 5.4, swells: 0.7, inGust: 0, strikes: 6, rouses: 9, roused: 0.55, goes: 3.2, calls: 70 } as const
+
+/**
+ * nest: the small ones asleep in heaps. He is on his knees the whole way. Going by within `near` wakes them, in `wakes` seconds of moving; held still they settle. A heap that is up cries for `cries` seconds. The second one that
+ * is up at once brings her: she stamps over him, the lamps go for `dark`, and what hunts overhead is called from `calls` metres. A heap is asleep again after `sleeps`.
+ */
+export const NEST = { near: 2.7, wakes: 2.1, settles: 0.45, cries: 9, sleeps: 24, dark: 4.5, treads: [0.5, 1.5, 2.7] as readonly number[], calls: 60, again: 30 } as const
+
+/**
+ * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it
+ * runs to the next place where a board is gone, at least `ahead` on the way he goes, puts its head down through it and growls: `warns` seconds at the least before it can bite. Its head has whoever comes upright or running within `reach` of the
+ * hole, and whoever is low only right under it (`under`); it stays as long as he stirs within `stays`, and gives up after `lets` seconds in which he was still, or low and off from it. It is on the boards for `for` seconds in all, and gone.
+ */
+export const FEED = { after: 9, from: 13, walks: 1.7, keeps: 3.9, runs: 4.6, hears: 8, wants: 1.5, settles: 0.22, ahead: 5, warns: 1.6, reach: 2.1, under: 0.75, stays: 13, lets: 3.6, most: 11, for: 75, rests: 9 } as const

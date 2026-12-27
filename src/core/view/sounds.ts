@@ -393,6 +393,19 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'takes' ? [cue('trolley.takes', at)] : event.what === 'swings' ? [cue('trolley.swings', at)] : event.what === 'leaves' ? [cue('step.down')] : event.what === 'jumps' ? [cue('step.land')]
         : event.what === 'bangs' ? [cue('trolley.bangs', at, hard)] : event.what === 'strikes' ? [cue('trolley.strikes', at, hard)] : event.what === 'aside' ? [cue('trolley.aside', at)] : []
     }
+    // R402: in an area's own way down; what goes on sounding of it is wayInView.ts's.
+    case 'way': {
+      const at = ground(event.at), nets = event.way === 'nets'
+      switch (event.what) {
+        case 'lifts': return [cue(nets ? 'hall.wing' : 'hall.peep', at, nets ? 0.9 : 0.5)]
+        case 'wakes': return [cue(nets ? 'way.scream' : 'hall.peep', at)]
+        case 'wing': case 'passes': return [cue('way.beats', at)]
+        case 'bites': return [cue('animal.bark', at)]
+        case 'lets': return [cue('animal.snort', at, 0.8)]
+        case 'after': return [cue('hall.peep', at, 0.4)]
+        case 'mother': case 'comes': case 'head': return []
+      }
+    }
     case 'crankTorn':
       return [cue('crank.torn')]
     case 'leverThrown':

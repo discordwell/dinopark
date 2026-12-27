@@ -16,6 +16,7 @@ import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
 import { RIDE, type HeartId } from '../data/areas.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
+import { WAY_LAID, WAY_OF } from '../data/waysIn.ts'
 import type { SirenPlace } from '../data/sirens.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
@@ -459,6 +460,8 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const one = halls === 1
   const mastAt = one ? undefined : given.houses?.mast
   const stalls = given.houses?.stalls ?? []
+  // R402: the area's own way down lies where its heart's hatch does.
+  const ownWay = hall === undefined || stalls.length === 0 ? undefined : WAY_OF[hall]
   const brought = new Map<HeartStall, LevelAnimal>()
   for (const s of stalls) {
     if (s.who !== 'mount') continue
@@ -544,7 +547,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
     const missed = s.who === 'mount' && mount === undefined ? missedFrom(given, s, m) : null
     return {
-      pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.faces === undefined ? s.gate : add(s.hatch, s.faces)), mouth: s.hatch, fence: 'whole', bed: s.bed,
+      pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.faces === undefined ? s.gate : add(s.hatch, s.faces)), mouth: s.hatch, fence: 'whole', bed: s.bed, ...(ownWay !== undefined && s === stalls[0] ? { own: ownWay } : {}),
       ...(mount !== undefined ? { whose: { pen: mount.pen, out: false } } : missed !== null ? { whose: { pen: missed, out: true } } : {}),
       gate: { at: s.gate, facing: yawTo(s.gate, add(s.gate, s.out)), inside: add(s.gate, scale(s.out, -KEEPER_GATE.stepMetres)), outside: add(s.gate, scale(s.out, KEEPER_GATE.stepMetres)) },
       ...(keeps === undefined ? {} : { keeps }),
@@ -555,7 +558,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   for (let group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
-    const middle = heart ? mastAt : meanOf([...group.map((i) => mids[i]!), ...(one ? stalls.map((s) => s.bed) : [])])
+    const mean = heart ? mastAt : meanOf([...group.map((i) => mids[i]!), ...(one ? stalls.map((s) => s.bed) : [])])
+    // R402: a hall with a way of its own lies as far from that as the way is to be long.
+    const mouth = ownWay === undefined ? undefined : stalls[0]!.hatch, off = mouth === undefined ? 0 : distance(mean, mouth), [least, most] = ownWay === undefined ? [0, Infinity] : WAY_LAID.reach[ownWay], reach = Math.max(least, Math.min(most, off))
+    const middle = mouth === undefined || off < 1 || reach === off ? mean : add(mouth, scale(sub(mean, mouth), reach / off))
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)

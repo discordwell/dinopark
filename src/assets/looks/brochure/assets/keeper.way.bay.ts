@@ -10,8 +10,9 @@ export default define('keeper.way.bay', (press, variant) => {
   else if (piece === 6) hand.foot(m, way)
   else if (piece >= 4) hand.corner(m, way, piece === 4)
   else hand.bay(m, way, piece)
-  return instance(m.finish(false), { on: 1 }, () => {})
+  return instance(m.finish(false), { idle: 1e9, on: 1 }, () => {})
 }, (clip, t, variant): Light[] => {
   const [way, piece] = drawnWay(variant)
-  return piece === 7 ? [] : hand.lamps(way, piece === 6 ? 'foot' : piece >= 4 ? 'corner' : 'bay', piece, clip === 'on' ? 0 : t, clip === 'on' ? t : 0).map((l) => [...l])
+  // From 100 on its lamps are out.
+  return piece === 7 || variant >= 100 ? [] : hand.lamps(way, piece === 6 ? 'foot' : piece >= 4 ? 'corner' : 'bay', piece, clip === 'on' ? 0 : t, clip === 'on' ? t : 0).map((l) => [...l])
 })

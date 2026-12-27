@@ -295,6 +295,56 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     ring(s, v.landAt, 'sine', 95, 62, 0.7, 0.25)
     creak(s, v.landAt + 0.08, [v.scrapeHz * 0.18, v.scrapeHz * 0.13], v.scrapeHz, v.scrape, 0.6)
   },
+  // ---- an area's own way down (R402)
+  'way.hoist': (given) => {
+    const v = V.ways.hoist, s = into(given, v.level)
+    for (let i = 0; i < v.links; i++) tick(s, i * v.every, v.linkHz * (0.85 + 0.3 * s.rng()), 5, 0.6, 0.05)
+    for (const at of v.slapAt) { ring(s, at, 'triangle', v.slapHz, v.slapHz * 0.7, 0.8, 0.16); tick(s, at, 620, 1.2, 0.7, 0.07) }
+    creak(s, 0.1, v.groanHz, 520, 0.4, v.seconds - 0.3)
+  },
+  'way.brood': (given) => {
+    const v = V.ways.brood, s = into(given, v.level)
+    v.at.forEach((at, i) => { const [from, to] = v.hz[i]!, o = note(s, at, 'triangle', from, 0.5, v.long, 0.03, 0.12); o.frequency.linearRampToValueAtTime(to, s.t + at + v.long * 0.5); o.frequency.linearRampToValueAtTime(from * 0.92, s.t + at + v.long) })
+    air(s, 0.2, v.seconds - 0.4, 'lowpass', v.breathHz, 0.8, v.breath, 1.1, 1.4)
+  },
+  'way.bells': (given) => {
+    const v = V.ways.bells, s = into(given, v.level)
+    v.at.forEach((at, i) => v.hz[i % v.hz.length]!.forEach((hz, k) => ring(s, at + 0.05 * s.rng(), 'sine', hz, hz * 0.998, (0.55 - 0.07 * i) / (k + 1), v.rings)))
+    air(s, 0, v.seconds, 'bandpass', v.clothHz, 0.7, v.cloth, 0.7, 1.4)
+  },
+  'way.claw': (given) => {
+    const v = V.ways.claw, s = into(given, v.level)
+    ring(s, 0, 'triangle', v.hz, v.hz * 0.72, 0.9, 0.2)
+    for (const at of v.taps) tick(s, at, v.tapHz * (0.85 + 0.3 * s.rng()), 4, 0.6, 0.03)
+    air(s, 0.08, v.seconds - 0.1, 'highpass', v.dustHz, 0.7, v.dust, 0.04, 0.3)
+  },
+  'way.gust': (given) => {
+    const v = V.ways.gust, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.6, 1, 0.9, 1.6)
+    air(s, 0.2, v.seconds - 0.4, 'bandpass', v.highHz, 1.4, v.high, 1.1, 1.6)
+    v.bellsAt.forEach((at, i) => { const [hz] = V.ways.bells.hz[i % 3]!; ring(s, at, 'sine', hz, hz * 0.998, v.bell, 0.9) })
+  },
+  'way.scream': (given) => {
+    const v = V.ways.scream, s = into(given, v.level), rough = tremolo(s, v.rasp, 0.55, v.seconds)
+    rough.connect(filter(s.ctx, 'bandpass', 1500, 0.6)).connect(s.out)
+    for (const [k, parts] of [[1, 0.6], [1.5, 0.3]] as const) { const o = note({ ...s, out: rough }, 0, 'sawtooth', v.hz[0]! * k, parts, v.seconds, 0.04, 0.4); o.frequency.exponentialRampToValueAtTime(v.hz[1]! * k, s.t + v.seconds * 0.3); o.frequency.exponentialRampToValueAtTime(v.hz[2]! * k, s.t + v.seconds) }
+    air(s, 0, v.seconds, 'highpass', 2600, 0.7, 0.25, 0.05, 0.5)
+  },
+  'way.beats': (given) => {
+    const v = V.ways.beats, s = into(given, v.level)
+    v.at.forEach((at, i) => { air(s, at, 0.22, 'lowpass', v.hz * 2, 0.8, 1 - 0.12 * i, 0.04, 0.15); tick(s, at + 0.03, 900, 1, 0.3, 0.06) })
+  },
+  'way.treads': (given) => {
+    const v = V.ways.treads, s = into(given, v.level)
+    step(s, 0, v.hz, v.dustHz, 1)
+    creak(s, 0.06, v.creakHz, 480, 0.6, v.seconds - 0.2)
+    air(s, 0.1, 0.9, 'highpass', 3000, 0.7, 0.14, 0.05, 0.6)
+  },
+  'way.straw': (given) => {
+    const v = V.ways.straw, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.8, 0.5, 0.1, 0.25)
+    for (let i = 0; i < v.ticks; i++) tick(s, s.rng() * v.seconds * 0.8, v.hz * (0.7 + 0.8 * s.rng()), 5, 0.35, 0.02)
+  },
   // ---- in a tunnel
   'way.paces': (given) => { const v = V.way.paces; step(buried(into(given, v.level)), 0, v.hz, v.dustHz, 1) },
   'way.scurry': (given) => {

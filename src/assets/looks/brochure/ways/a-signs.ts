@@ -1,0 +1,101 @@
+import type { WayIn } from '../../../../core/data/waysIn.ts'
+import { Cut, PI, tile, type V } from '../ink.ts'
+import { K } from '../keeper.ts'
+import { lamp, shine, sides } from './a-common.ts'
+
+type Point = [number, number]
+const boards: Record<WayIn, [string, string, Point[]]> = {
+  feed: ['#41241b', '#ffbd3e', [[-1.5, 1], [.53, 1], [1.5, .04], [1.5, -1], [.48, -1], [-1.5, -.2]]],
+  nest: ['#902825', '#ffe3ab', [[-1.5, .05], [-1.35, .48], [-.72, .88], [0, 1], [.72, .88], [1.35, .48], [1.5, .05], [1.24, -.64], [.65, -.95], [-.65, -.95], [-1.24, -.64]]],
+  nets: ['#143851', '#8ce3e6', [[-1.5, 1], [1.5, 1], [1.5, -.31], [0, -1.26], [-1.5, -.31]]],
+}
+
+function picture(m: Cut, way: WayIn, face: string, ink: string) {
+  const poly = (col: string, z: number, ...points: Point[]) => {
+    const v = (i: number): V => [...points[i]!, z]
+    for (let i = 2; i < points.length; i++) m.tri(col, v(0), v(i - 1), v(i))
+  }
+  const stroke = (a: Point, b: Point, w: number, z = .02, col = ink) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], r = .5 * w / Math.hypot(dx, dy)
+    const edge = ([x, y]: Point, s: number): Point => [x + s * r * dy, y - s * r * dx]
+    poly(col, z, edge(a, 1), edge(a, -1), edge(b, -1), edge(b, 1))
+  }
+  if (way === 'feed') {
+    // A cinched flour sack listing downhill, its double stripe and three escaping grains.
+    stroke([-1.29, -.055], [1.19, -.82], .126)
+    poly(ink, .021, [.78, -.86], [1.29, -.85], [1.1, -.47])
+    poly(ink, .024, [-.96, .12], [-.9, .36], [-.64, .61], [-.4, .53], [-.25, .17], [-.29, -.02], [-.39, -.09], [-.88, .045])
+    poly(ink, .025, [-.64, .63], [-.72, .824], [-.28, .78], [-.41, .56])
+    stroke([-.69, .605], [-.37, .52], .046, .032, face)
+    stroke([-.937, .282], [-.282, .101], .062, .033, face)
+    stroke([-.941, .21], [-.277, .024], .024, .034, face)
+    for (let k = 0; k < 3; k++) {
+      const x = -.056 + .205 * k, y = .065 - k * .082
+      stroke([x, y], [x + .117, y - .033], .078)
+    }
+  } else if (way === 'nest') {
+    poly(ink, .02, [-.354, -.09], [-.3, .153], [-.165, .35], [0, .435], [.165, .35], [.3, .153], [.354, -.09], [.29, -.293], [.15, -.394], [0, -.42], [-.15, -.394], [-.29, -.293])
+    for (const s of sides) {
+      stroke([1.11 * s, -.016], [.5 * s, -.55], .127)
+      stroke([1.09 * s, -.305], [.22 * s, -.69], .111, .025)
+      stroke([.84 * s, -.6], [-.28 * s, -.47], .088, s < 0 ? .03 : .035)
+    }
+    stroke([-.22, -.69], [.22, -.69], .112)
+    stroke([.74, .444], [.65, .015], .128)
+    poly(ink, .026, [.422, .209], [.867, .123], [.59, -.214])
+    for (const s of sides) stroke([.747, .42], [.77 + s * .145, .574 - s * .03], .067)
+  } else {
+    // A swept wing caught across two diamonds. Scalloped membrane under the long finger.
+    for (const s of sides) for (let i = 0; i < 5; i++)
+      stroke([s * (-1.28 + .445 * i), .756], [s * (-.5 + .445 * i), -.14], .055, s > 0 ? .014 : .019)
+    for (const [z, col, f] of [[.025, face, 1.15], [.031, ink, 1]] as const) {
+      const p = (x: number, y: number): Point => [x * f, .25 + (y - .25) * f]
+      // The wrist at the crown and two taut arcs cut out of the trailing edge.
+      const wrist = p(.254, .641)
+      poly(col, z, wrist, p(-.477, .502), p(-1.18, .056), p(-.514, .22))
+      poly(col, z, wrist, p(-.514, .22), p(-.261, .136), p(-.087, -.029))
+      poly(col, z, wrist, p(-.087, -.029), p(.047, -.272), p(.218, -.031))
+      poly(col, z, wrist, p(.218, -.031), p(.429, .016), p(.706, -.007))
+      poly(col, z, wrist, p(.706, -.007), p(1.09, -.201), p(.734, .252))
+    }
+    poly(face, .037, [.244, .56], [-.101, -.082], [-.24, -.075])
+    poly(face, .037, [.284, .522], [.487, -.055], [.605, -.07])
+    stroke([-.777, .167], [-.658, .47], .059, .039, face)
+    poly(ink, .04, [-.2, -.454], [.2, -.454], [0, -.947])
+  }
+}
+
+export function badge(m: Cut, way: WayIn, double = false) {
+  const [face, ink, shape] = boards[way]
+  const prev = m.surface
+  for (let i = 0; i < shape.length; i++) {
+    const a = shape[i]!, b = shape[(i + 1) % shape.length]!
+    m.quad(K.iron, [...a, -.06], [...b, -.06], [...b, .06], [...a, .06])
+  }
+  for (const s of double ? sides : [1]) m.at([0, 0, .06 * s], s > 0 ? 0 : PI, () => {
+    m.surface = tile.interlock
+    for (let i = 0; i < shape.length; i++) {
+      const a = shape[i]!, b = shape[(i + 1) % shape.length]!
+      const u: V = [a[0] * .937, a[1] * .914, 0], v: V = [b[0] * .937, b[1] * .914, 0]
+      m.tri(face, [0, 0, 0], u, v)
+      m.quad(ink, u, v, [...b, 0], [...a, 0])
+    }
+    picture(m, way, face, ink)
+    m.surface = prev
+  }, way === 'feed' ? [s, 1, 1] : 1)
+}
+
+export function sign(m: Cut, way: WayIn) {
+  m.at([0, 3.6, 0], 0, () => badge(m, way, true))
+  for (const s of sides) {
+    m.box(way === 'feed' ? K.rust : K.iron, s * 1.056, 1.984, 0, .125, 3.232, .11)
+    m.box(K.iron, s * 1.056, .25, 0, .21, .5, .22)
+    m.box(boards[way][1], s * 1.056, 2.28, 0, .144, .13, .132)
+    m.box(K.iron, 0, 2.22, s * .34, .08, .08, .68)
+    m.box(K.soot, 0, 2.277, s * .66, .67, .123, .22)
+    shine(m, () => m.box(boards[way][1], 0, 2.35, s * .66, .56, .033, .146))
+  }
+  m.box(K.iron, 0, 2.17, 0, 2.3, .14, .115)
+}
+
+export const signLamps = (way: WayIn) => sides.map(s => lamp(0, 2.52, .82 * s, way === 'nets' ? 'cold' : 'ember', 1.6))

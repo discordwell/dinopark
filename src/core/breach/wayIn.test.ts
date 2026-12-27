@@ -1,0 +1,156 @@
+/** R402: an area's own way down to its hall: where it is laid, that one gets down it and up again by it, and what is met in it. */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { Tick } from '../../contract/ids.ts'
+import type { RoomsEvent } from '../../contract/room.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { newArea } from '../areas/site.ts'
+import { playIsle } from '../areas/play.ts'
+import { areaOf } from '../areas/state.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import type { HeartId } from '../data/areas.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { FEED, NETS, WAY_LAID, WAY_OF, type WayIn } from '../data/waysIn.ts'
+import { distance } from '../geom/vec2.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
+import { breachView } from '../view/firstPersonView.ts'
+import { tunnelWay } from './roomPlace.ts'
+import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
+import { gustAt } from './wayIn.ts'
+import { onTheWay, ownWay, wayBays, waySpots } from './wayPlaces.ts'
+
+const isle = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle
+const laid = new Map<HeartId, BreachAct>()
+/** The area as he comes to it second. */
+function area(id: HeartId): BreachAct {
+  let act = laid.get(id)
+  if (act === undefined) {
+    const with_ = areaOf(isle, id) === undefined ? { ...isle, areas: [...isle.areas, newArea(4, id, 0)] } : isle, j = startJourney(with_), first = j.areas[0]!
+    act = layLeg(with_, { ...j, areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } })
+    laid.set(id, act = { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' } } })
+  }
+  return act
+}
+const WAYS = Object.entries(WAY_OF) as [HeartId, WayIn][]
+const own = (act: BreachAct) => ownWay(act.level)!
+type Way = Extract<RoomsEvent, { kind: 'way' }>
+interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly met: readonly Way['what'][] }
+function goes(from: BreachAct, seconds: number, how: (a: BreachAct, t: number) => Partial<FirstPersonInput> | null): Went {
+  let act = from
+  const events: GameEvent[] = []
+  for (let t = 0; t < seconds * TICK_HZ; t++) {
+    const input = how(act, t)
+    if (input === null) break
+    const r = advanceBreach(act, { ...IDLE_INPUT, ...input })
+    if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
+    act = r.state
+    events.push(...r.events)
+  }
+  return { act, events, met: events.flatMap((e) => (e.kind === 'way' ? [e.what] : [])) }
+}
+/** Stood in it so many metres from the hall's door, to go toward the door; calm above unless `hunters`. */
+function stood(id: HeartId, metres: number, hunters = false): BreachAct {
+  const act = area(id), { h } = own(act), { at, dir } = alongTunnel(h, metres), b = act.breach
+  return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.pen, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
+}
+/** Toward the hall, by the way as it turns. */
+function toHall(a: BreachAct, input: Partial<FirstPersonInput> = {}): Partial<FirstPersonInput> | null {
+  const here = onTheWay(a.level, a.breach.player)
+  if (here === null) return null
+  const to = alongTunnel(here.h, Math.max(-1, here.metres - 1.2)).at, p = a.breach.player, next = here.metres < 1.2 ? { x: here.h.mouth.x + (here.h.mouth.x - alongTunnel(here.h, 1).at.x), z: here.h.mouth.z + (here.h.mouth.z - alongTunnel(here.h, 1).at.z) } : to
+  const turn = Math.atan2(-(next.x - p.at.x), -(next.z - p.at.z)) - p.yaw
+  return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, Math.atan2(Math.sin(turn), Math.cos(turn)))), ...input }
+}
+
+describe("an area's own way down (R402)", () => {
+  it.each(WAYS)('%s: it is laid where its house has it, no longer than it may be, with places in it, and the landing has none', (id, way) => {
+    const { level } = area(id), { h, way: is } = own(area(id)), long = tunnelMetres(h)
+    expect(is).toBe(way)
+    expect(h.stall, 'in the house').toBeDefined()
+    expect(distance(h.at, level.rooms![0]!.room.at)).toBeLessThan(WAY_LAID.reach[way][1] + 24)
+    expect(long).toBeGreaterThan(18)
+    expect(wayBays(h).reduce((s, b) => s + b.long, 0)).toBeCloseTo(long - WAY_LAID.foot - (h.bend === undefined ? 0 : 2 * WAY_LAID.turn), 4)
+    expect(waySpots(h).length).toBeGreaterThan(0)
+    expect(level.waySigns!.length, 'boards from the gate to it').toBeGreaterThan(1)
+    expect(ownWay(layLeg(isle, startJourney(isle)).level)).toBeNull()
+  }, 180_000)
+
+  it.each(WAYS)('%s: one goes down it from the house by E alone, and up again', (id) => {
+    const act = area(id), { h, zone, hatch } = own(act), before = { x: h.at.x + Math.sin(0) * 0, z: h.at.z }, front = { x: -Math.sin(h.facing), z: -Math.cos(h.facing) }
+    const at = { x: before.x + front.x * 1.3, z: before.z + front.z * 1.3 }, b = act.breach
+    const calm: BreachAct = { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: h.facing + Math.PI, pitch: -0.4, underground: null } } }
+    const down = goes(calm, 20, (a) => (a.breach.player.underground !== null && a.breach.rooms!.move === undefined ? null : { use: a.breach.player.underground === null }))
+    expect(down.act.breach.player.underground).toBe(h.pen)
+    expect(onTheWay(act.level, down.act.breach.player)).toMatchObject({ zone, hatch })
+    const w = tunnelWay(h), faces: BreachAct = { ...down.act, breach: { ...down.act.breach, player: { ...down.act.breach.player, yaw: Math.atan2(w.x, w.z) } } }
+    const up = goes(faces, 12, (a, t) => (a.breach.player.underground === null && a.breach.rooms!.move === undefined ? null : { use: t % 45 > 20 && t % 45 < 26 }))
+    expect(up.act.breach.player.underground).toBeNull()
+  }, 180_000)
+
+  it('along the nets: who walks on wakes them and is thrown down, who goes low or in the gusts gets by', () => {
+    const { h } = own(area('aviary')), from = tunnelMetres(h) - 3
+    const walks = goes(stood('aviary', from), 90, (a) => toHall(a))
+    expect(walks.met).toContain('lifts')
+    expect(walks.met.indexOf('lifts')).toBeLessThan(walks.met.indexOf('wakes'))
+    expect(walks.met).toContain('wing')
+    expect(walks.act.breach.hurt).toBeDefined()
+    const low = goes(stood('aviary', from), 160, (a) => toHall(a, { crouch: true }))
+    expect(low.met).toEqual([])
+    expect(onTheWay(low.act.level, low.act.breach.player), 'in the hall').toBeNull()
+    const gusts = goes(stood('aviary', from), 200, (a) => (gustAt(a.level.seed, a.breach.tick) > 0.7 ? toHall(a) : {}))
+    expect(gusts.met.filter((m) => m !== 'lifts')).toEqual([])
+    expect(onTheWay(gusts.act.level, gusts.act.breach.player), 'in the hall').toBeNull()
+    // One in every so many seconds, and he hears it come.
+    const heard = goes(stood('aviary', from), NETS.every * 2, () => ({}))
+    expect(heard.met).toEqual([])
+  }, 180_000)
+
+  it('in the nest: he is on his knees; who crawls on without a stop wakes them, and she stamps over him; who stops as one lifts its head has one come after him', () => {
+    const { h } = own(area('hatchery')), from = tunnelMetres(h) - 3
+    const on = goes(stood('hatchery', from), 120, (a) => toHall(a, { sprint: true }))
+    expect(on.act.breach.player.stance).not.toBe('sprint')
+    expect(on.met).toContain('mother')
+    expect(on.act.breach.horn !== undefined || on.events.some((e) => e.kind === 'way' && e.what === 'mother')).toBe(true)
+    let still = 0
+    const kind = goes(stood('hatchery', from), 200, (a) => {
+      if (Math.max(...(a.breach.rooms!.way?.stirs ?? [0])) >= 0.55) still = 1.4 * TICK_HZ
+      return still-- > 0 ? {} : toHall(a)
+    })
+    expect(kind.met).toContain('lifts')
+    expect(kind.met).not.toContain('wakes')
+    expect(kind.met.at(-1)).toBe('after')
+    expect(kind.act.breach.hurt).toBeUndefined()
+  }, 180_000)
+
+  it('under the barn: a walk brings its head down at the next hole, after a growl; still, it goes; upright under it, it has his arm, and he is no worse for a second', () => {
+    const { h } = own(area('stables')), from = tunnelMetres(h) - 3
+    const walks = goes(stood('stables', from, true), 60, (a) => toHall(a))
+    expect(walks.met[0]).toBe('comes')
+    expect(walks.met).toContain('head')
+    // It never bites sooner than it has growled for as long as it has to.
+    let head = -1
+    const told: number[] = []
+    goes(stood('stables', from, true), 60, (a, t) => { const o = a.breach.rooms!.way?.over; if (o?.does === 'head' && head < 0) head = t; if (o?.does !== 'head' && head >= 0) { told.push((t - head) / TICK_HZ); head = -1 } return toHall(a) })
+    for (const s of told) expect(s).toBeGreaterThanOrEqual(FEED.warns - 0.05)
+    // Whoever stands as it growls has it go; whoever creeps is not heard at all.
+    const stands = goes(stood('stables', from, true), 120, (a) => (a.breach.rooms!.way?.over?.does === 'head' || a.breach.rooms!.way?.over?.does === 'runs' ? {} : toHall(a)))
+    expect(stands.met).toContain('lets')
+    expect(stands.met).not.toContain('bites')
+    const creeps = goes(stood('stables', from, true), 160, (a) => toHall(a, { crouch: true }))
+    expect(creeps.met.filter((m) => m !== 'comes')).toEqual([])
+    // Right under it.
+    const spot = waySpots(h)[0]!, under = stood('stables', spot, true), who = under.breach.actors.find((a) => a.pack !== null && a.mode !== 'dead')!
+    const bitten = goes({ ...under, breach: { ...under.breach, rooms: { ...under.breach.rooms!, way: { stirs: waySpots(h).map(() => 0), woke: waySpots(h).map(() => null), was: spot, goes: -1, over: { actor: who.id, kind: who.kind as 'velociraptor', metres: spot, goes: -1, knows: 1, does: 'runs', since: under.breach.tick, spot: 0, still: 0, here: 0 } } } } }, 6, () => ({}))
+    expect(bitten.met).toEqual(['head', 'bites'])
+    expect(bitten.act.breach.hurt).toBeDefined()
+    expect(bitten.events.filter((e) => e.kind === 'hurt')).toHaveLength(1)
+  }, 180_000)
+
+  it.each(WAYS)('%s: it is drawn as itself, and of the steel tunnel there is nothing in it', (id) => {
+    const { h } = own(area(id)), keys = breachView(stood(id, tunnelMetres(h) / 2), []).entities, of = keys.filter((e) => e.key.includes(':tunnel:') && e.key.includes(':way:'))
+    expect(of.length).toBeGreaterThan(3)
+    expect(keys.filter((e) => e.asset === 'keeper.way.door' || e.asset === 'keeper.way.mouth')).toHaveLength(2)
+  }, 180_000)
+})

@@ -51,6 +51,7 @@ import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAl
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
+import { stepWayIn, wayInput } from '../breach/wayIn.ts'
 import { rideInput } from '../breach/rails.ts'
 import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
 import { stepPens } from '../breach/animals/holders.ts'
@@ -144,7 +145,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   ;[b, input] = turnsOn(b, input)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
-  input = stepsUp(level, b, roomsInput(b, input))
+  input = stepsUp(level, b, roomsInput(b, wayInput(level, b, input)))
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   // R294: his gondola first: what it carries him by is no step of his.
@@ -192,6 +193,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
     b = layTrolley(level, stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events))
+    // R402: what lives in the area's own way down.
+    b = stepWayIn(level, b, before, events)
     player = b.player
   }
 
