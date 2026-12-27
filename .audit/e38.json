@@ -1,0 +1,5 @@
+[
+{"f":"src/assets/looks/brochure/assets/gate.containment.ts","a":"      m.box(ink, s * 9.18, 6.37, -0.21, 4.91, 0.54, 2.4)\n","b":"      m.box(ink, s * 9.18, 6.37, -0.21, 4.91, 0.54, 2.4)\n      // 331 (day-4, 6010 to 6060: \"Circled the GATE HOUSE once in the dark, sure it was the hut\"): its bare walls say what they are, on every side one comes to them from.\n      for (const f of [-1, 1]) m.at([s * 9.18, 0, -1.18 + f * 0.29], f > 0 ? 0 : PI, () => { lettering(m, 'GATE', 0, 1.95, 0.012, 3.3, 0.96, '#b89a4e'); m.box('#b89a4e', 0, 1.2, 0.004, 4.6, 0.1, 0.012) })\n      m.at([s * 12.012, 0, 0], (s * PI) / 2, () => { lettering(m, 'GATE', 0, 1.95, 0.012, 2.3, 0.8, '#b89a4e'); m.box('#b89a4e', 0, 1.2, 0.004, 2.8, 0.1, 0.012) })\n"},
+{"f":"src/core/paper/survey.ts","a":"size: size('station.security'), door: south, aid: s.aid ?? true }))","b":"size: s.turn === 1 || s.turn === 3 ? ((w) => ({ x: w.z, z: w.x }))(size('station.security')) : size('station.security'), door: hutStep(s.turn, 0, 1), aid: s.aid ?? true }))"},
+{"f":"src/core/paper/survey.ts","a":"import { assetSpec }","b":"import { hutStep } from '../../level/hutTurn.ts'\nimport { assetSpec }"}
+]

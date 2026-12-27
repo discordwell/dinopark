@@ -1,0 +1,3 @@
+[
+{"f":"src/core/view/hallView.ts","a":"  const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up","b":"  const kind = youngBy(level, room) as Grown, from = young === undefined ? TUBS.young.hides : inHallFrame(room, young.at)\n  const { share, at: p } = youngOnItsWay(tick, night.own?.done, from), way = { x: TUBS.young.lies.x - from.x, z: TUBS.young.lies.z - from.z }\n  const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up"}
+]

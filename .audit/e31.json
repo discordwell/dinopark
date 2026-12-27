@@ -1,0 +1,6 @@
+[
+{"f":"src/core/data/unasked.ts","a":"crate: { from: 45, share: 0.5, off: [5.6, -5.6, 6.6, -6.6, 7.8, -7.8], room: 2, clear: 9,","b":"crate: { from: 38, share: 0.5, every: 3, off: [5.6, -5.6, 6.6, -6.6, 7.8, -7.8, 9.2, -9.2, 11, -11], room: 1.75, level: 0.55, clear: 7,"},
+{"f":"src/core/breach/unaskedAt.ts","a":"  const steps = Array.from({ length: Math.max(0, Math.floor((end - C.from) / 5) + 1) }, (_, i) => C.from + i * 5).sort","b":"  const steps = Array.from({ length: Math.max(0, Math.floor((end - C.from) / C.every) + 1) }, (_, i) => C.from + i * C.every).sort"},
+{"f":"src/core/breach/unaskedAt.ts","a":"> 0.35) ||","b":"> C.level) ||"},
+{"f":"src/core/breach/unaskedAt.ts","a":"  if (level.road !== undefined) return level.road.town !== undefined ? undefined : (byTheRoad(level) ?? undefined)\n","b":"  // Once in a night: on its second road, or on the only one between two areas.\n  if (level.road !== undefined) { const { late, to } = level.road.spec; return late === 1 && to[0] !== 'town' ? (byTheRoad(level) ?? undefined) : late === 0 && to.length === 1 && to[0] !== 'town' ? (byTheRoad(level) ?? undefined) : undefined }\n"}
+]

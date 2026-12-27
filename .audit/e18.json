@@ -1,0 +1,8 @@
+[
+{"f":"src/contract/ownHands.ts","a":"'kiosk' | 'cage' | 'machine'\n","b":"'kiosk' | 'cage' | 'machine' | 'bin'\n"},
+{"f":"src/core/view/ownHands.ts","a":"cupboard: 'take', gunRack: 'take',","b":"cupboard: 'take', bin: 'take', gunRack: 'take',"},
+{"f":"src/core/view/sounds.ts","a":"cupboard: 'aid.lid', gunRack:","b":"cupboard: 'aid.lid', bin: 'aid.lid', gunRack:"},
+{"f":"src/core/breach/locked.ts","a":"'kiosk', 'cage', 'machine'])","b":"'kiosk', 'cage', 'machine', 'bin'])"},
+{"f":"src/core/breach/shutThings.ts","a":"{ id: /^land:.*prop\\.ices/, what: 'kiosk', high: 1.55 },\n","b":"{ id: /^land:.*prop\\.ices/, what: 'kiosk', high: 1.55 }, { id: /^land:.*prop\\.bin/, what: 'bin', high: 0.95 },\n"},
+{"f":"tools/play/dead.ts","a":"'prop.crate': 'hand',","b":"'prop.bin': 'hand', 'prop.crate': 'hand',"}
+]

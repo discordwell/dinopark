@@ -1,0 +1,4 @@
+[
+{"f":"src/core/breach/unasked.test.ts","a":"    const found = referencePark('compact'), laid = withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } })\n    const unasked","b":"    const laid = hallOf(hall)\n    const unasked"},
+{"f":"src/core/breach/unasked.test.ts","a":"const nights = new Map<HeartId, BreachAct>()\n","b":"const nights = new Map<HeartId, BreachAct>()\n/** The compact park as the area `hall` of a journey, as it is laid. */\nconst hallOf = (hall: HeartId): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }\n"}
+]

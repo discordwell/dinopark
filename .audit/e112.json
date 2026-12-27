@@ -1,0 +1,4 @@
+[
+{"f":"src/core/data/land.ts","a":"mouth: { before: 2.4, in: 0.9, beside: 1.2 }","b":"mouth: { before: 3, in: 0.9, beside: 3 }"},
+{"f":"src/core/land/ground.ts","a":"for (let k = 0; k <= 12; k++)","b":"for (let k = 0; k <= 20; k++)"}
+]

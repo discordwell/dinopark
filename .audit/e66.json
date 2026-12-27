@@ -1,0 +1,6 @@
+[
+{"f":"src/contract/room.ts","a":"export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | /** One of his men has said that he is still there: once for each time (breach/menHeard.ts). */ 'men'\n","b":"export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'\n"},
+{"f":"src/core/view/speech.ts","a":"        if (e.what === 'men') break\n","b":""},
+{"f":"tools/play/ways.ts","a":"  const row = (ended_: string | null) => ({ by,","b":"  /** The minute of the night, and the leg, in which one of his men was heard of (menHeard.ts). */\n  const men: string[] = []\n  const row = (ended_: string | null) => ({ menHeard: men, by,"},
+{"f":"tools/play/ways.ts","a":"      if (e.kind === 'mended') n.dressed++\n","b":"      if (e.kind === 'mended') n.dressed++\n      if (e.kind === 'manHeard') men.push(`${(ticks / TICK_HZ / 60).toFixed(1)} ${name(act)}`)\n"}
+]

@@ -1,0 +1,655 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/user/homejobs/tree-cc4c49f60899[39m
+
+ [32m✓[39m [30m[43m node [49m[39m tools/play/look.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 22035[2mms[22m[39m
+   [32m✓[39m the look says only what the page shows [2m(7)[22m
+     [33m[2m✓[22m[39m speaks of a strike only where the page draws its claw, of the red wash where it shows, and of no caption[33m 14391[2mms[22m[39m
+     [33m[2m✓[22m[39m reads on the map only what the page inks: no blue ink, route, wake, men, packs, territory or broken pens[33m 1494[2mms[22m[39m
+     [33m[2m✓[22m[39m sees a station over the jeep parked beside it[33m 1259[2mms[22m[39m
+     [33m[2m✓[22m[39m sees by the rules' own line of sight, each blocker as tall as it is drawn[33m 940[2mms[22m[39m
+     [33m[2m✓[22m[39m names the fence ahead that a walk then stops at, and nothing behind you[33m 1376[2mms[22m[39m
+     [33m[2m✓[22m[39m names the side of the shelter's door, as the level has it[33m 1120[2mms[22m[39m
+     [33m[2m✓[22m[39m marks on the map the water that stops you, and only that[33m 1450[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/same-bits.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 33873[2mms[22m[39m
+   [32m✓[39m the rules ask Math for nothing whose last bit the engine picks [2m(3)[22m
+     [33m[2m✓[22m[39m making the six pinned levels[33m 3124[2mms[22m[39m
+     [33m[2m✓[22m[39m a whole night of the scripted first-timer's on the compact park[33m 7557[2mms[22m[39m
+     [33m[2m✓[22m[39m the proof's run r2, day to ending[33m 4445[2mms[22m[39m
+   [32m✓[39m the rules' order never rests on the engine's sort [2m(2)[22m
+     [33m[2m✓[22m[39m making the six pinned levels[33m 6474[2mms[22m[39m
+     [33m[2m✓[22m[39m the proof's run r2, day to ending[33m 12272[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/words.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 80020[2mms[22m[39m
+   [32m✓[39m the words check [2m(6)[22m
+     [33m[2m✓[22m[39m shows the map's night no word nobody has judged[33m 348[2mms[22m[39m
+[90mstdout[2m | src/core/testing/referenceParks.test.ts[2m > [22m[2mthe reference park compact[2m > [22m[2mcuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door
+[22m[39mreference park compact, the skilled player: escape, 17.5 min, 2657 m, 0 player deaths, 0 of the detail dead
+reference park compact, the firstTimer player: escape, 11.7 min, 1782 m, 0 player deaths, 1 of the detail dead
+
+[90mstdout[2m | src/core/testing/referenceParks.test.ts[2m > [22m[2mthe reference park sprawling[2m > [22m[2mcuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door
+[22m[39mreference park sprawling, the skilled player: escape, 9.7 min, 1564 m, 0 player deaths, 0 of the detail dead
+reference park sprawling, the firstTimer player: escape, 12.4 min, 1692 m, 0 player deaths, 1 of the detail dead
+
+ [32m✓[39m [30m[43m node [49m[39m tools/play/night.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 109151[2mms[22m[39m
+   [32m✓[39m the night harness [2m(4)[22m
+     [33m[2m✓[22m[39m writes byte-identical transcripts for thirty acts sent to two servers at once[33m 5516[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the same summary for the same acts on the same park and seed[33m 17628[2mms[22m[39m
+     [33m[2m✓[22m[39m steps a twenty-minute night of waits in under a minute of its own time[33m 9534[2mms[22m[39m
+     [33m[2m✓[22m[39m turns words into actions that take effect a reaction after the look[33m 1085[2mms[22m[39m
+   [32m✓[39m the scripted night player through the harness [2m(4)[22m
+     [33m[2m✓[22m[39m plays the same night on compact as it does driving the core[33m 23798[2mms[22m[39m
+     [33m[2m✓[22m[39m plays the same night on sprawling as it does driving the core[33m 18478[2mms[22m[39m
+     [33m[2m✓[22m[39m plays the same night on exposed as it does driving the core[33m 18411[2mms[22m[39m
+     [33m[2m✓[22m[39m plays the same night on the map's night as it does driving the core[33m 14697[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/look/follow.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 33638[2mms[22m[39m
+   [32m✓[39m the V stands only where something can be done [2m(8)[22m
+     [33m[2m✓[22m[39m on compact, within a metre of where a person can stand and have E or a door answer[33m 1254[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed, within a metre of where a person can stand and have E or a door answer[33m 1074[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling, within a metre of where a person can stand and have E or a door answer[33m 1143[2mms[22m[39m
+     [33m[2m✓[22m[39m on cut, within a metre of where a person can stand and have E or a door answer[33m 772[2mms[22m[39m
+     [33m[2m✓[22m[39m on compact, a walker that follows only the lead never stands under the V with nothing happening, never stops on the way, and ends the night[33m 8492[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed, a walker that follows only the lead never stands under the V with nothing happening, never stops on the way, and ends the night[33m 8132[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling, a walker that follows only the lead never stands under the V with nothing happening, never stops on the way, and ends the night[33m 7790[2mms[22m[39m
+     [33m[2m✓[22m[39m on cut, a walker that follows only the lead never stands under the V with nothing happening, never stops on the way, and ends the night[33m 4980[2mms[22m[39m
+[90mstdout[2m | src/core/testing/referenceParks.test.ts[2m > [22m[2mthe reference park exposed[2m > [22m[2mcuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door
+[22m[39mreference park exposed, the skilled player: escape, 13.1 min, 1951 m, 0 player deaths, 0 of the detail dead
+reference park exposed, the firstTimer player: escape, 10.6 min, 1542 m, 0 player deaths, 1 of the detail dead
+
+ [32m✓[39m [30m[43m node [49m[39m tools/shapes/shapes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/referenceParks.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 65815[2mms[22m[39m
+   [32m✓[39m the reference park compact [2m(3)[22m
+     [33m[2m✓[22m[39m cuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door[33m 22740[2mms[22m[39m
+   [32m✓[39m the reference park sprawling [2m(3)[22m
+     [33m[2m✓[22m[39m cuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door[33m 22245[2mms[22m[39m
+   [32m✓[39m the reference park exposed [2m(3)[22m
+     [33m[2m✓[22m[39m cuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door[33m 19024[2mms[22m[39m
+   [33m[2m✓[22m[39m carries the coat its cared-for animal was painted by day to the night of compact[33m 332[2mms[22m[39m
+   [33m[2m✓[22m[39m carries the coat its cared-for animal was painted by day to the night of sprawling[33m 505[2mms[22m[39m
+   [33m[2m✓[22m[39m carries the coat its cared-for animal was painted by day to the night of exposed[33m 475[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/way-facing.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 15283[2mms[22m[39m
+   [32m✓[39m round three, step 1: control comes back facing the way on [2m(9)[22m
+     [33m[2m✓[22m[39m compact seed 1[33m 1766[2mms[22m[39m
+     [33m[2m✓[22m[39m compact seed 2[33m 1556[2mms[22m[39m
+     [33m[2m✓[22m[39m compact seed 3[33m 1743[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling seed 1[33m 1966[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling seed 2[33m 1673[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling seed 3[33m 1698[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed seed 1[33m 1710[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed seed 2[33m 1595[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed seed 3[33m 1573[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/headlong.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 17434[2mms[22m[39m
+   [32m✓[39m the headlong walker (R213) and the ways out of a ground (R214) [2m(9)[22m
+     [33m[2m✓[22m[39m is held where the player stood on compact before R214, five minutes against the ground's fence, and walks out after it[33m 3065[2mms[22m[39m
+     [33m[2m✓[22m[39m is held where the player stood on exposed before R214, five minutes against the ground's fence, and walks out after it[33m 3781[2mms[22m[39m
+     [33m[2m✓[22m[39m from every cell of every fenced ground of compact to every ringed place, held at a ground's fence no longer than the floor[33m 1883[2mms[22m[39m
+     [33m[2m✓[22m[39m from every cell of every fenced ground of sprawling to every ringed place, held at a ground's fence no longer than the floor[33m 2786[2mms[22m[39m
+     [33m[2m✓[22m[39m from every cell of every fenced ground of exposed to every ringed place, held at a ground's fence no longer than the floor[33m 2101[2mms[22m[39m
+     [33m[2m✓[22m[39m every gate built in a ground's fence is a way through: nothing stands in its gap (compact)[33m 697[2mms[22m[39m
+     [33m[2m✓[22m[39m every gate built in a ground's fence is a way through: nothing stands in its gap (sprawling)[33m 949[2mms[22m[39m
+     [33m[2m✓[22m[39m every gate built in a ground's fence is a way through: nothing stands in its gap (exposed)[33m 1005[2mms[22m[39m
+     [33m[2m✓[22m[39m every gate built in a ground's fence is a way through: nothing stands in its gap (10)[33m 1163[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/level-pins.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 2670[2mms[22m[39m
+   [32m✓[39m the six places generate the same level (round twenty-one, step 5) [2m(6)[22m
+     [33m[2m✓[22m[39m compact at seed 1[33m 506[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling at seed 1[33m 490[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed at seed 1[33m 424[2mms[22m[39m
+     [33m[2m✓[22m[39m thin at seed 1[33m 440[2mms[22m[39m
+     [33m[2m✓[22m[39m rich at seed 1[33m 419[2mms[22m[39m
+     [33m[2m✓[22m[39m fenced at seed 1[33m 390[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/night-growls.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 24106[2mms[22m[39m
+   [32m✓[39m tools/night-growls.ts [2m(6)[22m
+     [33m[2m✓[22m[39m compact 10, the first-timer: every bite after its growl's full seconds, none in a rest, no empty growl[33m 14289[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling 1, the first-timer: every bite after its growl's full seconds, none in a rest, no empty growl[33m 9815[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/proof/run.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 7921[2mms[22m[39m
+   [32m✓[39m the proof's player in Node [2m(2)[22m
+     [33m[2m✓[22m[39m r1: plays seed 1 from the seed act to the ending, and its transcript replays to the same state[33m 4609[2mms[22m[39m
+     [33m[2m✓[22m[39m r2: on seed 3 the player reaches every relay it walks to, and ends in under 4,000 moves[33m 3308[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/islands.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 6887[2mms[22m[39m
+   [32m✓[39m the twenty islands at the cut [2m(2)[22m
+     [33m[2m✓[22m[39m are twenty seeds, each of the six players on three or four, each cut on its own seed and player alone[33m 3507[2mms[22m[39m
+     [33m[2m✓[22m[39m choose the three reference islands among them, and each is as its line says[33m 3378[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/play/batch.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 40848[2mms[22m[39m
+   [32m✓[39m the batch runner [2m(4)[22m
+     [33m[2m✓[22m[39m plays a scripted player's night as it plays driving the core, and the table counts it[33m 24516[2mms[22m[39m
+     [33m[2m✓[22m[39m stops a night a policy never ends at the minutes given, and gives the same row twice[33m 4824[2mms[22m[39m
+     [33m[2m✓[22m[39m plays a night with every rack empty on the rounds the player starts with, and counts the minutes dry[33m 11506[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/night-measure.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 20161[2mms[22m[39m
+   [32m✓[39m the oracle [2m(3)[22m
+     [33m[2m✓[22m[39m a night measured is the night played bare, tick for tick, and the same night twice[33m 13622[2mms[22m[39m
+     [33m[2m✓[22m[39m twenty nights of the compact park differ in what the dice decide, on one park built once[33m 6536[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/waits.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/said-whole.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/pack-played.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 9631[2mms[22m[39m
+   [32m✓[39m tools/pack-played.ts [2m(1)[22m
+     [33m[2m✓[22m[39m reads a scripted night under the second fight to pack-fight.ts's own counts, a row a tick and as the page keeps it at 5 ticks a frame[33m 9630[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/play/quiet.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 6307[2mms[22m[39m
+   [32m✓[39m the measure (tools/play/quiet.ts) [2m(1)[22m
+     [33m[2m✓[22m[39m hears the pair that feeds by compact's door in a lost player's first two minutes, and counts the night[33m 6301[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/sound/meter.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 304[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/night-strikes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4584[2mms[22m[39m
+   [32m✓[39m the opening for a hesitant player [2m(2)[22m
+     [33m[2m✓[22m[39m compact: out by the third try, each catch seen[33m 1289[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: out by the third try, each catch seen[33m 1116[2mms[22m[39m
+   [32m✓[39m the opening catches no one more than twice [2m(2)[22m
+     [33m[2m✓[22m[39m dawdle: out by the third try, each catch seen[33m 1067[2mms[22m[39m
+     [33m[2m✓[22m[39m glance: out by the third try, each catch seen[33m 1111[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/rack-way.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 4705[2mms[22m[39m
+   [32m✓[39m a scripted player with rounds in hand takes only the racks on its way [2m(1)[22m
+     [33m[2m✓[22m[39m the thin island at seed 2: the first-timer pulls its third job inside five minutes and walks under 2 km[33m 4704[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/sound/tune-report.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/play/wayNights.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 38567[2mms[22m[39m
+   [32m✓[39m the scripted first-timer gets out on the map's night [2m(3)[22m
+     [33m[2m✓[22m[39m compact 7[33m 11619[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling 1[33m 12697[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed 1[33m 14247[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/vagueNeverWrong.built1.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 128682[2mms[22m[39m
+   [32m✓[39m the map's night is vague, never wrong, on the built parks (1 of 2) [2m(1)[22m
+     [33m[2m✓[22m[39m every park[33m 128678[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/vagueNeverWrong.built2.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 128600[2mms[22m[39m
+   [32m✓[39m the map's night is vague, never wrong, on the built parks (2 of 2) [2m(1)[22m
+     [33m[2m✓[22m[39m every park[33m 128598[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/proof/pagePointer.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/vagueNeverWrong.reference.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 27910[2mms[22m[39m
+   [32m✓[39m the map's night is vague, never wrong, on the reference parks [2m(3)[22m
+     [33m[2m✓[22m[39m compact: a whole night[33m 7597[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: a whole night[33m 11574[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: a whole night[33m 8737[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/way-pockets.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 9362[2mms[22m[39m
+   [32m✓[39m no pocket with no way back, under the map's night [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 3289[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 3203[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 2868[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/pack-fight.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 18326[2mms[22m[39m
+   [32m✓[39m tools/pack-fight.ts [2m(2)[22m
+     [33m[2m✓[22m[39m a stranded night at a station door ends under the second fight, and passes the check[33m 7790[2mms[22m[39m
+     [33m[2m✓[22m[39m a dry player with a rack left and followers goes for the rack and does not turn on the spot[33m 10534[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/cut.seed2.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 154465[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of careful on seed 2 starts a night the skilled player ends[33m 38082[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of thrillSeeker on seed 2 starts a night the skilled player ends[33m 39706[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of twistAware on seed 2 starts a night the skilled player ends[33m 50592[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerLinear on seed 2 starts a night the skilled player ends[33m 13415[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerSprawling on seed 2 starts a night the skilled player ends[33m 12665[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/cut.seed3.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 179634[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of careful on seed 3 starts a night the skilled player ends[33m 36463[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of thrillSeeker on seed 3 starts a night the skilled player ends[33m 52371[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of twistAware on seed 3 starts a night the skilled player ends[33m 57904[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerLinear on seed 3 starts a night the skilled player ends[33m 16293[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerSprawling on seed 3 starts a night the skilled player ends[33m 16600[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m tools/play/guide.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/cut.seed1.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 200501[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of careful on seed 1 starts a night the skilled player ends[33m 19964[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of thrillSeeker on seed 1 starts a night the skilled player ends[33m 57319[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of twistAware on seed 1 starts a night the skilled player ends[33m 69070[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerLinear on seed 1 starts a night the skilled player ends[33m 26312[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerSprawling on seed 1 starts a night the skilled player ends[33m 27833[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/marks.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/actors.test.ts [2m([22m[2m38 tests[22m[2m)[22m[33m 3842[2mms[22m[39m
+   [32m✓[39m the night animals [2m(38)[22m
+     [33m[2m✓[22m[39m turns one that has given you up from you in Astra's give-up where it stood, its eyes out by her frame 18, and it looks back once going[33m 349[2mms[22m[39m
+     [33m[2m✓[22m[39m hands look the man on the frame his scene crosses each of his shots, once each, and none for a shot past when the page opened[33m 2370[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/hud.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/save.test.ts [2m([22m[2m39 tests[22m[2m)[22m[33m 1595[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/fbScene.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 614[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/land.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 642[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/mapFace.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/pencilOrder.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/hurt.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/horror/horror.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 26704[2mms[22m[39m
+   [32m✓[39m an animal of its own in the dark (R307) [2m(9)[22m
+     [33m[2m✓[22m[39m draws a stegosaurus with every crown and all else in as many pieces as a plain one, and whole as it moves[33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m draws a diplodocus with every crown and all else in as many pieces as a plain one, and whole as it moves[33m 318[2mms[22m[39m
+     [33m[2m✓[22m[39m draws a dilophosaurus with every crown and all else in as many pieces as a plain one, and whole as it moves[33m 347[2mms[22m[39m
+     [33m[2m✓[22m[39m draws a tyrannosaurus with every crown and all else in as many pieces as a plain one, and whole as it moves[33m 323[2mms[22m[39m
+   [32m✓[39m the horror look [2m(16)[22m
+     [33m[2m✓[22m[39m hangs the name he gave each animal on its pen: its deck, and its gate where that still stands, as the printed map calls it[33m 14068[2mms[22m[39m
+   [33m[2m✓[22m[39m a prowling hunter's body says what it is doing: head level as it walks, up to listen, low on your track, at the ground on your scent[33m 308[2mms[22m[39m
+   [33m[2m✓[22m[39m the look reads the ground the feet walk on, and knows its roofs[33m 3781[2mms[22m[39m
+   [33m[2m✓[22m[39m finds the roof you stand under among what the night draws, so no rain falls inside a station[33m 4539[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/job.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 23612[2mms[22m[39m
+   [32m✓[39m the horn on a reference park, through the view (round six) [2m(3)[22m
+     [33m[2m✓[22m[39m compact: a job's blasts are its packs, 4 s apart, and each blast's pack answers[33m 2481[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: a job's blasts are its packs, 4 s apart, and each blast's pack answers[33m 2558[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: a job's blasts are its packs, 4 s apart, and each blast's pack answers[33m 2272[2mms[22m[39m
+   [32m✓[39m the roll call by count (sound eight) [2m(3)[22m
+     [33m[2m✓[22m[39m compact: one answer for each man with you at the door, and the open channel only for one taken[33m 748[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: one answer for each man with you at the door, and the open channel only for one taken[33m 1343[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: one answer for each man with you at the door, and the open channel only for one taken[33m 1122[2mms[22m[39m
+   [32m✓[39m a step that goes nowhere, by ear (sound eight) [2m(9)[22m
+     [33m[2m✓[22m[39m against a wall, a bump; against the water, a wade; in the open, neither[33m 4004[2mms[22m[39m
+     [33m[2m✓[22m[39m against a held pen's shut gate, the gate rattling on its latch (sound fourteen), and against its fence a wire fence shaking (R213)[33m 2564[2mms[22m[39m
+     [33m[2m✓[22m[39m against groundFence:24:390:420, step.bump.fence: "a wire fence shaking"[33m 1076[2mms[22m[39m
+     [33m[2m✓[22m[39m against groundFence:24:gate:420:a, step.bump.fence: "a wire fence shaking"[33m 1085[2mms[22m[39m
+     [33m[2m✓[22m[39m against lab:wall:0, step.bump.wall: "a shoulder against a wall"[33m 1013[2mms[22m[39m
+     [33m[2m✓[22m[39m against stationBody:12#0, step.bump.wall: "a shoulder against a wall"[33m 990[2mms[22m[39m
+     [33m[2m✓[22m[39m against body:post:lamp:3, step.bump.post: "a knock against a post"[33m 1216[2mms[22m[39m
+     [33m[2m✓[22m[39m against glass:4:0, step.bump.glass: "a palm on glass"[33m 1128[2mms[22m[39m
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at islandcut=thin&attack=door
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at islandcut=rich&attack=door
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at islandcut=fenced&attack=door
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at islandcut=thin&attack=1
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at park=compact&attack=door
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at park=sprawling&attack=1
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at park=exposed&attack=door&way=map&night=one
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station, a station, a station.
+
+[90mstdout[2m | src/game/app/testDoor.test.ts[2m > [22m[2mthe test door[2m > [22m[2mopens the one night at park=compact&attack=door&fight=wound&way=arrow
+[22m[39mTest door: the park lacked what the night needs, so it added a station, a station, a station, a station, a station, a station.
+
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/lastDay.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 88309[2mms[22m[39m
+   [32m✓[39m its way [2m(4)[22m
+     [33m[2m✓[22m[39m has the last of them stop where nothing high stands before it[33m 51875[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/scene.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 4773[2mms[22m[39m
+   [33m[2m✓[22m[39m hears one that was bred deep as deep at night as in its pen, and one nobody bred as its kind (R307)[33m 4296[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/mapNight.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 54496[2mms[22m[39m
+   [32m✓[39m the map night draws nothing that points the way [2m(3)[22m
+     [33m[2m✓[22m[39m compact: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on[33m 5802[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on[33m 5799[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on[33m 5767[2mms[22m[39m
+   [32m✓[39m the one prompt: the folded map [2m(1)[22m
+     [33m[2m✓[22m[39m shows while an objective is new and the map not raised since, and is gone the moment the map is raised[33m 3525[2mms[22m[39m
+   [32m✓[39m with the map up the gun is lowered [2m(1)[22m
+     [33m[2m✓[22m[39m and no sight stands over the paper[33m 3436[2mms[22m[39m
+   [32m✓[39m the map night's own places stand where the level puts them [2m(3)[22m
+     [33m[2m✓[22m[39m compact: the booth, both wrecks and the town's gate, shut until it opens; none on today's night[33m 4473[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: the booth, both wrecks and the town's gate, shut until it opens; none on today's night[33m 5300[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: the booth, both wrecks and the town's gate, shut until it opens; none on today's night[33m 5128[2mms[22m[39m
+   [32m✓[39m the map night's pistol in the hands (art/checkpoint) [2m(1)[22m
+     [33m[2m✓[22m[39m the pistol and its hands play one clip; dry its slide stays back; hurt the hands are the hurt pistol hands; the map up is the night sheet alone[33m 4873[2mms[22m[39m
+   [32m✓[39m the first hurt of a save is told once (R181 (3)) [2m(1)[22m
+     [33m[2m✓[22m[39m the line shows from the rules' hurtTold while that first hurt is fresh, and not for a later hurt[33m 1591[2mms[22m[39m
+   [32m✓[39m the paper held up out of the door carries its circle from its first frame [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 2774[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 3089[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 2929[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/sound.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/firePose.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1220[2mms[22m[39m
+   [32m✓[39m the fire pose [2m(3)[22m
+     [33m[2m✓[22m[39m fp.rifle leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick[33m 338[2mms[22m[39m
+   [32m✓[39m the lead's arrow [2m(1)[22m
+     [33m[2m✓[22m[39m is clear of the rifle and the hands at the ready, walking, lowered, aiming, firing and pulling, whichever way it points[33m 427[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/death.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [31m❯[39m [30m[42m vite [49m[39m src/assets/looks/brochure/rooms.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 408[2mms[22m[39m
+   [32m✓[39m a pen's plate below is the one the kit prints on its gate[32m 2[2mms[22m[39m
+[31m   [31m×[31m keeps every piece of the keeper area within its budget, whatever it shows[39m[32m 108[2mms[22m[39m
+   [32m✓[39m a kept turn shows: the wheel and the crank stand at an angle of their own for every share[32m 12[2mms[22m[39m
+   [32m✓[39m keeps the crossing and the exterior within separate budgets[32m 50[2mms[22m[39m
+   [32m✓[39m keeps the six cartridges, the gun and both flares independent on a partially emptied rack[32m 21[2mms[22m[39m
+   [32m✓[39m holds the latch and only kills the alarm at full throw[32m 3[2mms[22m[39m
+   [32m✓[39m contains the whole breathing patient[32m 43[2mms[22m[39m
+   [32m✓[39m animal.velociraptor carries the dose on its ribs and keeps breathing or moving[32m 58[2mms[22m[39m
+   [32m✓[39m animal.dilophosaurus carries the dose on its ribs and keeps breathing or moving[32m 24[2mms[22m[39m
+   [32m✓[39m animal.triceratops carries the dose on its ribs and keeps breathing or moving[32m 12[2mms[22m[39m
+   [32m✓[39m animal.stegosaurus carries the dose on its ribs and keeps breathing or moving[32m 11[2mms[22m[39m
+   [32m✓[39m animal.diplodocus carries the dose on its ribs and keeps breathing or moving[32m 29[2mms[22m[39m
+   [32m✓[39m animal.apex carries the dose on its ribs and keeps breathing or moving[32m 14[2mms[22m[39m
+   [32m✓[39m opens away from the walker on both approaches and leaves a passable opening after a breakout[32m 2[2mms[22m[39m
+   [32m✓[39m matches the two wrists to every dart pose, including a last round without a reload[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/sockets.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/post-scene.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1167[2mms[22m[39m
+   [33m[2m✓[22m[39m aligns both hinges and the missing span with each bay while keeping the platform in bounds[33m 564[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/testDoor.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 113608[2mms[22m[39m
+   [32m✓[39m the test door [2m(20)[22m
+     [33m[2m✓[22m[39m opens the one night at islandcut=thin&attack=door[33m 6711[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at islandcut=rich&attack=door[33m 5329[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at islandcut=fenced&attack=door[33m 4535[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at islandcut=thin&attack=1[33m 4053[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at park=compact&attack=door[33m 5069[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at park=sprawling&attack=1[33m 4228[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at park=exposed&attack=door&way=map&night=one[33m 5129[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the one night at park=compact&attack=door&fight=wound&way=arrow[33m 4635[2mms[22m[39m
+     [33m[2m✓[22m[39m B brings the night to the park as it stands, and its morning is the next dawn on the clock[33m 934[2mms[22m[39m
+     [33m[2m✓[22m[39m says what it added to a park for the night, never where (proofj, finding 25), and only to the console[33m 4429[2mms[22m[39m
+     [33m[2m✓[22m[39m puts no words on the game's screen at any address the test page links, its keys pressed[33m 56007[2mms[22m[39m
+     [33m[2m✓[22m[39m has the test page say what each reference park's and island's night adds, as the night adds it[33m 5476[2mms[22m[39m
+     [33m[2m✓[22m[39m ends a night the morning follows on a card with no sale, share, saves or survivors[33m 695[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the morning of compact with exactly the pens its night reports broken, boarded[33m 1402[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the morning of sprawling with exactly the pens its night reports broken, boarded[33m 2132[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the morning of exposed with exactly the pens its night reports broken, boarded[33m 1868[2mms[22m[39m
+     [33m[2m✓[22m[39m mends a bell-cut morning's broken pens in their turns as the open park's days run (R138)[33m 902[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/front-back.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 285[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/tech/input.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/checkpoint.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 266[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/bodies/bodies.test.ts [2m([22m[2m46 tests[22m[2m)[22m[33m 2845[2mms[22m[39m
+   [32m✓[39m an animal of its own [2m(46)[22m
+     [33m[2m✓[22m[39m twenty different animals cost what twenty alike do[33m 1220[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-read.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/held.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/coming.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 10756[2mms[22m[39m
+   [32m✓[39m a strike heard coming (sound nine) [2m(6)[22m
+     [33m[2m✓[22m[39m hears the opening's raptor coming for its whole second in your frame before every catch[33m 1985[2mms[22m[39m
+     [33m[2m✓[22m[39m hears an animal coming at you only while it stands in your frame and is within its lead of the strike, rising to it[33m 751[2mms[22m[39m
+     [33m[2m✓[22m[39m hears the opening's raptor where the view draws it, every tick[33m 2114[2mms[22m[39m
+     [33m[2m✓[22m[39m hears the raptor hit the shut door as the raptor, where it is[33m 1623[2mms[22m[39m
+     [33m[2m✓[22m[39m voices the opening's blow, tear, roar and death as the animals that make them, where they are[33m 3569[2mms[22m[39m
+   [32m✓[39m a large animal walking home hurt (sound nine) [2m(1)[22m
+     [33m[2m✓[22m[39m limps while it is damaged, resting or charging, and not before it is hurt[33m 709[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/lettering.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 2030[2mms[22m[39m
+   [32m✓[39m a box sign's word from its diagonal, 26 m out [2m(1)[22m
+     [33m[2m✓[22m[39m prints AIRFIELD whole on one face in nearly every phase of the print, where letters of one width did in two of three[33m 1891[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/day-loose.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 92[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-core.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 724[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves order, repeated silhouettes and empty holes in one shell with a clear stair[33m 314[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/mammoth.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 338[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/mapKey.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2892[2mms[22m[39m
+   [32m✓[39m the map key under the map night [2m(7)[22m
+     [33m[2m✓[22m[39m a press raises the map and it stays up after the key is let go; the next press lowers it and the gun comes back[33m 640[2mms[22m[39m
+     [33m[2m✓[22m[39m today's night keeps the hold: let go, the map is down[33m 1624[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/heldMap.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 221[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/testing/cut.seed4.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 232086[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of careful on seed 4 starts a night the skilled player ends[33m 49456[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of thrillSeeker on seed 4 starts a night the skilled player ends[33m 55113[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of twistAware on seed 4 starts a night the skilled player ends[33m 77216[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerLinear on seed 4 starts a night the skilled player ends[33m 25835[2mms[22m[39m
+   [33m[2m✓[22m[39m the cut at a dozen moments of followerSprawling on seed 4 starts a night the skilled player ends[33m 24462[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/day-pen.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 903[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/pack.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 699[2mms[22m[39m
+   [32m✓[39m sound twelve: the second fight by ear [2m(6)[22m
+     [33m[2m✓[22m[39m an animal is heard following exactly while its pair keeps its distance[33m 679[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/stun.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1003[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/isleView.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 200[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/wayOut.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1322[2mms[22m[39m
+   [32m✓[39m sound eight, R152: the way out heard [2m(4)[22m
+     [33m[2m✓[22m[39m is heard over the shelter, where the view stands the helicopter, once every relay is on, and not before[33m 487[2mms[22m[39m
+     [33m[2m✓[22m[39m says how long you have been boarding, from the tick it began, and nothing before[33m 433[2mms[22m[39m
+     [33m[2m✓[22m[39m is heard where the screen flies the helicopter, on the line chosen from where you stood and faced, down to the pad[33m 394[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-turns.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 666[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/signs.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/island-night.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1105[2mms[22m[39m
+   [33m[2m✓[22m[39m leaves the eager catalogue alone and builds finite night pieces[33m 774[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/exhibits.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 862[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/second-fight.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 749[2mms[22m[39m
+   [33m[2m✓[22m[39m animal.dilophosaurus keeps a foot on grade throughout both versions of the gestures[33m 306[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-reads.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1501[2mms[22m[39m
+   [33m[2m✓[22m[39m animal.velociraptor clears the saved eye, including the frill and every toe between shot and launch[33m 385[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/speech.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 184[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/herd.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 618[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/hisOwn.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 204[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/hooks.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/morning.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 162[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/checkpoint.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 4743[2mms[22m[39m
+   [32m✓[39m the checkpoint's scene, staged (R179 (2)) [2m(14)[22m
+     [33m[2m✓[22m[39m a press of fire as control comes back shows the pistol fire, not the paper held up[33m 4629[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/growl.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/brochure.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1731[2mms[22m[39m
+   [32m✓[39m builder [2m(6)[22m
+     [33m[2m✓[22m[39m registers each file with the shared stock and the listed clips, size and pose contract[33m 885[2mms[22m[39m
+   [32m✓[39m breach [2m(6)[22m
+     [33m[2m✓[22m[39m registers each file with the shared stock and the listed clips, size and pose contract[33m 687[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/island.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 974[2mms[22m[39m
+   [32m✓[39m the day island [2m(5)[22m
+     [33m[2m✓[22m[39m prints the kit in builder stock and fits one far mesh per zone[33m 874[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/zoo.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 325[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/crowd.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 209[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/opening.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 587[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/pack.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 516[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/doors.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 154[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/island-marks.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 375[2mms[22m[39m
+   [33m[2m✓[22m[39m restores the original on single cuts and keeps neighbouring pens independent when batched[33m 337[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/wayout.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 259[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/warning.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 143[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/namesForTheNight.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/areaCards.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/buildings.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 341[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-bodies.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 354[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/save.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 587[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/hurt.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 75[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/paper/onIsle.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 4153[2mms[22m[39m
+   [32m✓[39m the ring on the island’s sheet, off the road [2m(2)[22m
+     [33m[2m✓[22m[39m goes off it about as fast as it does along it, and never jumps[33m 3103[2mms[22m[39m
+     [33m[2m✓[22m[39m points the way he goes, and says when the print has no word for where he is[33m 323[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/truce.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 205[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/render/entities.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/flight.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/heldLog.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1446[2mms[22m[39m
+   [32m✓[39m the night's held sounds, logged for a driver [2m(1)[22m
+     [33m[2m✓[22m[39m each, starting or stopping, says where it is heard from, or that it is at you[33m 1445[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/animals.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 497[2mms[22m[39m
+   [32m✓[39m sound eight, R150: the animals by ear [2m(7)[22m
+     [33m[2m✓[22m[39m an animal with no pack is heard alone, a pack animal with its pack[33m 490[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/raptor-display.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 183[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/night-life.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 260[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/keycaps.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/signals.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/response.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 294[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/pencil.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 22853[2mms[22m[39m
+   [32m✓[39m the pencil is vague and never wrong [2m(3)[22m
+     [33m[2m✓[22m[39m compact: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing[33m 7438[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing[33m 9162[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing[33m 6251[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/brass.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/points.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/fx.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 174[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/walkLife.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 973[2mms[22m[39m
+   [32m✓[39m the life beside the walk [2m(6)[22m
+     [33m[2m✓[22m[39m lays it clear of what is built on followerLinear's park[33m 697[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/rackFront.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 125[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/world.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 219[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/pens.test.ts [2m([22m[2m47 tests[22m[2m)[22m[32m 166[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/gameSave.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/company.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2985[2mms[22m[39m
+   [32m✓[39m two of a kind, a pen each [2m(2)[22m
+     [33m[2m✓[22m[39m call to one another over the rail where they see each other: one calls, the other comes and answers[33m 1089[2mms[22m[39m
+     [33m[2m✓[22m[39m do not where a house, a wood or the distance is between them[33m 1025[2mms[22m[39m
+   [33m[2m✓[22m[39m is seen to look out over its fence while it is the next to go, from the moment it is[33m 868[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/framing.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1118[2mms[22m[39m
+   [32m✓[39m the view the builder gives at the end of Series A [2m(8)[22m
+     [33m[2m✓[22m[39m is mostly park for followerLinear: at least 0.25 of the frame, the land off the site at most 0.3[33m 448[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the whole outline of followerLinear one step out[33m 459[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/saveHeard.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1712[2mms[22m[39m
+   [32m✓[39m a man's scene, as a driver hears it [2m(1)[22m
+     [33m[2m✓[22m[39m logs each of its sounds when it is heard, in the scene's order, not all at the moment it began[33m 1711[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/lights.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 165[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/life.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 241[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/left.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/pistolSeen.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 2993[2mms[22m[39m
+   [33m[2m✓[22m[39m shows the pistol in the hands on the long walk, as the rifle is shown[33m 2992[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/order.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/dayPlan.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 140[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/illumination.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/below.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/betweenTicks.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+[90mstdout[2m | src/game/areas/asks.test.ts[2m > [22m[2mthe tower[2m > [22m[2mis one card or one animal away wherever it is asked for, and the animal shown makes it
+[22m[39m{
+  near: [33m3[39m,
+  there: [33m0[39m,
+  ms: [
+      [33m0[39m,   [33m0[39m, [33m59[39m, [33m52[39m, [33m91[39m, [33m76[39m, [33m118[39m,
+    [33m127[39m, [33m197[39m,  [33m0[39m,  [33m0[39m, [33m63[39m, [33m61[39m,  [33m34[39m,
+     [33m50[39m,  [33m22[39m, [33m25[39m, [33m42[39m
+  ]
+}
+
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/asks.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 37662[2mms[22m[39m
+   [32m✓[39m what each heart asks for [2m(2)[22m
+     [33m[2m✓[22m[39m can be had at that hour, and its line says where, on an island played for a week[33m 11203[2mms[22m[39m
+     [33m[2m✓[22m[39m leads somewhere for every one of the wishes there are, the tower aside, from the first hour a heart is ours[33m 1175[2mms[22m[39m
+   [32m✓[39m the tower [2m(2)[22m
+     [33m[2m✓[22m[39m is not asked for on ground where no platform could see three, and what comes after it is[33m 2777[2mms[22m[39m
+     [33m[2m✓[22m[39m is one card or one animal away wherever it is asked for, and the animal shown makes it[33m 22500[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/sight.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/plainAddress.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/arrival.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 107[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/lead.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/control/figures.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 300[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/areas/cliffs/cliffs.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/winded.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 64[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/blood.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 396[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/fetched.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 5054[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/lesson.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/rack.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 465[2mms[22m[39m
+   [33m[2m✓[22m[39m a hut's case on the night with hands of your own shows from every side what is in it: brass over its rim, or a bare plate and no light[33m 388[2mms[22m[39m
+[90mstdout[2m | tools/look-cost.test.ts[2m > [22m[2mholds the builder submissions to the original brochure
+[22m[39mbuilder lab, raptor, 20 compys, five river cells [[2958,1],[2224,7],[7920,7],[616,3]]
+
+[90mstdout[2m | tools/look-cost.test.ts[2m > [22m[2mholds the breach submissions to the original brochure
+[22m[39mbreach lab, raptor, 20 compys, five river cells [[2975,1],[2189,7],[7280,7],[616,3]]
+
+ [32m✓[39m [30m[42m vite [49m[39m tools/look-cost.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 155[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/front/keys.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/coats.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 386[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/gait.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/gives.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 6896[2mms[22m[39m
+   [33m[2m✓[22m[39m sells as many of a herd as he says, for half their price, and gives those back for the same[33m 4130[2mms[22m[39m
+   [33m[2m✓[22m[39m takes for much whatever sends off more than one animal, or more than a tenth of the purse[33m 2758[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/boxPlace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/answers.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 396[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/mapNight.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/kerb.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/ingame.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 173[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/ui.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/isoPointer.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/dayPens.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/shadows.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/bank.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 80[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/lineCard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 23431[2mms[22m[39m
+   [33m[2m✓[22m[39m says of a line that is only drawn what the hand said of it, on the island as in the zoo[33m 12475[2mms[22m[39m
+   [33m[2m✓[22m[39m says which tower of a drawn line is in the way, and of what, when a lane has come under it since (day-2, 2026-12-24)[33m 10954[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/brief.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/paper/ink.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/wayIn.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/roam.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 166[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/exhibits.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/hush.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/rests.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/cutNight.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/figures.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/night.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/partyView.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 192[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/shelter.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 596[2mms[22m[39m
+   [32m✓[39m the shelter door's sockets, from the view to the kit [2m(4)[22m
+     [33m[2m✓[22m[39m sprawling: each pulled job fills the next socket with its shape, the rest stay needed[33m 311[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/move/said.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/exhibits.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/wave.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/voiceNames.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/wading.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 3374[2mms[22m[39m
+   [32m✓[39m your steps [2m(1)[22m
+     [33m[2m✓[22m[39m wade where the water is, and do not on a walk[33m 3372[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/wish.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/paper/hatches.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 470[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/relayHold.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/regulation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/flash.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/tech/loop.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/paper/labels.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 485[2mms[22m[39m
+   [32m✓[39m where names go [2m(2)[22m
+     [33m[2m✓[22m[39m keeps every name off every thing and every other name on a crowded sheet[33m 470[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/glide.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/voice.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/groundNight.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/control/hear.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 80[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/slides.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/eye.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/framed.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 30826[2mms[22m[39m
+   [32m✓[39m a face crosses only for a man the frame held (R160, stranger W n612) [2m(3)[22m
+     [33m[2m✓[22m[39m compact: each of the first saves, still and with W's round into the striker[33m 11387[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: each of the first saves, still and with W's round into the striker[33m 8626[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: each of the first saves, still and with W's round into the striker[33m 10811[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/placeCard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/namesOnTheParks.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/press.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/walls.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 13086[2mms[22m[39m
+   [32m✓[39m the picture and the walls [2m(3)[22m
+     [33m[2m✓[22m[39m agree along a walk between banks[33m 4921[2mms[22m[39m
+     [33m[2m✓[22m[39m agree in the keepers’ rooms and their tunnels[33m 6552[2mms[22m[39m
+     [33m[2m✓[22m[39m are read from the art as it is now[33m 1611[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/edgeMark.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/tells.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/walk.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/soundMarks.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/atGlass.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 12330[2mms[22m[39m
+   [33m[2m✓[22m[39m no animal walks through the glass that was laid beside it[33m 12328[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/witness.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/tech/builderPointer.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/lampNight.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/eveningCrowd.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 24434[2mms[22m[39m
+   [33m[2m✓[22m[39m is there by the star’s fence at dusk and at one at night, whichever animal has the night, and on no other day[33m 24432[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/front/settings.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/herds.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 144[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/wake.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/rideCard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/arrival.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/panels.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/people.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/speaksBeside.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/ears.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/plan-ways.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/walkNight.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/horror/trueShot.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 5603[2mms[22m[39m
+   [32m✓[39m the picture and the rules have one body [2m(10)[22m
+     [33m[2m✓[22m[39m a dilophosaurus that looks, seen from 0 degrees round at 2 m[33m 849[2mms[22m[39m
+     [33m[2m✓[22m[39m a dilophosaurus that tracks, seen from 0 degrees round at 5 m[33m 549[2mms[22m[39m
+     [33m[2m✓[22m[39m a dilophosaurus that sleeps, seen from 180 degrees round at 10 m[33m 464[2mms[22m[39m
+     [33m[2m✓[22m[39m a dilophosaurus that eats, seen from 45 degrees round at 5 m[33m 666[2mms[22m[39m
+     [33m[2m✓[22m[39m a dilophosaurus that coils, seen from 180 degrees round at 2 m[33m 430[2mms[22m[39m
+     [33m[2m✓[22m[39m a velociraptor that walks, seen from 0 degrees round at 5 m[33m 572[2mms[22m[39m
+     [33m[2m✓[22m[39m a velociraptor that sniffs, seen from 0 degrees round at 5 m[33m 593[2mms[22m[39m
+     [33m[2m✓[22m[39m a velociraptor that sleeps, seen from 90 degrees round at 5 m[33m 475[2mms[22m[39m
+     [33m[2m✓[22m[39m a velociraptor that comes, seen from 0 degrees round at 5 m[33m 518[2mms[22m[39m
+     [33m[2m✓[22m[39m a velociraptor that growls, seen from 90 degrees round at 5 m[33m 480[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/underRoom.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5848[2mms[22m[39m
+   [33m[2m✓[22m[39m a tunnel sounds of steel underfoot and the room of concrete, and both know the hatches overhead[33m 5847[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/cable.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/typedNames.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/groundLabels.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/handNo.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/still.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/manFlash.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/horror/strikes.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/tunnelScene.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 10210[2mms[22m[39m
+   [33m[2m✓[22m[39m a track with glass in it can be drawn from any of its pieces on[33m 10209[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/slid.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/dullClicks.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/twice.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/scene/blink.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/breedWords.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/loose.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/dayOf.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/shelves.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/sound/overEarth.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/builder/letterNote.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/river.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/hearts.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/gateOpen.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/cull.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/horror/lies.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/areasWords.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/fp/opening/sounds.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/app/pageError.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/assets/looks/brochure/built/walls.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/areas/riders.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[42m vite [49m[39m src/game/running/packCard.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 35586[2mms[22m[39m
+   [33m[2m✓[22m[39m closes every row it opens, and has one for each animal with its own crate[33m 20165[2mms[22m[39m
+   [33m[2m✓[22m[39m lays a row out with the same words before it asks and while it does, so that its button stays where it was[33m 15419[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m vite [49m[39m src/assets/looks/brochure/rooms.test.ts[2m > [22mkeeps every piece of the keeper area within its budget, whatever it shows
+[31m[1mAssertionError[22m: keeper.bay 0 draws: expected 10 to be less than or equal to 8[39m
+[36m [2m❯[22m src/assets/looks/brochure/rooms.test.ts:[2m63:43[22m[39m
+    [90m 61|[39m     [35mif[39m (process[33m.[39menv[33m.[39m[33mLOOK_COSTS[39m) [35mcontinue[39m
+    [90m 62|[39m     expect(cost[0], `${name} ${v} triangles`).toBeLessThanOrEqual(face…
+    [90m 63|[39m     [34mexpect[39m(cost[[34m1[39m][33m,[39m [32m`[39m[36m${[39mname[36m}[39m[32m [39m[36m${[39mv[36m}[39m[32m draws`[39m)[33m.[39m[34mtoBeLessThanOrEqual[39m(calls)
+    [90m   |[39m                                           [31m^[39m
+    [90m 64|[39m     [34mexpect[39m(cost[[34m2[39m][33m,[39m [32m`[39m[36m${[39mname[36m}[39m[32m [39m[36m${[39mv[36m}[39m[32m lamps`[39m)[33m.[39m[34mtoBe[39m(lights)
+    [90m 65|[39m     a[33m.[39m[34mdispose[39m()
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m248 passed[39m[22m[90m (249)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1666 passed[39m[22m[90m (1667)[39m
+[2m   Start at [22m 23:07:20
+[2m   Duration [22m 892.03s[2m (tests 86%, import 14%, transform 1%)[22m
+

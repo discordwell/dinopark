@@ -1,0 +1,2 @@
+{"way":"skies","seed":"3","ended":"town","minutes":61.5,"hurts":1,"again":0,"fired":10,"passes":31,"close":11,"longest":376,"hears":478,"hunts":8,"shaken":8,"alone":160,"kills":0,"took":{"rounds":19,"roll":1},"left":{"revolver":6,"rifle":4,"loose":19,"roll":0,"dead":0}}
+{"way":"sky","seed":"3","ended":"town","minutes":61.8,"hurts":7,"again":0,"fired":7,"passes":25,"close":8,"longest":419,"hears":420,"hunts":6,"shaken":6,"alone":160,"kills":0,"took":{"rounds":20,"roll":4},"left":{"revolver":6,"rifle":3,"loose":24,"roll":0,"dead":0}}

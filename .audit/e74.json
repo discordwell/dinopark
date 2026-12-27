@@ -1,0 +1,4 @@
+[
+{"f":"src/level/geometry.ts","a":"      wall(`signBoard:station:${s}`, onHut(c, turn, w - r.half + r.depth / 2, w / 2), onHut(c, turn, w + r.half - r.depth / 2, w / 2), r.depth, false)\n","b":"      // Summed in the order it always was, so that a night whose huts look south is the same to the bit (tools/level-pins.test.ts).\n      const at = onHut(c, turn, w, w / 2), by = hutStep(turn, 1, 0)\n      wall(`signBoard:station:${s}`, { x: at.x - r.half * by.x + (r.depth / 2) * by.x, z: at.z - r.half * by.z + (r.depth / 2) * by.z }, { x: at.x + r.half * by.x - (r.depth / 2) * by.x, z: at.z + r.half * by.z - (r.depth / 2) * by.z }, r.depth, false)\n"},
+{"f":"src/level/geometry.ts","a":"import { hutBox, onHut } from './hutTurn.ts'","b":"import { hutBox, hutStep, onHut } from './hutTurn.ts'"}
+]

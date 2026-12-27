@@ -1,0 +1,17 @@
+held: island ../../local-play/far-9/kept/evening.json, landing, steps:road:0:3:up:13 foot 302.5, 204.6, from 135 degrees off its way up, 3 m, for the steps 0.45 m up, at 303.28, 203.05, 1.93 m short: edge:N deck:walk:N:N:N under:walk:N:N:leg:Nb
+held: island ../../local-play/far-9/kept/evening.json, landing, steps:road:0:3:up:13 foot 302.5, 204.6, from 135 degrees off its way up, 3 m, for the steps 1.1 m up, at 303.28, 203.08, 2.34 m short: edge:N deck:walk:N:N:N under:walk:N:N:leg:Nb
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 90 degrees off its way up, 1.6 m, for the steps 1.1 m up, at 540.35, 246.85, 1.52 m short: rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 67.5 degrees off its way up, 2.2 m, for the steps 1.1 m up, at 540.35, 246.85, 1.52 m short: rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 90 degrees off its way up, 2.2 m, for the steps 1.1 m up, at 540.35, 246.85, 1.52 m short: rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 135 degrees off its way up, 2.2 m, for the steps 1.1 m up, at 541.51, 247.43, 1.96 m short: edge:N rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 67.5 degrees off its way up, 3 m, for the steps 1.1 m up, at 540.34, 246.85, 1.52 m short: rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 90 degrees off its way up, 3 m, for the steps 1.1 m up, at 540.35, 246.85, 1.52 m short: rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 135 degrees off its way up, 3 m, for the steps 1.1 m up, at 541.52, 247.44, 1.96 m short: edge:N rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 90 degrees off its way up, 2.2 m, for the steps 1.8 m up, at 540.00, 246.69, 1.55 m short: rails:steps:road:N:N:up:N:N rails:steps:road:N:N:up:N:right:N
+held: island ../../local-play/far-9/kept/evening.json, stables, steps:road:0:12:up:65 foot 540.7, 248.7, from 90 degrees off its way up, 3 m, for the steps 1.8 m up, at 540.00, 246.69, 1.55 m short: rails:steps:road:N:N:up:N:N rails:steps:road:N:N:up:N:right:N
+ways up 63; got on to from every side one can come from: 61; directions 3380, up 3369, held 11
+  9  rails:steps:road:N:N:up:N:right:N
+  4  edge:N
+  2  deck:walk:N:N:N
+  2  under:walk:N:N:leg:Nb
+  2  rails:steps:road:N:N:up:N:N

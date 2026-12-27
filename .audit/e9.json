@@ -1,0 +1,5 @@
+[
+{"f":"src/core/view/firstPersonView.ts","a":"gateUnder: true, gateStill: true,","b":"gateUnder: true, manHeard: true, gateStill: true,"},
+{"f":"src/core/view/sounds.ts","a":"    case 'gateStill':\n","b":"    case 'manHeard':\n    case 'gateStill':\n"},
+{"f":"src/core/view/speech.ts","a":"        if (e.what === 'eye') { out.push(say(e.by === undefined ? 'you.eye' : `eye.${e.by}`, SPEECH.eyeAfter)); break }\n","b":"        if (e.what === 'eye') { out.push(say(e.by === undefined ? 'you.eye' : `eye.${e.by}`, SPEECH.eyeAfter)); break }\n        if (e.what === 'men') break\n"}
+]

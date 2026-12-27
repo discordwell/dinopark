@@ -1,0 +1,5 @@
+[
+{"f":"src/core/view/hallView.ts","a":"export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>,","b":"export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick' | 'young'>,"},
+{"f":"src/core/breach/youngOne.test.ts","a":"import { hallEntities, hallMoments }","b":"import { hallLife, hallMoments }"},
+{"f":"src/core/breach/youngOne.test.ts","a":"hallEntities(level, a.breach,","b":"hallLife(level, a.breach,"}
+]

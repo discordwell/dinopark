@@ -1,0 +1,3 @@
+[
+{"f":"tools/play/ups.ts","a":"    if ((p.feet ?? 0) > foot[2] + 0.4) { up++; continue }\n","b":"    // Up is so much higher, or so far along it where it is a gentle one.\n    if ((p.feet ?? 0) > foot[2] + 0.4 || (p.at.x - foot[0]) * u.x + (p.at.z - foot[1]) * u.z > m + 1.2) { up++; continue }\n"}
+]

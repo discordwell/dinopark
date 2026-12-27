@@ -1,0 +1,5 @@
+ok  1058:22:sensible road from safari 7 s
+ok  1058:22:sensible woods 37 s
+ok  1058:22:sensible road from woods 6 s
+152 legs laid, 0 with a place that holds him
+exit 0, legs ok 153, BAD 0, notes 6

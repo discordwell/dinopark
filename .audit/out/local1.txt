@@ -1,0 +1,7 @@
+22:07 src/core/breach/belowClear.test.ts:       Tests  6 passed (6)
+22:09 src/core/breach/hearts.test.ts:       Tests  19 passed (19)
+22:11 src/core/breach/bolted.test.ts:       Tests  6 passed (6)
+22:12 src/core/breach/aid.test.ts:       Tests  8 passed (8)
+22:12 src/core/breach/rack.test.ts:       Tests  5 passed (5)
+22:12 src/core/breach/wayLamps.test.ts:       Tests  5 passed (5)
+22:12 src/core/breach/lie.test.ts:       Tests  36 passed (36)

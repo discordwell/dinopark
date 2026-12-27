@@ -1,0 +1,4 @@
+[
+{"f":"tools/play/dead.ts","a":"a = asked(act, e)\n","b":"a = asked(act, e)\n        if (a === false && args.includes('--which')) console.log(`dead: island ${seed}, ${act.level.road === undefined ? area : `the road out of ${area}`}, ${e.asset} ${e.key} at ${e.at.x.toFixed(1)}, ${e.at.z.toFixed(1)}`)\n"},
+{"f":"tools/play/dead.ts","a":" *   node tools/play/dead.ts <seed>... [--all]\n","b":" *   node tools/play/dead.ts <seed>... [--all] [--which]     --which: each that is dead, and where\n"}
+]

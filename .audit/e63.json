@@ -1,0 +1,5 @@
+[
+{"f":"tools/look/day-unasked.ts","a":"...place(knows.gate), half: 40 }]),","b":"...place(cellOf(xOf(knows.corner) + (FB_SPECIES[knows.species].side >> 1), yOf(knows.corner) + (FB_SPECIES[knows.species].side >> 1))), half: 48 }]),"},
+{"f":"tools/look/day-unasked.ts","a":"import { buildingsOf, doorOf, xOf, yOf }","b":"import { buildingsOf, cellOf, doorOf, xOf, yOf }"},
+{"f":"tools/look/day-unasked.ts","a":"import { CELL_WORLD_METRES as M }","b":"import { FB_SPECIES } from '../../src/core/data/frontBack.ts'\nimport { CELL_WORLD_METRES as M }"}
+]

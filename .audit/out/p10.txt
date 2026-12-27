@@ -1,0 +1,1 @@
+un-pics10 ended with no exit code (killed from outside): what it wrote is not whole, start it again

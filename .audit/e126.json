@@ -1,0 +1,3 @@
+[
+{"f":"src/core/breach/trolley.test.ts","a":"expect(Math.min(...before(end).map((d) => Math.abs(d - c)))).toBeLessThan(0.5)\n","b":"expect(Math.min(...before(end).map((d) => Math.abs(d - c))), 'metres, but for half the trolley').toBeLessThan(1)\n"}
+]

@@ -1,0 +1,5 @@
+[
+{"f":"src/core/breach/atHome.ts","a":"  const up = aloft(level, player), by","b":"  // On his gondola or his coaster's head, or on the feeding deck before it (decks.ts).\n  const up = aloft(level, player) || (player.feet ?? 0) - groundAt(level, player.at) > 1.5, by"},
+{"f":"src/core/data/atHome.ts","a":"  round: { inside: 2.7, seen: 15, goesOut: 13 },","b":"  round: { inside: 4.8, seen: 16, goesOut: 13 },"},
+{"f":"src/core/data/atHome.ts","a":"so far in, its prints seen from so far;","b":"so far in (its ground is dug, and nearer the edge they lie out of his sight), its prints seen from so far;"}
+]

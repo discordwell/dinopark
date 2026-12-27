@@ -1,0 +1,4 @@
+[
+{"f":"src/core/scripted/ownHandsBot.ts","a":"import { distance, sub, type Vec2 } from '../geom/vec2.ts'\n","b":"import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'\n"},
+{"f":"src/core/scripted/ownHandsBot.ts","a":"import { doorstepOf, levelColliders } from '../../level/geometry.ts'\n","b":"import { doorstepOf, levelColliders } from '../../level/geometry.ts'\nimport { hutStep, turnOfHut } from '../../level/hutTurn.ts'\n"}
+]

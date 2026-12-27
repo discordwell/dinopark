@@ -1,0 +1,4 @@
+[
+{"f":"tools/look/unasked-frames.ts","a":", mid = room.room.at, d = Math.hypot(mid.x - at_.x, mid.z - at_.z)\n","b":", mid = room.room.at\n"},
+{"f":"tools/look/unasked-frames.ts","a":"    void d\n","b":""}
+]

@@ -1,0 +1,1036 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/user/homejobs/tree-2f65bb262525[39m
+
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/pack.test.ts [2m([22m[2m30 tests[22m[2m)[22m[33m 2512[2mms[22m[39m
+   [32m✓[39m a pair a station's door refuses [2m(5)[22m
+     [33m[2m✓[22m[39m the second time running gives you up: it stands, seen go it turns, its eyes out, and walks back to its food; then follows again[33m 724[2mms[22m[39m
+     [33m[2m✓[22m[39m once is not enough, nor twice with a coming in between that met no door[33m 312[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/firstPersonView.test.ts [2m([22m[2m78 tests[22m[2m)[22m[33m 3518[2mms[22m[39m
+   [32m✓[39m dark stations [2m(10)[22m
+     [33m[2m✓[22m[39m R88: the man's route runs from the relay that powers the nearest staffed station, to it, to the strongpoint[33m 344[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/fbView.test.ts [2m([22m[2m47 tests[22m[2m)[22m[33m 4731[2mms[22m[39m
+   [32m✓[39m the owner's three lines (R118 (5)) [2m(4)[22m
+     [33m[2m✓[22m[39m "Underwhelmed?" comes when the tyrannosaurus is put in its pen[33m 1040[2mms[22m[39m
+     [33m[2m✓[22m[39m is not said on a park the tyrannosaurus already stood in, whatever the click[33m 640[2mms[22m[39m
+   [32m✓[39m the letter that opens the towers [2m(5)[22m
+     [33m[2m✓[22m[39m is made where the held spot says it opens one[33m 643[2mms[22m[39m
+     [33m[2m✓[22m[39m marks every spot where the held pen opens a tower, and the advisor names a pen that opens one while none stands[33m 309[2mms[22m[39m
+   [32m✓[39m the themed tower on a pen’s card (R148) [2m(3)[22m
+     [33m[2m✓[22m[39m offers the upgrade exactly where the rules would take it, shut while the money is short[33m 750[2mms[22m[39m
+   [32m✓[39m a hungry pen no yard can reach [2m(1)[22m
+     [33m[2m✓[22m[39m is told to move, and the palette does not light the keeper yard[33m 382[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/hits.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 1874[2mms[22m[39m
+   [32m✓[39m 05 rule 3, the state machine: well, hurt, a man's scene, well [2m(18)[22m
+     [33m[2m✓[22m[39m walking into a raptor pack with two men: hurt first, then a man's scene, and well again after it[33m 1252[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/breeding.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 795[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/breach.flow.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 3139[2mms[22m[39m
+   [32m✓[39m the bell (r62 to r67, R51, R52) [2m(3)[22m
+     [33m[2m✓[22m[39m r66, R12, R51: the roll call plays as you take the map, and the door save is where you stand outside the door[33m 532[2mms[22m[39m
+   [32m✓[39m relays, the strongpoint and the ending (r75, r77, r92 to r94) [2m(14)[22m
+     [33m[2m✓[22m[39m R90: the door opens once the relays the way out needs are on, with the others still off[33m 549[2mms[22m[39m
+     [33m[2m✓[22m[39m r92: any other park escapes as it reaches the strongpoint[33m 549[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/opening.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 470[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/ownHands.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 42119[2mms[22m[39m
+   [32m✓[39m the hand never lies: it goes to what use does, and use does nothing else [2m(5)[22m
+     [33m[2m✓[22m[39m nor through a wall: from the room of a station its locker outside is not in reach[33m 8024[2mms[22m[39m
+   [32m✓[39m what lies in the night [2m(3)[22m
+     [33m[2m✓[22m[39m compact: rounds lie on open ground, a night of them no more than the coat holds[33m 2579[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: rounds lie on open ground, a night of them no more than the coat holds[33m 2572[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: rounds lie on open ground, a night of them no more than the coat holds[33m 2833[2mms[22m[39m
+   [33m[2m✓[22m[39m rounds by a siren are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor[33m 20623[2mms[22m[39m
+   [32m✓[39m the frame has nothing over the world [2m(3)[22m
+     [33m[2m✓[22m[39m without the switch no night has hands of its own, and withNoScreen does nothing off the map's night[33m 3877[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/animals.test.ts [2m([22m[2m33 tests[22m[2m)[22m[33m 508[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/run.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 910[2mms[22m[39m
+   [32m✓[39m one that got away (R331) [2m(3)[22m
+     [33m[2m✓[22m[39m is seen by somebody some days later, and sent for comes home into its own pen as it was, or gets away once more[33m 359[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/rooms.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 56181[2mms[22m[39m
+   [32m✓[39m the switch off [2m(1)[22m
+     [33m[2m✓[22m[39m the map's night without rooms has none of it, and its sensors[33m 2616[2mms[22m[39m
+   [32m✓[39m the zones (R234), on every test park and island [2m(5)[22m
+     [33m[2m✓[22m[39m every pen is reached: its keeper's gate from the night's door, its hatch through the gate, and its room by its tunnel[33m 722[2mms[22m[39m
+     [33m[2m✓[22m[39m an empty pen's bent gate is walked through, and a shut one only by its latch[33m 3825[2mms[22m[39m
+     [33m[2m✓[22m[39m what is kept in a pen has no way out of it, nor any other hunter a way in, and its round lies on ground it walks[33m 1038[2mms[22m[39m
+   [32m✓[39m the hatch's wheel answers [2m(4)[22m
+     [33m[2m✓[22m[39m a step off, in the middle of the picture[33m 1071[2mms[22m[39m
+   [32m✓[39m the ways in (R235) [2m(3)[22m
+     [33m[2m✓[22m[39m asleep: rushed, the wheel wakes them, warned by a sigh; crouched, they sleep on[33m 7955[2mms[22m[39m
+     [33m[2m✓[22m[39m held: watched through the fence it lifts its head and comes no nearer than its wall; waited out it knows of nobody; walked in on, it barks and growls before it bites[33m 2813[2mms[22m[39m
+     [33m[2m✓[22m[39m a large animal of a pen: a round from outside puts it down for its stun, and it then keeps off[33m 8042[2mms[22m[39m
+   [32m✓[39m the watched hatch (R235; 09 rule 7) [2m(1)[22m
+     [33m[2m✓[22m[39m what woke as you went down waits at that hatch, is there under the lid, and warns and comes if you climb out by it[33m 8313[2mms[22m[39m
+   [33m[2m✓[22m[39m C held as you come up to the lid leaves you there; let go and pressed again it takes you down[33m 369[2mms[22m[39m
+   [32m✓[39m the all-clear (R236) [2m(9)[22m
+     [33m[2m✓[22m[39m wound whole it is signalled; let go it runs down; it calls from the mast, and the pens' animals go to their hatches[33m 1197[2mms[22m[39m
+     [33m[2m✓[22m[39m let go of before it holds, he tells himself that it has to; and at a gate that is still shut, what holds it[33m 2427[2mms[22m[39m
+     [33m[2m✓[22m[39m what it drew to a lid goes again, no two hatches of a room at once; a pair in a stall lies down[33m 9323[2mms[22m[39m
+     [33m[2m✓[22m[39m a hatch's wheel is turned by a press as by holding, and left for a step[33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m a tunnel walked to its end has its ladder in reach[33m 710[2mms[22m[39m
+     [33m[2m✓[22m[39m the last one opens the town's gate, and the night ends there[33m 1053[2mms[22m[39m
+   [32m✓[39m a lost night (R236; 09 rule 8) [2m(1)[22m
+     [33m[2m✓[22m[39m begins again in the last room reached, with the rounds and men you came into it with and the all-clears signalled kept[33m 722[2mms[22m[39m
+   [32m✓[39m below [2m(1)[22m
+     [33m[2m✓[22m[39m a tunnel's mouth is walked out of aslant, from either side of it[33m 2254[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/rulings.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 3770[2mms[22m[39m
+   [32m✓[39m R121: a station's rack [2m(2)[22m
+     [33m[2m✓[22m[39m its rack gives what it holds once[33m 511[2mms[22m[39m
+     [33m[2m✓[22m[39m R121: a rack gives its count once, drawn as the rifle has room[33m 463[2mms[22m[39m
+   [32m✓[39m 05 rules 6 and 7: jobs and the sockets [2m(5)[22m
+     [33m[2m✓[22m[39m the pull's horn calls each pack in earshot, nearest first, one a blast; a pack out of earshot sleeps[33m 546[2mms[22m[39m
+     [33m[2m✓[22m[39m the first job calls nothing (R101, 05 rule 1): no red lamp, no horn[33m 519[2mms[22m[39m
+     [33m[2m✓[22m[39m the shelter's door opens at K = M - 2 jobs, any K, with the last socket[33m 780[2mms[22m[39m
+   [32m✓[39m R30: the door is not a killing floor [2m(3)[22m
+     [33m[2m✓[22m[39m standing in the door's cell, no pack hunts you for 10 seconds after you step out; then it comes[33m 442[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/prowl.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 48868[2mms[22m[39m
+   [32m✓[39m R231: rounds [2m(4)[22m
+     [33m[2m✓[22m[39m compact: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start[33m 7024[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start[33m 6826[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start[33m 6087[2mms[22m[39m
+     [33m[2m✓[22m[39m a pair left alone comes round to the same places, and stands at each[33m 9560[2mms[22m[39m
+   [32m✓[39m R232: what it knows [2m(9)[22m
+     [33m[2m✓[22m[39m not sure of what it sees it noses about and comes nearer: neither of the two is ever still for long[33m 2509[2mms[22m[39m
+     [33m[2m✓[22m[39m one who is gone from where it had him is looked for there; then it leaves off, in one way or another (ends.test.ts), and goes back to its round[33m 2573[2mms[22m[39m
+     [33m[2m✓[22m[39m a glimpse of you while it looks for you keeps it looking: it does not call the search off[33m 381[2mms[22m[39m
+     [33m[2m✓[22m[39m your feet walking behind it are heard, crouched they are not[33m 331[2mms[22m[39m
+   [32m✓[39m R256: one place is not safe for ever [2m(1)[22m
+     [33m[2m✓[22m[39m about one place for PROWLERS.linger.seconds, a calm pair comes casting to it, heard before it is there; somewhere else by then, nobody is found[33m 5687[2mms[22m[39m
+   [33m[2m✓[22m[39m one that looks for him from an edge it cannot come down by looks over, and goes on to look elsewhere[33m 1192[2mms[22m[39m
+   [32m✓[39m the switch [2m(1)[22m
+     [33m[2m✓[22m[39m without it no field of the prowl exists, and with it the state is plain data that plays on the same[33m 5802[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/road.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 85226[2mms[22m[39m
+   [32m✓[39m a road of the night [2m(12)[22m
+     [33m[2m✓[22m[39m 1: a gate says its name once, in the letters over it or on its lintel[33m 1418[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: a gate says its name once, in the letters over it or on its lintel[33m 1053[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: a gate says its name once, in the letters over it or on its lintel[33m 1454[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: a gate says its name once, in the letters over it or on its lintel[33m 1266[2mms[22m[39m
+     [33m[2m✓[22m[39m 5: a gate says its name once, in the letters over it or on its lintel[33m 860[2mms[22m[39m
+     [33m[2m✓[22m[39m 6: a gate says its name once, in the letters over it or on its lintel[33m 1431[2mms[22m[39m
+     [33m[2m✓[22m[39m 1: is walked from its gate to every end, and has something to hide by all along[33m 2487[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: is walked from its gate to every end, and has something to hide by all along[33m 1666[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: is walked from its gate to every end, and has something to hide by all along[33m 2625[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: is walked from its gate to every end, and has something to hide by all along[33m 2451[2mms[22m[39m
+     [33m[2m✓[22m[39m 5: is walked from its gate to every end, and has something to hide by all along[33m 1634[2mms[22m[39m
+     [33m[2m✓[22m[39m 6: is walked from its gate to every end, and has something to hide by all along[33m 3279[2mms[22m[39m
+   [33m[2m✓[22m[39m out by a road's gate his boots ring on its steel once, no rain falls on him under it, and he is out two steps on[33m 1160[2mms[22m[39m
+   [32m✓[39m its key and its wheel [2m(4)[22m
+     [33m[2m✓[22m[39m a tap of use is a turn of the key with its own cough, and the next catches[33m 983[2mms[22m[39m
+     [33m[2m✓[22m[39m a tap of ahead is a turn of the key with its own cough, and the next catches[33m 1155[2mms[22m[39m
+     [33m[2m✓[22m[39m tapped at without end it runs, and he sits in it[33m 747[2mms[22m[39m
+     [33m[2m✓[22m[39m the wheel goes where he leans, standing and rolling, and his hands with it; leant on all the way he gets down[33m 1660[2mms[22m[39m
+   [32m✓[39m a jeep that has stopped for good [2m(2)[22m
+     [33m[2m✓[22m[39m lets him in to hide, also with a key of his feet still down, and out again as he asks[33m 2745[2mms[22m[39m
+     [33m[2m✓[22m[39m has its steel between him and their eyes when he ducks, but for one pair in two, one of which puts its head in[33m 1476[2mms[22m[39m
+   [32m✓[39m at its wheel (R375) [2m(4)[22m
+     [33m[2m✓[22m[39m a click is the horn, standing and driven; the gun is up only where he raises it, and the jeep stands[33m 1866[2mms[22m[39m
+     [33m[2m✓[22m[39m the horn moves what stands across the road[33m 8368[2mms[22m[39m
+     [33m[2m✓[22m[39m whoever is bitten on the first road finds a dressing on it, driven or on foot, whichever arm he takes[33m 18717[2mms[22m[39m
+     [33m[2m✓[22m[39m hurt, he winds on what lay on the seat before he turns the key[33m 1565[2mms[22m[39m
+   [32m✓[39m the jeep that runs [2m(5)[22m
+     [33m[2m✓[22m[39m turned to one side (-1) the whole way it goes by everything and through nothing[33m 2929[2mms[22m[39m
+     [33m[2m✓[22m[39m turned to one side (1) the whole way it goes by everything and through nothing[33m 2270[2mms[22m[39m
+     [33m[2m✓[22m[39m goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be[33m 5608[2mms[22m[39m
+     [33m[2m✓[22m[39m the first at his window shuts its jaws on the frame; it has its teeth in one who goes slowly on, once it has barked again, and never his life; speed leaves it behind, and the wheel throws it off[33m 9039[2mms[22m[39m
+     [33m[2m✓[22m[39m is no place to stay: who stands by it is found[33m 3301[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/journey.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 169475[2mms[22m[39m
+   [32m✓[39m the night across the island [2m(20)[22m
+     [33m[2m✓[22m[39m an area's gate leads to the road from whichever side he goes under it, wherever between its piers[33m 13146[2mms[22m[39m
+     [33m[2m✓[22m[39m nobody who died for him comes back in a later area, nor in a night kept there before that was mended[33m 11320[2mms[22m[39m
+     [33m[2m✓[22m[39m has his steps go on through the dark between two legs, whatever he holds, and no farther[33m 5521[2mms[22m[39m
+     [33m[2m✓[22m[39m goes on after a save on any leg, the same to the last bit[33m 3976[2mms[22m[39m
+     [33m[2m✓[22m[39m lays an area again on the same ground from an island that was saved and opened[33m 39609[2mms[22m[39m
+     [33m[2m✓[22m[39m sets something where an area's ways are emptiest, each kind once in the whole night, and it does its one thing as he comes[33m 560[2mms[22m[39m
+     [33m[2m✓[22m[39m has a roll of dressing in the keepers' hall of every area, and in some of them one above as well, by that area's own chance[33m 350[2mms[22m[39m
+     [33m[2m✓[22m[39m hears nobody tread on the spot behind a gate he has gone out by[33m 678[2mms[22m[39m
+     [33m[2m✓[22m[39m begins a night lost in any area again in its hall, where he can walk[33m 45944[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves nobody in the last area after its siren but the one by the gate, also begun again and opened on other ground[33m 7190[2mms[22m[39m
+     [33m[2m✓[22m[39m has nobody after him once the pair that came is shot: he hears those that went to the town again[33m 1756[2mms[22m[39m
+     [33m[2m✓[22m[39m leads into the area he chose, later and worse, and from the last of them to the town with the opening's animal[33m 11704[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/truce.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 905[2mms[22m[39m
+   [32m✓[39m R43: the truce is the resting state [2m(2)[22m
+     [33m[2m✓[22m[39m every animal starts ignoring you[33m 350[2mms[22m[39m
+   [32m✓[39m R54: loud acts [2m(5)[22m
+     [33m[2m✓[22m[39m the tick makes the noises: a shot, a sprint, a pulled job's horn (05 rule 6: the pull itself is quiet); R63: a station door is quiet[33m 314[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/opening.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 664[2mms[22m[39m
+   [32m✓[39m R41 the opening, beat by beat on screen [2m(10)[22m
+     [33m[2m✓[22m[39m look round twenty-three: the loose raptor chitters now and then, never a second apart and not on a beat[33m 318[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/bearings.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 5813[2mms[22m[39m
+   [32m✓[39m 08 section 2.2: holding the map, in the night [2m(8)[22m
+     [33m[2m✓[22m[39m with the map up the gun is lowered and does not fire; a click shows the points of interest, and another hides them[33m 315[2mms[22m[39m
+     [33m[2m✓[22m[39m the night does not pause: ticks run and the animals move with the map up[33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m R182 (2): vague, never wrong: over a walk that runs, turns and reads, the circle always holds the true place and the fan the true facing[33m 2735[2mms[22m[39m
+     [33m[2m✓[22m[39m R198 (E): raised again after a step or a turn with it down, the circle and the fan stand where they stood against you[33m 1718[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/areas.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 14267[2mms[22m[39m
+   [32m✓[39m beds and what holds the guests back [2m(4)[22m
+     [33m[2m✓[22m[39m sends no guest away for a resort, however far it stands from what they come for[33m 4306[2mms[22m[39m
+   [32m✓[39m the clock, the save and the night [2m(5)[22m
+     [33m[2m✓[22m[39m plays one seed and one player to the same island twice[33m 5781[2mms[22m[39m
+     [33m[2m✓[22m[39m is cut to a night in each heart, the buildings of the heart shut and the way out in reach[33m 2175[2mms[22m[39m
+     [33m[2m✓[22m[39m is hunted at night by the kinds the player keeps, and by no raptor where none lives (R141)[33m 1005[2mms[22m[39m
+   [33m[2m✓[22m[39m lays the player's own scenery in an area as in the zoo, pays for it, saves it and cuts its night[33m 510[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/hatchery.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 1175[2mms[22m[39m
+   [32m✓[39m a pair and its eggs [2m(6)[22m
+     [33m[2m✓[22m[39m has a nest while one of the three houses is free[33m 315[2mms[22m[39m
+     [33m[2m✓[22m[39m begins on every island with its stegosaurus in sight of the yard, and room for a mate it can see[33m 489[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/lie.test.ts [2m([22m[2m36 tests[22m[2m)[22m[33m 3717[2mms[22m[39m
+   [32m✓[39m the lie on compact [2m(12)[22m
+     [33m[2m✓[22m[39m at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line[33m 508[2mms[22m[39m
+   [32m✓[39m the lie on sprawling [2m(12)[22m
+     [33m[2m✓[22m[39m at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line[33m 444[2mms[22m[39m
+   [32m✓[39m the lie on exposed [2m(12)[22m
+     [33m[2m✓[22m[39m at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line[33m 373[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/tell.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 259[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/lead.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 10270[2mms[22m[39m
+   [32m✓[39m 05 rule 6: what the lead points to [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 565[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 436[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 533[2mms[22m[39m
+   [32m✓[39m two ways round an obstacle: the lead holds the one it chose [2m(1)[22m
+     [33m[2m✓[22m[39m on the three reference parks[33m 1483[2mms[22m[39m
+   [32m✓[39m the lead aims at least a stride off while the way goes on [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 570[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 313[2mms[22m[39m
+   [32m✓[39m the map not yet taken: the lead is the map [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 1701[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 1799[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 1517[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/bigOneNight.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 11624[2mms[22m[39m
+   [32m✓[39m R221: the map's night's big one is the park's own largest animal out, and the opening's [2m(4)[22m
+     [33m[2m✓[22m[39m sprawling[33m 2918[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 2272[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves today's night as it was[33m 2972[2mms[22m[39m
+   [32m✓[39m R219: between the sensors it does not wait for you [2m(1)[22m
+     [33m[2m✓[22m[39m one in a refuge is soon left alone[33m 544[2mms[22m[39m
+   [32m✓[39m R220: after the last sensor it hunts the walk to the gate [2m(8)[22m
+     [33m[2m✓[22m[39m compact: it comes near where you were, again and again, and never stands in the gate’s way[33m 1052[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: it comes near where you were, again and again, and never stands in the gate’s way[33m 409[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: it comes near where you were, again and again, and never stands in the gate’s way[33m 772[2mms[22m[39m
+     [33m[2m✓[22m[39m the open gate ends the night with it charging at your back[33m 521[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/coaster.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 66572[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing of it cuts a place off, and one walks between its feet[33m 546[2mms[22m[39m
+   [33m[2m✓[22m[39m the brake takes both hands; the train goes round once, empty, and stands again; and not until its brake is full does it go again[33m 8145[2mms[22m[39m
+   [33m[2m✓[22m[39m who ran beside it by day runs beside it by night, and waits by its stair when it is home[33m 6378[2mms[22m[39m
+   [33m[2m✓[22m[39m another pair that hears it looks up, and comes to where it last heard it[33m 650[2mms[22m[39m
+   [33m[2m✓[22m[39m a large animal of a pen that answered comes to its fence for the train[33m 458[2mms[22m[39m
+   [33m[2m✓[22m[39m the night's big one, if its pen answered, goes to where it stood by day and roars at the train[33m 2916[2mms[22m[39m
+   [33m[2m✓[22m[39m kept aboard and laid again it goes on as if it had not been; lost and begun again it stands[33m 1336[2mms[22m[39m
+   [33m[2m✓[22m[39m no room of the night is dug under its feet, and no tree of the land grows into its rails[33m 599[2mms[22m[39m
+   [33m[2m✓[22m[39m a park with no coaster has nothing of one in its night[33m 4866[2mms[22m[39m
+   [33m[2m✓[22m[39m what waits for the train is on its round again in the end[33m 8719[2mms[22m[39m
+   [33m[2m✓[22m[39m zoo 10: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too[33m 17247[2mms[22m[39m
+   [33m[2m✓[22m[39m zoo 17: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too[33m 14551[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/bigOne.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 582[2mms[22m[39m
+   [32m✓[39m 05 rule 8: the charge [2m(7)[22m
+     [33m[2m✓[22m[39m a round fired at it in the breach hits it (`shot.bigOne`)[33m 409[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/hearts.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 75511[2mms[22m[39m
+   [32m✓[39m a heart by night [2m(17)[22m
+     [33m[2m✓[22m[39m leaves the stall shut and empty where the player has no large animal to put in it[33m 3492[2mms[22m[39m
+     [33m[2m✓[22m[39m wakes that sleeper when you run about it, and its kick at the boards brings hunters to look[33m 1879[2mms[22m[39m
+     [33m[2m✓[22m[39m has ground a crouching person goes over and no hunter does[33m 1269[2mms[22m[39m
+     [33m[2m✓[22m[39m stands on no other night[33m 917[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/roomView.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 6231[2mms[22m[39m
+   [32m✓[39m the rooms in the frame [2m(7)[22m
+     [33m[2m✓[22m[39m on the map's night without them nothing of them is drawn[33m 3271[2mms[22m[39m
+     [33m[2m✓[22m[39m down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete[33m 2322[2mms[22m[39m
+     [33m[2m✓[22m[39m your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go[33m 316[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/help.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 37604[2mms[22m[39m
+   [32m✓[39m helpLine [2m(3)[22m
+     [33m[2m✓[22m[39m r1, R35: every act of a scripted run says one next step, never two at once[33m 18228[2mms[22m[39m
+   [32m✓[39m the hold at a relay, from every side [2m(3)[22m
+     [33m[2m✓[22m[39m says Hold E all round every relay of compact at the hand's reach[33m 1644[2mms[22m[39m
+     [33m[2m✓[22m[39m says Hold E all round every relay of sprawling at the hand's reach[33m 1888[2mms[22m[39m
+     [33m[2m✓[22m[39m says Hold E all round every relay of exposed at the hand's reach[33m 1895[2mms[22m[39m
+   [32m✓[39m a relay two steps away [2m(3)[22m
+     [33m[2m✓[22m[39m shows its key on compact's levers within the reach and nothing beyond it[33m 1357[2mms[22m[39m
+     [33m[2m✓[22m[39m shows its key on sprawling's levers within the reach and nothing beyond it[33m 2116[2mms[22m[39m
+     [33m[2m✓[22m[39m shows its key on exposed's levers within the reach and nothing beyond it[33m 2279[2mms[22m[39m
+   [32m✓[39m a relay and a station answer from all four sides, as a person meets them [2m(3)[22m
+     [33m[2m✓[22m[39m on compact[33m 1697[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling[33m 2317[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed[33m 2504[2mms[22m[39m
+   [32m✓[39m a hold through a member stepping in [2m(1)[22m
+     [33m[2m✓[22m[39m runs on with its bar and its words while he is in front of you, and ends when you let go[33m 1639[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/trolley.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 310[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/detail.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 2050[2mms[22m[39m
+   [32m✓[39m R108: you do not see the detail [2m(4)[22m
+     [33m[2m✓[22m[39m nobody walks your trail, and standing or walking with your detail in sight of a pack warns nothing[33m 865[2mms[22m[39m
+   [32m✓[39m 05 rule 3: a man for a raptor [2m(3)[22m
+     [33m[2m✓[22m[39m at the door the man the cut cut off waits at his station; walking in, he joins you, and nothing saves[33m 807[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/keep.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 3581[2mms[22m[39m
+   [32m✓[39m a zoo written down and read back [2m(11)[22m
+     [33m[2m✓[22m[39m after 45 things done and 437 ticks more is the same, and stays it for two days[33m 535[2mms[22m[39m
+     [33m[2m✓[22m[39m after 69 things done and 90 ticks more is the same, and stays it for two days[33m 967[2mms[22m[39m
+     [33m[2m✓[22m[39m after 75 things done and 0 ticks more is the same, and stays it for two days[33m 631[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/net.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 975[2mms[22m[39m
+   [32m✓[39m the cliffs on every seed [2m(2)[22m
+     [33m[2m✓[22m[39m can give the falconer all of his wishes, one after another[33m 309[2mms[22m[39m
+   [32m✓[39m the cliffs as the night is told of them [2m(2)[22m
+     [33m[2m✓[22m[39m ground the helicopters: on an island that keeps pteranodons the radio's words are the owner's first, on whichever area the night is[33m 513[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/ends.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 28376[2mms[22m[39m
+   [32m✓[39m how it leaves off [2m(8)[22m
+     [33m[2m✓[22m[39m never as the last did that he heard or saw, whichever pair, and by more than three of its ways in a dozen; the same night does the same again[33m 552[2mms[22m[39m
+     [33m[2m✓[22m[39m goes wide round, its feet heard, and stands on the far side without a call[33m 4681[2mms[22m[39m
+     [33m[2m✓[22m[39m calls, walks off, stands still where he can still hear it, and is back within the minute from another side[33m 2636[2mms[22m[39m
+     [33m[2m✓[22m[39m calls, and the other answers and comes to it[33m 1182[2mms[22m[39m
+     [33m[2m✓[22m[39m lies down where it is, and nothing is heard to leave[33m 2034[2mms[22m[39m
+     [33m[2m✓[22m[39m noses along the way he went, sniff by sniff, and loses it[33m 1481[2mms[22m[39m
+     [33m[2m✓[22m[39m comes nearer to one who creeps on, or gives him up: never the same sniff behind him at the same faintness (far-7)[33m 1408[2mms[22m[39m
+     [33m[2m✓[22m[39m one in its pen noses at him outside it a few times and lets him go, and not every four seconds for as long as it sees him (far-7)[33m 14398[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/seen.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 3995[2mms[22m[39m
+   [32m✓[39m R195 (B) on compact [2m(4)[22m
+     [33m[2m✓[22m[39m beside the airstrip's step with the wrecks behind you turns nothing (before the ruling it turned at once)[33m 355[2mms[22m[39m
+   [32m✓[39m R200 (G) on sprawling: the town's gate is found from its front [2m(4)[22m
+     [33m[2m✓[22m[39m its name read from the front, within reading distance, finds it after the moment a wreck must be held[33m 330[2mms[22m[39m
+   [32m✓[39m R200 (G) on exposed: the town's gate is found from its front [2m(4)[22m
+     [33m[2m✓[22m[39m its name read from the front, within reading distance, finds it after the moment a wreck must be held[33m 349[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/cardView.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/earnsFrame.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1250[2mms[22m[39m
+   [32m✓[39m R154 in the opening: the raptor comes round into the frame of one who never looks back [2m(2)[22m
+     [33m[2m✓[22m[39m one who walks for the door and never looks back is caught, by a raptor that stood in the frame the whole second first[33m 1183[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/ride.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 14032[2mms[22m[39m
+   [33m[2m✓[22m[39m the lever takes both hands, a horn goes, the cabin comes, and it carries him to the next deck and no farther[33m 2594[2mms[22m[39m
+   [33m[2m✓[22m[39m down behind its side nothing on the ground sees him; standing up, what is below does[33m 514[2mms[22m[39m
+   [33m[2m✓[22m[39m a first short ride goes through; the long one dies once near a tower, and goes on by itself[33m 4190[2mms[22m[39m
+   [33m[2m✓[22m[39m where it hangs dead he goes along the cable to the tower, and down its ladder[33m 772[2mms[22m[39m
+   [33m[2m✓[22m[39m what hears it walks along under it, and waits where he gets off[33m 2515[2mms[22m[39m
+   [33m[2m✓[22m[39m a night kept aboard and laid again goes on aboard, as if it had not been[33m 1829[2mms[22m[39m
+   [33m[2m✓[22m[39m a night lost aboard begins again on the ground, the line still[33m 746[2mms[22m[39m
+   [33m[2m✓[22m[39m its floor carries him: riding he makes no step anybody hears[33m 337[2mms[22m[39m
+   [33m[2m✓[22m[39m standing at its side and looking down, his eye comes out over it; crouched it does not[33m 394[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/breach.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 686[2mms[22m[39m
+   [32m✓[39m stations, relays and the ending [2m(3)[22m
+     [33m[2m✓[22m[39m use in the station tops the rifle up (round nineteen, RACK) and a man the cut cut off there joins you (r83, 05 rule 3)[33m 495[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/gunshy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 21541[2mms[22m[39m
+   [32m✓[39m one falls to his gun, and the rest know it [2m(5)[22m
+     [33m[2m✓[22m[39m its mate does not come on into that sight: it breaks off, out of it, and never comes by the place where the first fell[33m 2375[2mms[22m[39m
+     [33m[2m✓[22m[39m done with that gun it goes back to its round and walks it[33m 6492[2mms[22m[39m
+     [33m[2m✓[22m[39m one that lies in wait comes when it looks round its corner and sees his back; looked at, it stays there[33m 4061[2mms[22m[39m
+     [33m[2m✓[22m[39m one that lies in wait without a sound is no company: his quiet runs on[33m 474[2mms[22m[39m
+     [33m[2m✓[22m[39m a pair that hears it comes from two other sides within a few seconds of each other, or does not come[33m 8137[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/openingHunter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 2733[2mms[22m[39m
+   [32m✓[39m the raptor in the room sees what moves and goes past what is still [2m(12)[22m
+     [33m[2m✓[22m[39m one who touches nothing has it before his face, and it goes by[33m 983[2mms[22m[39m
+     [33m[2m✓[22m[39m the guard and it go down once, and are not stood up again[33m 646[2mms[22m[39m
+     [33m[2m✓[22m[39m what has him at the door has been heard to growl first, long enough before to push[33m 308[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing of it goes through the eye: drawn, it keeps off you as it goes round and as it comes[33m 516[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/standClear.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 4915[2mms[22m[39m
+   [33m[2m✓[22m[39m two that have him before them behind a shut gate stand with their faces at it and never through it, and shift along it[33m 4875[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/signShape.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 99750[2mms[22m[39m
+   [32m✓[39m R208 (O) and R209 (P) on compact [2m(3)[22m
+     [33m[2m✓[22m[39m the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance[33m 1081[2mms[22m[39m
+   [32m✓[39m R208 (O) and R209 (P) on sprawling [2m(3)[22m
+     [33m[2m✓[22m[39m the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance[33m 1132[2mms[22m[39m
+   [32m✓[39m R208 (O) and R209 (P) on exposed [2m(3)[22m
+     [33m[2m✓[22m[39m the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance[33m 1036[2mms[22m[39m
+   [32m✓[39m two signs within reach on compact [2m(1)[22m
+     [33m[2m✓[22m[39m the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else[33m 1814[2mms[22m[39m
+   [32m✓[39m two signs within reach on sprawling [2m(1)[22m
+     [33m[2m✓[22m[39m the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else[33m 2160[2mms[22m[39m
+   [32m✓[39m two signs within reach on exposed [2m(1)[22m
+     [33m[2m✓[22m[39m the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else[33m 1885[2mms[22m[39m
+   [32m✓[39m no sign's box hides another sign's word, over the way parks (map night round five) [2m(1)[22m
+     [33m[2m✓[22m[39m from 16 sides 12 and 26 m round each sign, a face no more than 60 degrees off reads its whole word past every other box[33m 83394[2mms[22m[39m
+   [32m✓[39m R208 (O): the airfield's box stands clear of every building [2m(1)[22m
+     [33m[2m✓[22m[39m on careful 68, where it stood half in the visitor center, and on the reference parks[33m 6768[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/aid.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 44069[2mms[22m[39m
+   [32m✓[39m R333: the huts of the one night [2m(8)[22m
+     [33m[2m✓[22m[39m compact has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out[33m 6289[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out[33m 5459[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out[33m 4721[2mms[22m[39m
+     [33m[2m✓[22m[39m gives whoever is whole the dressing to take with him, and bitten he winds it on by holding E once it is quiet; let go of, it is undone[33m 4977[2mms[22m[39m
+     [33m[2m✓[22m[39m his arm bound, E still held begins nothing else until it is let go[33m 5256[2mms[22m[39m
+     [33m[2m✓[22m[39m lets him have the dressing of a dead keeper whose pack has the cross on it, once, and there is no cross on any other[33m 5324[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves whoever has no dressing hurt, however quiet it is, and lets him press his arm[33m 5479[2mms[22m[39m
+     [33m[2m✓[22m[39m mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after[33m 6560[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/jobs.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 5774[2mms[22m[39m
+   [32m✓[39m the jobs the shelter door counts [2m(3)[22m
+     [33m[2m✓[22m[39m compact: K sockets of M jobs, a pen's job its animal, and a job pulled filled[33m 1358[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: K sockets of M jobs, a pen's job its animal, and a job pulled filled[33m 1845[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: K sockets of M jobs, a pen's job its animal, and a job pulled filled[33m 1760[2mms[22m[39m
+   [32m✓[39m the packs in a job's earshot [2m(2)[22m
+     [33m[2m✓[22m[39m each job's lever lights a lens for each pack in its earshot (the rules' count), and keeps the lenses its horn called once pulled; the first job lights none[33m 782[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/lastWalk.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 29344[2mms[22m[39m
+   [32m✓[39m the last walk on compact [2m(2)[22m
+     [33m[2m✓[22m[39m it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot[33m 9349[2mms[22m[39m
+   [32m✓[39m the last walk on sprawling [2m(2)[22m
+     [33m[2m✓[22m[39m it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot[33m 10651[2mms[22m[39m
+   [32m✓[39m the last walk on exposed [2m(2)[22m
+     [33m[2m✓[22m[39m it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot[33m 8572[2mms[22m[39m
+ [31m❯[39m [30m[43m node [49m[39m src/core/breach/unasked.test.ts [2m([22m[2m13 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 71368[2mms[22m[39m
+   [32m✓[39m landing [2m(1)[22m
+     [33m[2m✓[22m[39m is within his reach from where one stands before it, takes its time, and falls back if he lets go[33m 7541[2mms[22m[39m
+   [32m✓[39m woods [2m(1)[22m
+     [33m[2m✓[22m[39m is within his reach from where one stands before it, takes its time, and falls back if he lets go[33m 6263[2mms[22m[39m
+   [32m✓[39m high [2m(1)[22m
+     [33m[2m✓[22m[39m is within his reach from where one stands before it, takes its time, and falls back if he lets go[33m 7184[2mms[22m[39m
+   [32m✓[39m safari [2m(1)[22m
+     [33m[2m✓[22m[39m is within his reach from where one stands before it, takes its time, and falls back if he lets go[33m 6491[2mms[22m[39m
+   [32m✓[39m townroad [2m(1)[22m
+     [33m[2m✓[22m[39m is within his reach from where one stands before it, takes its time, and falls back if he lets go[33m 6445[2mms[22m[39m
+   [32m✓[39m whoever knocks can be found, once, and is who is alive in it: one of his men is near[32m 244[2mms[22m[39m
+   [32m✓[39m whoever knocks can be found, once, and is who is alive in it: nobody of his is left[32m 61[2mms[22m[39m
+   [33m[2m✓[22m[39m high: who it was done for answers[33m 470[2mms[22m[39m
+   [33m[2m✓[22m[39m safari: who it was done for answers[33m 455[2mms[22m[39m
+   [33m[2m✓[22m[39m townroad: who it was done for answers[33m 905[2mms[22m[39m
+[31m   [31m×[31m where nobody has knocked back, the knocks come again in the hall of a later area, from a pipe he can stand before[39m[33m 33875[2mms[22m[39m
+   [32m✓[39m the landing: the calf wakes, comes to the glass, and is heard at it[32m 290[2mms[22m[39m
+   [33m[2m✓[22m[39m the woods: who taps in the tree is let out, taps no more, and goes with him[33m 1137[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/dressing.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 70[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/quiet.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 18246[2mms[22m[39m
+   [32m✓[39m R215: a pair sent far finds its way [2m(4)[22m
+     [33m[2m✓[22m[39m compact: there, past what stood in its way, and home[33m 6013[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: there, past what stood in its way, and home[33m 4443[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: there, past what stood in its way, and home[33m 4905[2mms[22m[39m
+     [33m[2m✓[22m[39m the way is found a little a tick before it is wanted, and the state is the one it would be had it not been[33m 2483[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/shutGates.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 51650[2mms[22m[39m
+   [32m✓[39m the entrances of his areas that are shut tonight [2m(5)[22m
+     [33m[2m✓[22m[39m 1: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 5130[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 3730[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 4041[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 3843[2mms[22m[39m
+     [33m[2m✓[22m[39m a road that has none is the road it was[33m 6858[2mms[22m[39m
+   [32m✓[39m the one of his behind it [2m(2)[22m
+     [33m[2m✓[22m[39m calls once as he comes near, comes to the fence, stands before him in its own coat, and goes when he goes: once in the night[33m 2041[2mms[22m[39m
+     [33m[2m✓[22m[39m runs from a shot; and while it stands there no hunter sees him[33m 3259[2mms[22m[39m
+   [33m[2m✓[22m[39m it is the one he has done most for; and one that has come tonight stands on no later road[33m 22745[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/temper.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 5363[2mms[22m[39m
+   [32m✓[39m what a pair does once it has bitten [2m(5)[22m
+     [33m[2m✓[22m[39m one kind goes round and round him in the dark, calling, and bites nobody meanwhile[33m 1598[2mms[22m[39m
+     [33m[2m✓[22m[39m one kind is back, from farther off than it went from him at first[33m 1367[2mms[22m[39m
+     [33m[2m✓[22m[39m whatever it did, it is well away from him by the time it may bite again[33m 1639[2mms[22m[39m
+   [33m[2m✓[22m[39m one whose other has fallen, of the kind that runs, is far off in seconds and does not stroll home past him[33m 402[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/checkpoint.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 21653[2mms[22m[39m
+   [32m✓[39m R175 (1), 08 section 3.2: the checkpoint and its scene [2m(6)[22m
+     [33m[2m✓[22m[39m draws no map at your feet under the map's night; the checkpoint stands in the frame[33m 4434[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the scene to the view while it plays[33m 5271[2mms[22m[39m
+   [32m✓[39m 08 section 2.5: the lesson [2m(3)[22m
+     [33m[2m✓[22m[39m has his pen's words by the ring once more on a later raise, and then no more[33m 4740[2mms[22m[39m
+     [33m[2m✓[22m[39m shows on the first raise after the checkpoint, and not on one straight after it[33m 3813[2mms[22m[39m
+   [32m✓[39m 08 section 3.3, R179: the rifle at a weapon station [2m(1)[22m
+     [33m[2m✓[22m[39m a station's rack gives the pistol's holder the rifle with the rack's rounds; the pistol is holstered with its own[33m 3297[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/seenSolid.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1493[2mms[22m[39m
+   [32m✓[39m where nothing stops you [2m(3)[22m
+     [33m[2m✓[22m[39m a cut’s edge no higher than your waist is got up on, and one that is higher is not[33m 968[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/player.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/railCaps.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 13906[2mms[22m[39m
+   [32m✓[39m the rails' caps [2m(6)[22m
+     [33m[2m✓[22m[39m cap every rail, fence and wall that stops the walk at night in compact, and nothing else[33m 3020[2mms[22m[39m
+     [33m[2m✓[22m[39m cap every rail, fence and wall that stops the walk at night in sprawling, and nothing else[33m 2773[2mms[22m[39m
+     [33m[2m✓[22m[39m cap every rail, fence and wall that stops the walk at night in exposed, and nothing else[33m 2441[2mms[22m[39m
+   [32m✓[39m the water's bank rail [2m(4)[22m
+     [33m[2m✓[22m[39m stands on every bank of the reference parks, out of the water[33m 5648[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/findingTheWay.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 1730[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/map.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 4226[2mms[22m[39m
+   [32m✓[39m R42, R56: the map [2m(10)[22m
+     [33m[2m✓[22m[39m you have no map until you pick it up at the door; then it shows the command center broken into[33m 648[2mms[22m[39m
+     [33m[2m✓[22m[39m held up without a break, the circle shows after about three seconds and closes in on you; lowered, it is gone[33m 618[2mms[22m[39m
+     [33m[2m✓[22m[39m R81: a warning near you knocks the map down, and it stays down until you let go of the key[33m 469[2mms[22m[39m
+     [33m[2m✓[22m[39m R183 (1): under the map's night the warning no longer knocks the map down; the hurt does[33m 1308[2mms[22m[39m
+     [33m[2m✓[22m[39m a relay you turn on is noted as restored[33m 411[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/gateLeave.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 35447[2mms[22m[39m
+   [33m[2m✓[22m[39m goes on for one who walks on past the gate and is held by something there[33m 2161[2mms[22m[39m
+   [32m✓[39m out through the town's gate (R222) [2m(10)[22m
+     [33m[2m✓[22m[39m with big after you the night closes by itself in two to four seconds, whatever you press, and nothing lands[33m 1120[2mms[22m[39m
+     [33m[2m✓[22m[39m as its leaves part he is through wherever he fits between them, 0 m across, and nothing holds him beyond[33m 8918[2mms[22m[39m
+     [33m[2m✓[22m[39m as its leaves part he is through wherever he fits between them, 0 m across, and nothing holds him beyond[33m 6926[2mms[22m[39m
+     [33m[2m✓[22m[39m as its leaves part he is through wherever he fits between them, -2.5 m across, and nothing holds him beyond[33m 5469[2mms[22m[39m
+     [33m[2m✓[22m[39m as its leaves part he is through wherever he fits between them, 4 m across, and nothing holds him beyond[33m 5309[2mms[22m[39m
+     [33m[2m✓[22m[39m as its leaves part he is through wherever he fits between them, 1.5 m across, and nothing holds him beyond[33m 4888[2mms[22m[39m
+     [33m[2m✓[22m[39m saved and loaded while it closes, the night ends the same[33m 452[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/jeepDrive.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 3345[2mms[22m[39m
+   [32m✓[39m the jeep goes where he steers [2m(7)[22m
+     [33m[2m✓[22m[39m from standing, the wheel held over (-1), it comes round within the road and its banks in one go, and goes back the way it came[33m 1200[2mms[22m[39m
+     [33m[2m✓[22m[39m a turning gone by is still taken: at once over the open ground, and from farther down the wrong arm by coming round[33m 434[2mms[22m[39m
+     [33m[2m✓[22m[39m a key pressed as the arrow blinks says which arm, early or late in that time, held or not; and without one it keeps to the road[33m 1349[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/runView.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 7175[2mms[22m[39m
+   [33m[2m✓[22m[39m says of a second tower whose tower it takes from, and what it brings with that taken off[33m 3843[2mms[22m[39m
+   [33m[2m✓[22m[39m counts with those who have looked at a pen by one o’clock those who are on their way to it[33m 678[2mms[22m[39m
+   [33m[2m✓[22m[39m says with a thought of no room what would hold more, where that can be had[33m 1981[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/window.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 3090[2mms[22m[39m
+   [32m✓[39m 05 rule 2: the span to shoot in that a raptor gives [2m(4)[22m
+     [33m[2m✓[22m[39m the first of a pack gives 1.5 s more than the dark span in the dark: 3 s[33m 752[2mms[22m[39m
+     [33m[2m✓[22m[39m in the light, the first of a pack gives 4.5 s[33m 458[2mms[22m[39m
+     [33m[2m✓[22m[39m the rest of a pack give the dark span, 1.5 s, in the dark[33m 605[2mms[22m[39m
+   [32m✓[39m 05 rule 2: one hit, one raptor; the first shot at one that has not seen you never misses [2m(4)[22m
+     [33m[2m✓[22m[39m the rifle drops nothing larger: a triceratops takes every round and stands[33m 675[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/waits.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 361[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/handLamp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 75767[2mms[22m[39m
+   [32m✓[39m the hand lamp [2m(4)[22m
+     [33m[2m✓[22m[39m taken it burns, is his for the night, and no other stands anywhere; its key is told once, puts it out at the press and lights it again[33m 1663[2mms[22m[39m
+     [33m[2m✓[22m[39m burning, he is seen from farther by whom he shines on, and by nobody behind him[33m 7824[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/sight.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 182[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/hands.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 466[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/townEnd.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2460[2mms[22m[39m
+   [32m✓[39m down from the town's gate (R355) [2m(7)[22m
+     [33m[2m✓[22m[39m left on the way down, with the windows lit, it goes on there and ends the same[33m 1640[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/ownDay.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 300[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/opened.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 5745[2mms[22m[39m
+   [33m[2m✓[22m[39m no deck’s bench stands in the mouth of a drain, and what is opened is not drawn either[33m 374[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing of the walk stands round a deck’s bench[33m 476[2mms[22m[39m
+   [33m[2m✓[22m[39m a pen whose keepers’ road is shut by what is not taken away is not sunk[33m 3367[2mms[22m[39m
+   [33m[2m✓[22m[39m a slot that one drops into and does not get out of, between a yard’s wall and what is not taken away, has something in it[33m 1398[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/shot.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 604[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/atHome.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 7037[2mms[22m[39m
+   [32m✓[39m whoever stands quietly by the pen of an animal he is fond of [2m(14)[22m
+     [33m[2m✓[22m[39m pen 2: hears it or sees its tracks, whatever has become of it[33m 1670[2mms[22m[39m
+     [33m[2m✓[22m[39m pen 3: hears it or sees its tracks, whatever has become of it[33m 496[2mms[22m[39m
+     [33m[2m✓[22m[39m pen 4: hears it or sees its tracks, whatever has become of it[33m 483[2mms[22m[39m
+     [33m[2m✓[22m[39m pen 6: hears it or sees its tracks, whatever has become of it[33m 336[2mms[22m[39m
+     [33m[2m✓[22m[39m pen 18: hears it or sees its tracks, whatever has become of it[33m 338[2mms[22m[39m
+     [33m[2m✓[22m[39m one that is at home comes to the fence where he stands, looks at him, and goes back as he goes[33m 431[2mms[22m[39m
+     [33m[2m✓[22m[39m with a treat of the stables in his coat his open palm goes out to it, and it takes it and eats where it stands[33m 392[2mms[22m[39m
+     [33m[2m✓[22m[39m a night without them is as it was, and one who runs by wakes nobody[33m 1687[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/sensorSigns.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 786[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/wayBodies.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 6283[2mms[22m[39m
+   [32m✓[39m R199 (F) on compact: the night's own things stop a walk [2m(4)[22m
+     [33m[2m✓[22m[39m walking at the booth, at each wreck and at the town's shut gate stops at its face[33m 1015[2mms[22m[39m
+   [32m✓[39m R199 (F) on sprawling: the night's own things stop a walk [2m(4)[22m
+     [33m[2m✓[22m[39m walking at the booth, at each wreck and at the town's shut gate stops at its face[33m 1054[2mms[22m[39m
+   [32m✓[39m R199 (F) on exposed: the night's own things stop a walk [2m(4)[22m
+     [33m[2m✓[22m[39m walking at the booth, at each wreck and at the town's shut gate stops at its face[33m 650[2mms[22m[39m
+   [32m✓[39m a body never walls in what you must reach [2m(1)[22m
+     [33m[2m✓[22m[39m careful 46: the town's gate stands off the station beside it, and the station keeps its rack in reach[33m 2310[2mms[22m[39m
+   [32m✓[39m today's night has none of them [2m(1)[22m
+     [33m[2m✓[22m[39m no way: collider without the map's night[33m 1231[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/gardenView.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 4100[2mms[22m[39m
+   [32m✓[39m the gold spots [2m(2)[22m
+     [33m[2m✓[22m[39m hide the works from the guests they name, all of them planted[33m 1594[2mms[22m[39m
+     [33m[2m✓[22m[39m are of what the assistant asked for[33m 1923[2mms[22m[39m
+   [32m✓[39m a roof in hand [2m(1)[22m
+     [33m[2m✓[22m[39m says what it does for the riders over the works they see, and points there from anywhere else[33m 305[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/ownScenery.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 18173[2mms[22m[39m
+   [33m[2m✓[22m[39m ground hedged shut is opened, every place the night sends him to is reached, and no piece is taken away[33m 3728[2mms[22m[39m
+   [33m[2m✓[22m[39m a night among his things goes on[33m 342[2mms[22m[39m
+   [33m[2m✓[22m[39m what the night digs beside his garden has its way up: nobody falls in and cannot walk out[33m 9500[2mms[22m[39m
+   [33m[2m✓[22m[39m a hatch his things leave the night no road to gets its road[33m 4585[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/knowsHim.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2635[2mms[22m[39m
+   [32m✓[39m a pair that finds one who has never fired [2m(7)[22m
+     [33m[2m✓[22m[39m hunts him the first time, as ever[33m 762[2mms[22m[39m
+     [33m[2m✓[22m[39m having been by him before comes up to him, stands before him, clicks, has its nose at him, and goes[33m 728[2mms[22m[39m
+     [33m[2m✓[22m[39m and lets him be from then on, also with him walking about before it[33m 1000[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/firstTimes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1289[2mms[22m[39m
+   [32m✓[39m the first time [2m(5)[22m
+     [33m[2m✓[22m[39m a hunter that has not seen you is before you, you are told to get down, once[33m 401[2mms[22m[39m
+     [32m✓[39m how a gun is held (R348) [2m(2)[22m
+       [33m[2m✓[22m[39m after the second round past an animal from the hip a man of his says it, once; one who has raised the gun never hears it[33m 515[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/worsens.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/gateWay.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 8084[2mms[22m[39m
+   [32m✓[39m the town gate's way (R214) [2m(3)[22m
+     [33m[2m✓[22m[39m on compact nothing the night lays, and no viewing platform, stands in it[33m 1836[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling nothing the night lays, and no viewing platform, stands in it[33m 2202[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed nothing the night lays, and no viewing platform, stands in it[33m 1515[2mms[22m[39m
+   [32m✓[39m the open town gate walked through (R214) [2m(3)[22m
+     [33m[2m✓[22m[39m on compact, anywhere across its gap ends the night[33m 751[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling, anywhere across its gap ends the night[33m 960[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed, anywhere across its gap ends the night[33m 714[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/rack.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 415[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/seenJumping.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/spoilers.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 174327[2mms[22m[39m
+   [32m✓[39m R31, R32: nothing before the breach gives the second half away [2m(9)[22m
+     [33m[2m✓[22m[39m careful on seed 1: no first-person screen and no spoiler in any view or help line[33m 28088[2mms[22m[39m
+     [33m[2m✓[22m[39m thrillSeeker on seed 1: no first-person screen and no spoiler in any view or help line[33m 19282[2mms[22m[39m
+     [33m[2m✓[22m[39m twistAware on seed 1: no first-person screen and no spoiler in any view or help line[33m 17172[2mms[22m[39m
+     [33m[2m✓[22m[39m followerLinear on seed 1: no first-person screen and no spoiler in any view or help line[33m 48633[2mms[22m[39m
+     [33m[2m✓[22m[39m followerSprawling on seed 1: no first-person screen and no spoiler in any view or help line[33m 439[2mms[22m[39m
+     [33m[2m✓[22m[39m careful on seed 3: no first-person screen and no spoiler in any view or help line[33m 60705[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/pastThings.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 5092[2mms[22m[39m
+   [33m[2m✓[22m[39m he gets over what is no higher than his waist without a knock, and crouched he stays behind it[33m 651[2mms[22m[39m
+   [33m[2m✓[22m[39m he is led round what is higher, straight at its middle too, and a long one holds him[33m 1142[2mms[22m[39m
+   [33m[2m✓[22m[39m a gap beside what stands about lets him through though it is narrower than he is, and one in a fence does not[33m 2001[2mms[22m[39m
+   [33m[2m✓[22m[39m whatever he has got into he gets out of[33m 612[2mms[22m[39m
+   [33m[2m✓[22m[39m he is up on what he gets over before he is over it, stands on its top to its far side, and is down again once[33m 683[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/stone.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 300[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/looseOnConsole.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 184[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/roomFurniture.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 157[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/signs.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 6690[2mms[22m[39m
+   [32m✓[39m R194 (A) on compact [2m(4)[22m
+     [33m[2m✓[22m[39m the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate[33m 1781[2mms[22m[39m
+   [32m✓[39m R194 (A) on sprawling [2m(4)[22m
+     [33m[2m✓[22m[39m the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate[33m 2336[2mms[22m[39m
+   [32m✓[39m R194 (A) on exposed [2m(4)[22m
+     [33m[2m✓[22m[39m the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate[33m 2273[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/counter.test.ts [2m([22m[2m30 tests[22m[2m)[22m[33m 6408[2mms[22m[39m
+   [32m✓[39m R217 on compact (the map's night: false): a station's counter [2m(5)[22m
+     [33m[2m✓[22m[39m stops a walk square at it, along its whole length[33m 314[2mms[22m[39m
+   [32m✓[39m R217 on compact (the map's night: true): a station's counter [2m(5)[22m
+     [33m[2m✓[22m[39m stops a walk square at it, along its whole length[33m 1196[2mms[22m[39m
+   [32m✓[39m R217 on sprawling (the map's night: true): a station's counter [2m(5)[22m
+     [33m[2m✓[22m[39m stops a walk square at it, along its whole length[33m 1368[2mms[22m[39m
+   [32m✓[39m R217 on exposed (the map's night: false): a station's counter [2m(5)[22m
+     [33m[2m✓[22m[39m lets a walker of the walking grid out of the hut by its door, on its way to the night's door[33m 312[2mms[22m[39m
+   [32m✓[39m R217 on exposed (the map's night: true): a station's counter [2m(5)[22m
+     [33m[2m✓[22m[39m stops a walk square at it, along its whole length[33m 1000[2mms[22m[39m
+     [33m[2m✓[22m[39m lets a walker of the walking grid out of the hut by its door, on its way to the night's door[33m 320[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/snag.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/undo.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/flare.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/teach.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 8444[2mms[22m[39m
+   [32m✓[39m on compact, a key shows at its thing the first time and never once done [2m(5)[22m
+     [33m[2m✓[22m[39m under the map's night, the folded map while the paper has news, and never over the raised paper[33m 1787[2mms[22m[39m
+     [33m[2m✓[22m[39m under the map's night, the radio: E at it within reach until it has answered once[33m 767[2mms[22m[39m
+   [32m✓[39m on sprawling, a key shows at its thing the first time and never once done [2m(5)[22m
+     [33m[2m✓[22m[39m under the map's night, the folded map while the paper has news, and never over the raised paper[33m 2028[2mms[22m[39m
+     [33m[2m✓[22m[39m under the map's night, the radio: E at it within reach until it has answered once[33m 846[2mms[22m[39m
+   [32m✓[39m on exposed, a key shows at its thing the first time and never once done [2m(5)[22m
+     [33m[2m✓[22m[39m under the map's night, the folded map while the paper has news, and never over the raised paper[33m 2243[2mms[22m[39m
+     [33m[2m✓[22m[39m under the map's night, the radio: E at it within reach until it has answered once[33m 731[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/aloft.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 831[2mms[22m[39m
+   [33m[2m✓[22m[39m a large animal under him does not bite him, and one its jaws reach does[33m 784[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/takenView.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/places.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 22015[2mms[22m[39m
+   [32m✓[39m what is in hand [2m(1)[22m
+     [33m[2m✓[22m[39m has a place where it stands as it is said, or one click that makes one, in every area of a full island[33m 14689[2mms[22m[39m
+   [32m✓[39m a pen that stands empty [2m(1)[22m
+     [33m[2m✓[22m[39m is known to feed whom it feeds before he moves in[33m 7254[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/advisorRepeat.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2155[2mms[22m[39m
+   [32m✓[39m the advisor does not repeat itself [2m(3)[22m
+     [33m[2m✓[22m[39m two moves it asks for one after the other never read the same[33m 1066[2mms[22m[39m
+     [33m[2m✓[22m[39m after a feeding deck on a pen it asks for no second one there[33m 564[2mms[22m[39m
+     [33m[2m✓[22m[39m R75: following it, a park gets its taste in Series A: raptors, then a diplodocus[33m 520[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/line.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1459[2mms[22m[39m
+   [32m✓[39m a gondola over an area [2m(4)[22m
+     [33m[2m✓[22m[39m stands in the way of no night there: the park of that area is made with it[33m 710[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/walkLife.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 8889[2mms[22m[39m
+   [32m✓[39m the walk and the meadow at night, laid as the day lays them [2m(5)[22m
+     [33m[2m✓[22m[39m map night (R208) with R212: none of the walk's life, nor a body of it, stands before the town gate's names on the three test parks[33m 8003[2mms[22m[39m
+     [33m[2m✓[22m[39m R212: no piece of the walk's life stands within reach of a job's box on the three test parks[33m 828[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/wildLand.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 628[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/answers.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1217[2mms[22m[39m
+   [32m✓[39m R95(b): a relay is in reach from every side, whatever way you face [2m(2)[22m
+     [33m[2m✓[22m[39m touching or two metres off, from eight sides and four facings, the hold starts[33m 409[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/warnFirst.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 278[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/keeperChest.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 2190[2mms[22m[39m
+   [32m✓[39m the cupboard in a keepers' hall [2m(6)[22m
+     [33m[2m✓[22m[39m opens to his hand, each once, and gives what is in it[33m 1067[2mms[22m[39m
+     [33m[2m✓[22m[39m has a roll of dressing in the tin on it, for one who carries none[33m 547[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the roll on the medicine rack's bench to one who bleeds: there it lay for the eye alone[33m 519[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/reasons.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 31152[2mms[22m[39m
+   [33m[2m✓[22m[39m lets a room for more where its window has the animal at a pool of its own in it, once an animal[33m 19847[2mms[22m[39m
+   [33m[2m✓[22m[39m finds the ground beside another for one in its crate, or the one click that makes some (D152)[33m 11168[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/menHeard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 56802[2mms[22m[39m
+   [33m[2m✓[22m[39m the time goes on over a whole night of legs, and on the roads they are heard of as well[33m 56775[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/crossing.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 161[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/overHerds.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 4317[2mms[22m[39m
+   [32m✓[39m a ride over the open range [2m(4)[22m
+     [33m[2m✓[22m[39m has both of them run with a train that goes by their fence[33m 4239[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/atLights.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 2625[2mms[22m[39m
+   [32m✓[39m the lights along road 17 [2m(5)[22m
+     [33m[2m✓[22m[39m tap goes on till he comes; it stops when he is there, and stays so: true[33m 393[2mms[22m[39m
+     [33m[2m✓[22m[39m tap goes on till he comes; it stops when he is there, and stays so: false[33m 363[2mms[22m[39m
+     [33m[2m✓[22m[39m telephone goes on till he comes; it stops when he is there, and stays so: false[33m 304[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/wayLamps.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 12299[2mms[22m[39m
+   [32m✓[39m R182 (5): a burning lamp in view from every point of the walk under the map's night [2m(5)[22m
+     [33m[2m✓[22m[39m compact: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not[33m 2599[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not[33m 2873[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not[33m 2108[2mms[22m[39m
+     [33m[2m✓[22m[39m R182 (3), found at 26ca799e: on a dead job's lamp cell the map closes the circle at the dark's rate, at full speed once the job is on[33m 4707[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/turnsBack.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 81947[2mms[22m[39m
+   [32m✓[39m compact [2m(2)[22m
+     [33m[2m✓[22m[39m the big one walks off from the guard post and gets away[33m 13075[2mms[22m[39m
+     [33m[2m✓[22m[39m a body sent across the park from any open place goes on and does not turn back and forth[33m 11669[2mms[22m[39m
+   [32m✓[39m sprawling [2m(2)[22m
+     [33m[2m✓[22m[39m the big one walks off from the guard post and gets away[33m 12436[2mms[22m[39m
+     [33m[2m✓[22m[39m a body sent across the park from any open place goes on and does not turn back and forth[33m 12153[2mms[22m[39m
+   [32m✓[39m exposed [2m(2)[22m
+     [33m[2m✓[22m[39m the big one walks off from the guard post and gets away[33m 13097[2mms[22m[39m
+     [33m[2m✓[22m[39m a body sent across the park from any open place goes on and does not turn back and forth[33m 12335[2mms[22m[39m
+   [33m[2m✓[22m[39m through a man's scene a hunter stands off you and does not tread to and fro[33m 7172[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/relaySearch.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 282[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/stunnedBigOne.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1271[2mms[22m[39m
+   [32m✓[39m the big one risen from its stun [2m(6)[22m
+     [33m[2m✓[22m[39m is drawn walking home hurt, then standing home[33m 671[2mms[22m[39m
+     [33m[2m✓[22m[39m is drawn in the big one's own body when the headline is another animal[33m 561[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/nightBody.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/phone.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 10757[2mms[22m[39m
+   [32m✓[39m a telephone in a tunnel [2m(4)[22m
+     [33m[2m✓[22m[39m rings on while he stands before it, and is answered with his hand[33m 7334[2mms[22m[39m
+     [33m[2m✓[22m[39m one of his men who has not been heard of has rung, and says so once[33m 1312[2mms[22m[39m
+     [33m[2m✓[22m[39m gone from it before he has spoken, he hears nobody, and nobody is counted as heard[33m 592[2mms[22m[39m
+     [33m[2m✓[22m[39m where all of them have been heard, it is the place it is rung from and somebody who goes; where none is left, something[33m 1514[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/paper/survey.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 1045[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/packing.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 2983[2mms[22m[39m
+   [33m[2m✓[22m[39m goes in the crate, over the sea and into the first pen, and the statue is stood up for nothing[33m 2979[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/fbWords.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/leadV.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 221[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/firstRifle.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1169[2mms[22m[39m
+   [32m✓[39m 05 rule 10: every station is lit (R60's dark stations and R74's power chain are gone) [2m(2)[22m
+     [33m[2m✓[22m[39m a station a level marks dark, or waiting for a relay, gives the rifle and rounds all the same[33m 720[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/capWhereE.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 8394[2mms[22m[39m
+   [32m✓[39m R157 (3): the E keycap shows exactly where E pulls a job [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 2807[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 2832[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 2740[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/blocked.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/wordsClear.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 132879[2mms[22m[39m
+   [32m✓[39m nothing drawn for the look hides a place's name (WORDS_CLEAR) [2m(4)[22m
+     [33m[2m✓[22m[39m exposed's palm before the AIRFIELD sign is one that can hide it, and the map's night draws it no more[33m 3217[2mms[22m[39m
+     [33m[2m✓[22m[39m over the way parks' map nights, no plant of the verges or the meadow, piece of the walk's life, banner or lamp with a banner stands where it can hide a name[33m 129640[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/stirs.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 57315[2mms[22m[39m
+   [32m✓[39m compact [2m(1)[22m
+     [33m[2m✓[22m[39m something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands[33m 15753[2mms[22m[39m
+   [32m✓[39m sprawling [2m(1)[22m
+     [33m[2m✓[22m[39m something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands[33m 14095[2mms[22m[39m
+   [32m✓[39m exposed [2m(1)[22m
+     [33m[2m✓[22m[39m something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands[33m 15262[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing stirs while a hunter's feet are near[33m 6815[2mms[22m[39m
+   [33m[2m✓[22m[39m the small ones that run across are drawn with their feet on the ground[33m 5383[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/belowClear.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/walkingUp.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 609[2mms[22m[39m
+   [32m✓[39m R205 (L): walking with the map up, the mark goes with you [2m(2)[22m
+     [33m[2m✓[22m[39m a circle closed standing does not jump as you set off: it loosens as a walk loosens it[33m 579[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/shoulder.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 137[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/weak.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 2074[2mms[22m[39m
+   [32m✓[39m 05 rule 1: the rifle at the door [2m(3)[22m
+     [33m[2m✓[22m[39m the opening is unarmed; the map and the rifle by it are taken together, with AMMO.doorRifle.rounds[33m 1300[2mms[22m[39m
+     [33m[2m✓[22m[39m in the opening, the fire key does nothing: no shot, no click[33m 622[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/nightKeep.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 55541[2mms[22m[39m
+   [32m✓[39m a night left in the middle [2m(4)[22m
+     [33m[2m✓[22m[39m goes on as it was left: the same to the bit, and the same a minute later[33m 13623[2mms[22m[39m
+     [33m[2m✓[22m[39m on another ground stands near where it stood, with all he had and had done, and plays on[33m 23446[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/skyline.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 26094[2mms[22m[39m
+   [32m✓[39m his skyline from a road [2m(4)[22m
+     [33m[2m✓[22m[39m each of his houses stands as far behind the gate of its area as it does on the area's own ground[33m 1215[2mms[22m[39m
+     [33m[2m✓[22m[39m is for the eye alone: the road under it is the road without it[33m 3055[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/nightBodies.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 29803[2mms[22m[39m
+   [33m[2m✓[22m[39m a hunter shot on its round lies dead, then and a minute after[33m 8898[2mms[22m[39m
+   [33m[2m✓[22m[39m one that means to walk and is held where it stands is heard and drawn standing, and walking once it gets on[33m 6837[2mms[22m[39m
+   [32m✓[39m compact [2m(1)[22m
+     [33m[2m✓[22m[39m a raptor at a shut gate or a pen's wall keeps its head on its own side[33m 4454[2mms[22m[39m
+   [32m✓[39m sprawling [2m(1)[22m
+     [33m[2m✓[22m[39m a raptor at a shut gate or a pen's wall keeps its head on its own side[33m 4694[2mms[22m[39m
+   [32m✓[39m exposed [2m(1)[22m
+     [33m[2m✓[22m[39m a raptor at a shut gate or a pen's wall keeps its head on its own side[33m 4914[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/hutsAndStiles.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1406[2mms[22m[39m
+   [32m✓[39m the huts [2m(2)[22m
+     [33m[2m✓[22m[39m are open on the side they are turned to and on no other, with what hangs in them inside[33m 431[2mms[22m[39m
+   [32m✓[39m the stiles [2m(2)[22m
+     [33m[2m✓[22m[39m whoever walks at one from the pen comes down outside it[33m 966[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/fbSounds.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2376[2mms[22m[39m
+   [32m✓[39m what a click builds, heard (round five; stranger I: "The builder made no sound in 2 h 24 min") [2m(3)[22m
+     [33m[2m✓[22m[39m has its own sound for each thing that goes up[33m 437[2mms[22m[39m
+     [33m[2m✓[22m[39m rings a themed tower where its pen stands, three bells for the first tier[33m 1926[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/jobs.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 6156[2mms[22m[39m
+   [32m✓[39m 05 rule 6: every job of the reference parks is pulled from wherever a person stands within reach [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 2161[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 2101[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 1891[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/bodiesReach.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 92563[2mms[22m[39m
+   [32m✓[39m R212: the night's bodies cut no place and no animal off [2m(3)[22m
+     [33m[2m✓[22m[39m on the test parks and the built parks, today's night and the map's[33m 92400[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/locked.test.ts [2m([22m[2m68 tests[22m[2m)[22m[33m 802[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/born.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 15524[2mms[22m[39m
+   [33m[2m✓[22m[39m gives every animal of a bred one's pen what it was born with, and the rest of its pack a little of it[33m 2213[2mms[22m[39m
+   [33m[2m✓[22m[39m leads every pack strewn over an island's park with one of the bred hunters of its kind, whose own is met too[33m 10251[2mms[22m[39m
+   [33m[2m✓[22m[39m shows the big one as it was bred from its first sight, where the opening shows its kill[33m 2483[2mms[22m[39m
+   [33m[2m✓[22m[39m gives nothing to a park whose animals nobody bred[33m 573[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/integration.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 619[2mms[22m[39m
+   [32m✓[39m the contain walk [2m(1)[22m
+     [33m[2m✓[22m[39m offers the choice again when you walk back into the strongpoint[33m 490[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/coasterView.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 40067[2mms[22m[39m
+   [32m✓[39m laying a coaster never ends in a silence [2m(1)[22m
+     [33m[2m✓[22m[39m whoever clicks rings always has a ring to click, and a place where nothing could follow says why[33m 5000[2mms[22m[39m
+   [33m[2m✓[22m[39m names the works its riders look at, though a dull stretch be worse[33m 6718[2mms[22m[39m
+   [33m[2m✓[22m[39m offers no way home that cannot be built[33m 28347[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/letsBe.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 17566[2mms[22m[39m
+   [32m✓[39m a great grazer in its own pen [2m(1)[22m
+     [33m[2m✓[22m[39m puts him aside twice at the most, then stands off, looks at him, and leaves the gate free[33m 2495[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/way.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 9776[2mms[22m[39m
+   [32m✓[39m warmField [2m(1)[22m
+     [33m[2m✓[22m[39m a field built a few hundred cells at a time is the field built whole[33m 611[2mms[22m[39m
+   [32m✓[39m the fields a level keeps [2m(1)[22m
+     [33m[2m✓[22m[39m are the last asked for and no more, and one let go is built again the same[33m 9157[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/purity.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 377[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps src/core and src/level free of three, browser modules, the DOM, clocks and Math.random[33m 328[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/paperBlocks.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 541[2mms[22m[39m
+   [33m[2m✓[22m[39m a pen whose animal is out at night is one of the test parks' (so the pristine fence is tested)[33m 520[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/bigShown.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 33280[2mms[22m[39m
+   [33m[2m✓[22m[39m one who walks from an area's gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted[33m 33279[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/noWords.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/wayApproach.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 11240[2mms[22m[39m
+   [32m✓[39m Addendum 30 (2): no place of the map's night is reached only round the back [2m(4)[22m
+     [33m[2m✓[22m[39m on the reference parks[33m 4971[2mms[22m[39m
+     [33m[2m✓[22m[39m built park 1: nothing the map's night sends you to is hidden, and its approaches need no gate[33m 2420[2mms[22m[39m
+     [33m[2m✓[22m[39m built park 69: nothing the map's night sends you to is hidden, and its approaches need no gate[33m 2150[2mms[22m[39m
+     [33m[2m✓[22m[39m built park 41: the cut builds a gate in the ground's fence where it hid a place, under the map's night only[33m 1696[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/pace.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4795[2mms[22m[39m
+   [32m✓[39m new things on the island come one at a time [2m(4)[22m
+     [33m[2m✓[22m[39m speaks of the animal he would make, and of the laboratory, only once one of his own has hatched[33m 4783[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/dayRelief.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/strays.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 13720[2mms[22m[39m
+   [33m[2m✓[22m[39m is out in the night by the way the night has for the park’s own[33m 13718[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/fallSeen.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 2286[2mms[22m[39m
+   [32m✓[39m R160 on the door of sprawling: a man is seen dead only where you could see him [2m(1)[22m
+     [33m[2m✓[22m[39m a player turning slowly at the door, hurt and saved by a man, never has a face crossed for a man down out of the frame[33m 2283[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/decks.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/unaskedMorning.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 9901[2mms[22m[39m
+   [33m[2m✓[22m[39m whoever bit him and was let live knows him; whoever he shot does not[33m 4104[2mms[22m[39m
+   [33m[2m✓[22m[39m is on the island in the morning, and still there once it was kept and opened[33m 5794[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/placeName.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 4174[2mms[22m[39m
+   [32m✓[39m the names at the places [2m(2)[22m
+     [33m[2m✓[22m[39m stand on the airfield's board and the town's gate, as the paper prints them[33m 2911[2mms[22m[39m
+     [33m[2m✓[22m[39m are not on today's night[33m 1253[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/wedge.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/atTheWheel.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5670[2mms[22m[39m
+   [33m[2m✓[22m[39m a hunter come up behind one who turns a wheel bites him there within some three seconds, its growl first; not so soon where it would be his death[33m 5668[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/wary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 353[2mms[22m[39m
+   [32m✓[39m a warned animal with the rifle on it [2m(3)[22m
+     [33m[2m✓[22m[39m stands quiet, half turned away, its eyes still on you[33m 347[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/roomFor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/cuts.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 2977[2mms[22m[39m
+   [32m✓[39m the row of faces through the opening [2m(2)[22m
+     [33m[2m✓[22m[39m thrill: whole at the cut, the claw's man at the grab, the rest one at a time, all by the map[33m 1815[2mms[22m[39m
+     [33m[2m✓[22m[39m careful: whole at the cut, the claw's man at the grab, the rest one at a time, all by the map[33m 1158[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/truceLook.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/partyAsks.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 6430[2mms[22m[39m
+   [33m[2m✓[22m[39m lights the same ground for one in its crate as for one moved, and set down there it is as they want it[33m 4482[2mms[22m[39m
+   [33m[2m✓[22m[39m shows as the lease's share of a day what it has taken of it[33m 1946[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/ownHeight.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/besideHis.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 480[2mms[22m[39m
+   [33m[2m✓[22m[39m stands a tower or a station beside his trees where there is room, and on them only where there is none[33m 479[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/old.test.ts [2m([22m[2m194 tests[22m[2m)[22m[33m 160689[2mms[22m[39m
+   [32m✓[39m 07f984be.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 792[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 6931[2mms[22m[39m
+   [32m✓[39m 086ae9fc.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m zoo[33m 342[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 604[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 6338[2mms[22m[39m
+   [32m✓[39m 0b7a8060.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 562[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5875[2mms[22m[39m
+   [32m✓[39m 13029088.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m zoo[33m 425[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 437[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4820[2mms[22m[39m
+   [32m✓[39m 194e83b7.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 425[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5968[2mms[22m[39m
+   [32m✓[39m 1958fac5.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m zoo[33m 319[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 382[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5206[2mms[22m[39m
+   [32m✓[39m 1a22b8a5.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 324[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5106[2mms[22m[39m
+   [32m✓[39m 1efd6c97.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 371[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4986[2mms[22m[39m
+   [32m✓[39m 1f14c698.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 423[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4711[2mms[22m[39m
+   [32m✓[39m 390784ce.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 379[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4301[2mms[22m[39m
+   [32m✓[39m 390893da.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 4407[2mms[22m[39m
+   [32m✓[39m 3b5dee78.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 332[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4472[2mms[22m[39m
+   [32m✓[39m 42c76a32.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 4233[2mms[22m[39m
+   [32m✓[39m 4918a3d2.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 330[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4494[2mms[22m[39m
+   [32m✓[39m 75498bb3.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3950[2mms[22m[39m
+   [32m✓[39m 8c7b5ab1.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3843[2mms[22m[39m
+   [32m✓[39m 8d102c7c.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 388[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3981[2mms[22m[39m
+   [32m✓[39m 971c5e92.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 484[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4150[2mms[22m[39m
+   [32m✓[39m 97d8efee.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4057[2mms[22m[39m
+   [32m✓[39m a7b5b674.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 4066[2mms[22m[39m
+   [32m✓[39m b0b38f24.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 4297[2mms[22m[39m
+   [32m✓[39m cand-102.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3357[2mms[22m[39m
+   [32m✓[39m cand-103.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3610[2mms[22m[39m
+   [32m✓[39m cand-104.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 358[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3383[2mms[22m[39m
+   [32m✓[39m cand-105.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 444[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3327[2mms[22m[39m
+   [32m✓[39m cand-106.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3422[2mms[22m[39m
+   [32m✓[39m cand-107.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 366[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3569[2mms[22m[39m
+   [32m✓[39m cand-108.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 361[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3180[2mms[22m[39m
+   [32m✓[39m d67fb889.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3258[2mms[22m[39m
+   [32m✓[39m e49eb094.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m closing[33m 318[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3655[2mms[22m[39m
+   [32m✓[39m e9ada502.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3387[2mms[22m[39m
+   [32m✓[39m eacfd8f1.json.gz [2m(6)[22m
+     [33m[2m✓[22m[39m night[33m 3383[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/deadMind.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 479[2mms[22m[39m
+   [33m[2m✓[22m[39m a pair shot dead calls no more, and minds nothing[33m 477[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/ending.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 650[2mms[22m[39m
+   [32m✓[39m the card names the dead the night showed [2m(2)[22m
+     [33m[2m✓[22m[39m the cull: the claw's man is shown only if the claw took him in your frame; the others never[33m 645[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/controlFrame.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 3305[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps every animal somebody sees in the frame (exposed: one ran off its edge to the gate and slept there, out of the picture)[33m 3301[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/taken.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/bounds.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 8528[2mms[22m[39m
+   [33m[2m✓[22m[39m a hunter that takes an edge in a bound is heard as it leaves the stone, once[33m 8526[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/bolted.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 91584[2mms[22m[39m
+   [32m✓[39m the door he came by, once its siren holds [2m(6)[22m
+     [33m[2m✓[22m[39m is no dead end: island 8, landing, his area 0[33m 18889[2mms[22m[39m
+     [33m[2m✓[22m[39m is no dead end: island 8, safari, his area 1[33m 15341[2mms[22m[39m
+     [33m[2m✓[22m[39m is no dead end: island 8, stables, his area 2[33m 15782[2mms[22m[39m
+     [33m[2m✓[22m[39m is no dead end: island 8, high, his area 3[33m 14477[2mms[22m[39m
+     [33m[2m✓[22m[39m is no dead end: island 10, hatchery, his area 3[33m 14469[2mms[22m[39m
+     [33m[2m✓[22m[39m is no dead end: island 10, stables, his area 1[33m 12619[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/crouch.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 9615[2mms[22m[39m
+   [33m[2m✓[22m[39m down, the eye is low, the gun is drawn in, and it is heard once each way[33m 4798[2mms[22m[39m
+   [33m[2m✓[22m[39m through a keepers’ gate you stay as you are, down or up[33m 4815[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/thrillSays.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 5147[2mms[22m[39m
+   [33m[2m✓[22m[39m names each thing that adds to a line’s Thrill with what it adds, and they come to the number on the card[33m 3002[2mms[22m[39m
+   [33m[2m✓[22m[39m says beside the hand what the next post brings the riders to scream at, as it is drawn[33m 2143[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/groundFence.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 871[2mms[22m[39m
+   [32m✓[39m an open ground's fence at night (R149) [2m(1)[22m
+     [33m[2m✓[22m[39m stands a bay over every wall the rules put up, and a broken bay with the drag leading out where its packs left[33m 869[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/siteEdge.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2206[2mms[22m[39m
+   [32m✓[39m the site's edge is drawn where it stops you [2m(3)[22m
+     [33m[2m✓[22m[39m the compact night[33m 797[2mms[22m[39m
+     [33m[2m✓[22m[39m the sprawling night[33m 746[2mms[22m[39m
+     [33m[2m✓[22m[39m the exposed night[33m 661[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/roadKeep.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5487[2mms[22m[39m
+   [33m[2m✓[22m[39m whoever left his night two hundred metres off the road stands on it again; whoever left it by the road stands where he stood[33m 5485[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/packRacks.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 4642[2mms[22m[39m
+   [32m✓[39m the racks are sized by the fight (R164) [2m(3)[22m
+     [33m[2m✓[22m[39m compact: today's racks are what they were, to the round; the second fight's are fewer, and none fuller[33m 1471[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: today's racks are what they were, to the round; the second fight's are fewer, and none fuller[33m 1792[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: today's racks are what they were, to the round; the second fight's are fewer, and none fuller[33m 1376[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/answerWork.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2145[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/jobLamps.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 3547[2mms[22m[39m
+   [32m✓[39m Addendum 33 item 1: a job's ring as drawn sees a light at the job [2m(3)[22m
+     [33m[2m✓[22m[39m on compact[33m 1217[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling[33m 1352[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed[33m 976[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/mapNight.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 5436[2mms[22m[39m
+   [32m✓[39m the map's night's switch [2m(7)[22m
+     [33m[2m✓[22m[39m is off on the night compact makes at the cut, as the plain address makes it[33m 617[2mms[22m[39m
+     [33m[2m✓[22m[39m is off on the night sprawling makes at the cut, as the plain address makes it[33m 691[2mms[22m[39m
+     [33m[2m✓[22m[39m is off on the night exposed makes at the cut, as the plain address makes it[33m 533[2mms[22m[39m
+     [33m[2m✓[22m[39m on compact, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town[33m 955[2mms[22m[39m
+     [33m[2m✓[22m[39m on sprawling, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town[33m 1220[2mms[22m[39m
+     [33m[2m✓[22m[39m on exposed, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town[33m 1073[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves a night as it is when no way is chosen[33m 345[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/voice.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/stepAway.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2147[2mms[22m[39m
+   [32m✓[39m a job answers E from a step away [2m(3)[22m
+     [33m[2m✓[22m[39m compact: on open ground a stride out from where the walk to a job ends, E reaches that job[33m 829[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: on open ground a stride out from where the walk to a job ends, E reaches that job[33m 758[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: on open ground a stride out from where the walk to a job ends, E reaches that job[33m 558[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/landed.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5391[2mms[22m[39m
+   [33m[2m✓[22m[39m off a wall of two metres and more he is heard to land, his eye goes down with it and comes up again[33m 5390[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/riflePressed.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 3810[2mms[22m[39m
+   [32m✓[39m R151: the rifle cannot be left at the door [2m(3)[22m
+     [33m[2m✓[22m[39m compact: walking off with no key pressed, the rifle and the map come to hand[33m 1285[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling: walking off with no key pressed, the rifle and the map come to hand[33m 1387[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed: walking off with no key pressed, the rifle and the map come to hand[33m 1136[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/alongTunnels.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 249[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/coats.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2945[2mms[22m[39m
+   [33m[2m✓[22m[39m names the painted animal of compact in the night's coats, and no other[33m 683[2mms[22m[39m
+   [33m[2m✓[22m[39m names the painted animal of sprawling in the night's coats, and no other[33m 615[2mms[22m[39m
+   [33m[2m✓[22m[39m names the painted animal of exposed in the night's coats, and no other[33m 535[2mms[22m[39m
+   [33m[2m✓[22m[39m the map's night's big one wears the coat it was painted, in the opening too[33m 1109[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/townWall.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/rackKey.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/animals/throughGate.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5691[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing bites through a shut gate[33m 5689[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/nearFit.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/keepers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2034[2mms[22m[39m
+   [32m✓[39m the dead keepers of the night [2m(3)[22m
+     [33m[2m✓[22m[39m lie only by a lab's or an incident's compys on the compact night[33m 769[2mms[22m[39m
+     [33m[2m✓[22m[39m lie only by a lab's or an incident's compys on the sprawling night[33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m lie only by a lab's or an incident's compys on the exposed night[33m 573[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/homeward.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 335[2mms[22m[39m
+   [32m✓[39m a large animal resting after its blow or its stun [2m(2)[22m
+     [33m[2m✓[22m[39m walks home hurt when a stun hurt it, and walks unhurt after its own blow[33m 331[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/logs.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 31429[2mms[22m[39m
+   [33m[2m✓[22m[39m lays no page of the watch’s log twice in a night, and one or two in every area and on every road with a hut[33m 31428[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/needAt.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1617[2mms[22m[39m
+   [33m[2m✓[22m[39m leads from every ask to where it is done, and the rules take it there[33m 1616[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/looks.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 3275[2mms[22m[39m
+   [33m[2m✓[22m[39m costs nothing, brings nobody and gives nothing back there; in the zoo it does all three[33m 3274[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/wayFill.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/morning.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/held.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 685[2mms[22m[39m
+   [32m✓[39m the held decisions of 05 [2m(3)[22m
+     [33m[2m✓[22m[39m a tool sets them at the cut: the level is made again with them, and the same switches change nothing[33m 388[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/advisor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/councilView.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1315[2mms[22m[39m
+   [33m[2m✓[22m[39m says what is missing in one month, and in another only where something else is[33m 1314[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/hisLines.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 6858[2mms[22m[39m
+   [33m[2m✓[22m[39m they stand long enough to read, go, and come back once where he stands lost[33m 6853[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/keyNames.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/fallen.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 15918[2mms[22m[39m
+   [33m[2m✓[22m[39m one of your men who has died for you lies on the ground, on a rise and in a hollow too[33m 15915[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/relief.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 4645[2mms[22m[39m
+   [33m[2m✓[22m[39m lays the ground level under the whole of the riders’ way, where it had banks without one[33m 4644[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/gardenRow.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/noFlares.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 284[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/farBounds.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1810[2mms[22m[39m
+   [33m[2m✓[22m[39m hears a hunter bound over an edge near him each time, farther off now and then, and past that never[33m 1808[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/consoleFrame.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/gates.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 4508[2mms[22m[39m
+   [32m✓[39m a pen gate is drawn where it collides [2m(3)[22m
+     [33m[2m✓[22m[39m every pen of compact has its gate on the fence step the rules give it[33m 1711[2mms[22m[39m
+     [33m[2m✓[22m[39m every pen of sprawling has its gate on the fence step the rules give it[33m 1535[2mms[22m[39m
+     [33m[2m✓[22m[39m every pen of exposed has its gate on the fence step the rules give it[33m 1259[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/hallTunnels.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/idle.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 3441[2mms[22m[39m
+   [33m[2m✓[22m[39m names a pen as pens come, a coat or a walk with nothing by it, each of which he can change with next to no money[33m 3439[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/boards.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2245[2mms[22m[39m
+   [33m[2m✓[22m[39m compact: each exhibit's board names the animal whose pen it stands at[33m 840[2mms[22m[39m
+   [33m[2m✓[22m[39m sprawling: each exhibit's board names the animal whose pen it stands at[33m 796[2mms[22m[39m
+   [33m[2m✓[22m[39m exposed: each exhibit's board names the animal whose pen it stands at[33m 607[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/letOut.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5349[2mms[22m[39m
+   [33m[2m✓[22m[39m who stands in a wall walks out of it, whichever way but into it he goes[33m 5345[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/keptWords.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/jeepGifts.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/strongpoint.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5728[2mms[22m[39m
+   [33m[2m✓[22m[39m one walks past the corners of the airfield's building, up to its walls[33m 5726[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/view/controlWords.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/breach/wayInWorld.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 40598[2mms[22m[39m
+   [32m✓[39m R157 (2): a walker who reads only the lit way reaches every job [2m(3)[22m
+     [33m[2m✓[22m[39m compact[33m 15813[2mms[22m[39m
+     [33m[2m✓[22m[39m sprawling[33m 11848[2mms[22m[39m
+     [33m[2m✓[22m[39m exposed[33m 12935[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/breach/unasked.test.ts[2m > [22mwhere nobody has knocked back, the knocks come again in the hall of a later area, from a pipe he can stand before
+[31m[1mTestTimeoutError[22m: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m src/core/breach/unasked.test.ts:[2m107:1[22m[39m
+    [90m105|[39m })
+    [90m106|[39m
+    [90m107|[39m it('where nobody has knocked back, the knocks come again in the hall o…
+    [90m   |[39m [31m^[39m
+    [90m108|[39m   for (const area of ['hatchery', 'stables', 'high', 'safari', 'aviary…
+    [90m109|[39m     const { level: bare, breach: b0 } = hallOf(area), level = withHall…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m212 passed[39m[22m[90m (213)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2058 passed[39m[22m[90m (2059)[39m
+[2m   Start at [22m 23:42:03
+[2m   Duration [22m 1291.64s[2m (tests 74%, import 26%)[22m
+

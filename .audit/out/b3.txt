@@ -1,0 +1,5 @@
+3 hatchery pen 12 hatch 80 m from it: there in 40 s
+3 hatchery pen 12 gate 88 m from it: held 87 m from it at 145,208
+3 high pen 4 hatch 105 m from it: there in 46 s
+from a hatch: 25, has the lit name before him 2, comes to it straight 2, is held 0, of them inside the pen 0
+from outside a keeper's gate: 25, has the lit name before him 1, comes to it straight 0, is held 1, of them inside the pen 0

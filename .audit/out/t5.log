@@ -1,0 +1,460 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/user/homejobs/tree-409ea718307d[39m
+
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/breeding.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 605[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/run.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 958[2mms[22m[39m
+   [32m✓[39m one that got away (R331) [2m(3)[22m
+     [33m[2m✓[22m[39m is seen by somebody some days later, and sent for comes home into its own pen as it was, or gets away once more[33m 321[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/road.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 70892[2mms[22m[39m
+   [32m✓[39m a road of the night [2m(12)[22m
+     [33m[2m✓[22m[39m 1: a gate says its name once, in the letters over it or on its lintel[33m 1662[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: a gate says its name once, in the letters over it or on its lintel[33m 1211[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: a gate says its name once, in the letters over it or on its lintel[33m 1387[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: a gate says its name once, in the letters over it or on its lintel[33m 1129[2mms[22m[39m
+     [33m[2m✓[22m[39m 5: a gate says its name once, in the letters over it or on its lintel[33m 874[2mms[22m[39m
+     [33m[2m✓[22m[39m 6: a gate says its name once, in the letters over it or on its lintel[33m 1295[2mms[22m[39m
+     [33m[2m✓[22m[39m 1: is walked from its gate to every end, and has something to hide by all along[33m 2414[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: is walked from its gate to every end, and has something to hide by all along[33m 1670[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: is walked from its gate to every end, and has something to hide by all along[33m 2564[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: is walked from its gate to every end, and has something to hide by all along[33m 2289[2mms[22m[39m
+     [33m[2m✓[22m[39m 5: is walked from its gate to every end, and has something to hide by all along[33m 1608[2mms[22m[39m
+     [33m[2m✓[22m[39m 6: is walked from its gate to every end, and has something to hide by all along[33m 2913[2mms[22m[39m
+   [33m[2m✓[22m[39m out by a road's gate his boots ring on its steel once, no rain falls on him under it, and he is out two steps on[33m 1327[2mms[22m[39m
+   [32m✓[39m its key and its wheel [2m(4)[22m
+     [33m[2m✓[22m[39m a tap of use is a turn of the key with its own cough, and the next catches[33m 1080[2mms[22m[39m
+     [33m[2m✓[22m[39m a tap of ahead is a turn of the key with its own cough, and the next catches[33m 893[2mms[22m[39m
+     [33m[2m✓[22m[39m tapped at without end it runs, and he sits in it[33m 630[2mms[22m[39m
+     [33m[2m✓[22m[39m the wheel goes where he leans, standing and rolling, and his hands with it; leant on all the way he gets down[33m 1596[2mms[22m[39m
+   [32m✓[39m at its wheel (R375) [2m(4)[22m
+     [33m[2m✓[22m[39m a click is the horn, standing and driven; the gun is up only where he raises it, and the jeep stands[33m 1495[2mms[22m[39m
+     [33m[2m✓[22m[39m the horn moves what stands across the road[33m 3896[2mms[22m[39m
+     [33m[2m✓[22m[39m whoever is bitten on the first road finds a dressing on it, driven or on foot, whichever arm he takes[33m 19038[2mms[22m[39m
+     [33m[2m✓[22m[39m hurt, he winds on what lay on the seat before he turns the key[33m 1606[2mms[22m[39m
+   [32m✓[39m the jeep that runs [2m(5)[22m
+     [33m[2m✓[22m[39m turned to one side (-1) the whole way it goes by everything and through nothing[33m 3060[2mms[22m[39m
+     [33m[2m✓[22m[39m turned to one side (1) the whole way it goes by everything and through nothing[33m 2193[2mms[22m[39m
+     [33m[2m✓[22m[39m goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be[33m 4794[2mms[22m[39m
+     [33m[2m✓[22m[39m one that runs beside has its teeth in one who only drives on, once it has barked, and never his life; the wheel throws it off[33m 5718[2mms[22m[39m
+     [33m[2m✓[22m[39m is no place to stay: who stands by it is found[33m 2538[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/areas.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 14908[2mms[22m[39m
+   [32m✓[39m beds and what holds the guests back [2m(4)[22m
+     [33m[2m✓[22m[39m sends no guest away for a resort, however far it stands from what they come for[33m 5365[2mms[22m[39m
+   [32m✓[39m the clock, the save and the night [2m(5)[22m
+     [33m[2m✓[22m[39m plays one seed and one player to the same island twice[33m 6051[2mms[22m[39m
+     [33m[2m✓[22m[39m is cut to a night in each heart, the buildings of the heart shut and the way out in reach[33m 1639[2mms[22m[39m
+     [33m[2m✓[22m[39m is hunted at night by the kinds the player keeps, and by no raptor where none lives (R141)[33m 1012[2mms[22m[39m
+   [33m[2m✓[22m[39m lays the player's own scenery in an area as in the zoo, pays for it, saves it and cuts its night[33m 313[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/journey.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 154519[2mms[22m[39m
+   [32m✓[39m the night across the island [2m(19)[22m
+     [33m[2m✓[22m[39m an area's gate leads to the road from whichever side he goes under it, wherever between its piers[33m 12963[2mms[22m[39m
+     [33m[2m✓[22m[39m nobody who died for him comes back in a later area, nor in a night kept there before that was mended[33m 10568[2mms[22m[39m
+     [33m[2m✓[22m[39m goes on after a save on any leg, the same to the last bit[33m 3996[2mms[22m[39m
+     [33m[2m✓[22m[39m lays an area again on the same ground from an island that was saved and opened[33m 35150[2mms[22m[39m
+     [33m[2m✓[22m[39m sets something where an area's ways are emptiest, each kind once in the whole night, and it does its one thing as he comes[33m 769[2mms[22m[39m
+     [33m[2m✓[22m[39m hears nobody tread on the spot behind a gate he has gone out by[33m 637[2mms[22m[39m
+     [33m[2m✓[22m[39m begins a night lost in any area again in its hall, where he can walk[33m 42342[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves nobody in the last area after its siren but the one by the gate, also begun again and opened on other ground[33m 7230[2mms[22m[39m
+     [33m[2m✓[22m[39m has nobody after him once the pair that came is shot: he hears those that went to the town again[33m 1842[2mms[22m[39m
+     [33m[2m✓[22m[39m leads into the area he chose, later and worse, and from the last of them to the town with the opening's animal[33m 10401[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/hatchery.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 2039[2mms[22m[39m
+   [32m✓[39m a pair and its eggs [2m(6)[22m
+     [33m[2m✓[22m[39m has a nest while one of the three houses is free[33m 606[2mms[22m[39m
+     [33m[2m✓[22m[39m begins on every island with its stegosaurus in sight of the yard, and room for a mate it can see[33m 722[2mms[22m[39m
+   [32m✓[39m its nurse and its save [2m(3)[22m
+     [33m[2m✓[22m[39m asks for one new thing at a time, each to be had[33m 318[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/promises.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 152160[2mms[22m[39m
+   [32m✓[39m a party’s money [2m(1)[22m
+     [33m[2m✓[22m[39m is what its letter said, and comes with the next post once its ask is met, the last party’s too[33m 5197[2mms[22m[39m
+   [32m✓[39m an animal at half its price [2m(3)[22m
+     [33m[2m✓[22m[39m says in the hand what the click then takes[33m 3521[2mms[22m[39m
+     [33m[2m✓[22m[39m is refused with its own price and the purse’s own money[33m 3468[2mms[22m[39m
+     [33m[2m✓[22m[39m can be taken from the list whenever the purse holds its price[33m 3425[2mms[22m[39m
+   [33m[2m✓[22m[39m lets no money go between two clicks that did not stand on the screen before it went[33m 36308[2mms[22m[39m
+   [33m[2m✓[22m[39m reads a gondola in the hand as it will ride[33m 8117[2mms[22m[39m
+   [33m[2m✓[22m[39m gives back what land cost that was bought in the last days before the zoo is closed[33m 6098[2mms[22m[39m
+   [33m[2m✓[22m[39m promises of the fence it speaks of what that fence then does: the one named still tries, the first time in vain, and after that one try in two is stopped[33m 3628[2mms[22m[39m
+   [33m[2m✓[22m[39m asks no more for a mend because of a fence bought since[33m 1013[2mms[22m[39m
+   [32m✓[39m the small escapes [2m(2)[22m
+     [33m[2m✓[22m[39m are of the animal THREAT named the tick before[33m 44964[2mms[22m[39m
+     [33m[2m✓[22m[39m come twice, of two kinds, before the zoo can be left, however fast it is run; and never twice in four minutes to one who lets it run[33m 23731[2mms[22m[39m
+   [33m[2m✓[22m[39m says what is in the way of a station wherever it refuses one, and has the nearest ground that takes one[33m 3939[2mms[22m[39m
+   [33m[2m✓[22m[39m names the rides in the bill they are in, and says what one costs by the day before it is paid for[33m 8477[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/land/land.test.ts [2m([22m[2m34 tests[22m[2m)[22m[33m 169473[2mms[22m[39m
+   [32m✓[39m feet and edges [2m(3)[22m
+     [33m[2m✓[22m[39m a pen is dropped into from its guests’ wall, heard as a run is, and not climbed out of[33m 586[2mms[22m[39m
+   [33m[2m✓[22m[39m a feed chute through a pen’s fence lets in who creeps, and nobody upright[33m 1695[2mms[22m[39m
+   [33m[2m✓[22m[39m the same park gives the same land[33m 4508[2mms[22m[39m
+   [33m[2m✓[22m[39m a keepers’ gate with a hut before it still has a way to the yard[33m 4811[2mms[22m[39m
+   [33m[2m✓[22m[39m whoever comes out by a keepers’ gate walks on from there, without going back through it[33m 105413[2mms[22m[39m
+   [33m[2m✓[22m[39m an area’s way in is level to its own edge and no farther[33m 11466[2mms[22m[39m
+   [33m[2m✓[22m[39m nothing put by a footbridge shuts the road under it[33m 3990[2mms[22m[39m
+   [33m[2m✓[22m[39m ground the houses take is left level and empty[33m 3509[2mms[22m[39m
+   [32m✓[39m compact [2m(6)[22m
+     [33m[2m✓[22m[39m every zone is crossed three ways that differ in kind, each walked to its end[33m 8724[2mms[22m[39m
+   [32m✓[39m sprawling [2m(6)[22m
+     [33m[2m✓[22m[39m every zone is crossed three ways that differ in kind, each walked to its end[33m 12620[2mms[22m[39m
+   [32m✓[39m exposed [2m(6)[22m
+     [33m[2m✓[22m[39m who comes along a wall to a stair goes on to it, and is not held beside it[33m 412[2mms[22m[39m
+     [33m[2m✓[22m[39m every zone is crossed three ways that differ in kind, each walked to its end[33m 10283[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/keep.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 3136[2mms[22m[39m
+   [32m✓[39m a zoo written down and read back [2m(11)[22m
+     [33m[2m✓[22m[39m after 45 things done and 437 ticks more is the same, and stays it for two days[33m 555[2mms[22m[39m
+     [33m[2m✓[22m[39m after 69 things done and 90 ticks more is the same, and stays it for two days[33m 809[2mms[22m[39m
+     [33m[2m✓[22m[39m after 75 things done and 0 ticks more is the same, and stays it for two days[33m 483[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/running.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 18313[2mms[22m[39m
+   [32m✓[39m the clock [2m(4)[22m
+     [33m[2m✓[22m[39m gives the same zoo from the same log, whenever it is run again[33m 334[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps one account: what came in, less what was spent, is what is there[33m 1438[2mms[22m[39m
+   [32m✓[39m the guests [2m(2)[22m
+     [33m[2m✓[22m[39m turn back from a pen too far to walk to, and the rest hear of it[33m 426[2mms[22m[39m
+   [32m✓[39m an escape [2m(6)[22m
+     [33m[2m✓[22m[39m goes into the log with its result, and the same log gives the same zoo[33m 649[2mms[22m[39m
+     [33m[2m✓[22m[39m comes first a day after the keepers do, then never within four minutes of play of the last, and none is like the one before[33m 8381[2mms[22m[39m
+   [32m✓[39m the year the zoo has to close [2m(2)[22m
+     [33m[2m✓[22m[39m turns a month each dawn with the zoo still earning and still built in, names the island, and lets the player go[33m 3292[2mms[22m[39m
+     [33m[2m✓[22m[39m moves the player at the year’s end[33m 3414[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/net.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 859[2mms[22m[39m
+   [32m✓[39m the cliffs as the night is told of them [2m(2)[22m
+     [33m[2m✓[22m[39m ground the helicopters: on an island that keeps pteranodons the radio's words are the owner's first, on whichever area the night is[33m 418[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/lastDay.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 14827[2mms[22m[39m
+   [32m✓[39m the town's last day [2m(7)[22m
+     [33m[2m✓[22m[39m brings everybody once, the more the more is on it; is counted, for the council too; and nobody stays away after it before the island is named[33m 846[2mms[22m[39m
+     [33m[2m✓[22m[39m has no animal go for its fence, in any hour of it, however long all was quiet[33m 338[2mms[22m[39m
+   [32m✓[39m the way they go round [2m(1)[22m
+     [33m[2m✓[22m[39m goes over his own paths, past some of his rails, over nothing twice, and is not longer than one watches[33m 4176[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/offers.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 50350[2mms[22m[39m
+   [32m✓[39m the closing year [2m(15)[22m
+     [33m[2m✓[22m[39m has one person ask about an animal of his in each month, never one of a kind twice running, and another animal at half its price beside it[33m 3617[2mms[22m[39m
+     [33m[2m✓[22m[39m asks for a sign or a statue only where there is one[33m 2847[2mms[22m[39m
+     [33m[2m✓[22m[39m sells first what there is room for, whatever was sold how often[33m 2734[2mms[22m[39m
+     [33m[2m✓[22m[39m sells one every month whatever room there is: what has no ground here goes straight into a crate, one a month[33m 2473[2mms[22m[39m
+     [33m[2m✓[22m[39m has the next one for sale as soon as one is bought, for half its price[33m 2682[2mms[22m[39m
+     [33m[2m✓[22m[39m pays what buyer said for the animal, and it goes[33m 2479[2mms[22m[39m
+     [33m[2m✓[22m[39m pays what company said for the animal, and it goes[33m 2480[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the rail to a film for the month, and more come to it after[33m 2853[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the rail to a class for the month, and more come to it after[33m 2591[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves behind the sign or the statue that was given away, for the sum named and no more[33m 2449[2mms[22m[39m
+     [33m[2m✓[22m[39m gives what was promised as the month goes out, and as he leaves[33m 5828[2mms[22m[39m
+     [33m[2m✓[22m[39m has the assistant name each animal once for what it still lacks, and say so when nothing is lacking[33m 2420[2mms[22m[39m
+     [33m[2m✓[22m[39m has the needle up while people camp by a fence[33m 2313[2mms[22m[39m
+     [33m[2m✓[22m[39m brings everybody once when the town is told goodbye, and fewer the month after than a zoo that says nothing[33m 5788[2mms[22m[39m
+     [33m[2m✓[22m[39m is in the log: the same year again from it[33m 1664[2mms[22m[39m
+   [33m[2m✓[22m[39m does not leave richest for the one who takes no care, the animals carried counted at their price[33m 5126[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/shutGates.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 31640[2mms[22m[39m
+   [32m✓[39m the entrances of his areas that are shut tonight [2m(5)[22m
+     [33m[2m✓[22m[39m 1: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 3340[2mms[22m[39m
+     [33m[2m✓[22m[39m 2: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 2333[2mms[22m[39m
+     [33m[2m✓[22m[39m 3: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 2563[2mms[22m[39m
+     [33m[2m✓[22m[39m 4: each stands where his map has it, shut, with nobody behind its fence, and there is no way in[33m 2197[2mms[22m[39m
+     [33m[2m✓[22m[39m a road that has none is the road it was[33m 4003[2mms[22m[39m
+   [32m✓[39m the one of his behind it [2m(2)[22m
+     [33m[2m✓[22m[39m calls once as he comes near, comes to the fence, stands before him in its own coat, and goes when he goes: once in the night[33m 1256[2mms[22m[39m
+     [33m[2m✓[22m[39m runs from a shot; and while it stands there no hunter sees him[33m 1600[2mms[22m[39m
+   [33m[2m✓[22m[39m it is the one he has done most for; and one that has come tonight stands on no later road[33m 14345[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/post.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 10093[2mms[22m[39m
+   [33m[2m✓[22m[39m the zoo’s last ask is followed by days with no letter, then by the Ministry’s, which waits in its turn[33m 4412[2mms[22m[39m
+   [32m✓[39m the garden [2m(2)[22m
+     [33m[2m✓[22m[39m gets one new kind a morning, all of them in the end, and what has not come cannot be laid[33m 1120[2mms[22m[39m
+   [33m[2m✓[22m[39m brings the roof as the first cabin looks down on a lane, and says of a hedge there that it hides nothing from above[33m 4283[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/ride.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 768[2mms[22m[39m
+   [33m[2m✓[22m[39m the night finds open ground where a gondola stood, with the gondola to put back on it, and is cut as any other[33m 571[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/stone.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/fence.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2004[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/places.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 14655[2mms[22m[39m
+   [32m✓[39m what is in hand [2m(1)[22m
+     [33m[2m✓[22m[39m has a place where it stands as it is said, or one click that makes one, in every area of a full island[33m 9390[2mms[22m[39m
+   [32m✓[39m a pen that stands empty [2m(1)[22m
+     [33m[2m✓[22m[39m is known to feed whom it feeds before he moves in[33m 5223[2mms[22m[39m
+ [31m❯[39m [30m[43m node [49m[39m src/core/journey/wildLand.test.ts [2m([22m[2m0 test[22m[2m)[22m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/line.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 763[2mms[22m[39m
+   [32m✓[39m a gondola over an area [2m(4)[22m
+     [33m[2m✓[22m[39m stands in the way of no night there: the park of that area is made with it[33m 347[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/reasons.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 21711[2mms[22m[39m
+   [33m[2m✓[22m[39m lets a room for more where its window has the animal at a pool of its own in it, once an animal[33m 12370[2mms[22m[39m
+   [33m[2m✓[22m[39m finds the ground beside another for one in its crate, or the one click that makes some (D152)[33m 9285[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/townEnd.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1669[2mms[22m[39m
+   [32m✓[39m down from the town's gate (R355) [2m(7)[22m
+     [33m[2m✓[22m[39m left on the way down, with the windows lit, it goes on there and ends the same[33m 1138[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/evening.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 12928[2mms[22m[39m
+   [32m✓[39m a night by lamplight [2m(5)[22m
+     [33m[2m✓[22m[39m is paid for as its posters go up, one at a time, with an animal and a ride he has[33m 384[2mms[22m[39m
+     [33m[2m✓[22m[39m brings more people than the same day without it, most of them to the one on its posters, and is counted[33m 1046[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps people by its rail after the rest of the zoo has turned for home[33m 1076[2mms[22m[39m
+     [33m[2m✓[22m[39m is worth more the longer its posters hang, and less with an animal that has had its night[33m 386[2mms[22m[39m
+     [33m[2m✓[22m[39m is given with another where the one on its posters has gone, and is kept in a save[33m 407[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/crossing.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/overHerds.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 2583[2mms[22m[39m
+   [32m✓[39m a ride over the open range [2m(4)[22m
+     [33m[2m✓[22m[39m has both of them run with a train that goes by their fence[33m 2525[2mms[22m[39m
+ [31m❯[39m [30m[43m node [49m[39m src/core/paper/survey.test.ts [2m([22m[2m0 test[22m[2m)[22m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/packing.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 3434[2mms[22m[39m
+   [33m[2m✓[22m[39m goes in the crate, over the sea and into the first pen, and the statue is stood up for nothing[33m 3432[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/atLights.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 453[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/undo.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/skyline.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 21529[2mms[22m[39m
+   [32m✓[39m his skyline from a road [2m(4)[22m
+     [33m[2m✓[22m[39m each of his houses stands as far behind the gate of its area as it does on the area's own ground[33m 942[2mms[22m[39m
+     [33m[2m✓[22m[39m is for the eye alone: the road under it is the road without it[33m 2236[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/keep/nightKeep.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 33402[2mms[22m[39m
+   [32m✓[39m a night left in the middle [2m(4)[22m
+     [33m[2m✓[22m[39m goes on as it was left: the same to the bit, and the same a minute later[33m 8276[2mms[22m[39m
+     [33m[2m✓[22m[39m on another ground stands near where it stood, with all he had and had done, and plays on[33m 15589[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/hutsAndStiles.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 848[2mms[22m[39m
+   [32m✓[39m the stiles [2m(2)[22m
+     [33m[2m✓[22m[39m whoever walks at one from the pen comes down outside it[33m 641[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/purity.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 334[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/pace.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 6512[2mms[22m[39m
+   [32m✓[39m new things on the island come one at a time [2m(4)[22m
+     [33m[2m✓[22m[39m speaks of the animal he would make, and of the laboratory, only once one of his own has hatched[33m 6494[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/named.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1120[2mms[22m[39m
+   [32m✓[39m who THREAT names [2m(2)[22m
+     [33m[2m✓[22m[39m is everybody who goes that day: with a new fence round the first, the one after it too[33m 797[2mms[22m[39m
+     [33m[2m✓[22m[39m is well, says a keeper on THREAT and on its card, before and for a day after; not of one that is hungry[33m 321[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/unaskedMorning.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 10256[2mms[22m[39m
+   [33m[2m✓[22m[39m whoever bit him and was let live knows him; whoever he shot does not[33m 3819[2mms[22m[39m
+   [33m[2m✓[22m[39m is on the island in the morning, and still there once it was kept and opened[33m 6435[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/partyAsks.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 10282[2mms[22m[39m
+   [33m[2m✓[22m[39m lights the same ground for one in its crate as for one moved, and set down there it is as they want it[33m 6633[2mms[22m[39m
+   [33m[2m✓[22m[39m shows as the lease's share of a day what it has taken of it[33m 3647[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/turnBack.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 44796[2mms[22m[39m
+   [33m[2m✓[22m[39m he turns round on the farewell page, and the zoo goes on as it stood[33m 15399[2mms[22m[39m
+   [33m[2m✓[22m[39m the clock's end leaves him one month more, once[33m 15284[2mms[22m[39m
+   [33m[2m✓[22m[39m a statue of one that is gone comes along by itself, and waits on the landing[33m 14111[2mms[22m[39m
+ [31m❯[39m [30m[43m node [49m[39m src/core/keep/roadKeep.test.ts [2m([22m[2m0 test[22m[2m)[22m
+ [31m❯[39m [30m[43m node [49m[39m src/core/keep/old.test.ts [2m([22m[2m158 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 135229[2mms[22m[39m
+[31m   [31m×[31m a game of today's shapes is among them[39m[32m 3[2mms[22m[39m
+   [32m✓[39m 07f984be.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 229[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 461[2mms[22m[39m
+     [32m✓[39m escape[32m 53[2mms[22m[39m
+     [32m✓[39m island[32m 174[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 71[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5520[2mms[22m[39m
+   [32m✓[39m 086ae9fc.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 184[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 353[2mms[22m[39m
+     [32m✓[39m escape[32m 22[2mms[22m[39m
+     [32m✓[39m island[32m 200[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 1220[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5154[2mms[22m[39m
+   [32m✓[39m 0b7a8060.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 187[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 386[2mms[22m[39m
+     [32m✓[39m escape[32m 17[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 456[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 122[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4507[2mms[22m[39m
+   [32m✓[39m 13029088.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 293[2mms[22m[39m
+     [32m✓[39m closing[32m 273[2mms[22m[39m
+     [32m✓[39m escape[32m 26[2mms[22m[39m
+     [32m✓[39m island[32m 88[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 47[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3590[2mms[22m[39m
+   [32m✓[39m 194e83b7.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 104[2mms[22m[39m
+     [32m✓[39m closing[32m 280[2mms[22m[39m
+     [32m✓[39m escape[32m 19[2mms[22m[39m
+     [32m✓[39m island[32m 154[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 1062[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5718[2mms[22m[39m
+   [32m✓[39m 1958fac5.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 294[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 311[2mms[22m[39m
+     [32m✓[39m escape[32m 19[2mms[22m[39m
+     [32m✓[39m island[32m 52[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 29[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3937[2mms[22m[39m
+   [32m✓[39m 1efd6c97.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 102[2mms[22m[39m
+     [32m✓[39m closing[32m 205[2mms[22m[39m
+     [32m✓[39m escape[32m 10[2mms[22m[39m
+     [32m✓[39m island[32m 189[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 1254[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4044[2mms[22m[39m
+   [32m✓[39m 1f14c698.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 90[2mms[22m[39m
+     [32m✓[39m closing[32m 273[2mms[22m[39m
+     [32m✓[39m escape[32m 15[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 663[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 499[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4276[2mms[22m[39m
+   [32m✓[39m 390784ce.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 105[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 348[2mms[22m[39m
+     [32m✓[39m escape[32m 16[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 815[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 616[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3722[2mms[22m[39m
+   [32m✓[39m 3b5dee78.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 97[2mms[22m[39m
+     [32m✓[39m closing[32m 296[2mms[22m[39m
+     [32m✓[39m escape[32m 17[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 841[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 649[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4279[2mms[22m[39m
+   [32m✓[39m 42c76a32.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 265[2mms[22m[39m
+     [32m✓[39m closing[32m 225[2mms[22m[39m
+     [32m✓[39m escape[32m 15[2mms[22m[39m
+     [32m✓[39m island[32m 254[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 223[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3319[2mms[22m[39m
+   [32m✓[39m 4918a3d2.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 101[2mms[22m[39m
+     [32m✓[39m closing[32m 294[2mms[22m[39m
+     [32m✓[39m escape[32m 17[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 1375[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 928[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 5116[2mms[22m[39m
+   [32m✓[39m 8c7b5ab1.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 216[2mms[22m[39m
+     [32m✓[39m closing[32m 258[2mms[22m[39m
+     [32m✓[39m escape[32m 16[2mms[22m[39m
+     [32m✓[39m island[32m 61[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 30[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3319[2mms[22m[39m
+   [32m✓[39m 8d102c7c.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 123[2mms[22m[39m
+     [32m✓[39m closing[32m 288[2mms[22m[39m
+     [32m✓[39m escape[32m 19[2mms[22m[39m
+     [32m✓[39m island[32m 70[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 34[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3489[2mms[22m[39m
+   [32m✓[39m 971c5e92.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 99[2mms[22m[39m
+     [32m✓[39m closing[32m 270[2mms[22m[39m
+     [32m✓[39m escape[32m 14[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 809[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 651[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3840[2mms[22m[39m
+   [32m✓[39m 97d8efee.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 231[2mms[22m[39m
+     [32m✓[39m closing[32m 259[2mms[22m[39m
+     [32m✓[39m escape[32m 14[2mms[22m[39m
+     [32m✓[39m island[32m 60[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 27[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3232[2mms[22m[39m
+   [32m✓[39m cand-102.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 188[2mms[22m[39m
+     [32m✓[39m closing[32m 164[2mms[22m[39m
+     [32m✓[39m escape[32m 22[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 302[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 267[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3129[2mms[22m[39m
+   [32m✓[39m cand-103.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 169[2mms[22m[39m
+     [32m✓[39m closing[32m 226[2mms[22m[39m
+     [32m✓[39m escape[32m 22[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 359[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 292[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3145[2mms[22m[39m
+   [32m✓[39m cand-104.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 152[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 379[2mms[22m[39m
+     [32m✓[39m escape[32m 20[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 403[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 275[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3679[2mms[22m[39m
+   [32m✓[39m cand-105.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 134[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 325[2mms[22m[39m
+     [32m✓[39m escape[32m 16[2mms[22m[39m
+     [32m✓[39m island[32m 274[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 241[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3910[2mms[22m[39m
+   [32m✓[39m cand-106.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 154[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 347[2mms[22m[39m
+     [32m✓[39m escape[32m 19[2mms[22m[39m
+     [32m✓[39m island[32m 277[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 246[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3803[2mms[22m[39m
+   [32m✓[39m cand-107.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 184[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 345[2mms[22m[39m
+     [32m✓[39m escape[32m 18[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m islandEscape[33m 319[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3371[2mms[22m[39m
+   [32m✓[39m cand-108.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 233[2mms[22m[39m
+     [32m✓[39m closing[32m 281[2mms[22m[39m
+     [32m✓[39m escape[32m 27[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 327[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 277[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4014[2mms[22m[39m
+   [32m✓[39m d67fb889.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 215[2mms[22m[39m
+     [32m✓[39m closing[32m 284[2mms[22m[39m
+     [32m✓[39m escape[32m 17[2mms[22m[39m
+     [32m✓[39m island[32m 53[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 41[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3693[2mms[22m[39m
+   [32m✓[39m e49eb094.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 158[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 346[2mms[22m[39m
+     [32m✓[39m escape[32m 35[2mms[22m[39m
+     [33m[2m✓[22m[39m island[33m 313[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 48[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 4170[2mms[22m[39m
+   [32m✓[39m e9ada502.json.gz [2m(6)[22m
+     [32m✓[39m zoo[32m 114[2mms[22m[39m
+     [33m[2m✓[22m[39m closing[33m 367[2mms[22m[39m
+     [32m✓[39m escape[32m 22[2mms[22m[39m
+     [32m✓[39m island[32m 46[2mms[22m[39m
+     [32m✓[39m islandEscape[32m 30[2mms[22m[39m
+     [33m[2m✓[22m[39m night[33m 3955[2mms[22m[39m
+   [32m✓[39m every file has every part[32m 53[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/logs.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 35079[2mms[22m[39m
+   [33m[2m✓[22m[39m lays no page of the watch’s log twice in a night, and one or two in every area and on every road with a hut[33m 35077[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/looks.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 6739[2mms[22m[39m
+   [33m[2m✓[22m[39m costs nothing, brings nobody and gives nothing back there; in the zoo it does all three[33m 6737[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/morning.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [31m❯[39m [30m[43m node [49m[39m src/core/areas/relief.test.ts [2m([22m[2m0 test[22m[2m)[22m
+ [32m✓[39m [30m[43m node [49m[39m src/core/land/lanes.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 13124[2mms[22m[39m
+   [33m[2m✓[22m[39m whoever keeps to the middle of a keepers’ lane in the dark, give or take half a metre, walks into nothing that stands in it[33m 13122[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/running/scenery.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 3161[2mms[22m[39m
+   [33m[2m✓[22m[39m guests use what stands by the walk, and the log gives the same zoo again[33m 3155[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/journey/jeepGifts.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m [30m[43m node [49m[39m src/core/areas/idle.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 5387[2mms[22m[39m
+   [33m[2m✓[22m[39m names a pen as pens come, a coat or a walk with nothing by it, each of which he can change with next to no money[33m 5386[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/areas/relief.test.ts[2m [ src/core/areas/relief.test.ts ][22m
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/journey/wildLand.test.ts[2m [ src/core/journey/wildLand.test.ts ][22m
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/keep/roadKeep.test.ts[2m [ src/core/keep/roadKeep.test.ts ][22m
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/paper/survey.test.ts[2m [ src/core/paper/survey.test.ts ][22m
+[31m[1mReferenceError[22m: Cannot access 'GRAB_AT' before initialization[39m
+[36m [2m❯[22m src/core/view/opening.ts:[2m34:15[22m[39m
+    [90m 32|[39m   thump[33m:[39m { at[33m:[39m [34m0.55[39m[33m,[39m strength[33m:[39m [34m0.35[39m[33m,[39m seconds[33m:[39m [34m0.4[39m }[33m,[39m
+    [90m 33|[39m   tear[33m:[39m { at[33m:[39m [33mOPENING[39m[33m.[39mclawSeconds[33m,[39m strength[33m:[39m [34m1[39m[33m,[39m seconds[33m:[39m [34m0.9[39m }[33m,[39m
+    [90m 34|[39m   grab[33m:[39m { at[33m:[39m [33mGRAB_AT[39m[33m,[39m strength[33m:[39m [34m0.5[39m[33m,[39m seconds[33m:[39m [34m0.5[39m }[33m,[39m
+    [90m   |[39m               [31m^[39m
+    [90m 35|[39m   slam[33m:[39m { at[33m:[39m [34m0[39m[33m,[39m strength[33m:[39m [34m0.9[39m[33m,[39m seconds[33m:[39m [34m0.6[39m }[33m,[39m
+    [90m 36|[39m } [35mas[39m [35mconst[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m node [49m[39m src/core/keep/old.test.ts[2m > [22ma game of today's shapes is among them
+[31m[1mAssertionError[22m: A shape of what is kept has changed (src/core/keep/keep.ts says how that is done). Run `node tools/keep-old.ts` and commit the file it writes.: expected [ '07f984be.json.gz', …(25) ] to include 'b0b38f24.json.gz'[39m
+[36m [2m❯[22m src/core/keep/old.test.ts:[2m24:163[22m[39m
+    [90m 22|[39m
+    [90m 23|[39m [34mit[39m([32m'a game of today\'s shapes is among them'[39m[33m,[39m () [33m=>[39m {
+    [90m 24|[39m   expect(files, 'A shape of what is kept has changed (src/core/keep/ke…
+    [90m   |[39m                                                                                                                                                                   [31m^[39m
+    [90m 25|[39m })
+    [90m 26|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m44 passed[39m[22m[90m (49)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m542 passed[39m[22m[90m (543)[39m
+[2m   Start at [22m 22:23:11
+[2m   Duration [22m 653.96s[2m (tests 84%, import 16%)[22m
+

@@ -1,0 +1,5 @@
+[
+{"f":"src/core/breach/animals/prowl.ts","a":"import { KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'\n","b":"import { BANG, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'\n"},
+{"f":"src/core/breach/animals/prowl.ts","a":"import { kept, knowsHim, needs, takesHim } from './knowsHim.ts'\n","b":"import { bangsOf, kept, knowsHim, needs, takesHim } from './knowsHim.ts'\n"},
+{"f":"src/core/breach/animals/prowl.ts","a":"  readonly felled: Actor | undefined\n","b":"  readonly felled: Actor | undefined\n  /** This tick's shot hit an animal. */\n  readonly hits: boolean\n"}
+]

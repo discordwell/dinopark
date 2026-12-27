@@ -1,0 +1,4 @@
+[
+{"f":"src/core/data/prowl.ts","a":"runs: [[46, 34, 24, 18], [13, 9]]","b":"runs: [[46, 34, 24, 18, 14], [9, 7]]"},
+{"f":"src/core/breach/animals/knowsHim.test.ts","a":"    expect(first.far).toBeGreaterThan(second.far + 4)\n    expect(second.far).toBeGreaterThan(third.far)\n","b":"    expect(first.far, `${first.far.toFixed(1)}, ${second.far.toFixed(1)}, ${third.far.toFixed(1)} m off`).toBeGreaterThan(second.far + 2)\n    expect(second.far).toBeGreaterThan(third.far)\n"}
+]

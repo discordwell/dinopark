@@ -1,0 +1,9 @@
+[
+{"f":"src/core/breach/decks.ts","a":"interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2 }","b":"interface Deck { readonly key: string; readonly y: number; readonly to: (p: At) => Vec2; /** A piece of it, square in its own frame, as shapes on the ground. */ readonly square: (r: readonly [x0: number, x1: number, z0: number, z1: number]) => readonly Collider['shape'][] }"},
+{"f":"src/core/breach/decks.ts","a":"z: e.at.z - x * s + z * c }) }\n","b":"z: e.at.z - x * s + z * c }), square: (r) => onRectangle(r, e.at, e.facing, 1) }\n"},
+{"f":"src/core/breach/decks.ts","a":"  for (const { key, y, to } of decks) {","b":"  for (const { key, y, to, square } of decks) {"},
+{"f":"src/core/breach/decks.ts","a":"    const meets = groundAt","b":"    const block = (id: string, r: readonly [number, number, number, number], from: number, up: number): void => square(r).forEach((shape, i) => void bodies.push({ id: `${key}:${id}${i === 0 ? '' : `:${i}`}`, shape, blocksMove: true, blocksSight: false, band: { from, to: up } }))\n    const meets = groundAt"},
+{"f":"src/core/breach/decks.ts","a":"    D.planks.forEach((p, i) => wall(`floor:${i}`, to(p.a), to(p.b), p.half * 2, top - D.thick, top - 0.02))\n","b":"    D.planks.forEach((p, i) => block(`floor:${i}`, [p.a[0], p.b[0], p.a[1] - p.half, p.a[1] + p.half], top - D.thick, top - 0.02))\n"},
+{"f":"src/core/breach/decks.ts","a":"      if (low - foot > 0.4) wall(`stairs:${k}`, to(on(t0)), to(on(t1)), S.half * 2 - 0.2, foot - 1, low - 0.05)\n","b":"      if (low - foot > 0.4) block(`stairs:${k}`, [on(t1)[0], on(t0)[0], S.foot[1] - S.half + 0.1, S.foot[1] + S.half - 0.1], foot - 1, low - 0.05)\n"},
+{"f":"src/core/breach/decks.ts","a":"import { breachScenery }","b":"import { onRectangle } from '../land/bodies.ts'\nimport { breachScenery }"}
+]

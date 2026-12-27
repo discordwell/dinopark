@@ -1,0 +1,5 @@
+[
+{"f":"src/core/breach/animals/holders.ts","a":"  if (his !== undefined) return { at: his.at, pace: Math.min(pace, his.pace), does: 'listens', toward: his.toward }\n","b":"  if (his !== undefined) return { at: his.at, pace: Math.min(Math.max(pace, 3.8), his.pace), does: 'listens', toward: his.toward }\n"},
+{"f":"src/core/breach/atHome.test.ts","a":"    expect(Math.cos(its.facing - Math.atan2(at.x - its.at.x, at.z - its.at.z))).toBeGreaterThan(0.95)\n","b":"    const ahead = forward(its.facing), d = distance(its.at, at)\n    expect((ahead.x * (at.x - its.at.x) + ahead.z * (at.z - its.at.z)) / d).toBeGreaterThan(0.95)\n"},
+{"f":"src/core/breach/atHome.test.ts","a":"import { distance, type Vec2 } from '../geom/vec2.ts'","b":"import { distance, forward, type Vec2 } from '../geom/vec2.ts'"}
+]

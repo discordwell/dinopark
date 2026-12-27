@@ -1,0 +1,6 @@
+[
+{"f":"tools/look/unasked-frames.ts","a":"  if (area === 'palm') {","b":"  if (when === 'stile' || when === 'over') {\n    const s = level.stiles![0]!, f = ahead(s.facing), r = { x: f.z, z: -f.x }, m = when === 'over' ? 0 : -(s.within * 0.3 + Number(far))\n    const p = { x: s.at.x + f.x * m + r.x * Number(side), z: s.at.z + f.z * m + r.z * Number(side) }, on = him(p, { x: s.at.x + f.x * (when === 'over' ? 20 : 0), z: s.at.z + f.z * (when === 'over' ? 20 : 0) }, s.y - (when === 'over' ? 0 : 1.6))\n    return when === 'over' ? { ...on, breach: { ...on.breach, player: { ...on.breach.player, feet: s.y, pitch: -0.12 } } } : on\n  }\n  if (area === 'palm') {"},
+{"f":"tools/look/unasked-frames.ts","a":"l = level.loved!.find((x) => { const w = whereIs(level, b, x); return w.is === 'kept' && w.pack === null && SPECIES[x.species].breach.role.kind !== 'flock' })!,","b":"l = level.loved!.find((x) => { const w = whereIs(level, b, x); return w.is === 'kept' && w.pack === null && x.species !== 'gallimimus' && x.species !== 'diplodocus' })!,"},
+{"f":"tools/look/unasked-frames.ts","a":"// its hand's place, UP over it","b":"// (WHEN `stile` or `over`: before the area's first stile, 354, or on its board.)\n// its hand's place, UP over it"},
+{"f":"tools/look/unasked-frames.ts","a":"import { SPECIES } from '../../src/core/data/species.ts'\n","b":""}
+]

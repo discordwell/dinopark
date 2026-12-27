@@ -1,0 +1,4 @@
+[
+{"f":"src/core/breach/animals/prowl.ts","a":"    if (off !== null) return off\n  }\n  // R386: once it has run off,","b":"    if (off !== null) return off\n  }\n  // And it runs till it is there, whatever it sees of him on the way.\n  if (m.knows === 'ending' && m.ends!.how === 'flees' && m.ends!.leg === 0 && bangsOf(m, tick) > 0 && (tick as number) - (m.ends!.since as number) < ticks(BANG.holds)) return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }\n  // R386: once it has run off,"},
+{"f":"src/core/data/prowl.ts","a":"tires: 110, misses:","b":"tires: 110, /** It minds nothing else for so long at most, seconds. */ holds: 9, misses:"}
+]

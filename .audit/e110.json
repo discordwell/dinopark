@@ -1,0 +1,3 @@
+[
+{"f":"src/game/scene/land.ts","a":"    for (const t of trestlesOf(c)) {","b":"    for (const t of trestlesOf(c, g.land.ways)) {"}
+]

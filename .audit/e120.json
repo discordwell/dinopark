@@ -1,0 +1,3 @@
+[
+{"f":"src/core/breach/animals/ends.test.ts","a":"      expect(apart(yawOf(p.at, pair(ticks[back]!)[0]!.at), off)).toBeGreaterThan(40)\n","b":"      // It means to be round by more than E.backDegrees; what stands on the way there takes a few of them (38.9 where a footbridge's trestle had moved, 415).\n      expect(apart(yawOf(p.at, pair(ticks[back]!)[0]!.at), off)).toBeGreaterThan(35)\n"}
+]

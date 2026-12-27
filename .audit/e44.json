@@ -1,0 +1,10 @@
+[
+{"f":"src/assets/looks/brochure/assets/prop.unasked.ts","a":"  m.disc(deep, 0, 1.02, 0.075, 0.52, 0.64, 9)\n","b":"  m.disc(deep, 0, 1.02, 0.075, 0.29, 0.35, 9)\n"},
+{"f":"tools/look/home-frames.ts","a":", down = how === 'down' ? how : undefined\n","b":", down = how === 'down' || how === 'feet' ? how : undefined\n"},
+{"f":"tools/look/home-frames.ts","a":"pitch = down !== undefined ? -0.42 :","b":"pitch = down === 'feet' ? -1 : down !== undefined ? -0.42 :"},
+{"f":"tools/look/home-frames.ts","a":"[/down|deck|stair];","b":"[/down|feet|deck|stair];"},
+{"f":"tools/look/unasked-frames.ts","a":"[/SIDE[/UP]];...\"","b":"[/SIDE[/UP[/ASIDE]]];...\""},
+{"f":"tools/look/unasked-frames.ts","a":"SIDE to his right, looking at\n// its hand's place, UP over it.","b":"SIDE to its left hand, looking at\n// its hand's place, UP over it and ASIDE as SIDE is."},
+{"f":"tools/look/unasked-frames.ts","a":"side = '0', up = '0'] = spec.split('/') as [string, string, string, string?, string?, string?]\n","b":"side = '0', up = '0', aside = '0'] = spec.split('/') as [string, string, string, string?, string?, string?, string?]\n"},
+{"f":"tools/look/unasked-frames.ts","a":"s = him(p, u.at, (below","b":"s = him(p, { x: u.at.x + right.x * Number(aside), z: u.at.z + right.z * Number(aside) }, (below"}
+]

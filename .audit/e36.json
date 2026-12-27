@@ -1,0 +1,5 @@
+[
+{"f":"src/level/geometry.ts","a":"/** R217: the id of a station's counter's body. */ // hutTurn.ts lays it.","b":"/** R217: the id of a station's counter's body. */"},
+{"f":"src/level/geometry.ts","a":"import type { Bounds, Vec2 } from '../core/geom/vec2.ts'\n","b":"import type { Bounds, Vec2 } from '../core/geom/vec2.ts'\nimport { hutBox, onHut } from './hutTurn.ts'\n"},
+{"f":"src/core/journey/road.ts","a":"import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'","b":"import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'"}
+]

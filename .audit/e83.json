@@ -1,0 +1,4 @@
+[
+{"f":"src/assets/looks/brochure/rooms.test.ts","a":"    ['keeper.bay', [0], 3420, 8, 2],\n","b":"    ['keeper.bay', [0], 3420, 10, 2],\n"},
+{"f":"src/assets/looks/brochure/rooms.test.ts","a":"    ['keeper.bay', [3], 3420, 8, 2],\n    ['keeper.bay', [1, 4], 3420, 8, 1],\n","b":"    ['keeper.bay', [3], 3300, 8, 2],\n    ['keeper.bay', [1, 4], 3300, 8, 1],\n"}
+]

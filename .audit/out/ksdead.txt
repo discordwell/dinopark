@@ -1,0 +1,5 @@
+ok  1039:24:sensible road from hatchery 8 s
+ok  1039:24:sensible stables 52 s
+ok  1039:24:sensible road from stables 5 s
+320 legs laid, 0 with a place that holds him
+exit 0, legs ok 320, BAD 0, notes 10

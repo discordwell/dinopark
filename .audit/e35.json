@@ -1,0 +1,8 @@
+[
+{"f":"src/core/breach/locked.ts","a":"import { tunnelLegs } from './roomPlace.ts'\n","b":"import { inHut } from '../../level/hutTurn.ts'\nimport { tunnelLegs } from './roomPlace.ts'\n"},
+{"f":"src/core/breach/power.ts","a":"import { robbedAt } from './crates.ts'\n","b":"import { inHut } from '../../level/hutTurn.ts'\nimport { robbedAt } from './crates.ts'\n"},
+{"f":"src/core/breach/wayLamps.ts","a":"import { doorRelaysOf, stationHolds } from './power.ts'\n","b":"import { inHut } from '../../level/hutTurn.ts'\nimport { doorRelaysOf, stationHolds } from './power.ts'\n"},
+{"f":"src/core/journey/road.ts","a":"import { townColliders, townEnd } from './townEnd.ts'\n","b":"import { hutTurnTo, onHut } from '../../level/hutTurn.ts'\nimport { townColliders, townEnd } from './townEnd.ts'\n"},
+{"f":"src/core/view/firstPersonView.ts","a":"import { stationLampAt } from '../breach/wayLamps.ts'\n","b":"import { stationLampAt } from '../breach/wayLamps.ts'\nimport { hutFacing, onHut } from '../../level/hutTurn.ts'\n"},
+{"f":"src/level/geometry.ts","a":"/** R217: the id of a station's counter's body. */","b":"/** R217: the id of a station's counter's body. */ // hutTurn.ts lays it."}
+]

@@ -1,0 +1,1237 @@
+
+ RUN  v5.1.2 /home/user/homejobs/tree-531a8f726adc
+
+ ✓  node  src/core/breach/animals/pack.test.ts (30 tests) 2727ms
+   ✓ a pair a station's door refuses (5)
+     ✓ the second time running gives you up: it stands, seen go it turns, its eyes out, and walks back to its food; then follows again 919ms
+     ✓ once is not enough, nor twice with a coming in between that met no door 342ms
+ ✓  node  src/core/view/firstPersonView.test.ts (78 tests) 3861ms
+   ✓ the breach view (4)
+     ✓ the camera is at the player's eye; the HUD counts rounds and the door's jobs; it is night 359ms
+   ✓ the breach HUD (16)
+     ✓ r92: at the strongpoint the choice offers contain only past the contain line 401ms
+   ✓ the breach world (28)
+     ✓ r75: an electric pen fence is dead in the breach until a relay of its pen is on 303ms
+ ✓  node  src/core/breach/hits.test.ts (18 tests) 1211ms
+   ✓ 05 rule 3, the state machine: well, hurt, a man's scene, well (18)
+     ✓ walking into a raptor pack with two men: hurt first, then a man's scene, and well again after it 780ms
+ ✓  node  src/core/breach/breach.flow.test.ts (25 tests) 3644ms
+   ✓ the bell (r62 to r67, R51, R52) (3)
+     ✓ r66, R12, R51: the roll call plays as you take the map, and the door save is where you stand outside the door 588ms
+   ✓ relays, the strongpoint and the ending (r75, r77, r92 to r94) (14)
+     ✓ R19, R115: letting go of use keeps all the relay's progress, and coming back finishes it 318ms
+     ✓ R90: the door opens once the relays the way out needs are on, with the others still off 657ms
+     ✓ r92: any other park escapes as it reaches the strongpoint 483ms
+ ✓  node  src/core/view/fbView.test.ts (47 tests) 11756ms
+   ✓ the owner's three lines (R118 (5)) (4)
+     ✓ "Underwhelmed?" comes when the tyrannosaurus is put in its pen 2194ms
+     ✓ is not said on a park the tyrannosaurus already stood in, whatever the click 1248ms
+   ✓ the letter that opens the towers (5)
+     ✓ is made where the held spot says it opens one 1062ms
+     ✓ marks every spot where the held pen opens a tower, and the advisor names a pen that opens one while none stands 1252ms
+     ✓ turns a pen taken in hand to where it opens a tower when it opens none as it is 300ms
+   ✓ the guests the hand shows (4)
+     ✓ draws a red line to every view the click spoils, not only a third star lost 335ms
+   ✓ the Ice Age's part in hand (R142 (1): placing one is never a hunt) (1)
+     ✓ goes to the corner nearest the pointer where it may be staked, wherever the pointer is 332ms
+   ✓ the themed tower on a pen’s card (R148) (3)
+     ✓ offers the upgrade exactly where the rules would take it, shut while the money is short 1384ms
+   ✓ a hungry pen no yard can reach (1)
+     ✓ is told to move, and the palette does not light the keeper yard 701ms
+ ✓  node  src/core/breach/opening.test.ts (32 tests) 324ms
+ ✓  node  src/core/breach/ownHands.test.ts (33 tests) 39060ms
+   ✓ the hand never lies: it goes to what use does, and use does nothing else (5)
+     ✓ nor through a wall: from the room of a station its locker outside is not in reach 6677ms
+   ✓ what lies in the night (3)
+     ✓ compact: rounds lie on open ground, a night of them no more than the coat holds 2322ms
+     ✓ sprawling: rounds lie on open ground, a night of them no more than the coat holds 2379ms
+     ✓ exposed: rounds lie on open ground, a night of them no more than the coat holds 2550ms
+   ✓ rounds by a siren are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor 20186ms
+   ✓ the frame has nothing over the world (3)
+     ✓ without the switch no night has hands of its own, and withNoScreen does nothing off the map's night 3856ms
+ ✓  node  src/core/breach/animals/animals.test.ts (33 tests) 344ms
+ ✓  node  src/core/breach/rulings.test.ts (16 tests) 4678ms
+   ✓ R121: a station's rack (2)
+     ✓ its rack gives what it holds once 752ms
+     ✓ R121: a rack gives its count once, drawn as the rifle has room 562ms
+   ✓ 05 rules 6 and 7: jobs and the sockets (5)
+     ✓ the pull's horn calls each pack in earshot, nearest first, one a blast; a pack out of earshot sleeps 541ms
+     ✓ the first job calls nothing (R101, 05 rule 1): no red lamp, no horn 783ms
+     ✓ the shelter's door opens at K = M - 2 jobs, any K, with the last socket 994ms
+   ✓ R30: the door is not a killing floor (3)
+     ✓ standing in the door's cell, no pack hunts you for 10 seconds after you step out; then it comes 552ms
+ ✓  node  src/core/breach/truce.test.ts (20 tests) 778ms
+ ✓  node  src/core/breach/animals/prowl.test.ts (17 tests) 54149ms
+   ✓ R231: rounds (4)
+     ✓ compact: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start 7498ms
+     ✓ sprawling: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start 7538ms
+     ✓ exposed: most pairs walk a round of three or four places, some eat and some sleep, and none is at the start 6720ms
+     ✓ a pair left alone comes round to the same places, and stands at each 9059ms
+   ✓ R232: what it knows (9)
+     ✓ one who stands in front of it is noticed first and hunted after; crouched and still at the same spot he is not 398ms
+     ✓ sure of you it barks, and bites no sooner than three seconds after, its growl between 318ms
+     ✓ not sure of what it sees it noses about and comes nearer: neither of the two is ever still for long 3503ms
+     ✓ coming for you it is never still near you, and when it has bitten you it is off at a run 451ms
+     ✓ one who is gone from where it had him is looked for there; then it leaves off, in one way or another (ends.test.ts), and goes back to its round 3001ms
+     ✓ a glimpse of you while it looks for you keeps it looking: it does not call the search off 426ms
+   ✓ R256: one place is not safe for ever (1)
+     ✓ about one place for PROWLERS.linger.seconds, a calm pair comes casting to it, heard before it is there; somewhere else by then, nobody is found 6716ms
+   ✓ one that looks for him from an edge it cannot come down by looks over, and goes on to look elsewhere 1810ms
+   ✓ the switch (1)
+     ✓ without it no field of the prowl exists, and with it the state is plain data that plays on the same 6086ms
+ ✓  node  src/core/view/opening.test.ts (13 tests) 475ms
+ ✓  node  src/core/breach/bearings.test.ts (18 tests) 5118ms
+   ✓ 08 section 2.2: holding the map, in the night (8)
+     ✓ R182 (2): vague, never wrong: over a walk that runs, turns and reads, the circle always holds the true place and the fan the true facing 2895ms
+     ✓ R198 (E): raised again after a step or a turn with it down, the circle and the fan stand where they stood against you 1153ms
+ ✓  node  src/core/journey/road.test.ts (26 tests) 78368ms
+   ✓ a road of the night (12)
+     ✓ 1: a gate says its name once, in the letters over it or on its lintel 2014ms
+     ✓ 2: a gate says its name once, in the letters over it or on its lintel 988ms
+     ✓ 3: a gate says its name once, in the letters over it or on its lintel 1130ms
+     ✓ 4: a gate says its name once, in the letters over it or on its lintel 1876ms
+     ✓ 5: a gate says its name once, in the letters over it or on its lintel 1034ms
+     ✓ 6: a gate says its name once, in the letters over it or on its lintel 1497ms
+     ✓ 1: is walked from its gate to every end, and has something to hide by all along 2794ms
+     ✓ 2: is walked from its gate to every end, and has something to hide by all along 2243ms
+     ✓ 3: is walked from its gate to every end, and has something to hide by all along 2479ms
+     ✓ 4: is walked from its gate to every end, and has something to hide by all along 2851ms
+     ✓ 5: is walked from its gate to every end, and has something to hide by all along 1558ms
+     ✓ 6: is walked from its gate to every end, and has something to hide by all along 3537ms
+   ✓ out by a road's gate his boots ring on its steel once, no rain falls on him under it, and he is out two steps on 1692ms
+   ✓ its key and its wheel (4)
+     ✓ a tap of use is a turn of the key with its own cough, and the next catches 1112ms
+     ✓ a tap of ahead is a turn of the key with its own cough, and the next catches 857ms
+     ✓ tapped at without end it runs, and he sits in it 681ms
+     ✓ the wheel goes where he leans, standing and rolling, and his hands with it; leant on all the way he gets down 1560ms
+   ✓ at its wheel (R375) (4)
+     ✓ a click is the horn, standing and driven; the gun is up only where he raises it, and the jeep stands 1820ms
+     ✓ the horn moves what stands across the road 4796ms
+     ✓ whoever is bitten on the first road finds a dressing on it, driven or on foot, whichever arm he takes 18380ms
+     ✓ hurt, he winds on what lay on the seat before he turns the key 2005ms
+   ✓ the jeep that runs (5)
+     ✓ turned to one side (-1) the whole way it goes by everything and through nothing 3289ms
+     ✓ turned to one side (1) the whole way it goes by everything and through nothing 2390ms
+     ✓ goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be 5934ms
+     ✓ one that runs beside has its teeth in one who only drives on, once it has barked, and never his life; the wheel throws it off 6599ms
+     ✓ is no place to stay: who stands by it is found 3243ms
+ ✓  node  src/core/breach/lie.test.ts (36 tests) 4675ms
+   ✓ the lie on compact (12)
+     ✓ at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line 560ms
+   ✓ the lie on sprawling (12)
+     ✓ at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line 655ms
+   ✓ the lie on exposed (12)
+     ✓ at the airstrip: the wrecks; the radio calls and its words cross the ring; as they end, every job is ringed with the character's line 449ms
+ ✓  node  src/core/breach/animals/tell.test.ts (11 tests) 247ms
+ ✓  node  src/core/breach/coaster.test.ts (16 tests) 88191ms
+   ✓ nothing of it cuts a place off, and one walks between its feet 442ms
+   ✓ the brake takes both hands; the train goes round once, empty, and stands again; and not until its brake is full does it go again 10362ms
+   ✓ who ran beside it by day runs beside it by night, and waits by its stair when it is home 8056ms
+   ✓ another pair that hears it looks up, and comes to where it last heard it 881ms
+   ✓ a large animal of a pen that answered comes to its fence for the train 461ms
+   ✓ the night's big one, if its pen answered, goes to where it stood by day and roars at the train 2889ms
+   ✓ kept aboard and laid again it goes on as if it had not been; lost and begun again it stands 1224ms
+   ✓ no room of the night is dug under its feet, and no tree of the land grows into its rails 587ms
+   ✓ a park with no coaster has nothing of one in its night 4674ms
+   ✓ what waits for the train is on its round again in the end 8537ms
+   ✓ zoo 10: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too 32811ms
+   ✓ zoo 17: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too 17119ms
+ ✓  node  src/core/breach/lead.test.ts (17 tests) 13900ms
+   ✓ 05 rule 6: what the lead points to (3)
+     ✓ compact 893ms
+     ✓ sprawling 635ms
+     ✓ exposed 589ms
+   ✓ two ways round an obstacle: the lead holds the one it chose (1)
+     ✓ on the three reference parks 1888ms
+   ✓ the lead walks the way a person can walk (3)
+     ✓ compact 397ms
+     ✓ sprawling 503ms
+     ✓ exposed 376ms
+   ✓ the lead aims at least a stride off while the way goes on (3)
+     ✓ compact 669ms
+     ✓ sprawling 395ms
+     ✓ exposed 420ms
+   ✓ the map not yet taken: the lead is the map (3)
+     ✓ compact 1915ms
+     ✓ sprawling 2736ms
+     ✓ exposed 2022ms
+ ✓  node  src/core/breach/animals/bigOneNight.test.ts (15 tests) 14560ms
+   ✓ R221: the map's night's big one is the park's own largest animal out, and the opening's (4)
+     ✓ sprawling 3351ms
+     ✓ exposed 3076ms
+     ✓ leaves today's night as it was 4169ms
+   ✓ R219: between the sensors it does not wait for you (1)
+     ✓ one in a refuge is soon left alone 552ms
+   ✓ R220: after the last sensor it hunts the walk to the gate (8)
+     ✓ compact: it comes near where you were, again and again, and never stands in the gate’s way 987ms
+     ✓ sprawling: it comes near where you were, again and again, and never stands in the gate’s way 424ms
+     ✓ exposed: it comes near where you were, again and again, and never stands in the gate’s way 1108ms
+     ✓ the open gate ends the night with it charging at your back 765ms
+ ✓  node  src/core/breach/animals/bigOne.test.ts (13 tests) 586ms
+   ✓ 05 rule 8: the charge (7)
+     ✓ a round fired at it in the breach hits it (`shot.bigOne`) 311ms
+ ✓  node  src/core/breach/hearts.test.ts (19 tests) 100495ms
+   ✓ a heart by night (17)
+     ✓ leaves the stall shut and empty where the player has no large animal to put in it 2521ms
+     ✓ wakes that sleeper when you run about it, and its kick at the boards brings hunters to look 1552ms
+     ✓ has ground a crouching person goes over and no hunter does 1170ms
+     ✓ leaves rounds where a person comes to them and has to look 467ms
+     ✓ stands on no other night 777ms
+ ✓  node  src/core/view/roomView.test.ts (9 tests) 4821ms
+   ✓ the rooms in the frame (7)
+     ✓ on the map's night without them nothing of them is drawn 2369ms
+     ✓ down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete 1824ms
+     ✓ your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go 342ms
+ ✓  node  src/core/view/help.test.ts (13 tests) 35603ms
+   ✓ helpLine (3)
+     ✓ r1, R35: every act of a scripted run says one next step, never two at once 19678ms
+   ✓ the hold at a relay, from every side (3)
+     ✓ says Hold E all round every relay of compact at the hand's reach 1619ms
+     ✓ says Hold E all round every relay of sprawling at the hand's reach 1829ms
+     ✓ says Hold E all round every relay of exposed at the hand's reach 1724ms
+   ✓ a relay two steps away (3)
+     ✓ shows its key on compact's levers within the reach and nothing beyond it 1148ms
+     ✓ shows its key on sprawling's levers within the reach and nothing beyond it 1706ms
+     ✓ shows its key on exposed's levers within the reach and nothing beyond it 1387ms
+   ✓ a relay and a station answer from all four sides, as a person meets them (3)
+     ✓ on compact 1501ms
+     ✓ on sprawling 1758ms
+     ✓ on exposed 1831ms
+   ✓ a hold through a member stepping in (1)
+     ✓ runs on with its bar and its words while he is in front of you, and ends when you let go 1392ms
+ ✓  node  src/core/breach/trolley.test.ts (15 tests) 177ms
+ ✓  node  tools/play/look.test.ts (7 tests) 27689ms
+   ✓ the look says only what the page shows (7)
+     ✓ speaks of a strike only where the page draws its claw, of the red wash where it shows, and of no caption 18727ms
+     ✓ reads on the map only what the page inks: no blue ink, route, wake, men, packs, territory or broken pens 1416ms
+     ✓ sees a station over the jeep parked beside it 1472ms
+     ✓ sees by the rules' own line of sight, each blocker as tall as it is drawn 1127ms
+     ✓ names the fence ahead that a walk then stops at, and nothing behind you 1702ms
+     ✓ names the side of the shelter's door, as the level has it 1457ms
+     ✓ marks on the map the water that stops you, and only that 1780ms
+ ✓  node  src/core/breach/detail.test.ts (9 tests) 1412ms
+   ✓ R108: you do not see the detail (4)
+     ✓ nobody walks your trail, and standing or walking with your detail in sight of a pack warns nothing 563ms
+   ✓ 05 rule 3: a man for a raptor (3)
+     ✓ at the door the man the cut cut off waits at his station; walking in, he joins you, and nothing saves 552ms
+ ✓  node  src/core/keep/keep.test.ts (22 tests) 3922ms
+   ✓ a zoo written down and read back (11)
+     ✓ after 45 things done and 437 ticks more is the same, and stays it for two days 718ms
+     ✓ after 69 things done and 90 ticks more is the same, and stays it for two days 1236ms
+     ✓ after 75 things done and 0 ticks more is the same, and stays it for two days 499ms
+ ✓  node  src/core/breach/seen.test.ts (24 tests) 4166ms
+   ✓ R195 (B) on compact (4)
+     ✓ beside the airstrip's step with the wrecks behind you turns nothing (before the ruling it turned at once) 315ms
+   ✓ R195 (B) on sprawling (4)
+     ✓ beside the airstrip's step with the wrecks behind you turns nothing (before the ruling it turned at once) 329ms
+     ✓ not past the fog, and not through a wall 349ms
+   ✓ R200 (G) on compact: the town's gate is found from its front (4)
+     ✓ its name read from the front, within reading distance, finds it after the moment a wreck must be held 337ms
+   ✓ R200 (G) on sprawling: the town's gate is found from its front (4)
+     ✓ side-on, 41 m from its middle (the checker's frames 423 to 426 saw an end wall there): R209 finds it by the name now on its end, read from there; looking past it finds nothing 334ms
+     ✓ its name read from the front, within reading distance, finds it after the moment a wreck must be held 307ms
+ ✓  node  src/core/view/cardView.test.ts (15 tests) 37ms
+ ✓  node  src/core/breach/earnsFrame.test.ts (5 tests) 1218ms
+   ✓ R154 in the opening: the raptor comes round into the frame of one who never looks back (2)
+     ✓ one who walks for the door and never looks back is caught, by a raptor that stood in the frame the whole second first 1125ms
+ ✓  node  src/core/breach/animals/gunshy.test.ts (5 tests) 18822ms
+   ✓ one falls to his gun, and the rest know it (5)
+     ✓ its mate does not come on into that sight: it breaks off, out of it, and never comes by the place where the first fell 2404ms
+     ✓ done with that gun it goes back to its round and walks it 5451ms
+     ✓ one that lies in wait comes when it looks round its corner and sees his back; looked at, it stays there 3218ms
+     ✓ one that lies in wait without a sound is no company: his quiet runs on 377ms
+     ✓ a pair that hears it comes from two other sides within a few seconds of each other, or does not come 7366ms
+ ✓  node  src/core/breach/ride.test.ts (11 tests) 14756ms
+   ✓ the lever takes both hands, a horn goes, the cabin comes, and it carries him to the next deck and no farther 2861ms
+   ✓ down behind its side nothing on the ground sees him; standing up, what is below does 659ms
+   ✓ a first short ride goes through; the long one dies once near a tower, and goes on by itself 4940ms
+   ✓ where it hangs dead he goes along the cable to the tower, and down its ladder 655ms
+   ✓ what hears it walks along under it, and waits where he gets off 2220ms
+   ✓ a night kept aboard and laid again goes on aboard, as if it had not been 1578ms
+   ✓ a night lost aboard begins again on the ground, the line still 938ms
+   ✓ its floor carries him: riding he makes no step anybody hears 301ms
+   ✓ standing at its side and looking down, his eye comes out over it; crouched it does not 448ms
+ ✓  node  src/core/breach/breach.test.ts (10 tests) 940ms
+   ✓ stations, relays and the ending (3)
+     ✓ use in the station tops the rifle up (round nineteen, RACK) and a man the cut cut off there joins you (r83, 05 rule 3) 640ms
+ ✓  node  src/core/breach/animals/ends.test.ts (7 tests) 11876ms
+   ✓ how it leaves off (7)
+     ✓ never as the last did that he heard or saw, whichever pair, and by more than three of its ways in a dozen; the same night does the same again 389ms
+     ✓ goes wide round, its feet heard, and stands on the far side without a call 3008ms
+     ✓ calls, walks off, stands still where he can still hear it, and is back within the minute from another side 1917ms
+     ✓ calls, and the other answers and comes to it 976ms
+     ✓ lies down where it is, and nothing is heard to leave 2405ms
+     ✓ noses along the way he went, sniff by sniff, and loses it 1738ms
+     ✓ comes nearer to one who creeps on, or gives him up: never the same sniff behind him at the same faintness (far-7) 1442ms
+ ✓  node  src/core/breach/animals/standClear.test.ts (8 tests) 5106ms
+   ✓ two that have him before them behind a shut gate stand with their faces at it and never through it, and shift along it 5029ms
+ ✓  node  src/core/breach/animals/lastWalk.test.ts (10 tests) 24382ms
+   ✓ the last walk on compact (2)
+     ✓ it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot 7776ms
+   ✓ the last walk on sprawling (2)
+     ✓ it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot 8040ms
+   ✓ the last walk on exposed (2)
+     ✓ it calls as he comes up, comes to meet him between there and the gate, heard for most of it, and treads nowhere on the spot 7904ms
+ ✓  node  src/core/breach/signShape.test.ts (14 tests) 101491ms
+   ✓ R208 (O) and R209 (P) on compact (3)
+     ✓ the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance 1209ms
+   ✓ R208 (O) and R209 (P) on sprawling (3)
+     ✓ the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance 1146ms
+   ✓ R208 (O) and R209 (P) on exposed (3)
+     ✓ the gate is found from its end, its name read there, and from its back; not with it out of the frame or past reading distance 814ms
+   ✓ two signs within reach on compact (1)
+     ✓ the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else 1885ms
+   ✓ two signs within reach on sprawling (1)
+     ✓ the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else 2146ms
+   ✓ two signs within reach on exposed (1)
+     ✓ the airfield's box stands on the mast of a sensor within PLACE_SIGNS.board.besideMetres, over its box (compact's first), and nowhere else 2091ms
+   ✓ no sign's box hides another sign's word, over the way parks (map night round five) (1)
+     ✓ from 16 sides 12 and 26 m round each sign, a face no more than 60 degrees off reads its whole word past every other box 86632ms
+   ✓ R208 (O): the airfield's box stands clear of every building (1)
+     ✓ on careful 68, where it stood half in the visitor center, and on the reference parks 5163ms
+ ✓  node  src/core/breach/aid.test.ts (8 tests) 42144ms
+   ✓ R333: the huts of the one night (8)
+     ✓ compact has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out 5653ms
+     ✓ sprawling has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out 4610ms
+     ✓ exposed has some with rounds, some with a dressing, one with both and some that are dark houses, whose lamp is out 4350ms
+     ✓ gives whoever is whole the dressing to take with him, and bitten he winds it on by holding E once it is quiet; let go of, it is undone 5480ms
+     ✓ his arm bound, E still held begins nothing else until it is let go 5029ms
+     ✓ lets him have the dressing of a dead keeper whose pack has the cross on it, once, and there is no cross on any other 6256ms
+     ✓ leaves whoever has no dressing hurt, however quiet it is, and lets him press his arm 5507ms
+     ✓ mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after 5254ms
+ ✓  node  src/core/view/jobs.test.ts (9 tests) 5072ms
+   ✓ the jobs the shelter door counts (3)
+     ✓ compact: K sockets of M jobs, a pen's job its animal, and a job pulled filled 1218ms
+     ✓ sprawling: K sockets of M jobs, a pen's job its animal, and a job pulled filled 1786ms
+     ✓ exposed: K sockets of M jobs, a pen's job its animal, and a job pulled filled 1392ms
+   ✓ the packs in a job's earshot (2)
+     ✓ each job's lever lights a lens for each pack in its earshot (the rules' count), and keeps the lenses its horn called once pulled; the first job lights none 642ms
+ ✓  node  src/core/view/dressing.test.ts (9 tests) 102ms
+ ✓  node  src/core/breach/animals/quiet.test.ts (10 tests) 15017ms
+   ✓ R215: a pair sent far finds its way (4)
+     ✓ compact: there, past what stood in its way, and home 4940ms
+     ✓ sprawling: there, past what stood in its way, and home 3356ms
+     ✓ exposed: there, past what stood in its way, and home 3873ms
+     ✓ the way is found a little a tick before it is wanted, and the state is the one it would be had it not been 2556ms
+ ✓  node  src/core/breach/seenSolid.test.ts (8 tests) 2014ms
+   ✓ where nothing stops you (3)
+     ✓ a cut’s edge no higher than your waist is got up on, and one that is higher is not 1250ms
+ ✓  node  src/core/view/findingTheWay.test.ts (24 tests) 3022ms
+   ✓ on compact (6)
+     ✓ every signpost names places as the map prints them, and points each board at its own 357ms
+     ✓ a step by an edge with nothing on it is heard to be one, and no other step is 317ms
+   ✓ on sprawling (6)
+     ✓ a step by an edge with nothing on it is heard to be one, and no other step is 396ms
+ ✓  node  src/core/journey/shutGates.test.ts (8 tests) 60709ms
+   ✓ the entrances of his areas that are shut tonight (5)
+     ✓ 1: each stands where his map has it, shut, with nobody behind its fence, and there is no way in 4001ms
+     ✓ 2: each stands where his map has it, shut, with nobody behind its fence, and there is no way in 3481ms
+     ✓ 3: each stands where his map has it, shut, with nobody behind its fence, and there is no way in 3828ms
+     ✓ 4: each stands where his map has it, shut, with nobody behind its fence, and there is no way in 4173ms
+     ✓ a road that has none is the road it was 12074ms
+   ✓ the one of his behind it (2)
+     ✓ calls once as he comes near, comes to the fence, stands before him in its own coat, and goes when he goes: once in the night 3264ms
+     ✓ runs from a shot; and while it stands there no hunter sees him 2565ms
+   ✓ it is the one he has done most for; and one that has come tonight stands on no later road 27316ms
+ ✓  node  src/core/breach/player.test.ts (15 tests) 39ms
+ ✓  node  src/core/breach/gateLeave.test.ts (11 tests) 36330ms
+   ✓ goes on for one who walks on past the gate and is held by something there 2317ms
+   ✓ out through the town's gate (R222) (10)
+     ✓ with big after you the night closes by itself in two to four seconds, whatever you press, and nothing lands 1257ms
+     ✓ as its leaves part he is through wherever he fits between them, 0 m across, and nothing holds him beyond 9121ms
+     ✓ as its leaves part he is through wherever he fits between them, 0 m across, and nothing holds him beyond 8375ms
+     ✓ as its leaves part he is through wherever he fits between them, -2.5 m across, and nothing holds him beyond 5218ms
+     ✓ as its leaves part he is through wherever he fits between them, 4 m across, and nothing holds him beyond 4876ms
+     ✓ as its leaves part he is through wherever he fits between them, 1.5 m across, and nothing holds him beyond 4419ms
+     ✓ saved and loaded while it closes, the night ends the same 407ms
+ ✓  node  src/core/view/railCaps.test.ts (10 tests) 9653ms
+   ✓ the rails' caps (6)
+     ✓ cap every rail, fence and wall that stops the walk at night in compact, and nothing else 1878ms
+     ✓ cap every rail, fence and wall that stops the walk at night in sprawling, and nothing else 1993ms
+     ✓ cap every rail, fence and wall that stops the walk at night in exposed, and nothing else 1439ms
+   ✓ the water's bank rail (4)
+     ✓ stands on every bank of the reference parks, out of the water 4331ms
+ ✓  node  src/core/breach/map.test.ts (10 tests) 3374ms
+   ✓ R42, R56: the map (10)
+     ✓ you have no map until you pick it up at the door; then it shows the command center broken into 584ms
+     ✓ held up without a break, the circle shows after about three seconds and closes in on you; lowered, it is gone 636ms
+     ✓ R81: a warning near you knocks the map down, and it stays down until you let go of the key 336ms
+     ✓ R183 (1): under the map's night the warning no longer knocks the map down; the hurt does 894ms
+     ✓ a relay you turn on is noted as restored 354ms
+ ✓  node  src/core/breach/checkpoint.test.ts (9 tests) 12042ms
+   ✓ R175 (1), 08 section 3.2: the checkpoint and its scene (6)
+     ✓ draws no map at your feet under the map's night; the checkpoint stands in the frame 3258ms
+     ✓ shows the scene to the view while it plays 3841ms
+   ✓ 08 section 2.5: the lesson (2)
+     ✓ shows on the first raise after the checkpoint, and never again 2722ms
+   ✓ 08 section 3.3, R179: the rifle at a weapon station (1)
+     ✓ a station's rack gives the pistol's holder the rifle with the rack's rounds; the pistol is holstered with its own 2190ms
+ ✓  node  src/core/view/runView.test.ts (9 tests) 21293ms
+   ✓ what is in hand (2)
+     ✓ says the whole price of the click, which the path, the lane and the move make up 397ms
+   ✓ crosses out the views of clicked pens whose guests see lanes or yards, in the round where that counts 352ms
+   ✓ says of a second tower whose tower it takes from, and what it brings with that taken off 8290ms
+   ✓ counts with those who have looked at a pen by one o’clock those who are on their way to it 1846ms
+   ✓ says with a thought of no room what would hold more, where that can be had 9568ms
+ ✓  node  src/core/breach/window.test.ts (8 tests) 2706ms
+   ✓ 05 rule 2: the span to shoot in that a raptor gives (4)
+     ✓ the first of a pack gives 1.5 s more than the dark span in the dark: 3 s 664ms
+     ✓ in the light, the first of a pack gives 4.5 s 576ms
+     ✓ the rest of a pack give the dark span, 1.5 s, in the dark 414ms
+   ✓ 05 rule 2: one hit, one raptor; the first shot at one that has not seen you never misses (4)
+     ✓ the rifle drops nothing larger: a triceratops takes every round and stands 609ms
+ ✓  node  src/core/journey/townEnd.test.ts (7 tests) 3038ms
+   ✓ down from the town's gate (R355) (7)
+     ✓ is dark for some seconds, then a window, the lamp, the names of all of them, and the card, about half a minute after the slam for one who walks 341ms
+     ✓ left on the way down, with the windows lit, it goes on there and ends the same 2265ms
+ ✓  node  src/core/breach/animals/waits.test.ts (7 tests) 245ms
+ ✓  node  tools/play/night.test.ts (8 tests) 169438ms
+   ✓ the night harness (4)
+     ✓ writes byte-identical transcripts for thirty acts sent to two servers at once 10558ms
+     ✓ gives the same summary for the same acts on the same park and seed 21661ms
+     ✓ steps a twenty-minute night of waits in under a minute of its own time 14008ms
+     ✓ turns words into actions that take effect a reaction after the look 1973ms
+   ✓ the scripted night player through the harness (4)
+     ✓ plays the same night on compact as it does driving the core 36161ms
+     ✓ plays the same night on sprawling as it does driving the core 27513ms
+     ✓ plays the same night on exposed as it does driving the core 30221ms
+     ✓ plays the same night on the map's night as it does driving the core 27334ms
+ ✓  node  src/core/breach/sight.test.ts (9 tests) 263ms
+ ✓  node  src/core/breach/hands.test.ts (10 tests) 601ms
+ ✓  node  src/core/breach/opened.test.ts (6 tests) 6718ms
+   ✓ no deck’s bench stands in the mouth of a drain, and what is opened is not drawn either 584ms
+   ✓ nothing of the walk stands round a deck’s bench 534ms
+   ✓ a pen whose keepers’ road is shut by what is not taken away is not sunk 3920ms
+   ✓ a slot that one drops into and does not get out of, between a yard’s wall and what is not taken away, has something in it 1509ms
+ ✓  node  src/core/breach/shot.test.ts (28 tests) 736ms
+   ✓ R135 (1): the shot reads the sight’s height (21)
+     ✓ a round at the sky above a raptor at 5 m misses it 311ms
+ ✓  node  src/core/breach/sensorSigns.test.ts (18 tests) 982ms
+ ✓  node  src/core/view/spoilers.test.ts (9 tests) 175904ms
+   ✓ R31, R32: nothing before the breach gives the second half away (9)
+     ✓ careful on seed 1: no first-person screen and no spoiler in any view or help line 25876ms
+     ✓ thrillSeeker on seed 1: no first-person screen and no spoiler in any view or help line 21277ms
+     ✓ twistAware on seed 1: no first-person screen and no spoiler in any view or help line 16161ms
+     ✓ followerLinear on seed 1: no first-person screen and no spoiler in any view or help line 51881ms
+     ✓ followerSprawling on seed 1: no first-person screen and no spoiler in any view or help line 788ms
+     ✓ careful on seed 3: no first-person screen and no spoiler in any view or help line 59905ms
+ ✓  node  src/core/breach/wayBodies.test.ts (14 tests) 7617ms
+   ✓ R199 (F) on compact: the night's own things stop a walk (4)
+     ✓ walking at the booth, at each wreck and at the town's shut gate stops at its face 887ms
+   ✓ R199 (F) on sprawling: the night's own things stop a walk (4)
+     ✓ walking at the booth, at each wreck and at the town's shut gate stops at its face 915ms
+   ✓ R199 (F) on exposed: the night's own things stop a walk (4)
+     ✓ walking at the booth, at each wreck and at the town's shut gate stops at its face 996ms
+   ✓ a body never walls in what you must reach (1)
+     ✓ careful 46: the town's gate stands off the station beside it, and the station keeps its rack in reach 2870ms
+   ✓ today's night has none of them (1)
+     ✓ no way: collider without the map's night 1927ms
+ ✓  node  src/core/breach/ownScenery.test.ts (9 tests) 25003ms
+   ✓ ground hedged shut is opened, every place the night sends him to is reached, and no piece is taken away 3514ms
+   ✓ what the night digs beside his garden has its way up: nobody falls in and cannot walk out 17059ms
+   ✓ a hatch his things leave the night no road to gets its road 4169ms
+ ✓  node  src/core/view/gardenView.test.ts (5 tests) 9583ms
+   ✓ a thing worth seeing (1)
+     ✓ says that trees hide it, where they do 352ms
+   ✓ the gold spots (2)
+     ✓ hide the works from the guests they name, all of them planted 2665ms
+     ✓ are of what the assistant asked for 5435ms
+   ✓ a roof in hand (1)
+     ✓ says what it does for the riders over the works they see, and points there from anywhere else 990ms
+ ✓  node  src/core/breach/openingHunter.test.ts (8 tests) 2894ms
+   ✓ the raptor in the room sees what moves and goes past what is still (7)
+     ✓ one who touches nothing has it before his face, and it goes by 1206ms
+     ✓ the guard and it go down once, and are not stood up again 854ms
+   ✓ nothing of it goes through the eye: drawn, it keeps off you as it goes round and as it comes 645ms
+ ✓  node  src/core/breach/firstTimes.test.ts (5 tests) 1835ms
+   ✓ the first time (5)
+     ✓ a hunter that has not seen you is before you, you are told to get down, once 495ms
+     ✓ how a gun is held (R348) (2)
+       ✓ after the second round past an animal from the hip a man of his says it, once; one who has raised the gun never hears it 865ms
+ ✓  node  src/core/breach/animals/worsens.test.ts (7 tests) 79ms
+ ✓  node  src/core/breach/handLamp.test.ts (5 tests) 96494ms
+   ✓ the hand lamp (4)
+     ✓ taken it burns, is his for the night, and no other stands anywhere; its key is told once, puts it out at the press and lights it again 1791ms
+     ✓ burning, he is seen from farther by whom he shines on, and by nobody behind him 10443ms
+ ✓  node  src/core/breach/gateWay.test.ts (10 tests) 9966ms
+   ✓ the town gate's way (R214) (3)
+     ✓ on compact nothing the night lays, and no viewing platform, stands in it 2109ms
+     ✓ on sprawling nothing the night lays, and no viewing platform, stands in it 2318ms
+     ✓ on exposed nothing the night lays, and no viewing platform, stands in it 1930ms
+   ✓ the open town gate walked through (R214) (3)
+     ✓ on compact, anywhere across its gap ends the night 903ms
+     ✓ on sprawling, anywhere across its gap ends the night 1504ms
+     ✓ on exposed, anywhere across its gap ends the night 1095ms
+ ✓  node  src/core/breach/rack.test.ts (5 tests) 621ms
+   ✓ a rack gives when you ask at it, once (5)
+     ✓ walking into the station gives nothing; use inside gives what the rifle has room for; drawn dry it is empty 356ms
+ ✓  node  src/core/breach/seenJumping.test.ts (5 tests) 68ms
+ ✓  node  src/core/data/genes.test.ts (9 tests) 80ms
+ ✓  node  src/core/breach/pastThings.test.ts (5 tests) 4783ms
+   ✓ he gets over what is no higher than his waist without a knock, and crouched he stays behind it 613ms
+   ✓ he is led round what is higher, straight at its middle too, and a long one holds him 1137ms
+   ✓ a gap beside what stands about lets him through though it is narrower than he is, and one in a fence does not 1361ms
+   ✓ whatever he has got into he gets out of 767ms
+   ✓ he is up on what he gets over before he is over it, stands on its top to its far side, and is down again once 902ms
+ ✓  node  src/core/view/looseOnConsole.test.ts (5 tests) 250ms
+ ✓  node  src/core/breach/atHome.test.ts (13 tests) 7382ms
+   ✓ whoever stands quietly by the pen of an animal he is fond of (13)
+     ✓ pen 2: hears it or sees its tracks, whatever has become of it 2181ms
+     ✓ pen 3: hears it or sees its tracks, whatever has become of it 649ms
+     ✓ pen 4: hears it or sees its tracks, whatever has become of it 567ms
+     ✓ pen 5: hears it or sees its tracks, whatever has become of it 410ms
+     ✓ pen 6: hears it or sees its tracks, whatever has become of it 403ms
+     ✓ pen 12: hears it or sees its tracks, whatever has become of it 340ms
+     ✓ pen 18: hears it or sees its tracks, whatever has become of it 320ms
+     ✓ one that is at home comes to the fence where he stands, looks at him, and goes back as he goes 356ms
+     ✓ a night without them is as it was, and one who runs by wakes nobody 1516ms
+ ✓  node  src/core/breach/counter.test.ts (30 tests) 5298ms
+   ✓ R217 on compact (the map's night: true): a station's counter (5)
+     ✓ stops a walk square at it, along its whole length 965ms
+   ✓ R217 on sprawling (the map's night: true): a station's counter (5)
+     ✓ stops a walk square at it, along its whole length 1141ms
+     ✓ lets a walker of the walking grid out of the hut by its door, on its way to the night's door 305ms
+   ✓ R217 on exposed (the map's night: true): a station's counter (5)
+     ✓ stops a walk square at it, along its whole length 869ms
+ ✓  node  src/core/breach/signs.test.ts (12 tests) 6155ms
+   ✓ R194 (A) on compact (4)
+     ✓ the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate 1963ms
+   ✓ R194 (A) on sprawling (4)
+     ✓ the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate 1972ms
+   ✓ R194 (A) on exposed (4)
+     ✓ the same names stand at the places: the airfield's sign among the wrecks, facing the way you come; the town's on its gate 2006ms
+ ✓  node  src/core/breach/snag.test.ts (8 tests) 102ms
+ ✓  node  src/core/breach/flare.test.ts (5 tests) 115ms
+ ✓  node  src/core/view/teach.test.ts (15 tests) 7836ms
+   ✓ on compact, a key shows at its thing the first time and never once done (5)
+     ✓ under the map's night, the folded map while the paper has news, and never over the raised paper 2069ms
+     ✓ under the map's night, the radio: E at it within reach until it has answered once 671ms
+   ✓ on sprawling, a key shows at its thing the first time and never once done (5)
+     ✓ under the map's night, the folded map while the paper has news, and never over the raised paper 2055ms
+     ✓ under the map's night, the radio: E at it within reach until it has answered once 895ms
+   ✓ on exposed, a key shows at its thing the first time and never once done (5)
+     ✓ under the map's night, the folded map while the paper has news, and never over the raised paper 1550ms
+     ✓ under the map's night, the radio: E at it within reach until it has answered once 573ms
+ ✓  node  src/core/view/advisorRepeat.test.ts (4 tests) 1561ms
+   ✓ the advisor does not repeat itself (3)
+     ✓ two moves it asks for one after the other never read the same 840ms
+     ✓ after a feeding deck on a pen it asks for no second one there 306ms
+     ✓ R75: following it, a park gets its taste in Series A: raptors, then a diplodocus 410ms
+ ✓  node  src/core/view/takenView.test.ts (9 tests) 55ms
+ ✓  node  src/core/breach/aloft.test.ts (7 tests) 825ms
+   ✓ a large animal under him does not bite him, and one its jaws reach does 785ms
+ ✓  node  src/core/breach/animals/temper.test.ts (4 tests) 3977ms
+   ✓ what a pair does once it has bitten (3)
+     ✓ one kind goes round and round him in the dark, calling, and bites nobody meanwhile 1086ms
+     ✓ one kind is back, from farther off than it went from him at first 2520ms
+     ✓ one kind goes home, as all of them did 356ms
+ ✓  node  src/core/breach/answers.test.ts (6 tests) 959ms
+ ✓  node  src/core/view/walkLife.test.ts (5 tests) 7260ms
+   ✓ the walk and the meadow at night, laid as the day lays them (5)
+     ✓ map night (R208) with R212: none of the walk's life, nor a body of it, stands before the town gate's names on the three test parks 6700ms
+     ✓ R212: no piece of the walk's life stands within reach of a job's box on the three test parks 512ms
+ ✓  node  src/core/breach/warnFirst.test.ts (14 tests) 359ms
+ ✓  node  src/core/journey/wildLand.test.ts (26 tests) 317ms
+ ✓  node  src/core/breach/roomFurniture.test.ts (5 tests) 206ms
+ ✓  node  src/core/breach/wayLamps.test.ts (5 tests) 8506ms
+   ✓ R182 (5): a burning lamp in view from every point of the walk under the map's night (5)
+     ✓ compact: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not 2232ms
+     ✓ sprawling: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not 1563ms
+     ✓ exposed: none dark as the night starts; the cut's lamps are the only ones that burn and today's do not 1651ms
+     ✓ R182 (3), found at 26ca799e: on a dead job's lamp cell the map closes the circle at the dark's rate, at full speed once the job is on 3049ms
+ ✓  node  src/core/view/stunnedBigOne.test.ts (6 tests) 1080ms
+   ✓ the big one risen from its stun (6)
+     ✓ is drawn walking home hurt, then standing home 521ms
+     ✓ is drawn in the big one's own body when the headline is another animal 491ms
+ ✓  node  src/core/breach/relaySearch.test.ts (3 tests) 277ms
+ ✓  node  src/core/breach/nightBody.test.ts (6 tests) 148ms
+ ✓  node  src/core/breach/animals/turnsBack.test.ts (7 tests) 58016ms
+   ✓ compact (2)
+     ✓ the big one walks off from the guard post and gets away 8539ms
+     ✓ a body sent across the park from any open place goes on and does not turn back and forth 9924ms
+   ✓ sprawling (2)
+     ✓ the big one walks off from the guard post and gets away 9680ms
+     ✓ a body sent across the park from any open place goes on and does not turn back and forth 8346ms
+   ✓ exposed (2)
+     ✓ the big one walks off from the guard post and gets away 9114ms
+     ✓ a body sent across the park from any open place goes on and does not turn back and forth 7701ms
+   ✓ through a man's scene a hunter stands off you and does not tread to and fro 4708ms
+ ✓  node  src/core/view/fbWords.test.ts (8 tests) 24ms
+ ✓  node  src/core/view/leadV.test.ts (3 tests) 156ms
+ ✓  node  src/core/journey/atLights.test.ts (7 tests) 504ms
+ ✓  node  src/core/breach/firstRifle.test.ts (4 tests) 669ms
+   ✓ 05 rule 10: every station is lit (R60's dark stations and R74's power chain are gone) (2)
+     ✓ a station a level marks dark, or waiting for a relay, gives the rifle and rounds all the same 395ms
+ ✓  node  src/core/breach/capWhereE.test.ts (3 tests) 6354ms
+   ✓ R157 (3): the E keycap shows exactly where E pulls a job (3)
+     ✓ compact 2615ms
+     ✓ sprawling 2174ms
+     ✓ exposed 1560ms
+ ✓  node  src/core/breach/blocked.test.ts (5 tests) 23ms
+ ✓  node  src/core/breach/stirs.test.ts (5 tests) 41308ms
+   ✓ compact (1)
+     ✓ something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands 9235ms
+   ✓ sprawling (1)
+     ✓ something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands 10201ms
+   ✓ exposed (1)
+     ✓ something of the park stirs again and again for one who walks alone, never the same thing twice, from where it stands 11316ms
+   ✓ nothing stirs while a hunter's feet are near 5348ms
+   ✓ the small ones that run across are drawn with their feet on the ground 5204ms
+ ✓  node  src/core/breach/wordsClear.test.ts (4 tests) 104131ms
+   ✓ nothing drawn for the look hides a place's name (WORDS_CLEAR) (4)
+     ✓ exposed's palm before the AIRFIELD sign is one that can hide it, and the map's night draws it no more 1952ms
+     ✓ over the way parks' map nights, no plant of the verges or the meadow, piece of the walk's life, banner or lamp with a banner stands where it can hide a name 102159ms
+ ✓  node  src/core/breach/belowClear.test.ts (6 tests) 75ms
+ ✓  node  src/core/breach/walkingUp.test.ts (2 tests) 485ms
+   ✓ R205 (L): walking with the map up, the mark goes with you (2)
+     ✓ a circle closed standing does not jump as you set off: it loosens as a walk loosens it 465ms
+ ✓  node  src/core/breach/shoulder.test.ts (5 tests) 109ms
+ ✓  node  src/core/breach/weak.test.ts (5 tests) 2193ms
+   ✓ 05 rule 1: the rifle at the door (3)
+     ✓ the opening is unarmed; the map and the rifle by it are taken together, with AMMO.doorRifle.rounds 1209ms
+     ✓ in the opening, the fire key does nothing: no shot, no click 793ms
+ ✓  node  src/core/keep/nightKeep.test.ts (4 tests) 53605ms
+   ✓ a night left in the middle (4)
+     ✓ goes on as it was left: the same to the bit, and the same a minute later 13592ms
+     ✓ on another ground stands near where it stood, with all he had and had done, and plays on 25827ms
+ ✓  node  src/core/journey/skyline.test.ts (4 tests) 35259ms
+   ✓ his skyline from a road (4)
+     ✓ each of his houses stands as far behind the gate of its area as it does on the area's own ground 1605ms
+     ✓ is for the eye alone: the road under it is the road without it 4142ms
+ ✓  node  src/core/view/fbSounds.test.ts (7 tests) 5935ms
+   ✓ what a click builds, heard (round five; stranger I: "The builder made no sound in 2 h 24 min") (3)
+     ✓ has its own sound for each thing that goes up 1039ms
+     ✓ rings a themed tower where its pen stands, three bells for the first tier 4887ms
+ ✓  node  src/core/breach/jobs.test.ts (3 tests) 7692ms
+   ✓ 05 rule 6: every job of the reference parks is pulled from wherever a person stands within reach (3)
+     ✓ compact 2745ms
+     ✓ sprawling 3003ms
+     ✓ exposed 1940ms
+ ✓  node  src/core/view/nightBodies.test.ts (5 tests) 38075ms
+   ✓ a hunter shot on its round lies dead, then and a minute after 10638ms
+   ✓ one that means to walk and is held where it stands is heard and drawn standing, and walking once it gets on 8208ms
+   ✓ compact (1)
+     ✓ a raptor at a shut gate or a pen's wall keeps its head on its own side 5424ms
+   ✓ sprawling (1)
+     ✓ a raptor at a shut gate or a pen's wall keeps its head on its own side 7133ms
+   ✓ exposed (1)
+     ✓ a raptor at a shut gate or a pen's wall keeps its head on its own side 6668ms
+ ✓  node  src/core/breach/locked.test.ts (68 tests) 1145ms
+ ✓  node  src/core/breach/bodiesReach.test.ts (3 tests) 115771ms
+   ✓ R212: the night's bodies cut no place and no animal off (3)
+     ✓ on the test parks and the built parks, today's night and the map's 115417ms
+ ✓  node  src/core/view/born.test.ts (4 tests) 25453ms
+   ✓ gives every animal of a bred one's pen what it was born with, and the rest of its pack a little of it 4100ms
+   ✓ leads every pack strewn over an island's park with one of the bred hunters of its kind, whose own is met too 17481ms
+   ✓ shows the big one as it was bred from its first sight, where the opening shows its kill 2949ms
+   ✓ gives nothing to a park whose animals nobody bred 916ms
+ ✓  node  src/core/breach/integration.test.ts (2 tests) 786ms
+   ✓ the contain walk (1)
+     ✓ offers the choice again when you walk back into the strongpoint 678ms
+ ✓  node  src/core/view/coasterView.test.ts (3 tests) 69375ms
+   ✓ laying a coaster never ends in a silence (1)
+     ✓ whoever clicks rings always has a ring to click, and a place where nothing could follow says why 11473ms
+   ✓ names the works its riders look at, though a dull stretch be worse 13771ms
+   ✓ offers no way home that cannot be built 44125ms
+ ✓  node  src/core/breach/way.test.ts (6 tests) 11642ms
+   ✓ warmField (1)
+     ✓ a field built a few hundred cells at a time is the field built whole 748ms
+   ✓ the fields a level keeps (1)
+     ✓ are the last asked for and no more, and one let go is built again the same 10885ms
+ ✓  node  src/purity.test.ts (2 tests) 693ms
+   ✓ keeps src/core and src/level free of three, browser modules, the DOM, clocks and Math.random 583ms
+ ✓  node  src/core/view/paperBlocks.test.ts (7 tests) 1035ms
+   ✓ a pen whose animal is out at night is one of the test parks' (so the pristine fence is tested) 987ms
+ ✓  node  src/core/breach/animals/bigShown.test.ts (1 test) 59520ms
+   ✓ one who walks from an area's gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted 59518ms
+ ✓  node  src/core/view/noWords.test.ts (4 tests) 119ms
+ ✓  node  src/core/breach/wayApproach.test.ts (4 tests) 18545ms
+   ✓ Addendum 30 (2): no place of the map's night is reached only round the back (4)
+     ✓ on the reference parks 9257ms
+     ✓ built park 1: nothing the map's night sends you to is hidden, and its approaches need no gate 3591ms
+     ✓ built park 69: nothing the map's night sends you to is hidden, and its approaches need no gate 3271ms
+     ✓ built park 41: the cut builds a gate in the ground's fence where it hid a place, under the map's night only 2420ms
+ ✓  node  tools/play/batch.test.ts (4 tests) 82973ms
+   ✓ the batch runner (4)
+     ✓ plays a scripted player's night as it plays driving the core, and the table counts it 54997ms
+     ✓ stops a night a policy never ends at the minutes given, and gives the same row twice 8044ms
+     ✓ plays a night with every rack empty on the rounds the player starts with, and counts the minutes dry 19926ms
+ ✓  node  src/core/view/dayRelief.test.ts (4 tests) 64ms
+ ✓  node  src/core/keep/old.test.ts (152 tests) 228783ms
+   ✓ 07f984be.json.gz (6)
+     ✓ zoo 409ms
+     ✓ closing 1078ms
+     ✓ night 9791ms
+   ✓ 086ae9fc.json.gz (6)
+     ✓ closing 706ms
+     ✓ islandEscape 1788ms
+     ✓ night 7868ms
+   ✓ 0b7a8060.json.gz (6)
+     ✓ zoo 581ms
+     ✓ closing 900ms
+     ✓ island 563ms
+     ✓ night 10237ms
+   ✓ 13029088.json.gz (6)
+     ✓ zoo 783ms
+     ✓ closing 538ms
+     ✓ night 6625ms
+   ✓ 194e83b7.json.gz (6)
+     ✓ closing 591ms
+     ✓ island 316ms
+     ✓ islandEscape 2153ms
+     ✓ night 9349ms
+   ✓ 1958fac5.json.gz (6)
+     ✓ zoo 657ms
+     ✓ closing 574ms
+     ✓ night 7123ms
+   ✓ 1f14c698.json.gz (6)
+     ✓ closing 545ms
+     ✓ island 1366ms
+     ✓ islandEscape 1199ms
+     ✓ night 7908ms
+   ✓ 390784ce.json.gz (6)
+     ✓ closing 641ms
+     ✓ island 1654ms
+     ✓ islandEscape 1482ms
+     ✓ night 6930ms
+   ✓ 3b5dee78.json.gz (6)
+     ✓ closing 427ms
+     ✓ island 1405ms
+     ✓ islandEscape 1277ms
+     ✓ night 7244ms
+   ✓ 42c76a32.json.gz (6)
+     ✓ zoo 343ms
+     ✓ closing 416ms
+     ✓ island 503ms
+     ✓ islandEscape 511ms
+     ✓ night 5473ms
+   ✓ 4918a3d2.json.gz (6)
+     ✓ closing 533ms
+     ✓ island 2826ms
+     ✓ islandEscape 1735ms
+     ✓ night 9380ms
+   ✓ 8c7b5ab1.json.gz (6)
+     ✓ zoo 424ms
+     ✓ closing 649ms
+     ✓ night 6859ms
+   ✓ 8d102c7c.json.gz (6)
+     ✓ closing 641ms
+     ✓ night 5871ms
+   ✓ 971c5e92.json.gz (6)
+     ✓ closing 611ms
+     ✓ island 1603ms
+     ✓ islandEscape 1172ms
+     ✓ night 7413ms
+   ✓ 97d8efee.json.gz (6)
+     ✓ zoo 530ms
+     ✓ closing 646ms
+     ✓ night 5214ms
+   ✓ cand-102.json.gz (6)
+     ✓ zoo 580ms
+     ✓ closing 309ms
+     ✓ island 825ms
+     ✓ islandEscape 695ms
+     ✓ night 7046ms
+   ✓ cand-103.json.gz (6)
+     ✓ zoo 461ms
+     ✓ closing 951ms
+     ✓ island 695ms
+     ✓ islandEscape 646ms
+     ✓ night 7196ms
+   ✓ cand-104.json.gz (6)
+     ✓ zoo 412ms
+     ✓ closing 700ms
+     ✓ island 505ms
+     ✓ islandEscape 465ms
+     ✓ night 5497ms
+   ✓ cand-105.json.gz (6)
+     ✓ closing 604ms
+     ✓ island 552ms
+     ✓ islandEscape 441ms
+     ✓ night 5105ms
+   ✓ cand-106.json.gz (6)
+     ✓ closing 546ms
+     ✓ island 419ms
+     ✓ islandEscape 362ms
+     ✓ night 5704ms
+   ✓ cand-107.json.gz (6)
+     ✓ closing 495ms
+     ✓ island 495ms
+     ✓ islandEscape 392ms
+     ✓ night 4727ms
+   ✓ cand-108.json.gz (6)
+     ✓ zoo 597ms
+     ✓ closing 326ms
+     ✓ island 357ms
+     ✓ islandEscape 319ms
+     ✓ night 4163ms
+   ✓ d67fb889.json.gz (6)
+     ✓ closing 314ms
+     ✓ night 5414ms
+   ✓ e49eb094.json.gz (6)
+     ✓ zoo 372ms
+     ✓ closing 596ms
+     ✓ island 468ms
+     ✓ night 6850ms
+   ✓ e9ada502.json.gz (6)
+     ✓ closing 591ms
+     ✓ night 7505ms
+ ✓  node  src/core/breach/fallSeen.test.ts (1 test) 3547ms
+   ✓ R160 on the door of sprawling: a man is seen dead only where you could see him (1)
+     ✓ a player turning slowly at the door, hurt and saved by a man, never has a face crossed for a man down out of the frame 3540ms
+ ✓  node  src/core/breach/decks.test.ts (3 tests) 243ms
+ ✓  node  src/core/breach/menHeard.test.ts (3 tests) 61ms
+ ✓  node  src/core/breach/strays.test.ts (1 test) 31277ms
+   ✓ is out in the night by the way the night has for the park’s own 31275ms
+ ✓  node  src/core/breach/animals/wedge.test.ts (3 tests) 188ms
+ ✓  node  src/core/view/placeName.test.ts (5 tests) 7394ms
+   ✓ the names at the places (2)
+     ✓ stand on the airfield's board and the town's gate, as the paper prints them 4987ms
+     ✓ are not on today's night 2402ms
+ ✓  node  src/core/view/wary.test.ts (3 tests) 555ms
+   ✓ a warned animal with the rifle on it (3)
+     ✓ stands quiet, half turned away, its eyes still on you 541ms
+ ✓  node  src/core/view/roomFor.test.ts (3 tests) 110ms
+ ✓  node  src/core/breach/animals/atTheWheel.test.ts (1 test) 10903ms
+   ✓ a hunter come up behind one who turns a wheel bites him there within some three seconds, its growl first; not so soon where it would be his death 10901ms
+ ✓  node  src/core/view/cuts.test.ts (2 tests) 5849ms
+   ✓ the row of faces through the opening (2)
+     ✓ thrill: whole at the cut, the claw's man at the grab, the rest one at a time, all by the map 3355ms
+     ✓ careful: whole at the cut, the claw's man at the grab, the rest one at a time, all by the map 2492ms
+ ✓  node  src/core/breach/truceLook.test.ts (2 tests) 202ms
+ ✓  node  src/core/breach/animals/deadMind.test.ts (1 test) 824ms
+   ✓ a pair shot dead calls no more, and minds nothing 818ms
+ ✓  node  src/core/view/besideHis.test.ts (1 test) 4841ms
+   ✓ stands a tower or a station beside his trees where there is room, and on them only where there is none 4839ms
+ ✓  node  src/core/breach/ending.test.ts (2 tests) 923ms
+   ✓ the card names the dead the night showed (2)
+     ✓ the cull: the claw's man is shown only if the claw took him in your frame; the others never 920ms
+ ✓  node  src/core/view/controlFrame.test.ts (2 tests) 5826ms
+   ✓ keeps every animal somebody sees in the frame (exposed: one ran off its edge to the gate and slept there, out of the picture) 5823ms
+ ✓  node  src/core/breach/taken.test.ts (4 tests) 10ms
+ ✓  node  src/core/breach/animals/bounds.test.ts (1 test) 16845ms
+   ✓ a hunter that takes an edge in a bound is heard as it leaves the stone, once 16844ms
+ ✓  node  src/core/breach/crouch.test.ts (2 tests) 18639ms
+   ✓ down, the eye is low, the gun is drawn in, and it is heard once each way 8837ms
+   ✓ through a keepers’ gate you stay as you are, down or up 9799ms
+ ✓  node  src/core/breach/bolted.test.ts (6 tests) 211756ms
+   ✓ the door he came by, once its siren holds (6)
+     ✓ is no dead end: island 8, landing, his area 0 36544ms
+     ✓ is no dead end: island 8, safari, his area 1 31730ms
+     ✓ is no dead end: island 8, stables, his area 2 28534ms
+     ✓ is no dead end: island 8, high, his area 3 38740ms
+     ✓ is no dead end: island 10, hatchery, his area 3 41241ms
+     ✓ is no dead end: island 10, stables, his area 1 34958ms
+ ✓  node  src/core/view/groundFence.test.ts (1 test) 1930ms
+   ✓ an open ground's fence at night (R149) (1)
+     ✓ stands a bay over every wall the rules put up, and a broken bay with the drag leading out where its packs left 1921ms
+ ✓  node  src/core/view/siteEdge.test.ts (3 tests) 4180ms
+   ✓ the site's edge is drawn where it stops you (3)
+     ✓ the compact night 1188ms
+     ✓ the sprawling night 1465ms
+     ✓ the exposed night 1516ms
+ ✓  node  src/core/keep/roadKeep.test.ts (1 test) 9274ms
+   ✓ whoever left his night two hundred metres off the road stands on it again; whoever left it by the road stands where he stood 9268ms
+ ✓  node  src/core/view/thrillSays.test.ts (3 tests) 41839ms
+   ✓ names each thing that adds to a line’s Thrill with what it adds, and they come to the number on the card 20541ms
+   ✓ says beside the hand what the next post brings the riders to scream at, as it is drawn 21295ms
+ ✓  node  src/core/breach/animals/packRacks.test.ts (3 tests) 8692ms
+   ✓ the racks are sized by the fight (R164) (3)
+     ✓ compact: today's racks are what they were, to the round; the second fight's are fewer, and none fuller 3384ms
+     ✓ sprawling: today's racks are what they were, to the round; the second fight's are fewer, and none fuller 2933ms
+     ✓ exposed: today's racks are what they were, to the round; the second fight's are fewer, and none fuller 2369ms
+ ✓  node  src/core/breach/jobLamps.test.ts (3 tests) 5351ms
+   ✓ Addendum 33 item 1: a job's ring as drawn sees a light at the job (3)
+     ✓ on compact 1709ms
+     ✓ on sprawling 2022ms
+     ✓ on exposed 1616ms
+ ✓  node  src/core/breach/mapNight.test.ts (7 tests) 10680ms
+   ✓ the map's night's switch (7)
+     ✓ is off on the night compact makes at the cut, as the plain address makes it 1392ms
+     ✓ is off on the night sprawling makes at the cut, as the plain address makes it 1503ms
+     ✓ is off on the night exposed makes at the cut, as the plain address makes it 1316ms
+     ✓ on compact, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town 1869ms
+     ✓ on sprawling, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town 2073ms
+     ✓ on exposed, lays the checkpoint at the door, the wrecks and the radio at the airstrip and the locked gate at the town 1703ms
+     ✓ leaves a night as it is when no way is chosen 816ms
+ ✓  node  src/core/view/voice.test.ts (3 tests) 6ms
+ ✓  node  src/core/breach/landed.test.ts (1 test) 10252ms
+   ✓ off a wall of two metres and more he is heard to land, his eye goes down with it and comes up again 10250ms
+ ✓  node  src/core/breach/stepAway.test.ts (3 tests) 3617ms
+   ✓ a job answers E from a step away (3)
+     ✓ compact: on open ground a stride out from where the walk to a job ends, E reaches that job 1437ms
+     ✓ sprawling: on open ground a stride out from where the walk to a job ends, E reaches that job 1337ms
+     ✓ exposed: on open ground a stride out from where the walk to a job ends, E reaches that job 835ms
+ ✓  node  src/core/breach/riflePressed.test.ts (3 tests) 6757ms
+   ✓ R151: the rifle cannot be left at the door (3)
+     ✓ compact: walking off with no key pressed, the rifle and the map come to hand 2426ms
+     ✓ sprawling: walking off with no key pressed, the rifle and the map come to hand 2517ms
+     ✓ exposed: walking off with no key pressed, the rifle and the map come to hand 1807ms
+ ✓  node  src/core/view/alongTunnels.test.ts (6 tests) 566ms
+ ✓  node  src/core/view/coats.test.ts (4 tests) 3824ms
+   ✓ names the painted animal of compact in the night's coats, and no other 878ms
+   ✓ names the painted animal of sprawling in the night's coats, and no other 729ms
+   ✓ names the painted animal of exposed in the night's coats, and no other 630ms
+   ✓ the map's night's big one wears the coat it was painted, in the opening too 1585ms
+ ✓  node  src/core/breach/animals/throughGate.test.ts (1 test) 8972ms
+   ✓ nothing bites through a shut gate 8970ms
+ ✓  node  src/core/view/rackKey.test.ts (1 test) 10ms
+ ✓  node  src/core/breach/townWall.test.ts (20 tests) 20ms
+ ✓  node  src/core/view/keepers.test.ts (3 tests) 3783ms
+   ✓ the dead keepers of the night (3)
+     ✓ lie only by a lab's or an incident's compys on the compact night 1393ms
+     ✓ lie only by a lab's or an incident's compys on the sprawling night 1482ms
+     ✓ lie only by a lab's or an incident's compys on the exposed night 902ms
+ ✓  node  src/core/view/nearFit.test.ts (2 tests) 78ms
+ ✓  node  src/core/data/heardWords.test.ts (3 tests) 6ms
+ ✓  node  src/core/journey/logs.test.ts (1 test) 55802ms
+   ✓ lays no page of the watch’s log twice in a night, and one or two in every area and on every road with a hut 55800ms
+ ✓  node  tools/play/quiet.test.ts (3 tests) 12682ms
+   ✓ the measure (tools/play/quiet.ts) (1)
+     ✓ hears the pair that feeds by compact's door in a lost player's first two minutes, and counts the night 12675ms
+ ✓  node  src/core/data/speech.test.ts (3 tests) 18ms
+ ✓  node  src/core/view/homeward.test.ts (2 tests) 538ms
+   ✓ a large animal resting after its blow or its stun (2)
+     ✓ walks home hurt when a stun hurt it, and walks unhurt after its own blow 531ms
+ ✓  node  src/core/view/needAt.test.ts (1 test) 5827ms
+   ✓ leads from every ask to where it is done, and the rules take it there 5826ms
+ ✓  node  src/core/view/wayFill.test.ts (2 tests) 20ms
+ ✓  node  src/core/journey/morning.test.ts (1 test) 4ms
+ ✓  node  src/core/breach/held.test.ts (3 tests) 724ms
+   ✓ the held decisions of 05 (3)
+     ✓ a tool sets them at the cut: the level is made again with them, and the same switches change nothing 419ms
+ ✓  node  src/core/view/advisor.test.ts (3 tests) 6ms
+ ✓  node  src/core/view/hisLines.test.ts (1 test) 8824ms
+   ✓ they stand long enough to read, go, and come back once where he stands lost 8821ms
+ ✓  node  src/core/view/keyNames.test.ts (2 tests) 159ms
+ ✓  node  src/core/view/councilView.test.ts (1 test) 4407ms
+   ✓ says what is missing in one month, and in another only where something else is 4405ms
+ ✓  node  src/core/view/gardenRow.test.ts (1 test) 22ms
+ ✓  node  src/core/breach/noFlares.test.ts (2 tests) 454ms
+   ✓ R153: no flares, and no contain until the shell (2)
+     ✓ the night holds no flare: not in the input, the kit at the cut, or the level 362ms
+ ✓  node  src/core/view/gates.test.ts (3 tests) 6058ms
+   ✓ a pen gate is drawn where it collides (3)
+     ✓ every pen of compact has its gate on the fence step the rules give it 2495ms
+     ✓ every pen of sprawling has its gate on the fence step the rules give it 1821ms
+     ✓ every pen of exposed has its gate on the fence step the rules give it 1738ms
+ ✓  node  src/core/view/fallen.test.ts (1 test) 28215ms
+   ✓ one of your men who has died for you lies on the ground, on a rise and in a hollow too 28212ms
+ ✓  node  src/core/view/farBounds.test.ts (1 test) 2118ms
+   ✓ hears a hunter bound over an edge near him each time, farther off now and then, and past that never 2117ms
+ ✓  node  src/core/view/consoleFrame.test.ts (1 test) 36ms
+ ✓  node  src/core/breach/hallTunnels.test.ts (1 test) 20ms
+ ✓  node  src/core/view/boards.test.ts (3 tests) 4049ms
+   ✓ compact: each exhibit's board names the animal whose pen it stands at 1265ms
+   ✓ sprawling: each exhibit's board names the animal whose pen it stands at 1394ms
+   ✓ exposed: each exhibit's board names the animal whose pen it stands at 1389ms
+ ✓  node  src/core/breach/letOut.test.ts (1 test) 7501ms
+   ✓ who stands in a wall walks out of it, whichever way but into it he goes 7497ms
+ ✓  node  src/core/breach/strongpoint.test.ts (1 test) 8680ms
+   ✓ one walks past the corners of the airfield's building, up to its walls 8678ms
+ ✓  node  src/core/view/keptWords.test.ts (1 test) 7ms
+ ✓  node  src/core/journey/jeepGifts.test.ts (1 test) 8ms
+ ✓  node  src/core/view/controlWords.test.ts (1 test) 4ms
+ ✓  node  tools/play/guide.test.ts (1 test) 12ms
+ ✓  vite  src/game/fp/actors.test.ts (38 tests) 4283ms
+   ✓ the night animals (38)
+     ✓ turns one that has given you up from you in Astra's give-up where it stood, its eyes out by her frame 18, and it looks back once going 396ms
+     ✓ hands look the man on the frame his scene crosses each of his shots, once each, and none for a shot past when the page opened 2491ms
+ ✓  vite  src/game/fp/hud.test.ts (25 tests) 30ms
+ ✓  vite  src/game/fp/save.test.ts (39 tests) 1955ms
+ ✓  node  src/core/breach/wayInWorld.test.ts (3 tests) 62084ms
+   ✓ R157 (2): a walker who reads only the lit way reaches every job (3)
+     ✓ compact 22613ms
+     ✓ sprawling 21774ms
+     ✓ exposed 17693ms
+ ✓  vite  src/assets/looks/brochure/land.test.ts (17 tests) 451ms
+ ✓  vite  src/game/fp/mapFace.test.ts (16 tests) 13ms
+ ✓  vite  src/game/fp/pencilOrder.test.ts (13 tests) 28ms
+ ✓  vite  src/game/sound/hurt.test.ts (10 tests) 90ms
+ ✓  node  tools/play/wayNights.test.ts (3 tests) 64307ms
+   ✓ the scripted first-timer gets out on the map's night (3)
+     ✓ compact 7 22350ms
+     ✓ sprawling 1 21877ms
+     ✓ exposed 1 20074ms
+ ✓  vite  src/game/sound/scene.test.ts (17 tests) 3621ms
+   ✓ hears one that was bred deep as deep at night as in its pen, and one nobody bred as its kind (R307) 3219ms
+ ✓  vite  src/game/sound/job.test.ts (21 tests) 26574ms
+   ✓ the horn on a reference park, through the view (round six) (3)
+     ✓ compact: a job's blasts are its packs, 4 s apart, and each blast's pack answers 3259ms
+     ✓ sprawling: a job's blasts are its packs, 4 s apart, and each blast's pack answers 3060ms
+     ✓ exposed: a job's blasts are its packs, 4 s apart, and each blast's pack answers 2483ms
+   ✓ the roll call by count (sound eight) (3)
+     ✓ compact: one answer for each man with you at the door, and the open channel only for one taken 796ms
+     ✓ sprawling: one answer for each man with you at the door, and the open channel only for one taken 1353ms
+     ✓ exposed: one answer for each man with you at the door, and the open channel only for one taken 993ms
+   ✓ a step that goes nowhere, by ear (sound eight) (9)
+     ✓ against a wall, a bump; against the water, a wade; in the open, neither 3646ms
+     ✓ against a held pen's shut gate, the gate rattling on its latch (sound fourteen), and against its fence a wire fence shaking (R213) 2521ms
+     ✓ against groundFence:24:390:420, step.bump.fence: "a wire fence shaking" 1394ms
+     ✓ against groundFence:24:gate:420:a, step.bump.fence: "a wire fence shaking" 1338ms
+     ✓ against lab:wall:0, step.bump.wall: "a shoulder against a wall" 1376ms
+     ✓ against stationBody:12#0, step.bump.wall: "a shoulder against a wall" 1819ms
+     ✓ against body:post:lamp:3, step.bump.post: "a knock against a post" 1127ms
+     ✓ against glass:4:0, step.bump.glass: "a palm on glass" 1393ms
+ ✓  vite  src/game/sound/sound.test.ts (16 tests) 64ms
+ ✓  vite  src/assets/looks/brochure/firePose.test.ts (7 tests) 1306ms
+   ✓ the fire pose (3)
+     ✓ fp.rifle leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick 383ms
+   ✓ the lead's arrow (1)
+     ✓ is clear of the rifle and the hands at the ready, walking, lowered, aiming, firing and pulling, whichever way it points 326ms
+ ✓  vite  src/game/fp/death.test.ts (7 tests) 14ms
+ ✓  vite  src/assets/looks/brochure/rooms.test.ts (15 tests) 479ms
+ ✓  vite  src/game/horror/horror.test.ts (28 tests) 33698ms
+   ✓ an animal of its own in the dark (R307) (9)
+     ✓ wears both the colours it hatched in: a coat of two was lost at night 359ms
+     ✓ draws a gallimimus with every crown and all else in as many pieces as a plain one, and whole as it moves 372ms
+     ✓ draws a stegosaurus with every crown and all else in as many pieces as a plain one, and whole as it moves 368ms
+     ✓ draws a diplodocus with every crown and all else in as many pieces as a plain one, and whole as it moves 401ms
+     ✓ draws a tyrannosaurus with every crown and all else in as many pieces as a plain one, and whole as it moves 305ms
+   ✓ the horror look (16)
+     ✓ hangs the name he gave each animal on its pen: its deck, and its gate where that still stands, as the printed map calls it 16365ms
+   ✓ a prowling hunter's body says what it is doing: head level as it walks, up to listen, low on your track, at the ground on your scent 585ms
+   ✓ the look reads the ground the feet walk on, and knows its roofs 6342ms
+   ✓ finds the roof you stand under among what the night draws, so no rain falls inside a station 5901ms
+ ✓  vite  src/game/fp/sockets.test.ts (17 tests) 16ms
+ ✓  vite  src/assets/looks/brochure/post-scene.test.ts (12 tests) 1358ms
+   ✓ aligns both hinges and the missing span with each bay while keeping the platform in bounds 638ms
+ ✓  vite  src/assets/looks/brochure/front-back.test.ts (13 tests) 371ms
+ ✓  vite  src/assets/looks/brochure/bodies/bodies.test.ts (46 tests) 3270ms
+   ✓ an animal of its own (46)
+     ✓ twenty different animals cost what twenty alike do 1273ms
+ ✓  vite  src/assets/looks/brochure/checkpoint.test.ts (7 tests) 324ms
+ ✓  vite  src/assets/looks/brochure/night-read.test.ts (7 tests) 239ms
+ ✓  vite  src/game/fp/held.test.ts (8 tests) 15ms
+ ✓  vite  src/assets/looks/brochure/lettering.test.ts (2 tests) 2361ms
+   ✓ a box sign's word from its diagonal, 26 m out (1)
+     ✓ prints AIRFIELD whole on one face in nearly every phase of the print, where letters of one width did in two of three 2218ms
+ ✓  vite  src/assets/looks/brochure/day-loose.test.ts (6 tests) 94ms
+ ✓  vite  src/assets/looks/brochure/night-core.test.ts (7 tests) 706ms
+   ✓ preserves order, repeated silhouettes and empty holes in one shell with a clear stair 334ms
+ ✓  vite  src/assets/looks/brochure/mammoth.test.ts (8 tests) 347ms
+ ✓  vite  src/game/sound/coming.test.ts (7 tests) 13705ms
+   ✓ a strike heard coming (sound nine) (6)
+     ✓ hears the opening's raptor coming for its whole second in your frame before every catch 2647ms
+     ✓ hears an animal coming at you only while it stands in your frame and is within its lead of the strike, rising to it 1151ms
+     ✓ hears the opening's raptor where the view draws it, every tick 2664ms
+     ✓ hears the raptor hit the shut door as the raptor, where it is 1963ms
+     ✓ voices the opening's blow, tear, roar and death as the animals that make them, where they are 4484ms
+   ✓ a large animal walking home hurt (sound nine) (1)
+     ✓ limps while it is damaged, resting or charging, and not before it is hurt 789ms
+ ✓  vite  src/game/fp/heldMap.test.ts (9 tests) 225ms
+ ✓  vite  src/assets/looks/brochure/day-pen.test.ts (32 tests) 796ms
+ ✓  vite  src/assets/looks/brochure/stun.test.ts (11 tests) 900ms
+ ✓  vite  src/game/sound/pack.test.ts (8 tests) 727ms
+   ✓ sound twelve: the second fight by ear (6)
+     ✓ an animal is heard following exactly while its pair keeps its distance 700ms
+ ✓  vite  src/game/sound/wayOut.test.ts (4 tests) 1391ms
+   ✓ sound eight, R152: the way out heard (4)
+     ✓ is heard over the shelter, where the view stands the helicopter, once every relay is on, and not before 591ms
+     ✓ says how long you have been boarding, from the tick it began, and nothing before 416ms
+     ✓ is heard where the screen flies the helicopter, on the line chosen from where you stood and faced, down to the pad 380ms
+ ✓  vite  src/assets/looks/brochure/night-turns.test.ts (9 tests) 566ms
+ ✓  vite  src/assets/looks/brochure/signs.test.ts (9 tests) 199ms
+ ✓  vite  src/assets/looks/brochure/island-night.test.ts (6 tests) 936ms
+   ✓ leaves the eager catalogue alone and builds finite night pieces 664ms
+ ✓  vite  src/assets/looks/brochure/exhibits.test.ts (15 tests) 1040ms
+ ✓  vite  src/assets/looks/brochure/night-reads.test.ts (15 tests) 1289ms
+   ✓ animal.velociraptor clears the saved eye, including the frill and every toe between shot and launch 310ms
+ ✓  vite  src/assets/looks/brochure/second-fight.test.ts (14 tests) 1042ms
+   ✓ animal.velociraptor keeps a foot on grade throughout both versions of the gestures 407ms
+   ✓ animal.dilophosaurus keeps a foot on grade throughout both versions of the gestures 301ms
+ ✓  vite  src/game/sound/speech.test.ts (11 tests) 293ms
+ ✓  vite  src/assets/looks/brochure/herd.test.ts (28 tests) 984ms
+ ✓  vite  src/game/fp/checkpoint.test.ts (14 tests) 5637ms
+   ✓ the checkpoint's scene, staged (R179 (2)) (14)
+     ✓ a press of fire as control comes back shows the pistol fire, not the paper held up 5486ms
+ ✓  vite  src/assets/looks/brochure/morning.test.ts (7 tests) 210ms
+ ✓  vite  src/assets/looks/brochure/brochure.test.ts (12 tests) 2549ms
+   ✓ builder (6)
+     ✓ registers each file with the shared stock and the listed clips, size and pose contract 1221ms
+   ✓ breach (6)
+     ✓ registers each file with the shared stock and the listed clips, size and pose contract 1085ms
+ ✓  vite  src/assets/looks/brochure/island.test.ts (5 tests) 1275ms
+   ✓ the day island (5)
+     ✓ prints the kit in builder stock and fits one far mesh per zone 1190ms
+ ✓  vite  src/game/sound/growl.test.ts (7 tests) 113ms
+ ✓  vite  src/assets/looks/brochure/crowd.test.ts (18 tests) 231ms
+ ✓  vite  src/assets/looks/brochure/zoo.test.ts (6 tests) 416ms
+ ✓  vite  src/assets/looks/brochure/pack.test.ts (20 tests) 703ms
+   ✓ animal.velociraptor movement (2)
+     ✓ poses every clip and respects the floor during contact, flight and collapse 314ms
+ ✓  vite  src/assets/looks/brochure/opening.test.ts (26 tests) 832ms
+   ✓ opening breach (13)
+     ✓ leaves an escape route, a real hole above the desk, and a window through the door 364ms
+ ✓  vite  src/assets/looks/brochure/island-marks.test.ts (5 tests) 417ms
+   ✓ restores the original on single cuts and keeps neighbouring pens independent when batched 376ms
+ ✓  vite  src/game/fp/mapNight.test.ts (14 tests) 60465ms
+   ✓ the map night draws nothing that points the way (3)
+     ✓ compact: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on 5702ms
+     ✓ sprawling: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on 6868ms
+     ✓ exposed: none of the arrow, the marks, the corner sign, the lit way or the helicopter, map down, up, or every relay on 6111ms
+   ✓ the one prompt: the folded map (1)
+     ✓ shows while an objective is new and the map not raised since, and is gone the moment the map is raised 3420ms
+   ✓ with the map up the gun is lowered (1)
+     ✓ and no sight stands over the paper 3241ms
+   ✓ the map night's own places stand where the level puts them (3)
+     ✓ compact: the booth, both wrecks and the town's gate, shut until it opens; none on today's night 4729ms
+     ✓ sprawling: the booth, both wrecks and the town's gate, shut until it opens; none on today's night 5420ms
+     ✓ exposed: the booth, both wrecks and the town's gate, shut until it opens; none on today's night 5405ms
+   ✓ the map night's pistol in the hands (art/checkpoint) (1)
+     ✓ the pistol and its hands play one clip; dry its slide stays back; hurt the hands are the hurt pistol hands; the map up is the night sheet alone 4812ms
+   ✓ the first hurt of a save is told once (R181 (3)) (1)
+     ✓ the line shows from the rules' hurtTold while that first hurt is fresh, and not for a later hurt 1671ms
+   ✓ the paper held up out of the door carries its circle from its first frame (3)
+     ✓ compact 3444ms
+     ✓ sprawling 5186ms
+     ✓ exposed 4437ms
+ ✓  vite  src/game/fp/warning.test.ts (10 tests) 150ms
+ ✓  vite  src/assets/looks/brochure/wayout.test.ts (6 tests) 356ms
+ ✓  vite  src/assets/looks/brochure/doors.test.ts (5 tests) 266ms
+ ✓  vite  src/game/fp/namesForTheNight.test.ts (7 tests) 29ms
+ ✓  vite  src/assets/looks/brochure/buildings.test.ts (20 tests) 435ms
+ ✓  vite  src/assets/looks/brochure/night-bodies.test.ts (5 tests) 636ms
+ ✓  vite  src/game/fp/hurt.test.ts (5 tests) 85ms
+ ✓  vite  src/assets/looks/brochure/save.test.ts (8 tests) 941ms
+ ✓  vite  src/assets/looks/brochure/truce.test.ts (16 tests) 267ms
+ ✓  vite  src/game/fp/flight.test.ts (5 tests) 38ms
+ ✓  vite  src/game/sound/animals.test.ts (7 tests) 653ms
+   ✓ sound eight, R150: the animals by ear (7)
+     ✓ an animal with no pack is heard alone, a pack animal with its pack 647ms
+ ✓  vite  src/game/sound/heldLog.test.ts (1 test) 2284ms
+   ✓ the night's held sounds, logged for a driver (1)
+     ✓ each, starting or stopping, says where it is heard from, or that it is at you 2282ms
+ ✓  vite  src/assets/looks/brochure/raptor-display.test.ts (4 tests) 314ms
+ ✓  vite  src/assets/looks/brochure/night-life.test.ts (12 tests) 292ms
+ ✓  vite  src/assets/looks/brochure/signals.test.ts (4 tests) 245ms
+ ✓  vite  src/game/fp/keycaps.test.ts (7 tests) 15ms
+ ✓  vite  src/assets/looks/brochure/response.test.ts (3 tests) 418ms
+   ✓ restores visible meshes and metre bounds on reverse seeks and stays within single-piece costs 383ms
+ ✓  vite  src/game/fp/brass.test.ts (8 tests) 9ms
+ ✓  vite  src/assets/looks/brochure/fx.test.ts (21 tests) 151ms
+ ✓  vite  src/assets/looks/brochure/rackFront.test.ts (1 test) 104ms
+ ✓  vite  src/assets/looks/brochure/world.test.ts (32 tests) 200ms
+ ✓  vite  src/assets/looks/brochure/pens.test.ts (47 tests) 198ms
+ ✓  vite  src/game/sound/saveHeard.test.ts (1 test) 2150ms
+   ✓ a man's scene, as a driver hears it (1)
+     ✓ logs each of its sounds when it is heard, in the scene's order, not all at the moment it began 2149ms
+ ✓  vite  src/assets/looks/brochure/lights.test.ts (5 tests) 248ms
+ ✓  vite  src/assets/looks/brochure/life.test.ts (10 tests) 348ms
+ ✓  vite  src/assets/looks/brochure/left.test.ts (4 tests) 153ms
+ ✓  vite  src/game/fp/pistolSeen.test.ts (1 test) 4102ms
+   ✓ shows the pistol in the hands on the long walk, as the rifle is shown 4100ms
+ ✓  vite  src/game/sound/order.test.ts (3 tests) 142ms
+ ✓  vite  src/assets/looks/brochure/illumination.test.ts (3 tests) 16ms
+ ✓  vite  src/game/sound/below.test.ts (4 tests) 106ms
+ ✓  vite  src/game/fp/sight.test.ts (3 tests) 10ms
+ ✓  vite  src/assets/looks/brochure/arrival.test.ts (5 tests) 96ms
+ ✓  vite  src/assets/looks/brochure/areas/cliffs/cliffs.test.ts (6 tests) 81ms
+ ✓  vite  src/game/sound/winded.test.ts (1 test) 48ms
+ ✓  vite  src/assets/looks/brochure/blood.test.ts (9 tests) 450ms
+ ✓  vite  src/game/fp/lesson.test.ts (6 tests) 8ms
+ ✓  vite  src/assets/looks/brochure/rack.test.ts (2 tests) 485ms
+   ✓ a hut's case on the night with hands of your own shows from every side what is in it: brass over its rim, or a bare plate and no light 431ms
+ ✓  vite  src/assets/looks/brochure/coats.test.ts (11 tests) 346ms
+ ✓  vite  src/game/fp/pencil.test.ts (3 tests) 30314ms
+   ✓ the pencil is vague and never wrong (3)
+     ✓ compact: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing 9839ms
+     ✓ sprawling: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing 12975ms
+     ✓ exposed: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing 7496ms
+ ✓  vite  src/game/sound/gait.test.ts (4 tests) 31ms
+ ✓  vite  src/game/sound/mapNight.test.ts (3 tests) 9ms
+ ✓  vite  src/assets/looks/brochure/answers.test.ts (7 tests) 466ms
+ ✓  vite  src/assets/looks/brochure/ingame.test.ts (5 tests) 186ms
+ ✓  vite  src/assets/looks/brochure/ui.test.ts (3 tests) 32ms
+ ✓  vite  src/assets/looks/brochure/shadows.test.ts (2 tests) 62ms
+ ✓  vite  src/game/sound/hush.test.ts (3 tests) 91ms
+ ✓  vite  src/game/sound/rests.test.ts (3 tests) 7ms
+ ✓  vite  src/assets/looks/brochure/bank.test.ts (5 tests) 69ms
+ ✓  vite  src/game/fp/figures.test.ts (3 tests) 5ms
+ ✓  vite  src/contract/asset-names.test.ts (3 tests) 185ms
+ ✓  vite  src/game/sound/voiceNames.test.ts (1 test) 71ms
+ ✓  vite  src/assets/looks/brochure/shelter.test.ts (4 tests) 550ms
+ ✓  vite  src/game/sound/wading.test.ts (1 test) 3472ms
+   ✓ your steps (1)
+     ✓ wade where the water is, and do not on a walk 3467ms
+ ✓  vite  src/assets/looks/brochure/regulation.test.ts (3 tests) 9ms
+ ✓  vite  src/assets/looks/brochure/groundNight.test.ts (1 test) 28ms
+ ✓  vite  src/game/fp/eye.test.ts (1 test) 5ms
+ ✓  vite  src/game/sound/tells.test.ts (3 tests) 11ms
+ ✓  vite  src/assets/looks/brochure/walk.test.ts (2 tests) 57ms
+ ✓  vite  src/game/fp/soundMarks.test.ts (2 tests) 5ms
+ ✓  vite  src/game/fp/witness.test.ts (2 tests) 20ms
+ ✓  vite  src/assets/looks/brochure/lampNight.test.ts (1 test) 41ms
+ ✓  vite  src/game/horror/trueShot.test.ts (10 tests) 6116ms
+   ✓ the picture and the rules have one body (10)
+     ✓ a dilophosaurus that looks, seen from 0 degrees round at 2 m 852ms
+     ✓ a dilophosaurus that tracks, seen from 0 degrees round at 5 m 590ms
+     ✓ a dilophosaurus that sleeps, seen from 180 degrees round at 10 m 553ms
+     ✓ a dilophosaurus that eats, seen from 45 degrees round at 5 m 667ms
+     ✓ a dilophosaurus that coils, seen from 180 degrees round at 2 m 559ms
+     ✓ a velociraptor that walks, seen from 0 degrees round at 5 m 759ms
+     ✓ a velociraptor that sniffs, seen from 0 degrees round at 5 m 675ms
+     ✓ a velociraptor that sleeps, seen from 90 degrees round at 5 m 535ms
+     ✓ a velociraptor that comes, seen from 0 degrees round at 5 m 485ms
+     ✓ a velociraptor that growls, seen from 90 degrees round at 5 m 431ms
+ ✓  vite  src/game/sound/wake.test.ts (1 test) 56ms
+ ✓  vite  src/game/sound/ears.test.ts (3 tests) 3ms
+ ✓  vite  src/assets/looks/brochure/plan-ways.test.ts (1 test) 27ms
+ ✓  vite  src/game/sound/underRoom.test.ts (1 test) 8343ms
+   ✓ a tunnel sounds of steel underfoot and the room of concrete, and both know the hatches overhead 8342ms
+ ✓  vite  src/game/fp/manFlash.test.ts (1 test) 42ms
+ ✓  vite  src/game/horror/strikes.test.ts (1 test) 13ms
+ ✓  vite  src/game/fp/framed.test.ts (3 tests) 33069ms
+   ✓ a face crosses only for a man the frame held (R160, stranger W n612) (3)
+     ✓ compact: each of the first saves, still and with W's round into the striker 11459ms
+     ✓ sprawling: each of the first saves, still and with W's round into the striker 10006ms
+     ✓ exposed: each of the first saves, still and with W's round into the striker 11602ms
+ ✓  vite  src/game/sound/overEarth.test.ts (1 test) 7ms
+ ✓  vite  src/game/fp/river.test.ts (1 test) 3ms
+ ✓  vite  src/game/fp/cull.test.ts (1 test) 8ms
+ ✓  vite  src/assets/looks/brochure/gateOpen.test.ts (1 test) 3ms
+ ✓  vite  src/game/horror/lies.test.ts (1 test) 3ms
+ ✓  vite  src/game/fp/opening/sounds.test.ts (1 test) 3ms
+ ✓  vite  src/assets/looks/brochure/built/walls.test.ts (1 test) 2ms
+ ✓  vite  src/game/fp/namesOnTheParks.test.ts (2 tests) 14ms
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Worker forks emitted error.
+ ❯ EventEmitter.onTaskError node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:6033:21
+ ❯ EventEmitter.emit node:events:514:28
+ ❯ ChildProcess.emitUnexpectedExit node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:5449:22
+ ❯ ChildProcess.emit node:events:526:24
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file /home/user/homejobs/tree-531a8f726adc/src/core/breach/rooms.test.ts
+ ❯ ChildProcess.emitUnexpectedExit node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:5447:33
+ ❯ ChildProcess.emit node:events:526:24
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Worker forks emitted error.
+ ❯ EventEmitter.onTaskError node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:6033:21
+ ❯ EventEmitter.emit node:events:514:28
+ ❯ ChildProcess.emitUnexpectedExit node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:5449:22
+ ❯ ChildProcess.emit node:events:526:24
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file /home/user/homejobs/tree-531a8f726adc/src/core/journey/journey.test.ts
+ ❯ ChildProcess.emitUnexpectedExit node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.5_vite@8.4.4_@types+node@24.19.5_/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:5447:33
+ ❯ ChildProcess.emit node:events:526:24
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  317 passed (319)
+      Tests  2898 passed (2922)
+     Errors  2 errors
+   Start at  20:36:12
+   Duration  1642.92s (tests 74%, import 25%)
+

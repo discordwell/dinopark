@@ -1,0 +1,4 @@
+[
+{"f":"src/core/view/sounds.ts","a":"    case 'gateShut':\n    case 'manHeard':\n    case 'gateStill':\n","b":"    case 'gateShut':\n    case 'gateStill':\n"},
+{"f":"src/core/view/sounds.ts","a":"    // His own words are all of it (view/speech.ts).\n    case 'clearLetGo':\n","b":"    // His own words, or his man's, are all of it (view/speech.ts).\n    case 'manHeard':\n    case 'clearLetGo':\n"}
+]

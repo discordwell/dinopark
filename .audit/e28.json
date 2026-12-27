@@ -1,0 +1,4 @@
+[
+{"f":"tools/play/dead.ts","a":"    const from = groundAt(level, foot)\n","b":"    const from = groundAt(level, e.at)\n"},
+{"f":"tools/play/dead.ts","a":"    if (usableOf(level, him(p, Math.atan2(-(edge.x - p.x), -(edge.z - p.z)))) !== null) return true\n","b":"    for (const to of [edge, e.at]) if (usableOf(level, him(p, Math.atan2(-(to.x - p.x), -(to.z - p.z)))) !== null) return true\n"}
+]

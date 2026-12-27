@@ -1,0 +1,4 @@
+[
+{"f":"src/assets/looks/brochure/assets/prop.unasked.ts","a":"  root.add(still.finish(), chain.finish())\n","b":"  const links = chain.finish()\n  root.add(still.finish(), links)\n"},
+{"f":"src/assets/looks/brochure/assets/prop.unasked.ts","a":"    root.children[3]!.position.y =","b":"    links.position.y ="}
+]

@@ -1,0 +1,4 @@
+[
+{"f":"src/core/breach/animals/step.ts","a":"  if (role.kind === 'flock') return stepFlock(t, a)\n","b":"  // R389: one that no zone keeps says what it does only while it is at its fence for him (`toHim`).\n  if (a.penned !== undefined && t.input.homes?.some((h) => h.pen === a.pen) !== true && keptPenOf(t.level, a) === null) { const { penned: _p, ...free } = a; a = free }\n  if (role.kind === 'flock') return stepFlock(t, a)\n"},
+{"f":"src/core/breach/animals/step.ts","a":"(distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward) } : walkTo(t, a, his.at, his.pace))","b":"(distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward), penned: his.eats === true ? 'eats' : 'listens' } : { ...walkTo(t, a, his.at, his.pace), penned: his.pace >= PEN_RUNS ? 'runs' : 'walks' })"}
+]

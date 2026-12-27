@@ -1,0 +1,6 @@
+[
+{"f":"src/core/view/ownHeight.test.ts","a":"hall = all.find((e) => e.key === `zone${zone}:room`)!","b":"hall = all.find((e) => e.key.startsWith(`zone${zone}:room`) && e.asset === 'keeper.door')!"},
+{"f":"src/core/view/ownHeight.test.ts","a":"if (hall.at.y < -4.001) deeper++","b":"if (depthUnder(laid.level, room) > 0.1) deeper++"},
+{"f":"src/core/view/ownHeight.test.ts","a":"  expect(deeper).toBeGreaterThanOrEqual(0)\n","b":"  expect(deeper, 'zones that lie deeper than the rest').toBeGreaterThan(0)\n"},
+{"f":"src/core/view/ownHeight.test.ts","a":"import { penSquare } from '../breach/roomPlace.ts'","b":"import { depthUnder, penSquare } from '../breach/roomPlace.ts'"}
+]

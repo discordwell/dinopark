@@ -1,0 +1,58 @@
+vite v8.4.4 building client environment for production...
+transforming...
+
+new URL("../../../docs/play/breach-j/s05-h-door-lamps.jpg", import.meta.url) doesn't exist at build time, it will remain unchanged to be resolved at runtime. If this is intended, you can use the /* @vite-ignore */ comment to suppress this warning.
+
+new URL("../../../docs/art/looks/brochure/blood/frames.png", import.meta.url) doesn't exist at build time, it will remain unchanged to be resolved at runtime. If this is intended, you can use the /* @vite-ignore */ comment to suppress this warning.
+
+new URL("../../../docs/art/looks/brochure/blood/rim.png", import.meta.url) doesn't exist at build time, it will remain unchanged to be resolved at runtime. If this is intended, you can use the /* @vite-ignore */ comment to suppress this warning.
+✓ 2141 modules transformed.
+✗ Build failed in 897ms
+error during build:
+  Build failed with 3 errors:
+  
+  [UNRESOLVED_IMPORT] Could not resolve '../../../docs/art/looks/brochure/buildings/station.security-builder.png' in src/lookspage/faces/main.ts
+     ╭─[ src/lookspage/faces/main.ts:8:21 ]
+     │
+   8 │ import station from "../../../docs/art/looks/brochure/buildings/station.security-builder.png";
+     │                     ────────────────────────────────────┬────────────────────────────────────  
+     │                                                         ╰────────────────────────────────────── Module not found.
+     │ 
+     │ Help: 'src/lookspage/faces/main.ts' is imported by the following path:
+     │         - src/lookspage/faces/main.ts
+     │         - look-faces.html
+  ───╯
+  
+  [UNRESOLVED_IMPORT] Could not resolve '../../../docs/art/looks/brochure/opening/scene-grab.png' in src/lookspage/faces/main.ts
+     ╭─[ src/lookspage/faces/main.ts:9:18 ]
+     │
+   9 │ import grab from "../../../docs/art/looks/brochure/opening/scene-grab.png";
+     │                  ────────────────────────────┬────────────────────────────  
+     │                                              ╰────────────────────────────── Module not found.
+     │ 
+     │ Help: 'src/lookspage/faces/main.ts' is imported by the following path:
+     │         - src/lookspage/faces/main.ts
+     │         - look-faces.html
+  ───╯
+  
+  [UNRESOLVED_IMPORT] Could not resolve '../../../docs/art/looks/brochure/pens/tunnel.glass-builder.png' in src/lookspage/ui/main.ts
+      ╭─[ src/lookspage/ui/main.ts:17:18 ]
+      │
+   17 │ import park from "../../../docs/art/looks/brochure/pens/tunnel.glass-builder.png";
+      │                  ────────────────────────────────┬───────────────────────────────  
+      │                                                  ╰───────────────────────────────── Module not found.
+      │ 
+      │ Help: 'src/lookspage/ui/main.ts' is imported by the following path:
+      │         - src/lookspage/ui/main.ts
+      │         - look-ui.html
+  ────╯
+  
+      at aggregateBindingErrorsIntoJsError (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/rolldown@1.5.1/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:142:18)
+      at unwrapBindingResult (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/rolldown@1.5.1/node_modules/rolldown/dist/shared/error-CU4ae_tH.mjs:110:128)
+      at #build (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/rolldown@1.5.1/node_modules/rolldown/dist/shared/rolldown-B338efnl.mjs:120:26)
+      at async buildEnvironment (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/vite@8.4.4_@types+node@24.19.5/node_modules/vite/dist/node/chunks/node.js:35605:66)
+      at async Object.build (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/vite@8.4.4_@types+node@24.19.5/node_modules/vite/dist/node/chunks/node.js:36045:19)
+      at async Object.buildApp (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/vite@8.4.4_@types+node@24.19.5/node_modules/vite/dist/node/chunks/node.js:36042:153)
+      at async CAC.<anonymous> (file:///Users/discordwell/.claude/orchestrate/dinopark/checkouts/lane-unasked/node_modules/.pnpm/vite@8.4.4_@types+node@24.19.5/node_modules/vite/dist/node/cli.js:1045:3) {
+    errors: [Getter/Setter]
+  }
