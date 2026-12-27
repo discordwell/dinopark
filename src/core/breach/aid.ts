@@ -9,6 +9,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
 import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
+import type { Tick } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -73,9 +74,12 @@ const OWN = Math.round(BINDING.own.seconds * TICK_HZ)
 export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {
   const h = b.hands
   if (h === undefined) return b
-  const { arm, ...hands } = h
-  if (!held || b.hurt === undefined) return arm === undefined ? b : { ...b, hands }
-  const now = (arm ?? 0) + 1
+  const { arm, nearly, ...hands } = h, S = BINDING.own.stays, stays = nearly !== undefined && b.tick <= nearly.till && h.roll === true && b.hurt !== undefined ? nearly : undefined
+  if (!held || b.hurt === undefined) {
+    const left = arm !== undefined && h.roll === true && b.hurt !== undefined && arm >= S.from * OWN ? { arm, till: (b.tick + S.seconds * TICK_HZ) as Tick } : stays
+    return arm === undefined && nearly === left ? b : { ...b, hands: { ...hands, ...(left === undefined ? {} : { nearly: left }) } }
+  }
+  const now = (arm ?? stays?.arm ?? 0) + 1
   if (h.roll !== true) return { ...b, hands: { ...hands, arm: now } }
   if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
   if (now < Math.round(BINDING.tightAt * OWN)) return { ...b, hands: { ...hands, arm: now } }

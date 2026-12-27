@@ -129,7 +129,7 @@ test('who ran beside it by day runs beside it by night, and waits by its stair w
 }, 240_000)
 
 test('another pair that hears it looks up, and comes to where it last heard it', () => {
-  const by = onRails(c, c.long * 0.45), beside = openNear(level, 'small', on(add(by, { x: -by.way.z * 24, z: by.way.x * 24 })), 12)!
+  const by = onRails(c, c.long * 0.3), beside = openNear(level, 'small', on(add(by, { x: -by.way.z * 24, z: by.way.x * 24 })), 12)!
   let p = letOff(atBrake(only(new Map([[other, beside]])))), looked = false, last: Vec2 | null = null
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); const r = mind(p, other).runs; if (r !== undefined) { expect(r.ran).toBeUndefined(); looked = true; last = r.train } }
   expect(looked).toBe(true)
@@ -227,7 +227,7 @@ test('what waits for the train is on its round again in the end', () => {
 }, 240_000)
 
 // Found over 24 zoos: a signpost or a viewing deck's leg stopped him in the air nine and fourteen metres over it, and no raptor came up a stair that crosses a pen's wall.
-test.each([[10, 'optimiser', 14], [17, 'follower', 16]] as const)('zoo %i: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too', (seed, who, days) => {
+test.each([[10, 'optimiser', 14], [8, 'follower', 16]] as const)('zoo %i: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too', (seed, who, days) => {
   const laid = withOneNight(atTheDoor(nightOf(playRunning(seed, who, { days, leaves: true, lines: 'good', coasters: 'good' }).run.park, seed as Seed).act)), { level: l } = laid
   const his = l.own!.coasters![0]!, foot = { ...his.station.stair.foot, y: groundAt(l, his.station.stair.foot) }, head = his.top.at
   for (const gait of [PERSON, HUNTER('velociraptor')]) expect(wayBetween(l, gait, foot, head, 60_000)?.there).toBe(true)

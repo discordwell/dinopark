@@ -11,9 +11,9 @@ import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type Line
 import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
-import { postFault, standsM } from './lineAct.ts'
-import { TRACK_SLACK, cableOver, trackOver, wayDownOver } from './overhead.ts'
-import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { LINE_STANDS, postFault, standsOn } from './lineAct.ts'
+import { TRACK_SLACK, cabinsOver, cableOver, trackOver, wayDownOver } from './overhead.ts'
+import { H, KIND, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { setOut } from './pieces.ts'
@@ -58,59 +58,88 @@ export const stationCells = (st: Pick<CoasterStation, 'corner'>): readonly numbe
 export interface Over { readonly cell: number; readonly low: number; readonly high: number; readonly from: number; readonly to: number; /** In a glass tunnel: `high` is its roof. */ readonly glass?: true }
 /** How far into a square a track has to come to be over it: past a corner it is not. */
 const EDGE = 0.08
+/** Metres to its rails, or in glass to the crown of that: it goes up with the track. */
+const topOf = (p: Pick<TrackPoint, 'h' | 'glass'>): number => (p.glass ? p.h + TUNNEL.topM - TUNNEL.railM : p.h)
 /** The squares a stretch of track passes over, in the order it comes to them; one it comes to twice is there twice. */
 export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] {
   const out: { cell: number; low: number; high: number; from: number; to: number; glass?: true }[] = []
   for (const p of points) {
     const x = Math.floor(p.x), y = Math.floor(p.y), fx = p.x - x, fy = p.y - y
     if (fx < EDGE || fy < EDGE || fx > 1 - EDGE || fy > 1 - EDGE) continue
-    const cell = cellOf(x, y), last = out.at(-1), top = p.glass ? TUNNEL.topM : p.h
+    const cell = cellOf(x, y), last = out.at(-1), top = topOf(p)
     if (last?.cell === cell) { last.low = Math.min(last.low, p.h); last.high = Math.max(last.high, top); last.to = p.s } else out.push({ cell, low: p.h, high: top, from: p.s, to: p.s })
     if (p.glass) out.at(-1)!.glass = true
   }
   return out
 }
 
+/** The corner between four squares where a track goes from one to the one across, for two that cross there share no square (R405: one train went through the other). It has a number of its own under those of the squares. */
+export const cornerAt = (x: number, y: number): number => -2 - x - y * (W + 1)
+const besideCorner = (c: number): number => cellOf(Math.min(W - 1, (-2 - c) % (W + 1)), Math.min(H - 1, Math.floor((-2 - c) / (W + 1))))
+function cornersOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] {
+  const out: { cell: number; low: number; high: number; from: number; to: number; glass?: true }[] = []
+  for (const p of points) {
+    const x = Math.round(p.x), y = Math.round(p.y)
+    if (Math.abs(p.x - x) >= 2 * EDGE || Math.abs(p.y - y) >= 2 * EDGE) continue
+    const cell = cornerAt(x, y), last = out.at(-1), top = topOf(p)
+    if (last?.cell === cell) { last.low = Math.min(last.low, p.h); last.high = Math.max(last.high, top); last.to = p.s } else out.push({ cell, low: p.h, high: top, from: p.s, to: p.s })
+    if (p.glass) out.at(-1)!.glass = true
+  }
+  return out
+}
+/** What a stretch of track passes over, and the corners between squares it goes across. */
+export const crossesOf = (points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] => [...overOf(points), ...cornersOf(points)]
+
 /** What a track has to clear on a square, in metres, or why none can go there. Its own ground (`own`) is free to it. */
 export function needsAt(park: FbPark, cell: number, own: number): { readonly m: number } | Refusal {
   if (!inParcel(park, cell)) return cell < 0 ? { code: 'off-site' } : { code: 'parcel-closed', cell }
   if (park.about?.tall.has(cell)) return { code: 'tall', cell }
-  const k = park.kind[cell]!, C = COASTER_CLEAR, land = park.terrain[cell] === 'ridge' ? LINE.ridgeM + 1 : 0
+  const k = park.kind[cell]!, C = COASTER_CLEAR, land = park.terrain[cell] === 'ridge' ? LINE.ridgeM + 1 : 0, high = (park.about?.high.get(cell) ?? 0) + 1
   if (own >= 0 && park.owner[cell] === own) return { m: land }
-  if (isPath(k) || isLane(k) || park.about?.kept.has(cell)) return { m: C.path + land }
+  if (isPath(k) || isLane(k) || park.about?.kept.has(cell)) return { m: Math.max(C.path + land, high) }
   if (k === KIND.pen || k === KIND.plot) { const pen = penById(park, park.owner[cell]!); return { m: pen && FB_SPECIES[pen.species].tags.includes('colossal') ? C.pen + 5 : C.pen } }
   if (k === KIND.building) {
     const house = buildingById(park, park.owner[cell]!)
     if (house) return { m: ROOF_M[house.kind] + 2 }
     const line = park.lines?.find((l) => l.id === park.owner[cell])
-    if (line) return { m: standsM(line.posts.find((p) => p.what === 'mast' && p.cell === cell) ?? line.posts[0]!) }
+    if (line) return { m: standsOn(park, line.posts.find((p) => p.what === 'mast' && p.cell === cell) ?? line.posts[0]!) }
     if (coasterById(park, park.owner[cell]!)) return { m: 0 }
     return { code: 'occupied', cell }
   }
   return { m: land }
 }
 
-/** Where other track, a standing coaster's or this one's own, already passes, by cell. */
-export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number; readonly glass?: true }[]>
+/** Where other track, a standing coaster's or this one's own, already passes, by cell; and where the cabins of a gondola do (`cable`), as the track they are to it. */
+export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number; readonly glass?: true; readonly cable?: true; /** It is a station, with a roof so high. */ readonly roofM?: number; /** Which ride it is; absent: its own track. */ readonly by?: number }[]>
+/**
+ * Metres between a cabin's floor and the rails of a track that goes over the cabins there, and that goes under them (R405: from the front seat one went through a
+ * cabin). Over: the cabin, its cable, and what the rails lie on. Under: the people in the train.
+ */
+export const CABIN_CLEAR = { over: 5.9, under: 3.5, /** And over a ridge, or a low house of a heart's. */ spare: 0.5 } as const
 const crossedKept = new WeakMap<FbPark, Map<number, Crossed>>()
 export function crossedBy(park: FbPark, own: number): Crossed {
   let of = crossedKept.get(park)
   if (!of) crossedKept.set(park, (of = new Map()))
   let out = of.get(own)
   if (!out) {
-    const all = new Map<number, { low: number; high: number; glass?: true }[]>()
+    const all = new Map<number, { low: number; high: number; glass?: true; cable?: true; roofM?: number; by?: number }[]>()
+    // A track that stands among them already may be changed as it stands.
+    const mine = own < 0 ? undefined : park.coasters?.find((c) => c.id === own), met = mine ? crossesOf(runFor(mine)?.points ?? []) : []
+    const meets = (o: Over): boolean => met.some((p) => p.cell === o.cell && p.low < o.high + COASTER_CLEAR.track - TRACK_SLACK && p.high > o.low - COASTER_CLEAR.track + TRACK_SLACK)
+    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + CABIN_CLEAR.over && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
     for (const c of park.coasters ?? []) {
       if (c.id === own) continue
-      for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), o])
+      for (const o of crossesOf(runFor(c)!.points)) if (!meets(o)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: c.id }])
       // A station has a roof.
-      for (const cell of stationCells(c.station)) all.set(cell, [{ low: 0, high: STATION_ROOF }])
+      for (const cell of stationCells(c.station)) if (!meets({ cell, low: 0, high: STATION_OVER, from: 0, to: 0 })) all.set(cell, [{ low: 0, high: STATION_OVER, roofM: STATION_ROOF, by: c.id }])
     }
     of.set(own, (out = all))
   }
   return out
 }
-/** Metres to a coaster station's roof. */
-const STATION_ROOF = 15
+/** Metres to the top of a coaster station's roof as it is drawn; and that as the track it is to one that goes over it, with what lies under those rails (it was 15 until R405, and trains went through its three hills). */
+const STATION_ROOF = 23
+export const STATION_OVER = STATION_ROOF + 2 - COASTER_CLEAR.track
 
 /** In glass a track goes over nothing: it goes through (tunnel.ts says where it may). */
 const THROUGH = { m: 0 } as const
@@ -119,10 +148,43 @@ export function overFault(park: FbPark, over: readonly Over[], own: number, cros
   const hung = cableOver(park, over.flatMap((o) => (o.glass ? [o.cell] : [])))
   if (hung) return hung
   for (const o of over) {
-    const need = o.glass && placeAt(park, o.cell) ? THROUGH : needsAt(park, o.cell, own)
+    const need = o.cell < 0 || (o.glass && placeAt(park, o.cell)) ? THROUGH : needsAt(park, o.cell, own)
     if ('code' in need) return need
     if (o.low < need.m - slack - 1e-6) return { code: 'low', cell: o.cell, needM: need.m }
-    for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell, needM: c.high + COASTER_CLEAR.track }
+    for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell < 0 ? besideCorner(o.cell) : o.cell, needM: c.high + COASTER_CLEAR.track, ...(c.by === undefined ? {} : { by: c.by }) }
+  }
+  return null
+}
+
+/** Squares from the middle of a track to the far side of its train. */
+const HALF_TRAIN = 0.07
+/** Metres a train has to be over a square it only leans out over, for what stands on that up to its very edge: a house, a station, a heart's own; Infinity over none of them. */
+export function besideM(park: FbPark, c: number, own: number): number {
+  if (c < 0 || (own >= 0 && park.owner[c] === own)) return 0
+  if (park.about?.tall.has(c)) return Infinity
+  const high = park.about?.high.get(c), up = high === undefined ? 0 : high + 0.5
+  if (park.kind[c] !== KIND.building) return up
+  const house = buildingById(park, park.owner[c]!), post = house ? undefined : park.lines?.find((l) => l.id === park.owner[c])?.posts.find((p) => p.what === 'station' && squareCells(p.corner, LINE.side)?.includes(c))
+  return Math.max(up, house ? ROOF_M[house.kind] + 1 : post ? LINE_STANDS.station : 0)
+}
+/** The squares a train leans out over within a stretch of track, its middle on another or on the very edge: how low it is there, and where along it. */
+export function besidesOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] {
+  const out = new Map<number, { cell: number; low: number; high: number; from: number; to: number }>()
+  for (const p of points) if (!p.glass) for (const dx of [-HALF_TRAIN, HALF_TRAIN]) for (const dy of [-HALF_TRAIN, HALF_TRAIN]) {
+    const cell = cellOf(Math.floor(p.x + dx), Math.floor(p.y + dy)), o = out.get(cell)
+    if (cell < 0) continue
+    if (o) { o.low = Math.min(o.low, p.h); o.high = Math.max(o.high, p.h); o.to = p.s } else out.set(cell, { cell, low: p.h, high: p.h, from: p.s, to: p.s })
+  }
+  return [...out.values()]
+}
+/** What a train would brush in passing, or null; a coaster that stands may go on as it does. */
+export function sidesFault(park: FbPark, points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[], own: number): Refusal | null {
+  let was: ReadonlySet<number> | null = null
+  for (const o of besidesOf(points)) {
+    const m = besideM(park, o.cell, own)
+    if (o.low >= m) continue
+    if (!was) { const mine = own < 0 ? undefined : coasterById(park, own); was = new Set(besidesOf((mine && runFor(mine)?.points) ?? []).filter((q) => q.low < besideM(park, q.cell, own)).map((q) => q.cell)) }
+    if (!was.has(o.cell)) return m === Infinity ? { code: 'tall', cell: o.cell } : { code: 'low', cell: o.cell, needM: m }
   }
   return null
 }
@@ -171,7 +233,9 @@ export function stood(park: FbPark, station: CoasterStation): Stood | Refusal {
       occupy(draft, cells, id)
       const way = isPath(draft.kind[station.door]!) ? { cells: [], priceM: 0 } : lay(draft, park, 'path', station.door, cells)
       // People come by it under a track that stands there: high enough, or not at all.
-      const low = way && (way.cells.reduce<Refusal | null>((no, c) => no ?? trackOver(park, c, COASTER_CLEAR.path), null) ?? wayDownOver(park, way.cells))
+      // Nor does it stand under the cabins of a gondola that go lower than its roof.
+      const roof = (park.lines ?? []).flatMap((l) => cabinsOver(park, l)).find((f) => cells.includes(f.cell) && f.low < STATION_ROOF + CABIN_CLEAR.spare)
+      const low = roof ? { code: 'under-line' as const, cell: roof.cell } : way && (way.cells.reduce<Refusal | null>((no, c) => no ?? trackOver(park, c, COASTER_CLEAR.path), null) ?? wayDownOver(park, way.cells))
       out = low ? low : way ? { park: draft, id, path: way.cells, pathM: way.priceM } : { code: 'no-path', cell: station.door }
     }
     of.set(key, out)
@@ -191,9 +255,9 @@ export function trackFault(park: FbPark, station: CoasterStation, track: readonl
   if ('code' in glass) return no(glass, run)
   const crossed = crossedBy(park, own), ends = new Set(stationCells(station))
   // Its own station: only the piece that leaves it and the one that comes home are on its ground.
-  const over = overOf(run.points), roofed = over.find((o) => ends.has(o.cell) && o.from > 1.6 && o.to < run.long - 1.6 && o.low < STATION_ROOF + 1)
-  if (roofed) return no({ code: 'low', cell: roofed.cell, needM: STATION_ROOF + 1 }, run)
-  const bad = overFault(park, over.filter((o) => !ends.has(o.cell)), own, crossed, TRACK_SLACK) ?? selfFault(over)
+  const over = crossesOf(run.points), roofed = over.find((o) => ends.has(o.cell) && o.from > 1.6 && o.to < run.long - 1.6 && o.low < STATION_ROOF + 2)
+  if (roofed) return no({ code: 'low', cell: roofed.cell, needM: STATION_ROOF + 2 }, run)
+  const bad = overFault(park, over.filter((o) => !ends.has(o.cell)), own, crossed, TRACK_SLACK) ?? sidesFault(park, run.points, own) ?? selfFault(over)
   if (bad) return no(bad, run)
   const ground = groundOf(park, run, own, station)
   return { fault: ground.fault, run, cells: ground.cells }
@@ -203,7 +267,7 @@ function selfFault(over: readonly Over[]): Refusal | null {
   const was = new Map<number, Over[]>()
   for (const o of over) {
     const before = was.get(o.cell) ?? []
-    for (const b of before) if (o.from - b.to > 1 && o.low < b.high + COASTER_CLEAR.track - 1.2 && o.high > b.low - COASTER_CLEAR.track + 1.2) return { code: 'low', cell: o.cell, needM: b.high + COASTER_CLEAR.track }
+    for (const b of before) if (o.from - b.to > 1 && o.low < b.high + COASTER_CLEAR.track - 1.2 && o.high > b.low - COASTER_CLEAR.track + 1.2) return { code: 'low', cell: o.cell < 0 ? besideCorner(o.cell) : o.cell, needM: b.high + COASTER_CLEAR.track }
     was.set(o.cell, [...before, o])
   }
   return null
@@ -211,7 +275,7 @@ function selfFault(over: readonly Over[]): Refusal | null {
 
 /** Whether every standing coaster still clears what stands under it: asked after anything is built. */
 export function coastersClear(park: FbPark, was?: FbPark): Refusal | null {
-  const struck = (on: FbPark, c: FbCoaster): Refusal | null => { const ends = new Set(stationCells(c.station)); return overFault(on, overOf(runFor(c)!.points).filter((o) => !ends.has(o.cell)), c.id, crossedBy(on, c.id), TRACK_SLACK) }
+  const struck = (on: FbPark, c: FbCoaster): Refusal | null => { const ends = new Set(stationCells(c.station)); return overFault(on, crossesOf(runFor(c)!.points).filter((o) => !ends.has(o.cell)), c.id, crossedBy(on, c.id), TRACK_SLACK) }
   for (const c of park.coasters ?? []) {
     const bad = struck(park, c)
     // What was wrong with a track before is not the fault of what is built now.
@@ -312,7 +376,7 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetD
   track.forEach((to, i) => {
     const from = i ? track[i - 1]! : out, run = to.cell < 0 || from.cell < 0 || !shapeOf(from, to) ? null : runFor({ station, track: track.slice(0, i + 1) })
     // Every piece of a drawing joins the one before it: one that does not has an end beyond the edge of the ground.
-    const fault = run ? overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6) : ({ code: 'off-site' } as const)
+    const fault = run ? overFault(on.park, crossesOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6) : ({ code: 'off-site' } as const)
     if (fault) why.set(i, fault)
   })
   // A tunnel stands whole or not at all, with the way down to it and up: where nobody lives under it, all of that is his to lay.

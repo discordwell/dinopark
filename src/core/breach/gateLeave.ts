@@ -242,7 +242,7 @@ export function stepLeave(level: GateLevel, given: BreachState, l: GateLeave, ev
   // R335: the blows over, what was there stands behind the steel and is not heard again.
   if (l.free === true && t > (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits.at(-1)!) + 0.6) {
     if (town !== undefined) {
-      const out = quietBehind({ ...b, player, noises: [] }), leaving = stepTown(level, town, out, l, events)
+      const out = quietBehind({ ...b, player, noises: [] }), leaving = stepTown(level, town, out, l, events, before.at)
       return { state: { ...out, leaving, ...(out.armed && gunGiven({ ...out, leaving }) ? { armed: false } : {}) }, done: townOver(out, leaving) }
     }
     const goes = l.goes ?? (t >= lasts(l) - GATE_LEAVE.free.fade && goesAway(level.way, before, player, input, GATE_LEAVE.free.away) ? b.tick : undefined)

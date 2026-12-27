@@ -43,7 +43,8 @@ export function areaDay(land: AreaSpec['land']): (still: readonly EntityView[], 
     }
     const plan = serviceApproaches(exhibitsOf(still, pens, all))
     const near = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
-    last = { key, park: islandForms(near), flowers: day.flowers, flags: day.flags, field: field.field }
+    const { rides } = meadow, forms = islandForms(near)
+    last = { key, park: rides?.clears(forms) ?? forms, flowers: day.flowers, flags: rides?.clears(day.flags) ?? day.flags, field: field.field }
     return last
   }
 }

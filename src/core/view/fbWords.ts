@@ -56,6 +56,7 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   'half-track': () => 'NOT HOME YET',
   'under-track': () => 'UNDER THE TRACK',
   // R351: a glass tunnel's (tunnelWords.ts).
+  turn: () => 'TOO SHARP A TURN',
   glass: (r) => (r.code === 'glass' && r.why === 'home' ? 'A RIDE GOES IN' : 'NO GLASS HERE'),
   way: () => 'PEOPLE WALK HERE',
   wants: (r) => (r.code !== 'wants' ? '' : r.what === 'walk' ? 'OVER A WALK' : r.what === 'works' ? 'OVER A YARD' : 'IN A PEN'),

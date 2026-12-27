@@ -107,7 +107,13 @@ export const TOWN_END = {
     stand: [[93.8, -1.3], [94.6, -4.5], [92.7, -0.7], [94.5, -2.3], [92.5, -5.9], [93.7, -5.4]] as readonly (readonly [number, number])[],
     first: 2.4, every: 2.7,
     on: 95.6, past: 99.6, pace: 2.3, to: 103.5,
-    waits: 16, leads: { s: 101.5, side: -7.4, seconds: 3.6 },
+    /**
+     * 473 (playtest far-9, 2026-12-27: sixteen seconds of nothing after the last of it, "once back the way I had come"; "I did not know that this was the thing to do"): one of them goes ahead at once, to the door of the street's last
+     * house (`door`), which opens as he comes to it; he stands `beside` it, `before` its wall, and looks back.
+     */
+    waits: 3, leads: { seconds: 6.2, beside: 1.05, before: 1 },
+    /** 471 ("I walked straight through the first of the four people ... At that moment of all moments"): none goes faster than `pace`; before one who walks at him, `ahead` metres, he steps aside till his way is `clear` by so much, and none comes nearer to him or, `apart`, to another. */
+    steps: { pace: 3, ahead: 1.8, clear: 0.9, apart: 0.62 },
   },
   /** To black over the first, and black for the rest, before the card. */
   fade: { black: 1.7, card: 3.1 },
