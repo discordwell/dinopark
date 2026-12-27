@@ -18,7 +18,6 @@ import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { feetOf } from '../ground/world.ts'
 import { cellOfWorld } from '../ids.ts'
-import { onDeck } from './rideBot.ts'
 
 export interface LiftStep {
   /** Null: the breach bot walks to `goal`, or fights. */
@@ -42,10 +41,11 @@ export function liftStep(level: BreachLevel, b: BreachState, threatened: boolean
   const line = level.own?.lines?.findIndex(isLift) ?? -1, n = b.cables?.[line]
   if (n?.chair === undefined || n.chair.does !== 'stands' || b.player.underground !== null) return null
   const c = level.own!.lines![line]!, s = c.stations[isLift(c) ? c.lift.station : 0]!, { foot } = s.stair, { player } = b, feet = feetOf(level, player)
-  const climbs = onDeck(level, b, s) || (distance(player.at, foot) < distance(foot, s.stair.head) + 1.5 && feet > s.y + 0.5)
+  // The cabin stands at the deck's end, farther off its middle than a gondola's stop (rideBot.ts `onDeck`).
+  const up = Math.abs(feet - s.deck) < 0.7 && distance(player.at, s.at) < 9, climbs = up || (distance(player.at, foot) < distance(foot, s.stair.head) + 1.5 && feet > s.y + 0.5)
   if (!climbs && (threatened || distance(player.at, foot) > 1.6)) return { input: null, goal: { at: foot, cell: cellOfWorld(foot, level.cellWorldMetres)! } }
-  const p = cabinNow(c, n, n.cabin), door: Spot = { x: p.x + exact.cos(p.facing) * 1.7, z: p.z - exact.sin(p.facing) * 1.7, y: s.deck }, to = onDeck(level, b, s) && (distance(player.at, door) < 0.5 || distance(player.at, p) < 1.75) ? p : door
-  const aim = distance(player.at, to) < 1.5 ? to : (onwardTo(level, { ...player.at, y: feet }, door)?.aim ?? to)
+  const p = cabinNow(c, n, n.cabin), door: Spot = { x: p.x + exact.cos(p.facing) * 1.7, z: p.z - exact.sin(p.facing) * 1.7, y: s.deck }, to = up && (distance(player.at, door) < 0.5 || distance(player.at, p) < 1.75) ? p : door
+  const aim = to === p || distance(player.at, to) < 1.5 ? to : (onwardTo(level, { ...player.at, y: feet }, door)?.aim ?? to)
   return { input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turned(b, aim) } }
 }
 
