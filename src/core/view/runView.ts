@@ -27,7 +27,7 @@ import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
-import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, calledDay, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
+import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, OPEN_TICKS, calledDay, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
@@ -445,6 +445,12 @@ export function offerView(run: Run): OfferView | null {
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
   return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
+
+/** Seconds a month's offer has to have been before him to be read. */
+const OFFER_READ = 6
+/** The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
+export const offerUnread = (run: Pick<Run, 'offer' | 'tick'>, seconds: number): boolean =>
+  run.offer !== null && run.offer.taken === undefined && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
 
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */

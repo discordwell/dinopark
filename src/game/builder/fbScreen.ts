@@ -1226,7 +1226,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
-      advisor.through(m.held !== null || m.running.holding === true, (m.held !== null ? f.suggested : m.running.garden?.marks.flatMap((x) => (x.colour === '#ffb928' ? [x.cell as number] : [])) ?? []).map((c) => { const at = cellCentre(c); return scene.pageAt(at.x, at.z) }))
+      advisor.through(m.held !== null || m.running.holding === true, (m.held !== null ? f.suggested : m.running.garden?.marks.flatMap((x) => (x.colour === '#ffb928' ? [x.cell as number] : [])) ?? []).map((c) => { const at = cellCentre(c); return scene.pageAt(at.x, at.z) }), said.text !== f.line)
       // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
       onLand.classList.toggle('hand', m.held !== null || m.running.holding === true)
       onLand.classList.toggle('platforms', speaksOf() === 'tower')
