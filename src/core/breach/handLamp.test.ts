@@ -60,7 +60,11 @@ describe('a dressing that lies there while he has one', () => {
     for (const area of areas) {
       const by = byIt(area, 'roll'), has: BreachAct = { ...by, breach: { ...by.breach, hands: { ...by.breach.hands!, roll: true } } }
       expect(breachView(step(has, {}).act, []).hands!.reach, area).not.toBeNull()
-      const shown = step(has, { use: true }).act, lies = (a: BreachAct): number => looseNow(a.level, a.breach).filter((r) => r.what === 'roll' && !a.breach.hands!.taken.includes(r.id)).length
+      // One in a shut box: his hand opens the lid first, and takes what rounds lie by it, as with none in his coat.
+      let shown = has
+      for (let k = 0; k < 8 && shown.breach.hands!.took?.own === undefined; k++) shown = step(step(shown, { use: true }).act, {}).act
+      const lies = (a: BreachAct): number => looseNow(a.level, a.breach).filter((r) => r.what === 'roll' && !a.breach.hands!.taken.includes(r.id)).length
+      expect(shown.breach.hands!.roll, area).toBe(true)
       expect([shown.breach.hands!.took, lies(shown)], area).toEqual([expect.objectContaining({ what: 'roll', own: true }), lies(has)])
       const without = step(by, { use: true }).act
       expect([without.breach.hands!.roll, without.breach.hands!.took?.own, lies(without)], area).toEqual([true, undefined, lies(by) - 1])
