@@ -54,6 +54,12 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
   wanted.forEach((m) => put(m))
   // The way to a house near the gate has few places for one: any other, then, the nearest the gate first (the high land's cable; on two islands of three it had none). And where the strip before the gate has none at all, the first farther on (three islands of ten had no board, 2026-12-27).
   for (const far of [false, true]) for (let m = SIGNS.near as number; signs.length === 0 && m < way.metres - 4; m += 3) put(m, far)
+  // The others' mouths have the picture over them (485); its own is a stair in the dark: beside its foot, then, to whoever comes up to it.
+  if (own.way === 'cable') {
+    const out = scale(sub(own.from, own.at), 1 / Math.max(1e-6, distance(own.from, own.at))), square = Math.abs(out.x) > Math.abs(out.z) ? { x: Math.sign(out.x), z: 0 } : { x: 0, z: Math.sign(out.z) }
+    const by = [1, -1].flatMap((side) => [0.3, 1.1, 1.9].map((on) => add(own.from, add(scale(square, on), scale({ x: -square.z, z: square.x }, side * SIGNS.byStair))))).find((p) => signs.every((s) => distance(s.at, p) > 9) && [-SIGNS.half, 0, SIGNS.half].every((s) => { const q = add(p, scale({ x: -square.z, z: square.x }, s)); return fitsAt(world, q, groundAt(level, q), 0.3, HEIGHTS.you.stand) }))
+    if (by !== undefined) signs.push({ at: by, facing: exact.atan2(square.x, square.z) })
+  }
   if (signs.length === 0) return level
   const posts = signs.flatMap((s, i) => [-1, 1].map((side): Collider => {
     const center = add(s.at, scale({ x: exact.cos(s.facing), z: -exact.sin(s.facing) }, side * SIGNS.half)), y = groundAt(level, s.at)
