@@ -49,9 +49,11 @@ import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
 import { acrossLane } from './laneWay.ts'
+import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
 import { noSays, purseOf } from './noWords.ts'
+import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { kinOf } from '../frontback/looksOver.ts'
@@ -67,7 +69,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -427,7 +429,7 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind'] | PartyKind | 'stone'
+  readonly kind: Offer['kind'] | PartyKind | 'stone' | 'host'
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
   /** On the island: who asks, over what is said, and what it costs him, under it. */
@@ -439,22 +441,28 @@ export interface OfferView {
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
+  /** It waits for an answer however long that takes: no time runs out under it (D339). */
+  readonly patient?: true
+  /** A third answer, where he may be asked again (R422). */
+  readonly later?: string
 }
-/** This month's offer as its card says it. */
-export function offerView(run: Run): OfferView | null {
-  const o = run.offer
+/** Those who wait yet from months gone by, a small button each. */
+export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>
+  (run.waiting ?? []).flatMap((o) => { const pen = penById(run.park, o.pen); return pen && (o.kind === 'buyer' || o.kind === 'company' || o.kind === 'sign' || o.kind === 'museum') ? [{ month: o.month, says: WAITS_YET[o.kind](pen.name, o.nth) }] : [] })
+/** This month's offer as its card says it, or one of those that wait. */
+export function offerView(run: Pick<Run, 'park' | 'offer'>, o: Offer | null = run.offer): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
-  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
+  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
 
 /** Seconds a month's offer has to have been before him to be read. */
 const OFFER_READ = 6
-/** The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
+/** (Of those that end with the month, D339: the others wait.) The month is nearly out over an offer whose card has stood before him for only so many `seconds`, somebody else's post or his own building having been in its place (day-6, D267). */
 export const offerUnread = (run: Pick<Run, 'offer' | 'tick'>, seconds: number): boolean =>
-  run.offer !== null && run.offer.taken === undefined && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
+  run.offer !== null && run.offer.taken === undefined && !isPatient(run.offer.kind) && seconds < OFFER_READ && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS
 
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */
@@ -792,7 +800,9 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (near.length) out.push({ ...line('paw', KIN.near(names(near.slice(0, 2)))), own: true })
     else if (kin.length) out.push(line('paw', KIN.far(kin[0]!.name)))
   } else {
-    out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
+    const reach = pr.feeds.length ? null : reachOfHeld(park, hand)
+    if (pr.feeds.length) out.push(line('bowl', HAND_SAYS.feeds(names(pr.feeds))))
+    else if (reach) out.push(line('bowl', yardSays(reach), reach.misses !== null))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
     out.push(...cutRows(cut))
   }

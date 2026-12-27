@@ -2,6 +2,7 @@
 import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Home } from '../areas/homes.ts'
+import type { Host } from '../areas/host.ts'
 import type { Litter } from '../areas/litter.ts'
 import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
@@ -33,7 +34,7 @@ const prey = namesOf<PreyKind>({ gallimimus: 1, stegosaurus: 1, triceratops: 1, 
 const headOf = <K extends string>(kind: Shape<K>): Shape<Head<K> | null> => orNull(thing<Head<K>>({ kind, n: num }))
 const asked: Shape<Asked> = pair(trait, copy)
 
-const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool })
+const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool, spotters: flag })
 const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked), rests: flag })
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
 const names2 = pair(str, str)
@@ -97,7 +98,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
     on: num, hung: num, name: str, words: str, area: heart, who: thing<OwnDay['who']>({ area: heart, pen: num, name: str, species, coat: maybe(str) }), walk: list(thing<Goer>({ area: heart, pen: num, name: str, species, float: bool })),
     past: whole(num), sky: whole(num), water: whole(num), ride: orNull(num), rideName: orNull(str), paidM: num, came: maybe(num), guests: orNull(num),
   }))),
-  stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), crew: maybe(crew), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
+  host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), crew: maybe(crew), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num), back: maybe(list(num)),
   given: maybe(list(thing<Given>({ kind: givenKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),

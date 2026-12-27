@@ -238,7 +238,7 @@ export interface FbGround {
   readonly front: number
   readonly back: number
   /** A pen whose animal is gone, as it stood, name and all, and the day it was left: on the island since R331, and in the zoo where one he made something of was given or sold away (`to`: to whom; left.ts, R391). Nobody lives in it until the player has somebody move in, or takes it up. */
-  readonly empty?: { readonly pen: FbPen; readonly since: number; readonly to?: GoneTo }
+  readonly empty?: { readonly pen: FbPen; readonly since: number; readonly to?: GoneTo; /** One that went to live elsewhere takes its name off the gate; he has hung it up again (D341). */ readonly sign?: true }
 }
 
 /** R138 (1): the park's best day, the most guests it drew in one day of the whole run. */

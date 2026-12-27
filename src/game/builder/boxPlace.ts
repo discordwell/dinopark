@@ -71,6 +71,20 @@ export function asideFrom(of: readonly At[], card: Rect, room: Rect, page: { rea
   return best
 }
 
+/**
+ * How many pixels the map goes so that what he is drawing on from (`of`, the end first, then what lies round it) stands in the room between the panels: none where it does, and no more than it
+ * must. Where all of it finds no room the end does. (day-7, D333: "the end of the line lay hidden under the money panel until I slid the map".)
+ */
+export function intoRoom(of: readonly At[], room: Rect): { readonly dx: number; readonly dy: number } {
+  const [end] = of
+  if (!end) return { dx: 0, dy: 0 }
+  const by = (at: number, all: readonly number[], least: number, most: number): number => {
+    const from = Math.min(...all), to = Math.max(...all), [a, b] = to - from > most - least ? [at, at] : [from, to]
+    return a < least ? least - a : b > most ? most - b : 0
+  }
+  return { dx: by(end.x, of.map((p) => p.x), room.left, room.right), dy: by(end.y, of.map((p) => p.y), room.top, room.bottom) }
+}
+
 /** A card's left edge moved off the panels it would lie on: off one at the window's right to its left, off one at the left to its right. */
 export function clearOf(x: number, y: number, w: number, h: number, panels: readonly Rect[], pageW: number): number {
   let to = x

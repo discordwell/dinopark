@@ -9,6 +9,7 @@ import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import { landingOf, type MoveState } from '../../core/frontback/move.ts'
 import { esc } from '../builder/panels.ts'
+import { standsAt, tallest } from '../builder/steadyCards.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
@@ -42,6 +43,7 @@ const CSS = `
 .mv .card p{margin:0;font-size:16px}
 .mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
 .mv .card .go{margin-left:auto}
+.mv .card:not(.pair) .foot{margin-top:auto!important}
 .mv .card .foot{align-self:stretch;display:flex;align-items:center;gap:10px;position:sticky;bottom:-14px;z-index:1;margin:0 -16px -14px;padding:6px 16px 14px;background:#fff8e0}
 .mv button.back{background:none;border-color:transparent;box-shadow:none;font-weight:600;font-size:14px;color:#45616a;text-decoration:underline;padding:7px 4px}
 .mv button.back:hover{background:none;color:#123849}
@@ -93,8 +95,8 @@ export function openMove(root: HTMLElement,
   const back = onBack ? `<button class="back" data-back="1">${esc(T.back)}</button>` : ''
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {
-    const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
-    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
+    const { text, print, head, beside } = 'card' in s ? s.card : { ...s.chat, head: null, beside: undefined }
+    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p>${beside ? `<p>${esc(beside)}</p>` : ''}<div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
   const last = `<div class="card ${photo ? 'pair' : ''}" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     <div class="told">${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
@@ -109,8 +111,13 @@ export function openMove(root: HTMLElement,
   const first = cards.shift()!
   // The photograph gives way where all that is said does not fit: the buttons lay over the last two lines (day-4, D135).
   let fits: ResizeObserver | null = null
+  /** What is read before the last card, which has its own shape: each as tall as the tallest, and their button in one place (D336). */
+  let stands = 0
   const shows = (html: string): void => {
+    const isNews = news.includes(html)
+    if (isNews && !stands) stands = tallest(el, news, '.card')
     el.innerHTML = html
+    if (isNews) standsAt(el, '.card', stands)
     const card = el.querySelector<HTMLElement>('.card'), img = card?.querySelector<HTMLElement>('.photo img')
     if (!card || !img) return
     // Each time the card gets a size: as it is written it may have none yet.

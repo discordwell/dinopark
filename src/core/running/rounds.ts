@@ -27,7 +27,7 @@ import { pageMorning, pagePrinted } from './firstPage.ts'
 import { furtherFor, furtherPays, theyLook } from './further.ts'
 import { goneFares, goneNow } from './gone.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
-import { giftGoes, offerComes, saleComes } from './offers.ts'
+import { giftGoes, leftOpen, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
@@ -211,6 +211,7 @@ function dawn(run: Run): void {
 /** The year the zoo has to close turns a month each dawn (move.ts): its lines are said on the clock, its money is the zoo's own. */
 function month(run: Run): void {
   giftGoes(run)
+  leftOpen(run)
   const out = stepMove({ ...run.move!, park: settled(run) }, { type: 'month' })
   if (!out.ok) return
   run.move = carried(run, out.state)

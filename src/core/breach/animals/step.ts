@@ -37,9 +37,10 @@ import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.
 import { stridesOn } from './bigShown.ts'
 import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
 import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
-import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
+import { attentionOf as prowlAttention, down, prowlOn, thinkProwl, turned, type Thought } from './prowl.ts'
+import { awayOn, bleeds, fallen, graze } from './grazed.ts'
 import { JEEP } from '../../data/journey.ts'
-import { PROWLERS } from '../../data/prowl.ts'
+import { GRAZE, PROWLERS } from '../../data/prowl.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
@@ -117,9 +118,10 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
   if (prowl !== null) {
     for (const a of input.actors) {
-      const mind = a.pack === null ? undefined : prowl.byPack.get(a.pack)
-      if (mind === undefined || a.mode === 'dead') continue
-      attention[a.id] = prowlAttention(mind, input.attention[a.id])
+      const mind = a.pack === null ? undefined : prowl.byPack.get(a.pack), away = a.grazed?.away !== undefined
+      if ((mind === undefined && !away) || a.mode === 'dead') continue
+      // R423: one that is away with its hurt hunts nobody.
+      attention[a.id] = mind === undefined ? IGNORING : prowlAttention(mind, input.attention[a.id])
       heard.delete(a.id)
       search.delete(a.id)
     }
@@ -163,8 +165,11 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     }
   }
   const went = input.actors.map((a) => input.out?.has(a.id) === true ? a : wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
-  const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)
-  const stepped = fell === undefined ? went : went.map((a) => (a.pack === fell.pack && a.mode !== 'dead' ? { ...a, mateFell: input.tick } : a))
+  const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)?.pack
+    // R423: it hears that one scream as it would hear it fall.
+    ?? went.find((a, k) => a.grazed?.away !== undefined && input.actors[k]!.grazed?.away === undefined)?.grazed!.away!.pack
+  const hurt = went.map((a, k) => (a.grazed === undefined ? a : bleeds(input.actors[k]!, a, input.tick)))
+  const stepped = fell === undefined ? hurt : hurt.map((a) => (a.pack === fell && a.mode !== 'dead' ? { ...a, mateFell: input.tick } : a))
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
     if (input.out?.has(a.id) === true) return a
@@ -731,7 +736,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // a striker out of your view comes straight at you instead, to its leap; the others wait inside your frame's edge.
       const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
       const straight = (t.growls && striker && !far && !viewed) || !open
-      const { spot, inSight } = straight ? { spot: paces && open ? beforeYou(t, a) : t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
+      const { spot, inSight } = straight ? { spot: paces && open ? beforeYou(t, a) : t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres + (a.grazed === undefined ? 0 : GRAZE.keeps),!striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
       // There, or with no way to you, it goes from side to side.
@@ -920,6 +925,8 @@ function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
   const better = (x: Actor, y: Actor): boolean => {
     const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
     if (committed(x) !== committed(y)) return committed(x) > committed(y)
+    // R423: one that has had a round of his in it leaves it to the other.
+    if ((x.grazed === undefined) !== (y.grazed === undefined)) return x.grazed === undefined
     if (leads.has(x.id) !== leads.has(y.id)) return leads.has(x.id)
     if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
     if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
@@ -1332,17 +1339,25 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     const { penned: _p, watches: _w, searchAt: _s, toldAt: _t, ...down } = a
     return { ...down, mode: 'stunned', timer: GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, damaged: true }
   }
+  // R423: in its tail or a foot, it lives, and one of those that hunt him goes off by itself.
+  if (a.id === t.input.shotHit && a.rounds > 0 && t.input.shotPart !== undefined) {
+    const leaves = a.grazed?.away !== undefined || (a.pack !== null && t.prowl?.byPack.has(a.pack) === true)
+    t.events.push({ kind: 'grazed', actor: a.id, at: a.at })
+    const hurt = graze(t.level, a, t.input.shotPart, t.player.at, t.input.tick, leaves)
+    return leaves || a.pack === null ? hurt : stepFodder(t, hurt, alerted)
+  }
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
     if (rounds === 0) {
       t.events.push({ kind: 'actorDown', actor: a.id, by: 'you' })
-      return { ...a, rounds, mode: 'dead', timer: 0 }
+      return { ...fallen(a), rounds, mode: 'dead', timer: 0 }
     }
     const shot = { ...a, rounds }
     if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
     return a.pack === null ? shot : stepFodder(t, shot, alerted)
   }
+  if (a.grazed?.away !== undefined) return awayOn(t.level, a, { tick: t.input.tick, player: t.player, shotFrom: t.input.shotFrom, down, turned })
   // R351: he is in the glass that goes through its pen, or it is in there itself.
   const mind = a.pack === null ? undefined : t.prowl?.byPack.get(a.pack)
   const glass = t.input.glass === undefined ? null : atPanes(t, a, {

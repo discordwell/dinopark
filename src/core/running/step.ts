@@ -19,7 +19,7 @@ import { rideTick } from './ride.ts'
 import { breakOut, endEscape, fenceHeld } from './escapes.ts'
 import { pageOf } from './firstPage.ts'
 import { answerFurther } from './further.ts'
-import { answerOffer, sayGoodbye } from './offers.ts'
+import { answerOffer, answerWaiting, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
 import { putOn, type EveningAsked } from './evening.ts'
 import { callOffLastDay, nameLastDay, type LastDayAsked } from './lastDay.ts'
@@ -83,7 +83,8 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'page'; readonly pen: number; readonly line: string }
   | { readonly kind: 'lobby' }
   /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
-  | { readonly kind: 'offer'; readonly take: boolean }
+  /** `waits`: not this month's, but the one of that month, which waits yet. */
+  | { readonly kind: 'offer'; readonly take: boolean; readonly waits?: number }
   | { readonly kind: 'goodbye' }
   /** A night by lamplight put on (evening.ts). */
   | ({ readonly kind: 'evening' } & EveningAsked)
@@ -118,7 +119,7 @@ export function enter(run: Run, e: Entry): boolean {
     case 'further': return answerFurther(run, e.go)
     case 'page': return pageOf(run, e.pen, e.line)
     case 'lobby': return payLobby(run)
-    case 'offer': return answerOffer(run, e.take)
+    case 'offer': return e.waits === undefined ? answerOffer(run, e.take) : answerWaiting(run, e.waits, e.take)
     case 'goodbye': return sayGoodbye(run)
     case 'evening': return putOn(run, { pen: e.pen, ride: e.ride, ahead: e.ahead })
     case 'lastDay': return nameLastDay(run, e)
