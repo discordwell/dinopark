@@ -25,7 +25,7 @@ import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome }
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
-import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
+import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
@@ -196,6 +196,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
   const blocker = walled ? 'penWall' : stop.blocker
+  if (climbs(level, before, player)) events.push({ kind: 'climbs' })
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), ...(level.prowl === undefined ? {} : stooped(before, player.stance)), cooldown: Math.max(0, before.cooldown - 1) }

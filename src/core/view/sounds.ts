@@ -159,6 +159,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (event.what in SHUT_SOUNDS) return [cue(SHUT_SOUNDS[event.what as keyof typeof SHUT_SOUNDS], event.at)]
       return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
+    case 'climbs':
+      return [cue('step.over')]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':

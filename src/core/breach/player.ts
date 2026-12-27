@@ -76,10 +76,22 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   return { player: next, walkedCells: counts ? step / level.cellWorldMetres : 0 }
 }
 
+/** Whether he stands on something low that only stands about, clear of the ground under it. */
+function upOnIt(level: BreachLevel, at: Vec2, feet: number): boolean {
+  const w = worldOf(level)
+  return feet - underFoot(w, at, feet) > HEIGHTS.step && lowTop(w.set, at, feet) > feet - 0.15
+}
+/** Whether he begins with this step to climb over something: his feet come up where he stands. */
+export const climbs = (level: BreachLevel, before: PlayerState, after: PlayerState): boolean =>
+  level.heights !== undefined && before.underground === null && after.underground === null && before.up === undefined && before.jeep === undefined && distance(before.at, after.at) < 1e-6 &&
+  feetOf(level, after) > feetOf(level, before) + 0.01 && feetOf(level, before) - underFoot(worldOf(level), before.at, feetOf(level, before)) < 0.05
+
 /** The share of the pace the ground leaves on a night with heights: by what it is, less going up a slope, half of it in the air. */
 function paceAt(level: BreachLevel, player: PlayerState, input: FirstPersonInput): number {
   if (player.fell !== undefined) return 0.5
   const feet = feetOf(level, player)
+  // 494 (playtest far-10, 2026-12-27: "walked through a stack of boards", "through a fallen trunk on the road"; he had got over both at a run, in half a second and without a sound): on top of what he climbs he goes no faster than he climbs.
+  if (upOnIt(level, player.at, feet)) return HEIGHTS.past.pace
   const { dir } = stride(player, input, 0)
   const rise = floorAt(worldOf(level), add(player.at, scale(dir, 0.5)), feet) - feet
   if (rise > HEIGHTS.step && rise <= HEIGHTS.clamber.metres) return HEIGHTS.clamber.pace
