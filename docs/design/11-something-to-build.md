@@ -191,6 +191,8 @@ the same hedge hides one animal from another: a mother no hunter looks at lays (
 
 **Resting.** A bench, a garden (four beds by one stretch of walk) or a stall gives legs back, so guests see one more pen before they go home.
 
+**Children** (R439). A swing, a see-saw and a sandpit do nothing for the numbers. Whoever comes past with a child stops there once, and one sees it from close by.
+
 **Being seen.** A fountain, an arch, a garden, a topiary beast and **a statue of one of his own animals**, by name, in its colours. Each
 kind counts once for a walk or a ride.
 
@@ -336,7 +338,7 @@ player opens it, and a morning without one is his own (R308); the zoo's rows are
 
 | When | What | Why then |
 |---|---|---|
-| the first animal stands | the Garden tab: flowers, hedges, trees, a bench; a pool, a shade tree, a post for the pen | the first day has quiet minutes too; nobody is told |
+| the first animal stands | the Garden tab: flowers, hedges, trees, a bench, a swing, a see-saw, a sandpit; a pool, a shade tree, a post for the pen | the first day has quiet minutes too; nobody is told |
 | each morning after | one kind more for the garden: lamps, a rack once there are keepers, a fountain, a stall, a wall, a roof once a gondola shows the works, a statue, an arch, topiary | there is a reason to see tomorrow |
 | the first time guests see the works | a hedge, by the assistant | it answers the complaint on the screen |
 | the second letter | the gondola | a second pen stands, and money comes in |
