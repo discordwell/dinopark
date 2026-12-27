@@ -1045,6 +1045,13 @@ map, and may write a line under it (72 letters, as a plate takes; 44 until day-7
 morning on the page hangs on a board behind the gate, whatever becomes of the animal, and when the Ministry's letter comes, that very page is pinned to it. The letter's words are the owner's and are not touched; nobody says a word about the
 pin (`core/running/firstPage.ts`, `core/view/pageWords.ts`, `game/running/frontPage.ts`, `game/running/pageBoard.ts`). Undo: `pageMorning` does nothing.
 
+**R416. Between the lamps, something behind them.** The coordinating session's (2026-12-27, `home/see`), reversible; three players running saw next to nothing there ("everything dark grey on black outside: I steer by letters and lamps
+only"; "the path's edge dark on dark: fell"; "twenty seconds with my nose on a black wall"). Out of doors the picture is as dark as it was, or darker, and tells the ground from the bank from the water, shows a way going on, and shows that something stands
+there before it shows what. Not by more light on things: a narrow strip of sky is left under the cloud; what is wet and smooth gives it back, a way first, its gutters most, then water; a bank and whatever is upright stand black before it. Where something
+burns, lamps that stand together, an area's fire, the town, its light lies low in the cloud on that bearing, and nowhere else. The names over the gates stand before all of it. A lamp's own light, the keepers' lanes, the rooms below ground and the red of a wound look
+as they did, and nothing in the rules has changed: the strip lights nobody, and `litAt` is what it was. The design model's, chosen among four ways on twelve places (`tools/look/see.ts`, `see-ways.ts`). Undo: in `src/game/horror/dark.ts` `dark` giving back
+`c+airBefore(h,lie(origin.xz).r)`, for the sky too.
+
 **R413. What they say of theirs by night.** The coordinating session's (2026-12-27, `home/own-way`), reversible; the other half of R410. By day each of the six looks after some of the animals and has something to say of them; by night he meets them
 again, and what he says then is the other half of a sentence the player has heard from him: Reyes, who by day "talks to them all day. One day one of them is going to answer", says "There. It answered."; Lindqvist, "I am not afraid of Fennel. I am a
 little afraid of Fennel", says "I am not afraid of it." None of the ten explains itself, for whoever has heard the first half needs none and whoever has not is to notice nothing; no animal is named, for each has the name the player gave it and the
