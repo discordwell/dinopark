@@ -188,3 +188,24 @@ At dusk the lamps came on along the paths where I had crept, and I put one besid
 The next night was quiet, but I listened for steps all the same.
 I stayed one whole day, to seven the next morning, and stopped when I heard "Basil's fence stands again."
 I would go on, seven of ten: for Dana and Basil, and because I now know what comes through a wire fence. I would go on more gladly if one of the four said good morning.
+
+## Later
+I went back on the morning of day 22, stayed three and a half of its days, and was glad I did.
+First I went to my stone; it stood as I had left it, and the card of the dome now says "Your own desk is in here."
+Then I went to look for the four again, and at the end of the last road stood the TOWN GATE, with its letters, its lamp and its low walls (`5037-town-gate-by-day.jpg`).
+I clicked the security station, and it said "Reyes, Dana, Marsh and Abara work here", with four faces: ten of ten.
+Close by, Reyes said: "Dana snores. I have never been so glad to hear it" (`5054-reyes-dana-snores.jpg`), and Marsh told me that I ran very well for somebody who sits at a desk.
+The next morning Dana spoke to me herself: "We ought to have come by sooner" (`5148-dana-says-morning.jpg`).
+That was the good morning I had missed.
+The road has its bridges now, and I found the stacked rock and the brook where the triceratops pushed me.
+On day 24 a siren went: Sprout was out, and I had been warned about its fence and had not bought a better one.
+The bright island shrank to a screen, and I sat at my desk in the dark again; that was the best fright since the night (`5221-at-my-desk-again.jpg`).
+I sent the guests out and the four after Sprout with darts, but their truck crawled, and six people were hurt before it slept.
+I was ashamed, and then the keeper wrote "Sprout is well. It only wanted to see the other side."
+My small Dana is grown and has a pen beside Sprout, her parent (`5333-dana-the-raptor-grown.jpg`); I had tried yellow on her and could not take it off again.
+Nobody asked me for the bench, the flowers and the lamp at the station, or for the bench by the stone, and I liked making those best; the television did ask for five lamps, and I liked that too (`5361-five-lamps.jpg`).
+False to my night: I waited until morning at the town gate, and its lamp never burned and no window lit.
+The four stand sunk in the grass, sometimes up to the hair, and none of them said a word about the hunt.
+No wreck, no siren wheel and no animal's card remembers that night, and Lindqvist is still only a name.
+I stopped at noon on day 25, when Marsh said "Quiet. I have come to like quiet."
+All four had spoken by then, and I had nothing better to add.
