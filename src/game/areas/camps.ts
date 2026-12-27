@@ -28,8 +28,8 @@ interface Scene { readonly people: readonly Person[]; readonly things: readonly 
 
 const still = (kind: CampKind, x = 0, z = 0): Thing => ({ key: 'still', asset: 'prop.still', variant: 2 * STILL_KINDS.indexOf(kind), x, z })
 const day = (key: string, variant: number, at: Spot): Thing => ({ key, asset: 'camp.day', variant, ...at })
-/** Where whoever left it leaves the battery lamp, as at night (core/view/findsView.ts). */
-const LAMP: Thing = { key: 'lamp', asset: 'prop.handlamp', variant: 0, x: 1.15, z: 0.75, turn: -2.4 }
+/** The battery lamp the night finds by it (core/view/findsView.ts), a step farther out while there are people whose feet it would stand on. */
+const LAMP: Thing = { key: 'lamp', asset: 'prop.handlamp', variant: 0, x: 1.95, z: 0.45, turn: -2.4 }
 
 /** One turn of the two who dance round each other, seconds; how far each is from the middle. */
 const ROUND = 13, APART = 0.33
