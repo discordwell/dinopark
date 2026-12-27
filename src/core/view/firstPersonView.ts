@@ -51,6 +51,7 @@ import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
+import { ownWay } from '../breach/wayPlaces.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
@@ -1734,7 +1735,7 @@ const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): 
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ...(brink === null ? {} : { brink }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
 }
 
 /**
