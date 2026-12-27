@@ -2199,7 +2199,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
     crewWalk.frame(isle, near_ ? active : null, r.tick, clock, (x, z) => toPage(x, z) !== null, life, wasThere.man())
-    const man = crewWalk.under(near_ && !builds && view.half <= 330 ? pointer : null, (x, z, y) => toPage(x, z, y), isle, seconds)
+    const man = crewWalk.under(near_ && !builds && view.half <= 330 ? pointer : null, (x, z, y) => toPage(x, z, y), isle, over_.saying() ? seconds : 0)
     const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
     over_.say(saidHere?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
