@@ -1,6 +1,6 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { BINDING, LAMP, tookFor } from '../../../../core/data/ownHands.ts'
+import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
@@ -437,7 +437,14 @@ export function createHands(press: Press): OwnHandsRig {
         want = { at: LAMP_FOUND.at.clone().lerp(to.at, away), turn: LAMP_FOUND.turn.clone().slerp(to.turn, away), pose: HAND.fist }
         lamped = true
         near = 0.06
-      } else if (h.took !== null && h.took.seconds < 1.05 * tookFor(h.took.what)) {
+      } else if (h.took?.own === true && h.took.seconds < tookFor(h.took.what, true)) {
+        // 430: into his coat, and up out of it with the dressing he carries, looked at, and back.
+        const t = h.took.seconds / tookFor(h.took.what, true), show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
+        const up = between(t, OWN_ROLL.in, OWN_ROLL.up) * (1 - between(t, OWN_ROLL.down, 1))
+        want = { at: DOWN.at.clone().lerp(show.at, up), turn: DOWN.turn.clone().slerp(show.turn, up), pose: blend(HAND.fist, HAND.cup, up) }
+        rolled = t > OWN_ROLL.in && t < 0.97
+        near = 0.05
+      } else if (h.took !== null && h.took.own !== true && h.took.seconds < 1.05 * tookFor(h.took.what)) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
         const t = h.took.seconds / tookFor(h.took.what)
         const show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)

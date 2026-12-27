@@ -23,6 +23,7 @@ import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
 import { triedAs } from './locked.ts'
+import { aidAt } from './power.ts'
 import { TREATS } from '../data/unasked.ts'
 import { usableOf } from './usable.ts'
 
@@ -343,6 +344,10 @@ export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [Brea
 
 // ---------------------------------------------------------------- the free hand
 
+/** What the picture has told him of his hands' keys (R404, 442) he knows, whatever else a night begun again takes from him. */
+export const knowsStill = (was: HandsState | undefined, hands: HandsState): HandsState =>
+  was === undefined ? hands : { ...hands, ...(was.asked === undefined ? {} : { asked: was.asked }), ...(was.lampTold === undefined ? {} : { lampTold: true as const }) }
+
 /** Use pressed at rounds lying in the night: they go in the coat. Null: none there. */
 export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
   const u = usableOf(level, b)
@@ -355,7 +360,7 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
   // R381: it burns as he takes it up, so that he sees what he has.
   if (what === 'lamp') {
     events.push({ kind: 'lamp', on: true })
-    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick }, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick, ...(b.hands.lampTold === true ? { told: true as const } : {}) }, lampTold: true, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
   // R389: a paper bag of them off the counter of the stables' store.
   if (what === 'treats') {
@@ -373,7 +378,10 @@ export function tryLocked(level: BreachLevel, b: BreachState, events: GameEvent[
   const tried = b.hands.tried ?? []
   const as = triedAs(u.thing), again = tried.includes(as)
   events.push({ kind: 'tried', what: u.thing.what, at: u.at, ...(again ? { again: true as const } : {}) })
-  return again ? b : { ...b, hands: { ...b.hands, tried: [...tried, as] } }
+  // 430: there is a dressing in it, and he has one: he takes his own out and looks at it, at every press.
+  const { took } = b.hands, full = u.thing.what === 'aid' && b.hands.roll === true && (u.thing.lies === true || (u.thing.station !== undefined && aidAt(level, b, u.thing.station)))
+  const shows = full && (took?.own !== true || b.tick - took.tick >= ticks(tookFor('roll', true))) ? { took: { tick: b.tick, what: 'roll' as const, rounds: 0, own: true as const } } : {}
+  return { ...b, hands: { ...b.hands, ...shows, ...(again ? {} : { tried: [...tried, as] }) } }
 }
 
 /** How far a job's bar has come after one more tick of leaning on it, `seconds` of the pull already made (LEVER_FIGHTS): it sticks at each of its sticks. */
