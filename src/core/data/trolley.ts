@@ -52,8 +52,12 @@ export const TROLLEY = {
     /** Slower than this it stands. */
     stands: 0.12,
   },
-  /** He gets hold of the bar from so far off its end; and how long he takes to be on the board, and to swing the bar over when it stands at the other end. */
-  reach: 1.35, onSeconds: 0.45, swingSeconds: 0.9,
+  /**
+   * He gets hold of the bar from so far off its end; and how long he takes to be on the board, and to swing the bar over when it stands at the other end.
+   * 619 (playtest far-11, 2026-12-27: "22 s and four tries to get hold: only from behind or beside with the hand up on the bar; a second E took me off again"): the reach was 1.35, and he had to stand by its bar. From in front of it or
+   * beside it he goes round to its board at the pace `round`, and for `holds` seconds after he is on it E does not let go of it.
+   */
+  reach: 2.3, onSeconds: 0.45, swingSeconds: 0.9, round: 3.4, holds: 2,
   /** He leans on the bar with his arms out, his weight behind it: so far lower and farther back his eye is than over his boots; and so his hands are before him, at the foot of what he sees. */
   lean: { down: 0.27, back: 0.36 },
   /** Faster than this he cannot step off, he jumps: he goes down on a knee, and it rolls on without him. */

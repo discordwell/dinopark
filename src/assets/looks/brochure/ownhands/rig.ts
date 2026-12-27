@@ -6,6 +6,7 @@ import { blend, createHand, HAND, handFrame, SKIN, type HandPose } from './hand.
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
+import { BOTTLE, cutBottle } from './bottle.ts'
 import { cutLamp, LAMP_HELD } from './lamp.ts'
 
 /**
@@ -76,6 +77,17 @@ const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4
 /** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it. */
 const LAMP_OUT = held(v(-0.215, -0.082, -0.41), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
 const LAMP_FOUND = held(v(-0.075, 0, -0.38), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
+
+/** R433: a feeding bottle in his left hand: as he carries it; where its middle lies in the hand, its neck past the thumb; and with its teat at a place and pointing a way (eye space), the hand under it. */
+const BOTTLE_CARRIED = held(v(-0.255, -0.225, -0.43), v(0.42, 0.1, -0.9), v(0.9, 0, 0.42), HAND.bottle)
+const IN_HAND = { at: v(0, 0.062, 0.078), turn: new Quaternion().setFromUnitVectors(v(0, 1, 0), v(-1, 0, 0)) } as const
+function bottleOut(at: { readonly x: number; readonly y: number; readonly z: number }, way: { readonly x: number; readonly y: number; readonly z: number }): Wrist {
+  const to = v(way.x, way.y, way.z).normalize(), palm = v(0, 1, 0).addScaledVector(to, -to.y).normalize()
+  // The thumb lies along it: across the palm from the fingers.
+  const along = to.clone().cross(palm), turn = frameOf(v(0, 0, 0), along, palm)
+  const middle = v(at.x, at.y, at.z).addScaledVector(to, BOTTLE.grip - BOTTLE.high)
+  return { at: middle.sub(IN_HAND.at.clone().applyQuaternion(turn)), turn, pose: HAND.bottle }
+}
 
 /** How long a sleeve is cut, metres. */
 const SLEEVE = 0.62
@@ -258,6 +270,16 @@ export function createHands(press: Press): OwnHandsRig {
     cutLamp(m, burns)
     const mesh = m.finish(false)
     mesh.name = burns ? 'hand lamp, lit' : 'hand lamp'
+    mesh.frustumCulled = mesh.visible = false
+    root.add(mesh)
+    return mesh
+  })
+
+  const bottles = Array.from({ length: BOTTLE.parts + 1 }, (_, parts) => {
+    const m = new Cut(press)
+    cutBottle(m, parts)
+    const mesh = m.finish(false)
+    mesh.name = 'bottle'
     mesh.frustumCulled = mesh.visible = false
     root.add(mesh)
     return mesh
@@ -456,6 +478,12 @@ export function createHands(press: Press): OwnHandsRig {
       if (winds !== null) {
         want = winds.roll
         near = 0.03
+      } else if (h.bottle !== undefined) {
+        // R433: carried upright before him on the left; held out, from under it, its teat where the mouth is.
+        const swing = v(lag.x * 0.5, breath * 1.2 - 0.03 * low, 0), k = smooth(h.bottle.held?.share ?? 0), taken = between(h.bottle.took, 0, 0.45)
+        const out = h.bottle.held === undefined ? BOTTLE_CARRIED : bottleOut(h.bottle.held.at, h.bottle.held.way)
+        want = { at: DOWN.at.clone().lerp(BOTTLE_CARRIED.at, taken).add(swing).lerp(out.at, k), turn: BOTTLE_CARRIED.turn.clone().slerp(out.turn, k), pose: HAND.bottle }
+        near = k > 0.95 ? 0.02 : 0.06
       } else if (h.took !== null && h.took.what === 'lamp' && h.took.seconds < 1.05 * tookFor('lamp')) {
         // Held up by its strap, burning; then down to where he carries it.
         const away = between(h.took.seconds / tookFor('lamp'), 0.6, 1), to = gunned && pistol && h.lamp?.on === true ? LAMP_OUT : DOWN
@@ -547,6 +575,14 @@ export function createHands(press: Press): OwnHandsRig {
         mesh.position.add(v(0, -LAMP_HELD.under, 0).applyQuaternion(mesh.quaternion))
       })
       lampWas = lamped || (lampWas && want === null && seen)
+
+      // ---- the bottle, whichever is as full
+      bottles.forEach((mesh, i) => {
+        mesh.visible = seen && h.bottle?.parts === i
+        if (!mesh.visible) return
+        mesh.quaternion.copy(now.turn).multiply(IN_HAND.turn)
+        mesh.position.copy(IN_HAND.at).applyQuaternion(now.turn).add(now.at).add(v(0, -BOTTLE.grip, 0).applyQuaternion(mesh.quaternion))
+      })
 
       // ---- the dressing itself, as far as it is wound
       // 624: let go of before its last pull, it stays round his arm as far as it has come.

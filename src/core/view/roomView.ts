@@ -37,6 +37,7 @@ import { add, distance, forward, length, right, scale, sub, type Vec2 } from '..
 import { acrossWheel } from './acrossWheel.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes, DRESSES } from './roomDress.ts'
+import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
@@ -156,7 +157,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
+      return [...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.dogs), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z)),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
@@ -379,6 +380,8 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
     return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
   }
+  // R433: to the bottle he looks at.
+  if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
   if (u.kind === 'own') {
     const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)

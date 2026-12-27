@@ -366,6 +366,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pipeKnocked':
     case 'phoneLifted':
       return []
+    // R433: the glass, by his own hand.
+    case 'bottle':
+      return [cue(event.what === 'taken' ? 'bottle.taken' : event.what === 'down' ? 'bottle.down' : 'bottle.empty', { x: event.at.x, y: -ROOM.floorDepthMetres + event.high, z: event.at.z })]
     // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':
       return [cue('radio.chatter', ground(event.at))]

@@ -336,7 +336,7 @@ export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachStat
  */
 export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
   const h = b.hands, gun = b.mapNight?.gun
-  if (h?.fills === undefined || h.swap !== undefined) return [b, given]
+  if (h?.fills === undefined || h.swap !== undefined || b.bottles?.held !== undefined) return [b, given]
   const { fills, ...without } = h, live = gunRounds(b).revolver, room = h.loose > 0 && live < h.chambers.length
   if (given.swap === true || given.open === true) return [{ ...b, hands: without }, given]
   const shoots = given.aim === true || given.fire, sits = b.player.jeep === undefined ? undefined : b.jeeps?.[b.player.jeep.id]
