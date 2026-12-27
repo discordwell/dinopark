@@ -222,9 +222,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'doorBites':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
-    // R334: in the voices the night's hunters have, a room's width off.
-    case 'domeHunter':
-      return [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
     case 'raptorDrop':
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
@@ -647,8 +644,6 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      // R334: the opening's is no actor and no hit of the night's: it struck where the event says.
-      if (e.by === 'opening') return saveCues(e, e.striker?.at ?? e.at, undefined, 'animal.velociraptor', e.at)
       const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }

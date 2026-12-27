@@ -547,8 +547,6 @@ export interface OpeningView {
    * `opening:large` and `opening:small`.
    */
   readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
-  /** R334: whether the raptor stands up on the desk it dropped onto, or has come down off it. Absent: another night's, on it until it runs. */
-  readonly perched?: boolean
   /** 461: he stands at the open door and does not hold the key that shuts it: it is named to him now. Absent: not. */
   readonly asks?: true
 }

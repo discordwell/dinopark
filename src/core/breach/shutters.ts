@@ -9,7 +9,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { OpeningDeath, ShutterNight } from '../../contract/openingNight.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
 import { PLAYER, WAKE } from '../data/breach.ts'
-import { OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
+import { OPENING, OPENING_DOOR as D, OPENING_PLAN } from '../data/opening.ts'
 import { SHUTTERS as S, TEARS as T, THE_TWO as TWO, WINDOW } from '../data/openingNight.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
@@ -153,20 +153,20 @@ export function advanceShutters(level: BreachLevel, b: BreachState, o: OpeningSt
   const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined), bitten = o.bitten !== undefined, follows = o.raptor
   const tapped = beat === 'door' && (o.tapped === true || input.fire), pushed = o.pushed === true || (beat === 'door' && input.use) || tapped
   const pulls = beat === 'door' && !input.use && !tapped && !bitten && (o.doorShut > 0 && !pushed || (follows === null ? sinceCut >= doorAt! + S.ownArmAfter : !pushed && runsFor(level, follows) <= OPENING.ownArmSeconds))
-  const D = OPENING_HUNT.door, slams = bitten && sinceCut >= o.bitten! + D.biteSeconds, shuts = beat === 'door' && !bitten && (input.use || pulls || tapped)
+  const slams = bitten && sinceCut >= o.bitten! + D.biteSeconds, shuts = beat === 'door' && !bitten && (input.use || pulls || tapped)
   const doorShut = bitten && !slams ? Math.max(Math.min(o.doorShut, D.ajar), o.doorShut - dt / D.flungSeconds) : shuts || slams ? Math.min(1, o.doorShut + dt / (slams ? D.slamSeconds : pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
 
   // ---- one that is no wider than the tunnel comes down it after him
   let raptor: SceneAnimal | null = follows, framed: number | undefined, bites: OpeningState['bitten'] = o.bitten, hurt: Partial<Pick<BreachState, 'hurt' | 'hurtTold'>> = {}
   if (through !== undefined && fitsTheTunnel(level) && beat !== 'dome') {
-    const tick = { was: b.player, now: player, shutting: shuts, doorAt, doorShut, sinceCut, dropAt: 0 }
+    const tick = { now: player, doorAt, sinceCut }
     if (raptor === null) raptor = { kind, at: openingPoint(level, { u: 0, v: WINDOW.v - 2 }), facing: yawTo(window, level.opening.door), clip: 'run', clipSeconds: 0 }
     else if (bitten) raptor = doorBites(level, raptor, o.bitten!, tick)
     else {
       framed = inTheFrame(level, b.player, raptor.at) ? (o.raptorFramed ?? 0) + dt : undefined
       raptor = beat === 'door' ? toTheDoor(level, raptor, tick) : runsAtYou(level, raptor, at, s.yaw, o.raptorFramed !== undefined, 0, o.deaths >= S.killsMost)
       if (beat === 'tunnel' && o.deaths < S.killsMost && distance(raptor.at, at) <= OPENING.raptorReachMetres + EPSILON && (framed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) return again('opening:raptor', raptor.at)
-      // A door pushed late is late (OPENING_HUNT.door): its jaws are in the gap.
+      // A door pushed late is late (OPENING_DOOR): its jaws are in the gap.
       if (beat === 'door' && atTheDoorway(level, raptor) && !(shuts && doorShut >= D.holdsShare)) {
         events.push({ kind: 'doorBites', at: raptor.at })
         raptor = { ...raptor, clip: 'attack', clipSeconds: 0 }

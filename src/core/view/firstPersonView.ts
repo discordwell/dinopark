@@ -1719,7 +1719,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
-  deskAsks: true, domeHunter: true, domeBlow: true, doorBites: true, landed: true, shouldered: true, brink: true, bounds: true,
+  deskAsks: true, domeBlow: true, doorBites: true, landed: true, shouldered: true, brink: true, bounds: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -2480,11 +2480,11 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const save = happened.find((e) => e.kind === 'guardSaves')
   if (save === undefined) return {}
   const striker = typeof save.by === 'string' ? undefined : act.breach.actors[save.by]
-  const asset = save.by === 'opening' ? 'animal.velociraptor' : save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
+  const asset = save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
   // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
   const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }
-  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'opening' ? 'opening:raptor' : save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
+  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
 }
 
 /**

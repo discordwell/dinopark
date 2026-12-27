@@ -613,13 +613,9 @@ export interface OpeningState {
   readonly keyAt?: number
   /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
   readonly lookedAt?: number
-  /** R334, the one night: what the raptor in the dome knows of you (src/core/breach/openingHunter.ts). Absent: not in yet, dead, or another night's. */
-  readonly hunter?: OpeningHunter
-  /** R334: the raptor a guard's shot killed as it had you, where it lies; and when (`sinceCut`). From then on `raptor` is its mate, once that has come in. */
-  readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId; /** In the doorway, the leaf flung back. */ readonly door?: true }
-  /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`); the shot comes as you land. */
+  /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`). */
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
-  /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */
+  /** He has pushed the door himself (OPENING_DOOR): his own arm does it for him no more. */
   readonly pushed?: true
   /** 461: he has clicked at the open door, and it goes to as if he held E, once. Absent: he has not, or the leaf was flung back since. */
   readonly tapped?: true
@@ -629,21 +625,6 @@ export interface OpeningState {
   readonly shutters?: ShutterNight
   /** And outside, once the door is shut: the man under the lamp (src/core/breach/outThere.ts). */
   readonly out?: OutNight
-}
-
-/** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
-export interface OpeningHunter {
-  readonly does: 'sniffs' | 'listens' | 'walks' | 'looks' | 'comes'
-  /** When it began to. */
-  readonly since: number
-  /** How sure it is of you, 0 to 1: at OPENING_HUNT.sure.notices it lifts its head to you, at 1 it comes. */
-  readonly sure: number
-  /** Which place of its round (OPENING_HUNT.round) it stands at or walks to. */
-  readonly place: number
-  /** The seconds you have been still since it lifted its head. */
-  readonly still: number
-  /** Where it saw you move. */
-  readonly saw?: Vec2
 }
 
 export interface BreachState extends BreachSnapshot {
@@ -998,10 +979,8 @@ export type BreachEvent =
   | { readonly kind: 'deskAsks'; readonly member: MemberId; readonly asks: MemberId; readonly at: Vec2 }
   /** R334: its blow, that throws you on your back. */
   | { readonly kind: 'domeBlow'; readonly at: Vec2 }
-  /** Its jaws have his arm in the gap of the bunker's door (OPENING_HUNT.door): he is hurt. */
+  /** Its jaws have his arm in the gap of the bunker's door (OPENING_DOOR): he is hurt. */
   | { readonly kind: 'doorBites'; readonly at: Vec2 }
-  /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
-  | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
   /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
   | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
@@ -1127,8 +1106,7 @@ export type BreachEvent =
       readonly member: MemberId
       /** R372: he took this bite for you, and the wound you had is still to be seen to. */
       readonly hurtStill?: true
-      /** 'opening': the raptor in the command center (R334), which is no actor of the night's. */
-      readonly by: ActorId | 'headline' | 'opening'
+      readonly by: ActorId | 'headline'
       readonly at: Vec2
       readonly from: 'left' | 'right' | 'behind'
       readonly shotFrom: Vec2
