@@ -18,7 +18,7 @@ import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { ALL_CLEAR, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, FIRST_DOWN, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
 import { jeepCues } from './jeepView.ts'
 import { paneCues } from './glassNightView.ts'
@@ -387,7 +387,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own === 'nets') return [{ ...cue('ladder.climb'), count: 3 }]
       if (own !== null) return [...[0, 0.35, 0.75, 1.2].map((after) => ({ ...cue('way.straw', null, 1.3), after })), ...(own === 'feed' && event.kind === 'hatchDown' ? [{ ...cue('step.land'), after: ROOM_MOVES.down - 0.1 }] : [])]
-      return [cue('hatch.open', ground(event.at), 0.8), { ...cue('ladder.climb'), count: 3 }]
+      // 540: the first time tonight his boots go to every rung, once the lid is over and he is over the rim.
+      return [cue('hatch.open', ground(event.at), 0.8), event.kind === 'hatchDown' && event.first === true ? { ...cue('ladder.climb'), count: FIRST_DOWN.rungs, after: FIRST_DOWN.lid + FIRST_DOWN.rim } : { ...cue('ladder.climb'), count: 3 }]
     }
     case 'roomEntered':
       return []

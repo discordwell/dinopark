@@ -31,7 +31,7 @@ import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
-import { belowRoom, doorHand, roomReachOf } from './roomView.ts'
+import { belowRoom, doorHand, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -47,6 +47,7 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
+  if (b.rooms?.move !== undefined) return ladderHand(level, b)
   const wheel = b.useHeld ? null : doorHand(level, b)
   if (wheel !== null) return wheel
   const usable = usableOf(level, b)

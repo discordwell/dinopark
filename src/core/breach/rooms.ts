@@ -13,7 +13,7 @@ import type { PenId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
-import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, FIRST_DOWN, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -129,9 +129,14 @@ function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): F
   return input
 }
 
+/** How long a move takes, seconds (ROOM_MOVES, FIRST_DOWN). */
+export const moveSeconds = (move: Pick<RoomMove, 'kind' | 'first'>): number => (move.kind === 'down' && move.first === true ? FIRST_DOWN.lid + FIRST_DOWN.rim + FIRST_DOWN.ladder : ROOM_MOVES[move.kind])
+/** Between which shares of the way down he goes over the hatch's rim; what is left of it is the ladder. */
+export const rimShares = (move: Pick<RoomMove, 'kind' | 'first'>): readonly [number, number] => (move.first === true ? [FIRST_DOWN.lid / moveSeconds(move), (FIRST_DOWN.lid + FIRST_DOWN.rim) / moveSeconds(move)] : [0, LADDER.rimShare])
+
 /** How far a move has gone, 0 to 1. */
 export const moveShare = (move: RoomMove, tick: number): number => {
-  const of = ticks(ROOM_MOVES[move.kind])
+  const of = ticks(moveSeconds(move))
   return of <= 0 ? 1 : Math.min(1, (tick - move.since) / of)
 }
 
@@ -139,7 +144,7 @@ export const moveShare = (move: RoomMove, tick: number): number => {
 function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
   if (move.kind === 'peek') return lerp(move.from, move.to, Math.min(1, share / LADDER.footShare))
   if (move.kind !== 'down') return lerp(move.from, move.to, share)
-  const t = Math.min(1, share / LADDER.rimShare)
+  const [from, to] = rimShares(move), t = Math.min(1, Math.max(0, share - from) / (to - from))
   const front = forward(h.facing)
   const off = { x: move.from.x - h.at.x, z: move.from.z - h.at.z }
   if (off.x * front.x + off.z * front.z >= -0.3) return lerp(move.from, move.to, t)
@@ -189,7 +194,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     // Down a ladder you come off it facing the only way there is, along its tunnel; the mouse is yours all the while.
     const down = move.kind === 'down' || move.kind === 'back'
     const way = tunnelWay(x.h)
-    const turn = down ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, ticks(ROOM_MOVES[move.kind]) + 1 - (tick - move.since)) : 0
+    const still = ticks(moveSeconds(move)) + 1 - (tick - move.since), looks = move.first === true && still > ticks(FIRST_DOWN.turns)
+    const turn = down && !looks ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, still) : 0
     go({ at: movedTo(move, x.h, share), ...(down ? { yaw: wrapAngle(s.player.yaw + turn) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
@@ -279,7 +285,10 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       // Down: safe from the first rung, and the lid falls shut over you (roomView.ts). What minds you now waits at this hatch.
       go({ underground: x.h.pen, inside: null })
       start('down', x, x.h.at)
-      events.push({ kind: 'hatchDown', hatch: x.hatch, at: x.h.at })
+      // 540: what an area's own way has hanging in it is no ladder.
+      const first = FIRST_DOWN.on && n.went !== true && x.h.own === undefined
+      if (first) n = { ...n, went: true, move: { ...n.move!, first } }
+      events.push({ kind: 'hatchDown', hatch: x.hatch, at: x.h.at, ...(first ? { first } : {}) })
       s = sawYouGo(level, s, x, events)
     }
   } else {

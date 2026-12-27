@@ -1,5 +1,7 @@
 import { Cut, PI, arc, clamp, define, ink, instance, paper, sides, tile, type V } from '../kit.ts'
 import { downGlass, porthole, hatchSight } from '../porthole.ts'
+import { ROOM_LOOK } from '../../../../core/data/room.ts'
+import { ROOM_ART } from '../../../../core/data/roomArt.ts'
 
 /**
  * 2026-12-23: a hatch is found from every side of its pen. Three players of four walked round one, or into it, in the dark: its glow
@@ -42,15 +44,16 @@ function byItsLamp(m: Cut) {
   })
   board(0, back - 0.006, PI, [1, -1])
   for (const s of sides) board(wide * s, -1.45, (s * PI) / 2, [s > 0 ? -1 : 1])
-  // The lamp: a pipe up off the coping, a glass in a cage under a small hat, behind the hinge so that the lid swings up clear of it. Nothing of it
+  // The lamp: a pipe up off the coping, a glass in a cage under a small hat, at the corner of the block, so that the lid goes over clear of it (542). Nothing of it
   // hides the glass from where a person stands.
-  m.beam('#364e54', [0, 1.45, -1.5], [0, 2.62, -1.5], 0.08)
-  m.beam('#364e54', [0, 2.62, -1.53], [0, 2.62, -1.16], 0.07)
+  const x = ROOM_LOOK.hatchLampAside
+  m.beam('#364e54', [x, 1.45, -1.5], [x, 2.62, -1.5], 0.08)
+  m.beam('#364e54', [x, 2.62, -1.53], [x, 2.62, -1.16], 0.07)
   m.surface = tile.interlock
-  m.lathe('#fbfff2', [[2.14, 0.1, 0.1, 0, -1.2], [2.24, 0.18, 0.18, 0, -1.2], [2.5, 0.14, 0.14, 0, -1.2]], 6)
+  m.lathe('#fbfff2', [[2.14, 0.1, 0.1, x, -1.2], [2.24, 0.18, 0.18, x, -1.2], [2.5, 0.14, 0.14, x, -1.2]], 6)
   m.surface = tile.enamel
-  for (const s of sides) m.beam('#364e54', [s * 0.2, 2.12, -1.2], [s * 0.2, 2.52, -1.2], 0.022)
-  m.lathe('#4d6266', [[2.51, 0.25, 0.25, 0, -1.2], [2.62, 0.05, 0.05, 0, -1.2]], 5)
+  for (const s of sides) m.beam('#364e54', [x + s * 0.2, 2.12, -1.2], [x + s * 0.2, 2.52, -1.2], 0.022)
+  m.lathe('#4d6266', [[2.51, 0.25, 0.25, x, -1.2], [2.62, 0.05, 0.05, x, -1.2]], 5)
 }
 
 // The raised back of the manhole gives the porthole a solid angle even
@@ -227,9 +230,9 @@ export default define(
     const handle = wheel.finish(false)
     handle.position.set(0, 0.28, 1.38)
     hinge.add(handle)
-    const a = instance(root, { turn: 1, open: 1 }, (clip, t) => {
+    const a = instance(root, { turn: 1, open: ROOM_ART.lid.over }, (clip, t) => {
       handle.rotation.y = -PI * 1.5 * (clip === 'open' ? 1 : clamp(t))
-      hinge.rotation.x = slope - (clip === 'open' ? 1.91 * clamp(t) : 0)
+      hinge.rotation.x = slope - (clip === 'open' ? 1.91 * Math.min(ROOM_ART.lid.over, Math.max(0, t)) : 0)
     })
     a.setPose('turn', 0)
     return a

@@ -148,7 +148,7 @@ export type RoomEvent =
   /** The hatch opened a hand's width (from the pen, or from below at the ladder's top). */
   | { readonly kind: 'hatchAjar'; readonly hatch: number; readonly at: Vec2 }
   /** You went down its ladder, or came up it. */
-  | { readonly kind: 'hatchDown'; readonly hatch: number; readonly at: Vec2 }
+  | { readonly kind: 'hatchDown'; readonly hatch: number; readonly at: Vec2; /** 540: the first time tonight. */ readonly first?: true }
   | { readonly kind: 'hatchUp'; readonly hatch: number; readonly at: Vec2 }
   /** A keeper's gate swung as you went through it (the clack). */
   | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
@@ -215,6 +215,8 @@ export interface RoomMove {
   readonly since: Tick
   readonly from: Vec2
   readonly to: Vec2
+  /** 540, down: the first time tonight, hand under hand (data/room.ts FIRST_DOWN). */
+  readonly first?: true
 }
 
 /** One zone's state: its room's (its `lever` the seconds the all-clear is wound, its `thrownAt` the tick it was signalled) and what its pens' animals have heard. */
@@ -329,6 +331,8 @@ export interface RoomsNight {
   readonly turns?: { readonly since: Tick; readonly goes?: true }
   /** E, down still, has done something already: held on it opens no gate as well. */
   readonly spent?: true
+  /** 540: he has been down a hatch's ladder tonight. Absent: not. */
+  readonly went?: true
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

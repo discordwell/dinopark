@@ -41,8 +41,12 @@ export const ROOM_ART = {
     rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
-  /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */
-  lid: { ajar: 0.03, seconds: 0.25, swingsAt: 0.4 },
+  /**
+   * The lid's share open: a hand's width, how long it takes to come up to it, and so far with E held on, his weight under it. 542 (2026-12-27, far-11: "went over in half a second and weighs nothing; one hand does it"):
+   * then up in `up` seconds, slower and slower to where it stands on its hinge, `height`; past that it falls over by its own weight in `falls`, till its chain holds it at `over`, and knocks back once by `knock`. Out of
+   * his hand from `lets` on. (1: the 1.91 radians it stood open until then, short of upright, for its lamp was behind it.)
+   */
+  lid: { ajar: 0.03, seconds: 0.25, strains: 0.1, up: 0.7, height: 1.142, falls: 0.3, over: 1.325, knock: 0.045, lets: 0.55 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
   light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85, /** R371: what of these is left with every lamp out. */ dark: 0.2 },
 } as const
