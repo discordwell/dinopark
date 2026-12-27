@@ -40,8 +40,8 @@ import type { Portraits } from './portrait.ts'
 const NURSE: HeartId = 'hatchery'
 /** Pixels the strip's picture gives where there is no room (breedUi.ts `.wantstrip.small`). */
 const STRIP_GIVES = 52
-/** As wide as it is (breedUi.ts .wantstrip). */
-const STRIP_WIDE = 206
+/** As wide as it is (breedUi.ts .wantstrip), and how far over the window's foot it hangs in an area. */
+const STRIP_WIDE = 206, FOOT = 62
 
 export interface BreedHost {
   readonly isle: () => Isle
@@ -197,7 +197,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'coat': return { ...was, coats: toggled(was.coats, d.v as LooksFor['coats'][number]) }
       case 'size': return { ...was, sizes: toggled(was.sizes, d.v as LooksFor['sizes'][number]) }
       case 'pair': { const [a, b] = d.v!.split(',').map(Number) as [number, number], has = was.pairs.some((p) => p[0] === a && p[1] === b); return { ...was, pairs: has ? was.pairs.filter((p) => p[0] !== a || p[1] !== b) : [...was.pairs, [a, b]] } }
-      case 'homes': { const { stay: _, ...rest } = was; return d.v === 'stay' ? { ...rest, stay: true } : rest }
+      case 'homes': { const { homes: _, ...rest } = was; return d.v === 'go' ? { ...rest, homes: true } : rest }
       default: return was
     }
   }
@@ -292,7 +292,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'pin': if (draft && on.act({ do: 'want', want: draft })) { on.sound('ui.pick'); open(null) } break
       case 'unpin': if (on.act({ do: 'want', want: null })) { on.sound('ui.click') } break
       case 'putTogether': if (on.act({ do: 'pair', area: d.area as HeartId, a: Number(d.x), b: Number(d.y) })) { on.sound('island.young', 0.6); on.find({ kind: 'pen', area: d.area as HeartId, pen: Number(d.x) }) } break
-      case 'match': { const area = on.active(), a = Number(d.id), now = readingOf(area)?.brood, mate = (now && pairsNow(now, a)) ?? inSight(area, a).map((o) => (o.at.kind === 'pen' ? o.at.pen : -1))[0]; if (mate !== undefined && mate !== null) open({ kind: 'match', area, a, b: mate }); break }
+      case 'match': { const area = (d.area as HeartId | undefined) ?? on.active(), a = Number(d.id), now = readingOf(area)?.brood, mate = d.mate !== undefined ? Number(d.mate) : (now && pairsNow(now, a)) ?? inSight(area, a).map((o) => (o.at.kind === 'pen' ? o.at.pen : -1))[0]; if (mate !== undefined && mate !== null) open({ kind: 'match', area, a, b: mate }); break }
       case 'mate': if (page?.kind === 'match') { page = { ...page, b: Number(d.id) }; on.sound('ui.click') } break
       case 'pairUp': if (page?.kind === 'match' && on.act({ do: 'pair', area: page.area, a: page.a, b: page.b })) on.sound('island.young', 0.6); break
     }
@@ -540,10 +540,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       // Nor over the sign of an area in the west: the open range's price lay under it (day-3, D95).
       const signs = whole ? [...document.querySelectorAll('.ar .chips .area')].map((a) => a.getBoundingClientRect()).filter((a) => a.left < (8 + STRIP_WIDE) * words() && a.top < innerHeight * 0.65) : []
       const top = whole ? Math.max(62, ...signs.map((a) => Math.round(a.bottom / words()) + 2)) : Math.round(right / words() + 10)
-      strip.style.top = whole ? '' : `${top}px`
-      strip.style.bottom = whole ? '10px' : ''
-      // Under a letter there is less room for it: it ends over the sound's buttons.
-      const most = Math.max(90, Math.round(innerHeight / words()) - top - 62)
+      // It hangs from the window's foot, over the sound's buttons, and only what is over its doors moves (breedUi.ts stripHtml).
+      strip.style.bottom = whole ? '10px' : `${FOOT}px`
+      // Under a letter there is less room for it.
+      const most = Math.max(90, Math.round(innerHeight / words()) - top - FOOT)
       strip.style.maxHeight = `${most}px`
       // Where that is less than it has to say the picture gives way, never the next step.
       if (kept.get(strip) !== stripFor.html || most !== stripFor.most) {
@@ -562,6 +562,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">In ${esc(p.name)}'s place</button>`).join('')
     },
     use: {
+      pages: () => bred().clutches > 0,
       near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
       calls: (c) => calls(isle(), c),
       looks: () => (!mayTell() ? null : bred().looks ? SAY_NURSE.short(bred().looks!, bred().want?.name ?? null, couples()) : SAY_NURSE.every),

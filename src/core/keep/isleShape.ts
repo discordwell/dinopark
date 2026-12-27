@@ -60,7 +60,7 @@ const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(nu
 const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives: maybe(asked) })
 const jar = thing<Jar>({ trait, copy, of: orNull(str) })
 const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
-const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), stay: flag })
+const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), homes: flag })
 const homes = thing<NonNullable<Bred['homes']>>({ sent: list(thing<Home>({ name: orNull(str), species, to: num, day: num })), n: num, word: num })
 const bred = thing<Bred>({
   looks: maybe(orNull(looks)), seen: maybe(list(str)), homes: maybe(homes),

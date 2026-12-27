@@ -36,6 +36,8 @@ export interface YoungUse {
   readonly calls: (c: Clutch) => boolean
   /** On the button to the nurse's card: what he has told her he looks for; null while there have been too few eggs to ask. */
   readonly looks: () => string | null
+  /** Whether two of them have a page together: what may come of them. */
+  readonly pages: () => boolean
 }
 
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
@@ -43,7 +45,8 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
-    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
+    // A row of two opens the page of the two (day-6, D310), once there has been a clutch to know anything of eggs by.
+    return `<button class="brood" ${use.pages() ? `data-b="match" data-area="${a.area.id}" data-id="${x.id}" data-mate="${y.id}"` : `data-a="inspect" data-kind="pen" data-id="${x.id}"`}><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled && use.calls(c)
