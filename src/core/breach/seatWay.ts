@@ -21,7 +21,7 @@ const R = K.rider
 /** The underside of the vault and of a gateway over the floor of his glass, as they are drawn (assets/looks/brochure/tunnel, at half their size); and how near his eyes it may come. */
 const VAULT = { vault: 4.55, gate: 4, over: 0.65 } as const
 /** How high a thing stands that says no height of its own: as high as it is drawn, or as a tree. */
-const topOf = (id: string): number => { const name = /prop(?:\.[a-z-]+)+/.exec(id)?.[0]; return name !== undefined && isAssetName(name) ? assetSpec(name).size[1] : TALL }
+const topOf = (id: string): number => { const name = id.startsWith('way:sign:') ? 'prop.sign.place' : /prop(?:\.[a-z-]+)+/.exec(id)?.[0]; return name !== undefined && isAssetName(name) ? assetSpec(name).size[1] : TALL }
 const TALL = 7
 
 /** Every solid of the night, every floor, the glass and the ground in the room he takes, each once. */
@@ -33,7 +33,7 @@ export function solidsInHisWay(level: BreachLevel, c: CoasterWay): InHisWay[] {
     if (rail.y + 0.05 < ground) tell('ground', rail.y - ground)
     for (const s of collidersIn(set, { min: { x: mid.x - 1, z: mid.z - 1 }, max: { x: mid.x + 1, z: mid.z + 1 } }, (q) => (q.blocksMove || q.blocksSight) && !q.id.startsWith('glass:'))) {
       const { from, to } = s.band ?? { from: -Infinity, to: ground + topOf(s.id) }
-      if (to < low.y || from > high.y) continue
+      if (Math.min(to, s.top ?? Infinity) < low.y || from > high.y) continue
       const off = signedDistance(s.shape, mid).distance - R.wide
       if (off < 0) tell(s.id, off)
     }

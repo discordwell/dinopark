@@ -34,6 +34,7 @@ import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import type { HeartId } from '../data/areas.ts'
 import type { SirenPlace } from '../data/sirens.ts'
 import { layZones } from './zones.ts'
+import { railsNear } from './coasters.ts'
 import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame, gateParted } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
@@ -124,7 +125,9 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
     return true
   }
   const clear = (p: Vec2): boolean => cellOfWorld(p, m) !== null && solid.every((c) => signedDistance(c.shape, p).distance > PLACE_SIGNS.clearMetres) &&
-    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p)
+    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p) &&
+    // R438: nor where a train of his comes by at its height.
+    !railsNear(level, park, p, half + 1.2, PLACE_SIGNS.board.y.airfield + 3)
   const out = PLACE_SIGNS.airfieldOut.map((z) => onThing(apron, along, [0, z]))
   const signs = PLACE_SIGNS.names === null ? undefined : [
     { place: 'airfield' as const, at: out.find(clear) ?? out[out.length - 1]!, yaw: along },

@@ -6,6 +6,8 @@
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
 import { assetSpec } from '../../contract/asset-names.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Aloft, Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
@@ -19,7 +21,7 @@ import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { add, distance, dot, normalize, scale, sub, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
-import { cellOfWorld } from '../ids.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { STRIP_LAPS } from '../../level/built.ts'
 import { OUT, stairSolids } from './cableways.ts'
 
@@ -131,8 +133,15 @@ function isFree(level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p
 /** The same, or a ridge of the site's own: where the land may be laid low under the rails. */
 const mayLieLow = (level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p: Vec2): boolean => { const c = cellOfWorld(p, level.cellWorldMetres); return isFree(level, park, pens, p) || (c !== null && park.terrain[c] === 'ridge' && !pens.has(c)) }
 
+const lying = new WeakMap<OwnCoaster, Rails['path']>()
+/** The rails of one of them at the heights they have tonight, down in its glass too. */
+function liesTonight(park: Coasters, o: OwnCoaster): Rails['path'] {
+  let path = lying.get(o)
+  if (path === undefined) lying.set(o, (path = railsOf(o, (park.own?.tunnels ?? []).filter((t) => t.ride === o.id))))
+  return path
+}
 /** R438: whether a leg that goes up at `p` to the rails `m` metres along, `y` high, stands in the way of a train where the track (`mine`, as it lies tonight), or another of his, passes lower. */
-const inTheWay = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): boolean => (park.coasters ?? []).some((o) => (o === of ? mine : o.path.map((q) => ({ ...q, y: K.high * q.y + K.over }))).some((a, i, path) => {
+const inTheWay = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): boolean => (park.coasters ?? []).some((o) => (o === of ? mine : liesTonight(park, o)).some((a, i, path) => {
   const b = path[i + 1], off = Math.abs(a.m - m)
   if (b === undefined || Math.min(a.y, b.y) > y - 0.3 || (o === of && Math.min(off, of.long - off) < 7)) return false
   const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / Math.max(1e-9, dot(d, d))))
@@ -243,6 +252,29 @@ export const railsNear = (level: BreachLevel, park: ParkState, at: Vec2, by: num
   return path.some((p, i) => { const q = path[(i + 1) % path.length]!, d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d)))); return Math.min(p.y, q.y) < under && distance(at, add(p, scale(d, t))) < by })
 })
 
+/** R438: the same of a night whose coasters are laid: whether something `wide` metres round its middle and `tall` over the ground there would be in the room of whoever sits in a train. */
+export function inTheTrainsRoom(level: BreachLevel, at: Vec2, wide: number, tall: number): boolean {
+  const own = level.own?.coasters ?? [], by = wide + K.rider.wide
+  if (own.length === 0) return false
+  const y = groundAt(level, at)
+  return own.some(({ path }) => path.some((p, i) => {
+    const q = path[(i + 1) % path.length]!, d = sub(q, p)
+    if (Math.min(p.y, q.y) + K.rider.from > y + tall || Math.max(p.y, q.y) + K.rider.to < y) return false
+    return distance(at, add(p, scale(d, Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d))))))) < by
+  }))
+}
+/**
+ * R438: a night's cut less each rock his rails would go through. By day a rock is six metres high and a track goes over it (LINE.ridgeM); by night the same rock is half as high again (houses/props.ts `crag`), and the track lies lower.
+ */
+export function withoutRocks(act: BreachAct): BreachAct {
+  const { level, park } = act, through = (park.stands ?? []).filter((s) => s.what === 'crag' && s.cells.some((c) => railsNear(level, park, cellCentreWorld(c as SiteCell, level.cellWorldMetres), ROCK.wide, ROCK.high)))
+  if (through.length === 0) return act
+  const gone = new Set(through.map((s) => `stand:${s.key}`))
+  return { ...act, park: { ...park, stands: park.stands!.filter((s) => !through.includes(s)) }, level: { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !gone.has(c.id)) } } }
+}
+/** As far as such a rock reaches from the middle of its square, with an arm's length more; and its top, on whatever rise it stands. */
+const ROCK = { wide: 10.3, high: 14 } as const
+
 /**
  * R438: the land with nothing of its own left where a train of his comes through: a lamp, a sign, a sunshade, a bush, a boulder that by day stood under rails higher than tonight's. Whoever sits in the train has an arm's length free about him.
  */
@@ -259,7 +291,7 @@ export function clearOfTrains(level: BreachLevel, park: ParkState, land: LandLev
   }
   const along = (at: Vec2, half: number, yaw: number): Vec2[] => (half === 0 ? [at] : [-1, -0.5, 0, 0.5, 1].map((k) => ({ x: at.x + exact.cos(yaw) * half * k, z: at.z - exact.sin(yaw) * half * k })))
   const stands = land.stands.filter((s) => s.kind === 'mark' || s.kind === 'place' || !along(s.at, s.half ?? 0, s.yaw).some((p) => struck(p, s.radius, s.top)))
-  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 0.7, assetSpec('prop.lamp').size[1]))
+  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h + 0.6) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 0.7, assetSpec('prop.lamp').size[1]))
   return stands.length === land.stands.length && things.length === land.things.length && lamps.length === land.lamps.length ? land : { ...land, stands, things, lamps }
 }
 
@@ -328,9 +360,11 @@ export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState
     return [{ ...q, ground }]
   })
   const n = of.trains.length, stands = of.trains.map((m, k) => (k === 0 ? K.front : m))
+  // Rails that lie lower than a leg's own foot need none: it would stand beside whoever comes by in the train.
+  const needed = (q: Bent): boolean => onRails(s, q.m).y + K.rider.from >= q.ground + K.foot.high + 0.2
   return {
     of, path: s.path, long: s.long, station: stopOf(s, groundAt(level, s.at)), walk: s.walk, top: s.top, ladders: [s.back, ...(s.down === null ? [] : [s.down])],
-    bents: [...main, ...between].sort((a, b) => a.m - b.m), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front), ride: roundOf(s, K.front, s.long + K.front), falls: largestFall(s),
+    bents: [...main, ...between].filter(needed).sort((a, b) => a.m - b.m), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front), ride: roundOf(s, K.front, s.long + K.front), falls: largestFall(s),
   }
 }
 

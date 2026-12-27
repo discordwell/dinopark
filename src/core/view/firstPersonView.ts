@@ -105,6 +105,7 @@ import { bigWatches, bitesSeen, footLamp, inTheTrainsLamps, lookedFor, ridesSeat
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
+import { inTheTrainsRoom } from '../breach/coasters.ts'
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
@@ -600,7 +601,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const named = level.way
   // R214: nor anything it lays for the look in the town gate's way (gateWay.ts), the paving and the forest's trees apart.
   const inGatesWay = (e: EntityView): boolean => named !== undefined && !e.asset.startsWith('ground.') && !e.key.startsWith('tree:') && entityReach(e).some((p) => inTheGatesWay(named, p))
-  out.push(...glassGaps(level, dressLevel(level, park)).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
+  // R438: nor what is thrown about there on his rails.
+  const onRails = (e: EntityView): boolean => e.key.startsWith('wreck:') && inTheTrainsRoom(level, e.at, 1, assetSpec(e.asset).size[1])
+  out.push(...glassGaps(level, dressLevel(level, park)).filter((e) => !inGatesWay(e) && !onRails(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue

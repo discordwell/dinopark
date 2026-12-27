@@ -49,7 +49,7 @@ import { cableTops, withCableways, withPostsOf } from './cableways.ts'
 import { withLift } from './liftLine.ts'
 import { withFreeSeats } from './seatWay.ts'
 import { WAY_OF } from '../data/waysIn.ts'
-import { clearOfTrains, clearWalks, railTops, withCoasters } from './coasters.ts'
+import { clearOfTrains, clearWalks, railTops, withCoasters, withoutRocks } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 import { withDecks } from './decks.ts'
 import { withStiles } from './stiles.ts'
@@ -137,15 +137,16 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
 }
 
 /** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
-export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act, heartOf(act.level, act.park)).tall.land
+export const landUnder = (cut: BreachAct): LandLevel | undefined => { const act = withoutRocks(cut); return laidOut(act, heartOf(act.level, act.park)).tall.land }
 /** The hatches of a night on a cut and nothing else of it, for the day to show (areas/hatches.ts): they are chosen before any ground is dug. `stalled` false: a night in which none of his is brought to a stall. */
-export function hatchesUnder(act: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
-  const heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
+export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
+  const act = withoutRocks(cut), heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
   return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.hatches)
 }
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park), how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
+export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
+  const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
   // 354: only an area's gate on the journey has its lit name.
   const { roomed, tall: laid } = laidOut(act, heart, how), over = how?.his === undefined ? laid : whoWalks(laid, how.his, how.hall), bare = how === undefined ? over : withStiles(over), tall = withTide(withFinds(bare, how?.finds ?? []))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
