@@ -17,7 +17,7 @@ const say = (line: string, after: number, at: SoundCue['at'] = null): SoundCue =
 /** 453: what holds an area's gate, as he puts it together: after the radio has told him that nobody flies tonight, or with his hand on the locked gate. */
 export const HELD_BY = { radio: ['you.roads', 'you.gates', 'you.below', 'you.pen'], gate: ['you.shut', 'you.below', 'you.pen'] } as const
 /** Its pieces one after another, each a line of its own that waits, is broken off and taken up again by itself. */
-function findsOut(pieces: readonly string[]): SoundCue[] {
+export function findsOut(pieces: readonly string[]): SoundCue[] {
   let t: number = SPEECH.heldAfter
   const rests = SPEECH.thinks.slice(-(pieces.length - 1))
   return pieces.map((line, i) => { const cue = say(line, t); t += secondsOf(line) + (rests[i] ?? 0); return cue })
@@ -71,7 +71,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         out.push(say('you.room', SPEECH.letGoAfter))
         break
       case 'gateStill':
-        out.push(...(act.journey === undefined ? [say('you.locked', SPEECH.heldAfter)] : findsOut(HELD_BY.gate)))
+        // 475: the whole of it is said once a night. At the landing's own gate, who was told at the airfield says what he has his hand on; in the areas after it he knows, and its chain rattles and that is all.
+        if (act.journey === undefined) out.push(say('you.locked', SPEECH.heldAfter))
+        else if (act.journey.done.length === 0) out.push(say('you.shut', SPEECH.heldAfter))
         break
       case 'hurt':
         if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))

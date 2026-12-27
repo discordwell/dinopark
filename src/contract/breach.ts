@@ -649,6 +649,8 @@ export interface BreachState extends BreachSnapshot {
   /** R377: how `BreachLevel.passing` goes. Absent: not yet, or it has none. */
   readonly passed?: PassingNight
   readonly part?: JeepWant
+  /** 454: when he took it up: he has it before his eyes for a moment, as all that he takes. Absent: he has none, or since before 2026-12-27. */
+  readonly partAt?: Tick
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */

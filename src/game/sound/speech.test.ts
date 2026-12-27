@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installNullAudio, NullContext } from '../../../tools/sound/nullAudio.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { secondsOf, SPEECH_SOUND } from '../../core/data/speech.ts'
+import { findsOut, HELD_BY } from '../../core/view/speech.ts'
 import { createEngine } from './engine.ts'
 import type { HeardAnimal, SoundScene } from './scene.ts'
 
@@ -83,6 +84,13 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(said.map((s) => s.key)).toEqual(['voice.say:you.lockdown', 'voice.say:you.lockdown:stop', 'voice.say:you.lockdown'])
     expect(said[1]!.at).toBeLessThan(2.1)
     expect(said[2]!.at).toBeGreaterThan(6)
+  })
+
+  // far-10, 2026-12-27: "A RULE READ OUT", and begun again from the start when he had bumped into something. It is said in pieces now, and only the piece that was broken off is said over.
+  it('takes up what holds the gates where it was broken off, and not from the start', async () => {
+    const cues = findsOut(HELD_BY.radio).map((c): [number, SoundCue] => [1, c]), into = 1 + (cues[1]![1].after ?? 0) + 1
+    const said = await heard(40, (t) => (t > into && t < into + 3 ? [raptor(-9)] : []), cues)
+    expect(said.map((s) => s.key.replace('voice.say:', ''))).toEqual(['you.roads', 'you.gates', 'you.gates:stop', 'you.gates', 'you.below', 'you.pen'])
   })
 
   // far-3, 1251 to 1261: "One more like that and I am dead": one more came, a man took it, and the line was begun again.

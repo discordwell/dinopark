@@ -149,9 +149,9 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (b.player.jeep === undefined) {
     if (!pressed || use === null) return b
     const n = b.jeeps![use.id]!
-    if (use.does === 'part') { say(use.id, 'part', use.at); return { ...b, part: road.jeeps[use.id]!.wants!.what } }
+    if (use.does === 'part') { say(use.id, 'part', use.at); return { ...b, part: road.jeeps[use.id]!.wants!.what, partAt: b.tick } }
     if (use.does === 'fits') {
-      const { part: _p, ...rest } = b, { flat: _f, ...mended } = n
+      const { part: _p, partAt: _at, ...rest } = b, { flat: _f, ...mended } = n
       b = rest
       set(use.id, { ...mended, has: true })
       say(use.id, 'fits')

@@ -7,6 +7,7 @@ import type { IslePaper } from '../../contract/paper.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { AREAS, TOWN, type HeartId } from '../data/areas.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
+import { WAY_OF } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const known = new WeakMap<Journey['areas'], IslePaper>()
@@ -14,7 +15,10 @@ const known = new WeakMap<Journey['areas'], IslePaper>()
 export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns'>): IslePaper {
   let sheet = known.get(j.areas)
   if (sheet === undefined) known.set(j.areas, (sheet = {
-    areas: AREAS.map((a) => ({ id: a.id, name: a.name, at: { x: a.x, z: a.z }, land: a.land, own: j.owns.includes(a.id as HeartId), hall: j.areas.includes(a.id as HeartId) })),
+    areas: AREAS.map((a) => {
+      const id = a.id as HeartId, hall = j.areas.includes(id), way = hall ? WAY_OF[id] : undefined
+      return { id: a.id, name: a.name, at: { x: a.x, z: a.z }, land: a.land, own: j.owns.includes(id), hall, ...(way === undefined ? {} : { way }) }
+    }),
     size: { x: 720, z: 480 }, roads: ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))), town: { x: TOWN.x, z: TOWN.z },
   }))
   return sheet

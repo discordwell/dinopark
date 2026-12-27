@@ -11,7 +11,7 @@ import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
 import { INK, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { gate, hatch, outline, shapeOf, stand } from './brochure/marks.ts'
 import { boxesOf } from './labels.ts'
-import { cross, line, ring, type Guess } from './ink.ts'
+import { cross, line, ring, sketch, type Guess } from './ink.ts'
 import { drawKit, scatter, type Box, type PrintedThing, type PrintedWord, type SheetContext, type SheetDrawing } from './sheet.ts'
 import { landscape, symbol, village } from './islandLand.ts'
 
@@ -200,6 +200,15 @@ function wheel(ctx: Ctx, [x, y]: Point, r: number): Box {
   ctx.fillStyle = INK.cream
   ctx.fill()
   return hatch(ctx, [x, y], r)
+}
+
+/** R414: a hall with a way of its own has no printed wheel, but a clearing for what his pen draws there. */
+function bare(ctx: Ctx, [x, y]: Point, r: number): Box {
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, 2 * Math.PI)
+  ctx.fillStyle = INK.cream
+  ctx.fill()
+  return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
 
 /** A picture is centred in its clearing. Measure its projected height too,
@@ -476,7 +485,7 @@ export const islandSheet = (isle: IslePaper): SheetDrawing => ({
       const key = 'area:' + a.id
       const pic = a.own ? heart(c, a) : undefined
       if (pic) things.push({ key, what: 'building', box: pic })
-      if (a.hall) things.push({ key, what: 'hatch', box: wheel(ctx, hallAt(a), 13) })
+      if (a.hall) things.push({ key, what: 'hatch', box: a.way === undefined ? wheel(ctx, hallAt(a), 13) : bare(ctx, hallAt(a), 18) })
       const { set, box } = caption(ctx, a)
       words.push({ of: key, text: a.name, box: say(ctx, set, box.x, box.y) })
     }
@@ -566,7 +575,9 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
   for (const a of halls) {
     const [x, y] = hallAt(a),
       struck = done.includes(a.id)
-    ring(ctx, x, y, 21.5, a.at.x + a.at.z, struck)
+    // R414: what way leads down to it, where that is no pen's hatch.
+    if (a.way !== undefined) sketch(ctx, x, y, 14.5, a.way, a.at.x + 3 * a.at.z, struck)
+    ring(ctx, x, y, a.way === undefined ? 21.5 : 23.5, a.at.x + a.at.z, struck)
     if (struck) cross(ctx, x, y, 19, a.at.x)
   }
   ctx.restore()

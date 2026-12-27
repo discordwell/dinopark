@@ -5,7 +5,8 @@
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
 //           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
-//   --one=KIND[ --off=9]  one hunter of that kind so far before him and nobody else
+//   --map   with the paper held up before him: on a road the island's sheet
+//   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -100,7 +101,7 @@ else {
   await driveBuild(3600, async (page, url) => {
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
-    await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
+    if (!flags.has('map')) await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const [i, spec] of eyes.entries()) {
       let eye: Eye
       try { eye = eyeOf(spec) } catch { console.log(`${i} ${spec}: none here`); continue }
@@ -113,6 +114,7 @@ else {
       // The boards' letters are the map's own type, fetched as it is.
       await page.waitForTimeout(1500)
       await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
+      if (flags.has('map')) await page.evaluate(() => { window.__dino!.act({ hold: { map: true } }); for (let k = 0; k < 30; k++) window.__dino!.step(0.1) })
       await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
       const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
       console.log(`${i} ${spec} at ${eye.x.toFixed(1)},${eye.z.toFixed(1)}: calls ${cost?.calls} triangles ${cost?.triangles}`)

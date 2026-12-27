@@ -71,6 +71,37 @@ export function ring(ctx: Ctx, x: number, y: number, r: number, seed: number, ol
   pen(ctx, loops(x, y, r, 2.4, seed), 2.6)
   ctx.globalAlpha = 1
 }
+/**
+ * R414 (2026-12-27; far-10 at the first crossroads, three rings alike on the island's sheet: "I GROANED: the same task three more times"): what an area's own way down to its hall is, as he draws it: the
+ * picture its boards have (assets/looks/brochure/ways/a-signs.ts), in a few strokes of the pen. Each a line through points of a square from -1 to 1, down the sheet; `shut` ones end where they begin.
+ */
+const round = (x: number, y: number, rx: number, ry: number, from = 0, to = 2 * Math.PI, n = 16): Point[] => Array.from({ length: n + 1 }, (_, i): Point => { const a = from + ((to - from) * i) / n; return [x + rx * Math.cos(a), y + ry * Math.sin(a)] })
+const SKETCHES: Readonly<Record<string, readonly (readonly Point[])[]>> = {
+  // A sack on its way down the chute, and what came down before it.
+  feed: [
+    [[-1, -0.12], [0.62, 0.62]], [[0.34, 0.86], [0.5, 0.6], [0.72, 0.52], [0.92, 0.66], [1, 0.86], [0.34, 0.86]],
+    [[-0.66, -0.06], [-0.74, -0.42], [-0.5, -0.72], [-0.2, -0.72], [0.12, -0.42], [0.16, -0.02], [-0.02, 0.24], [-0.36, 0.16], [-0.66, -0.06]],
+    [[-0.5, -0.74], [-0.66, -0.98], [-0.42, -0.9], [-0.22, -1], [-0.2, -0.74]], [[-0.62, -0.26], [0.1, -0.2]],
+  ],
+  // An egg in a nest.
+  nest: [round(0, -0.24, 0.36, 0.52), round(0, -0.12, 0.98, 0.86, 0.12 * Math.PI, 0.88 * Math.PI), round(0, -0.3, 0.92, 0.72, 0.16 * Math.PI, 0.84 * Math.PI), [[-0.98, 0.06], [-0.62, 0.36]], [[0.98, 0.02], [0.6, 0.4]], [[-0.3, 0.72], [0.34, 0.6]]],
+  // A net, and a wing in it.
+  nets: [
+    ...[-0.9, -0.3, 0.3, 0.9].flatMap((k): Point[][] => [[[k - 0.42, -0.95], [k + 0.42, 0.95]], [[k + 0.42, -0.95], [k - 0.42, 0.95]]]),
+    [[-0.8, 0.42], [-0.26, -0.5], [0.12, -0.66], [0.84, -0.2], [0.5, -0.06], [0.34, 0.22], [0.12, 0.06], [-0.12, 0.36], [-0.36, 0.18], [-0.8, 0.42]], [[-0.66, 0.3], [0.1, -0.5]], [[-0.42, 0.12], [0.62, -0.18]],
+  ],
+  // A cabin on its cable, over a hill.
+  cable: [[[-1, -0.5], [1, -0.86]], [[0, -0.68], [0, -0.28]], [[-0.42, -0.28], [0.42, -0.28], [0.36, 0.3], [-0.36, 0.3], [-0.42, -0.28]], [[-0.4, 0], [0.4, 0]], [[-1, 0.92], [-0.42, 0.62], [0.1, 0.9], [0.62, 0.52], [1, 0.8]]],
+}
+/** Whether he has a picture of that way. */
+export const sketched = (way: string): boolean => way in SKETCHES
+/** It, `s` from its middle to its edges; `old` as a ring's. */
+export function sketch(ctx: Ctx, x: number, y: number, s: number, way: string, seed: number, old: boolean): void {
+  const next = scatter(seed), by = (): number => (next() - 0.5) * 1.1
+  ctx.globalAlpha = old ? INKED.doneShare : 1
+  for (const l of SKETCHES[way] ?? []) pen(ctx, l.map(([a, b]): Point => [x + a * s + by(), y + b * s + by()]), way === 'nets' && l.length === 2 ? 1.2 : 2.1)
+  ctx.globalAlpha = 1
+}
 /** A cross through one that is done. */
 export function cross(ctx: Ctx, x: number, y: number, s: number, seed: number): void {
   const next = scatter(seed), by = (): number => (next() - 0.5) * 3
