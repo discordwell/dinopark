@@ -541,10 +541,10 @@ export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3
 /**
  * R422: once he has built so many resorts and bought larger planes so often, the hotel manager asks whether he shall see to the seats and the beds; told "later", again after `laterDays`.
  * He orders larger planes once so many have a bed and no seat (`seats`): when they had to bring their price back within twelve days first, everybody who played by rule ended a tenth
- * poorer, for it is the next resort they are bought for. What he orders and what he offers leaves the next of the day's bills in the purse and `keepsM` over it. He speaks of one more resort once so
+ * poorer, for it is the next resort they are bought for. Their bill stands from the dawn and is paid at `hour`: most of the morning's money is in, and the plane that lands next is a larger one. What he orders and what he offers leaves the next of the day's bills in the purse and `keepsM` over it. He speaks of one more resort once so
  * large a share of its beds would be slept in (`fills`), looks at so many places in each area for it, and does not speak of it again for `leftDays` when it was not wanted. [tools/areas/host.ts]
  */
-export const HOST = { resorts: 3, planes: 2, laterDays: 3, seats: 4, keepsM: 10, leftDays: 2, fills: 0.3, looks: 30 } as const
+export const HOST = { resorts: 3, planes: 2, laterDays: 3, seats: 1, hour: 12, keepsM: 10, leftDays: 2, fills: 0.3, looks: 30 } as const
 /**
  * R408: the hours of an afternoon in which one of them stands at a stone or a wreath, and those of the evening for one who works alone; for so many days every day, after that every so many.
  * R412, `hunt`: ticks after an escape is over till the truck is back at their door, and with a road between.

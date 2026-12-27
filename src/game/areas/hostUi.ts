@@ -8,7 +8,7 @@ import { hostSees, planesDueM } from '../../core/areas/host.ts'
 import { findOffer, maySpeakOfBeds, newResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
 import { OUT_OF_HEARING, readIsle, type AreaReading, type ResortReading } from '../../core/areas/reading.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
-import { ISLE_DAY, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
+import { HOST, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { OfferView } from '../../core/view/runView.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { HEAD, WINDOWS } from './areasWords.ts'
@@ -24,8 +24,8 @@ export const SAY_HOST = {
   title: 'Beds and seats', me: 'I count them', him: 'The hotel manager',
   stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come. ${rooms} rooms, ${seats} seats.`,
   /** Among the bills, from the dawn on until it is paid; and said that morning. */
-  bill: `Larger planes at ${ISLE_DAY.pays[0]}:00`,
-  ordered: (seats: number, m: number): string => `I have ordered larger planes, with ${seats} seats. ${money(m)}, at ${ISLE_DAY.pays[0]}:00, with the other bills.`,
+  bill: `Larger planes at ${HOST.hour}:00`,
+  ordered: (seats: number, m: number): string => `I have ordered larger planes, with ${seats} seats. ${money(m)}, at ${HOST.hour}:00. The bill lies with the others.`,
   landed: (seats: number): string => `The larger planes are here: ${seats} seats, and already a quarrel over the windows.`,
   notNow: 'I have sent the larger planes home again. The money was needed elsewhere.',
   /** His row while beds are wanting. */
@@ -82,7 +82,7 @@ export const SAY_ROOMS = {
   guns: (n: number): string => `The guns keep ${n} rooms empty. Moved out of their noise, off the red ground, it fills.`,
   voice: (name: string, n: number, off: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}, from ${off === 0 ? 'right beside it' : off === 1 ? 'one square off' : `${off} squares off`}. With ${OUT_OF_HEARING} squares between them nobody would hear it.`,
   goTo: (name: string): string => `Go to ${name}`,
-  spotters: 'Let to people who love planes, at half the price. They write down every one of them at breakfast.',
+  spotters: 'Let to people who love planes, at half the price. At breakfast they write down every plane that lands.',
   let: 'Let it to people who love planes', back: 'Let it as before',
   /** Under the button: what it would do. */
   would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a day`,

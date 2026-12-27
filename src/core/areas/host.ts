@@ -14,7 +14,7 @@ export interface Host {
   readonly says: 'asks' | 'later' | 'yes' | 'no'
   /** The island's day on which that was said. */
   readonly on: number
-  /** Larger planes are ordered: their bill is paid with the first of today's. */
+  /** Larger planes are ordered: their bill is paid today. */
   readonly planes?: true
   /** The day he was last told that an offered resort is not wanted. */
   readonly left?: number
@@ -74,7 +74,7 @@ export function hostDawn(isle: Isle): Isle {
   return orders === (host.planes === true) ? isle : { ...isle, host: orders ? { ...host, planes: true } : unordered(host) }
 }
 
-/** The hour of the first bills, once they are paid: the planes too, if they are wanted still and the money is still there. */
+/** The hour of that bill (HOST.hour): paid if they are wanted still and the money is still there. */
 export function hostPays(isle: Isle): Passed {
   const { host } = isle
   if (!host?.planes) return { isle, happened: [] }

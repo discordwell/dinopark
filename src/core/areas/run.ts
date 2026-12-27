@@ -7,7 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
-import { HATCHERY, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
+import { HATCHERY, HOST, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -140,7 +140,7 @@ export function tickIsle(r: IsleRun): void {
   if (t === OPEN_TICKS) dusk(r)
   const due = PAYS.includes(t) ? 1 / PAYS.length : 0
   if (due) moves(r, -heldFor(r.isle) * due)
-  if (t === PAYS[0]) take(r, hostPays(r.isle))
+  if (t === HOST_PAYS) take(r, hostPays(r.isle))
   walked(r)
   const read = readIsle(r.isle)
   let m = 0
@@ -162,6 +162,7 @@ const GUNS = tickAt(ISLE_DAY.guns)
 const WRITES = tickAt(LOST.hour)
 const BROODS: ReadonlySet<number> = new Set(HATCHERY.hours.map(tickAt))
 const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
+const HOST_PAYS = tickAt(HOST.hour)
 
 /** What goes out next today for keepers, the lease and the bank, $M, and at what hour; null once the day is paid for. */
 export function billsNext(r: IsleRun): { readonly hour: number; readonly m: number } | null {

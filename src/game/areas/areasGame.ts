@@ -575,7 +575,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       case 'planes':
         if (h.paidM !== null) { float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, moneyDelta(-h.paidM), false); sound('build.resort') }
-        say('landing', h.paidM === null ? SAY_HOST.notNow : SAY_HOST.landed(h.seats), 7)
+        if (h.paidM !== null) say('landing', SAY_HOST.landed(h.seats), 7)
+        // Not every day anew while he spends it as fast as it comes in.
+        else once(`planesBack:${Math.floor(r.isle.day / 4)}`, 'landing', SAY_HOST.notNow, 7)
         break
       case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break

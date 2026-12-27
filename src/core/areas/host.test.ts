@@ -1,6 +1,6 @@
 /** The hotel manager and the bookkeeping of beds and seats (R422): twelve hours in, "want / rooms / seats, five clicks and a look for windows" at each new resort (day-6). */
 import { describe, expect, it } from 'vitest'
-import { HOST, ISLE_DAY, PLANES, RESORT } from '../data/areas.ts'
+import { HOST, PLANES, RESORT } from '../data/areas.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
@@ -67,13 +67,13 @@ describe('the hotel manager asks', () => {
 })
 
 describe('larger planes', () => {
-  it('are ordered at dawn where the seats hold people back, stand among the bills all morning and are paid with the first of them', () => {
+  it('are ordered at dawn where the seats hold people back, stand among the bills all morning and are paid at noon', () => {
     expect(readIsle(FULL).heldBy).toBe('seats')
     const r = nextMorning(FULL), { day } = r.isle
     expect(planesDueM(r.isle)).toBe(PLANES.bigger[0]!.priceM)
-    until(r, ISLE_DAY.pays[0]! - 1)
+    until(r, HOST.hour - 1)
     expect([r.isle.planes, planesDueM(r.isle), r.isle.day]).toEqual([0, PLANES.bigger[0]!.priceM, day])
-    const before = r.isle.cashM, happened = until(r, ISLE_DAY.pays[0]! + 0.5)
+    const before = r.isle.cashM, happened = until(r, HOST.hour + 0.5)
     expect(r.isle.planes).toBe(1)
     expect(planesDueM(r.isle)).toBeNull()
     expect(happened.filter((h) => h.kind === 'planes')).toEqual([expect.objectContaining({ seats: PLANES.bigger[0]!.seats, paidM: PLANES.bigger[0]!.priceM })])
@@ -90,7 +90,7 @@ describe('larger planes', () => {
     const bought: number[] = []
     for (const cashM of [-8, 0, 5, 10, 15, 20, 30, 45]) {
       const r = nextMorning(FULL, cashM)
-      until(r, ISLE_DAY.pays[0]! + 0.02)
+      until(r, HOST.hour + 0.02)
       expect(r.isle.loanM).toBe(0)
       if (r.isle.planes) { bought.push(cashM); expect(r.isle.cashM, `${cashM} at dawn`).toBeGreaterThanOrEqual(hostKeepsM(r.isle) - 1) }
     }
@@ -100,7 +100,7 @@ describe('larger planes', () => {
   it('are let go when the money went elsewhere in the meantime, and that is said', () => {
     const r = nextMorning(FULL)
     expect(planesDueM(r.isle)).not.toBeNull()
-    until(r, ISLE_DAY.pays[0]! - 0.1)
+    until(r, HOST.hour - 0.1)
     r.isle = { ...r.isle, cashM: 12 }
     const happened = until(r, 15)
     expect(happened.some((h) => h.kind === 'planes' && h.paidM === null)).toBe(true)
