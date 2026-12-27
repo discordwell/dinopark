@@ -8,7 +8,7 @@ import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import type { Hunt } from '../../core/areas/crew.ts'
 import type { FbPiece } from '../../core/frontback/park.ts'
 import { spotUnder } from '../../core/frontback/pieces.ts'
-import { DAY_TICKS, tickAt } from '../../core/running/clock.ts'
+import { MONTH_TICKS, months } from '../../core/running/clock.ts'
 import { createCrewWalk } from './crewWalk.ts'
 import { beforeDoor, inSight, stands } from '../running/standing.ts'
 
@@ -17,7 +17,7 @@ const kind = Array.from({ length: N }, (_, c) => (c % W === 12 && Math.floor(c /
 const house = (id: number, k: string, x: number) => ({ id, kind: k, corner: 5 * W + x, turn: 'south', armoury: false, weapons: 0 })
 const site = { kind, terrain: new Array(N).fill('grass'), decor: [], buildings: [house(1, 'yard', 3), house(2, 'control', 20)], fallen: [{ name: 'Okafor', building: 2 }] } as unknown as FbPark
 const isle = { day: 10, areas: [{ id: 'landing', site }], crew: { day: 9, men: ['Reyes', 'Dana'].map((name) => ({ name, post: { area: 'landing', building: 1 } })), lost: [{ name: 'Okafor', how: 'fell' }] } } as unknown as Isle
-const at_ = (hour: number): number => 10 * DAY_TICKS + tickAt(hour), NOON = at_(CREW.visits.from - 1), LATER = at_(CREW.visits.from + 1)
+const at_ = (share: number): number => 10 * MONTH_TICKS + months(share), NOON = at_(CREW.visits.from - 0.1), LATER = at_(CREW.visits.from + 0.1)
 
 describe('the way on foot', () => {
   it('goes round what is no ground to walk on', () => {

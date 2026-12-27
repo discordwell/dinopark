@@ -11,12 +11,12 @@ import { spotAt } from '../frontback/pieces.ts'
 import { CAME_TO_SEE, DUSK_FILM, PARTY_ASKS, PARTY_COSTS, PARTY_ENDS, PARTY_FROM, PARTY_SHORT, PARTY_STATUE } from '../view/partyWords.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaAct, landIsle } from './acts.ts'
-import { letterDawn, lettersMet } from './day.ts'
+import { letterComes, lettersMet, recordComes } from './day.ts'
 import { missingOf, partySees, seenSo, standing, statueFor, statueShort, wroteAs } from './parties.ts'
 import { partyComes, partyNoon, wayTo } from './partyAsks.ts'
 import { playIsle } from './play.ts'
 import { createRng } from '../rng.ts'
-import { DAY_TICKS } from '../running/clock.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
 import { goodLine } from '../running/lineBuilders.ts'
 import { actOn, startIsle, tickIsle, type IsleRun } from './run.ts'
 import { ridePast, setBy } from './setBy.ts'
@@ -24,25 +24,26 @@ import { lent } from './site.ts'
 import { letterNow, type Isle, type Party, type Said } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-/** An island of five days with a purse, on whose animals the letters are tried. */
+/** An island of five months with a purse, on whose animals the letters are tried. */
 let built: Isle | null = null
 const isle5 = (): Isle => (built ??= { ...playIsle(3, landingZoo(3), 'sensible', 5).isle, cashM: 900, party: undefined as never })
 const bare = (i: Isle): Isle => { const { party: _, ...rest } = i; return rest }
 
 describe('letters that count guests', () => {
-  /** The days, from 1, on which a letter that counts guests is opened, where each is met on the day it comes and so many more are here every day. */
+  /** The months, from 1, in which a letter that counts guests is opened, where each is met in the month it comes and so many more are here every month. */
   const opened = (aDay: number): { readonly day: number; readonly id: string }[] => {
     let isle: Isle = landIsle(3, landingZoo(3))
     const out: { day: number; id: string }[] = [{ day: 1, id: letterNow(isle)!.id }]
     for (let day = 1; day < 40; day++) {
       isle = { ...isle, guests: 9999 }
-      if (letterNow(isle)) isle = lettersMet(isle).isle
-      isle = letterDawn({ ...isle, day, guests: aDay * day })
+      if (letterNow(isle)) isle = lettersMet(isle, day * MONTH_TICKS - 500).isle
+      isle = { ...isle, day, guests: aDay * day }
+      isle = recordComes(letterComes(isle, day * MONTH_TICKS), day * MONTH_TICKS)
       if (letterNow(isle) && isle.letter.from === day) out.push({ day: day + 1, id: letterNow(isle)!.id })
     }
     return out
   }
-  it('come at most once from the second week on, and that is the Book of Records, when its number could be had', () => {
+  it('come at most once after the first months, and that is the Book of Records, when its number could be had', () => {
     for (const aDay of [10, 22, 40]) {
       const late = opened(aDay).filter((x) => x.day >= LETTER_ONCE.from), record = LETTERS.at(-1)!
       expect(late.map((x) => x.id)).toEqual(['record'])
@@ -51,7 +52,7 @@ describe('letters that count guests', () => {
     // Who never has so many is never asked.
     expect(opened(5).filter((x) => x.day >= LETTER_ONCE.from)).toEqual([])
   })
-  it('come one after the other in the first week, as they did', () => {
+  it('come one after the other in the first months, as they did', () => {
     expect(opened(22).filter((x) => x.day < LETTER_ONCE.from).map((x) => x.id)).toEqual(LETTERS.slice(0, 7).map((l) => l.id).slice(0, opened(22).filter((x) => x.day < LETTER_ONCE.from).length))
   })
 })
@@ -102,7 +103,7 @@ describe('what is asked for instead', () => {
       isle = { ...rest, parties: [...(isle.parties ?? []), { kind: p.kind, day: day + 1, how: 'met', who: p.who, ...(p.friend ? { friend: p.friend } : {}), ...(said ? { said } : {}) }] }
     }
     // No letter comes twice, and none that counts guests.
-    const texts = wrote.map((p) => `${PARTY_FROM(p)}: ${PARTY_ASKS({ ...p, by: 0 }, ['A', 'B'])}`)
+    const texts = wrote.map((p) => `${PARTY_FROM(p)}: ${PARTY_ASKS({ ...p, by: 0 }, ['A', 'B'], 1)}`)
     expect(new Set(texts).size).toBe(texts.length)
     expect(texts.length).toBeGreaterThan(15)
     const sets = wrote.filter((p) => p.kind === 'sets'), names = (p: Party): string[] => p.who.map((w) => standing(isle, w)!.pen.name)
@@ -116,12 +117,12 @@ describe('what is asked for instead', () => {
       expect(PARTY_FROM(p)).toBe(PARTY_FROM(first))
       if (first.who.length) expect(p.who[0]).toBe(first.who[0])
     }
-    for (const p of sets) for (const text of [PARTY_ASKS(p, names(p)), PARTY_SHORT(p, names(p), p.on)]) expect(text, p.said).toContain(names(p)[0]!)
+    for (const p of sets) for (const text of [PARTY_ASKS(p, names(p), 16), PARTY_SHORT(p, names(p), p.on, 16)]) expect(text, p.said).toContain(names(p)[0]!)
   }, 240_000)
 
   it('has an ask and a cost for each, in a sentence', () => {
     const isle = isle5(), says = (s: Said, sets: Party['sets']): void => {
-      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, texts = [PARTY_ASKS(p, ['LAMPY']), PARTY_COSTS(p, null), PARTY_SHORT(p, ['LAMPY'], 9)]
+      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, texts = [PARTY_ASKS(p, ['LAMPY'], 16), PARTY_COSTS(p, null, 16), PARTY_SHORT(p, ['LAMPY'], 9, 16)]
       for (const t of texts) { expect(t.length, `${s}: ${t}`).toBeGreaterThan(10); expect(t.length, `${s}: ${t}`).toBeLessThan(80); expect(t).not.toMatch(/undefined|  |guests at once/) }
       expect(texts[0]).toContain('LAMPY')
     }
@@ -131,8 +132,8 @@ describe('what is asked for instead', () => {
     expect(CAME_TO_SEE('rail:1')).toBeNull()
   })
 
-  // day-3b, 2026-12-27 (D328): what is only seen at dusk was spoken of at a quarter past three, with the clock standing still.
-  it('shows at nightfall what is only seen then, and nothing of another day', () => {
+  // day-3b, 2026-12-27 (D328): what is only seen later was spoken of too early, with the clock standing still.
+  it('shows the film once the month it was made in is over, and nothing of another month', () => {
     const on = (day: number, said: Said, how: 'met' | 'missed' = 'met') => ({ kind: 'sets' as const, day, how, who: [7], said })
     expect(DUSK_FILM([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
     expect(DUSK_FILM([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
@@ -197,7 +198,7 @@ it('a statue at the corner of the garden of the one counts for the other, and wh
 }, 60_000)
 
 /** day-6 (D349): "The cruise line's 53M 'by the night of day 16': not seen arriving." It had come four days before, as the gondola opened. */
-it('the cruise line pays once, in the moment a ride of his that goes past the animal is open, and nothing on the night it would have waited for', () => {
+it('the cruise line pays once, in the moment a ride of his that goes past the animal is open, and nothing at the end of the month it would have waited for', () => {
   const start = bare(isle5()), area = start.areas[0]!
   // A gondola past somebody, open as it is hung.
   const opens = { do: 'site', area: area.id, action: goodLine(lent(area, start.day), createRng(3).fork('cruise:0'), 200, 0)! } as const, would = areaAct(start, opens)
@@ -209,11 +210,11 @@ it('the cruise line pays once, in the moment a ride of his that goes past the an
   expect(actOn(r, opens).ok).toBe(true)
   expect(r.isle.cashM - before).toBeCloseTo(53 - would.priceM, 6)
   expect(r.isle.party).toBeUndefined()
-  for (let i = 0; i < 4 * DAY_TICKS; i++) tickIsle(r)
+  for (let i = 0; i < 4 * MONTH_TICKS; i++) tickIsle(r)
   expect(paidIn(r)).toBe(53)
-  // And one for whom nothing was built has paid nothing when his night is over.
+  // And one for whom nothing was built has paid nothing when his month is over.
   const none = startIsle({ ...start, party })
-  for (let i = 0; i < 4 * DAY_TICKS; i++) tickIsle(none)
+  for (let i = 0; i < 4 * MONTH_TICKS; i++) tickIsle(none)
   expect(paidIn(none)).toBe(0)
   expect(none.isle.parties!.at(-1)).toMatchObject({ how: 'missed', said: 'great:cruise', day: party.by })
 }, 60_000)

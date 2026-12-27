@@ -4,7 +4,7 @@
  */
 import { expect, it } from 'vitest'
 import { landIsle } from '../../core/areas/acts.ts'
-import { night } from '../../core/areas/day.ts'
+import { herds } from '../../core/areas/day.ts'
 import { fillsTo, rangeLand } from '../../core/areas/range.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import { areaOf, type Happened, type Isle, type Range } from '../../core/areas/state.ts'
@@ -25,14 +25,14 @@ const herdOn = (seed: number): Isle => {
   return done(i, { do: 'lot', area: 'landing', range: range(i).id, kind: 'gallimimus' })
 }
 const herd = herdOn(4)
-const next = (i: Isle): { readonly isle: Isle; readonly fresh: readonly Happened[] } => { const out = night(i); return { isle: { ...out.isle, day: i.day + 1 }, fresh: out.happened } }
+const next = (i: Isle): { readonly isle: Isle; readonly fresh: readonly Happened[] } => { const out = herds(i); return { isle: { ...out.isle, day: i.day + 1 }, fresh: out.happened } }
 
 it('fills up to the number its card gives, and then stops having young, as it says there', () => {
   const heads = fillsTo(range(herd), land(herd))!
   let i = herd
   for (let d = 0; d < 40; d++) i = next(i).isle
   // Never more than its ground feeds, nobody hungry on the way there, and then nobody is born.
-  const m = night(i)
+  const m = herds(i)
   expect(range(i).prey!.n).toBeLessThanOrEqual(heads)
   expect(range(i).prey!.n).toBeGreaterThan(heads * 0.9)
   expect(m.happened).toEqual([])
@@ -54,7 +54,7 @@ it('asks for one name a morning and for each pair once, and on a morning when so
       i = n.isle
       born += n.fresh.filter((h) => h.kind === 'born' && h.calf).length
       expect(askedAlready(i, n.fresh)).toBe(false)
-      // One word of whatever the night has brought.
+      // One word of whatever the month has brought.
       const w = wordOfRanges(i, (key) => said.has(key))
       if (!w) continue
       expect(said.has(w.key)).toBe(false)

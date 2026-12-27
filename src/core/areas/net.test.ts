@@ -8,8 +8,8 @@ import { createRng } from '../rng.ts'
 import { areaAct, flyerPriceM, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { namesWorn } from './names.ts'
 import { skyClick } from './cliffPlayers.ts'
-import { DAY_TICKS } from '../running/clock.ts'
-import { wishesMet } from './day.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
+import { askable, wishesMet } from './day.ts'
 import { nextOut } from './escapes.ts'
 import { coveredBy, fanOf, flightOf, ropeTo, takesMast } from './net.ts'
 import { radioWhy, wayLevelOf } from '../breach/mapNight.ts'
@@ -90,7 +90,7 @@ describe('the net', () => {
     expect(ratingOf(at(hung))).toBe(ratingOf(at(isle)) + 1)
     // The zoo's own rules would let it out sooner or later; under the net nobody asks for it, day after day.
     expect(breakoutChance(at(hung).site, raptor.id, true)).toBeGreaterThan(0)
-    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, outs: d }, d * DAY_TICKS + 400)).filter((x) => x?.area === 'aviary').length
+    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, outs: d }, d * MONTH_TICKS + 400)).filter((x) => x?.area === 'aviary').length
     expect(out(isle)).toBeGreaterThan(0)
     expect(out(hung)).toBe(0)
   })
@@ -181,10 +181,10 @@ describe('the cliffs on every seed', () => {
           }
         }
         if (!act) break
-        const after = wishesMet(done(isle, act))
+        const after = wishesMet(done(isle, act), isle.day * MONTH_TICKS)
         asked.push(...after.happened.flatMap((h) => (h.kind === 'wish' && h.heart === 'aviary' ? [h.id] : [])))
-        // The next is asked for in the morning.
-        isle = { ...after.isle, cashM: M, day: after.isle.day + 1 }
+        // The next is asked for a while after.
+        isle = askable({ ...after.isle, cashM: M, day: after.isle.day + 1 }, (after.isle.day + 1) * MONTH_TICKS)
       }
       expect(asked, `seed ${seed}`).toEqual(WISHES.aviary.map((w) => w.id))
     }

@@ -7,7 +7,7 @@ import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { threatView } from '../view/runView.ts'
-import { DAY_TICKS, ofDay } from './clock.ts'
+import { MONTH_TICKS, isAt } from './clock.ts'
 import { dueEscape, heldBy, triedOf, type Try } from './escapes.ts'
 import { playRunning } from './play.ts'
 import { enter, replay, type RunLog } from './step.ts'
@@ -22,12 +22,14 @@ const zoo = (fence: FenceKind): Run => {
   if (!run.met.length) run.met.push('first')
   return run
 }
-/** Every try of thirty days, each entered as the page does. */
+/** Ticks from one asking to the next. */
+const STEP = MONTH_TICKS / RUN_CLOCK.steps
+/** Every try of thirty months, each entered as the page does. */
 function tries(run: Run): { out: number; held: number } {
   const n = { out: 0, held: 0 }
   let from = -1e6
-  for (let day = run.park.day; day < 40; day++) for (let t = 0; t < DAY_TICKS; t += RUN_CLOCK.hourTicks / 2) {
-    run.tick = day * DAY_TICKS + t
+  for (let day = run.park.day; day < 40; day++) for (let t = 0; t < MONTH_TICKS; t += STEP) {
+    run.tick = day * MONTH_TICKS + t
     if (!run.parties.length) run.parties.push({} as never)
     const due = dueEscape(run, (run.tick - from) / RUN_CLOCK.ticksASecond)
     if (!due) continue
@@ -58,12 +60,12 @@ describe('an electric fence', () => {
     expect(heldBy({ ...park, pens: park.pens.map((p) => (p.id === two[1] ? { ...p, fence: 'wire' as const } : p)) }, two, tried, rolls(0.9, 0.1))).toBeNull()
   }, 60_000)
 
-  /** What comes before the first is out, and the first, as the page would enter them, from the morning on. */
+  /** What comes before the first is out, and the first, as the page would enter them, from now on. */
   function untilOut(run: Run): Try[] {
     const all: Try[] = []
     let from = -1e6
-    for (let day = run.park.day, end = day + 4; day < end; day++) for (let of = 0; of < DAY_TICKS; of += RUN_CLOCK.hourTicks / 2) {
-      const t = (run.tick = day * DAY_TICKS + of)
+    for (let day = run.park.day, end = day + 4; day < end; day++) for (let of = 0; of < MONTH_TICKS; of += STEP) {
+      const t = (run.tick = day * MONTH_TICKS + of)
       if (!run.parties.length) run.parties.push({} as never)
       const named = threatView(run, 1e6)!.pen, due = dueEscape(run, (t - from) / RUN_CLOCK.ticksASecond)
       if (!due) continue
@@ -99,14 +101,14 @@ describe('an electric fence', () => {
     }
   }, 60_000)
 
-  it('is spoken of by name for the rest of the day, tries take turns as if it had been out, and a save keeps it', () => {
+  it('is spoken of by name for a while, tries take turns as if it had been out, and a save keeps it', () => {
     const run = zoo('electric'), pen = run.park.pens[1]!
-    while (ofDay(run.tick) !== 5 * RUN_CLOCK.hourTicks) run.tick++
+    while (!isAt(run.tick, 1 / 3)) run.tick++
     expect(enter(run, { tick: run.tick, kind: 'held', pen: pen.id, case: 'hunter' })).toBe(true)
     // Not before it is seen to.
     expect(threatView(run, 1)!.says).not.toContain('it held')
     run.tick += 60
-    expect(threatView(run, 1)!.says).toContain(`${pen.name} went for the fence at 12:00, and it held`)
+    expect(threatView(run, 1)!.says).toContain(`${pen.name} went for the fence, and it held`)
     expect(threatView(run, 1e6)!.says).not.toContain('it held')
     expect(run.escape).toBeNull()
     expect(run.park.broken).not.toContain(pen.id)

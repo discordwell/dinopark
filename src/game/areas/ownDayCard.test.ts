@@ -60,7 +60,9 @@ describe('the day and what is said of it', () => {
     expect(OWN_DAY_SAYS.over(d, true, true)).toMatch(/^405 people were here for .+\. The picture hangs in the hotel, and one on your wall\.$/)
     expect(OWN_DAY_SAYS.over(d, true, false)).toMatch(/The picture hangs in the hotel\.$/)
     expect(OWN_DAY_SAYS.over(d, false, false)).not.toContain('picture')
-    expect(ownDayPrint(d, 405).startsWith(ownDayIs(d))).toBe(true)
+    const since = { since: 16 }
+    expect(ownDayPrint(since, d, 405).startsWith(ownDayIs(since, d))).toBe(true)
+    expect(ownDayIs(since, { ...d, on: 0 })).toMatch(/, July, year 2\.$/)
   })
 })
 

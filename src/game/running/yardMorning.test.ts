@@ -1,10 +1,9 @@
-/** R410: the six stand apart before their yard, one spoken to goes to the animal he is given, and nobody is left standing there at night. */
+/** R410: the six stand apart before their yard, one spoken to goes to the animal he is given, and nobody is left standing there once they have settled it. */
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
 import { carersAsk } from '../../core/running/carers.ts'
-import { OPEN_TICKS, ofDay } from '../../core/running/clock.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import type { Run } from '../../core/running/state.ts'
 import { enter, replay, tickRun } from '../../core/running/step.ts'
@@ -29,7 +28,7 @@ describe('the six at their yard', () => {
     }
   }, 60_000)
 
-  it('ask, go to their animals by the lane, and are gone after dark', () => {
+  it('ask, go to their animals by the lane, and are gone after that', () => {
     const run = morning(2), yard = createYardMorning(), pens = run.park.pens
     yard.frame(run, 0, 0.1, 40, seen)
     expect(yard.says(run)!.text).toContain(CARERS.asks)
@@ -53,7 +52,7 @@ describe('the six at their yard', () => {
     expect(Math.hypot(she.x - (xOf(back) + 0.5) * M, she.z - (yOf(back) + 0.5) * M)).toBeLessThan(1)
     // It is said, and not again.
     expect(yard.says(run)).toBeNull()
-    while (ofDay(run.tick) < OPEN_TICKS || carersAsk(run)) tickRun(run)
+    while (carersAsk(run)) tickRun(run)
     for (let i = 0; i < 80; i++) yard.frame(run, 0.5, 0.5, 40, seen)
     expect(yard.here()).toBe(false)
     expect(yard.views(40, 0)).toHaveLength(0)

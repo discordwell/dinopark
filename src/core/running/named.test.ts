@@ -3,17 +3,17 @@
  * warning: the THREAT card had only spoken of Juniper"; "Nobody says WHY she wants out, whether she is unhappy" (R387).
  */
 import { describe, expect, it } from 'vitest'
-import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
 import { penById } from '../frontback/park.ts'
 import { ROSTER } from '../data/risk.ts'
 import { animalView, keeperIn, threatView, wellOf } from '../view/runView.ts'
-import { DAY_TICKS } from './clock.ts'
+import { DAY_TICKS, months } from './clock.ts'
 import { dueEscape } from './escapes.ts'
 import { playRunning } from './play.ts'
 import { enter } from './step.ts'
 import type { Run } from './state.ts'
 
-/** A zoo on the morning it gets electric fences, before anybody was out. */
+/** A zoo as it gets electric fences, before anybody was out. */
 const zoo = (seed: number): Run => {
   const { run } = playRunning(seed, 'follower', { days: 3 })
   expect(run.met).toHaveLength(0)
@@ -22,7 +22,7 @@ const zoo = (seed: number): Run => {
 }
 
 describe('who THREAT names', () => {
-  it('is everybody who goes that day: with a new fence round the first, the one after it too', () => {
+  it('is everybody who goes next: with a new fence round the first, the one after it too', () => {
     let after = 0
     const tried = new Set<number>()
     for (const seed of [101, 102, 103, 104]) {
@@ -33,7 +33,7 @@ describe('who THREAT names', () => {
       const card = threatView(run, 1e6)!, named = [...card.pens, ...card.then], bought = run.tick
       for (const id of named) expect(card.says).toContain(penById(run.park, id)!.name)
       let from = -1e6
-      // Some hour of that day or the next (D251), and who goes after it the same day or the morning after that.
+      // Some moment of that month or the next (D251), and who goes after it soon after.
       for (let t = run.tick; t < 6 * DAY_TICKS; t++) {
         run.tick = t
         if (!run.parties.length) run.parties.push({} as never)
@@ -41,8 +41,8 @@ describe('who THREAT names', () => {
         if (!due) continue
         for (const id of due.case.pens) expect(named).toContain(id)
         if (due.held !== null) {
-          expect(t - bought).toBeGreaterThanOrEqual(RUN_ESCAPE.freshHours * RUN_CLOCK.hourTicks)
-          expect(Math.floor(t / DAY_TICKS) - Math.floor(bought / DAY_TICKS)).toBeLessThanOrEqual(1)
+          expect(t - bought).toBeGreaterThanOrEqual(months(RUN_ESCAPE.fresh[0]))
+          expect(t - bought).toBeLessThanOrEqual(months(RUN_ESCAPE.fresh[1] + 0.5))
           tried.add(t - bought)
         }
         from = t
@@ -51,11 +51,11 @@ describe('who THREAT names', () => {
       }
     }
     expect(after).toBe(4)
-    // Not every one at the same hour after it was bought.
+    // Not every one as long after it was bought.
     expect(tried.size).toBeGreaterThan(1)
   }, 60_000)
 
-  it('is well, says its keeper on THREAT and on its card, before and for a day after; not of one that is hungry', () => {
+  it('is well, says its keeper on THREAT and on its card, before and for a while after; not of one that is hungry', () => {
     const run = zoo(101), t = threatView(run, 1e6)!, { name } = penById(run.park, t.pen!)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     const card = (quiet: number): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, quiet, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
     expect(t.well).toBe(`A keeper: “${name} is well.”`)

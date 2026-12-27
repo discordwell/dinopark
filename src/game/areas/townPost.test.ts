@@ -1,4 +1,4 @@
-/** The town's picture of the zoo he left (R420): on which morning it comes, what it shows and what is said of it. */
+/** The town's picture of the zoo he left (R420): when it comes, what it shows and what is said of it. */
 import { expect, it } from 'vitest'
 import { grows, leftStanding, lookedAt } from '../../core/frontback/brought.ts'
 import { isPath, type Brought } from '../../core/frontback/park.ts'
@@ -8,14 +8,12 @@ import { strollers } from '../running/leftPicture.ts'
 import { TOWN_POST, postComes } from './townPost.ts'
 import { wallHtml } from './hisWall.ts'
 
-it('comes on the first quiet morning after a few days, and in its second week on any', () => {
-  const quiet = { day: TOWN_POST.from, hour: 7.5, said: false }
+it('comes in the first quiet month after a few, and after a year in any', () => {
+  const quiet = { month: TOWN_POST.from, said: false }
   expect(postComes(quiet)).toBe(true)
-  expect(postComes({ ...quiet, day: TOWN_POST.from - 1 })).toBe(false)
+  expect(postComes({ ...quiet, month: TOWN_POST.from - 1 })).toBe(false)
   expect(postComes({ ...quiet, said: true })).toBe(false)
-  expect(postComes({ ...quiet, hour: 15 })).toBe(false)
-  expect(postComes({ ...quiet, day: TOWN_POST.by, said: true })).toBe(true)
-  expect(TOWN_POST.by).toBeLessThan(14)
+  expect(postComes({ month: TOWN_POST.by, said: true })).toBe(true)
 })
 
 it('looks at what he planted, without what went into crates, and with a few people on its walks', () => {

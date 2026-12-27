@@ -73,13 +73,13 @@ describe('a grown one that sees the yard', () => {
     expect(whereOf(watched.isle, 'hatchery', 'calls')).toBeNull()
     // Then she asks for something else.
     const n = WISHES.hatchery.findIndex((w) => w.id === 'calls')
-    expect(wishNow(askable({ ...watched.isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }), 'hatchery')?.id).not.toBe('calls')
-    expect(wishNow(askable({ ...isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }), 'hatchery')?.id).toBe('calls')
+    expect(wishNow(askable({ ...watched.isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }, 0), 'hatchery')?.id).not.toBe('calls')
+    expect(wishNow(askable({ ...isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }, 0), 'hatchery')?.id).toBe('calls')
   })
 })
 
 describe('the tower', () => {
-  const towerAsked = (isle: Isle): Isle => askable({ ...isle, wishes: { ...isle.wishes, landing: WISHES.landing.findIndex((w) => w.id === 'tower') }, asks: {} })
+  const towerAsked = (isle: Isle): Isle => askable({ ...isle, wishes: { ...isle.wishes, landing: WISHES.landing.findIndex((w) => w.id === 'tower') }, asks: {} }, 0)
 
   it('is not asked for on ground where no platform could see three, and what comes after it is', () => {
     const isle = towerAsked(landIsle(3, landingZoo(3)))

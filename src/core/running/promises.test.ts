@@ -14,9 +14,9 @@ import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
 import { drawsOf } from './sights.ts'
 import { BACK_HOME, LAND_BACK, WITH_THE_POST } from '../view/runWords.ts'
-import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { DAY_TICKS, isLast } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
-import { nextBill } from './keepers.ts'
+import { billsOf } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { heldBy, throwsOf } from './escapes.ts'
@@ -135,7 +135,7 @@ it('reads a gondola in the hand as it will ride', () => {
 // play-run-3, step 107: "The path said 157 guests this way today, and the top said 90."
 it('counts nobody twice on a path, on the way there and on the way back', () => {
   const { run } = playRunning(3, 'follower', { days: 3 })
-  while (ofDay(run.tick) < tickAt(19)) tickRun(run)
+  while (!isLast(run.tick)) tickRun(run)
   expect(run.today.guests).toBeGreaterThan(100)
   expect(Math.max(...run.passed)).toBeLessThanOrEqual(run.today.guests)
 }, 60_000)
@@ -252,7 +252,7 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
 const GROUND = 20
 
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
-it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
+it('names the rides in the bill they are in, and says what one costs by the month before it is paid for', () => {
   let billed = 0
   for (const seed of [2, 4, 6]) {
     const { run } = playRunning(seed, 'optimiser', { days: 6 }), park = { ...run.park, cashM: 60 }
@@ -260,11 +260,12 @@ it('names the rides in the bill they are in, and says what one costs by the day 
     if (a?.type !== 'line' || a.do !== 'lay') continue
     const out = act(park, { ...a, set: { open: true } })
     if (!out.ok) continue
-    const line = out.park.lines!.at(-1)!, evening = { ...run, park: out.park, tick: DAY_TICKS * run.park.day }
-    const before = nextBill({ ...evening, park })!, after = nextBill(evening)!
-    expect(after.rides).toBe(true)
-    expect(before.rides).toBe(park.lines?.some((l) => l.open) ?? false)
-    expect(after.m - before.m).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    const line = out.park.lines!.at(-1)!
+    const before = billsOf(park), after = billsOf(out.park)
+    expect(before.ridesM > 0).toBe(park.lines?.some((l) => l.open) ?? false)
+    expect(after.ridesM - before.ridesM).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    const says = (p: typeof park): string => billRows({ ...run, park: p }).map((r) => r.what).join(' ')
+    expect(says(out.park)).toMatch(/ride/i)
     // And the guests its card then counts are those the hand had promised: +79 before the click had read 41 after it.
     const does = lineDoes(park, a.posts, a.ring)
     if (!does.loses.length) expect(Math.abs(lineGain(out.park, line) - does.guests)).toBeLessThanOrEqual(GROUND)
