@@ -85,7 +85,9 @@ function handAt(level: BreachLevel, b: BreachState, room: ZoneRoom, events: Game
     say(events, h, t, t.pace > T.jumps ? 'jumps' : 'leaves')
     return offIt(b, h, t, t.pace > T.jumps)
   }
-  const here = inTunnel(room, b.player.at)!, way = here.metres < t.metres ? 1 : -1, swings = way !== t.way
+  // 462 (far-10, 2026-12-27: "overshot the trolley, took it from the wrong side, I nearly rode back; 25 s of fumbling round it: cut"): one that nobody has ridden yet goes on, away from the end he came in at, from whichever side he
+  // takes it: he climbs over to its bar. Ridden, it goes from the side he takes it from.
+  const here = inTunnel(room, b.player.at)!, way = t.rolled === 0 ? t.way : here.metres < t.metres ? 1 : -1, swings = way !== t.way
   const set: TrolleyNight = { ...t, way, pace: 0, ...(swings ? { swings: b.tick } : {}) }, { happens: _was, ...plain } = set
   // What lies on the rails lies there until it is out of the way, whoever rides.
   const happens = set.happens?.what === 'sacks' && set.happens.over === undefined ? set.happens : dealt(level, b, room, h, set)
@@ -101,13 +103,35 @@ function offIt(b: BreachState, h: ZoneHatch, t: TrolleyNight, jumped: boolean): 
   return { ...b, rooms, player: { ...b.player, at, ...(jumped ? { landed: { at: b.tick, metres: 1.3 } } : {}) } }
 }
 
+/** How loud and how hard it goes, 0 to 1: as at nine metres a second, which was its full speed, and no more over that. */
+export const ofFull = (pace: number): number => Math.min(1, pace / P.middle.meets)
+
+/** 463: how fast it runs at most where it is: falling away in the middle, and eased by the first board, a corner, and what happens on this ride. */
+function runsAt(b: BreachState, h: ZoneHatch, t: TrolleyNight): number {
+  const M = P.middle, [first, last] = railEnds(h), corner = cornerOf(h), w = t.happens, to = (m: number): number => (m - t.metres) * t.way
+  const eased = (at: number, metres: number): number => Math.min(M.most, Math.sqrt(at * at + 2 * M.eases * Math.max(0, metres)))
+  const turns = corner === null || to(corner.metres) < 0 ? Infinity : to(corner.metres) - corner.radius - P.corner.metres
+  let most = Math.min(eased(P.top, to(t.way > 0 ? last : first) - T.counts[0]), eased(P.top, turns))
+  if (w !== undefined) {
+    const lasts = 'seconds' in T.happens[w.what] && w.what !== 'steam' ? (T.happens[w.what] as { readonly seconds: number }).seconds : w.what === 'heavy' ? 4 : w.what === 'ahead' ? 4.5 : null
+    const before = beginsBefore(w.what), over = lasts === null ? w.over !== undefined || to(w.metres) < -4 : w.since !== undefined && ago(b, w.since) > lasts
+    if (!over) most = Math.min(most, eased(M.meets, to(w.metres) - before))
+  }
+  return most
+}
+/** So far before its place what happens on a ride begins. */
+const beginsBefore = (what: RideHappens): number => (what === 'sacks' ? 26 : what === 'steam' || what === 'phone' ? T.happens[what].before : 0)
+
 /** One that rolls, with him on it or without him. */
 function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: FirstPersonInput, events: GameEvent[]): BreachState {
   const h = hatchOfPen(level, t.pen)!.at, ride = given.rooms!.ride?.pen === t.pen ? given.rooms!.ride : undefined, dt = TICK_SECONDS, on = ride !== undefined && ago(given, ride.since) >= T.onSeconds
   if (ride !== undefined && !on) return given
   let b = given, pace = t.pace
-  if (on && input.moveZ > 0) pace = Math.min(P.top, pace + P.gathers * (1 - 0.55 * (pace / P.top)) * dt)
+  const most = runsAt(given, h, t)
+  if (on && input.moveZ > 0) pace += P.gathers * (1 - 0.55 * (pace / most)) * dt
   else pace = Math.max(0, pace - (on && input.moveZ < 0 ? P.brakes : P.runsDown) * dt)
+  // Where the way before him is less than it was a tick ago (a ride's thing dealt anew), it still eases, and is not caught.
+  pace = Math.min(pace, Math.max(most, t.pace - P.middle.eases * 1.2 * dt))
   const braked = on && input.moveZ < 0 && t.pace > 1.2
   // The corner bites, whoever leans on what.
   const corner = cornerOf(h), nears = corner === null ? Infinity : (corner.metres - t.metres) * t.way
@@ -115,7 +139,7 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
   if (bites) pace = Math.max(P.corner.most, pace - P.corner.bites * dt)
   if (pace < P.stands && !(on && input.moveZ > 0)) pace = 0
   const shrieks = braked || bites
-  if (shrieks && t.shrieks !== true) say(events, h, t, bites ? 'corner' : 'brakes', pace / P.top)
+  if (shrieks && t.shrieks !== true) say(events, h, t, bites ? 'corner' : 'brakes', ofFull(pace))
   const { shrieks: _s, swings: _w, ...rest } = t
   let next: TrolleyNight = { ...rest, pace, metres: t.metres + t.way * pace * dt, rolled: t.rolled + pace * dt, ...(shrieks ? { shrieks: true as const } : {}) }
   let hard = 0, sacked = false
@@ -126,13 +150,13 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
     const slow = pace <= T.happens.sacks.aside
     if (!slow) hard = pace
     next = { ...next, metres: slow ? next.metres : t.metres, pace: slow ? pace * T.happens.sacks.keeps : 0, happens: { ...lies, since: lies.since ?? b.tick, over: b.tick } }
-    say(events, h, next, slow ? 'aside' : 'strikes', pace / P.top)
+    say(events, h, next, slow ? 'aside' : 'strikes', ofFull(pace))
   }
   // The stops.
   const [first, last] = railEnds(h)
   if (next.metres <= first || next.metres >= last) {
     const metres = Math.min(last, Math.max(first, next.metres))
-    if (next.pace > T.hits.bump) { hard = Math.max(hard, next.pace); say(events, h, { ...next, metres }, 'bangs', next.pace / P.top) }
+    if (next.pace > T.hits.bump) { hard = Math.max(hard, next.pace); say(events, h, { ...next, metres }, 'bangs', ofFull(next.pace)) }
     next = { ...next, metres, pace: 0 }
   }
   b = put(b, next)
@@ -142,7 +166,7 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
   if (ride !== undefined && b.rooms!.below?.pushes !== true && (next.pace > 4 || ago(b, ride.since) > 14)) b = { ...b, rooms: { ...b.rooms!, below: { ...(b.rooms!.below ?? { met: [], stood: [], things: [] }), pushes: true } } }
   // Over the ground it is heard; what stands by the hatch hears it run against the stop there as it hears a gate.
   if (hard > T.hits.bump && !sacked && next.way > 0) b = { ...b, rooms: { ...b.rooms!, acts: [...(b.rooms!.acts ?? []), { what: 'gate', at: h.at }] } }
-  const H = T.heard, beat = Math.round(H.everySeconds * TICK_HZ), loud = hard > T.hits.bump ? H.slow + (H.bang - H.slow) * Math.min(1, hard / T.hits.throws) : shrieks && t.shrieks !== true ? H.shrieks : next.pace > 1 && b.tick % beat === 0 ? H.slow + (H.loud - H.slow) * (next.pace / P.top) : 0
+  const H = T.heard, beat = Math.round(H.everySeconds * TICK_HZ), loud = hard > T.hits.bump ? H.slow + (H.bang - H.slow) * Math.min(1, hard / T.hits.throws) : shrieks && t.shrieks !== true ? H.shrieks : next.pace > 1 && b.tick % beat === 0 ? H.slow + (H.loud - H.slow) * ofFull(next.pace) : 0
   if (loud === 0 || b.prowl === undefined) return b
   const to = railAt(h, Math.min(last, Math.max(first, next.metres + next.way * next.pace * H.aheadSeconds))).at
   const prowl = goesAlong(level, b, to, loud)
@@ -152,7 +176,7 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
 /** The one thing of this ride: it begins as he comes to its place at a pace that makes something of it. */
 function happensOn(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyNight, events: GameEvent[]): BreachState {
   const w = t.happens
-  const before = w === undefined ? 0 : w.what === 'sacks' ? 26 : w.what === 'steam' || w.what === 'phone' ? T.happens[w.what].before : 0
+  const before = w === undefined ? 0 : beginsBefore(w.what)
   if (w === undefined || w.since !== undefined || (t.metres - w.metres) * t.way < -before || t.pace < 2.5) return b
   const below = b.rooms!.below ?? { met: [], stood: [], things: [] }
   const begun = put({ ...b, rooms: { ...b.rooms!, below: { ...below, rode: [...(below.rode ?? []), w.what], ...(w.what === 'steam' || w.what === 'phone' ? { met: [...below.met, w.what] } : {}) } } }, { ...t, happens: { ...w, since: b.tick } })

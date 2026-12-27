@@ -97,7 +97,7 @@ describe('R384: how it goes', () => {
     expect(car(go(start, { moveZ: 1 }, secs(1)), LONG).pace).toBeLessThan(3)
     const fast = go(start, { moveZ: 1 }, secs(9)), t = car(fast, LONG)
     expect(t.pace).toBeGreaterThan(8.4)
-    expect(t.pace).toBeLessThanOrEqual(T.pace.top)
+    expect(t.pace).toBeLessThanOrEqual(T.pace.middle.most)
     expect(t.metres - first).toBeGreaterThan(45)
     expect(car(go(fast, {}, secs(5)), LONG).pace).toBeGreaterThan(5)
     const braked = go(fast, { moveZ: -1 }, secs(5))
@@ -116,7 +116,7 @@ describe('R384: how it goes', () => {
         was = b.player.at
       })
       expect(car(over, h).metres).toBeGreaterThan(corner + 20)
-      expect(most).toBeLessThan(T.pace.top * 1.15)
+      expect(most).toBeLessThan(T.pace.middle.most * 1.15)
       expect(slow).toBeLessThan(T.pace.corner.most + 0.2)
       expect(Math.abs(Math.atan2(Math.sin(over.b.player.yaw - yaw0), Math.cos(over.b.player.yaw - yaw0)))).toBeCloseTo(Math.PI / 2, 1)
       expect(said(over)).toContain('corner')
@@ -154,11 +154,43 @@ describe('R384: how it goes', () => {
     expect(trolleyAt(level, off.b)).toBeNull()
   })
   it('from its other end he swings the bar over and rides it back', () => {
-    const n = night(LONG, 206, -1), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [LAID] }, player: { ...n.b.player, at: railAt(LONG, 201.7).at } }
+    const n = night(LONG, 206, -1), b = { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...LAID, rolled: 190 }] }, player: { ...n.b.player, at: railAt(LONG, 201.7).at } }
     const back = go({ b, events: [] }, {}, secs(T.swingSeconds + T.onSeconds) + 3, true)
     expect(said(back)).toEqual(['swings'])
     expect(car(back, LONG).way).toBe(-1)
     expect(car(go(back, { moveZ: 1 }, secs(5)), LONG).metres).toBeLessThan(190)
+  })
+  // 462 (far-10, 2026-12-27): "overshot the trolley, took it from the wrong side ... I nearly rode back. 25 s of fumbling round it: cut."
+  it('one he has walked by and nobody has ridden yet goes on all the same, from whichever side he takes it', () => {
+    const n = night(LONG, 1.9), t = car(n, LONG), by = { ...n, b: { ...n.b, player: { ...n.b.player, at: railAt(LONG, t.metres + TROLLEY_BODY.long / 2 + 0.6).at, yaw: Math.PI } } }
+    const on = go(by, {}, secs(T.onSeconds) + 8, true)
+    expect(said(on)).toEqual(['takes'])
+    expect(car(on, LONG).way).toBe(1)
+    const rolls = go(on, { moveZ: 1 }, secs(5))
+    expect(car(rolls, LONG).metres).toBeGreaterThan(t.metres + 20)
+    // And he looks the way it goes.
+    expect(Math.cos(rolls.b.player.yaw)).toBeGreaterThan(0.7)
+  })
+  // 463 (far-10, 2026-12-27): 280 metres took 36 seconds, and with nothing new in them: "15 s too long".
+  it('a long ride is over in twenty-odd seconds, and slows for what there is to see on it; it never checks but at a corner', () => {
+    const ride = (h: ZoneHatch, happens?: TrolleyNight['happens']): { readonly seconds: number; readonly at: number } => {
+      let n = aboard(h), seconds = 0, at = 0
+      if (happens !== undefined) n = { ...n, b: { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...car(n, h), happens }] } } }
+      const [, last] = railEnds(h), corner = h === LONG ? Infinity : 100
+      for (; seconds < 60 && last - car(n, h).metres > 1; seconds += 1 / TICK_HZ) {
+        const t = car(n, h), left = last - t.metres
+        n = go(n, { moveZ: left < (t.pace * t.pace) / (2 * T.pace.brakes) + 1 && t.pace > 1 ? -1 : 1 }, 1)
+        const now = car(n, h)
+        if (left > 30 && Math.abs(now.metres - corner) > 9) expect(t.pace - now.pace, `at ${now.metres}`).toBeLessThan(0.15)
+        if (happens !== undefined && Math.abs(now.metres - happens.metres) < 2) at = Math.max(at, now.pace)
+      }
+      return { seconds, at }
+    }
+    expect(ride(LONG).seconds).toBeLessThan(23)
+    expect(ride(BENT).seconds).toBeLessThan(22)
+    const met = ride(LONG, { what: 'steam', metres: 130 })
+    expect(met.seconds).toBeLessThan(27)
+    expect(met.at).toBeLessThan(T.pace.middle.meets + 0.5)
   })
 })
 

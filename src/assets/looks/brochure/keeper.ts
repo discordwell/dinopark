@@ -83,25 +83,29 @@ export function rungs(m: Cut, x: number, z: number, y0: number, y1: number, wide
 /** The section of a tunnel, floor to ceiling, one side: a painted dado, raw wall, a chamfer up to the ceiling. */
 export const SECTION = { wall: 1.5, dado: 1.15, turn: 2.45, ceiling: 3, flat: 0.95 } as const
 
+/** What a tunnel's shell is painted: its walls and the slope over them, the foot of them, its ceiling, and the two marks high water has left. */
+export interface Lining { readonly wall: string; readonly dado: string; readonly ceiling: string; readonly silt: string; readonly crust: string }
+const PLAIN: Lining = { wall: K.concrete, dado: K.green, ceiling: K.shade, silt: K.moss, crust: K.lagging }
+
 /** A tunnel's shell between two points along local X: both walls, chamfers, ceiling and the wet floor with its grille; `square` walls stand straight up and carry no ceiling (a hatch's foot). */
-export function shell(m: Cut, a: number, b: number, square = false) {
+export function shell(m: Cut, a: number, b: number, square = false, ink: Lining = PLAIN) {
   const S = SECTION
   const long = b - a
   const mid = (a + b) / 2
   const turn = square ? S.ceiling : S.turn
-  if (!square) m.quad(K.shade, [a, S.ceiling, -S.flat], [b, S.ceiling, -S.flat], [b, S.ceiling, S.flat], [a, S.ceiling, S.flat])
+  if (!square) m.quad(ink.ceiling, [a, S.ceiling, -S.flat], [b, S.ceiling, -S.flat], [b, S.ceiling, S.flat], [a, S.ceiling, S.flat])
   for (const s of [-1, 1]) {
     const z = s * S.wall
     const face = (f: () => void) => m.at([0, 0, 0], s === 1 ? PI : 0, f)
     m.surface = tile.cladding
-    m.quad(K.concrete, [a, S.dado, z], [b, S.dado, z], [b, turn, z], [a, turn, z])
+    m.quad(ink.wall, [a, S.dado, z], [b, S.dado, z], [b, turn, z], [a, turn, z])
     m.surface = tile.enamel
-    if (!square) m.quad(K.concrete, [a, S.turn, z], [b, S.turn, z], [b, S.ceiling, s * S.flat], [a, S.ceiling, s * S.flat])
-    m.quad(K.green, [a, 0, z], [b, 0, z], [b, S.dado, z], [a, S.dado, z])
+    if (!square) m.quad(ink.wall, [a, S.turn, z], [b, S.turn, z], [b, S.ceiling, s * S.flat], [a, S.ceiling, s * S.flat])
+    m.quad(ink.dado, [a, 0, z], [b, 0, z], [b, S.dado, z], [a, S.dado, z])
     face(() => {
       const [x, u] = s === 1 ? [-b, -a] : [a, b]
       m.panel(K.soot, (x + u) / 2, S.dado, -S.wall + 0.008, long, 0.05)
-      tide(m, x, u, -S.wall + 0.006, 0.52, K.moss, K.lagging)
+      tide(m, x, u, -S.wall + 0.006, 0.52, ink.silt, ink.crust)
     })
     // Water lies in the gutters either side of the walk and gives the lamps back.
     m.surface = tile.pond
