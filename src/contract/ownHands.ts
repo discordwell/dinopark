@@ -76,7 +76,7 @@ export interface OwnHands {
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
-  readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number; /** 430: not taken: his own, out of his coat, to see that he has one. */ readonly own?: true } | null
+  readonly took: { readonly seconds: number; readonly what: Taken; readonly rounds: number; /** 430: not taken: his own, out of his coat, to see that he has one. */ readonly own?: true } | null
   /**
    * R433: a feeding bottle in his free hand, the gun down meanwhile: how many of its parts have milk in them, seconds since he took it; and, held out, where its teat is and the way it points, a unit long or so (eye space),
    * and how far out it is, 0 as he carries it to 1. Absent: he has none.
@@ -181,7 +181,7 @@ export interface HandsState {
   /** R401: how many shots of his that hit nobody have gone off of late, and when the last did (data/prowl.ts `BANG`): all that hunt him have heard them, one by one or from one another. Absent: none. */
   readonly bangs?: { readonly n: number; readonly at: Tick }
   /** The last taking: when, what. Absent: none. */
-  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number; readonly own?: true }
+  readonly took?: { readonly tick: Tick; readonly what: Taken; readonly rounds: number; readonly own?: true }
   /** 442: he has had a hand lamp, and its key named to him: found again after a night begun again, it is not named again. Absent: never. */
   readonly lampTold?: true
   /** 594: he has said what a bandage is, over the first he took. Absent: not. */
@@ -212,6 +212,9 @@ export interface LockedThing {
 }
 
 /** R238: rounds for the revolver lying in the night (src/core/breach/looseRounds.ts): a few loose, or a small carton. */
+/** What his hand comes back with. 608, `nothing`: it went into his coat for a dressing, and there is none. */
+export type Taken = LooseRounds['what'] | 'nothing'
+
 export interface LooseRounds {
   readonly id: number
   readonly at: Vec2

@@ -64,6 +64,9 @@ const cueRows: readonly Row[] = [
   { id: 'park.chime', sound: 'park.chime', cue: one('park.chime'), tells: 'The park opens', event: 'a day run', deserves: 3 },
   { id: 'park.crowd', sound: 'park.crowd', cue: one('park.crowd', 0.5), tells: 'They are coming in', event: 'a day run', deserves: 4 },
   { id: 'ui.cash', sound: 'ui.cash', cue: one('ui.cash', 0.8), tells: "The day's takings", event: "a day's end", deserves: 3 },
+  // R439: at a swing, from close by
+  { id: 'play.rope', sound: 'play.rope', cue: one('play.rope', 0.3), tells: 'A swing goes', event: 'a child on a swing, close by', deserves: 4 },
+  { id: 'play.laugh', sound: 'play.laugh', cue: one('play.laugh', 0.34), tells: 'Somebody likes it', event: 'children at play, close by', deserves: 4 },
   // A breakout: a park's bad afternoon
   { id: 'park.siren', sound: 'park.siren', cue: one('park.siren'), tells: 'Something is out', event: 'a breakout stops the day', deserves: 2 },
   { id: 'park.gasp', sound: 'park.gasp', cue: one('park.gasp'), tells: 'The crowd saw it', event: 'a breakout stops the day', deserves: 2 },
@@ -119,6 +122,9 @@ const cueRows: readonly Row[] = [
   { id: 'evening.phrase:10', sound: 'evening.phrase', cue: { sound: 'evening.phrase', at: null, volume: 1, count: 10 }, tells: 'The last evening’s waltz', event: 'his animals go round', deserves: 4, seconds: 9 },
   { id: 'evening.phrase:27', sound: 'evening.phrase', cue: { sound: 'evening.phrase', at: null, volume: 1, count: 27 }, tells: 'The last evening’s end', event: 'all the rockets, and the photograph', deserves: 4, seconds: 15 },
   { id: 'evening.camera', sound: 'evening.camera', cue: one('evening.camera'), tells: 'The photograph is taken', event: 'the end of the town’s last evening', deserves: 2 },
+  { id: 'camp.kettle', sound: 'camp.kettle', cue: { sound: 'camp.kettle', at: v3(0, -6), volume: 0.5 }, tells: 'Somebody has a kettle on', event: 'an evening on the island, the view close to the two by the road', deserves: 2, seconds: 8 },
+  { id: 'camp.waltz:0', sound: 'camp.waltz', cue: { sound: 'camp.waltz', at: v3(0, -6), volume: 0.5, count: 0 }, tells: 'Somebody dances', event: 'an evening on the island, the view close to the two who dance by the road', deserves: 2, seconds: 6 },
+  { id: 'camp.waltz:4', sound: 'camp.waltz', cue: { sound: 'camp.waltz', at: v3(0, -6), volume: 0.5, count: 4 }, tells: 'They have another record', event: 'the same, some days after the big night', deserves: 2, seconds: 5 },
   { id: 'coaster.piece', sound: 'coaster.piece', cue: { sound: 'coaster.piece', at: null, volume: 1, count: 2 }, tells: 'A piece of track laid', event: 'a click with a coaster in hand', deserves: 1 },
   { id: 'coaster.chain', sound: 'coaster.chain', cue: one('coaster.chain'), tells: 'A chain takes the train up', event: 'a train in view on its chain', deserves: 2 },
   { id: 'coaster.rush', sound: 'coaster.rush', cue: { sound: 'coaster.rush', at: null, volume: 1, count: 4 }, tells: 'The train goes by', event: 'a train in view goes fast', deserves: 2 },

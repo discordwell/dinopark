@@ -31,6 +31,8 @@ export interface CoasterHand {
   band(m: Cut, spots: readonly TrackSpot[], ink: string, half: number): void
   /** The chain between the rails, over what `track` has drawn. */
   chain(m: Cut, spots: readonly TrackSpot[]): void
+  /** The brake's two red shoes along the inside of the rails, over what `track` has drawn (D380). */
+  brake(m: Cut, spots: readonly TrackSpot[]): void
   /** What holds the track up at a place, from under it to the ground at `ground`: across it, within 7 m to each side however high it is. */
   bent(m: Cut, style: CoasterStyle, spot: TrackSpot, ground: number, ink: CoasterInks): void
   /** One car, its wheels on the rails at y 0, +Z ahead, 4.8 m long and 3 m wide, four seats in two rows. `front`: the first, which has a place for a head to stand on at `nose`. At most two meshes and 300 triangles. */

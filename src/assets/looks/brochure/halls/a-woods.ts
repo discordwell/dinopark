@@ -110,7 +110,7 @@ function tree(m: Cut) {
     })
   }
   lantern(m)
-  // And one to the siren's side, that swings when the tree is leaned on (R418): keeper.behind, at data/silences.ts LANTERN.
+  // And one to the terminal's side, that swings when the tree is leaned on (R418): keeper.behind, at data/silences.ts LANTERN.
   m.at([0, 0, 0], LANTERN.turn, () => bracket(m))
   // Roots pulled down with the roof timbers, forking back into the clay.
   for (let i = 0; i < 8; i++) m.at([0, 0, 0], i * PI / 4 + rand() * .24, () => {

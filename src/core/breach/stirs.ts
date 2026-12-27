@@ -90,7 +90,8 @@ export function stepStirs(level: BreachLevel, b: BreachState, events: GameEvent[
   const small = now.used.filter((id) => id.startsWith('small')).length
   const across = small < 4 && !now.last.includes('small') ? acrossYou(level, b, dice) : null
   const found: Source[] = [
-    ...standing(level).filter((s) => near(s, s.kind === 'lamp' ? M.lamp : M.thing)),
+    // 605 (playtest far-11, 2026-12-27: "the lamp that dies as I come: three times this sitting, too often"): one lamp in a land.
+    ...standing(level).filter((s) => near(s, s.kind === 'lamp' ? M.lamp : M.thing) && (s.kind !== 'lamp' || !now.used.some((id) => id.startsWith('lamp:')))),
     ...b.actors.flatMap((a): Source[] => (a.mode === 'dead' || a.pack !== null || a.penned === 'lies' ? [] : [{ id: `call:${a.id}`, kind: 'call', at: a.at, by: a.kind as SpeciesId }])).filter((s) => near(s, M.call)),
     ...(across === null ? [] : [{ id: `small:${small}`, kind: 'small' as const, at: across[0]! }]),
   ]

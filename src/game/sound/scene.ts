@@ -22,6 +22,8 @@ import { SILENCE } from '../../core/data/silences.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
+import { SHUT_CAR } from '../../core/data/shutCar.ts'
+import { isBehindGlass } from '../../core/view/shutCarView.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
 import { youSee } from '../../core/ground/sight.ts'
 import { feetOf } from '../../core/ground/world.ts'
@@ -341,6 +343,8 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   for (const [i, a] of animals.entries()) {
     if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
+  // R430: behind the shut door of a car what is about outside is dulled, but for what has its nose at the glass.
+  if (isBehindGlass(b)) for (const [i, a] of animals.entries()) if (Math.hypot(a.at.x - p.x, a.at.z - p.z) > SHUT_CAR.near) animals[i] = { ...a, walled: true }
   // R371: where nobody comes to a hall's horns nothing alive is heard, but what is upon him.
   if (b.rooms !== undefined && nobodyHeard(level, b)) animals.splice(0, animals.length, ...animals.filter((a) => a.coming !== undefined || (b.player.underground === null && Math.hypot(a.at.x - p.x, a.at.z - p.z) < SILENCE.nobody.nearMetres)))
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)

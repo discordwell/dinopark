@@ -14,6 +14,9 @@ export const GARDEN_ICON: Readonly<Record<SceneryKind | 'take', string>> = {
   bench: icon(cut(gold, 'M3 11H29V16H3Z'), cut(gold, 'M2 19H30V23H2Z'), line(navy, 2.6, 'M6 9V29M26 9V29')),
   // One is a light on a tall post and the other a wide water: with three pale balls over a stand and three pale jets over a basin five fountains had been laid for lamps, $6M (day-6, D319).
   lamp: icon(dot('#ffdf7a', 16, 10, 10), path('#ffdf7a', 'M9 17H23L27 31H5Z'), line(navy, 3.2, 'M16 15V29'), cut(sea, 'M11 27H21V31H11Z'), line(navy, 2.2, 'M10 15H22'), dot('#fffbe6', 16, 9, 6.2, 2, navy), dot(gold, 16, 9.500, 2.6)),
+  swing: icon(line(navy, 5, 'M7 5 2 30M7 5 12 30M25 5 20 30M25 5 30 30'), line(red, 2.4, 'M7 5 2 30M7 5 12 30M25 5 20 30M25 5 30 30'), cut(wood, 'M4 3H28V7H4Z'), line(navy, 1.6, 'M13 7 10 21M20 7 17 21'), cut(gold, 'M8 20 19 21V24L8 23Z')),
+  seesaw: icon(cut(teal, 'M16 17 22 29H10Z'), cut(gold, 'M1 9 3 6 31 21 29 24Z'), line(navy, 2.4, 'M8 11V4M5 4H11M25 20V13M22 13H28'), dot(red, 16, 15, 2.4, 1.6, navy)),
+  sandpit: icon(cut(red, 'M1 22Q16 13 31 22V26Q16 35 1 26Z'), cut('#ffe2a0', 'M4 22Q16 15.500 28 22 16 29 4 22Z'), cut(wood, 'M9 21V15Q6 16 3 19 5 12 11 11H18L22 4H27V8H25L21 16V21H18V17H12V21Z'), dot(navy, 24.500, 6, 0.9)),
   wall: icon(cut(teal, 'M2 8 30 12V29L2 25Z'), cut(gold, 'M1 5 31 9.500V13L1 8.500Z'), path(leaf, 'M3 24 8 14 12 25 17 15 22 27 26 18 29 28Z')),
   stall: icon(cut(cream, 'M6 14H26V29H6Z'), cut(red, 'M2 14 6 4H26L30 14Z'), path(cream, 'M8 14 10 5H13L12.500 14ZM18 14V5H21L23 14Z'), path(navy, 'M9 18H23V22H9Z')),
   fountain: icon(line(water, 3.4, 'M16 21V6M15 7Q5 3 5 18M17 7Q27 3 27 18'), cut(stone, 'M1 20Q16 11 31 20V25Q16 34 1 25Z'), cut(water, 'M4 20.500Q16 13.500 28 20.500 16 28 4 20.500Z'), line(cream, 1.6, 'M9 20.500H14M18 22.500H23'), line(water, 3.4, 'M16 20V6'), dot(water, 16, 4, 2.6)),

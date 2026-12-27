@@ -236,7 +236,7 @@ export const high: Room = {
   local: own => own === 0 ? [lamp(0, 2.23, .83, 'ember')] : [],
   work(p) {
     const root = control('high')
-    // The register is set into the siren wall. Only the hand slide
+    // The register is set into the terminal's wall. Only the hand slide
     // stands forward, on the square allowed by hallBoxes.
     const vent = new Group()
     root.add(vent)

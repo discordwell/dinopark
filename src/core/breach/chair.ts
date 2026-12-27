@@ -30,7 +30,7 @@ export const startChair = (c: LiftLine, tick: Tick): CableNight => ({ run: c.lif
 const hallFloor = (level: BreachLevel, room: ZoneRoom): number => -ROOM.floorDepthMetres - depthUnder(level, room)
 /** How far it is let down in all: from under its cable to where its floor hangs a little over the hall's. */
 const dropIn = (level: BreachLevel, c: LiftLine): number => c.lift.shaft.floor - hallFloor(level, level.rooms![0]!) - C.over
-/** Where he sets his feet as he steps off: by the basin, on the siren's side of it, or where there is room. */
+/** Where he sets his feet as he steps off: by the basin, on the terminal's side of it, or where there is room. */
 export function stepsTo(room: ZoneRoom): Vec2 {
   const off = BASIN.half + PLAYER.radius + 0.25
   return [[0, off], [off, 0], [-off, 0], [0, -off]].map(([x, z]) => hallPoint(room, { x: BASIN.x + x!, z: BASIN.z + z! })).find((p) => clearBelow(room, p)) ?? hallPoint(room, { x: 0, z: BASIN.z + off })
@@ -70,6 +70,8 @@ export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, li
   if (press('gate')) { const { head } = c.stations[lift.station]!.stair; x = { ...x, gate: { shut: x.gate?.shut !== true, since: tick } }; events.push({ kind: 'cable', line, at: { ...head, y: c.stations[lift.station]!.deck + 1 }, what: 'gate' }) }
   switch (x.does) {
     case 'stands': {
+      // 629: he steps in, and it gives and swings.
+      if (his.inIt) { if (x.aboard === undefined) say('aboard'); x = { ...x, aboard: (x.aboard ?? 0) + DT } } else if (x.aboard !== undefined) { const { aboard: _out, ...empty } = x; x = empty }
       if (his.works === 'brake') {
         const pull = (x.pull ?? 0) + DT
         if (pull < C.pull) { x = { ...x, pull }; break }
@@ -102,9 +104,11 @@ export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, li
       break
     }
     case 'hangs': {
-      const was = x.wound ?? 0, now = his.works === 'crank' ? was + (DT / C.winds) * (his.low ? C.quietly : 1) : was
+      if (given.chair!.does === 'hangs' && (tick as number) - (x.since as number) === Math.round(C.strap * TICK_HZ)) say('strap')
+      // Not before its strap is off.
+      const winds = his.works === 'crank' && since >= C.strap, was = x.wound ?? 0, now = winds ? was + (DT / C.winds) * (his.low ? C.quietly : 1) : was
       if (Math.floor(now * TEETH) > Math.floor(was * TEETH)) say('tooth')
-      x = { ...x, wound: Math.min(1, now), ...(his.works === 'crank' ? { winds: true as const } : {}) }
+      x = { ...x, wound: Math.min(1, now), ...(winds ? { winds: true as const } : {}) }
       if (now >= 1 || since >= C.waits) { does('goes', { wound: 1 }); say('lets') }
       break
     }

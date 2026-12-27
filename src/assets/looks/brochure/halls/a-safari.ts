@@ -75,7 +75,7 @@ function shell(m: Cut) {
         for (let i = 1; i < 7; i++) m.disc(stain, x - s * i * .32, .01, z + .21 * Math.sin(i), .135 - i * .013, .073, 6, .3)
       }
     }
-    // Two converging lines of cable, paid out from the wheel by the siren.
+    // Two converging lines of cable, paid out from the wheel by the terminal.
     m.beam(K.ochre, [2.5 * s, 4.68, 5.4], [-3.6, 4.28, 12.58], .067)
   }
   // The trap's crosshead carries both rails, with a turning block

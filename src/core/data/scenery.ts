@@ -8,7 +8,7 @@ import type { BuildingKind } from './frontBack.ts'
 
 /** What the player lays himself. The last four stand inside a pen, for its animal. */
 export type SceneryKind =
-  | 'flowers' | 'hedge' | 'trees' | 'bench' | 'lamp' | 'wall' | 'stall' | 'fountain' | 'arch' | 'topiary' | 'statue' | 'roof'
+  | 'flowers' | 'hedge' | 'trees' | 'bench' | 'lamp' | 'swing' | 'seesaw' | 'sandpit' | 'wall' | 'stall' | 'fountain' | 'arch' | 'topiary' | 'statue' | 'roof'
   | 'rack' | 'pool' | 'shade' | 'post'
   /** R390: never for sale (GIVEN). */
   | 'stone'
@@ -40,6 +40,9 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   trees: { priceM: 0.1, place: 'open', spots: [1, 1], body: { w: 5.4, d: 5.4, from: 0, to: 9 }, looks: 4, inks: 1 },
   bench: { priceM: 0.05, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
   lamp: { priceM: 0.08, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  swing: { priceM: 0.06, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  seesaw: { priceM: 0.05, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  sandpit: { priceM: 0.08, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
   wall: { priceM: 0.15, place: 'open', spots: [1, 1], body: { w: 6, d: 0.8, from: 0, to: 4.6 }, run: true, looks: 3, inks: 6 },
   stall: { priceM: 0.8, place: 'open', spots: [1, 1], body: { w: 5, d: 4, from: 0, to: 4.6 }, looks: 3, inks: 6 },
   fountain: { priceM: 1.2, place: 'open', spots: [2, 2], body: { w: 10, d: 10, from: 0, to: 1.1 }, looks: 2, inks: 6 },
@@ -57,9 +60,10 @@ export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
 /** What nobody can buy, on no list and never new in the morning: it lies in a crate for him, or there is none (R390, areas/stone.ts). */
 export const GIVEN: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['stone'])
 /** The colour each comes to the hand in, until the player chooses another. */
-export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2 }
-/** R350: whether a lamp, a stall or a bench takes its colours from the walk it stands by: one he gave a colour of his own keeps it. */
-export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: number }): boolean => (p.kind === 'lamp' || p.kind === 'stall' || p.kind === 'bench') && p.ink === INK_COMES[p.kind]
+export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, swing: 2, seesaw: 5, sandpit: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2 }
+const CORNERED: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['lamp', 'stall', 'bench', 'swing', 'seesaw', 'sandpit'])
+/** R350: whether a lamp, a stall, a bench or a thing to play on takes its colours from the walk it stands by: one he gave a colour of his own keeps it. */
+export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: number }): boolean => CORNERED.has(p.kind) && p.ink === INK_COMES[p.kind]
 
 /**
  * What the zoo has of them from its first animal on, and the order the others come in, one a morning (R309, 11 section 7:
@@ -68,9 +72,31 @@ export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: numbe
  * works, which comes the moment one looks down on them (src/core/running/shed.ts). On the island all of them are there.
  */
 export const SHED = {
-  first: ['flowers', 'hedge', 'trees', 'bench', 'pool', 'shade', 'post'],
+  first: ['flowers', 'hedge', 'trees', 'bench', 'swing', 'seesaw', 'sandpit', 'pool', 'shade', 'post'],
   then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'roof', 'statue', 'arch', 'topiary'],
 } as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[] }
+
+/** R439: what children play on. */
+export const PLAYS = ['swing', 'seesaw', 'sandpit'] as const satisfies readonly SceneryKind[]
+export type PlayKind = (typeof PLAYS)[number]
+export const isPlay = (kind: SceneryKind): kind is PlayKind => (PLAYS as readonly SceneryKind[]).includes(kind)
+/** How they do it (running/playground.ts). [guess] */
+export const PLAY = {
+  /** How many are on each at once. */
+  places: { swing: 2, seesaw: 2, sandpit: 3 } satisfies Record<PlayKind, number>,
+  /** Two of those who come together are grown up, and the rest are children: so many of them play, at the most. */
+  grown: 2,
+  children: 2,
+  /** Metres from the middle of a stretch of walk from which a child sees it and runs over the grass to it. */
+  reachM: 34,
+  /** Ticks of a turn: long enough to see a child go higher, seven seconds at the first speed. */
+  ticks: 70,
+  /** The longest a child waits for its turn; and so long it would rather wait for a swing than go to something else that is free. */
+  waits: 70,
+  swingFirst: 12,
+  /** Metres from it within which whoever came with the child sits down on a bench. */
+  benchM: 20,
+} as const
 /**
  * R362: what a plate can be screwed to, and the letters it takes. His own words, free, at any hour: in a quiet afternoon he had "no wish I could pay
  * for" (day-2, 2026-12-24). Whoever sits down there or stops to look reads it out.
