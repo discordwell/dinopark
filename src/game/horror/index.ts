@@ -254,6 +254,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const onSkull = head !== null && (near(head) < 1e-3 ? near(hide_) > 1e-3 || head.metres < hide_.metres : near(head) < near(hide_)), { at, cut } = onSkull ? head : hide_
     if (onSkull) {
       const mark = new T.Mesh(spot, stainHide.material)
+      mark.name = 'mark'
       mark.position.copy(cut)
       mark.scale.setScalar(0.022 / Math.max(1e-6, skull!.matrixWorld.getMaxScaleOnAxis()))
       skull!.add(mark)
