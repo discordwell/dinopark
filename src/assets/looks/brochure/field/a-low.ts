@@ -33,25 +33,36 @@ export function trough(m: Cut) {
     [x - .097, y, -z], [-x + .143, y, -z], [-x, y, -z + .135], [-x, y, z - .074],
   ]
   const foot = stone(.87, .29, -.111), belly = stone(.954, .339, .493)
-  const rim = stone(.976, .36, .594), top = stone(.948, .335, .627), inside = stone(.868, .293, .627)
+  const rim = stone(.976, .36, .576), top = stone(.956, .352, .623), inside = stone(.89, .318, .623)
+  // The long edges have worn down to the water. The ends still stand proud.
+  for (const i of [2, 3, 6, 7]) {
+    top[i]![1] = .651
+    inside[i]![1] = .654
+  }
   for (let i = 0; i < 8; i++) {
     const j = (i + 1) % 8
     m.wash('#514b39', i % 2 ? '#918872' : '#afa690', foot[i]!, foot[j]!, belly[j]!, belly[i]!)
   }
-  join(m, salt, belly, rim, true)
+  join(m, '#615d50', belly, rim, true)
+  join(m, '#464840', rim, top, true)
+  join(m, i => i === 2 || i === 6 ? '#918b78' : '#343c36', top, inside, true)
+  // Full to the lip. The still water takes the low sky, even at a grazing look.
   m.surface = tile.lip
-  join(m, '#dbd6ba', rim, top, true)
-  join(m, chalk, top, inside, true)
-  join(m, iron, inside, stone(.868, .293, .529), true)
-  m.surface = tile.brook
-  const water = stone(.87, .294, .625)
-  for (let i = 1; i < 7; i++) m.tri('#d6fcff', water[0]!, water[i]!, water[i + 1]!)
-  m.surface = tile.enamel
+  const water = stone(.884, .309, .633)
+  join(m, i => i === 2 || i === 6 ? '#406169' : '#b5ecff', inside, water, true)
+  for (let i = 1; i < 7; i++) m.tri('#e3ffff', water[0]!, water[i]!, water[i + 1]!)
   // A broken reflection of the pipe in the pale surface.
-  m.quad('#649497', [.572, .629, -.29], [.612, .629, -.161], [.722, .629, -.149], [.745, .629, -.29])
-  m.tri('#628b96', [.608, .628, .124], [.707, .628, .29], [.563, .628, .282])
-  for (const [x, z, length] of [[-.747, -.126, .572], [-.225, -.025, .663], [-.644, .121, .342]] as const)
-    m.tri('#ffffff', [x, .631, z], [x + length, .631, z + .032], [x + .118, .631, z + .069])
+  m.surface = tile.brook
+  m.quad('#326675', [.523, .638, -.296], [.611, .638, -.146], [.722, .638, -.149], [.761, .638, -.296])
+  m.tri('#386679', [.608, .638, .124], [.741, .638, .29], [.532, .638, .289])
+  m.disc('#4f97a7', .645, .639, 0, .213, .227, 11, .12)
+  m.surface = tile.lip
+  // The far blue bank and two long, unbroken strips of cloud.
+  m.quad('#68acbe', [-.75, .636, -.307], [.462, .636, -.307], [.238, .636, -.264], [-.81, .636, -.175])
+  m.tri('#9ad9df', [-.847, .636, .126], [.436, .636, .143], [-.604, .636, .226])
+  m.tri('#ffffff', [-.713, .638, -.219], [.303, .638, -.225], [-.47, .638, -.168])
+  m.tri('#fff2c2', [-.766, .638, .148], [.294, .638, .134], [-.576, .638, .201])
+  m.surface = tile.enamel
   for (const s of sides) {
     // Lead cramps set in the stone on both cheeks of the split.
     m.tri(tar, [.32, .485, s * .343], [.375, .475, s * .343], [.205, .042, s * .31])
@@ -62,31 +73,36 @@ export function trough(m: Cut) {
     }
   }
   // A chip in the front edge has been running for years.
-  m.quad('#b3dede', [-.574, .633, .227], [-.382, .633, .227], [-.4, .622, .349], [-.604, .62, .35])
-  m.wash('#cdedf1', '#51777a', [-.604, .62, .35], [-.4, .622, .349], [-.418, .474, .362], [-.561, .508, .371])
+  m.surface = tile.lip
+  m.quad('#b3eafa', [-.574, .638, .28], [-.382, .638, .28], [-.4, .631, .361], [-.604, .63, .361])
+  m.wash('#cdedf1', '#51777a', [-.604, .63, .361], [-.4, .631, .361], [-.418, .474, .362], [-.561, .508, .371])
+  m.surface = tile.enamel
   m.wash('#557879', '#555443', [-.561, .508, .371], [-.418, .474, .362], [-.475, .012, .309], [-.563, .014, .312])
   m.tri('#f3ffff', [-.534, .597, .37], [-.457, .597, .369], [-.504, .243, .349])
   // Galvanised downpipe and the rings where the stream strikes.
   m.lathe(iron, [[.429, .074, .074, 1.2], [.847, .076, .076, 1.2]], 7, false)
-  m.box(iron, 1.2, .235, 0, .157, .445, .155)
+  m.box(iron, 1.2, .18, 0, .157, .555, .155)
   m.lathe(zinc, [[.422, .083, .083, 1.2], [.544, .083, .083, 1.2]], 7, false)
   const pipe: V[] = [[1.2, .806, 0], [1.131, .888, 0], [.759, .888, 0], [.645, .838, 0], [.645, .779, 0]]
   for (let i = 1; i < pipe.length; i++) m.beam(i === 2 ? iron : zinc, pipe[i - 1]!, pipe[i]!, .124)
   for (const i of [1, 2]) m.post(zinc, pipe[i]![0], .891, 0, .077, .104, .077, 6)
   m.post(iron, .645, .803, 0, .085, .074, .084, 6)
+  m.surface = tile.lip
   for (let j = 0; j < 6; j++) {
     const [s, c] = arc(j, 6)
     m.tri('#f8ffff', [.645 + .065 * s, .627, .064 * c], [.645 + .108 * s, .701 + .017 * (j % 3), .106 * c], [.677 + .067 * s, .628, .08 * c])
   }
   m.lathe('#ddfaff', [[.611, .056, .056, .645], [.795, .034, .034, .645]], 5, false)
-  m.disc('#f5fffd', .645, .632, 0, .113, .106, 8, .24)
-  for (let i = 0; i < 7; i++) {
-    const p = (j: number, r: number): V => {
-      const [s, c] = arc(j, 8)
-      return [.645 + s * r, .631, c * r]
-    }
-    m.quad('#ebffff', p(i, .152), p(i + .85, .152), p(i + .85, .181), p(i, .181))
+  m.disc('#f5fffd', .645, .642, 0, .113, .106, 8, .24)
+  const ripple = (j: number, r: number): V => {
+    const [s, c] = arc(j, 12)
+    return [.645 + s * r, .643, c * r]
   }
+  for (let i = 0; i < 11; i++)
+    m.quad('#ebffff', ripple(i, .151), ripple(i + .89, .151), ripple(i + .89, .176), ripple(i, .176))
+  for (let i = 7; i < 11; i++)
+    m.quad('#70b9c6', ripple(i, .251), ripple(i + 1, .251), ripple(i + 1, .267), ripple(i, .267))
+  m.surface = tile.enamel
 }
 
 type Station = [x: number, breadth: number, sheer: number, keel: number]

@@ -23,8 +23,8 @@ import { metresOf, offLine, pointAlong, unit } from './roadLine.ts'
 
 /** Something he can come upon: where, how high, how far round its middle it reaches, and from how far it is heard. */
 interface Known { readonly at: Vec2; readonly high: number; readonly reach: number; readonly lit?: true; readonly heard?: number }
-/** A walk between two gates: a place every `STEP` metres with the way he looks there and how high his eye is; `out`: it begins at the gate he comes out of. */
-interface Walk { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly at: readonly Vec2[]; readonly on: readonly Vec2[]; readonly eye: readonly number[]; readonly long: number; readonly out: boolean }
+/** A walk between two gates: a place every `STEP` metres with the way he looks there and how high his eye is; `out`: it begins at the gate he comes out of; `middle`: it is the straight one itself. */
+interface Walk { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly at: readonly Vec2[]; readonly on: readonly Vec2[]; readonly eye: readonly number[]; readonly long: number; readonly out: boolean; readonly middle: boolean }
 const STEP = 3
 
 const side = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
@@ -88,9 +88,12 @@ function walksOf(lies: Lies, ends: LandEnds, eyeAt: (p: Vec2) => number): Walk[]
     return lies.ends.flatMap((_, i): Walk[] => {
       const pts = i === j || !Number.isFinite(far[gates[i]!]!) ? [] : line(gates[i]!, far), long = metresOf(pts)
       if (pts.length < 2 || long < 30) return []
-      const places = Array.from({ length: Math.floor(long / STEP) + 1 }, (_, n) => pointAlong(pts, n * STEP))
-      const xs = places.map((p) => p.at.x), zs = places.map((p) => p.at.z)
-      return [{ box: { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } }, at: places.map((p) => p.at), on: places.map((_, n) => unit(sub(places[Math.min(places.length - 1, n + 4)]!.at, places[Math.max(0, Math.min(places.length - 5, n))]!.at))), eye: places.map((p) => eyeAt(p.at)), long, out: i === 0 }]
+      const places = Array.from({ length: Math.floor(long / STEP) + 1 }, (_, n) => pointAlong(pts, n * STEP)), on = places.map((_, n) => unit(sub(places[Math.min(places.length - 1, n + 4)]!.at, places[Math.max(0, Math.min(places.length - 5, n))]!.at)))
+      // Nobody walks on a string: the same way some steps to the left and to the right of it as well.
+      return F.lanes.map((by): Walk => {
+        const at = places.map((p, n) => { const q = add(p.at, scale(side(on[n]!), by)); return ends.inside(q) > F.inside ? q : p.at }), xs = at.map((p) => p.x), zs = at.map((p) => p.z)
+        return { box: { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } }, at, on, eye: at.map(eyeAt), long, out: i === 0, middle: by === 0 }
+      })
     })
   })
 }
@@ -103,21 +106,23 @@ function walksOf(lies: Lies, ends: LandEnds, eyeAt: (p: Vec2) => number): Walk[]
  */
 const CROWN = 2.6
 export function shownBy(land: LandLevel): (eye: Vec2 & { readonly y: number }, at: Vec2, tall: number, reach?: number) => { readonly clear: number; readonly open: number } {
-  const g = groundOf(land), about = new Map<number, LandStand[]>(), square = (x: number, z: number): number => Math.floor(x / 8) * 1000 + Math.floor(z / 8)
+  // The ground at its nearest metre: near enough for what hides what, and asked some hundred thousand times a road.
+  const g = groundOf(land), { min: low_ } = g.land.bounds, high = (x: number, z: number): number => g.top[Math.max(0, Math.min(g.rows - 1, Math.round(z - low_.z))) * g.cols + Math.max(0, Math.min(g.cols - 1, Math.round(x - low_.x)))]!
+  const about = new Map<number, LandStand[]>(), square = (x: number, z: number): number => Math.floor(x / 8) * 1000 + Math.floor(z / 8)
   // What is behind a thing hides its outline, and a tree does that by its crown.
   for (const s of land.stands) if (s.top > 0.8) { const r = Math.max(s.kind === 'tree' ? CROWN : 0, Math.min(s.radius, s.kind === 'mark' ? 2 : 9) + (s.half ?? 0)); for (let x = Math.floor((s.at.x - r) / 8); x <= Math.floor((s.at.x + r) / 8); x++) for (let z = Math.floor((s.at.z - r) / 8); z <= Math.floor((s.at.z + r) / 8); z++) { const q = x * 1000 + z, had = about.get(q); if (had === undefined) about.set(q, [s]); else had.push(s) } }
   return (eye, at, tall, own = 0) => {
-    const d = Math.max(0.5, distance(eye, at)), ux = (at.x - eye.x) / d, uz = (at.z - eye.z) / d, foot = surfaceAt(g, at.x, at.z), [low, top] = [(foot - eye.y) / d, (foot + tall - eye.y) / d]
+    const d = Math.max(0.5, distance(eye, at)), ux = (at.x - eye.x) / d, uz = (at.z - eye.z) / d, foot = high(at.x, at.z), [low, top] = [(foot - eye.y) / d, (foot + tall - eye.y) / d]
     /** The highest that anything stands to the eye at so many metres on. */
     const stands = (m: number, growth: boolean, behind: boolean): number => {
       const x = eye.x + ux * m, z = eye.z + uz * m
-      let y = surfaceAt(g, x, z)
-      if (growth) for (const s of about.get(square(x, z)) ?? []) if (exact.hypot2(s.at.x - x, s.at.z - z) < (behind && s.kind === 'tree' ? CROWN : Math.min(s.radius, s.kind === 'mark' ? 2 : 9) * 0.9) && exact.hypot2(s.at.x - at.x, s.at.z - at.z) > Math.min(s.radius, 2) + 0.3 + own) y = Math.max(y, surfaceAt(g, s.at.x, s.at.z) + s.top)
+      let y = high(x, z)
+      if (growth) for (const s of about.get(square(x, z)) ?? []) if (exact.hypot2(s.at.x - x, s.at.z - z) < (behind && s.kind === 'tree' ? CROWN : Math.min(s.radius, s.kind === 'mark' ? 2 : 9) * 0.9) && exact.hypot2(s.at.x - at.x, s.at.z - at.z) > Math.min(s.radius, 2) + 0.3 + own) y = Math.max(y, high(s.at.x, s.at.z) + s.top)
       return (y - eye.y) / m
     }
     let front = low, back = low
-    for (let m = 1.5; m < d - own - 0.4; m += 1.3) front = Math.max(front, stands(m, true, false))
-    if (front < top) for (let m = d + own + 1.2; m < d + 70; m += m < d + 14 ? 1.8 : 6) back = Math.max(back, stands(m, m < d + 12, true))
+    for (let m = 1.5; m < d - own - 0.4; m += 1.8) front = Math.max(front, stands(m, true, false))
+    if (front < top) for (let m = d + own + 1.2; m < d + 70; m += m < d + 14 ? 2.4 : 7) back = Math.max(back, stands(m, m < d + 12, true))
     const share = (from: number): number => Math.max(0, Math.min(1, (top - from) / (top - low)))
     return { open: share(front), clear: share(Math.max(front, back)) }
   }
@@ -149,8 +154,18 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   const high = (p: Vec2): number => surfaceAt(ground, p.x, p.z)
   /** What grows there by itself makes way for what was set there: a gate in its fence finds no fifteen metres without a fern. */
   const wild = (s: LandStand): boolean => /^(over|beside):/.test(s.id) && s.kind !== 'tree' && s.look === undefined
-  const free = (p: Vec2, r: number, clears = false): boolean => ends.inside(p) > r + F.clear.end && offRoad(p) > r + F.clear.road && water.every((w) => offLine(w.line, p).d > w.half + r + F.clear.river) && ditches.every((w) => offLine(w.line, p).d > w.half + r + F.clear.ditch)
-    && stands.every((s) => (clears && wild(s)) || distance(s.at, p) > reach(s) + r + F.clear.stand) && taken.every((k) => distance(k.at, p) > k.radius + r) && [...finds.map((f) => f.at), ...rounds].every((q) => distance(q, p) > r + 4) && land.lamps.every((l) => distance(l.at, p) > r + 1) && set.every((s) => distance(s.at, p) > s.radius + r + 3)
+  /** How much room there is about a place, of what stays as it is: the land's end, the roads, the water, the ditches, what stands on the road already. Asked again and again of the same places. */
+  const known_ = new Map<number, number>(), spots = [...finds.map((f) => f.at), ...rounds], lamps = bare.lamps.map((l) => l.at)
+  const room = (p: Vec2): number => {
+    const key = Math.round(p.x * 8) * 100_003 + Math.round(p.z * 8), had_ = known_.get(key)
+    if (had_ !== undefined) return had_
+    let least = ends.inside(p) - F.clear.end
+    const no = (n: number): boolean => { least = Math.min(least, n); return least <= 0 }
+    void (no(least) || taken.some((k) => no(distance(k.at, p) - k.radius)) || spots.some((q) => no(distance(q, p) - 4)) || lamps.some((q) => no(distance(q, p) - 1)) || no(offRoad(p) - F.clear.road) || ditches.some((w) => no(offLine(w.line, p).d - w.half - F.clear.ditch)) || water.some((w) => no(offLine(w.line, p).d - w.half - F.clear.river)))
+    known_.set(key, least)
+    return least
+  }
+  const free = (p: Vec2, r: number, clears = false): boolean => set.every((s) => distance(s.at, p) > s.radius + r + 3) && room(p) > r && stands.every((s) => (clears && wild(s)) || Math.abs(s.at.x - p.x) > 12 || distance(s.at, p) > reach(s) + r + F.clear.stand)
 
   // ---- what he has of a thing on a walk: how far along it he first hears it, and first sees it
   const walks = walksOf(lies, ends, (p) => high(p) + PLAYER.eyeHeight)
@@ -167,7 +182,7 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     if (k.at.x < w.box.min.x - far || k.at.x > w.box.max.x + far || k.at.z < w.box.min.z - far || k.at.z > w.box.max.z + far) return out
     let heard = k.heard === undefined, seen = false
     for (let i = 0; i < w.at.length && !(heard && seen); i++) {
-      const d = distance(w.at[i]!, k.at)
+      const p = w.at[i]!, dx = p.x - k.at.x, dz = p.z - k.at.z, d = Math.sqrt(dx * dx + dz * dz)
       // As many places on as he would need to come within reach of it.
       if (d > far) { i += Math.max(0, Math.floor((d - far) / STEP) - 1); continue }
       if (!heard && d <= k.heard!) { heard = true; out.push(i * STEP) }
@@ -182,7 +197,7 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   const empty = (at: readonly number[]): number => { const s = [...at].sort((a, b) => a - b); let n = 0; for (let i = 1; i < s.length; i++) n += exact.square(Math.max(0, s[i]! - s[i - 1]! - F.gap * 0.6)); return n }
   const longest = (at: readonly number[]): { readonly from: number; readonly to: number } => { const s = [...at].sort((a, b) => a - b); let best = { from: 0, to: 0 }; for (let i = 1; i < s.length; i++) if (s[i]! - s[i - 1]! > best.to - best.from) best = { from: s[i - 1]!, to: s[i]! }; return best }
   const weight = (w: Walk): number => (w.out ? 3 : 1)
-  const gain = (more: (w: Walk) => readonly number[], each = 0): number => walks.reduce((n, w, i) => { const m = more(w); return m.length === 0 ? n : n + weight(w) * (each + empty(had[i]!) - empty([...had[i]!, ...m])) }, 0)
+  const gain = (more: (w: Walk) => readonly number[], each = 0, middle = false): number => walks.reduce((n, w, i) => { if (middle && !w.middle) return n; const m = more(w); return m.length === 0 ? n : n + weight(w) * (each + empty(had[i]!) - empty([...had[i]!, ...m])) }, 0)
   const take = (more: (w: Walk) => readonly number[]): void => walks.forEach((w, i) => had[i]!.push(...more(w)))
   /** The places along the longest empty ways of all the walks, the emptiest first. */
   const along = (from = 0): { readonly w: Walk; readonly s: number }[] => walks.map((w, i) => ({ w, gap: longest(had[i]!) })).filter(({ gap }) => gap.to - gap.from > F.gap).sort((a, b) => weight(b.w) * (b.gap.to - b.gap.from) - weight(a.w) * (a.gap.to - a.gap.from))
@@ -238,10 +253,13 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
         const { p, on } = at(w, s), q = add(p, scale(side(on), off))
         if (ends.inside(q) < F.clear.end + 1 || no(q, w)) return []
         const to = long ? scale(on, -1) : unit(add(scale(on, -0.8), scale(side(on), -Math.sign(off)))), k = as(q)
-        return [{ at: q, facing: exact.atan2(to.x, to.z) + (long ? 0 : turn), w, s, k, n: gain((v) => momentsOf(v, k)) }]
+        return [{ at: q, facing: exact.atan2(to.x, to.z) + (long ? 0 : turn), w, s, k, n: gain((v) => momentsOf(v, k), 0, true) }]
       }))
       // Of two as good the first; the ground is asked last, for that is dear.
-      const best = all.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).find((x) => reads(x.w, x.s, x.k) && fits(x.at, x.facing, radius, bodies, undefined, level))
+      // The likeliest by the straight walks alone, and of those the best by every lane of them.
+      const some: (typeof all)[number][] = []
+      for (const x of all.filter((q) => q.n > 0).sort((a, b) => b.n - a.n)) if (some.length < F.tries && reads(x.w, x.s, x.k) && fits(x.at, x.facing, radius, bodies, undefined, level)) some.push(x)
+      const best = some.map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k)) })).sort((a, b) => b.n - a.n)[0]
       if (best !== undefined) return best
     }
     return null
@@ -292,8 +310,8 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     const area = e.to ?? spec.from
     if (area === 'town') continue
     const kind = FIELD_HOME[area], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
-    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 4 === 0 && distance(p, e.at) < F.home[1] + 16 ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
-      .filter(({ p }) => ends.inside(p) > F.clear.end + 1 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1]).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k), F.known) })).sort((a, b) => b.n - a.n)
+    const all = walks.filter((w) => w.middle).flatMap((w) => w.at.flatMap((p, i) => (i % 4 === 0 && distance(p, e.at) < F.home[1] + 16 ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
+      .filter(({ p }) => ends.inside(p) > F.clear.end + 1 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1]).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k), F.known, true) })).sort((a, b) => b.n - a.n)
     const turned = (x: (typeof all)[number]): number => { const to = make.aside[0] === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return exact.atan2(to.x, to.z) }
     // Where nowhere is as good as it should be, the best there is: it is what the land there is known by.
     const spot = [F.reads, 1, 0].reduce<(typeof all)[number] | undefined>((had_, least) => had_ ?? all.find((x) => reads(x.w, x.s, x.k, least) && fits(x.p, turned(x), make.radius, make.bodies, true, make.level)), undefined)

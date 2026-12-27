@@ -104,34 +104,44 @@ export function balloon(m: Cut) {
 export function posts(m: Cut) {
   for (const [i, x] of [-1.6, 0, 1.6].entries()) {
     const shift = [-.048, .062, 0][i]!, h = [1.11, 1.193, 1.2][i]!
-    m.beam(ash, [x, -.6, 0], [x + shift, h, 0], .153)
+    m.beam(ash, [x, -.163, 0], [x + shift, h, 0], .153)
     wrap(m, tar, x, .144, 0, .161, .431, .161)
     m.tri(tar, [x + .02, .335, .081], [x - .04, .336, .081], [x - .019, .663, .081])
     wrap(m, i === 2 ? tar : salt, x + shift, h - .098, 0, .162, .114, .161)
     for (const s of sides) {
       oval(m, tar, x + shift, h - .092, .083 * s, .033)
-      m.panel(iron, x + shift * .733, .849, .078 * s, .091, .138)
+      m.panel(iron, x + shift * .733, .849, .081 * s, .091, .138)
       m.tri(oak, [x + shift - .064, h, .079 * s], [x + shift + .012, h, .079 * s], [x, .598, .079 * s])
     }
   }
 }
 
 export function hat(m: Cut) {
-  const edge: V[] = [], band: V[] = []
+  const edge: V[] = [], root: V[] = []
   for (let i = 0; i < 12; i++) {
     const [s, c] = arc(i, 12)
-    edge.push([s * .278, -.064 + .071 * Math.sin(i * 1.57 + .96), .296 * c])
-    band.push([s * .159, 0, c * .147])
+    edge.push([s * .298, -.019 - .032 * c + .026 * s * s + .012 * s, .326 * c])
+    root.push([s * .141, 0, c * .148])
   }
-  join(m, i => i === 1 || i === 7 ? '#f1bc50' : '#ffe591', edge, band, true)
-  join(m, teal, edge.map(([x, y, z]) => [x * 1.021, y - .029, z * 1.023]), edge, true)
-  m.lathe((_, i) => i ? chalk : teal, [[0, .159, .147], [.064, .153, .139], [.135, .124, .12], [.142, .077, .076]], 8)
-  for (const s of sides) tape(m, chalk, [.141 * s, 0, .079], [.076, -.376, .168], .04)
-  // The end of the ribbon has come out of the band.
-  m.quad(teal, [.115, .068, .088], [.135, .007, .093], [.264, -.013, .198], [.271, .039, .159])
-  m.tri('#14575e', [.264, -.013, .198], [.271, .039, .159], [.261, -.122, .209])
-  m.box(teal, .076, -.372, .172, .075, .058, .053)
-  tape(m, chalk, [.076, -.396, .172], [.131, -.52, .183], .035)
+  join(m, '#ffe595', edge, root, true)
+  const hem: V[] = edge.map(([x, y, z]) => [x, y - .031, z])
+  join(m, '#ffcd63', hem, edge, true)
+  for (let i = 0; i < 12; i++) m.tri('#c78d3a', [0, -.031, 0], hem[(i + 1) % 12]!, hem[i]!)
+  m.lathe((_, i) => i ? chalk : teal, [[0, .141, .148], [.047, .136, .143],
+    [.119, .122, .127], [.142, .093, .1]], 12, false)
+  m.disc('#fff1c5', 0, .142, 0, .093, .1, 12)
+  // A bow, tied over one ear.
+  m.at([0, 0, 0], .62, () => {
+    for (const s of sides) {
+      m.tri(teal, [0, .026, .145], [s * .088, .079, .136], [s * .09, .004, .143])
+      m.tri('#104d59', [0, .026, .148], [s * .064, .047, .14], [s * .083, .021, .145])
+      const knot: V = [0, .022, .145], notch: V = [s * .049, -.002, .208]
+      const drop = s < 0 ? -.016 : -.003
+      m.quad(teal, knot, [s * .035, .016, .139], [s * .087, drop, .227], notch)
+      m.tri(teal, knot, notch, [s * .033, drop - .004, .256])
+    }
+    oval(m, red, 0, .032, .151, .031)
+  })
 }
 
 export function umbrella(m: Cut) {

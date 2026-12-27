@@ -6,18 +6,19 @@ import { gate, leaf } from './a-gate.ts'
 import { hives, trough, skiff, bench } from './a-low.ts'
 import { washing, fenceEnd, posts, linen, balloon, hat, umbrella } from './a-wind.ts'
 import { rick, corner, poles, wire, doves } from './a-tall.ts'
-
-import { plain } from './plain.ts'
+import { cart, wheel } from './a-cart.ts'
+import { whirls, sails } from './a-whirls.ts'
+import { cage, door } from './a-cage.ts'
 
 type Draw = (m: Cut) => void
 const fixed: Record<FieldKind, Draw> = {
   hives, scarecrow, washing, trough, skiff, gate, balloon: fenceEnd, hat: posts,
   vane, rick, poles, doves, umbrella: () => {}, bench,
-  cart: (m) => plain.stands(m, 'cart'), whirls: (m) => plain.stands(m, 'whirls'), cage: (m) => plain.stands(m, 'cage'),
+  cart, whirls, cage,
 }
 const moving: Partial<Record<FieldKind, Draw>> = {
   scarecrow: coat, washing: linen, gate: leaf, balloon, hat, vane: cock, rick: corner, poles: wire, umbrella,
-  cart: (m) => plain.moves(m, 'cart'), whirls: (m) => plain.moves(m, 'whirls'), cage: (m) => plain.moves(m, 'cage'),
+  cart: wheel, whirls: sails, cage: door,
 }
 
 export const handA: FieldHand = {
