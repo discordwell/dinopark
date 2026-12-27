@@ -319,6 +319,8 @@ export const AGAIN = {
   offRoad: 40,
   /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net, no farther than `hop` at a time. */
   wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 14000, hop: 230,
+  /** That is done in so many ticks: in one it was 27 ms of a picture (2026-12-27, tools/look/again-frames.ts). */
+  spread: 14,
   /** There it stands so many seconds before it takes up the round. */
   stands: 2,
   /** One that has lost him is wary for so long. */

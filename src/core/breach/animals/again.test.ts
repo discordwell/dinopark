@@ -10,7 +10,7 @@ import { TICK_HZ } from '../../data/scale.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { distance, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear } from '../../ground/sight.ts'
-import { openNear } from '../../ground/ways.ts'
+import { HUNTER, openNear, wayBetween, wayInSteps } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { NOWHERE } from '../../journey/byRoad.ts'
@@ -152,6 +152,21 @@ describe('the same one, that has had him before', () => {
     expect(long[1]! - long[0]!).toBeGreaterThan((AGAIN.learnt.longer - 1) * 20 * TICK_HZ)
   }, 300_000)
 })
+
+it('looks for a way a little each tick and finds the one it would have found at once', () => {
+  const { level } = landing, places = level.prowl!.open!.map((r) => r.places[0]!.at), him = places[1]!, near = places.flatMap((from, i) => places.slice(i + 1).flatMap((to) => (distance(from, to) < AGAIN.hop ? [{ from, to }] : []))).slice(0, 10), by = (p: Vec2): number => (distance(p, him) < 37 ? 30 : 0), gait = HUNTER('velociraptor', true)
+  let there = 0
+  for (const { from, to } of near) {
+    const whole = wayBetween(level, gait, from, to, 14000, by), job = wayInSteps(level, gait, from, to, 14000, by)
+    let way = job(100), ticks = 1
+    // Others are looked for in between.
+    for (; way === undefined; ticks++) { wayBetween(level, gait, him, to, 500); way = job(100) }
+    expect(way).toEqual(whole)
+    expect(job(100)).toEqual(whole)
+    if (whole?.there === true && ticks > 3) there++
+  }
+  expect(there).toBeGreaterThan(0)
+}, 300_000)
 
 it('has two that are alone find each other, and each is who it was', () => {
   const { level, breach: b } = landing, kinds = freeOnes(landing).map((m) => ({ m, a: b.actors.find((x) => x.pack === m.pack)! })), one = kinds[0]!, two = kinds[1]!

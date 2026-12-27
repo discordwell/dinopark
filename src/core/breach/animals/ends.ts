@@ -99,10 +99,10 @@ function outBy(level: BreachLevel, a: Actor, from: Spot, heading: Vec2 | undefin
 }
 
 /** A place so far from `from`, some way round from `yaw`, that it can walk to; null: none. */
-export function placeOff(level: BreachLevel, a: Actor, from: Spot, metres: number, yaws: readonly number[]): Spot | null {
+export function placeOff(level: BreachLevel, a: Actor, from: Spot, metres: number, yaws: readonly number[], most = 6000): Spot | null {
   for (const yaw of yaws) {
     const p = off(from, yaw, metres), at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 4)
-    if (at !== null && shutIn(level, at) === shutIn(level, a.at) && wayBetween(level, hunter(a), spotOf(level, a), at, 6000)?.there === true) return at
+    if (at !== null && shutIn(level, at) === shutIn(level, a.at) && wayBetween(level, hunter(a), spotOf(level, a), at, most)?.there === true) return at
   }
   return null
 }
@@ -154,7 +154,7 @@ export const inHisPicture = (him: Vec2, look: number, p: Vec2): boolean => betwe
 function ringed(level: BreachLevel, now: EndNow, from: Spot, leg: number): Order | null {
   const lead = now.pair[0]!, W = AGAIN.rings, look = now.look ?? 0, side = ((lead.id as number) + leg) % 2 === 0 ? 1 : -1, back = look + Math.PI
   for (const metres of W.metres) for (const by of [side * W.sides[leg % W.sides.length]!, side * W.sides[0]!, -side * W.sides[0]!]) {
-    const at = placeOff(level, lead, from, metres, [back + by])
+    const at = placeOff(level, lead, from, metres, [back + by], 1500)
     if (at === null || distance(at, lead.at) < 1.5) continue
     if (leg % W.calls === 0) now.say(lead, 'contact')
     return { to: [at], does: ['looks'], quick: true, wide: true, look, ...(inHisPicture(from, look, lead.at) ? { flits: true as const } : {}) }

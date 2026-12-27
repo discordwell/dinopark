@@ -15,7 +15,7 @@ import { TICK_HZ } from '../../data/scale.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { distance, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear, eyeOf, yourEye } from '../../ground/sight.ts'
-import { fitOf, HUNTER, wayBetween } from '../../ground/ways.ts'
+import { fitOf, HUNTER, wayInSteps } from '../../ground/ways.ts'
 import { spotOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { metresOf, offLine, pointAlong } from '../../journey/roadLine.ts'
@@ -51,8 +51,9 @@ export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
   // After the last siren none of them stays on this ground (R377).
   if (b.tide !== undefined) return b
   if (every(b.tick, A.looks, 7) && b.actors.some((a) => a.gone?.until !== undefined)) b = come(level, b)
-  if (every(b.tick, A.sets * TICK_HZ, 26)) b = findEachOther(level, b)
-  if (level.prowl?.open !== undefined && every(b.tick, A.sets * TICK_HZ, 11)) b = goesOn(level, b)
+  b = seekOn(level, b)
+  if (every(b.tick, A.sets * TICK_HZ, 41) && !b.prowl!.some((m) => m.seeks !== undefined)) b = findEachOther(level, b)
+  if (level.prowl?.open !== undefined && every(b.tick, A.sets * TICK_HZ, 11) && !b.prowl!.some((m) => m.seeks !== undefined)) b = goesOn(level, b)
   return b
 }
 
@@ -116,11 +117,28 @@ function sentTo(b: BreachState, m: PairMind, way: readonly Spot[], metres: numbe
   return { ...b, actors: b.actors.map((a): Actor => (a.pack !== m.pack || a.mode === 'dead' ? a : { ...a, prowl: { does: 'walks', since: b.tick, way: [...way, at] } })), prowl: b.prowl!.map((x) => (x.pack === m.pack ? sent : x)) }
 }
 
-/** A way from where one stands to a place, round him and not by him; null: there is none, or it is a long one. */
-function wideWay(level: BreachLevel, b: BreachState, first: Actor, at: Spot): { readonly at: readonly Spot[]; readonly metres: number } | null {
-  const you = b.player.at, by = (p: Vec2): number => (distance(p, you) < A.wide + 3 ? A.dear : 0)
-  const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, A.looksFor, by)
-  return way === null || !way.there || offWay(way.at, you) < A.wide ? null : way
+/** It is to go to `at`: the way there is looked for from now on, a little each tick. */
+const seeking = (level: BreachLevel, b: BreachState, m: PairMind, first: Actor, at: Spot, on: PackId, along: number): BreachState => {
+  const seeks = { from: spotOf(level, first), to: at, him: b.player.at, on, along, until: tickOf((b.tick as number) + A.spread) }
+  return { ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? { ...x, seeks } : x)) }
+}
+
+/** The way that is being looked for on a ground, by whose it is: nothing of it is in the state, and where it is not here it is looked for whole in the tick that needs it (a night opened again), and is the same. */
+const looking = new WeakMap<BreachLevel, { readonly of: string; readonly on: ReturnType<typeof wayInSteps> }>()
+/** One tick of the search, and the setting off once it is over: round him and not by him, or not at all. */
+function seekOn(level: BreachLevel, b: BreachState): BreachState {
+  const m = b.prowl!.find((x) => x.seeks !== undefined)
+  if (m === undefined) return b
+  const s = m.seeks!, first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead'), of = `${m.pack}:${s.until}`, over = b.tick >= s.until
+  const { seeks: _s, ...rest } = m, without = (): BreachState => ({ ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? rest : x)) })
+  if (first === undefined || m.visits !== undefined || !leftBehind(b, m, first)) return without()
+  let job = looking.get(level)
+  if (job?.of !== of) looking.set(level, (job = { of, on: wayInSteps(level, HUNTER(first.kind, true), s.from, s.to, A.looksFor, (p) => (distance(p, s.him) < A.wide + 3 ? A.dear : 0)) }))
+  // Whatever it has by then, it is over in that tick.
+  if (!over) { job.on(Math.ceil(A.looksFor / A.spread)); return b }
+  looking.delete(level)
+  const way = job.on(Infinity)
+  return way == null || !way.there || offWay(way.at, b.player.at) < A.wide || distance(first.at, s.from) > 6 ? without() : sentTo(without(), rest, way.at, way.metres, s.to, { on: s.on, along: s.along })
 }
 
 /** Of two of a kind that are alone the one goes to the other, and goes with it from then on; who each of them is stays as it was (`Actor.own`). */
@@ -142,8 +160,7 @@ function findEachOther(level: BreachLevel, b: BreachState): BreachState {
     }
   }
   if (goes.m.visits !== undefined) return b
-  const at = spotOf(level, stays.one), way = wideWay(level, b, goes.one, at)
-  return way === null ? b : sentTo(b, goes.m, way.at, way.metres, at, { on: stays.m.on ?? stays.m.pack, along: stays.m.along })
+  return seeking(level, b, goes.m, goes.one, spotOf(level, stays.one), stays.m.on ?? stays.m.pack, stays.m.along)
 }
 
 /** Which of those he has left behind could set off now, and for which places, the best first. */
@@ -171,8 +188,8 @@ function goesOn(level: BreachLevel, b: BreachState): BreachState {
   const { goes } = couldGo(level, b)
   const turn = goes[Math.floor((b.tick as number) / (A.sets * TICK_HZ)) % Math.max(1, Math.min(A.tries, goes.length))]
   if (turn === undefined) return b
-  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wideWay(level, b, first, at)
-  return way === null ? b : sentTo(b, m, way.at, way.metres, at, { on: round.pack, along: nearestAlong(round.ring, at) })
+  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!
+  return seeking(level, b, m, first, at, round.pack, nearestAlong(round.ring, at))
 }
 
 /** Whether it has been after him tonight, and he got away. */

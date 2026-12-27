@@ -140,6 +140,8 @@ export interface PairMind {
   readonly had?: number
   /** R431: where it lost him the last time, on this ground: by the thing he hid by it looks first. */
   readonly lost?: Spot
+  /** R431: it is about to set off: from where to where, round him where he stood then, and the round it takes up there; the way is looked for from tick to tick, and it goes at the `until`th (animals/again.ts). */
+  readonly seeks?: { readonly from: Spot; readonly to: Spot; readonly him: Vec2; readonly on: PackId; readonly along: number; readonly until: Tick }
   /** R431: the last tick it was about him: it knew of him, or he could have seen or heard it. Absent: not since this ground began, or on a night whose places all have their pair. */
   readonly about?: Tick
   readonly knows: Knows
