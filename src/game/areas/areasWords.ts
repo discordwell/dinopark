@@ -288,10 +288,10 @@ export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No roo
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
 /** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
 export const NOT_HERE_YET = 'Not here'
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+export const ROOM_SAYS = (it: string, area: Area, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   if (asked?.none) {
     if (f.both) return { text: `${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for both: ${it}, then ${asked.other} on the violet.`, button: null, good: false }
-    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates, runs)
+    const rest = ROOM_SAYS(it, area, f, needs, mates, runs)
     return { ...rest, text: rest.good ? `Gold is best for ${it}, ${money(f.best!.way.priceM)}, but not what ${low(asked.from)} wants.` : `Not as ${low(asked.from)} wants it: ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
