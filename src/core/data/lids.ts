@@ -40,10 +40,12 @@ export const LIDS = {
   },
   ball: { from: 7.5, seconds: 6.2, close: 0.86, radius: 0.36, /** It bends so far off the straight way as it comes. */ bends: 0.9, /** The ground no more than so much higher or lower along its way. */ flat: 0.4 },
   /** So far off, the farthest that can be seen from down there: most pens lie sunk, and what goes by shows over their rim. */
-  crest: { off: [27, 24, 21, 19], half: 7.5, pace: 2.1, /** The young one so far behind; the large one stops at so much of its way till that is so near. */ behind: 5.5, stops: 0.42, near: 2.4, scale: 0.34, high: 2.3, smallHigh: 1, level: [-0.8, 5], /** How far the air opens for them, as for the great one that crosses (felt.ts). */ opens: 0.75 },
+  crest: { off: [27, 24, 21, 19], half: 7.5, pace: 2.1, /** The young one so far behind; the large one stops at so much of its way till that is so near. */ behind: 5.5, stops: 0.42, near: 2.4, scale: 0.34, high: 2.3, smallHigh: 1, level: [-0.8, 5], /** How far the air opens for them, as for the great one that crosses (felt.ts). */ opens: 0.75,
+    /** A storm a long way off lights the sky behind them now and then, without a sound (as SKY.beats): they are black, and so was all that stood behind them (its pictures, 2026-12-27). */
+    glows: [[1.3, 0.6, 0.3, 1.1], [3.9, 0.75, 0.5, 1.5], [6.9, 0.6, 0.3, 1.2]] as readonly (readonly [at: number, how: number, holds: number, gone: number])[] },
   /** Its bed no farther off than that, and nearer to the middle of his look than so much (radians), or, after `round.after`, wherever it is; steam for so long (assets/prop.steam.ts). */
   warm: { metres: 17, aside: 0.6, high: 0.5, seconds: 9.4 },
   /** Lightning, as over the high land (data/chair.ts SKY.beats): how far the air opens for it; thunder and the call so long after it began, and how far off that is heard from at the most. */
   bolt: { /** The gate, or where the fence is down, no farther from the middle of his look than that, or, after `round.after`, wherever it is. */ aside: 1.1, opens: 1, thunder: 0.7, calls: 3.6, called: 34 },
-  lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 4.5, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
+  lamp: { off: [31, 26, 21, 17], half: 4.5, walks: 4.6, stands: 1.3, turns: 0.7, high: 1.25, level: [-1.5, 5], power: 4.5, /** So much larger its glass as it is turned this way. */ flares: 1.7, /** With his step it rises and sinks. */ bobs: 0.09, stepsHertz: 1.8 },
 } as const

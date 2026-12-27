@@ -14,6 +14,8 @@ import { entity, v3 } from './parkPlan.ts'
 
 /** The facing of an entity that looks from `p` to `q`. */
 const toward = (p: Vec2, q: Vec2): number => exact.atan2(q.x - p.x, q.z - p.z)
+/** Which of keeper.behind's pieces is a far lamp's glass (assets/looks/brochure/halls/behind.ts `moves`). */
+const GLASS = 5
 /** Farther than this he sees nothing of a ball that lies there. */
 const LIES_SEEN = 40
 
@@ -37,6 +39,11 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (on === null) return out
   const { now, t } = on
   if (now.what === 'warm' && t < LIDS.warm.seconds) put(now, 'steam', 'prop.steam', now.off, 0, { facing: toward(outFrom(now, now.off, 0), now.from), clip: 'on', clipTime: t }, 0.08)
+  if (now.what === 'lamp') {
+    // Its glass, in the rain that shines round it: larger as he turns it this way.
+    const at = lampAt(t), L = LIDS.lamp, p = outFrom(now, now.off, now.hand * at.along)
+    if (at.burns) put(now, 'glass', 'keeper.behind', now.off, now.hand * at.along, { facing: toward(p, now.from), variant: GLASS, scale: 1 + L.flares * at.toward }, L.high + at.bob)
+  }
   if (now.what === 'nose') {
     const at = noseAt(t)
     if (at === null) return out
@@ -65,14 +72,13 @@ export function lidLamps(level: BreachLevel, b: BreachState): LampView[] {
 /** How bright lightning stands over what he sees from under the lid (FirstPersonView.sky). */
 export function lidSky(b: BreachState): number {
   const on = lidNow(b)
-  return on?.now.what === 'torn' || on?.now.what === 'open' ? boltAt(on.t) : 0
+  return on?.now.what === 'torn' || on?.now.what === 'open' ? boltAt(on.t) : on?.now.what === 'crest' ? boltAt(on.t, LIDS.crest.glows) : 0
 }
 
 /** How far the air opens for what goes by on the crest, as for the great one that crosses his way (felt.ts opensFor); and for lightning. */
 export function lidAir(b: BreachState): number {
-  const on = lidNow(b), C = LIDS.crest, sky = lidSky(b)
-  if (sky > 0) return LIDS.bolt.opens * sky
-  if (on?.now.what !== 'crest') return 0
+  const on = lidNow(b), C = LIDS.crest
+  if (on?.now.what !== 'crest') return LIDS.bolt.opens * lidSky(b)
   const lasts = (2 * C.half) / C.pace + 4, k = Math.max(0, Math.min(1, Math.min(on.t / 1.2, (lasts - on.t) / 1.5)))
   return C.opens * k * k * (3 - 2 * k)
 }

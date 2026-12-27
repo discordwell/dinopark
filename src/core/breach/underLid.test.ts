@@ -90,7 +90,7 @@ describe('under a lid with nothing alive about', () => {
       const h = landing.level.rooms![0]!.hatches[hatch]!
       if (stood.has(what) || groundAt(landing.level, h.at) > -1) continue
       const act = waits(under(landing, hatch, yaw, LID_SIGHTS.filter((x) => x !== what)), 5)
-      for (const e of breachView(act, []).entities.filter((x) => x.key.startsWith('lid:'))) { stood.add(what); expect(Math.abs(e.at.y - groundAt(landing.level, e.at)), e.key).toBeLessThan(0.12) }
+      for (const e of breachView(act, []).entities.filter((x) => x.key.startsWith('lid:'))) { stood.add(what); expect(Math.abs(e.at.y - groundAt(landing.level, e.at) - (what === 'lamp' ? LIDS.lamp.high : 0)), e.key).toBeLessThan(0.12) }
     }
     expect([...stood]).toEqual(expect.arrayContaining(['nose', 'ball', 'warm']))
   }, 240_000)

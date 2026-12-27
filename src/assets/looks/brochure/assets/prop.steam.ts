@@ -15,16 +15,17 @@ export default define('prop.steam', (press) => {
   const wisps = places.map((_, k) => {
     const m = new Cut(press)
     m.surface = tile.interlock
-    const tones = ['#b68b76', '#b68b76', '#ac9086', '#ac9086', '#837774', '#837774', '#5e5552']
+    // Seen from nine metres, where a pixel is five centimetres, and right under the heat lamp: strands as thin and as pale as steam is came out as white scratches (its picture in the game, 2026-12-27).
+    const tones = ['#74574a', '#74574a', '#66534b', '#594b47', '#4a4341', '#3d393a', '#302e31']
     for (const thread of [0, 1]) {
       const edge = (i: number, side: number): V => {
         const t = i / 7, u = thread ? .21 + .63 * t : t
         const curl = .077 * Math.sin(6.1 * u + k * 1.8) + .13 * u * u
-        const width = .002 + (thread ? .013 : .031) * Math.sin(PI * t) ** 1.5
+        const width = .006 + (thread ? .04 : .125) * Math.sin(PI * t) ** 1.2
         return [curl + thread * (.021 + .055 * Math.sin(PI * t)) + side * width, u, .19 - .5 * u + .031 * Math.sin(u * 5 + k) + side * width * (thread ? -.84 : .24)]
       }
       for (let i = 0; i < 7; i++) {
-        const col = thread ? '#83685c' : tones[i]!
+        const col = thread ? '#8a6b5b' : tones[i]!
         m.quad(col, edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1))
       }
     }
