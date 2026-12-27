@@ -17,7 +17,8 @@ import { act, type Action, type Outcome, type Put } from '../../core/frontback/a
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { readLines } from '../../core/frontback/line.ts'
-import { H, KIND, TURNS, W, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
+import { closeKinds, nearRail } from '../../core/frontback/scenery.ts'
 import { cutOn } from '../../core/frontback/moments.ts'
 import { MASON, momentSays } from '../../core/view/momentWords.ts'
 import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isDear, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
@@ -370,6 +371,15 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     }
     for (const s of at.keys()) if (!over) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.45 })
     if (over) for (const p of put) marks.push({ cell: cellOfSpot(p.spot) as never, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.4 })
+    // What stands in a pen is worth most by its rail: that ground, while there is none of the kind there (day-6, D283: "right at the rail", seven tries for a rack).
+    const home = SCENERY[kind].place === 'pen' && !forLooks(park, kind) ? penAround(park, spotUnder(point.x, point.z)) : undefined
+    if (home && penEnds(home).front >= 0 && !closeKinds(park, home).includes(kind)) {
+      const x0 = xOf(home.corner) * SPOT.aCell, y0 = yOf(home.corner) * SPOT.aCell, side = sideOf(home) * SPOT.aCell
+      for (let y = y0; y < y0 + side; y++) for (let x = x0; x < x0 + side; x++) {
+        const s = spotAt(x, y)
+        if (!at.has(s) && nearRail(home, middleOf({ kind, spot: s, turn: home.turn })) && !unfit(park, { kind: 'rack', spot: s, turn: 'south' })) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: '#ffb928', opacity: 0.6, through: true })
+      }
+    }
     // R349: where it happened, while a statue of it is in hand.
     const spot = happened(park)
     if (spot !== null) for (let k = 0; k < SPOT.aCell ** 2; k++) { const i = k % SPOT.aCell, j = Math.floor(k / SPOT.aCell), s = cornerSpot(spot) + i + j * SW; if (!at.has(s)) marks.push({ cell: spot as never, spot: s, colour: '#ffb928', opacity: i % 3 && j % 3 ? 0.35 : 0.95, through: true }) }
@@ -517,7 +527,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         else if (action === 'ink') colour.set(held, i)
         else if (action === 'box') box = i < 0 ? null : i
         else if (action === 'whose') { whose = i; which = null }
-        else if (action === 'which') which = data.key || null
+        else if (action === 'which') {
+          which = data.key || null
+          // His press leads there where it is not on the window: "zoomed out it lay in the south", six tries and more (day-6, D282).
+          const spot = happened(host.park()), m = spot === null ? null : middleOfCell(spot)
+          if (m && offWindow({ width: innerWidth, height: innerHeight }, [host.pageOf(m.x, m.z)], EDGE, (p) => host.covered(p.x, p.y))) host.look(m.x, m.z)
+        }
         host.play('ui.click', 0.6)
       }
     },

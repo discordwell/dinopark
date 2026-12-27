@@ -69,7 +69,7 @@ export const FB_VIEW = {
   towerSpotOpacity: 0.5,
   towerEdgePixels: 34,
   /** A marked square whose side is fewer pixels than this has its mark standing over it, so many above its middle. */
-  goldSmallPixels: 64,
+  goldSmallPixels: 140,
   goldMarkUp: 30,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,

@@ -278,6 +278,13 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       give({ kind: 'send', unit: id, aim: { spot: { x: Math.min(SITE_X - 4, Math.max(4, s.x)), y: Math.min(SITE_Y - 4, Math.max(4, s.y)) } } })
     }
   }
+  /**
+   * Whoever is chosen stays so from one order to the next, till he lets go of him (Esc, or his card with nothing sent since) or takes another: the lab's card had
+   * to be pressed before every single throw (day-6, 2026-12-26, D284). Whoever goes on pressing it first has him all the same.
+   */
+  let sent = false
+  const chooses = (id: number): void => { chosen = chosen === id && !sent ? null : id; sent = false }
+  const sends = (id: number, p: { x: number; y: number }): void => { sendTo(id, p); sent = true }
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
   /** Until when, on the clock, the crew says that one of them is to be clicked first. */
   let whom = -1
@@ -306,10 +313,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       return
     }
     if (inBar(ev.target) && unitNear(p) === null && beastNear(p) === null) return
-    if (ev.button === 2) { if (chosen !== null) { sendTo(chosen, p); chosen = null } return }
-    if (chosen !== null && beastNear(p) === null && unitNear(p) !== null && unitNear(p) !== chosen) chosen = null
-    if (chosen !== null) { sendTo(chosen, p); chosen = null; return }
     const unit = unitNear(p)
+    if (ev.button === 2) { if (chosen !== null) sends(chosen, p); return }
+    // Another of them, or itself again: no order for the one that was chosen.
+    if (chosen !== null && (beastNear(p) !== null || unit === null)) return sends(chosen, p)
     if (unit !== null) { held = unit; pressed = here; sound.play('ui.pick', 0.6) }
     else if (beastNear(p) !== null) { whom = clock + 3.5; sound.play('ui.refuse', 0.5) }
     else if (beat === 'there') sound.play('ui.refuse', 0.35)
@@ -328,7 +335,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     held = null
     pressed = null
     // Let go where it was taken: it is chosen, and the next click sends it. Asked of the page: the glass that comes up slides away under a hand that stands still.
-    if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 8 * u) { chosen = chosen === id ? null : id; return }
+    if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 8 * u) return chooses(id)
     if (inBar(document.elementFromPoint(ev.clientX, ev.clientY))) return
     const may = means(ev)
     sendTo(id, may.find((q) => beastNear(q) !== null) ?? may[0]!)
@@ -337,7 +344,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
     // The cards' own keys, from the left.
     const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
-    if (usable(id)) chosen = chosen === id ? null : id
+    if (usable(id)) chooses(id)
     else if (ev.key === 'Escape') chosen = held = null
   }
   bar.arms.addEventListener('click', () => give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }))
@@ -506,6 +513,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       } else if (beat === 'fight') {
         // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
         // Nor with nobody left to send and nobody to get out (day-4, D149: "a minute and a half with nothing left to do").
+        if (sent && !e.beasts.some(loose)) { chosen = null; sent = false }
         calm = nobodyLeft(e) && (e.evacuated || !e.guests.some(about)) ? calm + seconds : e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
         acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
