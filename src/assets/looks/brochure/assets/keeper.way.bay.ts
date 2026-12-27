@@ -25,5 +25,7 @@ export default define('keeper.way.bay', (press, variant) => {
   // From 100 on its lamps are out.
   // Along the nets a little of the night comes in from over the gorge, so that the planks and the rock are there.
   const night: Light[] = way === 'nets' && piece === 1 && clip !== 'on' ? [[0, 3.4, 3.6, 1.5, undefined, 'cold']] : []
-  return piece === 7 || variant >= 100 ? [] : [...night, ...hand.lamps(way, piece === 6 ? 'foot' : piece >= 4 ? 'corner' : 'bay', piece, clip === 'on' ? 0 : t, clip === 'on' ? t : 0).map((l): Light => [...l])]
+  // Where the way turns there is light to see that it does, and to which hand (walked on the page, 2026-12-27: he stood with his nose to the dark boards and turned the wrong way).
+  const turn: Light[] = piece === 4 || piece === 5 ? [[-0.5, way === 'nest' ? 1.15 : 1.9, piece === 4 ? 0.9 : -0.9, 2.2, undefined, way === 'nets' ? 'cold' : 'ember']] : []
+  return piece === 7 || variant >= 100 ? [] : [...night, ...turn, ...hand.lamps(way, piece === 6 ? 'foot' : piece >= 4 ? 'corner' : 'bay', piece, clip === 'on' ? 0 : t, clip === 'on' ? t : 0).map((l): Light => [...l])]
 })

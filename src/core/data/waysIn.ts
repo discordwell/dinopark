@@ -67,7 +67,7 @@ export const NEST = { near: 2.7, wakes: 2.1, settles: 0.45, cries: 9, sleeps: 24
 
 /**
  * feed: a hunter on the boards over him. It comes on `after` metres into the way, from `from` metres before him, walks to and fro over him at `walks`, and at `keeps` where he gets away from it; what he makes of noise within `hears` of it adds up to `knows`, and quiet takes it away again. Knowing, it
- * runs to the next place where a board is gone, at least `ahead` on the way he goes, puts its head down through it and growls: `warns` seconds at the least before it can bite. Its head has whoever comes upright or running within `reach` of the
+ * runs to the next place where a board is gone, at least `ahead` on the way he goes and one it is at `early` seconds before him, puts its head down through it and growls: `warns` seconds at the least before it can bite. Its head has whoever comes upright or running within `reach` of the
  * hole, and whoever is low only right under it (`under`); it stays as long as he stirs within `stays`, and gives up after `lets` seconds in which he was still, or low and off from it. It is on the boards for `for` seconds in all, and gone.
  */
-export const FEED = { after: 9, from: 13, walks: 1.7, keeps: 3.9, runs: 4.6, hears: 8, wants: 1.5, settles: 0.22, ahead: 5, warns: 1.6, reach: 2.1, under: 0.75, stays: 13, lets: 3.6, most: 11, for: 75, rests: 9 } as const
+export const FEED = { after: 7, from: 11, walks: 1.7, keeps: 3.9, runs: 7.5, early: 0.9, hears: 8, wants: 1.1, settles: 0.22, ahead: 5, warns: 1.6, reach: 2.1, under: 0.75, stays: 13, lets: 3.6, most: 11, for: 75, rests: 9 } as const

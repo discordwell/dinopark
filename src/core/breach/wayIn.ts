@@ -9,6 +9,7 @@ import type { ActorId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PackSpecies } from '../../contract/park.ts'
 import type { WayNight } from '../../contract/room.ts'
+import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS as DT } from '../data/scale.ts'
 import { FEED, NEST, NETS, WAY_LOUD } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -144,8 +145,9 @@ function onTheBoards(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
       o = { ...o, knows, goes, metres: Math.max(0, Math.min(long, o.metres + goes * (gap > 6 && (m - o.metres) * goes > 0 ? FEED.keeps : FEED.walks) * DT)) }
       if (o.here > FEED.for || quietNow) { o = { ...o, does: 'gone', since: b.tick }; break }
       if (knows < 1) break
-      // To the next hole on his way that it is at before him, so that he sees it there; or, with none before him, the nearest.
-      const ahead = spots.map((s, i) => ({ i, off: (s - m) * n.goes })).filter((x) => x.off > FEED.ahead).sort((p, q) => p.off - q.off)[0]?.i ?? spots.map((s, i) => ({ i, off: Math.abs(s - m) })).sort((p, q) => p.off - q.off)[0]!.i
+      // Over him and on to the next hole on his way that it is at well before him, so that he sees it there (walked on the page, 2026-12-27: it came down behind his back). With none left before him it goes on listening.
+      const pace = Math.max(PLAYER.walk, stance === 'sprint' ? PLAYER.sprint : 0), ahead = spots.map((s, i) => ({ i, off: (s - m) * n.goes })).filter((x) => x.off > FEED.ahead && Math.abs(spots[x.i]! - o.metres) / FEED.runs + FEED.early < x.off / pace).sort((p, q) => p.off - q.off)[0]?.i
+      if (ahead === undefined) break
       o = { ...o, does: 'runs', since: b.tick, spot: ahead, still: 0 }
       break
     }

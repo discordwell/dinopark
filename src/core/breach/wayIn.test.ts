@@ -129,6 +129,8 @@ describe("an area's own way down (R402)", () => {
     const walks = goes(stood('stables', from, true), 60, (a) => toHall(a))
     expect(walks.met[0]).toBe('comes')
     expect(walks.met).toContain('head')
+    // Walked on the page, 2026-12-27: its head came down behind his back. It is before him, and far enough off to be seen and stopped for.
+    goes(stood('stables', from, true), 60, (a) => { const o = a.breach.rooms!.way?.over; if (o?.does === 'head' && a.breach.tick - o.since < 2) expect(onTheWay(a.level, a.breach.player)!.metres - waySpots(h)[o.spot!]!).toBeGreaterThan(2.5); return toHall(a) })
     // It never bites sooner than it has growled for as long as it has to.
     let head = -1
     const told: number[] = []
