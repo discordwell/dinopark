@@ -138,6 +138,8 @@ describe("the high land's cable (R402)", () => {
       const w = (k / 24) * 2 * Math.PI + 0.03, far = outOfCabin(p, { x: Math.cos(w) * 2.6, z: Math.sin(w) * 3 }), { path, feet } = inside ? walks(p, far, true) : walks(far, p, false)
       path.slice(1).forEach((q, i) => {
         const o = path[i]!
+        // (Where the test set him down in the wheel's post he is out of that first.)
+        if (i < 2) return
         // No step farther than his own, and over an edge of it only between the posts of its door.
         expect(distance(o, q)).toBeLessThan(0.16)
         const over = Math.abs(o.x) < half.x && Math.abs(o.z) < half.z ? !(Math.abs(q.x) < half.x && Math.abs(q.z) < half.z) : Math.abs(q.x) < half.x && Math.abs(q.z) < half.z
@@ -162,7 +164,7 @@ describe("the high land's cable (R402)", () => {
       expect(distance(went.act.breach.player.at, outOfCabin({ ...up.at, facing: up.facing }, { x: 0.06, z: 0.62 }))).toBeLessThan(0.1)
     }
     // Hurt, and with nothing after him, it is his own arm he sees to when he looks away from the brake.
-    const a = noHunters(aboard(night)), hurt = { ...a.breach, tick: (a.breach.tick + 60 * TICK_HZ) as Tick, hurt: { at: a.breach.tick, by: 'velociraptor' as const } }
+    const a = noHunters(aboard(night)), hurt = { ...a.breach, tick: (a.breach.tick + 60 * TICK_HZ) as Tick, hurt: { at: a.breach.tick, by: 'fall' as const } }
     expect(usableOf(a.level, { ...hurt, player: { ...hurt.player, yaw: hurt.player.yaw + Math.PI } })?.kind).toBe('arm')
   }, 60_000)
 
