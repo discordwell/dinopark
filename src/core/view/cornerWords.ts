@@ -26,7 +26,7 @@ const GROUND_SAYS: readonly Both[] = [
   },
   {
     zoo: { first: all('A straw roof! Like at the beach.', 'I’ve got sand in my shoes already.'), later: all('Somebody should sell coconuts here.', 'I could take my shoes off and stay.') },
-    isle: { first: all('Look, they have thatched it!', 'More sand! I had only just got it out of my shoes.'), later: all('There ought to be a hammock here.', 'Straw on the roof. Somebody up there is hungry.') },
+    isle: { first: all('Look, they have thatched it!', 'More sand! I had only just got it out of my shoes.'), later: all('There ought to be a hammock here.', 'My hat is made of the same stuff as that roof.') },
   },
   {
     zoo: { first: all('Flowers hanging off the lamps!', 'It’s all purple here. Can we stay?'), later: all('My aunt would move in here.', 'Purple is my colour. I have always said so.') },
@@ -34,7 +34,7 @@ const GROUND_SAYS: readonly Both[] = [
   },
   {
     zoo: { first: all('Snow on the lamps!', 'There are icicles on the roof!'), later: all('Is it real snow?', 'I should have brought my scarf.') },
-    isle: { first: all('Look, winter! They have kept a piece of it.', 'I touched it. It is cold. I touched it again.'), later: all('My glasses have steamed up.', 'We had to fly all this way to see snow.') },
+    isle: { first: all('Look, winter! They have kept a piece of it.', 'I touched it. It is cold. I touched it again.'), later: all('My glasses have steamed up.', 'We came all this way to get out of the snow.') },
   },
 ]
 const LAMP_SAYS: Readonly<Partial<Record<number, readonly [zoo: string, isle: string]>>> = {
