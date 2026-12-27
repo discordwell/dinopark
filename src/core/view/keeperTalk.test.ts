@@ -1,4 +1,5 @@
 /** R417. day-7, 2026-12-27, on the keepers: "Stardew: there a friendship grows. Here I do not know yet whether the keepers will ever say a second thing." */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import type { FbPen } from '../frontback/park.ts'
@@ -165,6 +166,11 @@ describe('the sentences', () => {
   it('are none of them there twice, in all six voices', () => {
     expect(new Set([...days, ...after]).size).toBe(days.length + after.length)
     expect([days.length, after.length]).toEqual([53 + 66, 23])
+  })
+  // The coordinating session, 2026-12-27: "not a word is to be changed".
+  it('are word for word as they were approved (docs/design/round-15/second.md)', () => {
+    const approved = readFileSync(new URL('../../../docs/design/round-15/second.md', import.meta.url), 'utf8'), y = { a: '{a}', b: '{b}', w: '{w}' }
+    for (const text of [...THREADS.flatMap((own) => own.map((l) => l.says(y.a))), ...ANSWERS.flatMap((o) => (Object.keys(o) as Deed[]).map((d) => o[d](y))), ...AFTER.map((l) => l.says(y.a))]) expect(approved.includes(`"${text}"`), text).toBe(true)
   })
   it('point nowhere by day', () => {
     for (const text of days) for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'one day', 'night shift', 'die', 'dead', 'alive', 'station', 'guard', 'goodbye']) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
