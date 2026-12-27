@@ -8,7 +8,7 @@ import { ridesOf } from '../frontback/rides.ts'
 import { ARMOURY, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
-import { doorOf, isLane, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
+import { doorOf, isLane, penById, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { nextCell, stepsFrom } from '../frontback/ways.ts'
 import { ofDay, tickAt } from './clock.ts'
@@ -32,6 +32,8 @@ export function feeds(park: FbPark): Map<number, number[]> {
   return new Map([...out].map(([yard, list]) => [yard, list.sort((a, b) => a.steps - b.steps || a.pen - b.pen).map((p) => p.pen)]))
 }
 
+/** The lane cells from a door to a pen's back gate, for whoever walks there of his own accord (R410). */
+export const laneTo = (park: FbPark, from: number, to: number): readonly number[] => way(park, from, to)
 /** The lane cells from `from` to `to`, `from` left out; empty when no lane joins them. */
 function way(park: FbPark, from: number, to: number): number[] {
   const f = stepsFrom(park, [to], isLane)
@@ -98,8 +100,12 @@ export function keepersTick(run: Run): void {
     if (park.round >= STAR_ROUND.kept) {
       const fed = feeds(park)
       for (const y of yardsOf(park)) {
-        const door = doorOf(y), route = roundOf(park, door, door, fed.get(y.id) ?? [])
-        if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: 0 })
+        const door = doorOf(y), pens = fed.get(y.id) ?? [], whose = (id: number): number | undefined => penById(park, id)?.carer
+        // Each to his own, one after another out of the door (R410); as long as nobody has one of his own, one goes to all of them.
+        for (const [n, who] of [...new Set(pens.map(whose))].entries()) {
+          const route = roundOf(park, door, door, pens.filter((id) => whose(id) === who))
+          if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, ...(who === undefined ? {} : { who }), route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: n ? run.tick + n * RUN_KEEPERS.apart : 0 })
+        }
       }
     }
     for (const b of billOf(run, round)) spend(run, b.m, b.cell)

@@ -37,6 +37,9 @@ import { councilOf } from '../../core/running/council.ts'
 import { goodSpot, judged } from '../../core/view/goodSpot.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
 import { createOwnWay } from './ownWay.ts'
+import { createYardMorning } from './yardMorning.ts'
+import { carersAsk, yardOf } from '../../core/running/carers.ts'
+import { CARERS } from '../../core/view/carerWords.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
@@ -170,6 +173,8 @@ export interface RunHooks {
   /** Those who go round on the town's last day, where they are now; and the view brought to one of them, `step` near. */
   walkers(): readonly WalkerAt[]
   watchWalker(i: number, step: number): void
+  /** Where one of the six is on the page, on the morning they stand at the yard. */
+  keeperAt(who: number): { x: number; y: number } | null
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
   /** The photograph of the town's last day; null while there is none. */
@@ -443,6 +448,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (garden.holding()) return void garden.click(screen.pointer())
       // A sign is its animal's, whatever ground or post of an open ride lies behind it (D183, D191).
       const signed = held || rides.holding() ? null : signUnder('prop.sign.gate', 'platform.tower')
+      // The morning at the yard (R410): one of the six spoken to, and then the animal he is to go to.
+      if (!held && !rides.holding() && yard.here()) {
+        const who = yard.at(pointer, (x, z, y) => screen.screenOf(x, z, y)), one = yard.spoken()
+        if (who !== null) { yard.speaks(who === one ? null : who); asked = null; inspecting = null; rides.close(); sound?.play('ui.pick', 0.6); return }
+        if (one !== null) {
+          const to = penById(run.park, signed ?? run.park.owner[cell] ?? -1)
+          if (!to) return void yard.speaks(null)
+          if (to.carer === one || doAct({ type: 'carer', id: to.id, who: one })) { yard.goes(run, one, to.id); sound?.play('ui.place', 0.7) }
+          return
+        }
+      }
       if (signed !== null) { naming = asked = null; inspecting = signed; rides.close(); look(signed); return }
       if (!held && rides.pick()) return
       if (!held) {
@@ -627,6 +643,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
     unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
+    // The one it has already is no refusal.
+    carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
@@ -672,6 +690,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (wore?.of !== park) wore = { of: park, park: { ...park, coasters: park.coasters.map((c) => (c.id === d.ride ? { ...c, head: { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) } } : c)) } }
     return wore.park
   }
+  const yard = createYardMorning()
+  /** They stand at the yard, and somebody has nobody yet. */
+  const keepersWait = (): boolean => carersAsk(run) && run.park.pens.some((p) => p.carer === undefined)
   const dusk = createDusk(stage.scene), walk = createWalkShow(stage.scene)
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
@@ -1294,6 +1315,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0) return null
     if (askOf(run) !== null) return null
+    if (keepersWait()) return CARERS.there
     // Whom he has asked to come, and for what, before that nobody asks for anything.
     const still = furtherStill(run)
     if (still) return still
@@ -1355,7 +1377,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
-    const leads = free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    const house = words === CARERS.there ? yardOf(park) : undefined
+    const leads = house && free && !held ? { cells: squareCells(house.corner, 2) ?? [], pen: null, tab: null } : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
     const frame: FbFrame = {
       ...base,
       need,
@@ -1377,7 +1400,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
     stoodAt = poses
-    const moved = fetched.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...fetched] } : goes
+    yard.frame(run, life, seconds, (x, z) => screen.screenOf(x, z) !== null)
+    const also_ = [...fetched, ...(run.escape ? [] : yard.views(screen.half(), clock))]
+    const moved = also_.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...also_] } : goes
     // The last ride of all: the view goes with it.
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
     // A hand that holds a camera is slower than a train: it stops in its station at once, and the view comes to rest.
@@ -1495,7 +1520,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over (day-5, D178: a guest's answer lay on it through a whole pen and its pause).
     const builds = held !== null || rides.holding() || garden.holding() !== null
     if (builds) asked = null
-    const answer = saidNow(), other = answer ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
+    const six = builds ? null : yard.says(run)
+    const answer = saidNow(), other = answer ?? (six && { says: { icon: null, text: six.text }, at: six.at }) ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     no.frame(seconds)
@@ -1740,6 +1766,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     keepsake: () => keepsake,
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
+    keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 4) },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
       screen.look(middle(xOf) + east, middle(yOf) + south, step)

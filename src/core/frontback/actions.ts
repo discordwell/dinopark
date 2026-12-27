@@ -8,6 +8,7 @@ import {
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import type { Genes } from '../data/genes.ts'
+import { ROSTER } from '../data/risk.ts'
 import {
   KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
   type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
@@ -61,6 +62,8 @@ export type Action =
   | { readonly type: 'land' }
   /** R150: an exhibit animal painted a coat (the screen's to name and draw). Free; it changes no rule, only the animal's attention. */
   | { readonly type: 'paint'; readonly id: number; readonly coat: string }
+  /** R410: one of the keepers, by his place in ROSTER, looks after the animal of a pen from now on. Free, whenever he likes. */
+  | { readonly type: 'carer'; readonly id: number; readonly who: number }
   /** R150: the screen opened an exhibit animal's card. Free; it changes nothing but the animal's attention. */
   | { readonly type: 'look'; readonly id: number }
   /** R288: a gondola built, changed, dressed, or its last change taken back (lineAct.ts). Sold as anything is, by its id. */
@@ -581,6 +584,14 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!coat || coat === pen.coat) return refuse({ code: 'same' })
       const draft = draftOf(park)
       draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p))
+      return finish(draft, 0, NONE)
+    }
+    case 'carer': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen || ROSTER[action.who] === undefined) return refuse({ code: 'unknown', id: action.id })
+      if (pen.carer === action.who) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, carer: action.who } : p))
       return finish(draft, 0, NONE)
     }
     case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, 'line') })
