@@ -59,8 +59,8 @@ function fits(level: BreachLevel, what: LidSight, lid: Lid, from: Vec2, yaw: num
       const C = LIDS.crest, on = (off: number, k: number): Spot => { const p = outFrom({ from, yaw }, off, k * C.half); return { ...p, y: groundAt(level, p) } }
       return C.off.find((off) => ALONG.every((k) => seen(off, k * C.half, C.high, C.level)) && seen(off, 0, C.smallHigh, C.level) && walksStraight(netOf(level), PERSON, on(off, -1), on(off, 0)) && walksStraight(netOf(level), PERSON, on(off, 0), on(off, 1))) ?? null
     }
-    // That is where it is, and is asked by itself (warmBed).
-    case 'warm': return null
+    // Those are the pen's own, and are asked by themselves (ofThePen).
+    case 'warm': case 'torn': case 'open': return null
     case 'lamp': { const L = LIDS.lamp; return L.off.find((off) => ALONG.every((k) => seen(off, k * L.half, L.high, L.level))) ?? null }
   }
 }
@@ -72,6 +72,13 @@ function warmBed(level: BreachLevel, lid: Lid, looks: number, round: boolean): {
   if (h.bed === undefined || h.keeps !== undefined || h.stall !== undefined || h.fence !== 'whole') return null
   const off = distance(h.at, h.bed)
   return off <= W.metres && (round || offLook(h.at, looks, h.bed) <= W.aside) && seenFrom(level, lid, { ...h.bed, y: groundAt(level, h.bed) + W.high }) ? { yaw: yawTo(h.at, h.bed), off } : null
+}
+/** Why nobody is in this pen, of what he has not had; `off`: how far off that is. By lightning he sees all of it, wherever he looks but at the block behind him. */
+function ofThePen(level: BreachLevel, lid: Lid, looks: number, round: boolean, nobody: boolean, had: readonly LidSight[]): Pick<LidNow, 'what' | 'yaw' | 'off'> | null {
+  const h = level.rooms![lid.zone]!.hatches[lid.hatch]!, bolt = nobody ? 'open' as const : h.fence === 'broken' ? 'torn' as const : null
+  if (bolt !== null && h.stall === undefined && !had.includes(bolt) && (round || offLook(h.at, looks, h.gate.at) <= LIDS.bolt.aside)) return { what: bolt, yaw: yawTo(h.at, h.gate.at), off: distance(h.at, h.gate.at) }
+  const bed = had.includes('warm') ? null : warmBed(level, lid, looks, round)
+  return bed === null ? null : { what: 'warm', ...bed }
 }
 /** How far off the straight line the ball is with so much of its way left. */
 export const ballBends = (left: number): number => LIDS.ball.bends * exact.sin(Math.PI * left) * left
@@ -92,8 +99,8 @@ export function stepUnderLid(level: BreachLevel, b: BreachState): BreachState {
   const rng = createRng(level.seed).fork(`lid:${peek.hatch}`), near = rng.next() < 0.5, hand = rng.next() < 0.5 ? 1 as const : -1 as const
   const order: readonly LidSight[] = ['crest', 'lamp', near ? 'nose' : 'ball', near ? 'ball' : 'nose']
   // The pen's own first: why nobody is in it.
-  const bed = had.includes('warm') ? null : warmBed(level, peek, b.player.yaw, up >= LIDS.round.after)
-  if (bed !== null) return set({ what: 'warm', since: b.tick, from: h.at, ...bed, hand })
+  const pens = ofThePen(level, peek, b.player.yaw, up >= LIDS.round.after, nobody, had)
+  if (pens !== null) return set({ since: b.tick, from: h.at, hand, ...pens })
   // Where he goes on looking at what hides everything, it comes from farther round, and is heard there.
   for (const what of order) for (const aside of up < LIDS.round.after ? LIDS.aside : [...LIDS.aside, ...LIDS.round.aside]) {
     if (had.includes(what) || (nobody && LIDS.lives.includes(what))) continue

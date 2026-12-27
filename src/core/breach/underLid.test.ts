@@ -37,7 +37,7 @@ describe('under a lid with nothing alive about', () => {
     const none: string[] = []
     for (const hatch of landing.level.rooms![0]!.hatches.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       let act = under(landing, hatch, yaw), any = false
-      for (let s = 0; s < 10 && !any; s += 0.5) { act = waits(act, 0.5); any = seen(act).length > 0 }
+      for (let s = 0; s < 10 && !any; s += 0.5) { act = waits(act, 0.5); any = seen(act).length > 0 || breachView(act, []).sky !== undefined }
       if (!any) none.push(`${hatch} ${yaw.toFixed(1)}`)
     }
     expect(none).toEqual([])
@@ -57,6 +57,29 @@ describe('under a lid with nothing alive about', () => {
     expect(had.length).toBeGreaterThanOrEqual(3)
     const on = stepInto({ ...act, journey: landing.journey! }, layLeg(isle, { ...landing.journey!, leg: { kind: 'road', road: { seed: 2, from: 'landing', to: ['stables'], late: 0, bad: [0], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } } }))
     expect(on.journey!.lids).toEqual(had)
+  }, 240_000)
+
+  it('where the pen\'s own has broken out lightning stands over it, once in a night, and it calls from where it is; after the last siren it stands over the gate', () => {
+    const room = landing.level.rooms![0]!, h = room.hatches[0]!, gate = Math.atan2(-(h.gate.at.x - h.at.x), -(h.gate.at.z - h.at.z))
+    const lay = (siren: 'nobody' | undefined): BreachAct => ({ ...landing, level: { ...landing.level, rooms: [{ ...room, ...(siren === undefined ? {} : { siren }), hatches: room.hatches.map((x, i) => (i === 0 ? { ...x, fence: 'broken' as const } : x)) }] } })
+    const looks = (act: BreachAct): { readonly had: readonly LidSight[]; readonly sky: number; readonly heard: ReadonlyMap<string, { readonly x: number; readonly z: number }> } => {
+      const heard = new Map<string, { x: number; z: number }>()
+      let sky = 0
+      for (let i = 0; i < 24; i++) { act = waits(act, 0.25); const v = breachView(act, []); sky = Math.max(sky, v.sky ?? 0); for (const m of v.moments ?? []) if (m.key.startsWith('lid:') && m.cue.at !== null) heard.set(m.cue.sound, m.cue.at) }
+      return { had: act.breach.rooms!.lids!.had, sky, heard }
+    }
+    // Its own, alive and far off, where he cannot see it.
+    const torn = under(lay(undefined), 0, gate), own = torn.breach.actors.findIndex((a) => a.pack === null), far = { x: h.at.x + 90, z: h.at.z }
+    const first = looks({ ...torn, breach: { ...torn.breach, actors: torn.breach.actors.map((a, i) => (i === own ? { ...a, pen: h.pen, mode: 'rest' as const, at: far } : a)) } })
+    expect(first.had).toEqual(['torn'])
+    expect(first.sky).toBeGreaterThan(0.5)
+    expect([...first.heard.keys()]).toEqual(expect.arrayContaining(['lift.thunder', 'animal.call']))
+    expect(first.heard.get('animal.call')!.x).toBeGreaterThan(h.at.x + 20)
+    const again = looks(under(lay(undefined), 0, gate, ['torn']))
+    expect(again.had.filter((x) => x === 'torn')).toHaveLength(1)
+    expect(again.sky).toBe(0)
+    const last = under(lay('nobody'), 0, gate)
+    expect(looks({ ...last, breach: { ...last.breach, rooms: { ...last.breach.rooms!, zones: last.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: 4000 as Tick })) } } }).had).toEqual(['open'])
   }, 240_000)
 
   it('after the last siren nothing in it lives', () => {

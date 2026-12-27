@@ -16,10 +16,11 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { hash } from '../land/ground.ts'
 import { intoCabin, outOfCabin } from '../breach/cabin.ts'
-import { cabinSpot } from '../breach/cableways.ts'
+import { cabinNow } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
+import { LIFT_CABIN, liftClip, liftClock, liftLamp, shaftLamp } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** Cabins farther than this are not in the frame. */
@@ -36,8 +37,11 @@ export function cableEntities(level: BreachLevel, b: BreachState): EntityView[] 
   return linesOf(level).flatMap((c, i): EntityView[] => {
     const n = b.cables![i]!, since = ((b.tick as number) - (n.since as number)) / TICK_HZ, { ink } = c.line
     const variant = CABIN_KINDS.indexOf(c.line.cabin) * 64 + LINE_INKS.indexOf(ink.cabins) * 8 + LINE_INKS.indexOf(ink.lamps)
+    // R402: the one that goes to the high land's hall.
+    const own = n.chair === undefined ? undefined : liftClip(n)
     return [
-      ...Array.from({ length: c.line.cabins }, (_, k) => ({ k, at: cabinSpot(c, n.run, k) })).filter(({ at }) => distance(at, b.player.at) < DRAWN).map(({ k, at }) => {
+      ...Array.from({ length: c.line.cabins }, (_, k) => ({ k, at: cabinNow(c, n, k) })).filter(({ at }) => distance(at, b.player.at) < DRAWN).map(({ k, at }) => {
+        if (own !== undefined && k === n.cabin) return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip: own.clip, clipTime: liftClock(n, b.tick), variant: variant + LIFT_CABIN })
         const clip = k !== n.cabin ? 'dead' : n.phase === 'stuck' ? 'hold' : doorOpenOf(n, k) ? 'open' : cabinLit(n, k) ? 'on' : 'dead'
         return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip, clipTime: clip === 'open' || clip === 'hold' ? since : seconds + swing(n, k), variant })
       }),
@@ -58,10 +62,10 @@ export function cableLamps(level: BreachLevel, b: BreachState): LampView[] {
   /** Seen from afar as a point, where the land leaves it in view. */
   const far = (p: Vec3): { readonly far?: true } => { const d = distance(p, eye); return d > POINT.from && d < POINT.to && clear(level, eye, p, 'line:') ? { far: true } : {} }
   return linesOf(level).flatMap((c, i): LampView[] => {
-    const n = b.cables![i]!, at = cabinSpot(c, n.run, n.cabin), lit = cabinLit(n, n.cabin)
+    const n = b.cables![i]!, at = cabinNow(c, n, n.cabin), lit = cabinLit(n, n.cabin)
     return [
       ...c.stations.map((s, j) => ({ key: `lamp:own:deck:${i}:${j}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' as const }, ...far(s.lamp) })),
-      ...(lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
+      ...(n.chair !== undefined ? [...liftLamp(level, b), shaftLamp(level, b)!].map((l) => ({ ...l, ...far({ x: l.at.x, y: l.lightY!, z: l.at.z }) })) : lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
     ]
   })
 }
@@ -103,7 +107,7 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
     const n = b.cables?.[i]
     if (n === undefined) return
     for (let k = 0; k < c.line.cabins; k++) {
-      const at = cabinSpot(c, n.run, k), d = distance(at, you), mine = b.player.up?.on === 'cabin' && b.player.up.line === i && b.player.up.cabin === k
+      const at = cabinNow(c, n, k), d = distance(at, you), mine = b.player.up?.on === 'cabin' && b.player.up.line === i && b.player.up.cabin === k
       if (motorRuns(n) && k === n.cabin && d < CABLE_HEARD.hum + 15) beat(S.hum.every, `hum:${i}`, n.phase === 'waits' ? 'cable.idles' : 'cable.hum', v3(at.x, at.y, at.z), mine ? S.hum.aboard : S.hum.near)
       else if (d < S.creak.metres) beat(S.creak.every + (k % 3) * 1.7, `creak:${i}:${k}`, 'cable.creak', v3(at.x, at.y, at.z), mine ? S.creak.aboard : S.creak.near, i * 16 + k)
     }
@@ -119,6 +123,9 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
 
 const HEARD: Readonly<Record<CableEvent['what'], readonly [SoundCue['sound'], number]>> = {
   horn: ['cable.horn', 1], starts: ['cable.starts', 1], stops: ['cable.stops', 0.9], stands: ['cable.clunk', 0.8], goes: ['cable.clunk', 0.7], mast: ['cable.mast', 1], dies: ['cable.dies', 1], wakes: ['cable.starts', 1], rung: ['cable.rung', 0.6],
+  // R402, the high land's.
+  lets: ['lift.lets', 1], bites: ['lift.bites', 1], hangs: ['lift.hangs', 1], tooth: ['lift.tooth', 1], lamp: ['cable.rung', 0.35], lowers: ['lift.bites', 0.9], lands: ['lift.lands', 1],
+  looks: ['animal.breath', 1], warns: ['animal.growl', 1], draws: ['animal.rise', 1], knock: ['lift.knock', 1], leaves: ['animal.breath', 0.7], sky: ['lift.thunder', 1], gate: ['gate.clack', 1],
 }
 /** What one of its doings sounds like, from where it is. */
 export function cableCues(e: CableEvent): SoundCue[] {

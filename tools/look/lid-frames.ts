@@ -24,13 +24,15 @@ const act: BreachAct = JSON.parse(JSON.stringify(area === 'landing' ? layLeg(isl
 
 /** He is under the lid with `what` begun `t` seconds ago; null: it fits nowhere in this area. */
 function under(what: LidSight, t: number): BreachAct | null {
-  const b = act.breach, since = 5000 as Tick
+  // `open` is there once the night's last siren has sounded.
+  const over = what === 'open', rooms = act.level.rooms!.map((r, i) => (i === 0 && over ? { ...r, siren: 'nobody' as const } : r)), level = { ...act.level, rooms }
+  const b = !over ? act.breach : { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z, i) => (i === 0 ? { ...z, thrownAt: 2000 as Tick } : z)) } }, since = 5000 as Tick
   for (const [hatch, h] of act.level.rooms![0]!.hatches.entries()) for (let k = 0; k < 16; k++) {
     const at = { ...b, opening: null, armed: true, phase: 'crossing' as const, tick: (since + LIDS.begins * TICK_HZ) as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), player: { ...b.player, at: h.at, yaw: (k * Math.PI) / 8, pitch: 0, underground: h.pen, inside: null }, rooms: { ...b.rooms!, peek: { zone: 0, hatch, since }, lids: { had: LID_SIGHTS.filter((s) => s !== what) } } }
-    const now = stepUnderLid(act.level, at).rooms!.lids!
+    const now = stepUnderLid(level, at).rooms!.lids!
     if (now.now === undefined) continue
     // Turned to it, as whoever hears or sees it is.
-    return { ...act, breach: { ...at, tick: (now.now.since + Math.round(t * TICK_HZ)) as Tick, player: { ...at.player, yaw: now.now.yaw }, rooms: { ...at.rooms, lids: now } } }
+    return { ...act, level, breach: { ...at, tick: (now.now.since + Math.round(t * TICK_HZ)) as Tick, player: { ...at.player, yaw: now.now.yaw }, rooms: { ...at.rooms, lids: now } } }
   }
   return null
 }

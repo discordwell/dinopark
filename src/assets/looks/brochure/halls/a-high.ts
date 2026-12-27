@@ -126,8 +126,7 @@ function shaft(m: Cut) {
         m.box(K.steel, 0, 5.2 + j * .842, -d + (d - 1.75) * f + .02, 2 * (w + (1.75 - w) * f), .067, .072)
       }
     })
-    lit(m, () => m.wash('#2c5270', '#7fa9bf', [-1.78, 7.81, -1.78], [1.78, 7.81, -1.78], [1.78, 7.81, 1.78], [-1.78, 7.81, 1.78]))
-    // Its grate goes down on a chain, and is prop.unasked's (R389).
+    // The sky over it is keeper.own.hall's, or, where the cable's shaft goes on up from here (R402), that one's (lift/index.ts). Its grate goes down on a chain, and is prop.unasked's (R389).
   })
 }
 

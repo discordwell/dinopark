@@ -67,7 +67,8 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'ro
   const shade = shadeOver(room, night, b.tick)
   const thing = own?.done !== undefined ? { clip: 'on' as const, clipTime: (b.tick - own.done) / TICK_HZ } : { clip: 'hold' as const, clipTime: own?.share ?? 0 }
   return [
-    entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which, ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
+    // R402: with the cable's shaft going on up from it, the sky is at the top of that.
+    entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? 100 : 0), ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
     entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
     ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor, b.young) : []),
     ...behindEntities(level, b, room, z, key, floor),

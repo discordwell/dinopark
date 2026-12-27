@@ -445,7 +445,7 @@ const SHADER_INK = `{
   float lookV = dot(lookC, ${v3(P.luma)});
   vec3 lookPaper = ${v3(P.paper[0])} * lookV + ${v3(P.paper[1])} * lookV * lookV;
   lookC = mix(lookPaper, ${v3(P.signal)} * lookC.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (lookC.r - max(lookC.g, lookC.b)) / max(lookC.r, 1e-4)));
-  float lookZ = ${f(P.near * P.far)} / (${f(P.far)} - gl_FragCoord.z * ${f(P.far - P.near)});
+  float lookZ = 1. / gl_FragCoord.w;
   gl_FragColor.rgb = lookC * (1. - fogAmount(lookZ));
 }`
 

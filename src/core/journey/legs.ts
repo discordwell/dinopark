@@ -4,7 +4,7 @@
  * same journey and the same steps give the same night, in the page, in its worker and in the scripted players.
  */
 import type { BreachAct } from '../../contract/game.ts'
-import type { Goal, Journey, Laying } from '../../contract/journey.ts'
+import type { Goal, Journey, Laying, LiftLook } from '../../contract/journey.ts'
 import type { BreachSnapshot, BreachState, Hit } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { HandsState } from '../../contract/ownHands.ts'
@@ -27,7 +27,10 @@ import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import type { HeartId } from '../data/areas.ts'
-import { gone, roadFrom, startJourney } from './areas.ts'
+import { lent } from '../areas/site.ts'
+import { postersOf } from '../frontback/line.ts'
+import { WAY_OF } from '../data/waysIn.ts'
+import { dearestIn, gone, roadFrom, startJourney } from './areas.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
@@ -49,9 +52,19 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying {
+export function layingOf(isle: Pick<Isle, 'areas' | 'seed' | 'bred'>, j: Journey): Laying {
   const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length)
-  return { halls: 1, hall, finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}) }
+  return { halls: 1, hall, finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
+}
+/**
+ * R402: what the high land's cable wears: the name, cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
+ * of those on its posters (frontback/line.ts `postersOf`), as he has it, or, of a line that is for no animals, of the one on the high land he did most for.
+ */
+function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, hall: HeartId): LiftLook {
+  const hung = isle.areas.flatMap((a) => (a.site.lines ?? []).map((line) => ({ a, line }))).sort((p, q) => Number(q.a.id === hall) - Number(p.a.id === hall) || q.line.best - p.line.best || p.line.id - q.line.id)[0]
+  const line = hung?.line, area = isle.areas.find((a) => a.id === hall), chose = hung === undefined ? undefined : postersOf(lent(hung.a), hung.line)[0]
+  const its = chose === undefined ? undefined : dearestIn(isle, { ...hung!.a, site: { ...hung!.a.site, pens: hung!.a.site.pens.filter((p) => p.species === chose) } }), head = its ?? (area === undefined ? undefined : dearestIn(isle, area))
+  return { ...(line === undefined ? {} : { name: line.name, cabin: line.cabin, ink: line.ink }), ...(head === undefined ? {} : { head }) }
 }
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */

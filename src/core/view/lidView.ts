@@ -9,6 +9,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { boltAt } from './liftView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** The facing of an entity that looks from `p` to `q`. */
@@ -61,9 +62,16 @@ export function lidLamps(level: BreachLevel, b: BreachState): LampView[] {
   return at.burns ? [{ key: 'lamp:lid', at: v3(p.x, y, p.z), lightY: y + L.high + at.bob, colour: 0xffe2b0, on: true, light: { power: L.power * (1 + 1.6 * at.toward) }, far: true }] : []
 }
 
-/** How far the air opens for what goes by on the crest, as for the great one that crosses his way (felt.ts opensFor). */
+/** How bright lightning stands over what he sees from under the lid (FirstPersonView.sky). */
+export function lidSky(b: BreachState): number {
+  const on = lidNow(b)
+  return on?.now.what === 'torn' || on?.now.what === 'open' ? boltAt(on.t) : 0
+}
+
+/** How far the air opens for what goes by on the crest, as for the great one that crosses his way (felt.ts opensFor); and for lightning. */
 export function lidAir(b: BreachState): number {
-  const on = lidNow(b), C = LIDS.crest
+  const on = lidNow(b), C = LIDS.crest, sky = lidSky(b)
+  if (sky > 0) return LIDS.bolt.opens * sky
   if (on?.now.what !== 'crest') return 0
   const lasts = (2 * C.half) / C.pace + 4, k = Math.max(0, Math.min(1, Math.min(on.t / 1.2, (lasts - on.t) / 1.5)))
   return C.opens * k * k * (3 - 2 * k)
@@ -87,6 +95,12 @@ export function lidMoments(level: BreachLevel, b: BreachState): OpeningMoment[] 
     once(NOSE_IN + 0.1, 'sniffs', 'lid.sniffs', N.close, 0, 1)
     once(SNEEZES, 'sneezes', 'lid.sneezes', N.close, 0, 1)
     for (let k = 1; k < 6; k++) { const at = noseAt(SNEEZES + 0.12 + k * 0.22); if (at !== null) once(SNEEZES + 0.12 + k * 0.22, `off:${k}`, 'lid.trot', at.out, at.aside * now.hand, 1) }
+  }
+  if (now.what === 'torn' || now.what === 'open') once(LIDS.bolt.thunder, 'thunder', 'lift.thunder', 40, 0, 0.8)
+  if (now.what === 'torn') {
+    // Whose pen it was, from wherever it is by now: no nearer than it is, and no farther than it can be heard from.
+    const h = level.rooms!.flatMap((r) => r.hatches).find((x) => distance(x.at, now.from) < 0.01), one = b.actors.find((a) => a.pen === h?.pen && a.mode !== 'dead'), d = one === undefined ? 0 : distance(one.at, now.from), k = Math.min(1, LIDS.bolt.called / Math.max(1, d))
+    if (one !== undefined && t >= LIDS.bolt.calls && t < LIDS.bolt.calls + 0.4) out.push({ key: `lid:${now.since}:calls`, cue: { sound: 'animal.call', at: v3(now.from.x + (one.at.x - now.from.x) * k, groundAt(level, now.from) + 2, now.from.z + (one.at.z - now.from.z) * k), volume: 0.7 } })
   }
   if (now.what === 'ball') { once(0, 'rolls', 'lid.rolls', 5, 0, 1); once(LIDS.ball.seconds - 0.45, 'touches', 'lid.touches', LIDS.ball.close - LIDS.ball.radius, 0, 1) }
   return out
