@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { ZoneHatch } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { newArea } from '../areas/site.ts'
@@ -29,7 +29,7 @@ import { usableOf } from './usable.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 /** A scripted island's high land with a tyrannosaur of its own that is out. */
-let night: BreachAct, isle: Isle, room: ZoneRoom, h: ZoneHatch
+let night: BreachAct, isle: Isle, h: ZoneHatch
 beforeAll(() => {
   for (const seed of [4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle
@@ -37,7 +37,7 @@ beforeAll(() => {
     for (const area of j.areas.slice(1)) {
       const act = layLeg(whole, { ...j, seen: [j.areas[0]!, area], done: [j.areas[0]!], leg: { kind: 'area', area } }), its = dinnerHatch(act.level)
       if (its === null || dinesAt(act.level) === null) continue
-      isle = whole; ({ room, h } = its)
+      isle = whole; h = its.h
       night = { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) } }
       return
     }
@@ -78,7 +78,6 @@ describe('her dinner (R435)', () => {
     expect([...(alongOf(night.level).get(h) ?? new Map()).values()]).not.toContain(12)
     const below = frameOf(by(0), []).entities.filter((e) => e.asset === 'keeper.dinner')
     expect(below.map((e) => e.variant).sort()).toEqual([0, 3, 4, 5])
-    void room
   })
 
   it('is taken hold of from wherever he stands by it, and he is round at its bar by himself; E, or his gun, and it is out of his hands', () => {
