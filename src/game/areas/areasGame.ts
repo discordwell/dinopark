@@ -85,7 +85,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
-import { asideFrom } from '../builder/boxPlace.ts'
+import { asideFrom, underPanel } from '../builder/boxPlace.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { createAloud, type AtRail } from '../running/aloud.ts'
@@ -2238,7 +2238,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     { const s = control || r.escape ? null : soldNow(), list = ui.panels[0]?.getBoundingClientRect(); sold.frame(s, soldM, (list?.right ?? 0) + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6) }
     if (roped) roped.card(control || r.escape ? null : ui.panels[1]!.getBoundingClientRect().bottom + 8)
     else if (lines.has(active)) lines.now().card(null)
-    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }), [], whole ? 99 : paused ? 0 : seconds)
+    const lying = [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())
+    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel(lying, x, y), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))

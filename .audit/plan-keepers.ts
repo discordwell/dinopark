@@ -30,7 +30,9 @@ export async function plan(h: See): Promise<void> {
     for (let i = 0; i < 4; i++) run.step(0.4)
     return run.screenAt(c)
   }, [cell, step] as [number, number])
-  const mid = await look(last.corner + 31, 4)
+  // Out again with the wheel, as a player does: a look never goes out.
+  for (let k = 0; k < 5; k++) { await h.page.mouse.move(700, 470); await h.page.mouse.wheel(0, 100); await h.step(0.2) }
+  const mid = await look(last.corner + 31, 6)
   await h.click([mid.x, mid.y])
   h.log('takes', JSON.stringify(await h.js((run) => run.run().park.pens[0].carer)), await h.says('.run-said'))
   await h.step(7.5)
@@ -43,7 +45,7 @@ export async function plan(h: See): Promise<void> {
   await h.click('.run-animal [data-action=x]').catch(() => undefined)
   // Sold, one he made nothing of: its keeper on its ground. And one with a name of his own: the van, and what its keeper says as it is shut.
   const pens = await h.js((run) => run.run().park.pens.map((p: any) => ({ id: p.id, name: p.name, corner: p.corner }))) as any[]
-  await look(pens[1].corner + 31, 4)
+  await look(pens[1].corner + 31, 6)
   h.log('sold', pens[1].name, await h.js((run, id: number) => run.act({ type: 'sell', id, back: true, to: { kind: 'park', nth: 0 } }), pens[1].id))
   await h.step(0.4)
   h.log('on its ground', await h.says('.run-said'))
