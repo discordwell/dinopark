@@ -29,6 +29,7 @@ import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../bre
 import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
+import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
@@ -609,6 +610,7 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
   const u = usableOf(level, b)
+  if (u?.kind === 'card') return { ...punches(b, u.use, events), useDone: true }
   if (u?.kind === 'chest') return { ...opensChest(level, b, u.use, events), useDone: true }
   const tried = tryLocked(level, b, events)
   if (tried !== null) return tried

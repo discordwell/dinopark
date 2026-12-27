@@ -40,6 +40,8 @@ import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
 import { CHEST } from '../data/keeperChest.ts'
 import { chestUses, type ChestUse } from './keeperChest.ts'
+import { cardUse, type CardUse } from './timeClock.ts'
+import { HIS_CARD } from '../data/sirens.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
@@ -91,6 +93,8 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
   /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
   | { readonly kind: 'chest'; readonly use: ChestUse; readonly at: Vec3 }
+  /** 585: the mouth of the time clock (timeClock.ts). */
+  | { readonly kind: 'card'; readonly use: CardUse; readonly at: Vec3 }
   /** R384: a keepers' trolley's bar (trolley.ts), to take hold of or, on its board, to let go of. */
   | { readonly kind: 'trolley'; readonly pen: PenId; readonly at: Vec3 }
   /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
@@ -353,6 +357,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const bolted = zone === null ? undefined : boltedDoor(level, b, zone)
     if (bolted !== undefined) locked(bolted)
     for (const t of shutThings(level)) if (t.zone !== undefined && t.zone === zone) shut(t, 0)
+    const card = zone === null ? null : cardUse(level, b, zone)
+    if (card !== null && gap(at, card.at) <= HIS_CARD.reach) { const off = offLook(at, yaw, card.at); if (off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'card', use: card, at: { x: card.at.x, y: card.high, z: card.at.z } }, off }) }
     if (zone !== null) for (const use of chestUses(level, b, zone)) {
       const off = offLook(at, yaw, use.at)
       if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })

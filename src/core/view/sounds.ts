@@ -6,7 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { BEHIND } from '../data/sirens.ts'
+import { BEHIND, HIS_CARD } from '../data/sirens.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -397,6 +397,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // A hall's cupboard: the locker's thin steel door, and a drawer on its runners.
     case 'chest':
       return event.what === 'door' ? [cue('aid.lid', ground(event.at)), cue('step.bump.metal', ground(event.at), 0.35)] : [cue('trolley.takes', ground(event.at), 0.8)]
+    // 585: struck as his hand has it in the clock's mouth.
+    case 'punched':
+      return [{ ...cue('behind.stamps', ground(event.at)), after: HIS_CARD.strikes }]
     case 'roomDoor': {
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]

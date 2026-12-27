@@ -5,6 +5,7 @@
  * The rules are src/core/breach/trolley.ts, what is seen and heard of it src/core/view/trolleyView.ts. Metres and seconds; every number a [guess]. Undo: `least` Infinity.
  */
 import { TROLLEY_BODY } from './trolleyBody.ts'
+import type { HeartId } from './areas.ts'
 
 export type RideHappens =
   /** The lamps before him go out one by one toward him, and his own lantern with them; it is dark at full speed, with the rails to hear; and the light comes back. */
@@ -80,3 +81,7 @@ export const TROLLEY = {
 /** Said once in a night, as he stands on its board for the first time: the last of the few lines the night prints (LAMP's is the other). */
 export const pushSays = (ahead: string, back: string, use: string): string => `${ahead} pushes. ${back} brakes. ${use} steps off.`
 export { TROLLEY_BODY }
+
+/** 587 (playtest far-11, 2026-12-27: "again no. 17, the same number in another park: smiled, minded a little"): the number on the ends of the trolley of a hall's nth long tunnel: each hall has its own four, and no two in a night are alike. */
+const NUMBERS: Readonly<Record<HeartId, number>> = { landing: 17, hatchery: 4, stables: 23, high: 8, safari: 31, aviary: 12, woods: 27, townroad: 36 }
+export const numberOf = (hall: HeartId, nth: number): number => NUMBERS[hall] + (nth % 4)

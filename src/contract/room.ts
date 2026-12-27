@@ -159,6 +159,8 @@ export type RoomEvent =
   | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
   /** 545: its wheel goes round under his hand, so far. */
   | { readonly kind: 'doorWheel'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
+  /** 585: he has punched his card at the time clock, in or out. */
+  | { readonly kind: 'punched'; readonly rack: 'down' | 'up'; readonly at: Vec2 }
   /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
@@ -236,6 +238,8 @@ export interface ZoneNight extends RoomNight {
   readonly bolted?: PenId
   /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
   readonly left?: readonly number[]
+  /** 585: his own card at the time clock: punched last then, and the rack it goes to (breach/timeClock.ts). Absent: he has none. */
+  readonly card?: { readonly at: Tick; readonly rack: 'down' | 'up' }
   /** What he has opened of the hall's cupboard (breach/keeperChest.ts), when, and the cartridges that were in it. Absent: nothing. */
   readonly opened?: readonly { readonly which: number; readonly at: Tick; readonly rounds?: number }[]
 }

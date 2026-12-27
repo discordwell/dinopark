@@ -16,6 +16,8 @@ import { watched } from '../breach/room.ts'
 import { moveSeconds, moveShare, rimShares } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { atWheel, fromDoor } from '../breach/roomDoors.ts'
+import { byClock, cardNow } from '../breach/timeClock.ts'
+import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, atLeaf, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
@@ -383,6 +385,7 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   }
   // R384: to the trolley's bar.
   if (u.kind === 'chest') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
+  if (u.kind === 'card') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
   if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
@@ -443,6 +446,14 @@ export function ladderHand(level: BreachLevel, b: BreachState): WorldReach | nul
   const k = (u * FIRST_DOWN.rungs) / 2, held = Math.floor(k), goes = (k - held - 0.72) / 0.28, rung = (2 * (held + ease(goes)) + 0.75) / FIRST_DOWN.rungs
   const eye = eyeDrop(level, b) + eyeHeightOf(b.player), side = right(b.player.yaw)
   return { grip: 'lever', at: v3(hangs.x - 0.12 * side.x, eye + FLOOR_Y * rung - downTheLadder(b) - 0.06, hangs.z - 0.12 * side.z), done: goes > 0 ? null : 1, strain: 0.3 }
+}
+
+/** 585: his hand with his card, on its way through the clock and into the rack (breach/timeClock.ts). Null: it is not in it. */
+export function cardHand(level: BreachLevel, b: BreachState): WorldReach | null {
+  const room = zoneBelow(level, b.player), zone = room === undefined ? -1 : level.rooms!.indexOf(room), card = room === undefined ? null : cardNow(b, zone), clock = room === undefined ? undefined : clockIn(room as ZoneRoom)
+  if (card === null || !card.held || clock === undefined) return null
+  const p = byClock(clock, card.at)
+  return { grip: 'take', at: v3(p.x, FLOOR_Y - depthUnder(level, room!) + card.at[1], p.z), done: 1, strain: 0 }
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
