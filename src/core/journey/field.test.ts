@@ -8,14 +8,17 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, HisOut, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { fieldNight } from '../breach/field.ts'
-import { FIELD, FIELD_HOME, FIELD_MAKES, HIS_OUT } from '../data/field.ts'
+import { AREAS, type HeartId } from '../data/areas.ts'
+import { FIELD, FIELD_BY_DAY, FIELD_HOME, FIELD_MAKES, HIS_OUT } from '../data/field.ts'
+import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
+import { LANDMARKS } from '../data/landmarks.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { roadNight } from './road.ts'
-import { pointAlong } from './roadLine.ts'
+import { offLine, pointAlong } from './roadLine.ts'
 
 const from = oneNight('compact')
 const his: HisOut[] = [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }, { species: 'triceratops', name: 'Plum', area: 'landing', pen: 4 }]
@@ -57,6 +60,17 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
     expect(all).toBeGreaterThan(500)
     expect(lost).toBe(0)
   }, 60_000)
+})
+
+it('what belongs before a gate stands there by day too: by that area\'s road, on nobody\'s ground, clear of the roads and the landmarks', () => {
+  const roads = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
+  for (const [id, p] of Object.entries(FIELD_BY_DAY) as [HeartId, Vec2][]) {
+    const to = (o: HeartId): number => distance(p, { x: ISLE_HALTS[o][0], z: ISLE_HALTS[o][1] })
+    expect(AREAS.some((a) => p.x > a.x - 12 && p.x < a.x + 732 && p.z > a.z - 12 && p.z < a.z + 492), id).toBe(false)
+    expect(Math.min(...roads.map((r) => offLine(r, p).d)), id).toBeGreaterThan(21)
+    expect(Math.min(...LANDMARKS.map((m) => distance(m, p))), id).toBeGreaterThan(40)
+    expect((Object.keys(ISLE_HALTS) as HeartId[]).reduce((a, b) => (to(b) < to(a) ? b : a)), id).toBe(id)
+  }
 })
 
 it('a road of a night begun before it is as it was', () => {
