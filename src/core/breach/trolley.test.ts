@@ -62,7 +62,7 @@ it('before either end of the rails three boards count down to the stop, on groun
     expect(boards.length, 'boards').toBeGreaterThanOrEqual(h === LONG ? 6 : 4)
     // The first is so far off that from full speed he stands well before the stop.
     expect(Math.min(...T.counts)).toBeGreaterThan((T.pace.top * T.pace.top) / (2 * T.pace.brakes) + 4)
-    if (h === LONG) for (const end of ends) for (const c of T.counts) expect(Math.min(...before(end).map((d) => Math.abs(d - c)))).toBeLessThan(0.5)
+    if (h === LONG) for (const end of ends) for (const c of T.counts) expect(Math.min(...before(end).map((d) => Math.abs(d - c))), 'metres, but for half the trolley').toBeLessThan(1)
     for (const e of boards) expect(e.variant).toBeGreaterThan(3)
   }
 })
