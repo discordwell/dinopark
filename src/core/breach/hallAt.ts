@@ -80,5 +80,5 @@ export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachStat
   }
   return player
 }
-/** The way from a hall's middle to its siren, and that wall's right as he faces it. */
+/** The way from a hall's middle to its terminal, and that wall's right as he faces it. */
 export const hallAxes = (room: Pick<ZoneRoom, 'lever'>): { readonly ahead: Vec2; readonly right: Vec2 } => ({ ahead: forward(room.lever.facing), right: right(room.lever.facing) })

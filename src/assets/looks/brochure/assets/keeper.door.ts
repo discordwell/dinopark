@@ -7,7 +7,7 @@ import { ROOM_ART } from '../../../../core/data/roomArt.ts'
 // its coaming, the leaf behind it with its six dogs and a wheel, which goes up into the wall over the way once the wheel is round (`turn` 0 to 1; till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
 // room's wall, the pen it leads to: the animal's plate, and room for the pen's name (nameSpots). `open` 0 shut, 1 up.
 // R371: he chooses one, so it says what he needs (roomPieces.ts roomDoors; the variant's last digit): the board's lamp burns while they are at home and is dark when they are
-// out (1, 3); the strip on the lintel is pale while the door opens, and red (2, 3) with two bolts shot across the leaf once the siren has taken its current.
+// out (1, 3); the strip on the lintel is pale while the door opens, and red (2, 3) with two bolts shot across the leaf once the terminal has taken its current.
 const WIDE = 1.16
 const HIGH = 2.36
 const CUT = 0.34

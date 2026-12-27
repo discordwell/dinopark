@@ -255,7 +255,7 @@ function mastsOf(level: BreachLevel & { readonly way: WayLevel }, nav: NavGrid, 
   return found.map((f) => ({ cell: f.cell, at: relayBox(levelColliders(level), level.grid, f.cell, null, m) }))
 }
 
-/** R402: over a hall that a cabin of the cable is let down into the wheel stands on its middle, and its siren's mast some way off, on open ground; where there is none, where it was. */
+/** R402: over a hall that a cabin of the cable is let down into the wheel stands on its middle, and its sensor's mast some way off, on open ground; where there is none, where it was. */
 function mastAside(level: BreachLevel, nav: NavGrid, door: number, mast: { readonly at: Vec2; readonly cell: SiteCell }): { readonly at: Vec2; readonly cell: SiteCell } {
   const free = (p: Vec2): boolean => [0, 1, 2, 3, 4].every((k) => { const q = k === 0 ? p : add(p, scale(forward((k * Math.PI) / 2), 1.6)); return regionAt(nav, q) === door && !level.geometry.colliders.some((c) => c.blocksMove && signedDistance(c.shape, q).distance < 0.6) })
   for (const metres of LIFT.mastAside) for (let k = 0; k < 12; k++) {
@@ -301,7 +301,7 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], how: DoorWalls
 }
 
 type Way = Pick<ZoneHatch, 'mouth' | 'bend'>
-/** Which walls of a hall have doors. `siren`: the way out of the wall that stands against, and how far to each side of its middle no door is: all of it in an area's own hall. `corner`: no door's middle is nearer to one. */
+/** Which walls of a hall have doors. `terminal`: the way out of the wall that stands against, and how far to each side of its middle no door is: all of it in an area's own hall. `corner`: no door's middle is nearer to one. */
 interface DoorWalls { /** R402: this one is laid before all others, whatever they have to go round for it. */ readonly own?: number; readonly terminal?: { readonly out: Vec2; readonly clear: number }; readonly corner?: number }
 /** How many orders of laying a hall's tunnels are tried. */
 const TRIES = 60
@@ -358,7 +358,7 @@ function laidIn(room: Bounds, hatches: readonly Vec2[], order: readonly number[]
   return out
 }
 
-/** Half a hall's ground along x and z, its siren's wall the way `faces` looks (a yaw). */
+/** Half a hall's ground along x and z, its terminal's wall the way `faces` looks (a yaw). */
 export function halfFacing(plan: HallPlan | undefined, faces: number): Vec2 {
   if (plan === undefined) return ROOM.half
   const { long, wide } = plan.half
@@ -388,7 +388,7 @@ function ownLongOff(plan: HallPlan | undefined, at: Vec2, faces: number, mouth: 
   return (throughHall(box, mouth, way) ? 500 : 0) + (near < WAY_LAID.turnsFrom ? 30 : 0) + (long < least ? 2 * (least - long) : Math.max(0, long - most))
 }
 
-/** R354: which way a hall lies: with its siren's wall where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
+/** R354: which way a hall lies: with its terminal's wall where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
 export function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[], own?: { readonly mouth: Vec2; readonly want: readonly [number, number]; /** Its place among the hatches. */ readonly nth: number }): number {
   const cost = (faces: number): number => {
     const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)

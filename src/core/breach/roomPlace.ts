@@ -144,7 +144,7 @@ const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSe
 /** R354: what a hall is that is a room of its own; undefined: the keepers' room as every park has it. */
 export const planOf = (room: Pick<RoomLevel, 'hall'>): HallPlan | undefined => hallOf(room.hall)
 
-/** The facing (an entity's: local +Z turned) of a hall's own frame, whose +Z goes to its siren. */
+/** The facing (an entity's: local +Z turned) of a hall's own frame, whose +Z goes to its terminal. */
 export const hallFacing = (room: Pick<RoomLevel, 'lever'>): number => { const f = forward(room.lever.facing); return exact.atan2(f.x, f.z) }
 
 /** A place of a hall's own frame (data/halls.ts) in the world, and the way back. */

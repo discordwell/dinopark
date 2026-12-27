@@ -27,7 +27,7 @@ import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
 export interface PipePlace { readonly at: Vec2; readonly front: Vec2 }
 
-/** The pipe of an area's hall, once in it: on a bare stretch of its wall that he can stand before, clear of its doors, its siren and what else is his to do there. `late`: how many areas he has behind him. */
+/** The pipe of an area's hall, once in it: on a bare stretch of its wall that he can stand before, clear of its doors, its terminal and what else is his to do there. `late`: how many areas he has behind him. */
 export function withHallPipe(level: BreachLevel, late: number): BreachLevel {
   if (late < 1 || level.road !== undefined) return level
   const zone = (level.rooms ?? []).findIndex((r) => r.hall !== undefined)

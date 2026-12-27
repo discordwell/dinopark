@@ -136,7 +136,7 @@ function pedestal(m: Cut) {
   for (const s of sides) m.panel(K.soot, .196 * s, 1.32, .266, .032, .034)
 }
 
-/** The stables' great scale: the plate in the floor, the post and the face behind it, the wire along the ceiling, and the small face beside the siren. */
+/** The stables' great scale: the plate in the floor, the post and the face behind it, the wire along the ceiling, and the small face beside the terminal. */
 export function scale(m: Cut): void {
   const { plate: p, post, face: f, small: s } = SCALE
   m.at([p.x, 0, p.z], 0, () => deck(m))
