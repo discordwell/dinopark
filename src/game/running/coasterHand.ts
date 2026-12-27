@@ -9,7 +9,7 @@ import { COASTER, COASTER_CROWDS, COASTER_TASTE } from '../../core/data/coaster.
 import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
-import { brakedAll, brakedAt, endsOfStation, metresOf, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
+import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
@@ -351,8 +351,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     }
     return { x: p.x * M, z: p.y * M, y: p.h + 3 }
   }
-  /** Metres the arrows for the next piece's height stand over the track's end: off the ground he points at. */
-  const HANDLE_OVER = 16
   /** Pixels a label on a red piece takes, across and up. */
   const LABEL = { wide: 215, high: 26 } as const
   const marksNow = (): RideMark[] => {
@@ -386,12 +384,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     // The piece a whole drawing cannot be built for.
     const hung = inHand && aim?.fault?.code === 'glass' && aim.fault.why === 'cable' ? aim.fault : null, wrong = card === 'drawn' && whole ? stuck(whole) : hung ? { says: glassSays(s.on.park, hung), cell: hung.cell } : null
     if (wrong?.cell != null) { const p = s.reading.run.points.find((x) => cellOf(Math.floor(x.x), Math.floor(x.y)) === wrong.cell); out.push({ key: 'stuck', at: { x: (xOf(wrong.cell) + 0.5) * M, z: (yOf(wrong.cell) + 0.5) * M, y: (p?.h ?? 0) + 4 }, picture: 'crossed', worth: -1, text: '', says: wrong.says }) }
+    // The piece that is picked, higher or lower by two arrows beside it (D381).
     const q = picked === null ? undefined : s.reading.run.pieces[picked]
-    const arrows = (go: (by: number) => void): NonNullable<RideMark['does']> => [{ name: COASTER_HEIGHT.up, title: COASTER_HEIGHT.higher, go: () => go(1) }, { name: COASTER_HEIGHT.down, title: COASTER_HEIGHT.lower, go: () => go(-1) }]
-    if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m`, does: arrows(lift) }) }
-    // While it is laid: how high the next piece goes, over the end it goes on from (D381).
-    const end = inHand && hold.station && !homing ? hold.before.at(-1) ?? endsOfStation(hold.station).out : null
-    if (end) out.push({ key: 'height', at: { x: (xOf(end.cell) + 0.5) * M, z: (yOf(end.cell) + 0.5) * M, y: metresOf(end.up) + HANDLE_OVER }, picture: null, worth: 1, text: COASTER_HEIGHT.next(metresOf(hold.wish)), does: arrows(wish) })
+    if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m`, does: [{ name: COASTER_HEIGHT.up, title: COASTER_HEIGHT.higher, go: () => lift(1) }, { name: COASTER_HEIGHT.down, title: COASTER_HEIGHT.lower, go: () => lift(-1) }] }) }
     return out
   }
   const middleOf = (c: FbCoaster): { x: number; z: number } => ({ x: (xOf(c.station.corner) + 1) * M, z: (yOf(c.station.corner) + 1) * M })

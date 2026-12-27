@@ -109,7 +109,7 @@ Built (2026-12-23), in the zoo and over the island's areas: [`round-13/coaster.m
 better than this section first said, the lines below say what is built.
 
 **Laying it, piece by piece.** A station stands by a path, as a gondola's does. From the end of the track the squares the next piece
-can end on are ringed: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, two keys (E and Q) and two arrows over the end set the
+can end on are ringed: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, two keys (E and Q) and two buttons set the
 height he wishes the track at (the wheel is the view's, as everywhere: R439), to which it climbs or falls as steeply as a train may, a click lays it, right click takes the last one back.
 Pressed and pulled, the track lays itself along behind the pointer. There is no list of parts to choose from. **Every piece
 answers at once**: a ghost of the train runs over what has just been laid at the speed it would have, and the chalk is coloured

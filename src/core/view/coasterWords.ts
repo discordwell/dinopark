@@ -193,9 +193,9 @@ export const COASTER_BRAKE = {
   off: 'Brake off',
   goes: (kmh: number): string => `${kmh} km/h too fast: braked`,
 } as const
-/** The height of the next piece, or of the one that is picked, at the track's end: two arrows beside it. */
+/** The height of the piece that is picked: two arrows beside it. */
 export const COASTER_HEIGHT = {
-  next: (m: number): string => `Next: ${m} m`, up: '▲', down: '▼',
+  up: '▲', down: '▼',
   get higher() { return `Higher (${KEY.trackUp})` }, get lower() { return `Lower (${KEY.trackDown})` },
 } as const
 

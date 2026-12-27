@@ -1199,7 +1199,7 @@ opened for hunting where it is fenced and stocked, away from the names, and it s
 without a name is spoken of once, not where somebody else has asked for him, and then waits on the card (D396, `src/game/areas/fromRanges.ts`). What it
 costs to take a thing back says why (D393). A name that was once his is not drawn again, from the zoo on (D389, `src/core/areas/names.ts`). No new sentences for the falconer, the corners or the eggs (D384, D398): R442, the same day.
 **The coaster (R324):** a curve taken too fast says there by how much, and one press sets a brake on it that holds the train to what the curve bears; B sets
-one on every such curve, of the track in hand as it is laid; it costs nothing, and speed is Thrill. The wheel is the view's while a track is laid, as everywhere: the height has E and Q, and two arrows over the track's end (D380, D381). Undo: `brakedAt`
+one on every such curve, of the track in hand as it is laid; it costs nothing, and speed is Thrill. The wheel is the view's while a track is laid, as everywhere: the height has E and Q, two buttons in the panel, and two arrows on a piece that is picked (D380, D381). Undo: `brakedAt`
 in `src/core/frontback/coaster.ts` and its two callers in `src/game/running/coasterHand.ts`.
 
 **R420. What he made for its own sake comes with him.** The coordinating session's (2026-12-27, `home/garden`), reversible; it goes on from R325 and R329. A playtester who plays to live somewhere, at the Ministry's third card, five hours in: "I had
