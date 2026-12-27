@@ -24,7 +24,7 @@ import { hash } from '../land/ground.ts'
 import { CHAIR } from '../data/chair.ts'
 import { besideCabin, intoCabin, isInCabin, outOfCabin, sillAt, type Pose } from './cabin.ts'
 import { cabinNow, cabinSpot } from './cableways.ts'
-import { isLift, letDown, startChair, stepChair } from './chair.ts'
+import { handAt, isLift, letDown, startChair, stepChair } from './chair.ts'
 import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
@@ -194,7 +194,9 @@ export function stepCables(level: BreachLevel, given: BreachState, input: Pick<F
     const c = lines[up.line]!, before = cabinNow(c, was[up.line]!, up.cabin), now = cabinNow(c, cables[up.line]!, up.cabin)
     // 629: from wherever in it he takes hold of its brake, his feet go round to where one stands at it.
     const goesTo = works?.kind === 'chair' && works.part === 'brake' && was[up.line]!.chair?.does === 'stands' ? atBrake : (l: Vec2): Vec2 => l
-    const at = outOfCabin(now, goesTo(intoCabin(before, b.player.at))), turn = wrapAngle(now.facing - before.facing)
+    // And he comes round to look at it, as to a trolley's bar (trolley.ts `trolleyStep`).
+    const brake = goesTo === atBrake ? handAt(now, 'brake') : null, looks = brake === null ? 0 : wrapAngle(exact.atan2(b.player.at.x - brake.x, b.player.at.z - brake.z) - b.player.yaw) * 0.12
+    const at = outOfCabin(now, goesTo(intoCabin(before, b.player.at))), turn = wrapAngle(now.facing - before.facing) + looks
     b = { ...b, player: { ...b.player, at, feet: now.y, yaw: wrapAngle(b.player.yaw + turn), up: { ...up, at: { x: now.x, z: now.z, y: now.y }, facing: now.facing } } }
     // R402: down the shaft, and off it in the hall.
     if (isLift(c)) b = letDown(level, c, cables[up.line]!, b)
