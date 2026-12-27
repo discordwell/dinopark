@@ -55,7 +55,8 @@ import { stepLeft } from '../journey/byHand.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
-import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn } from '../breach/rooms.ts'
+import { atTheWires, stepTerminal } from '../breach/terminal.ts'
 import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { takeBottle, withBottle } from '../breach/bottles.ts'
 import { roundYoung } from '../breach/hallAt.ts'
@@ -175,6 +176,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   input = heldMapInput(b, handsInput(b, input))
   // A press at a hatch's wheel turns it as holding it does.
   ;[b, input] = turnsOn(b, input)
+  // R447: with his arm behind a hall's terminal his feet are still, and his head goes round by itself.
+  ;[b, input] = atTheWires(level, b, input, input.use && !act.breach.useHeld, events)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
   input = stepsUp(level, b, roomsInput(b, wayInput(level, b, input)))
@@ -499,8 +502,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const onBefore = b.relaysOn
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
-  // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
-  b = stepHallWork(level, stepBehind(level, b, windAllClear(level, b, input.use, events), events), input.use, events)
+  // home/rooms (R236, R447): a zone's sensor, its wires torn out behind the terminal in its room, is its job. E pressed a step too early and held takes it as it comes to hand.
+  b = stepHallWork(level, stepBehind(level, b, stepTerminal(level, b, input.use && (!act.breach.useHeld || act.breach.useEarly === true), events), events), input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue

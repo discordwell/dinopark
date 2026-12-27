@@ -294,8 +294,8 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
   return (entities) =>
     entities.flatMap((e) => {
       if (!which(e.asset)) return []
-      // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
-      const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
+      // A moving tail, (R102) the hand-lamp walking behind an unpowered station's shutters, and (R447) a tube that loses its picture and the spark behind it.
+      const timed = e.asset === 'vehicle.helicopter' || e.asset === 'keeper.terminal' || e.asset === 'keeper.beside' || (e.asset === 'station.security' && e.clip === 'unpowered')
       const state = [e.asset, e.clip, e.variant, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0, e.tilt, e.roll].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
@@ -317,7 +317,7 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 }
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.terminal', 'keeper.beside',
   // The keepers' lamps, drawn with the zone you are under (home/rooms).
   'keeper.lamp', 'keeper.along', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench',
   'keeper.own.hall', 'keeper.own.piece', 'keeper.own.thing', 'keeper.behind', 'keeper.happens', 'keeper.rails', 'keeper.handcar', 'keeper.chest',

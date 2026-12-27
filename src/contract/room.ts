@@ -98,9 +98,9 @@ export interface RoomNight {
   /** Per hatch (RoomLevel.hatches' order): seconds its wheel has been turned, to ROOM.wheelSeconds; it keeps its turn when let go. */
   readonly wheels: readonly number[]
   readonly hatches: readonly HatchState[]
-  /** Seconds the lever has been held toward its throw (kept when let go). */
+  /** Seconds he has been at the wires behind this hall's terminal (data/terminal.ts TERMINAL.seconds; until R447 the seconds its siren was wound, and so named in every save). */
   readonly lever: number
-  /** The tick the lever was thrown: the ring is crossed and the town's gate opens. Absent: not yet. */
+  /** The tick the wires came out: the sensor holds nothing any more, the ring is crossed. Absent: not yet. */
   readonly thrownAt?: Tick
   /** Per keeper's gate: the tick it last swung (you went through it), or null. */
   readonly gates: readonly (Tick | null)[]
@@ -108,7 +108,7 @@ export interface RoomNight {
   readonly enteredAt?: Tick
   /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
   readonly own?: { readonly share: number; readonly done?: Tick }
-  /** R418: what this hall has of its own while its siren is wound (data/sirens.ts BEHIND) goes, since then and from so much of it, 0 to 1 (breach/behindHim.ts). Absent: it has not been seen yet, nor has the note held. */
+  /** R418: what this hall has of its own while he is at the wires (data/sirens.ts BEHIND) goes, since then and from so much of it, 0 to 1 (breach/behindHim.ts). Absent: it has not been seen yet, nor are they out. */
   readonly behind?: { readonly at: Tick; readonly share: number }
 }
 
@@ -126,7 +126,7 @@ export interface RoomView {
   readonly behindDoor?: Bounds
   /** Each hatch: its turn 0 to 1, whether it stands a hand's width open, and whether an animal stands at it (its window's picture). */
   readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
-  /** The lever's share held, 0 to 1, and whether it is thrown (its alarm light dead). */
+  /** How far the wires behind its terminal have come, 0 to 1, and whether they are out. */
   readonly lever: { readonly share: number; readonly thrown: boolean }
   /** home/rooms: where each of `hatches` stands (world x, z). */
   readonly at?: readonly { readonly x: number; readonly z: number }[]
@@ -165,16 +165,13 @@ export type RoomEvent =
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
   | { readonly kind: 'roomEntered' }
-  /** The lever held, its share; then thrown: the alarm light dies, the ring is crossed, the town's gate opens. */
-  | { readonly kind: 'leverHold'; readonly share: number }
-  | { readonly kind: 'leverThrown'; readonly at: Vec2 }
 
 // ---------------------------------------------------------------- every zone's room (home/rooms, R234 to R236)
 
 /**
  * The night's objective everywhere (docs/design/round-11/rooms.md): the park's pens in three to five zones, each with a
- * keeper room under its middle and the all-clear in it. `BreachLevel.rooms` holds them, laid by src/core/breach/zones.ts.
- * A zone's all-clear is a job of the night like any other: `BreachLevel.relays` holds one a zone (`LevelRelay.zone`), so
+ * keeper room under its middle and in it the terminal of its sensor (R447). `BreachLevel.rooms` holds them, laid by src/core/breach/zones.ts.
+ * A zone's sensor is a job of the night like any other: `BreachLevel.relays` holds one a zone (`LevelRelay.zone`), so
  * the map's rings, the town's gate, a lost night and the big one's errands read it as they read a sensor.
  */
 export interface ZoneRoom extends RoomLevel {
@@ -224,17 +221,15 @@ export interface RoomMove {
   readonly first?: true
 }
 
-/** One zone's state: its room's (its `lever` the seconds the all-clear is wound, its `thrownAt` the tick it was signalled) and what its pens' animals have heard. */
+/** One zone's state: its room's (its `lever` the seconds he has been at the wires, its `thrownAt` the tick they came out) and what its pens' animals have heard. */
 export interface ZoneNight extends RoomNight {
   /** Per hatch: how near waking a sleeping or feeding pen's animals are, 0 to 1; at 1 they are up for the night. */
   readonly stirred: readonly number[]
   /** Per hatch: since when its animals are up and walk their round (from the start where the pen is held). Null while they lie or eat, and for a pen nothing keeps. */
   readonly risen: readonly (Tick | null)[]
-  /** The tick the siren over the room was last heard (it was being wound). */
-  readonly soundedAt?: Tick
-  /** The tick he last told himself that it has to hold (`clearLetGo`). */
+  /** The tick he last told himself what it wants, having let go of the wires (`wires`, `letsGo`). */
   readonly bidAt?: Tick
-  /** R371: the pen whose door the siren took its current from as it held, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
+  /** R371: the pen whose door had its current from the wires he tore out, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
   readonly bolted?: PenId
   /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
   readonly left?: readonly number[]
@@ -245,7 +240,7 @@ export interface ZoneNight extends RoomNight {
 }
 
 /**
- * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). R348, `eye`: a man says
+ * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's terminal (src/core/breach/firstTimes.ts). R348, `eye`: a man says
  * how a gun is held, or you have held it so already and nobody need.
  */
 export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | 'roll'
@@ -341,6 +336,11 @@ export interface RoomsNight {
   readonly lift?: true
   /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
   readonly turns?: { readonly since: Tick; readonly goes?: true }
+  /**
+   * R447: his arm is behind the terminal of that zone's hall, since one press of E, and works on by itself (breach/terminal.ts). `his`: the last tick his mouse moved, from which on the look is his own for a while; `turns`: how
+   * fast his head goes round by itself now, radians a second. Absent: it is not.
+   */
+  readonly arm?: { readonly zone: number; readonly since: Tick; readonly his?: Tick; readonly turns?: number }
   /** E, down still, has done something already: held on it opens no gate as well. */
   readonly spent?: true
   /** 540: he has been down a hatch's ladder tonight. Absent: not. */
@@ -373,10 +373,11 @@ export type RoomsEvent =
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
   /** It woke; `kicks`: a large animal in a stall of a heart, which kicks its boards, and hunters come to see. */
   | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2; readonly kicks?: true }
-  /** The all-clear being wound this tick: its siren's note over the zone, `share` 0 to 1 of the steady one, at the mast. */
-  | { readonly kind: 'clearSiren'; readonly zone: number; readonly share: number; readonly at: Vec2 }
-  /** Let go short of the steady note: it runs down. */
-  | { readonly kind: 'clearFalls'; readonly zone: number; readonly share: number; readonly at: Vec2 }
+  /**
+   * R447, at a hall's terminal, there: his hand goes in behind it (`in`), feels about (`feels`), and the bundle `gives` for the `n`th time; the wet behind it bites him and his hand is out (`stings`); or he lets go before
+   * they are out (`letsGo`; `bids`: and tells himself what it wants). `mast`: over the ground, where its horns bark as it gives. Out, it is `sensorOut`.
+   */
+  | { readonly kind: 'wires'; readonly what: 'in' | 'feels' | 'gives' | 'stings' | 'letsGo'; readonly zone: number; readonly n?: number; readonly at: Vec2; readonly mast: Vec2; readonly bids?: true }
   /** R354: the thing of a hall under his hand this tick, how far; and done. */
   | { readonly kind: 'hallHold'; readonly what: HallWork; readonly share: number; readonly at: Vec2 }
   | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
@@ -389,17 +390,13 @@ export type RoomsEvent =
    * has his arm, or lets it be; a small one goes after him.
    */
   | { readonly kind: 'way'; readonly way: WayBelow; readonly what: 'lifts' | 'wakes' | 'wing' | 'passes' | 'mother' | 'comes' | 'head' | 'bites' | 'lets' | 'after'; readonly at: Vec2; readonly by?: PackSpecies }
-  /** With the wind in it the siren's crank is torn out of his hand. */
-  | { readonly kind: 'crankTorn'; readonly at: Vec2 }
-  /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */
-  | { readonly kind: 'clearLetGo'; readonly zone: number }
-  /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
-  /** R371, R418: the cliffs' siren begins to take the lamps' current. */
+  /** R371, R418: at the cliffs the lamps hang on the same wires, and begin to go. */
   | { readonly kind: 'lampsSink'; readonly at: Vec2 }
-  /** R418: of what a hall has of its own while he winds, there: it has come one step further of its `of`, or it goes (breach/behindHim.ts). `by`: the part of it that is beside the siren. */
+  /** R418: of what a hall has of its own while he is at the wires, there: it has come one step further of its `of`, or it goes (breach/behindHim.ts). `by`: the part of it that is beside the terminal. */
   | { readonly kind: 'behind'; readonly what: SirenOwn; readonly step: number | 'goes'; readonly of: number; readonly at: Vec2; readonly by: Vec2 }
-  /** R371: the bolt of the door he came by goes home, as the siren holds. */
+  /** R371: the bolt of the door he came by goes home, its current gone with the wires. */
   | { readonly kind: 'doorBolts'; readonly zone: number; readonly hatch: number; readonly at: Vec2 }
-  | { readonly kind: 'allClear'; readonly zone: number; readonly at: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }
+  /** The wires are out, `done` of `needed`: at the terminal (`at`) and over the ground (`mast`) it is still; the town's gate has one less to hold it, at `gate`. */
+  | { readonly kind: 'sensorOut'; readonly zone: number; readonly at: Vec2; readonly mast: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }
   /** What saw you go in lies down at the hatch, or gives it up. */
   | { readonly kind: 'watches'; readonly actor: ActorId; readonly at: Vec2 }

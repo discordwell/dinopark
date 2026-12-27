@@ -247,7 +247,7 @@ export function byAName(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerSt
   return room?.hatches.some((h) => distance(ladderAt(h), player.at) <= ROOM.namedMetres || distance(h.mouth, player.at) <= ROOM.namedMetres) === true
 }
 
-/** The floor the lever's panel stands on: against its wall, ROOM.panel across and out from it. */
+/** The floor the terminal stands on, with what is beside it: against its wall, ROOM.panel across and out from it. */
 export function panelBox(room: RoomLevel): Bounds {
   const toWall = forward(room.lever.facing)
   const middle = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM.panel.deepMetres / 2))
@@ -283,7 +283,7 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
 export function stoodIn(room: RoomLevel, came: Vec2, bolted?: Barred): Vec2 {
   const middle = room.room.at
   for (const p of [middle, came]) if (clearBelow(room, p, bolted)) return p
-  // The door he came in by is bolted by the time the siren has sounded, and its doorway holds whoever is stood in it: before it then, in the room.
+  // The door he came in by is bolted once the wires are out, and its doorway holds whoever is stood in it: before it then, in the room.
   for (const from of [came, middle]) for (let r = 0.25; r < length(room.room.half); r += 0.25) for (let k = 0; k < 16; k++) {
     const a = (k * Math.PI) / 8, p = add(from, { x: exact.cos(a) * r, z: exact.sin(a) * r })
     if (inTheRoom(room, p) && clearBelow(room, p, bolted)) return p
@@ -382,13 +382,13 @@ export function gateAt(level: BreachLevel, player: You): HatchAt | null {
   return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
 }
 
-/** Where a room's all-clear is wound: its wheel, out from the front of the machine. */
-export const crankAt = (room: Pick<RoomLevel, 'lever'>): Vec2 => add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
+/** The front of a hall's terminal, where his hand goes round its casing. */
+export const casingAt = (room: Pick<RoomLevel, 'lever'>): Vec2 => add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
 
-/** The zone whose all-clear you can wind from where you stand: in its room, before the machine or at either side of its wheel, not signalled yet. */
-export function machineAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
+/** The zone whose terminal you can put your hand behind from where you stand: in its room, before it or to either side, its wires not out yet. */
+export function terminalAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
   if (level.rooms === undefined || b.rooms === undefined) return null
   const z = hatchOfPen(level, b.player.underground)?.zone
   const at = b.player.at
-  return z !== undefined && distance(at, nearestOnSegment(at, level.rooms[z]!.lever.at, crankAt(level.rooms[z]!))) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
+  return z !== undefined && distance(at, nearestOnSegment(at, level.rooms[z]!.lever.at, casingAt(level.rooms[z]!))) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
 }
