@@ -64,7 +64,7 @@ const backOf = (park: FbPark, pen: number | null): number => { const p = pen ===
 interface Thing extends At { readonly r: number; readonly h: number }
 const walksOwn = dayGround({ width: W, height: H, cellWorldMetres: M })
 /** What there is about the walks: their own banners, sunshades and stands, and what the player laid there. */
-const thingsOf = (park: FbPark): readonly Thing[] => [
+export const thingsOf = (park: FbPark): readonly Thing[] => [
   ...walksOwn(fbMeadow(park)).life.map((e): Thing => ({ x: e.at.x, z: e.at.z, r: walkRadius(e.asset), h: assetSpec(e.asset).size[1] * e.scale })),
   ...(park.decor ?? []).filter((d) => SCENERY[d.kind].place === 'open').map((d): Thing => ({ ...middleOf(d), r: 3, h: 5 })),
 ]

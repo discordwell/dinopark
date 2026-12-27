@@ -38,6 +38,10 @@ import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
 import { createOwnWay } from './ownWay.ts'
 import { createYardMorning } from './yardMorning.ts'
 import { createCarerStands } from './carerStands.ts'
+import { PAGE_PRINT, createFrontPage } from './frontPage.ts'
+import { createPageBoard } from './pageBoard.ts'
+import { pageAsks } from '../../core/running/firstPage.ts'
+import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { CARERS, carerParts } from '../../core/view/carerWords.ts'
 import { needAt } from '../../core/view/needAt.ts'
@@ -219,6 +223,8 @@ const HELD_SEEN = 9
 const CHAT_SECONDS = 7
 /** How near the view goes to the six at their yard (an index into PLAN_LOOK.zoomSteps). */
 const YARD_STEP = 1
+/** Seconds the town's paper's question stands before what the zoo lacks is said again (R411); and pixels round the page at the gate that are the page. */
+const PAPER_CALLS = 40, PAGE_REACH = 26
 
 const NONE_MOVED: ReadonlyMap<string, Partial<EntityView> | null> = new Map()
 /** The size in pixels of the page of the last day's photograph. */
@@ -464,6 +470,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           return
         }
       }
+      // The page lies open: an animal pressed is the one on it (R411). And the page at the gate, pressed, is laid open.
+      if (!held && !rides.holding()) {
+        const of = signed ?? run.park.owner[cell] ?? -1, board = pageAt.at(), hung = board && screen.screenOf(board.x, board.z, board.y)
+        if (pageAsks(run) && paper.isOpen() && penById(run.park, of) && paper.pick(of)) return
+        if (hung && Math.hypot(hung.x - pointer.x, hung.y - pointer.y) < PAGE_REACH) return paper.open()
+        if (paper.isOpen()) return paper.close()
+      }
       if (signed !== null) { naming = asked = null; inspecting = signed; rides.close(); look(signed); return }
       if (!held && rides.pick()) return
       if (!held) {
@@ -702,6 +715,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const keepersWord = (): string => CARERS.there(yardOf(run.park)?.kind === 'yard')
   /** To the six at their yard, near enough to tell them apart, and they ask once more. */
   const toYard = (): void => { const p = yard.where(2); yard.again(); if (p) screen.look(p.x, p.z, YARD_STEP); sound?.play('ui.pick', 0.6) }
+  /** The first page of the town's paper (R411): laid open, and as it hangs at the gate; and seconds its question has stood. */
+  const pageAt = createPageBoard(stage.scene), paper = createFrontPage(overlay, {
+    print: (pen, line) => take({ tick: run.tick, kind: 'page', pen, line }),
+    photo: (pen) => (penById(run.park, pen) ? photograph(stage, (box) => screen.closeUp(pen, box), PAGE_PRINT) : null),
+    play: (what) => sound?.play(what === 'open' ? 'ui.letter' : what === 'pick' ? 'ui.pick' : 'ui.place', what === 'pick' ? 0.6 : 0.8),
+  })
+  let paperStood = 0
+  const paperWord = (): string => (run.page?.of ? PAGE.goes(run.page.of.name) : PAGE.asks)
   const dusk = createDusk(stage.scene), walk = createWalkShow(stage.scene)
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
@@ -969,7 +990,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
     if (e.code === 'Escape' && walkPage.puts()) return
-    if (e.code === 'Escape') { pack.close(); evening.close(); lastDay.close() }
+    if (e.code === 'Escape') { pack.close(); evening.close(); lastDay.close(); paper.close() }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
@@ -1009,7 +1030,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else {
         const { card } = s
         // The notice says why the year is worth playing, too (play-run-2: "Keep earning for what?").
-        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${closingLine(run.park)}` : card.text), seconds: 14, slows: true, shown: () => {
+        // The Ministry's: the town's paper had one of his on its first page, and that is pinned to it (R411). Its words are the owner's and stay as they are.
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${closingLine(run.park)}` : card.text, card.id === 'clock' ? paper.pinned(run) : ''), seconds: 14, slows: true, shown: () => {
           sound?.play(card.id === 'goodNews' ? 'move.good' : card.id === 'badNews' ? 'move.bad' : card.id === 'resorts' ? 'move.island' : 'move.clock')
           if (card.id !== 'clock') return
           closingShown = true
@@ -1065,8 +1087,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
         // The last of them has paid and nobody writes: said once, before he thinks he has missed something.
-        // Not on the morning the keepers want something of him (R410).
-        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' && !keepersWait() })
+        // Not on the morning the keepers want something of him (R410), or the town's paper (R411).
+        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' && !keepersWait() && !pageAsks(run) })
         sound?.play('ui.cash')
         break
       case 'lanes':
@@ -1334,6 +1356,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0) return null
     if (askOf(run) !== null) return null
     if (keepersWait()) return keepersWord()
+    if (pageAsks(run)) return paperWord()
     // Whom he has asked to come, and for what, before that nobody asks for anything.
     const still = furtherStill(run)
     if (still) return still
@@ -1389,6 +1412,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const needSays = (): string => {
       // The six want a word (R410): that stands till he has been near them, or for a while.
       if (yard.calls() && keepersWait()) return keepersWord()
+      // And so does the town's paper (R411), till he has seen its page, or for as long.
+      if (pageAsks(run) && !run.page!.of && !paper.isOpen() && paperStood < PAPER_CALLS) return paperWord()
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? RUN_NEED.open! : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
       return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
@@ -1397,8 +1422,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
-    const leads = words === keepersWord() ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
-    const wordAsked = words === keepersWord() && free && !held ? { cells: [], there: toYard, bare: true as const } : null
+    const toPaper = pageAsks(run) && words === paperWord(), wanted = words === keepersWord() ? toYard : toPaper ? () => paper.open() : null
+    if (toPaper && !run.page!.of) paperStood += seconds
+    const leads = wanted ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    const wordAsked = wanted && free && !held ? { cells: [], there: wanted, bare: true as const } : null
     const frame: FbFrame = {
       ...base,
       need,
@@ -1483,7 +1510,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1566,6 +1593,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The camera by the track goes off: its picture is taken before the windows are drawn.
     const snap = control ? null : rides.snap()
     if (snap) rides.took(snap.id, photograph(stage, (box) => screen.closeUp(snap.at, box)))
+    if (!control) {
+      const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(), top = hud.panels[0]?.getBoundingClientRect().bottom ?? 0
+      paper.frame(run, (list?.right ?? 0) + 8, top + 8)
+      pageAt.frame(run.park, run.page, () => paper.picture(run), screen.half())
+    }
     drawn = true
     // The best minute of the town's last day: the last of them in the light, everybody round it, and all the rockets.
     if (goes && goes.since > pictureAt(lastDayNow(run)!) && !saidOnce.has('flash')) {
@@ -1668,6 +1700,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     voice.frame(seconds)
     if (saying?.holds?.() === false && clock < chatTo) chatTo = clock
     if (clock >= chatTo) saying = null
+    // The town's paper is out (R411).
+    if (run.page?.of && run.page.printed === run.park.day + 1 && !saidOnce.has('first page')) { saidOnce.add('first page'); chat.unshift({ text: PAGE.out(run.page.of.name) }) }
     /** The six want a word (R410): what is only news waits behind that. */
     const called = yard.calls() && keepersWait()
     if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks() && !walkPage.shows() && !called) {
@@ -1810,6 +1844,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       stopDulling()
       window.removeEventListener('pagehide', onHide)
       sound?.dispose()
+      paper.dispose()
+      pageAt.dispose()
       dusk.dispose()
       walk.dispose()
       walkPage.dispose()

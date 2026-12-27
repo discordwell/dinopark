@@ -7,6 +7,7 @@
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { FirstPage } from './firstPage.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { FbPark } from '../frontback/park.ts'
@@ -418,6 +419,8 @@ export interface Run {
   further?: Further | undefined
   /** The morning on which the keepers asked who goes to whom (carers.ts, R410), and whether that is settled; absent until they have. */
   carers?: { readonly on: number; readonly over?: true } | undefined
+  /** The town's paper wants one of them on its first page, or has had it there (firstPage.ts, R411); absent until it writes. */
+  page?: FirstPage | undefined
   /** The day the coaster came (11 section 2b); absent until it has. */
   coaster?: number
   /** The day the round's letter came: the calendar's first. */
