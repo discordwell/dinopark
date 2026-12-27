@@ -36,7 +36,7 @@ console.log(`the zoo: month ${months}`)
 
 let n = 0
 await driveBuild(2400, async (page: Page, url) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize({ width: 1120, height: 700 })
   const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(out, `${String(++n).padStart(2, '0')}-${name}.jpg`), type: 'jpeg', quality: 80, timeout: 300_000 }); console.log(name) }
   const zooOn = (seconds: number): Promise<void> => page.evaluate((s) => { for (let i = 0; i < s * 10; i++) (window as Win).__run?.step(0.1) }, seconds)
   const isleOn = (seconds: number): Promise<void> => page.evaluate((s) => { for (let i = 0; i < s * 10; i++) (window as Win).__areas?.step(0.1) }, seconds)
@@ -68,7 +68,10 @@ await driveBuild(2400, async (page: Page, url) => {
     await page.waitForTimeout(3000)
   }
   await page.waitForFunction(() => (window as Win).__areas !== undefined)
-  await isleOn(1)
+  // What he sees first (R421): as the page opens, once the view has come down, and a minute on with nothing done.
+  await shot('isle-first')
+  await isleOn(4)
+  await shot('isle-landing')
   const kept = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, v.length])))
   console.log('in the browser as he lands, letters:', JSON.stringify(kept))
   console.log('came along:', JSON.stringify(await page.evaluate(() => (window as Win).__areas!.isle().brought)))
@@ -101,7 +104,8 @@ await driveBuild(2400, async (page: Page, url) => {
   console.log(`the town's picture lies by: ${await pending()}`)
   for (let day = 0; day < 14 && (await pending()); day++) {
     await page.evaluate(() => { const a = (window as Win).__areas!, day = a.isle().day; while (a.isle().day === day) { if (a.run().escape) a.answer(); a.skip(50) } })
-    for (let i = 0; i < 40 && (await pending()); i++) { await isleOn(1); if (await page.locator('.run-post button').count()) await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click()) }
+    // Everything else that comes with the post is put away; the town's own is what the look is for.
+    for (let i = 0; i < 40 && (await pending()); i++) { await isleOn(1); if ((await pending()) && (await page.locator('.run-post button').count())) await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click()) }
   }
   const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
   console.log(`it came on day ${day + 1}: ${!(await pending())}`)

@@ -76,7 +76,7 @@ import { dullClicks } from './dullClicks.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
-import { asideFrom, underPanel, type Rect } from '../builder/boxPlace.ts'
+import { asideFrom, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
 import { pointsOff } from '../builder/edgeMark.ts'
 import { createSlides } from '../builder/slides.ts'
 import { keepOwnWay, knowsToSlide, nowKnowsToSlide, ownWayKept } from '../front/settings.ts'
@@ -118,7 +118,7 @@ import { packingOf } from '../../core/frontback/packing.ts'
 import { leftStanding, lookedAt } from '../../core/frontback/brought.ts'
 import { LEFT_HOUR, LEFT_PRINT, leftSays, strollers } from './leftPicture.ts'
 import { photograph, pictureIn } from './picture.ts'
-import { createRideHand } from './rideHand.ts'
+import { createRideHand, roundIt } from './rideHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { isRide, rideById } from '../../core/frontback/rides.ts'
 import { lineClock } from '../../core/running/clock.ts'
@@ -710,8 +710,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The map goes from under a card that opens, where what it is about lies there (D114). */
   function aside(cells: readonly number[], card: Rect): void { asideAt(cells.map(cellCentre), card) }
   function asideAt(places: readonly { readonly x: number; readonly z: number }[], card: Rect): void {
+    const { dx, dy } = asideFrom(places.map((p) => screen.pageOf(p.x, p.z)), card, roomNow(), { w: innerWidth, h: innerHeight })
+    screen.shift(dx, dy)
+  }
+  /** What the lists at the left and the money at the right leave of the window. */
+  function roomNow(): Rect {
     const wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
-    const { dx, dy } = asideFrom(places.map((p) => screen.pageOf(p.x, p.z)), card, { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
+    return { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }
+  }
+  /** A line that is being drawn has come to this square (D333). */
+  function clears(end: number): void {
+    const { dx, dy } = intoRoom(roundIt(end).map(cellCentre).map((p) => screen.pageOf(p.x, p.z)), roomNow())
     screen.shift(dx, dy)
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
@@ -758,7 +767,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, park: () => faced(parkNow()), face: faceNow, cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v = 1, more) => { if (ridesAt === 1 || (s !== 'line.tune' && (ridesAt > FAR_OFF || s !== 'coaster.chain'))) sound?.play(s, v * ridesAt, more) },
-    screenOf: screen.screenOf, pageOf: (x, z) => screen.pageOf(x, z), point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), aside,
+    screenOf: screen.screenOf, pageOf: (x, z) => screen.pageOf(x, z), point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), aside, clears,
     opened() {
       held = null
       inspecting = null

@@ -86,7 +86,8 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
-import { asideFrom, underPanel } from '../builder/boxPlace.ts'
+import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
+import { roundIt } from '../running/rideHand.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { createAloud, type AtRail } from '../running/aloud.ts'
@@ -1155,7 +1156,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     play(id, name, volume = 1, more) { const s = areaSpec(id); cues.push({ sound: name, at: more?.at ? { x: s.x + more.at.x, y: 4, z: s.z + more.at.z } : null, volume, ...(more?.count === undefined ? {} : { count: more.count }) }) },
     screenOf: (x, z, y) => toPage(x, z, y), point: () => pointOf(pointer), pointer: () => ({ x: pointer?.x ?? 0, y: pointer?.y ?? 0, plan: pointer !== null && !looking && view.half <= WHOLE_FROM }),
     look(x, z) { const s = areaSpec(active); glideTo({ x: s.x + x, z: s.z + z, half: view.half }, 0.7) },
-    aside: (cells, card) => aside(cells, card),
+    aside: (cells, card) => aside(cells, card), clears: (end) => slide(intoRoom(roundIt(end).map(mid).map(onWindow), roomNow_())),
     pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z),
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
     covered: covers,
@@ -1183,8 +1184,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The map goes from under a card that opens, where what it is about lies there (D114). */
   function aside(cells: readonly number[], card: Rect): void { asideAt(cells.map(mid), card) }
   function asideAt(places: readonly { readonly x: number; readonly z: number }[], card: Rect): void {
-    const s = areaSpec(active), shelf = ui.panels[0]?.getBoundingClientRect().right ?? 0
-    const { dx, dy } = asideFrom(places.map((p) => scene.toScreen(s.x + p.x, s.z + p.z)), card, { left: shelf + 8, top: 118, right: innerWidth * (1 - ASKS_SHARE * words()), bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
+    slide(asideFrom(places.map(onWindow), card, roomNow_(), { w: innerWidth, h: innerHeight }))
+  }
+  const onWindow = (p: { readonly x: number; readonly z: number }): { x: number; y: number } => { const s = areaSpec(active); return scene.toScreen(s.x + p.x, s.z + p.z) }
+  /** What the lists at the left and the money at the right leave of the window. */
+  const roomNow_ = (): Rect => ({ left: (ui.panels[0]?.getBoundingClientRect().right ?? 0) + 8, top: 118, right: innerWidth * (1 - ASKS_SHARE * words()), bottom: innerHeight - 90 })
+  /** The map by so many pixels, right and down. */
+  function slide({ dx, dy }: { readonly dx: number; readonly dy: number }): void {
     const from = scene.groundAt(innerWidth / 2, innerHeight / 2), to = scene.groundAt(innerWidth / 2 - dx, innerHeight / 2 - dy)
     if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7)
   }

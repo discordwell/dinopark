@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asideFrom, besideHand, clearOf, underPanel, type Rect } from './boxPlace.ts'
+import { asideFrom, besideHand, clearOf, intoRoom, underPanel, type Rect } from './boxPlace.ts'
 
 // Seen on the page, 2026-12-27 (R410): the empty post hid what the last of the six said, for a corner of his words lay by the line it is when nothing is in it.
 it('is covered by a panel and by what is right beside it, and by none that has nothing in it', () => {
@@ -31,6 +31,17 @@ describe("the hand's box", () => {
     expect(besideHand(200, 100, held, PANELS, page, 1).side).toBe(1)
     expect(besideHand(200, 100, held, PANELS, page, 0).side).toBe(0)
   })
+})
+
+// day-7, 2026-12-27 (D333): the end of its coaster lay under the money.
+it('brings the end of what is drawn out from under a panel, no further than it must, and stands still where it is seen', () => {
+  const room: Rect = { left: 248, top: 172, right: 1058, bottom: 710 }
+  expect(intoRoom([{ x: 600, y: 400 }, { x: 700, y: 440 }], room)).toEqual({ dx: 0, dy: 0 })
+  expect(intoRoom([{ x: 1100, y: 200 }, { x: 1130, y: 230 }], room)).toEqual({ dx: -72, dy: 0 })
+  expect(intoRoom([{ x: 100, y: 740 }, { x: 160, y: 700 }], room)).toEqual({ dx: 148, dy: -30 })
+  // More round it than the room holds: the end itself.
+  expect(intoRoom([{ x: 1100, y: 400 }, { x: 100, y: 400 }, { x: 1300, y: 400 }], room)).toEqual({ dx: -42, dy: 0 })
+  expect(intoRoom([], room)).toEqual({ dx: 0, dy: 0 })
 })
 
 // isle-2, step 966: Pippin's card opened over the list of animals, which showed through the window onto him.
