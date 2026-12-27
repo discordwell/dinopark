@@ -13,12 +13,12 @@ import { fromGateFrame } from './gateLeave.ts'
 
 interface Seen { readonly events: readonly GameEvent['kind'][]; readonly open: number; readonly turns: number | undefined; readonly bright: readonly number[]; readonly off: number }
 
-it('an area\'s great gate turns its lamp and strikes its bell twice before its leaves move, to open and to shut, and is no later for it', () => {
+it.each([['walks', false], ['runs from something', true]] as const)('an area\'s great gate turns its lamp and strikes its bell twice before its leaves move, to open and to shut, and is no later for it to one who %s', (_how, sprint) => {
   const from = oneNight('compact'), { level, breach: b } = from, way = level.way!, { feet: _f, ...you } = b.player
   let act: BreachAct = { ...from, breach: { ...b, opening: null, phase: 'crossing', doorSince: null, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), relaysOn: b.relaysOn.map(() => true),
     player: { ...you, at: fromGateFrame(way, 0.4, 30), yaw: way.town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: b.tick, gateUnlocked: b.tick } } }
   const seen: Seen[] = []
-  const forward: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+  const forward: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1, sprint }
   for (let i = 0; i < 26 * TICK_HZ; i++) {
     const next = advanceBreach(act, forward)
     if (!next.ok || next.state.act !== 'breach') break
