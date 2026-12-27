@@ -57,7 +57,7 @@ export interface FrontSeat {
 }
 
 /** Metres his eyes are at in the car: a little higher than sitting, so that he sees the rails before the bow. */
-const EYES = { train: [0, 2.45, -0.25], closed: [0, -2.02, 0], glass: [0, -2.02, 0], chair: [0, -2.4, 0.35] } as const
+const EYES = { train: [0, 2.45, -0.25], closed: [0, -2.02, 0], glass: [0, -2.02, 0], chair: [0, -2.2, -0.2] } as const
 /** How far he leans to the window he looks out of, across and along; in a train he sits. */
 const LEANS = { train: [0, 0], closed: [0.95, 1.75], glass: [0.95, 1.75], chair: [0, 0] } as const
 const FOV = 64

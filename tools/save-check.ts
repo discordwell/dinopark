@@ -401,7 +401,8 @@ await driveBuild(3000, async (page, url) => {
     }
     const at = isle.areas[0]!, rides = ridesOf(at.site)
     const goThere = async (big: IsleRun['isle']['big']): Promise<void> => {
-      const run = startIsle({ ...isle, big })
+      // Nothing has just got out, and nothing does for a while.
+      const run = startIsle({ ...isle, big, lastOver: isle.day * DAY_TICKS })
       await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
       all = await settingsToo()
       await goOn(/The island, day/)
@@ -415,7 +416,7 @@ await driveBuild(3000, async (page, url) => {
     all += before.all
     check(before.cards.length > 0 && !HINTS.test(all), `the island before its night has ${before.cards.length} rides and not a word of it in ${all.length} letters`)
     await page.evaluate((id) => (window as Win).__areas!.seat.take(id), Number(rides[0]!.split(':')[1]))
-    check(!(await page.evaluate(() => (window as Win).__areas!.seat.on())), 'and nothing gives it to him')
+    check(await page.evaluate(() => { const g = (window as Win).__areas!; return !g.seat.on() && g.run().escape === null }), 'and nothing gives it to him')
 
     await goThere({ on: isle.day - 1, came: isle.day })
     const after = await looked(isleOn, rides)
