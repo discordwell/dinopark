@@ -7,7 +7,7 @@ import type { GameEvent } from '../../../contract/game.ts'
 import type { ActorId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { ALONGSIDE as F, GLASS_NIGHT as G, GLASS_STANDS } from '../../data/ownNight.ts'
-import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
+import { add, scale, type Vec2 } from '../../geom/vec2.ts'
 import { coastersOf } from '../train.ts'
 import { alongGlass, glassOf, paneAt, strikePane } from '../tunnels.ts'
 import type { Rumble } from './alongside.ts'
@@ -16,16 +16,20 @@ import type { Rumble } from './alongside.ts'
 export function bitesAtTrain(level: BreachLevel, b: BreachState, trains: readonly Rumble[] | undefined, events: GameEvent[]): BreachState {
   const t = trains?.find((x) => x.his === true && x.moves), n = t === undefined ? undefined : b.coasters![t.coaster]!
   if (t === undefined || b.glass === undefined || n!.bites !== undefined) return b
-  const ride = coastersOf(level)[t.coaster]!.of.id, S = F.his.bites, soon = add(t.at, scale(t.way, S.ahead))
+  // Where his car will be as its head is at the pane.
+  const ride = coastersOf(level)[t.coaster]!.of.id, S = F.his.bites, soon = add(t.at, scale(t.way, Math.max(S.ahead, t.speed * S.seconds)))
   for (const [k, g] of glassOf(level).entries()) {
     if (g.of.ride !== ride || G.blows[g.of.does].hard <= 0) continue
     const on = alongGlass(g, soon)
-    if (Math.abs(on.off) > GLASS_STANDS.half || on.m <= 0.1 || on.m >= g.long - 0.1) continue
+    if (Math.abs(on.off) > GLASS_STANDS.half + 1 || on.m <= 0.1 || on.m >= g.long - 0.1) continue
     const out = level.bigOne?.pen === g.of.pen && b.headline.hunt?.leg === 'train' ? b.headline.at : null
     const at: Vec2 | undefined = out ?? b.actors.find((a) => a.pen === g.of.pen && a.pack === null && a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest')?.at
-    if (at === undefined || distance(at, soon) > S.reach) continue
-    const side = alongGlass(g, at).off >= 0 ? 1 : -1, by: ActorId | null = out !== null ? null : b.actors.find((a) => a.at === at)!.id
-    const pane = paneAt(g, on.m, side), struck = strikePane(level, b, k, pane, S.hard, by ?? 'headline', events)
+    if (at === undefined) continue
+    // Not before he comes by it: at the pane that is before its own nose.
+    const its = alongGlass(g, at), past = on.m - its.m
+    if (Math.abs(its.off) > S.reach || past < 0 || past > S.late) continue
+    const side = its.off >= 0 ? 1 : -1, by: ActorId | null = out !== null ? null : b.actors.find((a) => a.at === at)!.id
+    const pane = paneAt(g, its.m, side), struck = strikePane(level, b, k, pane, S.hard, by ?? 'headline', events)
     return { ...struck, coasters: struck.coasters!.map((x, i) => (i === t.coaster ? { ...x, bites: { by, at: b.tick, glass: k, pane } } : x)) }
   }
   return b
