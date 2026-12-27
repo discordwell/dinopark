@@ -25,9 +25,9 @@ import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
-import { BOLT_AREAS } from '../data/journey.ts'
+import { gateHeld, gateVariant, HUB_KINDS } from '../data/hubs.ts'
 import { alongRoads } from '../paper/isle.ts'
-import { areasSlats } from '../view/hubView.ts'
+import { areasHeld } from '../view/hubView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
 import { shutOff } from '../breach/wayThrough.ts'
@@ -160,14 +160,14 @@ describe('the night across the island', () => {
     expect(again.withYou, 'and each of them once').toEqual(others)
   }, 60_000)
 
-  it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
-    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT_AREAS.indexOf(a) + 1
-    const first = areasSlats({ areas, done: [], seen: ['landing'] }), last = areasSlats({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
-    expect(first % 100_000, 'three, the first under his hands').toBe(3)
-    expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)
-    // Whose each is, the one under his hands after those he has seen to.
-    expect(Math.floor(first / 100_000)).toBe(name('landing') + 10 * name('stables') + 100 * name('hatchery'))
-    expect(Math.floor(last / 100_000)).toBe(name('landing') + 10 * name('hatchery') + 100 * name('stables'))
+  it('tells on the little gate by each terminal how many zones of each kind still hold the town\'s, his own among them till he leaves it', () => {
+    const areas = ['landing', 'stables', 'hatchery'] as const, of = (x: ReturnType<typeof areasHeld>): Record<string, number> => Object.fromEntries(x.held.flatMap((n, k) => (n > 0 ? [[HUB_KINDS[k]!, n]] : [])))
+    const first = areasHeld({ areas, done: [], seen: ['landing'] }), last = areasHeld({ areas, done: ['landing', 'hatchery', 'stables'], seen: ['landing', 'hatchery', 'stables'] })
+    expect([of(first), HUB_KINDS[first.own]]).toEqual([{ arrivals: 1, breeding: 1, riding: 1 }, 'arrivals'])
+    expect([of(last), HUB_KINDS[last.own]]).toEqual([{ riding: 1 }, 'riding'])
+    // Twenty zones, several of a kind, told in one number and read back whole.
+    const many = { held: [3, 1, 5, 0, 4, 2, 5, 0, 0], own: 4, wet: true }
+    expect(gateHeld(gateVariant(many))).toEqual(many)
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {

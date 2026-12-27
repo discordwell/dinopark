@@ -205,7 +205,7 @@ export const safari: Room = {
   shell, wall, piece,
   lamps(seconds) {
     const fail = seconds % 5.73
-    const lamps = [lamp(0, 4.15, 10.1, 'tube', 1.8)]
+    const lamps = [lamp(0, 4.15, 10.1, 'tube', .33)]
     for (const s of sides) for (const z of [-8.4, -2.4, 3.6]) {
       if ((s < 0) !== (z === -2.4)) continue
       if (z === -2.4 && (fail < .24 || fail > .52 && fail < 1.01 || fail > 3.02 && fail < 3.19)) continue

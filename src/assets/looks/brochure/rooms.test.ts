@@ -6,6 +6,7 @@ import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLigh
 import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
 import { ROOM_ART } from '../../../core/data/roomArt.ts'
+import { gateVariant } from '../../../core/data/hubs.ts'
 import { ALONG } from './assets/keeper.along.ts'
 
 function make(name: AssetName, v = 0, day = false) {
@@ -40,8 +41,8 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.door', [1840], 1100, 4, 1],
     ['keeper.hall', [0], 2200, 1, 6],
     ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
-    // R447: with the little gate's slats and leaves, the picture's three rows, and what flies as the wires come out.
-    ['keeper.terminal', [0, 4, 314, 6325 * 100_000 + 4], 2600, 16, 1],
+    // R447: with the little gate's slats and leaves, the picture's three rows, and what flies as the wires come out. The dearest: twenty zones, of every kind.
+    ['keeper.terminal', [0, gateVariant({ held: [1, 1, 1, 1], own: 0, wet: false }), gateVariant({ held: [3, 2, 4, 2, 3, 2, 2, 2], own: 2, wet: true })], 4200, 14, 1],
     // Whose room it is (src/core/view/roomDress.ts): the bay's hunter on its table is the dearest of them.
     // R389: with the winch of its sling on this side of the glass. 548: and lids to its eyes.
     ['keeper.bay', [0], 3440, 11, 2],

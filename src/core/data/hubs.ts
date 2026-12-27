@@ -7,6 +7,7 @@
  * has come to before (view/hubView.ts). Nothing here is known to the rules. The drawing: src/assets/looks/brochure/hubs.
  */
 import type { HeartId } from './areas.ts'
+import { GATE_NAMES } from './journey.ts'
 
 export type HubKind =
   /** Where the park's animals come ashore and are looked over: the plate of a skull before a light. */
@@ -72,6 +73,32 @@ export const HUBS: Readonly<Record<HubKind, HubPlan>> = {
     plans: ['a shelf of what visitors lost: hats, umbrellas, one shoe', 'prams in a row with labels on them, one with its hood up', 'a rack of postcards that turns, and a drawing by a child of all of them holding hands'],
     wrong: ['a balloon bumps along the ceiling', 'one of the umbrellas is open and drips', 'the telephone hangs by its cord'],
   },
+}
+
+/** What a zone of each kind is called where there is little room for it: as its area is on the gates and the map. */
+export const kindName = (kind: HubKind): string => GATE_NAMES[(Object.keys(KIND_OF) as HeartId[]).find((a) => KIND_OF[a] === kind)!]
+
+/**
+ * What the little gate beside a terminal shows (keeper.terminal): how many zones of each kind still hold the town's shut, in HUB_KINDS' order and last those of a night of one park, which have no kind of their own; the one he is in
+ * is among them until he has left it, for its slat falls before his eyes; which kind that is; and whether the rain runs down behind it. Until 2026-12-27 it named its areas one by one, nine at the most; there may be twenty zones in a
+ * night, several of a kind (R449): a slat for each kind, and on it how many.
+ */
+export interface GateHeld {
+  readonly held: readonly number[]
+  readonly own: number
+  readonly wet: boolean
+}
+/** The place of a night of one park among the kinds. */
+export const ONE_PARK = HUB_KINDS.length
+/** All of it in one number, as a drawing is told it: a digit to this base for each kind, and past those the kind he is in. */
+const MOST = 32, PAST = 35_184_372_088_832
+export const gateVariant = ({ held, own, wet }: GateHeld): number => Array.from({ length: ONE_PARK + 1 }, (_, k) => Math.min(MOST - 1, held[k] ?? 0)).reduceRight((n, k) => n * MOST + k, 0) + PAST * (own + (wet ? 16 : 0))
+export function gateHeld(variant: number): GateHeld {
+  const given = Math.max(0, variant), held: number[] = []
+  let rest = given % PAST
+  for (let k = 0; k <= ONE_PARK; k++, rest = Math.floor(rest / MOST)) held.push(rest % MOST)
+  const past = Math.floor(given / PAST), own = Math.min(ONE_PARK, past % 16)
+  return { held: held.map((n, k) => (k === own ? Math.max(1, n) : n)), own, wet: past >= 16 }
 }
 
 /** Which plan, and what is wrong with it: a digit each past the kind's place in HUB_KINDS (keeper.beside's variant). */

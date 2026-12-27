@@ -196,5 +196,5 @@ export const forest: Corner = {
       })
     } }
   },
-  lamps: () => [lamp(-.631, 1.499, -.037, 'brood', 1.36)],
+  lamps: () => [lamp(-.631, 1.499, -.037, 'brood', .5)],
 }

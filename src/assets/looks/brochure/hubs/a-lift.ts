@@ -155,5 +155,5 @@ export const lift: Corner = {
     if (wrong === 2) m.at([-.655, [1.457, 1.597, 1.937][plan]!, [-.188, -.327, -.576][plan]!], 0, () => leak(m), plan ? .704 : 1)
   },
   moves: () => null,
-  lamps: plan => [lamp(-.956, plan === 2 ? 2.371 : 1.817, .056, 'tube', 1.04)],
+  lamps: plan => [lamp(-.956, plan === 2 ? 2.371 : 1.817, .056, 'tube', .25)],
 }

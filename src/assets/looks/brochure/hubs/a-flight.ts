@@ -147,5 +147,5 @@ export const flight: Corner = {
     else training(m, plan, wrong)
   },
   moves: () => null,
-  lamps: () => [lamp(-.675, 2.204, .212, 'hall', 1.146)],
+  lamps: () => [lamp(-.675, 2.204, .212, 'hall', .3)],
 }

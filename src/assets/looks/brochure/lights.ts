@@ -51,7 +51,12 @@ export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'r
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
 // one reciprocal square root for incidence. The cut-off has zero slope.
-export function poolShape([, y,, power, mark, pool]: Light): [number, number, number, number] {
+// A named pool is as wide and as bright as its name says whatever its lamp's power; under a power of one it is that much weaker (2026-12-27: a lamp over a terminal at a third of itself, a tube that loses its picture, and lamps whose current goes).
+export function poolShape(light: Light): [number, number, number, number] {
+  const [reach, peak, spread, air] = shapeOf(light), p = Math.abs(light[3])
+  return [reach, light[5] !== undefined && p < 1 ? peak * p : peak, spread, air]
+}
+function shapeOf([, y,, power, mark, pool]: Light): [number, number, number, number] {
   const p = Math.abs(power)
   if (!p) return [1, 0, 0, 1]
   if (pool === 'runway') return [5.4, .98, .086, 1.15]

@@ -8,7 +8,7 @@ import { Cut, type Press } from '../../src/assets/looks/brochure/ink.ts'
 import { K } from '../../src/assets/looks/brochure/keeper.ts'
 import beside from '../../src/assets/looks/brochure/assets/keeper.beside.ts'
 import terminal from '../../src/assets/looks/brochure/assets/keeper.terminal.ts'
-import { HUB_KINDS, hubVariant, type HubKind } from '../../src/core/data/hubs.ts'
+import { gateVariant, HUB_KINDS, hubVariant, type HubKind } from '../../src/core/data/hubs.ts'
 
 const [dir = 'shots/hubs', kinds = HUB_KINDS.join(','), plans = '0', wrongs = '0', eyes = 'stands,comes'] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const [clip, seconds] = (process.argv.find((a) => a.startsWith('--at='))?.slice(5) ?? 'on:0.3').split(':') as [string, string]
@@ -20,7 +20,7 @@ const EYES: Readonly<Record<string, Pick<View, 'eye' | 'at' | 'fov'>>> = {
 }
 const wall = ((): Object3D => { const m = new Cut(press); m.panel(K.concrete, 0, 2.5, -0.702, 9, 5); m.quad(K.shade, [-4.5, 0, 6], [4.5, 0, 6], [4.5, 0, -0.7], [-4.5, 0, -0.7]); return m.finish(false) })()
 for (const kind of kinds.split(',') as HubKind[]) for (const plan of plans.split(',').map(Number)) for (const wrong of wrongs.split(',').map(Number)) {
-  const variant = hubVariant(kind, plan, wrong), b = beside.make(variant, 'breach'), t = terminal.make(6325 * 100_000 + 4, 'breach')
+  const variant = hubVariant(kind, plan, wrong), b = beside.make(variant, 'breach'), t = terminal.make(gateVariant({ held: [1, 1, 2, 1], own: HUB_KINDS.indexOf(kind), wet: false }), 'breach')
   b.setPose('idle', 0.7)
   t.setPose(clip, Number(seconds))
   const g = new Group(), lamps = [...(beside.lights?.('idle', 0.7, variant) ?? []), ...(terminal.lights?.(clip, Number(seconds), 0) ?? [])].map(([x, y, z, power]) => [x, y, z, power * 0.42] as const)

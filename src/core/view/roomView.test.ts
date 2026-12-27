@@ -8,6 +8,7 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
 import { HATCH_PEEK, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { gateHeld } from '../data/hubs.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -185,7 +186,7 @@ describe('the rooms in the frame', () => {
 })
 
 describe('the terminal among several rooms', () => {
-  it('its little gate has a slat for each room, and which are down is told in every one of them', () => {
+  it('its little gate says how many rooms still hold the town gate, and says it in every one of them', () => {
     const many = roomed.act
     const zones = many.level.rooms!
     const under = (z: number, signalled: readonly number[]) => {
@@ -194,9 +195,10 @@ describe('the terminal among several rooms', () => {
       return breachView({ ...many, breach }, []).entities.find((e) => e.asset === 'keeper.terminal')!
     }
     expect(zones.length).toBeGreaterThan(1)
-    expect(under(0, []).variant).toBe(zones.length)
-    expect(under(1, []).variant).toBe(zones.length + 10)
-    expect(under(1, [0]).variant).toBe(zones.length + 10 + 100)
+    const left = (e: { readonly variant?: number }): number => gateHeld(e.variant!).held.reduce((n, k) => n + k, 0)
+    expect([left(under(0, [])), left(under(1, [])), left(under(1, [0]))]).toEqual([zones.length, zones.length, zones.length - 1])
+    // The one he is in stays till he has seen its slat fall.
+    expect(left(under(0, [0]))).toBe(zones.length)
     expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
   })
 

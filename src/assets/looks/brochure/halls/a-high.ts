@@ -229,7 +229,7 @@ export const high: Room = {
   lamps: (_, shade) => [
     lamp(0, 4.15, BASIN.z, 'sky', 3.5 - 3 * shade),
     ...(shade < .62 ? [lamp(0, 1.92, BASIN.z, 'sky', 1.8)] : []),
-    lamp(2.36, 2.46, 6.62, 'brood', 1.8),
+    lamp(2.36, 2.46, 6.62, 'brood', .4),
     // What of the shaft's light lies in the corners goes with it (R418).
     lamp(5.95, 2.48, -5.99, 'sky', 1.35 - .95 * shade), lamp(-5.95, 2.48, 5.99, 'sky', 1.35 - .95 * shade),
   ],

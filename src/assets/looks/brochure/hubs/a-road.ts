@@ -213,5 +213,5 @@ export const road: Corner = {
       root.rotation.z = .031 * Math.cos(11 * a)
     } }
   },
-  lamps: () => [lamp(-.931, 2.022, .156, 'hall', 1.263)],
+  lamps: () => [lamp(-.931, 2.022, .156, 'hall', .3)],
 }

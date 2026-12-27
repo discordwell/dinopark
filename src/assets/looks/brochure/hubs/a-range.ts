@@ -155,5 +155,5 @@ export const range: Corner = {
       root.position.set(tip[0], tip[1] - (u < 0 || u > .423 ? 0 : 4.9 * u * u), plan === 1 ? .061 : tip[2])
     } }
   },
-  lamps: plan => [lamp(-.876, plan ? 1.661 : 1.989, .197, plan === 1 ? 'cold' : 'hall', 1.015)],
+  lamps: plan => [lamp(-.876, plan ? 1.661 : 1.989, .197, plan === 1 ? 'cold' : 'hall', .3)],
 }

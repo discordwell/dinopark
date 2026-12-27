@@ -12,8 +12,7 @@ import { isWet } from '../breach/terminal.ts'
 import { heldFor } from '../breach/sirens.ts'
 import { inTheRoom } from '../breach/roomPlace.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { HUBS, HUB_KINDS, KIND_OF, hubVariant, type HubKind } from '../data/hubs.ts'
-import { BOLT_AREAS } from '../data/journey.ts'
+import { gateVariant, HUBS, HUB_KINDS, KIND_OF, hubVariant, ONE_PARK, type HubKind } from '../data/hubs.ts'
 import { WARNING } from '../data/look.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -52,32 +51,21 @@ export function besideOf(level: BreachLevel, zone: number, seen: Journey['seen']
   return hubVariant(kind, (first + nth) % plans, (Math.floor(first / plans) + nth + Math.floor(nth / plans)) % wrongs)
 }
 
-/** Added to the terminal's variant where the rain runs down behind it (keeper.terminal WET). */
-const WET = 1e15
-
 export function terminalEntities(level: BreachLevel, b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, floor: number, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView[] {
   const { at, facing } = placeOf(room), seconds = b.tick / TICK_HZ, p = v3(at.x, floor, at.z)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: heldFor(night, b.tick)! } : night.lever > 0 ? { clip: 'hold' as const, clipTime: night.lever } : { clip: 'on' as const, clipTime: seconds % 60 }
   return [
-    entity(`${key}:panel`, 'keeper.terminal', p, { variant: (journey === undefined ? slatsOf(b, zone) : areasSlats(journey)) + (isWet(level, b, zone) ? WET : 0), facing, ...clip }),
+    entity(`${key}:panel`, 'keeper.terminal', p, { variant: gateVariant({ ...(journey === undefined ? { held: heldBy(b.rooms!.zones.filter((n, z) => z === zone || n.thrownAt === undefined).map(() => ONE_PARK)), own: ONE_PARK } : areasHeld(journey)), wet: isWet(level, b, zone) }), facing, ...clip }),
     entity(`${key}:beside`, 'keeper.beside', p, { variant: besideOf(level, zone, journey?.seen), facing, clip: 'idle', clipTime: seconds % 60 }),
   ]
 }
 
-/** The terminal's variant (keeper.terminal): a slat on the town's gate for each keepers' room, which is this one's, which are down. */
-function slatsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
-  const zones = b.rooms!.zones
-  return zones.length + 10 * own + 100 * zones.reduce((bits, z, i) => (i !== own && z.thrownAt !== undefined ? bits | (1 << i) : bits), 0)
-}
-
-/**
- * The same on the journey (R339), where the gate has a slat for each area of the night, and on each the area's name (two strangers took the others for this hall's
- * own, which would fall in their time): those he has seen to, the one he is in, and the rest, a digit each past the hundred thousands (BOLT_AREAS).
- */
-export function areasSlats({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): number {
-  const here = seen.at(-1)!, order = [...done.filter((a) => a !== here), here, ...areas.filter((a) => a !== here && !done.includes(a))]
-  const own = order.indexOf(here), names = order.reduceRight((n, a) => n * 10 + BOLT_AREAS.indexOf(a) + 1, 0)
-  return areas.length + 10 * own + 100 * ((1 << own) - 1) + 100_000 * names
+/** How many there are of each. */
+const heldBy = (kinds: readonly number[]): number[] => Array.from({ length: ONE_PARK + 1 }, (_, k) => kinds.filter((x) => x === k).length)
+/** What still holds the town's gate on the journey, by kind: every area of the night he has not seen to, and the one he is in, whose slat falls before his eyes. */
+export function areasHeld({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): { readonly held: readonly number[]; readonly own: number } {
+  const here = seen.at(-1)!, nth = (a: Journey['areas'][number]): number => HUB_KINDS.indexOf(KIND_OF[a])
+  return { held: heldBy(areas.filter((a) => a === here || !done.includes(a)).map(nth)), own: nth(here) }
 }
 
 // ---------------------------------------------------------------- his hand
