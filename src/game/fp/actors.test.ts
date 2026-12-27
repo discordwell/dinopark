@@ -153,7 +153,7 @@ describe('the night animals', () => {
       { ...animal('fx:900:0:blood', 'fx.blood', 0.1, z - 0.3, 0, 'attack'), at: { x: 0.1, y: 1.4, z: z - 0.3 } },
     ]
     // Round thirteen: the view names the animal its round hit (FirstPersonView.struck).
-    const frame = (seconds: number, extra: EntityView[] = [], hit?: string, thrown?: Record<string, number>) => actors.begin({ ...view([]), entities: extra, ...(hit ? { struck: [hit] } : {}), ...(thrown ? { thrown } : {}) }, seconds)
+    const frame = (seconds: number, extra: EntityView[] = [], hit?: string, thrown?: Record<string, number>, lands?: FirstPersonView['lands']) => actors.begin({ ...view([]), entities: extra, ...(hit ? { struck: [hit] } : {}), ...(thrown ? { thrown } : {}), ...(lands ? { lands } : {}) }, seconds)
     // A raptor walking at you 13 m off, where packs are met; one round, which it lives through.
     const walking = { ...animal('actor:5', 'animal.velociraptor', 0, 13, Math.PI, 'walk'), clipTime: 0.2 }
     frame(0)
@@ -238,6 +238,28 @@ describe('the night animals', () => {
     place(actors, byWall)
     frame(30.25 + HIT_READ.fallSeconds)
     expect(place(actors, byWall).root.position.z).toBeCloseTo(13.2, 5)
+    // 572 (far-11, 2026-12-27: "the dead raptor was gone half a second later"): on a bank that rises behind it, it lies on that and not in it, all along.
+    const RISE = 0.4, flat = new Box3().setFromObject(place(actors, { ...dead, key: 'actor:12' }).root)
+    frame(40)
+    place(actors, { ...walking, key: 'actor:11' })
+    const onBank = { ...dead, key: 'actor:11' }
+    frame(40.25, [onBank, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '997') }))], 'actor:11', { 'actor:11': 1.2 }, { 'actor:11': { up: 1.2 * RISE, slope: { x: 0, z: RISE } } })
+    place(actors, onBank)
+    for (const later of [HIT_READ.fallSeconds, 9]) {
+      frame(40.25 + later)
+      const { root } = place(actors, onBank)
+      root.updateMatrixWorld(true)
+      const over: number[] = []
+      root.traverse((o) => {
+        const m = o as Mesh
+        if (!m.isMesh) return
+        const at = m.geometry.getAttribute('position')
+        for (let k = 0; k < at.count; k++) { const p = new Vector3(at.getX(k), at.getY(k), at.getZ(k)).applyMatrix4(m.matrixWorld); over.push(p.y - (p.z - 13) * RISE) }
+      })
+      // As deep in the bank as it lies in level ground, and no more; before, its middle was half a metre under it.
+      expect(Math.min(...over)).toBeGreaterThan(flat.min.y - 0.12)
+      expect(Math.max(...over)).toBeGreaterThan(flat.max.y - 0.2)
+    }
   })
 
   // Round thirteen, step 4 (R154: a pack's others hold at the frame's edge while one shows itself): measured on the scripted

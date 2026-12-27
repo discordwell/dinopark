@@ -2,14 +2,15 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
-import type { FbPen } from '../frontback/park.ts'
+import { W, cellOf, penEnds, type FbPark, type FbPen } from '../frontback/park.ts'
+import { spotAt } from '../frontback/pieces.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { carriedOver, hears, isUsual, type Heard } from '../running/keeperTalk.ts'
 import { HURRIED, playRunning } from '../running/play.ts'
 import { cashOf } from '../running/state.ts'
 import { enter, runs, tickRun } from '../running/step.ts'
-import { saysToday, visitNow, visitOn, zooTalk, type Stands, type Talk } from './keeperTalk.ts'
-import { carerSelf, carerTakes, looselyOf } from './carerWords.ts'
+import { plateOf, saysToday, visitNow, visitOn, zooTalk, type Stands, type Talk } from './keeperTalk.ts'
+import { carerTakes, looselyOf } from './carerWords.ts'
 import { SPOILERS } from './spoilers.ts'
 import { AFTER, ANSWERS, THREADS, VISIT, afterId, type Deed } from './talkWords.ts'
 
@@ -19,13 +20,12 @@ const pen = (id: number, name: string): FbPen => ({ id, name, species: 'stegosau
 const did = (of: Partial<Record<Deed, string>>, nights = 9): Stands['did'] => Object.fromEntries(Object.entries(of).map(([k, w]) => [k, { w, nights }]))
 const stands = (id: number, name: string, of: Partial<Record<Deed, string>> = {}, nights = 9, ago = 9): Stands => ({ on: 'zoo', pen: pen(id, name), nights, about: [{ what: 'none', when: '' }], did: did(of, ago) })
 const MOSS = { on: 'zoo', pen: 1 }
-const self = (who: number): string => carerSelf(who, { pens: [pen(1, 'Moss')] })
 
 /** He goes to one each day in the afternoon, and hears him out; what was said, day by day, and what of it is kept for good. */
 function goes(who: number, days: number, of: (day: number) => readonly Stands[], more: Partial<Talk> = {}, heard: readonly Heard[] = [], at: typeof MOSS | null = MOSS): { readonly said: readonly (string | null)[]; readonly heard: readonly Heard[] } {
   const said: (string | null)[] = []
   for (let day = 1; day <= days; day++) {
-    const t: Talk = { heard, day, hour: 15, self, of: (w) => (w === who ? of(day) : []), ...more }, says = saysToday(t, who, at)
+    const t: Talk = { heard, day, hour: 15, of: (w) => (w === who ? of(day) : []), ...more }, says = saysToday(t, who, at)
     said.push(says?.text ?? null)
     if (says?.told) heard = hears(heard, says.told, day)!
   }
@@ -41,7 +41,7 @@ describe('a second thing, and a third', () => {
     })
   })
   it('is one a day: gone to again he says the same, and it is kept once', () => {
-    const t: Talk = { heard: [{ who: REYES, line: 'none', day: 1 }], day: 2, hour: 9, self, of: () => [stands(1, 'Moss')] }, first = saysToday(t, REYES, MOSS)!
+    const t: Talk = { heard: [{ who: REYES, line: 'none', day: 1 }], day: 2, hour: 9, of: () => [stands(1, 'Moss')] }, first = saysToday(t, REYES, MOSS)!
     const after = { ...t, heard: hears(t.heard, first.told!, 2)! }
     for (const at of [MOSS, null]) expect(saysToday(after, REYES, at)).toEqual({ ...first, told: null })
     expect(hears(after.heard, { who: REYES, line: '5', ...MOSS }, 2)).toBeNull()
@@ -55,11 +55,26 @@ describe('a second thing, and a third', () => {
       .toBe('“She saw the other side, and walked home.” I read that out in the kitchen. Nobody said anything, and then Marsh asked for the salt.')
   })
   it('of an animal is said on that one\'s card and on no other of his', () => {
-    const both = [stands(1, 'Moss', { dress: '' }), stands(2, 'Juniper')], heard: readonly Heard[] = [{ who: ABARA, line: 'none', day: 1 }], t: Talk = { heard, day: 2, hour: 9, self, of: () => both }
+    const both = [stands(1, 'Moss', { dress: '' }), stands(2, 'Juniper')], heard: readonly Heard[] = [{ who: ABARA, line: 'none', day: 1 }], t: Talk = { heard, day: 2, hour: 9, of: () => both }
     expect(saysToday(t, ABARA, MOSS)!.told).toMatchObject({ line: 'dress', pen: 1 })
     const after = { ...t, heard: hears(heard, saysToday(t, ABARA, MOSS)!.told!, 2)! }
     expect(saysToday(after, ABARA, { on: 'zoo', pen: 2 })!.text).toBe('Juniper knows my step by now. It looks up before I am there.')
     expect(saysToday(after, ABARA, null)!.text).toBe(saysToday(t, ABARA, MOSS)!.text)
+  })
+  // day-7, 2026-12-27 (D391), on the card of Puddle, a tyrannosaur: "I am not afraid of HAZEL. I am a little afraid of HAZEL."
+  it('of himself names the one he stands at if it hunts, and nobody at one that eats grass', () => {
+    const hunter = { ...stands(1, 'Puddle', {}, 0), pen: { ...pen(1, 'Puddle'), species: 'tyrannosaurus' as const } }, his = [hunter, stands(2, 'Pippin', {}, 0), { ...hunter, pen: { ...hunter.pen, id: 3, name: 'Hazel' } }]
+    const at = (id: number): string => {
+      const t: Talk = { heard: [], day: 1, hour: 9, of: () => his }, first = saysToday(t, LINDQVIST, { on: 'zoo', pen: id === 2 ? 3 : 2 })!
+      return saysToday({ ...t, heard: hears(t.heard, first.told!, 1)! }, LINDQVIST, { on: 'zoo', pen: id })!.text
+    }
+    expect([at(1), at(2), at(3)]).toEqual(['I am not afraid of Puddle. I am a little afraid of Puddle.', 'I wanted to be a vet. I faint when I see a needle.', 'I am not afraid of Hazel. I am a little afraid of Hazel.'])
+  })
+  it('of a plate is said at the rail it is by, and where it names somebody, at that one', () => {
+    // Two rails three squares apart, and a plate of his nearer to the first.
+    const rails = [{ ...pen(1, 'Moss'), corner: cellOf(4, 4) }, { ...pen(2, 'Juniper'), corner: cellOf(8, 4) }], { front } = penEnds(rails[0]!), at = spotAt((front % W) * 4 + 4, Math.floor(front / W) * 4)
+    const by = (plate: string): readonly boolean[] => { const decor = [{ id: 9, kind: 'bench', spot: at, turn: 'south', look: 0, ink: 0, day: 0, plate }] as unknown as NonNullable<FbPark['decor']>; return rails.map((p) => plateOf({ pens: rails, decor }, p) !== undefined) }
+    expect([by('She saw the other side.'), by('For Juniper, who waited.'), by('Moss was here')]).toEqual([[true, false], [false, true], [true, false]])
   })
   // A player on 221, 2026-12-27, who gave keepers to seven in one sitting "for no reason but to hear them": "After a while Reyes and Marsh began to say the same thing about different animals."
   it('is never the same of two animals on one day, whether he was given them a minute ago or long since', () => {
@@ -70,7 +85,7 @@ describe('a second thing, and a third', () => {
         const said: string[] = []
         // All four one after another, as they were given to him; and once more round.
         for (let k = 0; k < 8; k++) {
-          const i = k % 4, s = saysToday({ heard, day, hour: 9, self, of: () => his.slice(0, k + 1) }, who, { on: 'zoo', pen: i + 1 })!
+          const i = k % 4, s = saysToday({ heard, day, hour: 9, of: () => his.slice(0, k + 1) }, who, { on: 'zoo', pen: i + 1 })!
           if (s.told) heard = hears(heard, s.told, day)!
           // Whatever the name in it.
           if (k < 4) said.push(s.text.replaceAll(names[i]!, '*'))
@@ -114,7 +129,7 @@ describe('a second thing, and a third', () => {
 })
 
 it('has two that run loose on a range each their own sentence, and those are of the range (R425)', () => {
-  const loose = [2, 4].map((id): Stands => ({ on: 'savanna', pen: pen(id, `N${id}`), nights: 9, about: looselyOf(id), did: {} })), t: Talk = { heard: [{ who: DANA, line: 'none', day: 1 }, { who: DANA, line: '1', day: 3, pen: 9, on: 'zoo' }], day: 3, hour: 9, self, of: () => loose }
+  const loose = [2, 4].map((id): Stands => ({ on: 'savanna', pen: pen(id, `N${id}`), nights: 9, about: looselyOf(id), did: {} })), t: Talk = { heard: [{ who: DANA, line: 'none', day: 1 }, { who: DANA, line: '1', day: 3, pen: 9, on: 'zoo' }], day: 3, hour: 9, of: () => loose }
   const first = saysToday(t, DANA, { on: 'savanna', pen: 2 })!, second = saysToday({ ...t, heard: hears(t.heard, first.told!, 3)! }, DANA, { on: 'savanna', pen: 4 })!
   expect([first.text, second.text]).toEqual(['N2 ran the whole length of it this morning, for nothing at all. That is how you know.', 'Put a horse out on grass and it tells you what it thought of the stable. So does N4.'])
 })
@@ -145,7 +160,7 @@ describe('what a sentence says of time is so', () => {
 })
 
 describe('Lindqvist\'s daughter', () => {
-  const heard: readonly Heard[] = [{ who: LINDQVIST, line: 'none', day: -1 }, ...THREADS[LINDQVIST]!.slice(0, 8).map((l, i) => ({ who: LINDQVIST, line: l.id, day: i }))], t: Talk = { heard, day: 8, hour: 9, self, of: () => [stands(1, 'Moss')] }
+  const heard: readonly Heard[] = [{ who: LINDQVIST, line: 'none', day: -1 }, ...THREADS[LINDQVIST]!.slice(0, 8).map((l, i) => ({ who: LINDQVIST, line: l.id, day: i }))], t: Talk = { heard, day: 8, hour: 9, of: () => [stands(1, 'Moss')] }
   it('is there for one forenoon, the day after he has said so, and he says that she came once she has been', () => {
     expect(visitOn(heard)).toBe(8)
     expect([7, 8, 11.9, 12].map((hour) => visitNow({ ...t, hour }))).toEqual([false, true, true, false])
@@ -165,7 +180,7 @@ describe('after the night', () => {
   it('has no second half without the first', () => {
     for (const l of AFTER) {
       const who = l.by ?? (l.of === MARSH ? REYES : MARSH), lost = l.of !== undefined ? [l.of] : l.lost ? [(who + 1) % 6] : [], last = { who, line: 'x', day: 0 }
-      const said = (heard: readonly Heard[]): readonly string[] => goes(who, 12, () => [stands(1, 'Moss')], night(lost), [...heard, last]).heard.map((h) => h.line)
+      const said = (heard: readonly Heard[]): readonly string[] => goes(who, 12, () => [stands(1, l.of !== undefined && l.a ? 'Fennel' : 'Moss')], night(lost), [...heard, last]).heard.map((h) => h.line)
       expect(said(all), l.id).toContain(afterId(l))
       const without = all.filter((h) => !l.answers.some(([by, line]) => h.who === by && h.line === line))
       expect(said(without), l.id).not.toContain(afterId(l))
@@ -178,7 +193,7 @@ describe('after the night', () => {
     let heard: readonly Heard[] = all.filter((h) => h.line !== '9')
     const lost = [MARSH, DANA], said: string[] = []
     for (let day = 5; day < 15; day++) for (const who of [OKAFOR, REYES, ABARA, LINDQVIST]) {
-      const says = saysToday({ heard, day, hour: 9, self, of: (w) => [stands(w, `N${w}`)], ...night(lost) }, who, null)
+      const says = saysToday({ heard, day, hour: 9, of: (w) => [stands(w, `N${w}`)], ...night(lost) }, who, null)
       if (says?.told) { heard = hears(heard, says.told, day)!; said.push(says.told.line) }
     }
     expect(said.every((l) => l.startsWith('after.'))).toBe(true)
@@ -190,6 +205,13 @@ describe('after the night', () => {
   it('comes before what the player has built since, and turn about with it', () => {
     const { heard } = goes(LINDQVIST, 4, () => [stands(1, 'Moss', { dress: '', egg: '' })], night([MARSH]), all)
     expect(heard.slice(all.length).map((h) => h.line.startsWith('after.'))).toEqual([true, false, true, false])
+  })
+  // D391: "It is quiet at Fennel's" is said at Fennel's fence, or by whoever is met on his way, and not on Moss's card.
+  it('names the one that was a dead man\'s at its own rail and at no other', () => {
+    for (const at of [MOSS, null]) for (const who of [OKAFOR, DANA, ABARA, LINDQVIST]) {
+      const { said } = goes(who, 14, () => [stands(1, 'Moss')], night([REYES]), all, at)
+      expect(said.some((s) => s?.includes('Fennel')), `${ROSTER[who]}, ${at ? 'at Moss' : 'on his way'}`).toBe(at === null)
+    }
   })
   it('waits some days with it', () => {
     expect(goes(REYES, 3, () => [stands(1, 'Moss')], { after: { speaks: false, lost: [], theirs: () => null } }, all).heard).toHaveLength(all.length)

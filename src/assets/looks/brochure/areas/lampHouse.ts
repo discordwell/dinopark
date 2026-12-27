@@ -6,6 +6,7 @@
 import { hut, lamp, table } from './hatchery.ts'
 import { Cut, blue, cream, glass, gold, ink, lime, paper, PI, red } from '../ink.ts'
 import { flat } from '../terrain.ts'
+import { houseDoor } from './nameBoard.ts'
 
 /** Where the clutches lie in the lamp room, metres from the room's middle, which is 24 m behind the house's; the straw stands TABLE_HIGH high (hatchery.ts). */
 export const LAMP_TABLES: readonly (readonly [number, number])[] = [[-15, 0], [15, 0]]
@@ -133,6 +134,9 @@ export function lampHouse(m: Cut): void {
   m.box(violet, 0, 19.4, -34.4, 56, 2.4, 2.4)
   m.box(lilac, 0, 21.05, -34.3, 50, .72, 1.8)
   for (const x of [-27, 27]) m.post(gold, x, 21.55, -34.2, 1.05, 1.9, .85, 7)
+  // Its one door, between the tables, and the same behind for the view from there.
+  houseDoor(m, -13)
+  houseDoor(m, 35.9, PI)
 
   // The sleep hut's mouth is at about (-20, 0, -1), as the game expects.
   m.at([-20, 0, -7.4], .2, () => hut(m), .68)

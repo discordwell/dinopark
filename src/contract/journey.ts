@@ -28,17 +28,24 @@ export type Leg =
   | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
   | { readonly kind: 'road'; readonly road: RoadSpec }
 
-/** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own. */
+/** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
 export interface HomeOf { readonly area: HeartId; readonly home: number }
 /** R427: who one of the night's hunters is by day: one with a name, as he has it, or, without, one of so many on a range. */
 export interface HunterIs extends HomeOf { readonly name?: string; readonly coat?: string; readonly genes?: Genes }
 /** So many of a kind that can come: one with a name, or heads of a range. */
 export interface HuntersOf extends HunterIs { readonly species: PackSpecies; readonly n: number; /** One with a name that runs on a range (R425): which. */ readonly range?: number }
 /** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); `back`: the named that have walked tonight and live, once the others are out; and the kind he owns most of, for where he has too few. */
-export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies }
+export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies;
+  /** R431: with too few of them nobody else comes: the places are left open, and those he has are met again. `rest`: whoever waits in an area still to come, for a leg that would have next to nobody. Absent: a night from before that, with others in their stead. */
+  readonly again?: { readonly rest: readonly HuntersOf[] } }
 /** R427: what the night has had of them: those that have walked, by their homes, and the last leg they were on (0 the landing, 1 the road out of it); and how many of them fell. */
-export interface HadHunters { readonly came: readonly (HomeOf & { readonly n: number; readonly leg: number })[]; readonly fell: readonly (HomeOf & { readonly n: number })[] }
-/** R427: a pair out on a road: its kind, and who each of the two is; null: nobody he knows. */
+export interface HadHunters { readonly came: readonly (HomeOf & { readonly n: number; readonly leg: number })[]; readonly fell: readonly (HomeOf & { readonly n: number })[]; 
+  /** R431: how many without a name each of his ranges had as the night began: a night on which the same ones come again. Absent: one from before that, which keeps the hunters it has. */
+  readonly heads?: readonly (HomeOf & { readonly n: number })[]
+  /** R431: what each of those with a look of its own that has walked has of the night: where a round of his went into it, how often, and what it knows of him (`PairMind.his`). */
+  readonly marks?: readonly HunterMark[] }
+export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: 'tail' | 'left' | 'right'; readonly times: number }; readonly his?: { readonly times: number; readonly hurt?: true; readonly met?: true } }
+/** R427: a pair out on a road: its kind, and who each of the two is; null: nobody he knows; none at all (R431): nobody is at that place yet. */
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
@@ -165,6 +172,10 @@ export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'bro
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
 export type StillKind = (typeof STILL_KINDS)[number]
+/** Those of them his hand can do something for (journey/byHand.ts). */
+export type LeftKind = Extract<StillKind, 'telephone' | 'tap' | 'gramophone'>
+/** One he has had his hand at, by its number among the finds: how far it is wound or shut, 0 to 1; since when it is done. */
+export interface HandledFind { readonly find: number; readonly share: number; readonly done?: Tick }
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -367,11 +378,8 @@ export interface BottlesNight {
 }
 /** He has one off the shelf; has put it down; it has been drunk empty. */
 export interface BottleEvent { readonly kind: 'bottle'; readonly what: 'taken' | 'down' | 'empty'; readonly at: Vec2; readonly high: number }
-/**
- * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
- * lives; and the area it is rung from, null: the town.
- */
-export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null; readonly left: boolean; readonly from: HeartId | null }
+/** R389, 625: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); and which of his men has rung, by roster place, null: none whom he has not heard of, and there is only a breath. */
+export interface CallNight { readonly at: Tick; readonly place: Vec2; readonly find: number; readonly who: number | null }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
 export interface RoadEnd {
@@ -552,10 +560,16 @@ export interface InJeep {
   readonly leaves?: Tick
   /** 450 (far-9: "from the seat I saw only black, because I was still crouched in the car"): he was down as he got in, and sits up in it until he asks to be down again. Absent: he has. */
   readonly sits?: true
+  /** 568: his hand went to the gun as it drove, and comes back. Absent: it did not. */
+  readonly feels?: Tick
 }
 
 /** He has come to one of an area's finds (`BreachLevel.finds`). */
-export type FindEvent = { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+export type FindEvent =
+  | { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
+  /** 570, 602, 560: he has hung up the telephone, turned off the tap, wound the gramophone; and its crank goes round under his hand. */
+  | { readonly kind: 'handled'; readonly what: LeftKind; readonly at: Vec2 }
+  | { readonly kind: 'winds'; readonly share: number; readonly at: Vec2 }
 
 /** What is seen and heard of a jeep (sounds, and the tools). */
 export type JeepEvent = {

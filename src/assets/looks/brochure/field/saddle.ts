@@ -3,9 +3,9 @@ import { type Cut, tile, type V } from '../ink.ts'
 
 /** Which of his the grooms can saddle, and how the saddle sits on each: how large, how far up, and how far it has slipped round the body (radians, over to its left) about the line `axis` high. */
 export const SADDLED = [
-  { species: 'triceratops', times: 1, up: 0, axis: 2.05, round: 0.62, reach: 1.24 },
-  { species: 'stegosaurus', times: 0.94, up: -0.12, axis: 1.95, round: 0.7, reach: 1.12 },
-  { species: 'diplodocus', times: 1.35, up: 0.7, axis: 3.4, round: 0.5, reach: 1.75 },
+  { species: 'triceratops', times: 1, up: 0.16, axis: 2, round: 0.62, reach: 1.24 },
+  { species: 'stegosaurus', times: 0.94, up: 0.12, axis: 1.95, round: 0.74, reach: 1.14 },
+  { species: 'diplodocus', times: 1.35, up: 1.62, axis: 4, round: 0.5, reach: 1.8 },
 ] as const
 
 export function slipped(m: Cut, on: (typeof SADDLED)[number]): void {

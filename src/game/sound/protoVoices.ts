@@ -4,6 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
+import { GATE_WARNS } from '../../core/data/mapNight.ts'
 import { CLEAR_SOUND as C, DESK_SOUND as D, HOUSE_SOUND as H, KEEPER_SOUND as KS, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
@@ -415,6 +416,11 @@ const townRoll = (s: Strike): void => {
   groan({ ...s, out: come }, v.groanHz[0], v.groanHz[1], v.groanBandHz, v.seconds, v.groan)
 }
 
+/** 558: the bell on its pier. */
+const gateBell = (s: Strike): void => {
+  for (const at of GATE_WARNS.strikes) { burst(later(s, at), G.bell.click.hz, G.bell.click.q, G.bell.click.seconds, G.bell.click.gain); plate(later(s, at), G.bell.hz, G.bell.ring) }
+}
+
 /** They meet, and the bolts fall. */
 const townSlam = (s: Strike): void => {
   const v = G.slam
@@ -506,7 +512,7 @@ function underLintel(s: Strike): void {
   noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'gate.bell' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -539,6 +545,7 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),
   'gates.shut': (s) => gatesOf(into(s, D.gates.level), true),
+  'gate.bell': (s) => gateBell(into(s, G.bell.level)),
   'gate.roll': (s) => townRoll(into(s, G.roll.level)),
   'gate.under': (s) => underLintel(into(s, G.under.level)),
   'gate.slam': (s) => townSlam(into(s, G.slam.level)),

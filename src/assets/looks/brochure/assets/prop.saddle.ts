@@ -1,3 +1,4 @@
+import { Group } from 'three'
 import { slipped, SADDLED } from '../field/saddle.ts'
 import { Cut, define, instance } from '../kit.ts'
 
@@ -8,8 +9,10 @@ import { Cut, define, instance } from '../kit.ts'
 export default define('prop.saddle', (press, variant) => {
   const m = new Cut(press), body = SADDLED[variant] ?? SADDLED[0]
   slipped(m, body)
-  const on = m.finish()
-  return instance(on, { idle: 5, walk: 1.2 }, (clip, t) => {
+  // What stands in the world is the root, which whoever draws it puts in its place; the saddle moves on it.
+  const on = m.finish(), root = new Group()
+  root.add(on)
+  return instance(root, { idle: 5, walk: 1.2 }, (clip, t) => {
     const w = clip === 'walk' ? 1 : 0.25, s = Math.sin((2 * Math.PI * t) / (clip === 'walk' ? 1.2 : 5))
     on.position.y = 0.035 * w * s
     on.rotation.z = 0.02 * w * s

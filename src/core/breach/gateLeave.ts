@@ -9,7 +9,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GateLeave, WayLevel } from '../../contract/way.ts'
-import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { GATE_LEAVE, GATE_WARNS, TOWN_GATE } from '../data/mapNight.ts'
 import { BITE } from '../data/opening.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -71,7 +71,7 @@ export function passGate(level: GateLevel, b: BreachState, events: GameEvent[]):
 export const lasts = (l: Pick<GateLeave, 'after' | 'free'>): number => (l.free === true ? GATE_LEAVE.free : GATE_LEAVE).seconds[l.after === undefined ? 'quiet' : 'struck']
 
 /** When its leaves begin to come and meet, and when what is after him is at them, seconds after he passed. */
-const leavesOf = (l: Pick<GateLeave, 'free'>): { readonly from: number; readonly to: number } => (l.free === true ? GATE_LEAVE.free.leaves : GATE_LEAVE.leaves)
+export const leavesOf = (l: Pick<GateLeave, 'free'>): { readonly from: number; readonly to: number } => (l.free === true ? GATE_LEAVE.free.leaves : GATE_LEAVE.leaves)
 const hitsOf = (l: Pick<GateLeave, 'free'>): readonly number[] => (l.free === true ? GATE_LEAVE.free.hits : [GATE_LEAVE.hit.at])
 
 /** R335: how far the picture has gone to black, and how many of the town's lamps burn, `t` seconds after he passed. */
@@ -256,6 +256,7 @@ export function stepLeave(level: GateLevel, given: BreachState, l: GateLeave, ev
     actors: animals.actors.map((a) => ({ ...a, at: a.mode === 'dead' ? a.at : heldBack(level.way, a.at, a.kind) })),
     headline: big === undefined ? animals.headline : { ...animals.headline, at: heldBack(level.way, animals.headline.at, big) },
   }
+  if (now(leavesOf(l).from - GATE_WARNS.shuts)) events.push({ kind: 'gateWarns', at: gate })
   if (now(leavesOf(l).from)) events.push({ kind: 'gateCloses', at: gate })
   if (now(leavesOf(l).to)) events.push({ kind: 'gateSlams', at: gate })
   // R335: from as far as it was it is there as they meet, its feet heard all the way.
