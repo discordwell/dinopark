@@ -43,7 +43,7 @@ export function lidOver(press: Press, fov: number): LidOver {
   }
   const well = new Cut(press)
   well.surface = tile.enamel
-  rim(well, BOW.under, FREE.under, -1, [['', 0, AHEAD + 0.03], [WELL.lip, 0.004, AHEAD - 0.005], [WELL.edge, 0.02, AHEAD - 0.012], [WELL.in, 0.05, AHEAD - 0.04], [WELL.deep, 0.32, 0.26]])
+  rim(well, BOW.under, FREE.under, -1, [['', 0, AHEAD + 0.03], [WELL.lip, 0.004, AHEAD - 0.005], [WELL.edge, 0.02, AHEAD - 0.012], [WELL.in, 0.05, AHEAD - 0.04], [WELL.deep, 0.7, 0.26]])
   const over = lid.finish(false), under = well.finish(false), hand = createHand(press, -1), arm = sleeve(press)
   const parts: readonly Mesh[] = [under, over, hand.mesh, arm]
   hand.write(HAND.open)
