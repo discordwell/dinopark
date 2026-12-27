@@ -32,6 +32,7 @@ import { postersOf } from '../frontback/line.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import { dearestIn, gone, hisOn, roadFrom, startJourney } from './areas.ts'
 import { hadAfter, legNumber } from './hunters.ts'
+import { leftAs } from './gates.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
@@ -218,7 +219,8 @@ const withHad = (act: BreachAct, j: Journey): Journey => (j.hunters === undefine
 export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
   // R427: he is on the leg yet, and what it has had of his hunters by now is what the next can know of.
   const known = remembering(act), { leg } = known, j = known.through === undefined ? withHad(act, known) : known
-  return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
+  // R434: and who of this area's own is out by now, as he will leave it.
+  return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area], past: [...j.past, leftAs(act, leg.area)] } : j, to)
 }
 
 /** The next leg, laid and stepped into: for the scripted players and whoever has the time. */
@@ -234,7 +236,7 @@ export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
   let act: BreachAct = { ...night, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', withYou } }
   for (let i = 0; i < n; i++) {
     const j = withHad(act, act.journey!), { leg } = j, at = act.breach.tick
-    act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })
+    act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs(act, leg.area)] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })
   }
   return act
 }

@@ -3,11 +3,13 @@
  * built, painted, named and bred there, and never what it earned. "We care about what you spent time on" (the owner, 2026-12-19). Pure:
  * the same island gives the same night.
  */
-import type { Dear, Goal, HisHunters, HuntersOf, Journey, Leg, RoadSpec, ShutArea } from '../../contract/journey.ts'
+import type { Dear, FieldSpec, Goal, HisHunters, HisOut, HuntersOf, Journey, Leg, RoadSpec, ShutArea } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { AREAS, HEART, MORNING, areaSpec, type HeartId } from '../data/areas.ts'
 import { HIS_HUNTERS, JOURNEY, ROAD_LIFE, WORSE } from '../data/journey.ts'
+import { FIELD } from '../data/field.ts'
+import { SPECIES } from '../data/species.ts'
 import { attentionOf } from '../frontback/attention.ts'
 import { chairIn } from '../areas/bigOne.ts'
 import { kinOf } from '../areas/bred.ts'
@@ -33,11 +35,16 @@ export function caredFor(isle: Pick<Isle, 'bred'>, a: Area): number {
 /** R381: whom of an area's animals he has done most for: named, painted, bred, brought from the zoo, given a tower, his attention, or its head on the front of a train; of two as dear the one he had first. */
 export function dearestIn(isle: Pick<Isle, 'bred'>, a: Area): Dear | undefined {
   const p = dearestPen(isle, a)
-  return p === undefined ? undefined : { species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}), ...(p.carer === undefined ? {} : { carer: p.carer }) }
+  return p === undefined ? undefined : asDear(p)
+}
+const asDear = (p: Area['site']['pens'][number]): Dear => ({ species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}), ...(p.carer === undefined ? {} : { carer: p.carer }) })
+/** How much he has done for one of an area's animals. */
+function doneFor(isle: Pick<Isle, 'bred'>, a: Area): (p: Area['site']['pens'][number]) => number {
+  const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => (c.head === undefined ? [] : [c.head.pen])))
+  return (p) => (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0) + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + (heads.has(p.id) ? C.painted : 0) + C.attention * attentionOf(a.site.attention[p.id])
 }
 function dearestPen(isle: Pick<Isle, 'bred'>, a: Area): Area['site']['pens'][number] | undefined {
-  const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => (c.head === undefined ? [] : [c.head.pen])))
-  const much = (p: Area['site']['pens'][number]): number => (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0) + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + (heads.has(p.id) ? C.painted : 0) + C.attention * attentionOf(a.site.attention[p.id])
+  const much = doneFor(isle, a)
   return a.site.pens.reduce<{ readonly p: Area['site']['pens'][number]; readonly much: number } | null>((m, p) => (m === null || much(p) > m.much + 1e-9 ? { p, much: much(p) } : m), null)?.p
 }
 /** His areas that are not the night's, each with the animal that will come to its fence, unless it has tonight. */
@@ -103,6 +110,18 @@ export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly
   return lostOn(isle, j).map(({ key, animal: { species, name, coat, genes }, day, tries }): ParkStray =>
     ({ pen: penId(AWAY_PEN + key), here: false, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), days: isle.day - day, tries }))
 }
+/**
+ * R434: whoever of his that eats plants stands OUT on the board of the hall he comes from is somewhere, and that is out here: those he has done most for first. Till 2026-12-27 it went about its own pen in the area behind him and was on no
+ * road. Not one that has stood before him there, nor one that is dead.
+ */
+function outBy(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): FieldSpec {
+  const left = j.past.at(-1), a = left === undefined ? undefined : areaOf(isle, left.area)
+  const had = j.field === undefined ? {} : { had: j.field }
+  if (left === undefined || a === undefined) return { ...had, his: [] }
+  const much = doneFor(isle, a), gone = new Set([...left.dead.map((d) => d.home), ...(left.seen ?? [])])
+  return { ...had, his: a.site.pens.filter((p) => left.broken.includes(p.id) && !gone.has(p.id) && ['large', 'gentle'].includes(SPECIES[p.species].breach.role.kind) && p.species !== 'tyrannosaurus').sort((p, q) => much(q) - much(p) || p.id - q.id).slice(0, FIELD.his.most).map((p): HisOut => ({ ...asDear(p), area: a.id, pen: p.id })) }
+}
+
 /** A number no pen has, for one whose pen is on no road. */
 const AWAY_PEN = 900
 
@@ -115,5 +134,5 @@ export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
   const away = lostOn(isle, j).flatMap(({ from: at, animal: { species, name, coat, genes } }): HuntersOf[] => hunterOf(species).map((s) => ({ area: at.area, home: at.pen, species: s, n: 1, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) })))
   // R418: one of the night's roads has one alone on it, the first he comes by.
   const lone = j.seen.length === 1 + isle.seed % Math.max(1, j.areas.length - 1) && !allDone(j)
-  return { ...(shut.length === 0 ? {} : { shut }), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
+  return { ...(shut.length === 0 ? {} : { shut }), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j), ...(FIELD.on ? { field: outBy(isle, j) } : {}) }
 }
