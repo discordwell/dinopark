@@ -68,6 +68,7 @@ await driveBuild(3000, async (page, url) => {
       await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__dino!.step(1 / 60) }, Math.round((t - now) * 60))
       now = t
       await page.screenshot({ path: join(out, `${name}-${t}.jpg`), type: 'jpeg', quality: 88 })
+      if (name === 'hunter') console.log(t, await page.evaluate(() => { const g = window.__dino!.state().game; if (g.act !== 'breach') return g.act; const { scope, actors, prowl } = g.breach, a = scope?.hunter && actors[scope.hunter.actor]; return JSON.stringify([scope, a && [a.id, a.mode, a.at, prowl?.find((m) => m.pack === a.pack)?.knows]]) }), await page.evaluate(() => (window as unknown as { __fpDrawn(like: string): string[] }).__fpDrawn('velociraptor').slice(0, 3).join('; ')))
     }
     console.log('shot', name, '| at its middle:', await page.evaluate(() => { const w = window as unknown as { __fpAt(u: number, v: number): string[]; __fpDrawn(like: string): string[] }; return `${w.__fpAt(0.5, 0.5).slice(0, 3).join('; ')} | ${w.__fpDrawn('velociraptor').join('; ')}` }))
   }
