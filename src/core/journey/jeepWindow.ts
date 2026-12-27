@@ -70,7 +70,7 @@ function windowNow(b: BreachState, motor: Motor | undefined, events: GameEvent[]
     }
     return { state: done, hits: [{ by: a.id, at: a.at, cause: a.cause ?? { kind: 'headline' }, large: false }] }
   }
-  if (!goes || motor.left < JEEP.calls.last || (motor.fork !== undefined && motor.fork > 0 && motor.fork < W.chooses) || tick - ((n.sillAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
+  if (!goes || motor.quiet === true || motor.left < JEEP.calls.last || (motor.fork !== undefined && motor.fork > 0 && motor.fork < W.chooses) || tick - ((n.sillAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
   // The nearest that runs level with him, on either hand.
   const packs = new Set((b.prowl ?? []).filter(byMotor).map((m) => m.pack)), { ahead } = motor
   const by = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack)).map((a) => { const d = sub(a.at, n.at); return { a, along: d.x * ahead.x + d.z * ahead.z, off: d.z * ahead.x - d.x * ahead.z } })

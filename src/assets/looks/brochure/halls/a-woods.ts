@@ -1,4 +1,5 @@
 import { HALL_WORK, TRUNK } from '../../../../core/data/halls.ts'
+import { LANTERN } from '../../../../core/data/sirens.ts'
 import { Cut, PI, arc, loft, random, type V } from '../ink.ts'
 import { K, pipe } from '../keeper.ts'
 import { clamp, control, flat, grip, lamp, lit, part, sides, type Room } from './a-common.ts'
@@ -40,11 +41,24 @@ function wall(m: Cut) {
   root([[-.48, 0, .54], [-.64, .64, .47], [-.1, 1.41, .42], [-.17, 2.33, .49], [-.44, 3.21, .49], [.24, 4.22, .76], [.19, 5, .95]], .21)
 }
 
+/** The bracket on the trunk a lantern hangs from. */
+function bracket(m: Cut) {
+  m.beam(iron, [0, 2.59, 1.05], [0, 2.67, 1.98], .054)
+  m.box(K.steel, 0, 2.67, 1.979, .114, .11, .04)
+}
+
 function lantern(m: Cut) {
   m.at([0, 0, 0], -2.32, () => {
-    m.beam(iron, [0, 2.59, 1.05], [0, 2.67, 1.98], .054)
-    m.box(K.steel, 0, 2.67, 1.979, .114, .11, .04)
-    m.at([0, 2.04, 1.82], 0, () => {
+    bracket(m)
+    m.at([0, 0, 1.82], 0, () => swinging(m))
+  })
+}
+
+/** How high over the floor its hook is; the lantern under it, on the middle of its frame. */
+export const HANGS = 2.69
+export function swinging(m: Cut) {
+  m.at([0, 0, 0], 0, () => {
+    m.at([0, 2.04, 0], 0, () => {
       for (const s of sides) {
         m.beam(iron, [0, .648, 0], [s * .222, .433, 0], .031)
         m.beam(iron, [s * .222, .433, 0], [s * .19, .155, 0], .031)
@@ -96,6 +110,8 @@ function tree(m: Cut) {
     })
   }
   lantern(m)
+  // And one to the siren's side, that swings when the tree is leaned on (R418): keeper.behind, at data/sirens.ts LANTERN.
+  m.at([0, 0, 0], LANTERN.turn, () => bracket(m))
   // Roots pulled down with the roof timbers, forking back into the clay.
   for (let i = 0; i < 8; i++) m.at([0, 0, 0], i * PI / 4 + rand() * .24, () => {
     const u = rand() * 1.3 - .65, h = 3.95 + .64 * rand(), l = 4.18 + rand() * 1.06
@@ -412,7 +428,7 @@ function draught(share: number, since: number | null) {
 export const woods: Room = {
   shell, wall,
   piece: (m, own) => pieces[own]!(m),
-  lamps: () => [lamp(-1.68, 2.012, -3.18, 'hall', 2.83), lamp(1.99, 3.18, .84, 'brood', 1.44), lamp(4.9, 2.31, 6.64, 'ember', 1.52)],
+  lamps: () => [lamp(-1.68, 2.012, -3.18, 'hall', 2.83), lamp(4.9, 2.31, 6.64, 'ember', 1.52)],
   local: () => [],
   work(p) {
     const root = control('woods')

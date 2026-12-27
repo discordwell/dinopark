@@ -49,6 +49,7 @@ import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
+import { moonNow } from '../breach/moon.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
@@ -113,6 +114,7 @@ import { shyPace } from '../breach/animals/gunshy.ts'
 import { atItsPlace } from '../breach/animals/atTheWire.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
 import { findEntities, findLamps, findMoments } from './findsView.ts'
+import { lidAir, lidEntities, lidLamps, lidMoments, lidSky } from './lidView.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -1712,7 +1714,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   hands: true, roundsTaken: true, binds: true, lamp: true,
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
   // home/rooms: every zone's rooms' own.
-  clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, watches: true, hallHold: true, hallDone: true, crankTorn: true, doorBolts: true, lampsSink: true, tunnel: true,
+  clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, watches: true, hallHold: true, hallDone: true, crankTorn: true, doorBolts: true, lampsSink: true, behind: true, tunnel: true,
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
@@ -1835,7 +1837,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 /** How far the air is open to him over what the mist lets see: past the town's gate, as the tyrannosaurus goes by, and up on the tower by the stables' road (land/stair.ts): over the road, to its lamps and letters. */
 function airOf(level: BreachLevel, b: BreachState): number {
   const up = level.road === undefined || b.player.underground !== null || level.land?.stands.some((s) => isStair(s) && distance(s.at, b.player.at) < 5) !== true ? 0 : Math.max(0, Math.min(1, (feetOf(level, b.player) - groundAt(level, b.player.at) - 1.5) / (STAIR_HIGH - 1.5)))
-  return Math.max(townAir(level, b), opensFor(level, b), up)
+  return Math.max(townAir(level, b), opensFor(level, b), up, belowRoom(level, b) ? 0 : lidAir(b))
 }
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
@@ -2331,6 +2333,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(...findEntities(level, b))
     lamps.push(...findLamps(level, b))
   }
+  // R418: what there is to see from under a lid.
+  if (b.rooms?.lids !== undefined && !belowRoom(level, b)) { entities.push(...lidEntities(level, b)); lamps.push(...lidLamps(level, b)) }
   if (level.tide !== undefined && !belowRoom(level, b)) entities.push(...tideEntities(level, b))
   if (b.coasters !== undefined && b.player.underground === null) {
     entities.push(...coasterEntities(level, b))
@@ -2404,9 +2408,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...liftMoments(level, b, seconds),...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b)) }),
-    ...((sky) => (sky > 0 ? { sky } : {}))(b.cables === undefined ? 0 : skyLit(level, b)),
+    ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), belowRoom(level, b) ? 0 : lidSky(b))),
+    ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints: b.cables === undefined ? glints : underEyes(level, b, glints),

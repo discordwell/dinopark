@@ -72,7 +72,10 @@ it('has one with a name on a range lead a pair of that range (R425)', () => {
 it('meets two ranges by their numbers, and has who got away by day lead on the road', () => {
   const his: HisHunters = { here: [], come: [[saf(8), saf(2, 4, 'dilophosaurus')]], back: [], most: 'velociraptor' }
   const road = roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 5)
-  expect(road.map((p) => p.who.map((h) => (h === null ? '?' : h.name ?? h.home)))).toEqual([['Quill', 4], [3, 3], [3, 3], [3, 3], [3, 3]])
+  const told = (pairs: typeof road) => pairs.map((p) => p.who.map((h) => (h === null ? '?' : h.name ?? h.home)))
+  expect(told(road)).toEqual([['Quill', 4], [3, 3], [3, 3], [3, 3], [3, 3]])
+  // On the road that has one alone (R418) it is he, and nobody is told off to go with him.
+  expect(told(roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 3, true))).toEqual([['Quill'], [3, 3], [3, 3]])
 })
 
 /** An island of a scripted player with one crested one of his own on the landing, painted, and ninety raptors on each range that has a pack: enough for a whole night. */

@@ -22,7 +22,7 @@ import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
-import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, tickOf } from '../../ids.ts'
 import { clear, eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
 import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
@@ -40,6 +40,7 @@ import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
 import { backAt, liesForHim, thinkLearned } from './learned.ts'
+import { isLone, lonely } from './lonely.ts'
 import { followMotor } from '../../journey/jeepCalls.ts'
 import { JEEP } from '../../data/journey.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
@@ -196,12 +197,14 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
     // tick, half the one and half the other: scripted nights, 2026-12-23).
     if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
-    const other = pair.length === 1 && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
+    // R418: nobody comes over to the one that is alone, and it calls once in the night (lonely.ts).
+    const other = pair.length === 1 && !isLone(level, m.pack) && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
     // R381: to those his lamp shines on he stands in light, and to the others in the dark he is in.
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    return kept(m, now, pair, player, loud, input.tick, hits)
+    const mind_ = kept(m, now, pair, player, loud, input.tick, hits)
+    return isLone(level, m.pack) ? lonely(level, input.tick, m, mind_, pair[0]!, { at: player.at, out: player.underground === null && player.inside === null }, events) : mind_
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.
   for (const m of next) {
@@ -1147,9 +1150,10 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   // R377: it goes after the others (breach/tide.ts has its steps).
   if (a.prowl?.does === 'runs') return a
   const to = g.at[i] ?? g.at[0]!
-  const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
+  // R418: on a road there is no hatch, and a pair is only sent out of the way there (journey/carScenes.ts).
+  const by = g.looks ?? level.rooms?.[g.zone]?.hatches[g.hatch]?.at ?? add(to, forward(a.facing))
   if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
-  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, g.looks ?? hatch.at), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, by), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.

@@ -106,6 +106,16 @@ export const JEEP_VOICE: Readonly<Record<JeepCue, (s: Strike) => void>> = {
       osc(s, 'square', hz * 2.003, s.t, v.seconds + 0.1).connect(gain(s.ctx, 0.12)).connect(grit)
     }
   },
+  'jeep.wipes': (s) => {
+    const v = J.wipes, i = into(s, v.level), e = envelope(s.ctx), rub = envelope(s.ctx), o = osc(s, 'sawtooth', v.hz[0], s.t, v.seconds)
+    o.frequency.linearRampToValueAtTime(v.hz[1], s.t + v.seconds * 0.45)
+    o.frequency.linearRampToValueAtTime(v.hz[2], s.t + v.seconds)
+    swell(e.gain, s.t + 0.08, 0.28, 0.2, v.seconds - 0.1, 0.35)
+    o.connect(filter(s.ctx, 'bandpass', v.hz[1], 5)).connect(tremolo(s, 37, 0.7, v.seconds)).connect(e).connect(i.out)
+    swell(rub.gain, s.t, 0.5, 0.15, v.seconds, 0.2)
+    noise(s, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', v.rubHz, 0.8)).connect(rub).connect(i.out)
+    thump(later(i, v.seconds), v.knockHz, v.knockHz * 0.6, 0.07, 0.5)
+  },
   'jeep.brakes': (s) => {
     const v = J.brakes, i = into(s, v.level), e = envelope(s.ctx), o = osc(s, 'sawtooth', v.hz[0], s.t, v.seconds)
     o.frequency.linearRampToValueAtTime(v.hz[1], s.t + v.seconds)

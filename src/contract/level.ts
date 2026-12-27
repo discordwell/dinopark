@@ -121,6 +121,8 @@ export interface LevelPack {
   readonly den?: PenId
   /** R427: who each of them is by day, as many as `count`; null: nobody he knows. Absent: a night whose hunters are not told apart (breach/animals/alongside.ts `pensOfPacks` has whose they are). */
   readonly who?: readonly (HunterIs | null)[]
+  /** R418: it is one alone, and was before he came (animals/lonely.ts). Absent: they are two, or three. */
+  readonly lone?: true
 }
 
 export interface LevelRelay {

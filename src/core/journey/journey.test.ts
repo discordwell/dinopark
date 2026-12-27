@@ -21,6 +21,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
@@ -115,6 +116,26 @@ describe('the night across the island', () => {
       for (let i = 0; i < 8 * TICK_HZ && !legOver(act); i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
       expect(legOver(act), `${why}: and he only has to walk on`).toBe(true)
     }
+  }, 120_000)
+
+  // 507 (playtest far-10, 2026-12-27, 3661, its fourth gate): "a round VISITOR CENTER with a glass dome before me, and the black takes it away before I can look in at the window. MINDED: cut 5 s too early."
+  it('past an area\'s gate it stays light while he goes up to the visitor center, for eight seconds and no more; whoever goes on along the road goes on at once', () => {
+    const area = onToLeg(isle, landing, 2), way = area.level.way!, cells = buildingCells('visitorCenter', area.park.visitorCenter!).map((c) => cellCentreWorld(c, area.level.cellWorldMetres))
+    const center = { x: cells.reduce((s, c) => s + c.x, 0) / cells.length, z: cells.reduce((s, c) => s + c.z, 0) / cells.length }
+    /** Seconds from when the leaves are together till it grows dark, he going on with his eyes on it or on the road. */
+    const light = (to: 'center' | 'road'): number => {
+      const { yaw } = way.town.gate, from = fromGateFrame(way, 0, 9)
+      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + Math.PI, pitch: 0 } } }
+      for (let i = 0; i < 20 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 7 * TICK_HZ ? 1 : 0 })
+      let ticks = 0
+      for (; ticks < 20 * TICK_HZ && act.journey!.through!.goes === undefined; ticks++) {
+        const { at } = act.breach.player, looks = to === 'road' ? yaw + Math.PI : Math.atan2(-(center.x - at.x), -(center.z - at.z))
+        act = step({ ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: looks } } }, { ...IDLE_INPUT, moveZ: distance(at, center) > 12 ? 1 : 0 })
+      }
+      return ticks / TICK_HZ - LEG_GATE.shutSeconds
+    }
+    expect(light('road')).toBeLessThan(1.5)
+    expect(light('center')).toBeCloseTo(LEG_GATE.looks, 0)
   }, 120_000)
 
   it('has whoever fell in one area on the card at the end of the whole night', () => {

@@ -70,10 +70,10 @@ function filled(places: readonly Place[], come: Coming, { back, most }: Pick<His
   return out
 }
 
-/** The pairs of a road, the first of them first: those that got away by day (R343) lead one each. */
-export function roadPairs(his: HisHunters, away: readonly HuntersOf[], most: number): readonly RoadPair[] {
+/** The pairs of a road, the first of them first: those that got away by day (R343) lead one each; `lone`: the first of them is one alone (R418). */
+export function roadPairs(his: HisHunters, away: readonly HuntersOf[], most: number, lone = false): readonly RoadPair[] {
   const lead = away.map(({ n: _n, species, ...is }): Head => ({ is, species }))
-  return filled(Array.from({ length: Math.max(most, lead.length) }, (_, i): Place => ({ count: 2, ...(lead[i] === undefined ? {} : { lead: lead[i] }) })), comingOf(his.come, null), his)
+  return filled(Array.from({ length: Math.max(most, lead.length) }, (_, i): Place => ({ count: lone && i === 0 ? 1 : 2, ...(lead[i] === undefined ? {} : { lead: lead[i] }) })), comingOf(his.come, null), his)
 }
 
 const penOf = (c: Cause): number | null => (c.kind === 'fence' || c.kind === 'stun' ? (c.pen as number) : null)
