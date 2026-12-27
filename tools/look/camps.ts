@@ -12,9 +12,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { CampKind, RoadKind } from '../../src/contract/journey.ts'
+import type { CampKind, Goal, RoadKind } from '../../src/contract/journey.ts'
 import { campsAt, campsNow, pictureComes, type CampOut } from '../../src/core/areas/campsOut.ts'
-import { roadAfter, roadSpots } from '../../src/core/areas/roadThings.ts'
+import { roadAfter, roadSpots, type RoadAct } from '../../src/core/areas/roadThings.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -76,6 +76,11 @@ await driveBuild(3000, async (page, url) => {
     }
   }
   if (flag('no-night') === undefined && isle) await byNight(nightsOf(isle))
+  if (flag('no-night') === undefined && build) {
+    // The night is the kept island's, with the same things before every gate of it: the page's own island does not go through JSON.
+    const kept = keptIsle(save), sets = (by: Goal): RoadAct[] => build.map((kind) => ({ do: 'byRoad', by, kind: kind as RoadKind, ink: kind === 'roof' ? 0 : 1 }))
+    if (typeof kept !== 'string') await byNight(nightsOf(campsAt(kept).flatMap((c) => sets(c.by)).reduce((i, a) => roadAfter(i, a)!.isle, kept), 7.5))
+  }
   if (flag('no-day') !== undefined) return
   await page.setViewportSize({ width: 1280, height: 800 })
   if (build) await page.goto(url(`index.html?areas=1&headless=1&${flag('island') ?? 'seed=5&days=9'}`))
@@ -147,9 +152,6 @@ await driveBuild(3000, async (page, url) => {
     const next = await evening(1)
     await look('after')
     console.log(`for the ${next.kind} before ${next.by}`)
-    // The night is the kept island's, with the same things before every gate of it: the page's own island does not go through JSON.
-    const kept = keptIsle(save)
-    if (typeof kept !== 'string') await byNight(nightsOf(campsAt(kept).flatMap((c) => build.map((kind) => ({ do: 'byRoad', by: c.by, kind: kind as RoadKind, ink: 1 }) as const)).reduce((i, a) => roadAfter(i, a)!.isle, kept), 7.5))
     return
   }
   // The clock stands while a picture is taken: an evening is over in twenty seconds, and one takes a second or two here.
