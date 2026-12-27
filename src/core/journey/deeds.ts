@@ -22,6 +22,9 @@ export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'a
   return { ...j, ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}) }
 }
 
+/** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
+export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, led: _l, ...rest } = j; return rest }
+
 /** How near one of them is to stand over a hatch, metres. */
 const OVER = 3.5
 /**

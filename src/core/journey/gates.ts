@@ -26,7 +26,7 @@ import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
-import { leftDone, litFor } from './deeds.ts'
+import { begunAgain, leftDone, litFor } from './deeds.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
 
@@ -114,7 +114,7 @@ export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spe
 
 /** He is through: the journey with what he leaves behind written down. */
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
-  const { stood: _, shots: _s, trod: _t, faced: _f, led: _l, ...j } = act.journey!
+  const { stood: _, ...j } = begunAgain(act.journey!)
   const { leg } = j
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
