@@ -71,8 +71,8 @@ function sceneOf(camp: CampOut, time: number, rests: boolean): Scene {
   }
 }
 
-/** From what he is doing to whoever looks at him, where he stands or sits. */
-const looksUp = (p: Person): Person => ({ ...p, turn: 0, clip: p.clip === 'sit' ? 'sit' : 'idle' })
+/** From what he is doing to whoever looks at him, where he stands or sits. Who sits turns half way: straight from before a man on a stool seems to stand (looked at, 2026-12-27). */
+const looksUp = (p: Person): Person => (p.clip === 'sit' ? { ...p, turn: (p.turn ?? 0) * 0.45 } : { ...p, turn: 0, clip: 'idle' })
 
 export interface Camps {
   /** Those who are out, the seconds of the player's since the last frame and how many of them the island lived, and half the view's height. `gone`: they have run, and what they had stands there. */
