@@ -24,7 +24,7 @@ export function carersAfterNight(isle: Isle): Isle {
 export function carersMet(isle: Isle): Isle {
   const here = carersHere(isle), gone = (x: { readonly carer?: number }): boolean => x.carer !== undefined && !here.includes(x.carer)
   const left = <T extends { readonly carer?: number }>(x: T): T => { if (!gone(x)) return x; const { carer: _, ...rest } = x; return rest as T }
-  const all = isle.areas.flatMap((a) => a.site.pens.map(left)), pens = sharedOut(all, isle.seed, here)
+  const all = isle.areas.flatMap((a) => a.site.pens.map(left)), pens = sharedOut(all, isle.seed, isle.day, here)
   const same = pens === all && !isle.areas.some((a) => a.site.pens.some(gone)) && !isle.crates.some(gone) && !isle.lost?.some((l) => gone(l.animal))
   if (same) return isle
   let from = 0

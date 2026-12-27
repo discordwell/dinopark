@@ -8,12 +8,15 @@ import { HURRIED, playRunning } from '../running/play.ts'
 import { cashOf } from '../running/state.ts'
 import { enter, runs, tickRun } from '../running/step.ts'
 import { saysToday, visitNow, visitOn, zooTalk, type Stands, type Talk } from './keeperTalk.ts'
+import { carerTakes } from './carerWords.ts'
 import { SPOILERS } from './spoilers.ts'
 import { AFTER, ANSWERS, THREADS, VISIT, afterId, type Deed } from './talkWords.ts'
 
 const [OKAFOR, REYES, DANA, MARSH, ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
 const pen = (id: number, name: string): FbPen => ({ id, name, species: 'stegosaurus', corner: 10 * id, turn: 'south', fence: 'wire' }) as unknown as FbPen
-const stands = (id: number, name: string, did: Stands['did'] = {}, about: Stands['about'] = [{ what: 'none', when: '' }]): Stands => ({ on: 'zoo', pen: pen(id, name), about, did })
+/** What the player did for it, with the words it needs, so many nights ago. */
+const did = (of: Partial<Record<Deed, string>>, nights = 9): Stands['did'] => Object.fromEntries(Object.entries(of).map(([k, w]) => [k, { w, nights }]))
+const stands = (id: number, name: string, of: Partial<Record<Deed, string>> = {}, nights = 9, ago = 9): Stands => ({ on: 'zoo', pen: pen(id, name), nights, about: [{ what: 'none', when: '' }], did: did(of, ago) })
 const MOSS = { on: 'zoo', pen: 1 }
 
 /** He goes to one each day at `hour`, and hears him out; what was said, day by day. */
@@ -62,6 +65,17 @@ describe('a second thing, and a third', () => {
     expect(heard.map((h) => h.line)).toEqual(['3', '5', '6'])
     expect(said.slice(3)).toEqual([null, null, null])
   })
+  it('of one that has only just come to him is what he said as it was given to him, for two nights (day-7: "she had been here ONE MINUTE")', () => {
+    for (const who of ROSTER.keys()) {
+      const { said, heard } = goes(who, 5, (day) => [stands(1, 'Nettle', { dress: '', calls: 'Bramble' }, day - 1)])
+      expect(said.slice(0, 2)).toEqual([carerTakes(who, pen(1, 'Nettle')), carerTakes(who, pen(1, 'Nettle'))])
+      expect(heard[0]).toMatchObject({ line: 'none', day: 3 })
+    }
+    // Met on his way he speaks of what does not need it.
+    expect(goes(REYES, 1, () => [stands(1, 'Nettle', {}, 0)], {}, [], null).heard.map((h) => h.line)).toEqual(['3'])
+    // After the night it was somebody else's till then: nothing is said of it at all.
+    expect(goes(REYES, 1, () => [stands(1, 'Nettle', {}, 0)], { after: { speaks: true, lost: [DANA], theirs: () => 'Nettle' } }).said).toEqual([''])
+  })
   it('has the glasses found the day after they were lost, at the soonest, and never without', () => {
     const { heard } = goes(MARSH, 10, () => [stands(1, 'Moss')]), day = (line: string) => heard.find((h) => h.line === line)!.day
     expect(day('4')).toBeGreaterThan(day('3'))
@@ -69,8 +83,33 @@ describe('a second thing, and a third', () => {
   })
 })
 
+describe('what a sentence says of time is so', () => {
+  /** Nights an animal has to have been with him, or the thing to have stood there, before he says each of these: every sentence of an animal that speaks of time, by whose it is. */
+  const TIMES: Readonly<Record<string, number>> = {
+    '0.4': 2, '1.1': 2, '1.2': 2, '1.4': 4, '1.7': 2, '2.8': 2, '3.2': 2, '4.1': 2, '4.4': 5, '4.7': 5, '5.7': 2,
+    '0.dress': 1, '0.walk': 1, '0.moved': 1, '1.painted': 1, '1.plate': 1, '1.calls': 1, '1.moved': 1, '2.dress': 1, '2.walk': 1, '2.moved': 1, '3.walk': 1, '3.calls': 1, '3.moved': 1,
+    '4.dress': 1, '4.walk': 3, '4.painted': 1, '4.plate': 4, '4.egg': 1, '4.moved': 1, '5.painted': 1, '5.plate': 4, '5.walk': 1, '5.moved': 1, '2.painted': 2,
+  }
+  const x = { a: 'Moss', b: 'Juniper', w: 'Come and see' }, OF_TIME = /\b(now|today|morning|days?|again|twice|always|every|since|week|minute|by heart|often|never|once|before|old|dark|just|new|then|at \d)\b/i
+  it('and none of them is without its nights', () => {
+    THREADS.forEach((own, who) => own.forEach((l) => { if (l.a && OF_TIME.test(l.says('Moss'))) expect(TIMES[`${who}.${l.id}`], l.says('Moss')).toBeGreaterThanOrEqual(2) }))
+    // "I took one", "I go round by her walk now": what is new to them has stood there for a night at the least, whatever it says.
+    for (const who of ROSTER.keys()) for (const d of Object.keys(ANSWERS[0]!) as Deed[]) expect(goes(who, 1, () => [stands(1, 'Moss', { [d]: 'x' }, 9, 0)], {}, [{ who, line: 'none', day: 0 }]).heard.at(-1)!.line, ANSWERS[who]![d](x)).not.toBe(d)
+  })
+  for (const [key, nights] of Object.entries(TIMES)) {
+    const [w, line] = key.split('.') as [string, string], who = Number(w), l = THREADS[who]!.find((t) => t.id === line)
+    it(`${ROSTER[who]}: ${l ? l.says('Moss') : ANSWERS[who]![line as Deed](x)}`, () => {
+      // Everything else he has to say has been said.
+      const heard: readonly Heard[] = [{ who, line: 'none', day: 0 }, ...THREADS[who]!.filter((t) => t.id !== line).map((t) => ({ who, line: t.id, day: 0 }))]
+      const on = (n: number) => goes(who, 1, () => [l ? stands(1, 'Moss', {}, n) : stands(1, 'Moss', { [line]: 'Juniper' }, 9, n)], {}, heard).heard.at(-1)!.line
+      expect(on(nights - 1)).not.toBe(line)
+      expect(on(nights)).toBe(line)
+    })
+  }
+})
+
 describe('Lindqvist\'s daughter', () => {
-  const heard: readonly Heard[] = THREADS[LINDQVIST]!.slice(0, 8).map((l, i) => ({ who: LINDQVIST, line: l.id, day: i })), t: Talk = { heard, day: 8, hour: 9, of: () => [stands(1, 'Moss')] }
+  const heard: readonly Heard[] = [{ who: LINDQVIST, line: 'none', day: -1 }, ...THREADS[LINDQVIST]!.slice(0, 8).map((l, i) => ({ who: LINDQVIST, line: l.id, day: i }))], t: Talk = { heard, day: 8, hour: 9, of: () => [stands(1, 'Moss')] }
   it('is there for one forenoon, the day after he has said so, and he says that she came once she has been', () => {
     expect(visitOn(heard)).toBe(8)
     expect([7, 8, 11.9, 12].map((hour) => visitNow({ ...t, hour }))).toEqual([false, true, true, false])
@@ -85,7 +124,7 @@ describe('Lindqvist\'s daughter', () => {
 })
 
 describe('after the night', () => {
-  const all: readonly Heard[] = THREADS.flatMap((own, who) => own.map((l) => ({ who, line: l.id, day: 0 })))
+  const all: readonly Heard[] = THREADS.flatMap((own, who) => [{ who, line: 'none', day: 0 }, ...own.map((l) => ({ who, line: l.id, day: 0 }))])
   const night = (lost: readonly number[]): Partial<Talk> => ({ after: { speaks: true, lost, theirs: (who) => (lost.includes(who) ? 'Fennel' : null) } })
   it('has no second half without the first', () => {
     for (const l of AFTER) {
@@ -148,8 +187,17 @@ describe('in the zoo', () => {
   }, 60_000)
   it('it was moved when it stands elsewhere than when he last spoke of it', () => {
     const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), p = run.park.pens.find((q) => q.carer !== undefined)!
-    const did = (at: number) => { run.heard = [{ who: p.carer!, line: 'none', day: 0, on: 'zoo', pen: p.id, at }]; return zooTalk(run).of(p.carer!).find((s) => s.pen.id === p.id)!.did }
-    expect(did(p.corner)).not.toHaveProperty('moved')
-    expect(did(p.corner + 1)).toHaveProperty('moved')
+    const from = (at: number) => { run.heard = [{ who: p.carer!, line: 'none', day: 0, on: 'zoo', pen: p.id, at }]; return zooTalk(run).of(p.carer!).find((s) => s.pen.id === p.id)!.did }
+    expect(from(p.corner)).not.toHaveProperty('moved')
+    expect(from(p.corner + 1)).toHaveProperty('moved')
+  }, 60_000)
+  it('counts the nights from the day it was given to him, and from the day of the coat, the look and the plate', () => {
+    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), day = run.park.day, p = run.park.pens[0]!, who = (p.carer! + 1) % 6
+    const of = (): Stands => zooTalk(run).of(who).find((s) => s.pen.id === p.id)!
+    for (const action of [{ type: 'carer', id: p.id, who }, { type: 'paint', id: p.id, coat: 'gold' }, { type: 'dress', id: p.id, look: { fence: 0, ground: 5, plants: 0, sign: 0 } }] as const) expect(enter(run, { tick: run.tick, kind: 'act', action }), action.type).toBe(true)
+    expect(of()).toMatchObject({ nights: 0, did: { painted: { nights: 0 }, dress: { nights: 0 } } })
+    while (runs(run) && run.park.day < day + 2) tickRun(run)
+    expect(of()).toMatchObject({ nights: 2, did: { painted: { nights: 2 }, dress: { nights: 2 } } })
+    expect(openZoo(keepZoo({ run, fight: undefined, entries: null }))!.run.park.pens[0]!.lately).toEqual({ carer: day, look: day, coat: day })
   }, 60_000)
 })

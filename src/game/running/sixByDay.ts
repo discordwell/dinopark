@@ -250,7 +250,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       if (!g) return out
       const prop = (p: Prop, at: Place): void => {
         const s = Math.sin(at.facing), c = Math.cos(at.facing), l = p.left * size, f = p.fore * size
-        out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: at.facing + (p.turn ?? 0), clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none' })
+        out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: p.turn === undefined ? at.facing : TO_VIEW + p.turn, clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none' })
       }
       for (const [who, m] of men) {
         const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane

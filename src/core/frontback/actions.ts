@@ -586,7 +586,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const coat = action.coat.trim() || bornCoat(pen.genes)
       if (coat === pen.coat) return refuse({ code: 'same' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => { if (p.id !== pen.id) return p; const { coat: _, ...bare } = p; return coat === undefined ? bare : { ...bare, coat } })
+      draft.pens = draft.pens.map((p) => { if (p.id !== pen.id) return p; const { coat: _, ...bare } = p, lately = { ...p.lately, coat: park.day }; return coat === undefined ? { ...bare, lately } : { ...bare, coat, lately } })
       return finish(draft, 0, NONE)
     }
     case 'carer': {
@@ -594,7 +594,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!pen || ROSTER[action.who] === undefined) return refuse({ code: 'unknown', id: action.id })
       if (pen.carer === action.who) return refuse({ code: 'same' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, carer: action.who } : p))
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, carer: action.who, lately: { ...p.lately, carer: park.day } } : p))
       return finish(draft, 0, NONE)
     }
     case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, 'line') })
@@ -655,8 +655,8 @@ function rule(park: FbPark, action: Action): Outcome {
       const on = park.decor?.find((p) => p.id === action.id), text = action.text.replace(/\s+/g, ' ').trim().slice(0, PLATE_MAX)
       if (!on || !PLATES.has(on.kind)) return refuse({ code: 'unknown', id: action.id })
       if ((on.plate ?? '') === text) return refuse({ code: 'same' })
-      const { plate: _, ...bare } = on
-      return { ok: true, park: { ...park, decor: park.decor!.map((p) => (p === on ? (text ? { ...bare, plate: text } : bare) : p)) }, priceM: 0, laid: NONE }
+      const { plate: _, plated: _d, ...bare } = on
+      return { ok: true, park: { ...park, decor: park.decor!.map((p) => (p === on ? (text ? { ...bare, plate: text, plated: park.day } : bare) : p)) }, priceM: 0, laid: NONE }
     }
     case 'wood': {
       const of = action.ahead ? park.ahead?.find((a) => a.key === action.id) : park.pens.find((p) => p.id === action.id)
@@ -680,7 +680,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const draft = draftOf(park)
       const chosen = Object.fromEntries(WALK_PIECES.flatMap((p) => { const n = walk?.[p]; return n === undefined ? [] : [[p, n]] }))
       const look: PenLook = { fence, ground, plants, sign, ...(walk ? { walk: { ...chosen, day: was.walk?.day ?? park.day } } : {}) }
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look } : p))
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look, ...(was.ground === ground ? {} : { lately: { ...p.lately, look: park.day } }) } : p))
       const backM = was.walk && !walk ? WALK.priceM * (was.walk.day === park.day ? 1 : SCENERY_SELLS) : 0
       return finish(draft, (walk && !was.walk ? WALK.priceM : 0) - backM, NONE)
     }

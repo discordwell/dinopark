@@ -9,10 +9,16 @@
 import type { Heard } from '../running/keeperTalk.ts'
 import { hasHeard } from '../running/keeperTalk.ts'
 
-/** One of a thread. `a`: it names his animal, and is not said while he has none. `after`: never without that one before it. */
-interface Said { readonly id: string; readonly says: (a: string) => string; readonly a?: true; readonly after?: string }
+/**
+ * D316 (day-7, of an animal bought a minute before: "'Nettle knows my step by now.' A lovely sentence, but she had been here ONE MINUTE"): until an animal has been so many nights with its keeper he says of it what
+ * he said as it was given to him, and nothing else. Where a sentence supposes more, it says so itself (`nights`), and where it is of something the player did, how long ago that has to be (`SINCE`).
+ */
+export const NIGHTS = 2
+
+/** One of a thread. `a`: it names his animal, and is not said while he has none that has been with him for `nights`. `after`: never without that one before it. */
+interface Said { readonly id: string; readonly says: (a: string) => string; readonly a?: true; readonly nights?: number; readonly after?: string }
 const plain = (id: string, text: string, after?: string): Said => ({ id, says: () => text, ...(after ? { after } : {}) })
-const named = (id: string, says: (a: string) => string, after?: string): Said => ({ id, says, a: true, ...(after ? { after } : {}) })
+const named = (id: string, says: (a: string) => string, nights: number = NIGHTS): Said => ({ id, says, a: true, nights })
 
 export const THREADS: readonly (readonly Said[])[] = [
   // Okafor: what he cooks, and for whom.
@@ -32,7 +38,7 @@ export const THREADS: readonly (readonly Said[])[] = [
     named('1', (a) => `I asked ${a} about the weather this morning. It looked up. That could be a yes.`),
     named('2', (a) => `${a} sneezed while I was talking. Marsh says that is not an answer. Marsh was not there.`),
     plain('3', 'I have brought my mouth organ. Perhaps it was the wrong language all along.'),
-    named('4', (a) => `I know three tunes. ${a} leaves at the second. So we skip the second now.`),
+    { ...named('4', (a) => `I know three tunes. ${a} leaves at the second. So we skip the second now.`, 4), after: '3' },
     plain('5', 'Dana has asked me to learn a fourth tune. Dana was at the other end of the lane.'),
     plain('6', 'At home nobody said a word at supper. I told it all to the dog.'),
     named('7', (a) => `I played the low note, only that. ${a} put its head up and went hm. I swear to you. Hm.`),
@@ -67,10 +73,10 @@ export const THREADS: readonly (readonly Said[])[] = [
     named('1', (a) => `I lay out a patience while I wait. ${a} looks at the cards and not at me. That is how it begins.`),
     plain('2', 'There was a tin on my stool again. I have never seen who brings it. I wash it well.'),
     plain('3', 'Marsh says that I cheat at patience. Somebody has to win.'),
-    named('4', (a) => `${a} is four steps nearer than on the first day. I have not moved.`),
+    named('4', (a) => `${a} is four steps nearer than on the first day. I have not moved.`, 5),
     plain('5', 'Lindqvist is learning cards from me. He holds them so that I can see them.'),
     plain('6', 'I waited two years for a letter once. An afternoon is nothing.'),
-    named('7', (a) => `${a} put its nose on the knave of hearts today. I have not wiped it off.`),
+    named('7', (a) => `${a} put its nose on the knave of hearts today. I have not wiped it off.`, 5),
     plain('8', 'The patience came out today, all by itself. I looked round, and nobody had seen it.'),
     plain('9', 'You can sit here too, if you like. There is nothing to do.'),
   ],
@@ -176,6 +182,10 @@ export const ANSWERS: readonly Answers[] = [
   },
 ]
 
+/** Nights since the player did it before it is answered: one, for each of these speaks of how it has been since; more where he has had it before his eyes again and again. */
+export const SINCE = { least: 1, longer: { 2: { painted: 2 }, 4: { plate: 4, walk: 3 }, 5: { plate: 4 } } as Readonly<Partial<Record<number, Readonly<Partial<Record<Deed, number>>>>>> } as const
+export const nightsSince = (who: number, deed: Deed): number => SINCE.longer[who]?.[deed] ?? SINCE.least
+
 /** One of a sentence's first halves: whose, and which of his thread or his answers. */
 type Half = readonly [who: number, line: string]
 const [OKAFOR, REYES, DANA, MARSH, ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
@@ -212,9 +222,9 @@ export const AFTER: readonly After[] = [
 /** An after-line as it is kept: apart from the threads' numbers and the answers' names. */
 export const afterId = (l: Pick<After, 'id'>): string => `after.${l.id}`
 
-/** The next of his thread; `a`: whether he has an animal to speak of. */
-export const nextOf = (heard: readonly Heard[], who: number, a: boolean): Said | undefined =>
-  THREADS[who]!.find((l) => !hasHeard(heard, who, l.id) && (a || !l.a) && (l.after === undefined || hasHeard(heard, who, l.after)))
+/** The next of his thread; `nights`: how many the animal he would speak of has been with him, -1 where he has none. */
+export const nextOf = (heard: readonly Heard[], who: number, nights: number): Said | undefined =>
+  THREADS[who]!.find((l) => !hasHeard(heard, who, l.id) && (!l.a || nights >= (l.nights ?? NIGHTS)) && (l.after === undefined || hasHeard(heard, who, l.after)))
 
 /**
  * The next that he has to say after the night: of himself and of the others turn about. `lost`: who did not come back; `theirs`: an animal that was that one's and is here still, by its name.

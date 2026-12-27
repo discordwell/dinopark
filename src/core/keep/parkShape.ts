@@ -37,12 +37,12 @@ export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on)
 const pen = thing<FbPen>({
   thatNight: maybe(thing<NonNullable<FbPen['thatNight']>>({ day: num, out: flag, met: flag, held: flag, struck: flag })),
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
+  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), lately: maybe(thing<NonNullable<FbPen['lately']>>({ carer: maybe(num), look: maybe(num), coat: maybe(num) })), had: maybe(list(had)), stands: maybe(num), knows: flag,
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag,
+  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), plated: maybe(num), came: flag,
 })
 
 /** What a piece is given back for when it cannot stay: all of its price. */
