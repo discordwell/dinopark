@@ -1056,7 +1056,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         const { card } = s
         // The notice says why the year is worth playing, too (play-run-2: "Keep earning for what?").
         // The Ministry's: the town's paper had one of his on its first page, and that is pinned to it (R411). Its words are the owner's and stay as they are.
-        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${closingLine(run.park)}` : card.text, card.id === 'clock' ? paper.pinned(run) : ''), seconds: 14, slows: true, shown: () => {
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${closingLine(run.park)}` : [card.text, card.beside].filter(Boolean).join(' '), card.id === 'clock' ? paper.pinned(run) : ''), seconds: 14, slows: true, shown: () => {
           sound?.play(card.id === 'goodNews' ? 'move.good' : card.id === 'badNews' ? 'move.bad' : card.id === 'resorts' ? 'move.island' : 'move.clock')
           if (card.id !== 'clock') return
           closingShown = true

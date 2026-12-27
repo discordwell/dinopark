@@ -51,7 +51,9 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
-export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.' } as const
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Nobody wants anything today. Build what you like.', waitsSays: 'More post in the morning.',
+  /** Before the first of them has a place (R421). */
+  cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
   met: (paid) => `${paid}. More post in the morning.`,
@@ -388,6 +390,8 @@ export const SAY = {
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
 
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
+  /** The money's panel on the first day, till what a day costs has stood in his way (R421): a press shows all of it. */
+  dayCosts: 'What a day costs',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',

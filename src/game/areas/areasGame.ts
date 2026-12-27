@@ -130,10 +130,11 @@ import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS } from '../../core/view/ownDayView.ts'
 import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
-import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
+import { footOf, footSmall, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { postComes, townNote } from './townPost.ts'
+import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.ts'
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
@@ -160,7 +161,7 @@ import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
-import { animalOf, askOf, calendarOf, senderOf, threatOf, wellAt, whyOf } from './isleView.ts'
+import { animalOf, askOf, calendarOf, cameStrip, senderOf, threatOf, wellAt, whyOf } from './isleView.ts'
 
 export interface AreasStart {
   readonly seed: number
@@ -238,8 +239,6 @@ const ASKS_SHARE = 0.15
 const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a.nursery.corner + W + 1 : cellOf(14, 9))
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
-/** Seconds on the island after which its first letter comes whatever is in the hand. */
-const GREETS = 25
 const NOBODY_RIDES: UiModel['riding'] = new Map()
 /** Seconds money that came is held out beside the purse. */
 const PAID_SECONDS = 7
@@ -369,7 +368,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let control: ControlView | null = null
   /** An escape a reload came in the middle of, until the chair has turned to it again. */
   let unfinished = r.escape ? start.left?.fight : undefined
-  let greeted = false
+  /** The first morning with none of them set down (R421, arrival.ts), when the first of them was, and whether he has asked what a day costs. */
+  let alone = onlyThey(r.isle), firstSet: number | null = null, askedCosts = false
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
@@ -1267,7 +1267,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (doAct({ do: 'party', yes: take })) sound(take ? 'verdict.met' : 'ui.click', take ? 0.6 : 1)
     },
     other(what) {
-      if (what === 'acct') ui.account()
+      if (what === 'acct') { ui.account(); askedCosts = true }
       else if (doAct({ do: 'loan', take: what === 'borrow' })) sound('island.coin')
     },
   })
@@ -2106,8 +2106,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       scene.look(view)
       if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE * words()), t: -0.9, seconds: 2.4 }
     }
-    // The first letter comes when it has been said where we are, and not over the ground while a crate is being set down.
-    if (fresh_ && !greeted && clock > readFor(SAY.landed) + 1 && (!tool || clock > GREETS)) { greeted = true; letterUp() }
+    // The first letter comes when one of his own has its place, and not over the ground while another is being set down.
+    if (alone) {
+      if (firstSet === null && !onlyThey(r.isle)) firstSet = clock
+      if (clock > ARRIVAL.waits || (firstSet !== null && !tool && clock > firstSet + ARRIVAL.after)) { alone = false; letterUp() }
+    }
     const life = runClock(seconds)
     if (done && (done.tick !== r.tick || done.isle !== r.isle)) { backFor -= seconds; done = backFor > 0 && !r.escape ? goneOn(done, r.isle, r.tick) : null }
     news()
@@ -2285,22 +2288,26 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
-    if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else hint(read) }
+    if (!alone && !line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else hint(read) }
     { const m = r.escape || control ? null : own.up(); ownCard.frame(m, m && m.kind !== 'egg' ? (m.kind === 'grown' ? breed.grown : breed.young)(m.species, m.genes, m.coat) : null, EGG) }
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
     if (paid.length && paidTo === 0) paidTo = clock + PAID_SECONDS
     else if (paid.length && clock >= paidTo) { paid.shift(); paidTo = 0 }
-    const { strip, ask } = askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
+    // On the first morning they are all there is; what a day costs and the rooms come forward as they stand in his way (R421).
+    const bills = billsNext(r), way = inTheWay(isle, read, bills), rooms = tellsRooms(isle, way), whyNow = whyOf(r, tooSafe), days = calendarOf(r)
+    const { strip, ask } = alone ? { strip: cameStrip(isle), ask: null } : askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
     hud.frame({
-      strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r, tooSafe), counted: isle.guests,
+      strip, ask, shut: null, calendar: alone ? days.map((d) => ({ ...d, due: null })) : days, today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: dayNamed(r.tick), month: null, speed: paused ? -1 : speed, closing: null, offer: control || r.escape || r.cut || hushed ? null : stoneOffer(isle) ?? partyOffer(isle), lastDay: control || r.escape || r.cut ? null : ownDay.line(), landing: null, came: paid[0] ?? null,
-      stampedNow: null, foot: footOf(isle, read, billsNext(r), r.inM),
+      stampedNow: null, foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read, bills, r.inM) : footSmall(),
     }, seconds)
     // Under the letter's button, while one is up.
     const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom))) + (hud.empty() ? 0 : 16)
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
-    const wishes: Ask[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h), at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
+    // The hotel's manager, who asks for a resort, waits as his word does (hint): till they are all out of their crates, or somebody finds no room.
+    const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
+    const wishes: Ask[] = HEARTS.flatMap((h) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     const model: UiModel = {
       isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
@@ -2309,7 +2316,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
+      alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, party: partyRow(isle), riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     ui.draw(model)

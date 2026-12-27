@@ -93,8 +93,8 @@ export function openMove(root: HTMLElement,
   const back = onBack ? `<button class="back" data-back="1">${esc(T.back)}</button>` : ''
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {
-    const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
-    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
+    const { text, print, head, beside } = 'card' in s ? s.card : { ...s.chat, head: null, beside: undefined }
+    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p>${beside ? `<p>${esc(beside)}</p>` : ''}<div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
   const last = `<div class="card ${photo ? 'pair' : ''}" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     <div class="told">${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
