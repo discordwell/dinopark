@@ -378,7 +378,7 @@ await driveBuild(3000, async (page, url) => {
     const ridesOf = (p: Pick<FbPark, 'coasters' | 'lines'>): string[] => [...(p.coasters ?? []).map((c) => `coaster:${c.id}`), ...(p.lines ?? []).map((l) => `line:${l.id}`)]
     const settingsToo = async (): Promise<string> => { await page.goto(url('index.html')); await page.locator('.plate').waitFor(); await press('.plate [data-c=settings]'); await page.locator('.set').waitFor(); const w = await words(); await press('.set [data-a=close]'); return w }
 
-    const ridden = playRunning(SEED, 'careful', { leaves: true, lines: 'good', coasters: 'good' }), inZoo = ridden.run.park
+    const ridden = playRunning(SEED, 'careful', { days: 10, lines: 'good', coasters: 'good' }), inZoo = ridden.run.park
     await lay(stands({ at: 'zoo', zoo: keepZoo(zooOf({ seed: SEED, endsAt: 3, entries: ridden.entries, tick: ridden.run.tick - 40 })) }))
     let all = await settingsToo()
     await goOn(/The zoo/)
