@@ -26,10 +26,11 @@ export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'a
 }
 
 /** Whose animal an actor is: of the pen it lived in, itself or its pair. */
-function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
-  const a = b.actors.find((x) => (x.id as number) === id)
-  const pack = a === undefined ? null : packOf(a)
-  return a === undefined ? null : ((a.pen ?? (pack === null ? null : (pensOfPacks(level).get(pack) ?? null))) as number | null)
+export function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
+  const a = b.actors.find((x) => (x.id as number) === id), its = a === undefined ? null : packOf(a), pack = its === null ? undefined : level.packs.find((p) => p.id === its)
+  // R427: of a pair that is told apart it is the one that leads it, and not whoever goes with it.
+  if (pack?.who !== undefined && b.actors.some((x) => packOf(x) === pack.id && x.id < a!.id)) return null
+  return a === undefined ? null : ((a.pen ?? (its === null ? null : (pensOfPacks(level).get(its) ?? null))) as number | null)
 }
 /** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
 export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, ...rest } = j; return rest }
