@@ -84,6 +84,8 @@ export const ROOM = {
 
 /** The keeper's gate in each pen's fence (09 rule 2). */
 export const KEEPER_GATE = {
+  /** 541 (2026-12-27, far-11: "pushed at it 2 s, it did not give at all though it hangs in a frame"): shut, its leaf gives so far to one who walks into it, radians, and shakes on its latch by so much at first. */
+  gives: { radians: 0.05, shakes: 0.028, reachMetres: 0.75 },
   /** [art] gate.wicket's man-sized leaf in its 8 m bay (art/rooms a0f70f61): the gap in the fence it shuts. Undo: any under the bay. */
   widthMetres: 1.6,
   /** [guess] E within this many metres of its middle, either side, puts you through it, a step past it. Undo: any. */
@@ -136,6 +138,8 @@ export const ROOM_LOOK = {
   hatchLampBack: 1.05,
   /** 542: and so far aside, at the corner of its block: behind the hinge it stood in the lid's way, which never came to its height for it. */
   hatchLampAside: 1.5,
+  /** 547: the kettle on its glowing plate, where a room has one, sings a little: every so many seconds, so loud, heard so far, metres. */
+  kettle: { everySeconds: 2.15, volume: 0.22, metres: 9 },
   hatchLampPower: 4.6,
   hatchLitMetres: 3,
   lampColour: 0xf4f8ff,

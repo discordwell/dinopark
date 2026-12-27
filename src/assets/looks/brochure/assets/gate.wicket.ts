@@ -79,7 +79,8 @@ export default define('gate.wicket', (press, variant) => {
     door.visible = !fold.visible
     door.position.set(-0.83, 0, 0)
     const swing = root.userData.swing === -1 ? -1 : 1
-    door.rotation.y = clip === 'open' ? -swing * 1.68 * ease(clamp(t / 0.6)) : 0
+    // 541: shut, it gives in its frame as far as its latch lets it, `t` radians.
+    door.rotation.y = -swing * (clip === 'open' ? 1.68 * ease(clamp(t / 0.6)) : clip === 'closed' ? t : 0)
   })
   a.setPose('closed', 0)
   if (press.night)

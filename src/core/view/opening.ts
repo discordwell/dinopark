@@ -606,9 +606,7 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
 }
 
 /** How far the leaf stands off its frame, radians, as opening.door.ts swings it: shut as far as `shut`, and shaking for `blow` seconds since what is behind it threw itself at it. */
-const leafAngle = (shut: number, blow = 0): number => (1 - smooth01(shut)) * ((DOOR_WHEEL.openDegrees * Math.PI) / 180) + (shut >= 1 ? 0.035 * exact.sin(blow * 47) * dies(3 * blow) : 0)
-/** e to the minus `t`, by products alone, whose bits are the same on every machine. */
-const dies = (t: number): number => { let k = Math.max(0, 1 - t / 64); for (let i = 0; i < 6; i++) k *= k; return k }
+const leafAngle = (shut: number, blow = 0): number => (1 - smooth01(shut)) * ((DOOR_WHEEL.openDegrees * Math.PI) / 180) + (shut >= 1 ? 0.035 * exact.sin(blow * 47) * exact.dies(3 * blow) : 0)
 /** The way across the door's wheel, before him. */
 export const doorAcross = (level: BreachLevel, o: OpeningState, yaw: number): Vec3 => acrossWheel(setFacing(level) + leafAngle(leafOf(o)), yaw)
 

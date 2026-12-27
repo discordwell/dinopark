@@ -18,7 +18,7 @@ import type { RoomUsable } from '../breach/usable.ts'
 import { fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
+import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, atLeaf, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { BOLT_AREAS } from '../data/journey.ts'
@@ -33,7 +33,7 @@ import { HALL_SOUND } from '../data/hallSound.ts'
 import { add, distance, forward, length, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { acrossWheel } from './acrossWheel.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { breathes } from './roomDress.ts'
+import { breathes, DRESSES } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
@@ -233,11 +233,18 @@ function hatchOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNi
 
 /** R402: in an area with a way of its own the lanterns of its pens' gates are out: their hatches are on the map, for whoever looks for them (gate.wicket). */
 const WICKET_DARK = 1000
+/** 541: how far a shut keepers' gate gives in its frame while he walks into it, radians: to its latch, shaking on it at first (KEEPER_GATE.gives). */
+export function leafGives(b: Pick<BreachState, 'player'>, h: Pick<RoomHatch, 'gate'>): number {
+  const { stoppedMetres, at, underground } = b.player, G = KEEPER_GATE.gives
+  if (stoppedMetres === undefined || underground !== null || !atLeaf(h.gate, at)) return 0
+  const t = stoppedMetres / PLAYER.walk
+  return G.radians * (1 - exact.dies(9 * t)) + G.shakes * exact.sin(41 * t) * exact.dies(4 * t)
+}
 /** A keeper's gate in its fence. */
 function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNight, i: number, key: string): EntityView {
   const swung = night.gates[i]
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
-  const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: 0 }
+  const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: leafGives(b, h) }
   // At the foot of a sunk pen's wall, on the level of the lane that comes to it.
   return entity(`${key}:wicket:${i}`, ART.wicket, at3(h.gate.at, groundAt(level, h.gate.outside)), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null ? 0 : WICKET_DARK), ...gate })
 }
@@ -487,6 +494,9 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
   }
   // R354: an area's own hall, and what happens in its tunnels.
   out.push(...(still ? [] : hallMoments(level, b, room, seconds, FLOOR_Y)), ...tunnelMoments(level, b, room, FLOOR_Y, still), ...trolleyMoments(level, b, room, seconds), ...sirenMoments(level, b, room, FLOOR_Y))
+  // 547 (2026-12-27, far-11: "kettle silent" on a glowing plate): the bench that has one is the first dress's (keeper.bench).
+  const bench = furnitureOf(room).find((f) => f.kind === 'bench'), pot = ROOM_LOOK.kettle
+  if (!still && bench !== undefined && DRESSES.indexOf(dressOf(level, room)) === 0 && distance(bench.at, p) < pot.metres) every('room:kettle', pot.everySeconds, 0.4, () => ({ sound: 'still.kettle', at: at3(bench.at, FLOOR_Y + 1), volume: pot.volume }))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
   if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }

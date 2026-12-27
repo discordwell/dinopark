@@ -52,6 +52,7 @@ import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
 import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
@@ -199,7 +200,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
-  const blocker = walled ? 'penWall' : stop.blocker
+  // 541: and a keepers' gate in its fence as what hangs there.
+  const blocker = walled ? 'penWall' : stop.bump === 'solid' && hatchesOf(level).some((x) => x.h.hold !== 'out' && atLeaf(x.h.gate, player.at)) ? 'penGate' : stop.blocker
   if (climbs(level, before, player)) events.push({ kind: 'climbs' })
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player

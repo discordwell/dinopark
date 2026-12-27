@@ -345,6 +345,12 @@ export function penSquare(cells: readonly SiteCell[], m: number): Bounds {
 export interface HatchAt { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch }
 
 const hatches = new WeakMap<readonly ZoneRoom[], HatchAt[]>()
+/** Whether one who stands at `p` stands against the leaf of a keepers' gate. */
+export function atLeaf(gate: ZoneHatch['gate'], p: Vec2): boolean {
+  const d = sub(p, gate.at), out = forward(gate.facing)
+  return Math.abs(dot(d, out)) < KEEPER_GATE.gives.reachMetres && Math.abs(d.x * out.z - d.z * out.x) < KEEPER_GATE.widthMetres / 2
+}
+
 /** Every hatch of the night's zones. */
 export function hatchesOf(level: Pick<BreachLevel, 'rooms'>): readonly HatchAt[] {
   if (level.rooms === undefined) return []
