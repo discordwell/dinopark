@@ -58,8 +58,8 @@ it('a deep voice near a house is named, with the rooms it empties and how far wo
     expect(r.rooms + r.emptied.noise + r.emptied.voice).toBe(r.beds)
     expect(card(isle)).toContain(SAY_ROOMS.voice('Rook', 6))
     // Two causes in one house, and the greater of them is the one named over the strip.
-    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('the planes are too loud for the hotel at the landing')
-    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toContain('Rook is too loud for the hotel at the landing')
+    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('planes too loud for the hotel at the landing')
+    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toContain('Rook too loud for the hotel at the landing')
   }
   expect([...said].sort()).toEqual([false, true])
 })

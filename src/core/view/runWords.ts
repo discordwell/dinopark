@@ -392,7 +392,7 @@ export const YARD_FIRST = (animal: string, reach: number): string => `A ${animal
 /** The advisor's needs that spoke of the day's button, on a clock that runs. The rest are fbWords.ts's. */
 export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
   save: 'Save up: the gate pays as they come in.',
-  open: 'That should do: let them come.',
+  open: 'Enough for this letter: let them come.',
 }
 /** Nothing more fits: land only while some is for sale (R328: nothing he says cannot be done). */
 export const NO_ROOM = (landForSale: boolean): string => `No room left here: move a pen, or ${landForSale ? 'buy the land next door' : 'sell one'}.`
@@ -533,7 +533,7 @@ export const PASS = { button: 'On to next month', brought: (guests: number, mont
 
 /** A letter that lies there, not opened (R308): on the strip. */
 export const SEALED = {
-  says: 'A letter: it asks nothing until you open it.',
+  says: 'It asks nothing until you open it.',
   open: 'Open',
 } as const
 /** A morning that brings no letter, once the zoo's last ask is met: the strip, with the best day there has been. */
