@@ -114,7 +114,8 @@ export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable |
     if (n.phase === 'runs') {
       const his = n.his === true, of = { round: his ? c.ride : c.round }, long = roundSeconds(c, his), [at, was] = [goneBy(of, into), goneBy(of, into - TICK_SECONDS)]
       // Over a crest: from there on it falls.
-      if (onRails(c, was).climbs > -0.04 && onRails(c, at).climbs <= -0.04) say('falls', at)
+      // R438: of the largest, with him in it, he hears nothing first (seatView.ts seatMoments).
+      if (onRails(c, was).climbs > -0.04 && onRails(c, at).climbs <= -0.04 && !(his && c.falls.metres >= S.sky.falls && Math.abs(at - c.falls.m) < 16)) say('falls', at)
       if (now === (n.since as number) + Math.round((long - S.brakes) * TICK_HZ)) say('brakes', at)
       if (into >= long) {
         say('stands', at)

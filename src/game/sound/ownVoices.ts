@@ -266,8 +266,8 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'train.sits': (s) => { const i = into(s, T.sits.level); hiss(i, 0.2, 0.35, 900); thud(i, 88, 52, 0.18, 0.9); creak(later(i, 0.05), [148, 196], 0.4, 0.3); for (let k = 0; k < T.bar.teeth; k++) clang(later(i, 0.06 + (k * T.bar.over) / T.bar.teeth), T.bar.hz * (1 + k * 0.03), 0.045, 0.45 + k * 0.07) },
   // Its latch, which he feels.
   'train.bar': (s) => { const i = into(s, T.bar.level); clang(i, T.bar.hz * 0.42, 0.24, 1); thud(i, 118, 56, 0.16, 1) },
-  // Nothing: the engine takes the world away for it (engine.ts).
-  'train.still': () => {},
+  // The dog falls off the chain, and then nothing: the engine takes the world away for it (engine.ts).
+  'train.still': (s) => { const i = into(s, T.still.level); clang(i, 190, 0.3, 0.7); thud(i, 120, 60, 0.12, 0.8) },
   'train.down': (s) => down(into(s, T.down.level)),
   'train.snaps': (s) => { const i = into(s, T.snaps.level); clang(i, 940, 0.03, 0.8); clang(later(i, 0.014), 1420, 0.025, 0.7); thud(i, 210, 90, 0.07, 0.9); hiss(later(i, 0.05), 0.4, 0.7, 700) },
   'pane.struck': (s) => paneStruck(into(s, GLASS_SOUND.level.struck)),

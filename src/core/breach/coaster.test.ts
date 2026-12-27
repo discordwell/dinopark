@@ -55,10 +55,10 @@ const only = (at: ReadonlyMap<PackId, Vec2>) => (b: BreachState): BreachState =>
   return { ...rest, at: { x: to.x + (k % 2) * 1.5, z: to.z } }
 }) })
 const goes = (from: Played, ticks: number, use = false): Played => { let p = from; for (let k = 0; k < ticks; k++) p = tick(p, { ...IDLE_INPUT, use }); return p }
-/** The brake let off, and him out of the way of what comes. */
+/** The brake let off, its bell rung (R438), and him out of the way of what comes. */
 function letOff(start: Played): Played {
   let p = start
-  for (let k = 0; k < 8 * TICK_HZ && train(p).phase === 'stands'; k++) p = tick(p, { ...IDLE_INPUT, use: true })
+  for (let k = 0; k < 20 * TICK_HZ && train(p).phase !== 'runs'; k++) p = tick(p, { ...IDLE_INPUT, use: train(p).phase === 'stands' })
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...you(p), at: openingPoint(level, { u: 0, v: -4 }), feet: 0 } } } }
 }
 const said = (p: Played): string[] => eventsOf(p, 'coaster').map((e) => e.what)
@@ -95,11 +95,16 @@ test('the brake takes both hands; the train goes round once, empty, and stands a
   // Let go half way, it springs back.
   expect(train(goes(goes(start, TICK_HZ, true), 3 * TICK_HZ)).pull).toBeUndefined()
   let p = goes(start, 5 * TICK_HZ, true)
+  // R438: its bell first, for some ten seconds.
+  expect(train(p).phase).toBe('rings')
+  p = goes(p, 7 * TICK_HZ)
+  expect(train(p).phase).toBe('rings')
+  p = goes(p, 3 * TICK_HZ)
   expect(train(p).phase).toBe('runs')
   let most = 0
   for (let k = 0; k < (roundSeconds(c) + 2) * TICK_HZ && train(p).phase === 'runs'; k++) { const was = front(p); p = tick(p, IDLE_INPUT); if (train(p).phase === 'runs') { expect(front(p)).toBeGreaterThanOrEqual(was); most = Math.max(most, front(p)) } }
   expect(most).toBeGreaterThan(c.long - 60)
-  expect(said(p)).toEqual(expect.arrayContaining(['off', 'goes', 'falls', 'stands']))
+  expect(said(p)).toEqual(expect.arrayContaining(['rings', 'off', 'falls', 'brakes', 'stands']))
   expect(train(p)).toMatchObject({ phase: 'fills', runs: 1 })
   // His hands find nothing at it while it fills.
   expect(usableOf(level, p.act.breach)?.kind).not.toBe('brake')
@@ -130,7 +135,10 @@ test('who ran beside it by day runs beside it by night, and waits by its stair w
 
 test('another pair that hears it looks up, and comes to where it last heard it', () => {
   const by = onRails(c, c.long * 0.3), beside = openNear(level, 'small', on(add(by, { x: -by.way.z * 24, z: by.way.x * 24 })), 12)!
-  let p = letOff(atBrake(only(new Map([[other, beside]])))), looked = false, last: Vec2 | null = null
+  const there = only(new Map([[other, beside]]))
+  // Stood there as the train goes: while its bell rang they had walked on.
+  let p = letOff(atBrake(there)), looked = false, last: Vec2 | null = null
+  p = { ...p, act: { ...p.act, breach: there(p.act.breach) } }
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); const r = mind(p, other).runs; if (r !== undefined) { expect(r.ran).toBeUndefined(); looked = true; last = r.train } }
   expect(looked).toBe(true)
   const { visits } = mind(p, other)
