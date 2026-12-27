@@ -126,7 +126,7 @@ function awayFrom({ level, park }: BreachAct): BreachAct['level'] {
 /** R434, 650: the one that somebody rode away on is not in its area: its pen stands open. */
 function riddenOff(level: BreachAct['level'], { rode, leg, areas }: Journey): BreachAct['level'] {
   if (rode === undefined || (leg.kind === 'area' ? leg.area : areas[0]) !== rode.area) return level
-  return { ...level, animals: level.animals.map((a) => ((a.pen as number) === rode.pen && a.state === 'held' ? { ...a, state: 'loose' as const, away: true as const } : a)) }
+  return { ...level, animals: level.animals.map((a) => ((a.pen as number) === rode.pen && a.state !== 'headline' ? { ...a, state: 'loose' as const, away: true as const } : a)) }
 }
 
 /** Every tick a part of him keeps, moved to the new leg's clock, which begins at nothing. */
