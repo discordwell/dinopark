@@ -1244,6 +1244,18 @@ close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths
 a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
 `src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
 
+**R433. He can feed the one who cries.** The coordinating session's (2026-12-27, `home/bottle`), reversible; it goes on from R389. A playtester who mends lifts (far-11) came down into the hatchery's hall, the best picture of its night, and stood
+before "a wall of 16 feeding bottles with teats and a hungry young one crying behind me: E does nothing. The one I minded most." Now E takes the bottle he looks at off its shelf, and there is a gap where it stood; his gun is down for as long as he
+has it. The young one hears the glass and comes, from wherever in the hall it is, out of the straw of its warm tub too. NOTHING MORE IS PRESSED: he stands still with it, and it goes out to its mouth by itself; it drinks, pushes against his hand,
+spills, some ten seconds; the bottle is empty, it wipes its head on his sleeve, and he sets the bottle down. It cries no more. It stays a step behind him, makes room when he turns, and lies down by a warm tub after a while or once he has gone; out
+of the hall it does not come. A gun's key, E at anything else and the hall's door make him put the bottle down where he stands; not fed, it goes back to its cold tub and cries there, and nobody reproaches him. The young one is somebody: the
+youngest of the player's own hatchery yard that is not grown and is no hunter, in its colours, and its name is on the label of the cold tub; where he has none there, it is of the kind there is most of, as before. In the morning the head nurse has
+one sentence, once: "Somebody has been at the bottles." It leads to that young one, and nobody explains. It knows him from then on (`Young.knows`): it comes to the rail when he looks into the yard from near, and in whatever pen it comes to it does
+what whoever knows him since the night does (R389, R429). No count, no pay, no word in the night. Undo: `bottleAt` giving null; `yardIn` giving nothing. `src/core/breach/bottleAt.ts`, `bottles.ts`, `youngOne.ts`, `hallWay.ts`,
+`src/core/data/bottles.ts`, `src/core/view/bottleView.ts`, `src/core/journey/yard.ts`; `tools/look/bottle.ts` has the pictures.
+And the same player's trolley ("22 s and four tries to get hold; a second E took me off again"): from wherever he stands within some two metres of it and looks at any of it, his hand goes to its bar, and E has him go round it to his place by himself;
+for the first two seconds on it a further E does not let go (`TROLLEY.reach`, `round`, `holds`).
+
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
 ride; they are the picture's alone and pay nothing (`src/game/running/eveningCrowd.ts`). Measured in one page: no draw call more, 45,000 triangles more (a tenth),
