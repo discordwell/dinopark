@@ -409,7 +409,13 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) { const shy = goesShy(tick, m, spot(now.loud.at)); return input.wary === true ? { ...shy, gun: { ...shy.gun!, quick: true } } : shy }
   }
 
+  const lonely_ = input.same !== undefined && AGAIN.rings.on && pair.length === 1 && pen === null && !isLone(level, m.pack) && !asleepIn && !hidden && pair[0]!.mode !== 'leap'
   if (coming) {
+    // R431: alone, and he has turned to it before it is upon him: it breaks off, out of his eyes, and waits for the next time.
+    if (lonely_ && m.leads !== undefined && input.same?.hands !== true && player.stance !== 'sprint' && pair[0]!.toldAt === undefined && distance(pair[0]!.at, player.at) > AGAIN.rings.breaks && inHisPicture(player.at, player.yaw, pair[0]!.at) && (tick as number) - (m.since as number) > ticks(0.25)) {
+      const round = goesRound(level, { ...calmed(m), sensed: here, hadYou: tick }, endNow(pair[0]!.id), here)
+      if (round !== null) return round
+    }
     const heardRun = heard !== null && (heard.s.kind === 'run' || (heard.s.kind === 'step' && m.leads !== undefined)) && Math.min(...pair.map((a) => distance(a.at, player.at))) <= P.hunt.runHeardMetres && !hidden
     if (!beyond && (best !== null || heardRun)) return { ...m, sure: 1, hadYou: tick, sensed: here, ...(heading === undefined ? {} : { heading }) }
     if ((tick as number) - ((m.hadYou ?? m.since) as number) < ticks(m.leads === undefined ? P.hunt.losesSeconds : P.learns.losesSeconds) || pair.some((a) => a.mode === 'leap')) return m
@@ -449,6 +455,14 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const you = inside(level, pen, here)
   const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
+  // R431: alone it does not walk up to him. As soon as it is half sure of him, or has heard where he is, it is off round him, and waits for its moment there.
+  if (lonely_ && (m.knows === 'curious' || m.knows === 'searching') && !(takesHim(m, player, needs(m, input)) !== null)) {
+    const one = pair[0]!, d = distance(one.at, player.at), told = heard !== null && heard.share <= P.ears.knowsShare
+    if (d > AGAIN.rings.upon && d <= AGAIN.rings.from && ((best !== null && sure >= AGAIN.rings.sure) || told)) {
+      const round = goesRound(level, { ...at, sensed: you, hadYou: tick }, endNow(one.id), you)
+      if (round !== null) return round
+    }
+  }
   // Knowing his gun, one that all but has him goes from his sight, unless it is on him already. One who runs has no gun up, and they are after him.
   if (learned !== undefined && !hidden && player.stance !== 'sprint' && m.knows !== 'guarding' && m.knows !== 'following') {
     if (best !== null && sure >= P.learns.sure && !(distance(best.a.at, player.at) <= P.learns.inMetres && walksStraight(netOf(level), HUNTER(best.a.kind), spotOf(level, best.a), here))) return liesForHim(tick, at, pair, you, player, stands)
@@ -468,15 +482,6 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     // He has turned to it: round again, and it counts anew.
     if (has && (turned_ || (sees && e.flits === undefined)) && (tick as number) - (e.since as number) > ticks(0.4)) { const round = goesRound(level, mind, endNow(e.lead), here); if (round !== null) return round }
     return thinkEnds(level, mind, endNow(m.ends!.lead)) ?? { ...calmed(mind), knows: 'givingUp', since: tick }
-  }
-  // R431: alone it does not walk up to him. As soon as it is half sure of him, or has heard where he is, it is off round him, and waits for its moment there.
-  const lonely_ = input.same !== undefined && AGAIN.rings.on && pair.length === 1 && pen === null && !isLone(level, m.pack) && !asleepIn && !hidden && pair[0]!.mode !== 'leap'
-  if (lonely_ && learned === undefined && (m.knows === 'curious' || m.knows === 'searching') && !(takesHim(m, player, needs(m, input)) !== null)) {
-    const one = pair[0]!, d = distance(one.at, player.at), told = heard !== null && heard.share <= P.ears.knowsShare
-    if (d > AGAIN.rings.upon && d <= AGAIN.rings.from && ((best !== null && sure >= AGAIN.rings.sure) || told)) {
-      const round = goesRound(level, { ...at, sensed: you, hadYou: tick }, endNow(one.id), you)
-      if (round !== null) return round
-    }
   }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
