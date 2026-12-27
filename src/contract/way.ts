@@ -374,6 +374,8 @@ export interface GateLeave {
   readonly among?: Tick
   /** R403: when he went on between them down the street, and they with him. */
   readonly on?: Tick
+  /** 471: where each of his men stands down there, since they began to call; `goes`: he walks, that way. Absent: where the lamp's light finds them. */
+  readonly men?: readonly { readonly member: MemberId; readonly at: Vec2; readonly goes?: Vec2 }[]
 }
 
 // ---------------------------------------------------------------- events (for sound)

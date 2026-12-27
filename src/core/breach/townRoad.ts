@@ -20,7 +20,7 @@ import { TOWN_END as T, TOWN_HOUSES } from '../data/townEnd.ts'
 import * as exact from '../geom/exactMath.ts'
 import { moveCircle } from '../geom/move.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { fromGate, onHouse, pastGate } from '../journey/townEnd.ts'
@@ -38,18 +38,62 @@ const eased = (t: number): number => { const k = Math.max(0, Math.min(1, t)); re
 const leader = (b: Pick<BreachState, 'withYou'>): MemberId => [...b.withYou].sort((p, q) => q - p)[0]!
 /** R403: where one of his men stands now, and the way he goes, if he does: by the lamp; aside, as he comes among them; some steps on, when all is said; and down the street with him. */
 export function manAt(town: TownEnd, b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>, m: MemberId): { readonly at: Vec2; readonly goes: Vec2 | null } {
+  const is = b.leaving?.men?.find((x) => x.member === m)
+  return is === undefined ? { at: town.stand[m]!, goes: null } : { at: is.at, goes: is.goes ?? null }
+}
+/** Where he means to be, were nobody in his way. */
+function meansToBe(town: TownEnd, b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>, m: MemberId): Vec2 {
   const from = town.stand[m]!, t = amongFor(b), A = T.among
-  if (t < 0) return { at: from, goes: null }
-  const to = town.among[m]!, k = eased(t / A.turns), away = { x: to.x - from.x, z: to.z - from.z }
-  let at = add(from, scale(away, k)), goes = k < 1 ? away : null
-  const leads = m === leader(b) ? eased((t - leadsAt(b)) / A.leads.seconds) : 0
-  if (leads > 0) { const on = pastGate(town.gate, A.leads.s, A.leads.side), step = { x: on.x - to.x, z: on.z - to.z }; at = add(at, scale(step, leads)); goes = leads < 1 ? step : null }
+  if (t < 0) return from
+  const to = town.among[m]!, at = add(from, scale(sub(to, from), eased(t / A.turns)))
+  const leads = m === leader(b) && ahead(b) ? eased((t - leadsAt(b)) / A.leads.seconds) : 0
+  if (leads > 0) return add(to, scale(sub(doorstep(town), to), leads))
   const with_ = since(b, b.leaving!.on)
-  if (with_ > 0) {
-    const line = town.way.at.map(([x, z]) => ({ x, z })), down = pointAlong(line, offLine(line, at).along).along, left = Math.max(0, A.to - fromGate(town.gate, at).s), far = Math.min(A.pace * with_, left)
-    at = add(at, scale(down, far)); goes = far < left ? down : null
-  }
-  return { at, goes }
+  if (with_ <= 0) return at
+  const line = town.way.at.map(([x, z]) => ({ x, z })), down = pointAlong(line, offLine(line, at).along).along
+  return add(at, scale(down, Math.min(A.pace * with_, Math.max(0, A.to - fromGate(town.gate, at).s))))
+}
+/** 473: whether one of them has gone ahead to the door, everything said, before he went on himself. */
+const ahead = (b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>): boolean => {
+  const { among, on } = b.leaving ?? {}
+  return among !== undefined && b.withYou.length > 0 && amongFor(b) >= leadsAt(b) && (on === undefined || (on - among) / TICK_HZ >= leadsAt(b))
+}
+/** Beside the last house's door, his back to its wall. */
+function doorstep(town: TownEnd): Vec2 {
+  const h = town.houses[T.door.house]!, { half, door } = TOWN_HOUSES[h.make]!
+  return onHouse(h, door.x - T.among.leads.beside, half.z + T.among.leads.before)
+}
+/** Seconds since that door was opened, below nothing while it is shut: to him, with none of his men left; or to the one of them who has gone ahead. */
+export function doorOpenFor(b: Pick<BreachState, 'tick' | 'leaving' | 'withYou' | 'pipe' | 'men'>): number {
+  if (b.leaving?.calls === undefined) return -1
+  if (b.withYou.length === 0) return since(b, b.leaving.calls)
+  return ahead(b) ? amongFor(b) - leadsAt(b) - T.among.leads.seconds : -1
+}
+
+/** From `from` toward `to`, `most` metres at most. */
+const toward = (from: Vec2, to: Vec2, most: number): Vec2 => { const d = distance(from, to); return d <= most ? to : add(from, scale(sub(to, from), most / d)) }
+/**
+ * 471: one tick of theirs. Each goes to where he means to be, round him and round one another and through nobody; and one whom he walks at steps out of his way to the side he is on already.
+ */
+function theirStep(town: TownEnd, b: BreachState, l: GateLeave, was: Vec2): NonNullable<GateLeave['men']> {
+  const S = T.among.steps, most = S.pace * TICK_SECONDS, him = b.player.at, went = distance(was, him), way = went > 0.2 * TICK_SECONDS ? scale(sub(him, was), 1 / went) : null, now = { ...b, leaving: l }
+  const here = b.withYou.filter((m) => town.stand[m] !== undefined).map((member) => ({ member, at: manAt(town, now, member).at }))
+  return here.map(({ member, at: from }) => {
+    const off = sub(from, him), before = way === null ? -1 : dot(off, way), beside = way === null ? off : sub(off, scale(way, before)), wide = length(beside)
+    let to = meansToBe(town, now, member)
+    if (way !== null && before > 0 && before < S.ahead && wide < S.clear) to = add(from, scale(wide < 1e-3 ? { x: -way.z, z: way.x } : scale(beside, 1 / wide), S.clear - wide))
+    let at = toward(from, to, most)
+    for (const [p, r] of [...here.flatMap((o): [Vec2, number][] => (o.member === member ? [] : [[o.at, S.apart]])), [him, S.clear] as [Vec2, number]]) {
+      const d = distance(p, at)
+      if (d >= r) continue
+      // Round it, on the side his way lies; or, where he means to stand is taken, no nearer than that.
+      const o = sub(from, p), u = length(o) < 1e-6 ? { x: 1, z: 0 } : scale(o, 1 / length(o)), g = sub(to, p), side = u.x * g.z - u.z * g.x < 0 ? -1 : 1, turn = distance(p, to) < r ? 0 : (side * most) / r
+      const spun = { x: u.x * exact.cos(turn) - u.z * exact.sin(turn), z: u.x * exact.sin(turn) + u.z * exact.cos(turn) }
+      at = toward(from, add(p, scale(spun, r)), most)
+    }
+    const step = sub(at, from), d = length(step)
+    return { member, at, ...(d > 0.3 * TICK_SECONDS ? { goes: scale(step, 1 / d) } : {}) }
+  })
 }
 
 export interface Owed { readonly member: MemberId; readonly how: 'says' | 'knocks' | 'lamp' | 'gun'; /** Seconds after he came among them. */ readonly at: number }
@@ -125,7 +169,7 @@ export function paneAt(town: TownEnd, house: number, window: number): Vec2 & { r
 export const doorAt = (town: TownEnd): Vec2 => { const h = town.houses[T.door.house]!, { half, door } = TOWN_HOUSES[h.make]!; return onHouse(h, door.x, half.z + 0.05) }
 
 /** One tick past the gate, once what was behind him is quiet: what of the town comes now. `leaving` with it, and what is seen and heard of it. */
-export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: GateLeave, events: GameEvent[]): GateLeave {
+export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: GateLeave, events: GameEvent[], was: Vec2): GateLeave {
   const t = since(b, l.since), { s } = fromGate(town.gate, b.player.at), away = distance(b.player.at, town.lamp)
   let out = l
   if (out.wakes === undefined) {
@@ -150,6 +194,8 @@ export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: G
     for (const o of owedOf(b)) if (out.goes === undefined && Math.abs(is - Math.round(o.at * TICK_HZ) / TICK_HZ) < 0.5 / TICK_HZ) events.push({ kind: 'townOwes', member: o.member, how: o.how, at: o.how === 'knocks' ? town.lamp : manAt(town, { ...b, leaving: out }, o.member).at })
     if (out.on === undefined && out.among !== undefined && s > A.on) out = { ...out, on: b.tick }
     if (out.goes === undefined && out.on !== undefined && s > A.past) out = { ...out, goes: b.tick }
+    if (out.calls !== undefined) out = { ...out, men: theirStep(town, b, out, was) }
+    if (Math.abs(doorOpenFor({ ...b, leaving: out })) < 0.5 / TICK_HZ) events.push({ kind: 'townDoor', at: doorAt(town) })
     return out
   }
   if (out.goes === undefined && out.calls !== undefined && ((away <= T.light.metres && offLine(town.way.at.map(([x, z]) => ({ x, z })), b.player.at).d <= T.light.aside) || s > fromGate(town.gate, town.lamp).s) && called >= T.light.sinceDoor) out = { ...out, goes: b.tick }
