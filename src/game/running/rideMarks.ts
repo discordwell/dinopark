@@ -17,6 +17,8 @@ export interface RideMark {
   readonly text?: string
   /** What it says while it is pointed at. */
   readonly says?: string
+  /** What can be done there with one press: a brake, a step higher or lower (D380, D381). */
+  readonly does?: readonly { readonly name: string; readonly title?: string; readonly go: () => void }[]
 }
 export interface RideBoard {
   readonly id: number
@@ -38,6 +40,9 @@ const CSS = `
 .line-mark.bad{color:#c0341f;background:#ffe9e2}
 .line-mark.paw{color:#8a3a00;background:#ffe7b8}
 .line-mark svg{width:17px;height:17px}
+.line-mark button{pointer-events:auto;cursor:pointer;font:800 12px/1 system-ui,sans-serif;color:#123849;background:#ffb928;border:1.5px solid #123849;border-radius:7px;padding:3px 7px;margin:2px -4px 2px 2px;white-space:nowrap}
+.line-mark button:hover{background:#ffd36b}
+.line-mark span{white-space:nowrap;padding-left:3px}
 .line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
 .line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
 .line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
@@ -58,7 +63,11 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
   else host.overlay.append(layer)
   layer.append(style)
 
-  const words_ = new WeakMap<HTMLElement, string>()
+  const words_ = new WeakMap<HTMLElement, string>(), does_ = new WeakMap<HTMLElement, NonNullable<RideMark['does']>>()
+  layer.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-does]') : null, mark = b?.closest<HTMLElement>('.line-mark')
+    if (b && mark) does_.get(mark)?.[Number(b.dataset.does)]?.go()
+  })
   const marksUp = new Map<string, HTMLElement>(), boardsUp = new Map<number, HTMLButtonElement>()
   const keep = <K>(up: Map<K, HTMLElement>, wanted: ReadonlySet<K>): void => { for (const [key, e] of up) if (!wanted.has(key)) { e.remove(); up.delete(key) } }
   const write = (e: HTMLElement, html: string): void => { if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html }
@@ -78,9 +87,10 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
           marksUp.set(m.key, e)
         }
         words_.set(e, m.says ?? '')
+        does_.set(e, m.does ?? [])
         e.classList.toggle('bad', m.worth < 0)
         e.classList.toggle('paw', m.picture === 'paw')
-        write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>`)
+        write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>${(m.does ?? []).map((d, i) => `<button type="button" data-does="${i}"${d.title ? ` title="${esc(d.title)}"` : ''}>${esc(d.name)}</button>`).join('')}`)
         // Its own place first, and then the size it springs to: by `transform` it flew in from the window's corner.
         e.style.translate = `${px(on.x - 26 * words())} ${px(on.y - 10 * words())}`
       }

@@ -30,7 +30,8 @@ import { animalKey, inWalk } from './loose.ts'
 import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
-import { createGardenLayer, fromAfar, isGarden } from './gardenLayer.ts'
+import { createGardenLayer, heldFromAfar, isGarden } from './gardenLayer.ts'
+import type { PlayNow } from './playParts.ts'
 import { framing, glideOn, type Framed, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { clearInside } from './rideRoom.ts'
@@ -77,6 +78,8 @@ export interface PlanFrame {
   readonly life?: number
   /** The lab's keepers about the buildings, drawn only. */
   readonly keepers?: readonly GuestView[]
+  /** What the children of the garden have set going (R439). */
+  readonly play?: PlayNow | undefined
   /** R39: the command centers; the one the player occupies glows purple. */
   readonly commandCenters?: readonly CommandCenterView[]
   /** R39: a command center's reach, shown only while one is placed or inspected. */
@@ -532,7 +535,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -601,10 +604,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       island.sync(day.island)
       coats = painted ?? new Map()
       movers.sync(moving)
-      ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
+      ghostLayer.sync(ghost.flatMap((e) => heldFromAfar(e, half)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       const planted = all.filter(isGarden)
-      garden.draw(meadow?.rides?.clears(planted) ?? planted, seconds, half)
+      garden.draw(meadow?.rides?.clears(planted) ?? planted, seconds, half, play)
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey

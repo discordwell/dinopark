@@ -34,13 +34,15 @@ export type Deed = { readonly area: HeartId; readonly day: number } & (
   | { readonly what: 'rode'; readonly pen: number }
   /** R433: he gave a bottle to the young one that cried in the hatchery's hall: the head nurse has one sentence for it in the morning. `who`: its number, where it is one of the player's own yard. */
   | { readonly what: 'bottle'; readonly young: SpeciesId; readonly who?: number }
+  /** R435: he took the large hunter that was out the dinner nobody had brought her: her keeper has one sentence for it in the morning. */
+  | { readonly what: 'dinner'; readonly pen: number }
   /** One came out of its shell; `hour`: of that day. */
   | { readonly what: 'hatched'; readonly who: number; readonly hour: number }
 )
 export type DeedKind = Deed['what']
 
 /** Somebody who was there, at something of his that shows it. `at`: the thing, metres of its area; `since`: isle.day of the last of it set down. */
-export interface SeenWhy { readonly deed: Exclude<Deed, { readonly what: 'led' | 'rode' | 'bottle' }>; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number }; readonly since: number; /** The animal it is about, by the name it has now. */ readonly name?: string }
+export interface SeenWhy { readonly deed: Exclude<Deed, { readonly what: 'led' | 'rode' | 'bottle' | 'dinner' }>; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number }; readonly since: number; /** The animal it is about, by the name it has now. */ readonly name?: string }
 
 /** With these written down as well; what is too long past to be shown in anything he makes is dropped. */
 export const withDeeds = (isle: Isle, more: readonly Deed[]): Isle => {
@@ -140,6 +142,11 @@ export function rodeHome(isle: Isle): { readonly area: HeartId; readonly pen: nu
   const p = d?.what === 'rode' ? isle.areas.find((a) => a.id === d.area)?.site.pens.find((q) => q.id === d.pen) : undefined
   return d === undefined || p === undefined ? null : { area: d.area, pen: p.id, name: p.name }
 }
+/** R435: whom he took her dinner to in the night just past, her pen and who looks after her (his number among the six; null: nobody in particular); null where there was none, or she is there no more. */
+export function dinedLastNight(isle: Isle): { readonly area: HeartId; readonly pen: number; readonly carer: number | null } | null {
+  const deed = isle.deeds?.find((d) => d.what === 'dinner' && isle.day - d.day <= DEEDS.days.dinner), pen = deed?.what === 'dinner' ? isle.areas.find((a) => a.id === deed.area)?.site.pens.find((p) => p.id === deed.pen) : undefined
+  return deed === undefined || pen === undefined ? null : { area: deed.area, pen: pen.id, carer: pen.carer ?? null }
+}
 /** R433: the bottle he gave in the night just past, and where the young one is that had it: its place in the yard; null: it was nobody's of his, or is there no more. Null for no bottle. */
 export function fedLastNight(isle: Isle): { readonly area: HeartId; readonly young: number | null } | null {
   const deed = isle.deeds?.find((d) => d.what === 'bottle' && isle.day - d.day <= DEEDS.days.bottle)
@@ -148,8 +155,8 @@ export function fedLastNight(isle: Isle): { readonly area: HeartId; readonly you
 /** Who stands in an area today at something of his, because he was there; null for nobody. Some days after it was set, and none on the day itself. */
 export function whoWasThere(isle: Isle, area: Area): SeenWhy | null {
   for (const d of isle.deeds ?? []) {
-    // Into whose pen he led them, who came home with a saddle on, and that he was at the bottles, is said in the morning, and not at anything he makes.
-    if (d.what === 'led' || d.what === 'rode' || d.what === 'bottle' || isle.seenWhy?.includes(d.what)) continue
+    // Into whose pen he led them, who came home with a saddle on, that he was at the bottles, and that she had her dinner, is said in the morning, and not at anything he makes.
+    if (d.what === 'led' || d.what === 'rode' || d.what === 'bottle' || d.what === 'dinner' || isle.seenWhy?.includes(d.what)) continue
     const s = shows(isle, area, d)
     if (s && isle.day >= s.since + 1 + ((isle.seed + d.day) % DEEDS.waits)) return { deed: d, area: area.id, ...s }
   }
