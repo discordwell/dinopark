@@ -51,6 +51,8 @@ export interface Journey {
   readonly crossed?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
   readonly stood?: readonly number[]
+  /** R409: what lies about in the areas and on the roads he has been over. */
+  readonly litter?: readonly LitterThing[]
   /** R399, of the area he is in (core/journey/deeds.ts): the rounds he has fired in it, the squares he has gone over on foot, and the pens whose animal stood before him while his gun was loaded. */
   readonly shots?: number
   readonly trod?: readonly number[]
@@ -77,6 +79,8 @@ export interface LedInto { readonly pen: number; readonly slept: boolean; readon
 /** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
 export type Deed = 'lamp' | UnaskedWhat
 
+/** R409: something that lay about on his way, at its place on the island's map, metres; `turn`: its front, radians from +Z toward +X (a tree lies along its own X). */
+export interface LitterThing { readonly what: 'helicopter' | 'jeep' | 'tree'; readonly x: number; readonly z: number; readonly turn: number }
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
   /** R389: the pens whose animals know him since: he has stood by them at their fence, or one bit him and he let it live. Absent: none. */
@@ -268,6 +272,8 @@ export interface UnaskedNight {
 /** It is being done (`share`), or is done (1); one of his has taken a treat off his palm. */
 export type UnaskedEvent = { readonly kind: 'unasked'; readonly what: UnaskedWhat; readonly at: Vec2; readonly share: number } | { readonly kind: 'fed'; readonly species: SpeciesId; readonly at: Vec2 }
 
+/** R389, 407: the young one of the hatchery's hall as he is with it (core/breach/youngOne.ts): where it stands, and the way it looks (an entity's facing); how long he has been down by it, seconds; whether it goes a step; he has been by it (`met`); since when it lies asleep beside him. */
+export interface YoungNight { readonly at: Vec2; readonly facing: number; readonly sits: number; readonly walks: boolean; readonly met?: true; readonly lies?: Tick }
 /**
  * R389, 392: a telephone he has taken off its hook: when, where it is, its number among a road's finds (-1: on a tunnel's wall); which of his men has rung, by roster place, null: none that he can hear; whether any of them
  * lives; and the area it is rung from, null: the town.

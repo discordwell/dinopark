@@ -177,9 +177,9 @@ export function greets(level: BreachLevel, m: PairMind, now: EndNow, him: Spot):
 }
 
 /** R386: it has had enough, of blood or of that gun: off as far as there is a way. It walked home at its ease, eight metres from him for twenty seconds (2026-12-26). Null: there is no way off. */
-export function fleesFrom(level: BreachLevel, m: PairMind, now: EndNow, gun: Spot): PairMind | null {
+export function fleesFrom(level: BreachLevel, m: PairMind, now: EndNow, gun: Spot, far: readonly number[] = TEMPERS.runs.metres): PairMind | null {
   const lead = now.pair[0]!, away = yawOf(gun, lead.at)
-  for (const metres of TEMPERS.runs.metres) {
+  for (const metres of far) {
     const to = placeOff(level, lead, spotOf(level, lead), metres, [0, 0.6, -0.6, 1.2, -1.2].map((a) => away + a)), mate = now.pair[1]
     if (to !== null) return begun({ ...m, knows: 'ending', since: now.tick }, 'flees', gun, lead, 0, now.tick, { to: [to, mate === undefined ? null : beside(level, mate, to, gun)], does: ['listens', 'listens'], quick: true })
   }

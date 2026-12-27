@@ -168,10 +168,11 @@ export interface PairMind {
   /** R372: it fled from his gun, and from this tick on it is back. */
   readonly back?: Tick
   /**
-   * 266 (animals/knowsHim.ts): what it has had of him with no gun in it: how often it was by him, or after him, and is gone again (`times`); whether it is by him now (`by`); a shot of his it has heard, and
-   * then it is none of these any more (`shot`); and since when it has stood before him and knows him (`met`). Absent: nothing yet.
+   * 266 (animals/knowsHim.ts): what it has had of him that did it no hurt: how often it was by him, or after him, and is gone again (`times`); whether it is by him now (`by`); a shot of his it has heard that hurt
+   * one, or that went close by it, and then it is none of these any more (`hurt`, R401); since when it has stood before him and knows him (`met`); and when a bang that hit
+   * nobody last sent it off (`bang`). Absent: nothing yet.
    */
-  readonly his?: { readonly times: number; readonly by?: true; readonly shot?: true; readonly met?: Tick }
+  readonly his?: { readonly times: number; readonly by?: true; readonly hurt?: true; readonly met?: Tick; readonly bang?: Tick }
   /** 'ending': what it does now. */
   readonly ends?: EndLeg
   /** The last end of its own you could hear or see, and when: the newest of all the pairs' is not taken again next. */

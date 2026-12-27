@@ -22,7 +22,7 @@ export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, reach: 1.7, lamp: 7.
   hall: {
     after: 7, off: 0.27, door: 1.9, siren: 2.6, other: 2.6, best: 6,
     /** So far to either side of what stands or hangs on the wall (roomFurniture.ts); and what is only drawn on it, in the hall's own frame, and how far from its middle (looked at on the page). */
-    clear: 0.5, drawn: { high: [{ x: 4.12, z: 8.5, r: 2.1 }], /** Its barred window (data/halls.ts `NETS.bars`). */ aviary: [{ x: 4.8, z: 12, r: 3.1 }] },
+    clear: 0.5, drawn: { high: [{ x: 4.12, z: 8.5, r: 2.1 }], /** Its barred windows, one to either side of the siren (data/halls.ts `NETS.bars`). */ aviary: [{ x: 4.8, z: 12, r: 3.1 }, { x: -4.8, z: 12, r: 3.1 }] },
   },
 } as const
 

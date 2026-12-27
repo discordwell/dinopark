@@ -599,6 +599,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       host.play('ui.click', 0.6)
       return true
     },
+    undo: () => inHand && tool.back(),
     back() {
       if (!inHand) return false
       if (homing) { goHome(false); return true }

@@ -305,6 +305,15 @@ export const PROWL_VOICES = {
  * up), and has never heard his gun: it walks up to `comesMetres` from him, again where he has gone on, `tries` times at the most, its other `besideMetres` off; looks at him, has its nose at him; and goes.
  * On its round after that it goes by him where he is in its way, `asideMetres` off, put aside no quicker than `backsMetres` a tick. Undo: `on` false.
  */
+/**
+ * R401 (playtest far-9, who has worked with dogs for eleven years and does not shoot at animals: "I pointed the rifle straight up and FIRED ONE SHOT AT THE SKY. BOTH RAN"): a bang that hits nobody drives off a pair that is
+ * about him, or after him, and hears it no farther off than `metres`: at the first it runs some way, at the next within `tires` seconds only out of his way, and after that none of them minds it: they have
+ * all heard it, and nobody was the worse for it (HandsState.bangs). Every second time it is back
+ * to see what that was. It is as loud as ever, and calls whoever hunts within its hearing. (Measured with tools/play/hidden.ts `skies`, who fires up at every growl: with a longer run and no coming back that made a night
+ * safe, 1.8 bites against 4.9 of one who never fires; with each pair counting its own bangs, 2.3.) What is meant for one it knows: a shot that goes by within `misses.by` of one no farther off than `misses.metres` is as if it had hurt it.
+ */
+export const BANG = { metres: 24, runs: [[28, 22, 18, 14], [9, 7]] as readonly (readonly number[])[], tires: 420, /** It minds nothing else for so long at most, seconds. */ holds: 9, misses: { metres: 16, by: 1.4 } } as const
+
 export const KNOWS_HIM = { on: true as boolean, asideMetres: 1.6, backsMetres: 0.09, byMetres: 14, offMetres: 24, times: 2, comesMetres: 2.7, besideMetres: 5, tries: 3, looksSeconds: 3.2, sniffsSeconds: 2.2 } as const
 
 /**

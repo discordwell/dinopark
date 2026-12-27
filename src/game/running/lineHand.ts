@@ -52,8 +52,8 @@ const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
 const BOARDS_WITHIN = 240
 /** Half the view's height, metres, within which a cabin is heard as it dives (R361), and seconds between two of them. */
 const HEARD_WITHIN = 170, DIVES_APART = 2.5
-/** Pixels off a tower or a cable a press still takes it. */
-const GRAB = { post: 13, cable: 7 }
+/** Pixels off a tower or a cable a press still takes it: the tower from farther off, so that a press meant for one never sets a second beside it (day-6, D250). `station`: a station is so much larger. */
+const GRAB = { post: 21, cable: 7, station: 0.7 }
 
 interface Draft extends Hold {
   /** Whole, and waiting for the money. */
@@ -61,8 +61,16 @@ interface Draft extends Hold {
 }
 interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
-/** What stays drawn as the hand lets go: a line half drawn waits for him, one gone on with is as it stands, and one station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game). */
-export const leftDrawn = <D extends Draft>(draft: D, aside: D): D => (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft)
+/**
+ * What stays drawn as the hand lets go: a line half drawn waits for him, one that ends at a station is whole again, one gone on with is as it stands, and one
+ * station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game).
+ */
+export const leftDrawn = <D extends Draft>(draft: D, aside: D): D =>
+  (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft.closed === null && draft.posts.at(-1)!.what === 'station' ? { ...draft, closed: 'station' } : draft)
+/** A drawing taken up again, all of it: its last station had gone as he did, and with one right click more the rest of a short one (day-6, 2026-12-26, D250). A round one is open again behind its last tower. */
+export const takenUp = <D extends Draft>(draft: D): D => (draft.closed ? { ...draft, closed: null } : draft)
+/** The last piece back: a mouth goes with the glass before it. */
+export const lessOne = <D extends Draft>(draft: D): D => ({ ...draft, posts: draft.posts.slice(0, draft.posts.at(-1)!.what === 'mouth' ? -2 : -1), closed: null })
 
 export interface LineHand extends OneRideHand {
   /** The homes its lines go through in glass, and what goes through them now. */
@@ -80,7 +88,10 @@ export function createLineHand(host: OneRideHost): LineHand {
   let draft: Draft = { ...NOTHING_HELD, closed: null }
   /** What was drawn before a standing line was gone on with: there again after. */
   let aside: Draft = draft
-  const leave = (): void => { inHand = false; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
+  /** The drawing as it was before each thing that was done to it, the last last: for the key that takes back. */
+  let earlier: Draft[] = []
+  const changes = (): void => { earlier = [...earlier.slice(-39), draft] }
+  const leave = (): void => { inHand = false; if (draft.of || draft.posts.length < 2) earlier = []; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
   /** He asked whether the glass holds. */
   let asked = false
@@ -98,6 +109,8 @@ export function createLineHand(host: OneRideHost): LineHand {
   /** The post last picked on the open line. */
   let picked: number | null = null
   let drag: Drag | null = null
+  /** What a press where the pointer is would take up. */
+  let under: { readonly i: number; readonly fresh: boolean } | null = null
   /** The line as it was when a post of it was taken up, and whether the pointer has gone anywhere since. */
   let dragFrom: readonly LinePost[] = [], moved = false
   let test: { line: number | null; s: number; seen: number } | null = null
@@ -151,6 +164,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     }
     host.play('ui.cash')
     if (!of) draft = { ...NOTHING_HELD, closed: null }
+    earlier = []
     leave()
     card = id
     bring = true
@@ -179,7 +193,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const q = postAt(post), foot = host.screenOf(q.x * M, q.y * M, 0), head = host.screenOf(q.x * M, q.y * M, headM(park, post))
       if (!foot || !head) return
       const t = Math.max(0, Math.min(1, (p.y - foot.y) / (head.y - foot.y || 1)))
-      const d = Math.hypot(p.x - (foot.x + (head.x - foot.x) * t), p.y - (foot.y + (head.y - foot.y) * t)) * (post.what === 'station' ? 0.45 : 1)
+      const d = Math.hypot(p.x - (foot.x + (head.x - foot.x) * t), p.y - (foot.y + (head.y - foot.y) * t)) * (post.what === 'station' ? GRAB.station : 1)
       if (d < GRAB.post && (!best || d < best.d)) best = { i, d }
     })
     if (best) return { i: (best as { i: number }).i, fresh: false }
@@ -238,6 +252,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     const posts = [...draft.posts, ...a.add], priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
     // What is added to a standing line waits in the hand for the money, not on the ground.
     if (a.closes && draft.of && (!paid || does(host.park(), posts, a.closes === 'ring').no)) return host.play('ui.refuse')
+    changes()
     draft = { ...draft, posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')
@@ -264,7 +279,8 @@ export function createLineHand(host: OneRideHost): LineHand {
   const takeUp = (): void => {
     putAway()
     inHand = true
-    if (draft.closed) draft = { ...draft, closed: null, posts: draft.closed === 'ring' ? draft.posts : draft.posts.slice(0, -1) }
+    draft = takenUp(draft)
+    aimKey = ''
     host.opened()
     host.play('ui.pick')
   }
@@ -272,6 +288,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const goOn = (line: FbLine, from: number): void => {
     knows = true
     if (!draft.of) aside = draft
+    earlier = []
     draft = { posts: from === 0 ? [...line.posts].reverse() : line.posts, next: 'low', closed: null, of: line }
     aimKey = ''
     inHand = true
@@ -424,7 +441,12 @@ export function createLineHand(host: OneRideHost): LineHand {
     has: (id) => lineById(host.park(), id) !== undefined,
     drawnOn: () => (draft.of ? [] : lineCells(draft)),
     tests: () => test !== null,
-    saysAt: (x, y) => over.saysAt(x, y),
+    // A ride's marks; and what a press there would take up, before it is pressed.
+    saysAt(x, y) {
+      const sign = over.saysAt(x, y), s = card === null || inHand || drag || test ? null : shape(), g = sign === null && s ? grabbed() : null, post = g && s!.posts[g.i]
+      under = post && post.what !== 'mouth' && !(g!.fresh && inGlass(s!.posts, g!.i)) ? g : null
+      return sign ?? (under && post ? (under.fresh ? LINE_HAND.takesCable(LINE.priceM[post.what === 'mast' && post.high ? 'high' : 'low']) : LINE_HAND.takes(post.what === 'station')) : null)
+    },
     tunes: () => lines().filter((l) => l.open && l.tune !== 'none').map((l) => { const p = postAt(l.posts[0]!); return { tune: l.tune, at: { x: p.x * M, z: p.y * M } } }),
     seat: scene.seat,
     holding: () => inHand,
@@ -462,8 +484,23 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!inHand) return false
       if (draft.posts.length === (draft.of?.posts.length ?? 0)) { leave(); return true }
       if (draft.next === 'glass') { glazes(); return true }
-      draft = { ...draft, posts: draft.posts.slice(0, draft.posts.at(-1)!.what === 'mouth' ? -2 : -1), closed: null }
+      changes()
+      draft = lessOne(draft)
       aimKey = ''
+      host.play('ui.click', 0.7)
+      return true
+    },
+    undo() {
+      const line = openLine(), { lineBack } = host.park()
+      // Of a standing one that is open: what was last done to it, as the button on its card does.
+      if (line) return lineBack?.id === line.id && lineBack.was !== null && host.act({ type: 'line', do: 'back' })
+      const was = inHand || card === 'drawn' ? earlier.pop() : undefined
+      if (!was) return false
+      draft = was
+      aimKey = ''
+      test = null
+      inHand = draft.closed === null
+      card = inHand ? null : 'drawn'
       host.play('ui.click', 0.7)
       return true
     },
@@ -502,7 +539,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!moved) return
       knows = true
       if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('line.tower', 1, { count: end.at }) } }
-      else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('line.tower', 1, { count: end.at }) }
+      else { changes(); draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('line.tower', 1, { count: end.at }) }
     },
     open(id) {
       if (!lineById(host.park(), id)) return
@@ -546,6 +583,9 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))
+      // The tower a press would take up, lit before it is pressed.
+      const s = under && !under.fresh && card !== null && !inHand ? shape() : null, on_ = s?.posts[under!.i]
+      if (on_) return postCells(on_).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))
       if (!inHand) return []
       // Where none fits at the pointer, the ground a station fits on.
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft

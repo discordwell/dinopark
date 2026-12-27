@@ -4,7 +4,8 @@ import type { Isle } from '../../core/areas/state.ts'
 import { CREW } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { KIND, N, W, type FbPark } from '../../core/frontback/park.ts'
-import { createCrewWalk, wayOnFoot } from './crewWalk.ts'
+import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import { createCrewWalk } from './crewWalk.ts'
 
 /** Open ground with a wall of pens down column 12, a gap in it at the bottom; a yard at the left, the command center at the right with Okafor's wreath. */
 const kind = Array.from({ length: N }, (_, c) => (c % W === 12 && Math.floor(c / W) < 17 ? KIND.pen : KIND.free))

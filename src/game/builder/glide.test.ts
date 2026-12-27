@@ -39,3 +39,12 @@ it('stays where it is when only a panel comes or grows, and follows the park whe
   expect(framing(first.framed, { ...ask, ground: [0, 0, 9, 5] }, false).go).toBe(true)
   expect(framing(first.framed, { ...ask, ground: [0, 0, 9, 5] }, true).go).toBe(false)
 })
+
+// day-6, 2026-12-26 (D249, D263): "the map jumps by itself: my clicks then miss", five times in two sittings.
+it('waits while something is in his hand or he is about to click, and follows the park once he is not', () => {
+  const ask = { hall: null, ground: [0, 0, 5, 5], again: '', room: 216, top: 110 }, grown = { ...ask, ground: [0, 0, 9, 5] }
+  expect(framing(null, ask, false, true).go).toBe(true)
+  const { framed } = framing(null, ask, false), waits = framing(framed, grown, false, true)
+  expect(waits.go).toBe(false)
+  expect(framing(waits.framed, grown, false).go).toBe(true)
+})

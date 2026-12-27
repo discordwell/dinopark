@@ -7,8 +7,8 @@ import { menAt, whereIs, type Whereabouts } from '../../core/areas/crew.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { H, KIND, N, W, cellOf, isPath, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import { crewSays } from '../../core/view/crewWords.ts'
 import { besideIt, stands } from './whoWasThere.ts'
 
@@ -17,28 +17,6 @@ interface At { readonly x: number; readonly z: number }
 const GOES = 16, BEAT = { pace: 3.2, long: 15, apart: 7, rests: 5 } as const
 /** Pixels of the page within which he is pointed at. */
 const PICK = 26
-
-const cellAt = (p: At): number => cellOf(Math.floor(p.x / M), Math.floor(p.z / M))
-const open = (site: FbPark, c: number): boolean => { const k = site.kind[c]!; return (k === KIND.free || k === KIND.lane || isPath(k)) && site.terrain[c] !== 'water' && site.terrain[c] !== 'ridge' }
-/** The way on foot from one place to another over what is walked on or lies free, by the squares; null where there is none. */
-export function wayOnFoot(site: FbPark, from: At, to: At): readonly At[] | null {
-  const a = cellAt(from), b = cellAt(to)
-  if (a < 0 || b < 0) return null
-  if (a === b) return [to]
-  const came = new Int32Array(N).fill(-1), queue = [a]
-  came[a] = a
-  for (let i = 0; i < queue.length && came[b]! < 0; i++) {
-    const c = queue[i]!, x = xOf(c), y = yOf(c)
-    for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
-      const n = u < 0 || v < 0 || u >= W || v >= H ? -1 : v * W + u
-      if (n >= 0 && came[n]! < 0 && (n === b || open(site, n))) { came[n] = c; queue.push(n) }
-    }
-  }
-  if (came[b]! < 0) return null
-  const cells: number[] = []
-  for (let c = b; c !== a; c = came[c]!) cells.push(c)
-  return [...cells.reverse().slice(0, -1).map((c) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })), to]
-}
 
 interface Walker { readonly name: string; area: HeartId; x: number; z: number; facing: number; way: At[]; to: string; walks: boolean; at: Whereabouts }
 export interface CrewWalk {
