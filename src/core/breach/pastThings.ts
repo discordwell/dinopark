@@ -3,12 +3,15 @@
  * the wreck's scrap"; "the gap between the hedge and the corner post looks open and is not, ten seconds"; the same between a straw bale and a barn's wall). A wall, a fence, a gate and a house hold
  * him as they always have. What merely stands about does not: what is no higher than his waist he gets up on, once he has leaned on it for a moment, and goes on over it; what is higher he is led round where its
  * end is near; and a gap by it that is wide enough to look open lets him through, sideways and slowly. Crouched behind something he stays behind it.
+ * A wall's own sill, under a window without glass or a kitchen's hatch, he gets over too (555, ground/sills.ts).
  * Only his own feet ask this; how the animals walk and what hides him is not touched by it.
  */
 import { HEIGHTS } from '../data/ground.ts'
 import { PLAYER } from '../data/breach.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import type { Blocks } from '../geom/move.ts'
+import { sillsOf } from '../ground/sills.ts'
+import type { World } from '../ground/world.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
@@ -27,15 +30,16 @@ export const standsAbout = (c: Pick<Collider, 'id' | 'band'>): boolean => yardRa
 export const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
 
 /** Whether its top bears one whose feet are at `feet`: no more than a step over them, or under them. */
-export const bearsHim = (c: Collider, feet: number): boolean => standsAbout(c) && topOf(c) <= feet + HEIGHTS.step + 1e-6
+export const bearsHim = (w: World, c: Collider, feet: number): boolean => (standsAbout(c) || sillsOf(w).has(c)) && topOf(c) <= feet + HEIGHTS.step + 1e-6
 
 /**
  * Whether he gets over it from ground at `ground`: what is no higher than his waist over it; and what is itself no higher than a packing case, standing by him on a bank or on the level
  * (R369; far-5, 1435 to 1449: held between two of them, "invisible at the feet"; a flower bed on a slope held whoever came to it from below).
  */
-export function getsOver(c: Collider, ground: number): boolean {
-  if (!standsAbout(c)) return false
+export function getsOver(w: World, c: Collider, ground: number): boolean {
   const top = topOf(c)
+  if (sillsOf(w).has(c)) return top <= ground + P.over + 1e-6
+  if (!standsAbout(c)) return false
   if (top <= ground + HEIGHTS.clamber.metres) return true
   // 452: and a house's desks and counters, which are as low cover as any (far-10: four seconds between a pillar and the hotel's).
   if (yardRail(c) || IN_A_HOUSE.test(c.id)) return top <= ground + P.over + 1e-6
@@ -46,10 +50,10 @@ export function getsOver(c: Collider, ground: number): boolean {
 }
 
 /** The highest top that bears him at `p` with his feet at `feet`, or -Infinity: whatever any part of him is over, so that he comes down clear of it. */
-export function lowTop(set: ColliderSet, p: Vec2, feet: number): number {
+export function lowTop(w: World, p: Vec2, feet: number): number {
   let top = -Infinity
   const r = PLAYER.radius
-  for (const c of collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (q) => q.blocksMove && bearsHim(q, feet))) if (topOf(c) > top && signedDistance(c.shape, p).distance < r - 1e-3) top = topOf(c)
+  for (const c of collidersIn(w.set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (q) => q.blocksMove && bearsHim(w, q, feet))) if (topOf(c) > top && signedDistance(c.shape, p).distance < r - 1e-3) top = topOf(c)
   return top
 }
 

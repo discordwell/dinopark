@@ -264,7 +264,7 @@ export const darkGLSL = `
           // And where it turns: he sees from afar that it goes on, and which way.
           stands=max(stands,clamp(-standsAt(h.at.xz)*1.3,0.,1.)*smoothstep(.30,.52,heaps(h.at.xz/2.8+1.7)));
           float wetRoad=mix(.164,.243,wetPatch)*(.62+.77*grain)*(.70+.70*min(1.,stands))*(1.-.5*slope*(1.-smoothstep(.3,.76,h.lay.z)))*(1.+.13*channel);
-          float paving=(.056+.084*wetPatch)*(1.-.26*slope);
+          float paving=(.044+.070*wetPatch)*(1.-.26*slope);
           float grass=mix(.118,.066+.041*dot(h.up.xz,vec2(.8,-.6)),slope)*(.39+1.17*grain)+.035*(1.-slope)*meadow;
           // The dark soil at the foot of a bank.
           float exposure=.083+.917*smoothstep(.47,1.1,verge);
