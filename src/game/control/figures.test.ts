@@ -57,7 +57,7 @@ it('takes a picture that is wanted at once whole, while strips are on their way'
   const { asked, renderer } = card(), figures = createFigures(renderer, [{ id: 1, species: 'dilophosaurus' }], [1], 1)
   for (let frame = 0; frame < 6; frame++) { figures.more(4); await Promise.resolve() }
   expect(asked.drawn).toBeGreaterThan(0)
-  figures.get('truck', 'ride', 0, { x: 1, y: -1 }, 'crew')
+  figures.get('dilophosaurus', 'dead', 0, { x: 1, y: -1 }, 'home', figures.of(1))
   expect(asked.waited).toBe(1)
   expect(asked.refused).toBe(0)
 })
