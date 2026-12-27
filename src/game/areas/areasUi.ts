@@ -145,7 +145,7 @@ export interface UiModel {
   readonly party: PartyRow | null
   /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
-  /** Those with a name on its ranges, once the view is near enough to tell them apart (R425). */
+  /** Those with a name on its ranges, and where each is (R425): their signs are over them wherever the area's gate boards are to be read. */
   readonly roaming: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
   readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
