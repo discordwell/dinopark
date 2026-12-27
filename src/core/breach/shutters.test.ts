@@ -16,6 +16,7 @@ import { distance, lerp } from '../geom/vec2.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { openingLine } from '../view/opening.ts'
 import { endingCard } from './ending.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint, planPoint } from './opening.ts'
@@ -65,7 +66,7 @@ describe('the shutters', () => {
   })
   it('who stays is killed by it, once, and it begins again at the first blow; the second time it knocks him out of the room', () => {
     const again: number[] = []
-    const p = play(() => IDLE_INPUT, { most: 85, look: (a) => { if (a.breach.opening?.died !== undefined) again.push(a.breach.opening.sinceCut) } })
+    const p = play(() => IDLE_INPUT, { most: 85, look: (a) => { const n = a.breach.opening?.deaths ?? 0; if (n > again.length) again.push(a.breach.opening!.sinceCut) } })
     expect(kinds(p, 'openingTakes')).toHaveLength(1)
     // His death takes WAKE's seconds to be seen, and then the first blow falls.
     expect(again).toHaveLength(1)
@@ -77,6 +78,13 @@ describe('the shutters', () => {
     // It costs nobody else, and it is not on the card.
     expect(p.act.breach.dead).toEqual([])
     expect(p.act.breach.hits).toEqual([])
+  })
+  it('says nothing till the two have run and he sits there yet, and then how he runs; and nothing while he runs', () => {
+    let first = 0, i = 0, wrong = 0
+    play(() => IDLE_INPUT, { stop: (a) => a.breach.opening!.deaths > 0, look: (a) => { i++; const o = a.breach.opening!, says = openingLine(a, 'keys'); if (first === 0 && says !== '') first = i / TICK_HZ - o.shutters!.ran!.at } })
+    expect(first).toBeCloseTo(SHUTTERS.tellsAfter, 1)
+    play((a) => toward(a, true), { look: (a) => { const b = a.breach.opening?.beat; if ((b === 'dome' || b === 'tunnel') && openingLine(a, 'keys') !== '') wrong++ } })
+    expect(wrong).toBe(0)
   })
   it('is the player’s own animal: the night’s big one, in its own coat', () => {
     const v = breachView(cut, []), its = v.entities.find((e) => e.key === 'opening:breaker')!

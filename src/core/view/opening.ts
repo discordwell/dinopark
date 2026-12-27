@@ -559,6 +559,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     beat: o?.beat ?? 'inHand',
     doorShut: o?.beat === 'door' && o.doorShut > 0 ? o.doorShut : null,
     caught,
+    ...(o !== null && (o.shutters !== undefined || o.out !== undefined) ? { unsaid: true as const } : {}),
     mapRaised: raisedFor !== null,
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
@@ -572,7 +573,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const { jobLights, litAhead, mends, ...rest } = base
   const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
   const lights = outdoors ? { ...(jobLights ? { jobLights } : {}), ...(litAhead ? { litAhead } : {}), ...(mends ? { mends } : {}) } : {}
-  return { ...rest, ...lights, ...(air > 0 ? { over: Math.max(base.over ?? 0, air) } : {}), ...(sky > 0 ? { sky } : {}), ...(o?.died === undefined ? {} : { taken: o.died }), camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
+  return { ...rest, ...lights, ...(air > 0 ? { over: Math.max(base.over ?? 0, air) } : {}), ...(sky > 0 ? { sky } : {}), camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
 }
 
 // ---------------------------------------------------------------- the one instruction
@@ -584,6 +585,9 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door', string>>>
   keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.' },
   touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.' },
 }
+
+/** Something is after him and he may not know how to run. R446: the two have run before his eyes and he stands there yet. */
+const mustRun = (o: OpeningState): boolean => o.raptor !== null || (o.shutters === undefined ? o.deaths > 0 && o.sinceCut >= GRAB_AT : o.beat === 'dome' && o.shutters.ran !== undefined && o.sinceCut >= o.shutters.ran.at + SHUTTERS.tellsAfter)
 
 /** Where the tunnel's mouth is from where you look, in words. */
 function tunnelFrom(level: BreachLevel, b: BreachState): string {
@@ -609,8 +613,7 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
   switch (o.beat) {
     case 'dome':
     case 'tunnel': {
-      const chased = o.raptor !== null || (o.deaths > 0 && o.sinceCut >= GRAB_AT)
-      if (!chased || b.player.stance === 'sprint') return []
+      if (!mustRun(o) || b.player.stance === 'sprint') return []
       return [{ keys: ['Shift', 'W'], at: at(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }, KEYCAP_AT.tunnel), hold: true }]
     }
     case 'door':
@@ -650,8 +653,7 @@ export function openingLine(act: BreachAct, controls: Controls): string {
   switch (o.beat) {
     case 'dome':
     case 'tunnel': {
-      const chased = o.raptor !== null || (o.deaths > 0 && o.sinceCut >= GRAB_AT)
-      if (!chased || b.player.stance === 'sprint') return ''
+      if (!mustRun(o) || b.player.stance === 'sprint') return ''
       const run = `${words.run[0]!.toUpperCase()}${words.run.slice(1)}`
       return o.beat === 'dome' ? `${tunnelFrom(level, b)}: ${words.run}.` : `${run}.`
     }

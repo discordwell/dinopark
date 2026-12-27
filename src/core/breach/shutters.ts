@@ -37,10 +37,10 @@ export const fitsTheTunnel = (level: Pick<BreachLevel, 'opening'>): boolean => S
 /** Where he sits as it begins: at the desk, his face to the window. */
 export const seated = (level: BreachLevel, was: PlayerState): PlayerState => ({ ...was, at: openingPoint(level, S.sits), yaw: wrapAngle(level.opening.outward + Math.PI), pitch: 0, stance: 'walk', sprintLeft: PLAYER.sprintSeconds })
 
-export function startShutters(deaths = 0, died?: OpeningDeath): OpeningState {
+export function startShutters(deaths = 0): OpeningState {
   // After a death the dark is over as the first blow falls.
-  const sinceCut = died === undefined ? 0 : T.blows[0] - WAKE.holdSeconds - WAKE.darkSeconds
-  return { beat: 'dome', beatSeconds: 0, sinceCut, claw: null, taken: null, raptor: null, doorShut: 0, view: null, pair: null, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still }, ...(died === undefined ? {} : { died }) }
+  const sinceCut = deaths === 0 ? 0 : T.blows[0] - WAKE.holdSeconds - WAKE.darkSeconds
+  return { beat: 'dome', beatSeconds: 0, sinceCut, claw: null, taken: null, raptor: null, doorShut: 0, view: null, pair: null, deaths, shutters: { torn: Math.max(0, sinceCut), pace: S.pace.still } }
 }
 
 // ---------------------------------------------------------------- the two
@@ -117,7 +117,7 @@ export function knocked(o: OpeningState, sinceCut: number): Vec2 | null {
 
 export function advanceShutters(level: BreachLevel, b: BreachState, o: OpeningState, input: FirstPersonInput, sinceCut: number): OpeningStep {
   const dt = TICK_SECONDS, was = o.shutters!, events: BreachEvent[] = [], kind = breakerOf(level), window = openingPoint(level, { u: 0, v: WINDOW.v })
-  const { died: _died, raptorFramed: _framed, ...kept } = o
+  const { raptorFramed: _framed, ...kept } = o
 
   // ---- him: he sits till the first blow, and gets up
   const s = stride(b.player, input, dt), lies = knocked(o, sinceCut), up = smooth((sinceCut - T.blows[0]) / S.sits.up)
@@ -138,9 +138,8 @@ export function advanceShutters(level: BreachLevel, b: BreachState, o: OpeningSt
 
   // ---- through: whoever is in the room yet, or no farther down the tunnel than its neck reaches
   const again = (by: string, striker: Vec2): OpeningStep => {
-    events.push({ kind: 'openingTakes', at: striker, by: kind })
-    const died = deathOf(level, by, kind, striker, at, (p) => walkable(planPoint(level, p)), 0)
-    return { state: { ...b, player: seated(level, player), opening: startShutters(o.deaths + 1, died) }, done: false, events }
+    events.push({ kind: 'openingTakes', at: striker, by: kind, taken: deathOf(level, by, kind, striker, at, (p) => walkable(planPoint(level, p)), 0) })
+    return { state: { ...b, player: seated(level, player), opening: startShutters(o.deaths + 1) }, done: false, events }
   }
   const inside = through !== undefined && sinceCut >= through + S.takes && beat === 'dome', reached = through !== undefined && !fitsTheTunnel(level) && sinceCut >= through + S.mouth.comes && beat === 'tunnel' && here.v > S.blow.to
   let thrown = o.thrown

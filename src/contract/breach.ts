@@ -629,8 +629,6 @@ export interface OpeningState {
   readonly shutters?: ShutterNight
   /** And outside, once the door is shut: the man under the lamp (src/core/breach/outThere.ts). */
   readonly out?: OutNight
-  /** How he has just died in it. */
-  readonly died?: OpeningDeath
 }
 
 /** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
@@ -1010,7 +1008,7 @@ export type BreachEvent =
   /** R446: the man outside is taken, by his lamp; null: he is none of the detail. */
   | { readonly kind: 'eaten'; readonly member: MemberId | null; readonly at: Vec2 }
   /** R446: it has the player, in the room, in the tunnel or outside; the scene begins again. */
-  | { readonly kind: 'openingTakes'; readonly at: Vec2; readonly by: SpeciesId }
+  | { readonly kind: 'openingTakes'; readonly at: Vec2; readonly by: SpeciesId; readonly taken: OpeningDeath }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }
   /** R54: a loud act this tick, where it was and how far it carries. */

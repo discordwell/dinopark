@@ -1293,7 +1293,7 @@ const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightL
 /** R385: in the frame of his death, who took him and where he lies (breach/taken.ts). */
 function takenBy(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'taken'> {
   const e = happened.find((h): h is Extract<BreachEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === 'player')
-  const taken = e === undefined ? null : takenOf(level, b, e)
+  const taken = e === undefined ? (happened.find((h) => h.kind === 'openingTakes')?.taken ?? null) : takenOf(level, b, e)
   return taken === null ? {} : { taken }
 }
 

@@ -78,7 +78,7 @@ const free = (n: OutNight): boolean => n.seconds >= O.turns && sinceOver(n) < 0
 
 export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, input: FirstPersonInput, sinceCut: number): OpeningStep {
   const dt = TICK_SECONDS, out = level.opening.out!, was = o.out ?? startOut(level, o), events: BreachEvent[] = [], H = O.hears
-  const { died: _died, ...kept } = o, door = openingPoint(level, OPENING_PLAN.outside), first = yawTo(door, level.opening.door), to = yawTo(door, out.mark)
+  const door = openingPoint(level, OPENING_PLAN.outside), first = yawTo(door, level.opening.door), to = yawTo(door, out.mark)
 
   // ---- him
   let player: PlayerState = b.player, ran = false
@@ -105,10 +105,9 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
     seconds = was.seconds
     comes = { at: add(comes.at, scale(unit(sub(player.at, comes.at)), step)), facing: yawTo(comes.at, player.at), seconds: comes.seconds + dt }
     if (gap - step <= reach + 0.05) {
-      events.push({ kind: 'openingTakes', at: comes.at, by: out.eater.species })
-      const floor = groundAt(level, player.at), died = deathOf(level, 'opening:eater', out.eater.species, comes.at, player.at, () => true, floor)
+      events.push({ kind: 'openingTakes', at: comes.at, by: out.eater.species, taken: deathOf(level, 'opening:eater', out.eater.species, comes.at, player.at, () => true, groundAt(level, player.at)) })
       const again: OutNight = { seconds: -WAKE.holdSeconds - WAKE.darkSeconds, has: O.has, sure: 0, deaths: was.deaths + 1 }
-      return { state: { ...b, player: { ...player, at: door, yaw: first, pitch: 0, stance: 'walk' }, opening: { ...kept, beat: 'outside', beatSeconds: 0, sinceCut, out: again, died } }, done: false, events }
+      return { state: { ...b, player: { ...player, at: door, yaw: first, pitch: 0, stance: 'walk' }, opening: { ...o, beat: 'outside', beatSeconds: 0, sinceCut, out: again } }, done: false, events }
     }
   } else if (still !== undefined) {
     // Its head is up at him, and the scene stands.
@@ -134,7 +133,7 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
   if (crossed(over)) events.push({ kind: 'checkpoint', beat: 'begins' })
   if (crossed(over + post.pistolAt)) events.push({ kind: 'checkpoint', beat: 'pistol' })
   if (crossed(over + post.mapAt)) events.push({ kind: 'checkpoint', beat: 'map' })
-  const beat = seconds < O.turns ? 'outside' as const : 'map' as const, opening: OpeningState = { ...kept, beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, out: night }
+  const beat = seconds < O.turns ? 'outside' as const : 'map' as const, opening: OpeningState = { ...o, beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, out: night }
   if (seconds >= over + post.seconds - EPSILON) {
     const pose = level.way?.checkpoint.back ?? null
     return { state: { ...b, ...grabSeen, player: pose === null ? player : { ...player, at: pose.at, yaw: pose.yaw, pitch: 0 }, opening }, done: true, events }

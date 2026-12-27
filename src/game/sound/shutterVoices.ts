@@ -176,7 +176,7 @@ export const SHUTTER_VOICE: Readonly<Record<Cue, (s: Strike) => void>> = {
   },
   // A battery lamp out of a hand: its case, its handle, and it rolls.
   'lamp.falls': (given) => {
-    const s = into(given, 0.5)
+    const s = into(given, 1.6)
     for (const [at, k] of [[0, 1], [0.19, 0.55], [0.3, 0.32]] as const) { const q = later(s, at); thud(q, 150, 0.09, 0.9 * k); air(q, 'bandpass', 1150, 2.4, 0.05, 1.1 * k); plate(q, 640, 0.14, 0.18 * k, 1.2) }
     air(later(s, 0.36), 'bandpass', 760, 2, 0.5, 0.2, 0.06)
   },
@@ -190,7 +190,7 @@ export const SHUTTER_VOICE: Readonly<Record<Cue, (s: Strike) => void>> = {
     air(later(s, 0.06), 'bandpass', 1900, 1, 0.2, 0.3, 0.03)
   },
   'eat.shakes': (given) => {
-    const s = into(given, 0.6)
+    const s = into(given, 1.5)
     air(s, 'bandpass', 640, 0.9, 0.26, 0.7, 0.12)
     const hit = later(s, 0.15)
     thud(hit, 70, 0.16, 0.9)

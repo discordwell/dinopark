@@ -534,6 +534,8 @@ export interface OpeningView {
   readonly doorShut: number | null
   /** 1 the moment the raptor catches you, fading to 0 as the scene starts again at the grab. */
   readonly caught: number
+  /** R446: with no word on it and no red over it: he is seen to die, and the scene is seen to begin again. */
+  readonly unsaid?: true
   /** While true the map is held up to the eye (the HUD shows it as if M were held). */
   readonly mapRaised: boolean
   /** Moments of the last second or so: the screen plays each key's cue once. */
