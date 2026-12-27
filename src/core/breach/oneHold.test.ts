@@ -14,6 +14,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -42,6 +43,31 @@ function before(act: BreachAct, thing: Vec2, front: number, calm = true): Breach
 const atTheWork = (act: BreachAct, calm = true): BreachAct => { const zone = act.level.rooms!.length - 1, room = act.level.rooms![zone]!, { at, facing } = workPlace(room, hallWorkOf(act.level, zone)!); return before(act, at, facing, calm) }
 const atTheCrank = (act: BreachAct): BreachAct => { const { lever } = act.level.rooms!.at(-1)!, on = before(act, lever.at, 0); return { ...on, breach: { ...on.breach, player: { ...on.breach.player, at: lever.at, yaw: lever.facing } } } }
 const lever = (act: BreachAct): number => act.breach.rooms!.zones.at(-1)!.lever
+
+// Playtest day-6, 2026-12-27 (592): four short presses at the straw chute, seven seconds: "short presses do nothing and nobody says so".
+describe('592: a tap at what is worked by holding E', () => {
+  it.each(['the siren', 'the work of a hall'])('has his hand close on it and slide off, heard once, and out to it again: %s', (what) => {
+    let act = what === 'the siren' ? atTheCrank(laid.get('woods')!) : atTheWork(laid.get('stables')!), slipped = 0
+    const reach = () => breachView(act, []).hands!.reach!
+    for (let i = 0; i < 6; i++) act = step(act, { use: true }).act
+    let most = 0
+    for (let i = 0; i < 2 * TICK_HZ; i++) { const s = step(act, {}); act = s.act; slipped += s.events.filter((e) => e.kind === 'handSlips').length; if (i % 5 === 0 && i < 20) most = Math.max(most, reach().tries?.slip ?? 0) }
+    const after = reach()
+    expect([slipped, most > 0.9, after.tries, after.done]).toEqual([1, true, undefined, null])
+    // Held, and let go of after a while, he knows what it wants.
+    for (let i = 0; i < 1.5 * TICK_HZ; i++) act = step(act, { use: true }).act
+    const s = step(act, {})
+    expect(s.events.filter((e) => e.kind === 'handSlips')).toEqual([])
+  })
+  it('and at a hatch\'s wheel a press of four tenths of a second is a tap: his hands turn it on by themselves', () => {
+    const { act: from } = { act: laid.get('stables')! }, x = from.level.rooms![0]!.hatches[0]!, front = x.facing, at = { x: x.at.x - 1.3 * Math.sin(front), z: x.at.z - 1.3 * Math.cos(front) }, b = from.breach
+    let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet: groundAt(from.level, at), yaw: front + Math.PI, underground: null, inside: null } } }
+    expect(usableOf(act.level, act.breach)?.kind).toBe('wheel')
+    for (let i = 0; i < 0.45 * TICK_HZ; i++) act = step(act, { use: true }).act
+    for (let i = 0; i < 4 * TICK_HZ; i++) act = step(act, {}).act
+    expect(act.breach.rooms!.zones[0]!.hatches[0]!.state).toBe('ajar')
+  })
+})
 
 describe('457: a hand that has finished one thing', () => {
   it.each(['woods', 'stables'] as const)('does not begin the siren by the same press: %s', (area) => {

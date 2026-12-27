@@ -79,9 +79,10 @@ export interface PlanLamp {
   readonly y: number
   /**
    * `glow`: a machine's or a sign's own front, no fitting. `ember`: what is left of a fire. `beam`: a car's lamp, looking the way of `turn`
-   * (as an entity faces), and `lit`: the ground it lights farther on; neither hangs from anything.
+   * (as an entity faces), and `lit`: the ground it lights farther on; neither hangs from anything. `nail`: a small lantern on a nail by a door,
+   * that lights the door and is seen as a point of light from as far as nothing stands before it (590).
    */
-  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red' | 'glow' | 'ember' | 'beam' | 'lit'
+  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red' | 'glow' | 'ember' | 'beam' | 'lit' | 'nail'
   readonly turn?: number
   /** Metres round it that count as lit. */
   readonly reach: number

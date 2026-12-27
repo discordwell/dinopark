@@ -229,6 +229,12 @@ export function fitting(m: Cut, l: PlanLamp): void {
     m.box(ink, x, y + 0.36, z, 0.05, 0.4, 0.05)
     m.lathe(teal, [[y + 0.02, 0.4, 0.4, x, z], [y + 0.2, 0.1, 0.1, x, z]], 10, false)
     glow(glass, () => m.box(lit ? '#ffe9b0' : glass, x, y, z, 0.18, 0.18, 0.18))
+  } else if (l.kind === 'nail') {
+    m.box(ink, x, y + 0.3, z, 0.04, 0.22, 0.04)
+    m.box(ink, x, y + 0.17, z, 0.24, 0.05, 0.24)
+    m.box(teal, x, y - 0.17, z, 0.26, 0.06, 0.26)
+    for (const dx of [-0.1, 0.1]) for (const dz of [-0.1, 0.1]) m.box(ink, x + dx, y, z + dz, 0.025, 0.32, 0.025)
+    glow(glass, () => m.box(lit ? '#ffe9b0' : glass, x, y, z, 0.16, 0.24, 0.16))
   } else if (l.kind === 'lantern') {
     if (y > 4.5) m.post(teal, x, y - 1.2, z, 0.06, 2.4, 0.06, 6)
     m.box(ink, x, y + 0.36, z, 0.56, 0.1, 0.56)

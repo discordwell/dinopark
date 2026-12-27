@@ -656,7 +656,8 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
   // Behind the eye or under the feet it is reached for only so far down.
   if (at.z > -0.18) at.z = -0.18
-  const working = r.done !== null
+  // 592: tapped at and not held, it has hold of it as when it works it, and slides off.
+  const working = r.done !== null || (r.tries !== undefined && r.grip !== 'wheel')
   const shake = (hurt ? 1.6 : 1) * (r.tries !== undefined ? 0.002 + 0.0062 * r.strain : working ? 0.0016 + 0.0052 * r.strain : 0.0011)
   const tremble = v(Math.sin(s * 41) + Math.sin(s * 27 + 2), Math.sin(s * 47 + 1) + Math.sin(s * 23), 0).multiplyScalar(shake)
   const far = at.length()
@@ -720,6 +721,10 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       palm = v(0.35, -0.8, -0.4)
       wrist = at.clone().addScaledVector(dir, -0.17).add(v(-0.03, 0.02, 0))
       pose = working ? HAND.pinch : HAND.open
+  }
+  if (r.tries !== undefined && r.grip !== 'wheel') {
+    wrist.add(v(-0.03 * r.tries.slip, -0.115 * r.tries.slip, 0.09 * r.tries.slip))
+    pose = blend(HAND.open, pose, r.tries.grip)
   }
   const reach = wrist.length()
   const most = working ? ARM + 0.16 : ARM + 0.16 * (r.tries?.grip ?? 0)

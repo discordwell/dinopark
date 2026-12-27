@@ -1239,6 +1239,10 @@ once, as a step is. A cut's edge he looks over he gets up on (`HEIGHTS.clamber.l
 Pushed at, a wall or a fence is heard once and not four times a second. What he creeps into is leaves, and no closed shell that has an inside. A gap beside a fence that is wide enough to look open lets him through, though he looks a little
 into the fence. Hunters go by none of these ways. The class is held by `src/core/ground/sills.test.ts`, every opening of every house from both sides; `tools/play/sills.ts` walks at those of an island as it is laid. Undo: `HEIGHTS.sill.wide` 99,
 `looksOver` 0.95, each by itself.
+And three things it said of its own stables the same day. A gate's letters say, from either side, what lies beyond them: from the road STABLES, from within THE ROAD (`gateNames` `behind`). A tap at what is worked by holding E has his hand
+close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths of a second is still a tap, and his hands go on by themselves. In the barns ("dark as a sack") the dark stays, and there is one thing to go to: a small lantern on
+a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
+`src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
