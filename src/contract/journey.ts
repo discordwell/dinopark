@@ -501,6 +501,8 @@ export interface InJeep {
   readonly leaves?: Tick
   /** 450 (far-9: "from the seat I saw only black, because I was still crouched in the car"): he was down as he got in, and sits up in it until he asks to be down again. Absent: he has. */
   readonly sits?: true
+  /** 568: his hand went to the gun as it drove, and comes back. Absent: it did not. */
+  readonly feels?: Tick
 }
 
 /** He has come to one of an area's finds (`BreachLevel.finds`). */

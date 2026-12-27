@@ -273,6 +273,8 @@ export const JEEP = {
    * where he raises it while the jeep goes no faster than this. The horn is heard so far, by what hunts; what stands across the road does not stay to look, only so long. No oftener than `every`.
    */
   creeps: 2.4,
+  /** 568: and faster than that R brings his right hand to the gun and back, in so long, seconds; so it is seen that it cannot be now. */
+  feels: 0.9,
   horn: { metres: 110, looks: 0.4 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
   fork: { lean: 0.5, /** Round the bend it gathers again from so far past it (R375; until then only from `metres`, and what ran with it had it at a walk for twelve seconds). */ past: 4, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
