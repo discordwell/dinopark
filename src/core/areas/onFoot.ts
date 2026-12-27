@@ -1,6 +1,7 @@
 /** The way over an area's ground for whoever is no guest: by its walks, its keepers' lanes and what lies free, round every pen and house and water. Metres of the area. */
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { H, KIND, N, W, cellOf, isPath, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { hypot2 } from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 
 type Ground = Pick<FbPark, 'kind' | 'terrain'>
@@ -34,12 +35,11 @@ export function wayOnFoot(site: Ground, from: Vec2, to: Vec2): readonly Vec2[] |
 export function wayOut(site: Ground, from: Vec2, toward: Vec2): readonly Vec2[] | null {
   const a = cellAt(from)
   if (a < 0) return null
-  const came = spread(site, a, -1), far = (c: number): number => { const p = mid(c); return (p.x - toward.x) ** 2 + (p.z - toward.z) ** 2 }
+  const came = spread(site, a, -1), off = (q: Vec2): number => hypot2(q.x - toward.x, q.z - toward.z), far = (c: number): number => off(mid(c))
   let best = -1
   for (let c = 0; c < N; c++) if (came[c]! >= 0 && (xOf(c) === 0 || yOf(c) === 0 || xOf(c) === W - 1 || yOf(c) === H - 1) && (best < 0 || far(c) < far(best))) best = c
   if (best < 0) return null
   // And a step past the edge before he turns: along it stands a house as often as not.
   const p = mid(best), out = [...(xOf(best) === 0 ? [{ x: p.x - M, z: p.z }] : []), ...(xOf(best) === W - 1 ? [{ x: p.x + M, z: p.z }] : []), ...(yOf(best) === 0 ? [{ x: p.x, z: p.z - M }] : []), ...(yOf(best) === H - 1 ? [{ x: p.x, z: p.z + M }] : [])]
-  const off = (q: Vec2): number => (q.x - toward.x) ** 2 + (q.z - toward.z) ** 2
   return [...back(came, a, best).map(mid), out.reduce((q, r) => (off(r) < off(q) ? r : q))]
 }
