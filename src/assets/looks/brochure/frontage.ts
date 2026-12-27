@@ -131,9 +131,9 @@ export const faceGLSL = `
       bool mark=metres<65.;
       if(!shut && c>=${SIGNS.rounds[0]}. && c<${SIGNS.rounds[1]}.) {
         float u=c-${SIGNS.rounds[0]}.;
-        // 578, 612 (two players: "flames"; "not known till I had been there"): a ball, its case, and the rim it stands on, with light between them.
-        float n=floor((u-.55)/3.3),w=abs(u-.55-3.3*n-1.65),r=row-.55;
-        bool brass=mark && n>=0. && n<3. && ((r>=0. && r<1.9 && w<1.02*sqrt(r/1.9)) || (r>=2.25 && r<4.75 && w<1.02) || (r>=5.1 && r<5.75 && w<1.3));
+        // 578, 612 (two players of three upright ones: "flames"; "not known till I had been there"): one large cartridge on its side, its rim, its case and its ball, with light between them.
+        float h=abs(row-3.5),b=(u-7.)/3.3;
+        bool brass=mark && ((u>=.8 && u<1.6 && h<2.2) || (u>=1.6 && u<2.1 && h<1.2) || (u>=2.1 && u<6.6 && h<1.85) || (b>=0. && b<1. && h<1.65*sqrt(1.-b*b)));
         return vec4(brass?vec3(.043,.09,.118):${rgb(SIGN_INK.rounds)},1.);
       }
       if(aid && c>=${SIGNS.aid[0]}. && c<${SIGNS.aid[1]}.) {
