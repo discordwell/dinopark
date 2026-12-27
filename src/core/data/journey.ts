@@ -294,8 +294,8 @@ export const JEEP_GIFTS = { first: { roll: true, shells: true }, later: [{ roll:
 export const CARS = {
   /** From the second on it starts at the first turn of the key, so long after that. */
   once: 1.5,
-  /** What hunts by the road goes this far off all of it as the motor of any but the first catches, for so long, and `in` from the ground's edge; tried so far about where it is. What is nearer to him than `near` stays at him. */
-  off: { metres: 48, seconds: 170, in: 14, near: 24, tries: [0, 25, 50, 75, 100] },
+  /** What hunts by the road goes this far off all of it as the motor of any but the first catches, for so long, and `in` from the ground's edge; tried so far about where it is. What is nearer to him than `near` stays at him. One pair every so many ticks. */
+  off: { every: 3, metres: 48, seconds: 170, in: 14, near: 24, tries: [0, 25, 50, 75, 100] },
   /** The second. One alone comes up beside it, `from` behind to `level` with his window, from `wide` out to `off` from the jeep's middle, in `comes`; stays so long, looking in between these; and falls back so far in
    *  `goes`. Not before he has driven for `after`, at `pace` or more; under `leaves` it is gone at once. Its feet are heard every so often. */
   alone: { after: 7, pace: 7, leaves: 5, from: -11, level: 0.5, wide: 4.4, off: 2.35, comes: 2.6, stays: 8.6, goes: 2.4, back: 17, looks: [[2.4, 4.3], [6, 7.9]] as readonly (readonly [number, number])[], turns: 0.2, feet: 0.21 },

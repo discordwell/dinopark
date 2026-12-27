@@ -20,7 +20,7 @@ import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { carOf, hasWiper } from './carScenes.ts'
+import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
@@ -242,7 +242,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     say(s.id, 'catches')
     const o = nearestArm(road, n.at), { asks: _asks, coughed: _coughed, ...runs } = held
     const draws = (road.spec.cars?.drove ?? road.spec.late) === 0 ? { draws: { hand: o.off > 0.5 ? -1 as const : o.off < -0.5 ? 1 as const : ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
-    set(s.id, { ...runs, ...draws, ...(hasWiper(road) ? { wipes: b.tick } : {}), runs: true, turned: J.key.seconds, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
+    set(s.id, { ...runs, ...draws, ...(first ? {} : { caught: b.tick }), runs: true, turned: J.key.seconds, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
     return b
   }
   if (pressed && still && n.turned >= J.key.seconds + J.key.settles) return leave()

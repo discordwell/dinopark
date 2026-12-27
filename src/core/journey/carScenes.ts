@@ -46,7 +46,9 @@ export function stepCarScene(level: BreachLevel, b: BreachState, events: readonl
   if (road === undefined || b.jeeps === undefined) return b
   const car = carOf(road)
   if (car === 0) return b
-  let s = events.some((e) => e.kind === 'jeep' && e.what === 'catches') ? outOfTheWay(level, road, b) : b
+  let s = b
+  // One pair after another: each looks for its way as it sets out, and all of them in one tick were 68 ms of it.
+  for (const n of b.jeeps) if (n.caught !== undefined && n.dead === undefined && (b.tick - n.caught) % CARS.off.every === 0) s = outOfTheWay(level, road, s, (b.tick - n.caught) / CARS.off.every)
   b.jeeps.forEach((n, id) => {
     const set = (to: JeepNight): void => { s = { ...s, jeeps: s.jeeps!.map((x, i) => (i === id ? to : x)) } }
     // Nobody comes to where it stands; after a while its lamps go down as a battery's do.
@@ -59,26 +61,21 @@ export function stepCarScene(level: BreachLevel, b: BreachState, events: readonl
   return s
 }
 
-/** As its motor catches whatever hunts by this road, and is not at him already, goes off it for as long as he drives: it had noticed him from beside the road, and run after him (.audit/who.ts, 2026-12-27). */
-function outOfTheWay(level: BreachLevel, road: RoadLevel, b: BreachState): BreachState {
-  if (b.prowl === undefined) return b
-  const O = CARS.off, bounds = level.geometry.bounds, off = (p: Vec2): number => Math.min(...road.lines.map((l) => offLine(l, p).d))
-  let { prowl } = b
-  for (const m of b.prowl) {
-    const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
-    if (pair.length === 0 || m.knows === 'coming' || distance(pair[0]!.at, b.player.at) < O.near) continue
-    let best: { readonly at: Spot; readonly cost: number } | null = null
-    for (const metres of O.tries) for (let k = 0; k < (metres === 0 ? 1 : 12); k++) {
-      const p = add(pair[0]!.at, { x: metres * exact.cos((k * Math.PI) / 6), z: metres * exact.sin((k * Math.PI) / 6) })
-      if (p.x < bounds.min.x + O.in || p.x > bounds.max.x - O.in || p.z < bounds.min.z + O.in || p.z > bounds.max.z - O.in) continue
-      const cost = metres + 6 * Math.max(0, O.metres - off(p))
-      if (best !== null && best.cost <= cost) continue
-      const at = openNear(level, 'big', { ...p, y: topAt(level, p) }, 4)
-      if (at !== null) best = { at, cost }
-    }
-    if (best !== null) prowl = standGuard(prowl, m.pack, { zone: 0, hatch: 0, at: [best.at, { ...best.at, x: best.at.x + 1.6 }], until: tickOf((b.tick as number) + O.seconds * TICK_HZ) }, b.tick)
+/** As its motor catches whatever hunts by this road, and is not at him already, goes off it for as long as he drives: it had noticed him from beside the road, and run after him (2026-12-27). `k`: which of them this tick. */
+function outOfTheWay(level: BreachLevel, road: RoadLevel, b: BreachState, k: number): BreachState {
+  const O = CARS.off, m = b.prowl?.[k], one = m === undefined ? undefined : b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead'), { bounds } = level.geometry
+  if (m === undefined || one === undefined || m.knows === 'coming' || distance(one.at, b.player.at) < O.near) return b
+  const off = (p: Vec2): number => Math.min(...road.lines.map((l) => offLine(l, p).d))
+  let best: { readonly at: Spot; readonly cost: number } | null = null
+  for (const metres of O.tries) for (let i = 0; i < (metres === 0 ? 1 : 12); i++) {
+    const p = add(one.at, { x: metres * exact.cos((i * Math.PI) / 6), z: metres * exact.sin((i * Math.PI) / 6) })
+    if (p.x < bounds.min.x + O.in || p.x > bounds.max.x - O.in || p.z < bounds.min.z + O.in || p.z > bounds.max.z - O.in) continue
+    const cost = metres + 6 * Math.max(0, O.metres - off(p))
+    if (best !== null && best.cost <= cost) continue
+    const at = openNear(level, 'big', { ...p, y: topAt(level, p) }, 4)
+    if (at !== null) best = { at, cost }
   }
-  return { ...b, prowl }
+  return best === null ? b : { ...b, prowl: standGuard(b.prowl!, m.pack, { zone: 0, hatch: 0, at: [best.at, { ...best.at, x: best.at.x + 1.6 }], until: tickOf((b.tick as number) + O.seconds * TICK_HZ) }, b.tick) }
 }
 
 function withAlone(road: RoadLevel, n: JeepNight, b: BreachState, left: number, his: boolean): JeepNight {

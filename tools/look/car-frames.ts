@@ -60,7 +60,7 @@ for (const car of (flags.get('cars') ?? '1,2,3').split(',').map(Number)) {
     add('goes-by', { ...down, breach: { ...down.breach, player: { ...down.breach.player, at: by, feet: groundAt(down.level, by), yaw: jeep(down).yaw - 1.2 } } })
   }
   if (car === 3) {
-    act = till(act, { moveZ: 1 }, (a) => jeep(a).wipes !== undefined)
+    act = till(act, { moveZ: 1 }, (a) => jeep(a).caught !== undefined)
     let was = 0
     for (const t of [0.5, 1.4, 1.9, 2.6, 4.2]) { act = later(act, t - was, { moveZ: 1 }); was = t; add(`wiper-${t}`, looking(act, 0)) }
     add('road', looking(later(act, 14, { moveZ: 1 }), 0))

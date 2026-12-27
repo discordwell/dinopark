@@ -447,10 +447,10 @@ export interface JeepNight {
   readonly sillAt?: Tick
   readonly bitten?: number
   /** R418, the night's second: one alone runs beside it since then, on that hand (1: the right), and falls back from `falls` on. The third: which animal feeds across the road, when it last looked round at the horn, and
-   *  whether something has set it free. The fourth: since when its motor runs, for its wiper (journey/carScenes.ts). */
+   *  whether something has set it free. All but the first: the tick its motor caught (journey/carScenes.ts). */
   readonly alone?: { readonly since: Tick; readonly hand: 1 | -1; readonly falls?: Tick }
   readonly feeds?: { readonly actor: ActorId; readonly looks?: Tick; readonly free?: true }
-  readonly wipes?: Tick
+  readonly caught?: Tick
   /** One of its two lamps is broken, by one that came to the window while he was hurt. */
   readonly dark?: true
   /** R375: the roll of dressing that lay on the seat beside his is in his coat. */
