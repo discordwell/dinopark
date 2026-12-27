@@ -299,7 +299,7 @@ function wholeLand(g: Ground, press: ReturnType<typeof lookStock>, fields: Retur
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const at = (di: number, dj: number): V => [min.x + (i + di) * E, high[(j + dj) * (cols + 1) + i + di]!, min.z + (j + dj) * E]
     const node = Math.min(g.rows - 1, Math.round(((j + 0.5) * E) / LAND.step)) * g.cols + Math.min(g.cols - 1, Math.round(((i + 0.5) * E) / LAND.step))
-    const ink = fields.bed[node]! < 0 ? WHOLE_LAND.water : fields.pave[node]! < 0 ? INK.paving : fields.gravel[node]! < 0 ? INK.gravel : fields.earth[node]! < 0 ? INK.earth : INK.turf
+    const ink = fields.bed[node]! < 0 ? WHOLE_LAND.water : fields.pave[node]! < 0 ? WHOLE_LAND.walk : fields.gravel[node]! < 0 ? INK.gravel : fields.earth[node]! < 0 ? INK.earth : WHOLE_LAND.turf
     m.quad(ink, at(0, 0), at(0, 1), at(1, 1), at(1, 0))
   }
   const mesh = m.finish(false)
@@ -308,8 +308,11 @@ function wholeLand(g: Ground, press: ReturnType<typeof lookStock>, fields: Retur
   mesh.visible = false
   return mesh
 }
-/** A square of it, metres, fine enough for a walk; how far it lies under the ground; from how far he sees on it is drawn; and still water under a white sky. */
-const WHOLE_LAND = { every: 8, under: 0.45, sees: 75, water: '#9fc4cf' } as const
+/**
+ * A square of it, metres, fine enough for a walk; how far it lies under the ground; from how far he sees on it is drawn; and its inks: wet grass as the near ground has it by that light, a walk paler, water palest. (On the lawn's own
+ * surface it was black past 85 m, for that one goes over into the dark there.)
+ */
+const WHOLE_LAND = { every: 8, under: 0.45, sees: 75, turf: '#7d8f80', walk: '#b9b6a4', water: '#c3dbe0' } as const
 
 /** Metres out of each kind of ground at every node: paving, trodden earth, gravel, the streams' beds. */
 function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth: Float32Array; readonly gravel: Float32Array; readonly bed: Float32Array } {
