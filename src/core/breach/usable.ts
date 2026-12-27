@@ -247,7 +247,9 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
     c.stations.forEach((s, station) => {
       if (gap(at, s.at) > CABLE.deck.half + 4) return
       if (Math.abs(feet - s.deck) < 0.6) {
-        // R402: the high land's has no motor to start.
+        // R402: the gate at the head of the stair to the high land's, from the deck or from the stair under it.
+        if (n.chair !== undefined && station === c.lift?.station && gap(at, s.stair.head) <= CLIMBS.reach) add({ kind: 'chair', line, part: 'gate', at: { ...s.stair.head, y: s.deck + 1 } })
+        // And it has no motor to start.
         if (n.phase === 'still' && n.chair === undefined) {
           const pull = n.pull?.station === station ? n.pull.seconds / JOB.pullSeconds : 0, held = b.useHeld && pull > 0
           const bar = barOf(s.lever.at, s.lever.facing, at, pull)

@@ -316,6 +316,8 @@ export interface ChairNight {
   readonly under?: UnderChair
   /** The sky lit up last. */
   readonly sky?: Tick
+  /** The gate at the head of the stair to its first station, and since when it stands so (src/core/breach/deckGate.ts). Absent: open, as it was. */
+  readonly gate?: { readonly shut: boolean; readonly since: Tick }
 }
 /** One that has come under the cabin in the dip (src/core/breach/underChair.ts). `looks` up; `warns`; `strikes`: it has drawn back, and is up at it in a moment; `gone`: it has let it be. */
 export interface UnderChair {
@@ -331,8 +333,8 @@ export interface UnderChair {
   readonly blows: number
   readonly struck?: Tick
 }
-/** What of it his hands work. */
-export type ChairPart = 'brake' | 'lamp' | 'crank'
+/** What of it his hands work: in the cabin, and on the deck the `gate` of the stair. */
+export type ChairPart = 'brake' | 'lamp' | 'crank' | 'gate'
 
 /** Where somebody is who is off the ground and on nothing the ground's rules know (`PlayerState.up`). */
 export type Aloft =
@@ -351,7 +353,7 @@ export interface CableEvent {
   /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`).
    * R402, the high land's: its brake `lets` go and `bites`; it `hangs` in the dip; a tooth of the crank (`tooth`); its `lamp` out or lit; it is let down the shaft (`lowers`) and `lands` in the hall; what is under it `looks` up, `warns`, draws back (`draws`),
    * has struck it (`knock`) and lets it be (`leaves`); and the `sky` lights up. */
-  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands' | 'looks' | 'warns' | 'draws' | 'knock' | 'leaves' | 'sky'
+  readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung' | 'lets' | 'bites' | 'hangs' | 'tooth' | 'lamp' | 'lowers' | 'lands' | 'looks' | 'warns' | 'draws' | 'knock' | 'leaves' | 'sky' | /** The gate of its stair, shut or opened. */ 'gate'
   /** Whose doing it is. */
   readonly by?: SpeciesId | PackSpecies
 }

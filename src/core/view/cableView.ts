@@ -125,7 +125,7 @@ const HEARD: Readonly<Record<CableEvent['what'], readonly [SoundCue['sound'], nu
   horn: ['cable.horn', 1], starts: ['cable.starts', 1], stops: ['cable.stops', 0.9], stands: ['cable.clunk', 0.8], goes: ['cable.clunk', 0.7], mast: ['cable.mast', 1], dies: ['cable.dies', 1], wakes: ['cable.starts', 1], rung: ['cable.rung', 0.6],
   // R402, the high land's.
   lets: ['lift.lets', 1], bites: ['lift.bites', 1], hangs: ['lift.hangs', 1], tooth: ['lift.tooth', 1], lamp: ['cable.rung', 0.35], lowers: ['lift.bites', 0.9], lands: ['lift.lands', 1],
-  looks: ['animal.breath', 1], warns: ['animal.growl', 1], draws: ['animal.rise', 1], knock: ['lift.knock', 1], leaves: ['animal.breath', 0.7], sky: ['lift.thunder', 1],
+  looks: ['animal.breath', 1], warns: ['animal.growl', 1], draws: ['animal.rise', 1], knock: ['lift.knock', 1], leaves: ['animal.breath', 0.7], sky: ['lift.thunder', 1], gate: ['gate.clack', 1],
 }
 /** What one of its doings sounds like, from where it is. */
 export function cableCues(e: CableEvent): SoundCue[] {

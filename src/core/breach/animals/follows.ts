@@ -101,7 +101,8 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   })
   for (const h of hums) {
     if (h.metres === 0 || !h.moves) continue
-    const heard = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
+    // R402: what has just let the high land's cabin be is not called back to it by a crank wound low.
+    const heard = (m: PairMind): boolean => !(h.lift === true && h.metres <= UNDER.heard.quietly && m.wary !== undefined && m.wary > tick) && (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
     const after = next.find((m) => m.knows === 'following' && m.follows!.line === h.line && m.follows!.waits === undefined)
     const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), h.at) })).filter((x) => heard(x.m) && x.d <= h.metres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (after === undefined) {

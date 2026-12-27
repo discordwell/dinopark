@@ -37,12 +37,12 @@ export function stepsTo(room: ZoneRoom): Vec2 {
 }
 
 /** Where a hand finds one of the things that are worked in it, in the world, as it hangs now. */
-export function handAt(pose: Pose, part: ChairPart): Spot {
+export function handAt(pose: Pose, part: Exclude<ChairPart, 'gate'>): Spot {
   const { x, y, z } = HANDS[part], at = outOfCabin(pose, { x, z })
   return { ...at, y: pose.y + y }
 }
 /** What of it he can work now. */
-export function chairParts(n: ChairNight): readonly ChairPart[] {
+export function chairParts(n: ChairNight): readonly Exclude<ChairPart, 'gate'>[] {
   switch (n.does) {
     case 'stands': return ['brake', 'lamp']
     case 'goes': case 'held': return ['brake', 'lamp']
@@ -67,6 +67,7 @@ export function stepChair(level: BreachLevel, c: LiftLine, given: CableNight, li
   const does = (to: ChairNight['does'], more: Partial<ChairNight> = {}): void => { x = { ...x, ...more, does: to, since: tick } }
   const press = (part: ChairPart): boolean => his.pressed && his.works === part
   if (press('lamp')) { x = { ...x, lit: !x.lit }; say('lamp') }
+  if (press('gate')) { const { head } = c.stations[lift.station]!.stair; x = { ...x, gate: { shut: x.gate?.shut !== true, since: tick } }; events.push({ kind: 'cable', line, at: { ...head, y: c.stations[lift.station]!.deck + 1 }, what: 'gate' }) }
   switch (x.does) {
     case 'stands': {
       if (his.works === 'brake') {
