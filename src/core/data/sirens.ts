@@ -1,21 +1,42 @@
 /**
- * R371, 2026-12-25 (playtest far-5: the second siren "not as strong as the first time: I knew it, and I knew nothing could come down"): what a siren does to him goes by its place in his
- * night and not by its area. The first is as it is: heavy feet gather overhead, and sniff. Nothing ever comes in. Seconds, and shares of the winding; every number a [guess].
+ * What a siren does to him. R371, 2026-12-25 (playtest far-5: the second siren "not as strong as the first time: I knew it, and I knew nothing could come down"): once its note holds that goes by its place in
+ * his night. R418, 2026-12-27 (playtest far-10: the lamps that sink were "better than the first", and the third "had nothing new. MINDED a little"): while he winds it goes by its hall. Each hall has one thing
+ * of its own, made of what stands in it, that happens behind his back or at the edge of his eye; it bears to be looked at, or is gone by then; and it is over as the note holds. The landing's, always the first,
+ * has none: feet gather overhead, and sniff. Nothing ever comes in. Seconds, and shares of the winding; every number a [guess].
  */
+import type { HallId } from './halls.ts'
+
 export type SirenPlace =
-  /** The lamps go down as he winds, for the siren takes their current; he winds on in the dark; behind him a door goes up by itself. They come back when it holds. */
-  | 'dark'
   /** Nothing gathers while he winds. As its note stands it is answered: far off, nearer, nearer, silence, and right above him. */
   | 'answered'
   /** Nobody comes. No feet, no breath, no call; when it holds, nothing at all, below ground and above it. */
   | 'nobody'
 
-/** The siren of the `nth` area he comes to (from 0) of `of`; undefined: the first. */
-export const sirenOf = (nth: number, of: number): SirenPlace | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth === 1 ? 'dark' : 'answered')
+/** The siren of the `nth` area he comes to (from 0) of `of`; undefined: what lives there gathers over it. */
+export const sirenOf = (nth: number, of: number): SirenPlace | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth === 1 ? undefined : 'answered')
+
+/** What happens in a hall while he winds, and in no other. */
+export type SirenOwn =
+  /** Something steps on the great scale in the dark end: its hand goes up, and with it that of the small face beside the siren. */
+  | 'scale'
+  /** The eggs take the note for their mother and tap in their shells. */
+  | 'eggs'
+  /** The siren takes the lamps' current and he winds on in the dark; behind him a door goes up by itself. */
+  | 'lamps'
+  /** What leans over the shaft takes the rain and the grey light from the floor. */
+  | 'shaft'
+  /** Something walks between the rows: the hooks chink, one after another, nearer. */
+  | 'hooks'
+  /** Something leans on the great tree: it groans, and the lantern in it swings. */
+  | 'tree'
+  /** It is the shift's end, and the clock strikes a card for each of them. */
+  | 'cards'
+
+export const OWN_OF: Readonly<Record<HallId, SirenOwn>> = { hatchery: 'eggs', stables: 'scale', high: 'shaft', safari: 'hooks', aviary: 'lamps', woods: 'tree', townroad: 'cards' }
 
 export const SIREN = {
-  dark: {
-    /** The lamps sink between these shares of the winding. */
+  lamps: {
+    /** They sink between these shares of the winding. */
     sinks: [0.04, 0.5],
     /** The door farthest behind him goes up at so much of it, and stands open so long after the note holds. */
     door: { at: 0.7, stays: 45, /** It comes down as he comes so near. */ shyMetres: 9 },
@@ -36,4 +57,36 @@ export const SIREN = {
     /** What is nearer than this above ground is heard all the same. */
     nearMetres: 14,
   },
+} as const
+
+/**
+ * R418 (breach/behindHim.ts): how what a hall has of its own comes and goes. It comes between the shares `rises` of the winding, in so many `steps`, each heard. He has his hands on the crank wherever he looks
+ * (usable.ts): with it so near the middle of his look (`sight`, degrees) and no less than `least` of it there, he has it before his eyes for `holds` seconds, and then it goes in `goes`. The note holding, it goes
+ * by itself after `after`. Once a night.
+ */
+export interface Behind {
+  readonly rises: readonly [number, number]
+  readonly steps: number
+  readonly holds: number
+  readonly goes: number
+}
+export const BEHIND = {
+  sight: 36,
+  least: 0.14,
+  after: 0.5,
+  scale: { rises: [0.1, 0.8], steps: 14, holds: 0.45, goes: 2.1, /** What stepped on it steps off so long after its hand has begun to sink: once. */ off: 1.5 },
+} as const satisfies { readonly scale: Behind & { readonly off: number }; readonly sight: number; readonly least: number; readonly after: number }
+
+/**
+ * The stables' great scale, in their hall's own frame (data/halls.ts), where what is saddled there is weighed: a plate of steel let into the floor, `w` by `d`; behind it on a post a clock's face with one hand,
+ * `radius` metres, its middle so `high`; a wire along the ceiling to the small face beside the siren, turned `turn` toward whoever stands at the wheel. The hand goes round by `turns` of a whole turn at the most,
+ * and stands so far round (`his`) for a man.
+ */
+export const SCALE = {
+  plate: { x: 0, z: -12.3, w: 2.7, d: 3 },
+  post: { x: 0, z: -14.05, w: 0.9, d: 0.6 },
+  face: { z: -13.72, high: 2.95, radius: 0.92 },
+  small: { x: -2.15, z: 15.1, high: 1.92, radius: 0.27, turn: Math.PI - 0.75 },
+  turns: 0.78,
+  his: 0.065,
 } as const

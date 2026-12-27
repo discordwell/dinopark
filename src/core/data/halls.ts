@@ -8,6 +8,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from './areas.ts'
+import { SCALE } from './sirens.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
 export type HallId = Exclude<HeartId, 'landing'>
@@ -81,7 +82,7 @@ const rows = (xs: readonly number[], zs: readonly number[], w: number, d: number
 /** The brooding tubs under their tent, and the one whose lamp is out. */
 export const TUBS = { xs: [-3.9, -1.3, 1.3, 3.9], zs: [-3.6, 1.4], radius: 0.82, dark: { x: 3.9, z: 1.4 }, /** Where its young one sits till the lamp burns, and where it lies then. */ young: { hides: { x: 5.9, z: 3.1 }, lies: { x: 3.9, z: 1.4 } } } as const
 /** The saddles on their trees down the middle of the feed hall. */
-export const TREES = { zs: [-11, -7.6, -4.2, -0.8, 2.6], w: 0.8, d: 2.1 } as const
+export const TREES = { zs: [-7.6, -4.2, -0.8, 2.6], w: 0.8, d: 2.1 } as const
 /** The basin under the weather room's shaft, and how wide the shaft is. */
 export const BASIN = { x: 0, z: -1.2, half: 1.5 } as const
 /** The larder's rail: two rows of what hangs from it, and how much of each is taken up. */
@@ -112,7 +113,7 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   stables: {
     half: { long: 16, wide: 7 },
     corner: 3,
-    solids: [...TREES.zs.map((z) => ({ x: 0, z, w: TREES.w, d: TREES.d })), { x: 5.4, z: 14.9, w: 2.8, d: 2.2 }, { x: -5.4, z: 14.9, w: 2.8, d: 2.2 }],
+    solids: [...TREES.zs.map((z) => ({ x: 0, z, w: TREES.w, d: TREES.d })), SCALE.post, { x: 5.4, z: 14.9, w: 2.8, d: 2.2 }, { x: -5.4, z: 14.9, w: 2.8, d: 2.2 }],
     pieces: [{ own: 0, wide: 2.4, deep: 1.3, by: 'far' }, { own: 0, wide: 2.4, deep: 1.3, by: 'mouth' }, { own: 1, wide: 3.4, deep: 1.3, by: 'lever' }, { own: 2, wide: 2.2, deep: 1.5, by: 'mouth' }, { own: 1, wide: 3.4, deep: 1.3, by: 'far' }, { own: 3, wide: 3, deep: 0.6, by: 'mouth' }],
     work: { what: 'feed', at: { x: -2.9, z: 15.2 }, turn: Math.PI, hand: { high: 1.35, out: 0.55 }, seconds: 1.6 },
     over: 'herd',

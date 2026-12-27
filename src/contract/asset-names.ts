@@ -229,6 +229,7 @@ export const ASSETS = [
   { name: 'keeper.own.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: "Four metres of that hall's wall, front +Z into it." },
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number." },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
+  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
   { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },

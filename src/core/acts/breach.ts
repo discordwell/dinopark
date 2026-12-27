@@ -51,6 +51,7 @@ import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
 import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { roundYoung } from '../breach/hallAt.ts'
+import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
 import { roundSleepers, stepWayIn, wayInput } from '../breach/wayIn.ts'
@@ -467,7 +468,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
   // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
-  b = stepHallWork(level, windAllClear(level, b, input.use, events), input.use, events)
+  b = stepHallWork(level, stepBehind(level, b, windAllClear(level, b, input.use, events), events), input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue

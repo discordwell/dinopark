@@ -13,7 +13,7 @@ import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
-import type { SirenPlace } from '../core/data/sirens.ts'
+import type { SirenOwn, SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
 import type { WayIn } from '../core/data/waysIn.ts'
@@ -106,6 +106,8 @@ export interface RoomNight {
   readonly enteredAt?: Tick
   /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
   readonly own?: { readonly share: number; readonly done?: Tick }
+  /** R418: what this hall has of its own while its siren is wound (data/sirens.ts BEHIND) goes, since then and from so much of it, 0 to 1 (breach/behindHim.ts). Absent: it has not been seen yet, nor has the note held. */
+  readonly behind?: { readonly at: Tick; readonly share: number }
 }
 
 // ---------------------------------------------------------------- the view (for look and actors)
@@ -365,8 +367,10 @@ export type RoomsEvent =
   /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */
   | { readonly kind: 'clearLetGo'; readonly zone: number }
   /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
-  /** R371: the second siren begins to take the lamps' current. */
+  /** R371, R418: the cliffs' siren begins to take the lamps' current. */
   | { readonly kind: 'lampsSink'; readonly at: Vec2 }
+  /** R418: of what a hall has of its own while he winds, there: it has come one step further of its `of`, or it goes (breach/behindHim.ts). `by`: the part of it that is beside the siren. */
+  | { readonly kind: 'behind'; readonly what: SirenOwn; readonly step: number | 'goes'; readonly of: number; readonly at: Vec2; readonly by: Vec2 }
   /** R371: the bolt of the door he came by goes home, as the siren holds. */
   | { readonly kind: 'doorBolts'; readonly zone: number; readonly hatch: number; readonly at: Vec2 }
   | { readonly kind: 'allClear'; readonly zone: number; readonly at: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }

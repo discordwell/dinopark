@@ -6,6 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
+import { BEHIND } from '../data/sirens.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -434,6 +435,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R371: behind him, from the door he came by, a moment after the siren holds.
     case 'lampsSink':
       return [cue('hall.dims', ground(event.at))]
+    // R418: the thing a hall has of its own while he winds: beside him, and behind him.
+    case 'behind': {
+      if (event.step === 'goes') return [{ ...cue('behind.off', ground(event.at)), after: BEHIND.scale.off }, ...[0.7, 0.95, 1.25, 1.6].map((after) => ({ ...cue('behind.tooth', ground(event.by), 0.6), after }))]
+      return [cue('behind.tooth', ground(event.by)), ...(event.step === 1 ? [cue('behind.bears', ground(event.at))] : [])]
+    }
     case 'doorBolts':
       return [{ ...cue('hall.bolts', ground(event.at)), after: HALL_SOUND.work.bolts.after }]
     case 'allClear':

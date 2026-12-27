@@ -20,6 +20,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { behindEntities } from './behindView.ts'
 import { overSound } from './belowView.ts'
 
 /** The hall's number in the art; null: it is the room every park has. */
@@ -63,7 +64,7 @@ function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: nu
 const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, straw: 0.62 } as const
 
 /** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
-export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick' | 'young'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
+export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'young'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
   const which = hallIndex(room)
   if (which === null) return []
   const night = b.rooms!.zones[z]!, own = night.own, facing = hallFacing(room), at = at3(room.room.at, floor), seconds = b.tick / TICK_HZ
@@ -73,6 +74,7 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tic
     entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which, ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
     entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
     ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor, b.young) : []),
+    ...behindEntities(level, b, room, z, key, floor),
   ]
 }
 

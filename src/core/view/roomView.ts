@@ -328,7 +328,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - backOf(room), z: room.room.at.z - room.room.half.z - backOf(room) }, max: { x: room.room.at.x + room.room.half.x + backOf(room), z: room.room.at.z + room.room.half.z + backOf(room) } } } : {}),
     deeper: depthUnder(level, room),
     ...(asksPush(b) ? { pushes: true as const } : {}),
-    ...(room.siren === undefined || currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
+    ...(currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
     ...(nothingAtAll(level, b) ? { still: true as const } : {}),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
     lever: { share: Math.min(1, night.lever / ALL_CLEAR.seconds), thrown: night.thrownAt !== undefined },

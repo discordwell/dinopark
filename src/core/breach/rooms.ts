@@ -22,7 +22,7 @@ import { binds } from './aid.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
-import { doneIn, hallWorkOf } from './hallAt.ts'
+import { doneIn, hallWorkOf, sirenOwnOf } from './hallAt.ts'
 import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { SIREN } from '../data/sirens.ts'
@@ -438,7 +438,7 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
     const share = wound / ALL_CLEAR.seconds, { siren } = room
     const loud = wound >= ALL_CLEAR.heardFromSeconds
     events.push(...(share < 1 ? [{ kind: 'leverHold' as const, share }] : []), { kind: 'clearSiren', zone: z, share, at: mast })
-    if (siren === 'dark' && share >= SIREN.dark.sinks[0] && zone.lever / ALL_CLEAR.seconds < SIREN.dark.sinks[0]) events.push({ kind: 'lampsSink', at: room.room.at })
+    if (sirenOwnOf(room) === 'lamps' && share >= SIREN.lamps.sinks[0] && zone.lever / ALL_CLEAR.seconds < SIREN.lamps.sinks[0]) events.push({ kind: 'lampsSink', at: room.room.at })
     s = { ...s, rooms: withZone(s.rooms!, z, { lever: wound, ...(loud ? { soundedAt: s.tick } : {}) }) }
     // R371: by its place in his night. The last one nobody comes to; the one that is answered, not before its note stands.
     const comes = siren !== 'nobody' && siren !== 'answered'

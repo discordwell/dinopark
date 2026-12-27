@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -210,6 +210,24 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
       tick(s, at, 1700, 1.5, 0.7, 0.04)
       note(s, at + 0.02, 'sawtooth', v.hz, v.hum * (0.4 + 0.2 * i), i === 2 ? 0.3 : 0.7, 0.03, 0.3)
     })
+  },
+  // ---- R418: what a hall has of its own while he winds
+  'behind.tooth': (given) => {
+    const v = V.behind.tooth, s = into(given, v.level), k = 0.95 + 0.1 * s.rng()
+    tick(s, 0, v.hz * k, 6, 1, v.seconds)
+    ring(s, 0, 'triangle', v.bodyHz * k, v.bodyHz * k * 0.94, 0.25, 0.06)
+  },
+  'behind.bears': (given) => {
+    const v = V.behind.bears, s = into(given, v.level)
+    ring(s, 0, 'sine', v.thudHz * 1.6, v.thudHz, 1, 0.5)
+    creak(s, 0.08, v.hz, v.bandHz, v.groans, v.seconds)
+    for (let i = 0; i < v.rattles; i++) tick(s, 0.05 + 0.7 * s.rng() * s.rng(), v.rattleHz * (0.7 + 0.7 * s.rng()), 6, 0.16, 0.04)
+  },
+  'behind.off': (given) => {
+    const v = V.behind.off, s = into(given, v.level)
+    creak(s, 0, v.springHz, 380, 0.6, 0.4)
+    ring(s, 0.3, 'triangle', v.ringHz, v.ringHz * 0.98, 0.35, v.seconds)
+    step(s, v.padAt, v.padHz, v.dustHz, 1)
   },
   'over.answer': (given) => {
     const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)
